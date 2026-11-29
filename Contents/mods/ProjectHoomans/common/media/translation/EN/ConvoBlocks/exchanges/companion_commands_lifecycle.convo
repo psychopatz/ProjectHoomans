@@ -1,0 +1,102 @@
+# ConvoDSL exchange definitions.
+language EN
+namespace hoomans
+
+exchange command.camp (category=projecthoomans:companion_commands, act=REPLY)
+  slot camp_site (type=entity.location, required=true, limit=4, suggest=camp_site_candidates)
+  invoke (intent=COMMAND, action=CAMP)
+  execute (mode=request_response, use=pnc.companion.camp, with_npcID=$context.addressee.id, with_target=$slot.camp_site)
+  action (id=pnc.companion.camp, capability=companion.camp, handler=PNC.ConvoEngine.CampAction.Execute, mode=request_response, authority_scope=companion_command, outcomes=queued|pending|completed|rejected|failed)
+  bind camp.locationPhrase (from=result.data.site, resolver=pnc.camp.location_phrase, type=entity.location)
+  policy actor_blocked_or_hostile [roles.hostile=true || roles.authorityEligible=false || roles.status=hostile || npcState.activeBehavior in hostile|combat|dead || situation.activeBehavior in hostile|combat|dead] (outcome=blocked, admission=no_op, reason=actor_blocked_or_hostile)
+  policy already_camping [npcState.orderKind=camp] (outcome=already_satisfied, admission=no_op, reason=already_camp)
+  policy ready (outcome=actionable, admission=dispatch, reason=ready)
+  affordance "Set up camp" (key=convo.command.camp.affordance.label, consumers=player, groups=companion|command|camp, action=CAMP)
+  say [default] (key=convo.command.camp.say.1.default):
+    "Let's camp here."
+  reply completed [default] (key=convo.command.camp.reply.completed.say.1.default):
+    "We're set up {camp.locationPhrase}."
+  reply failed [default] (key=convo.command.camp.reply.failed.say.1.default, count=10):
+    "I couldn't set up camp there."
+  reply pending [default] (key=convo.command.camp.reply.pending.say.1.default):
+    "I'll head {camp.locationPhrase} and set up camp."
+  reply queued [neutral] (key=convo.command.camp.reply.queued.say.1.neutral, count=10):
+    "Okay, I'll set up camp there."
+  reply queued [friendly] (key=convo.command.camp.reply.queued.say.1.friendly, count=10):
+    "Sure, I'll set up camp there. Sounds cozy."
+  reply queued [repeated] (key=convo.command.camp.reply.queued.say.1.repeated, count=10):
+    "I'm still setting up camp there."
+  reply queued [trusted] (key=convo.command.camp.reply.queued.say.1.trusted, count=10):
+    "All right, I'll make camp there."
+  reply queued [withdrawn] (key=convo.command.camp.reply.queued.say.1.withdrawn, count=10):
+    "I'll set up camp there."
+  reply rejected [default] (key=convo.command.camp.reply.rejected.say.1.default, count=10):
+    "I can't set up camp there right now."
+  reply rejected_no_site [default] (key=convo.command.camp.reply.rejected_no_site.say.1.default, when=result.reasonClass=target_unavailable):
+    "I don't see a safe place to camp nearby."
+  reply rejected_out_of_range [default] (key=convo.command.camp.reply.rejected_out_of_range.say.1.default, when=result.reasonClass=out_of_range):
+    "That camp location is too far away right now."
+
+exchange command.follow (category=projecthoomans:companion_commands, act=REPLY)
+  reply failed [default] (key=convo.command.follow.reply.failed.say.1.default, count=10):
+    "I couldn't start following you."
+  reply queued [neutral] (key=convo.command.follow.reply.queued.say.1.neutral, count=10):
+    "Okay, I'll follow you."
+  reply queued [friendly] (key=convo.command.follow.reply.queued.say.1.friendly, count=10):
+    "Of course, I'll follow you."
+  reply queued [repeated] (key=convo.command.follow.reply.queued.say.1.repeated, count=10):
+    "I'm still following you."
+  reply queued [trusted] (key=convo.command.follow.reply.queued.say.1.trusted, count=10):
+    "I know you. I'll follow."
+  reply queued [withdrawn] (key=convo.command.follow.reply.queued.say.1.withdrawn, count=10):
+    "I'll follow."
+  reply rejected [default] (key=convo.command.follow.reply.rejected.say.1.default, count=10):
+    "I can't follow you right now."
+
+exchange command.return_home (category=projecthoomans:companion_commands, act=REPLY)
+  reply failed [default] (key=convo.command.return_home.reply.failed.say.1.default, count=10):
+    "I couldn't head home."
+  reply queued [neutral] (key=convo.command.return_home.reply.queued.say.1.neutral, count=10):
+    "Okay, I'll head home."
+  reply queued [friendly] (key=convo.command.return_home.reply.queued.say.1.friendly, count=10):
+    "Sure, I'll head home. See you back there soon!"
+  reply queued [repeated] (key=convo.command.return_home.reply.queued.say.1.repeated, count=10):
+    "I'm still heading home."
+  reply queued [trusted] (key=convo.command.return_home.reply.queued.say.1.trusted, count=10):
+    "All right, I'm heading home. Guard the rear."
+  reply queued [withdrawn] (key=convo.command.return_home.reply.queued.say.1.withdrawn, count=10):
+    "I'll head home."
+  reply rejected [default] (key=convo.command.return_home.reply.rejected.say.1.default, count=10):
+    "I can't head home right now."
+
+exchange command.stay (category=projecthoomans:companion_commands, act=REPLY)
+  reply failed [default] (key=convo.command.stay.reply.failed.say.1.default, count=10):
+    "I couldn't start the stay order."
+  reply queued [neutral] (key=convo.command.stay.reply.queued.say.1.neutral, count=10):
+    "Okay, I'll stay here."
+  reply queued [friendly] (key=convo.command.stay.reply.queued.say.1.friendly, count=10):
+    "Sure, I'll stay here. Take your time, friend!"
+  reply queued [repeated] (key=convo.command.stay.reply.queued.say.1.repeated, count=10):
+    "I'm already staying here."
+  reply queued [trusted] (key=convo.command.stay.reply.queued.say.1.trusted, count=10):
+    "All right, I'll stay. Watch your back out there."
+  reply queued [withdrawn] (key=convo.command.stay.reply.queued.say.1.withdrawn, count=10):
+    "Okay, I'll stay."
+  reply rejected [default] (key=convo.command.stay.reply.rejected.say.1.default, count=10):
+    "I can't stay here right now."
+
+exchange command.stop_following (category=projecthoomans:companion_commands, act=REPLY)
+  reply failed [default] (key=convo.command.stop_following.reply.failed.say.1.default, count=10):
+    "I couldn't stop following."
+  reply queued [neutral] (key=convo.command.stop_following.reply.queued.say.1.neutral, count=10):
+    "Okay, I'll stop following."
+  reply queued [friendly] (key=convo.command.stop_following.reply.queued.say.1.friendly, count=10):
+    "Got it, I'll stop following. Take care out there, friend!"
+  reply queued [repeated] (key=convo.command.stop_following.reply.queued.say.1.repeated, count=10):
+    "I've already stopped following."
+  reply queued [trusted] (key=convo.command.stop_following.reply.queued.say.1.trusted, count=10):
+    "Understood, I'll stop. I trust your solo judgment."
+  reply queued [withdrawn] (key=convo.command.stop_following.reply.queued.say.1.withdrawn, count=10):
+    "Okay, I'll stop."
+  reply rejected [default] (key=convo.command.stop_following.reply.rejected.say.1.default, count=10):
+    "I can't stop following right now."

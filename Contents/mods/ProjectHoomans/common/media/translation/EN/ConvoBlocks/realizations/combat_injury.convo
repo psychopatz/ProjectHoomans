@@ -1,0 +1,78 @@
+# ConvoDSL realization & lexeme definitions.
+language EN
+namespace hoomans
+
+realization construction.en.combat_injury.dressing (strategy=INJURY_DRESSING, act=INFORM, key=convo.construction.combat_injury.dressing)
+  "my {lexeme:wound_part} is bandaged"
+
+realization construction.en.combat_injury.dressing_dressing_dirty (strategy=INJURY_DRESSING_DRESSING_DIRTY, act=INFORM, key=convo.construction.combat_injury.dressing_dressing_dirty)
+  "the bandage on my {lexeme:wound_part} is dirty"
+
+realization construction.en.combat_injury.mobility_explicit (strategy=INJURY_MOBILITY_EXPLICIT, act=INFORM, key=convo.construction.combat_injury.mobility_explicit)
+  "the injury on my {lexeme:wound_part} is slowing me down"
+
+realization construction.en.combat_injury.mobility_reference (strategy=INJURY_MOBILITY_REFERENCE, act=INFORM, key=convo.construction.combat_injury.mobility_reference)
+  "it's slowing me down"
+
+realization construction.en.combat_injury.self_dressing_material (strategy=INJURY_SELF_DRESSING_MATERIAL, act=INFORM, key=convo.construction.combat_injury.self_dressing_material)
+  "I dressed the wound with {lexeme:treatment_material}"
+
+realization construction.en.combat_injury.self_dressing_material_dressing_dirty (strategy=INJURY_SELF_DRESSING_MATERIAL_DRESSING_DIRTY, act=INFORM, key=convo.construction.combat_injury.self_dressing_material_dressing_dirty)
+  "I dressed the wound with {lexeme:treatment_material}, and the dressing is dirty now"
+
+realization construction.en.combat_injury.self_splint_material (strategy=INJURY_SELF_SPLINT_MATERIAL, act=INFORM, key=convo.construction.combat_injury.self_splint_material)
+  "I used {lexeme:treatment_material} to hold the fracture still"
+
+realization construction.en.combat_injury.visible_dressing_material (strategy=INJURY_VISIBLE_DRESSING_MATERIAL, act=INFORM, key=convo.construction.combat_injury.visible_dressing_material)
+  "Looks like you covered the wound with {lexeme:treatment_material}"
+
+realization construction.en.combat_injury.visible_dressing_material_dressing_dirty (strategy=INJURY_VISIBLE_DRESSING_MATERIAL_DRESSING_DIRTY, act=INFORM, key=convo.construction.combat_injury.visible_dressing_material_dressing_dirty)
+  "That dressing looks dirty. Looks like you used {lexeme:treatment_material}"
+
+realization construction.en.combat_injury.visible_splint_material (strategy=INJURY_VISIBLE_SPLINT_MATERIAL, act=INFORM, key=convo.construction.combat_injury.visible_splint_material)
+  "Looks like you have {lexeme:treatment_material}"
+
+lexeme lexeme.combat_injury.foot (concept=COMBAT_INJURY_FOOT, key=convo.lexeme.combat_injury.foot)
+  "foot"
+
+lexeme lexeme.combat_injury.groin (concept=COMBAT_INJURY_GROIN, key=convo.lexeme.combat_injury.groin)
+  "groin"
+
+lexeme lexeme.combat_injury.material_adhesive_bandage (concept=COMBAT_TREATMENT_ADHESIVE_BANDAGE, key=convo.lexeme.combat_injury.material_adhesive_bandage)
+  "an adhesive bandage"
+
+lexeme lexeme.combat_injury.material_bandage (concept=COMBAT_TREATMENT_BANDAGE, key=convo.lexeme.combat_injury.material_bandage)
+  "a bandage"
+
+lexeme lexeme.combat_injury.material_branch_splint (concept=COMBAT_TREATMENT_BRANCH_SPLINT, key=convo.lexeme.combat_injury.material_branch_splint)
+  "a branch for a splint"
+
+lexeme lexeme.combat_injury.material_crafted_splint (concept=COMBAT_TREATMENT_CRAFTED_SPLINT, key=convo.lexeme.combat_injury.material_crafted_splint)
+  "a splint"
+
+lexeme lexeme.combat_injury.material_denim_strip (concept=COMBAT_TREATMENT_DENIM_STRIP, key=convo.lexeme.combat_injury.material_denim_strip)
+  "a strip of denim"
+
+lexeme lexeme.combat_injury.material_leather_strip (concept=COMBAT_TREATMENT_LEATHER_STRIP, key=convo.lexeme.combat_injury.material_leather_strip)
+  "a strip of leather"
+
+lexeme lexeme.combat_injury.material_plank_splint (concept=COMBAT_TREATMENT_PLANK_SPLINT, key=convo.lexeme.combat_injury.material_plank_splint)
+  "a plank for a splint"
+
+lexeme lexeme.combat_injury.material_rag (concept=COMBAT_TREATMENT_RAG, key=convo.lexeme.combat_injury.material_rag)
+  "a strip of cloth"
+
+lexeme lexeme.combat_injury.material_sterile_bandage (concept=COMBAT_TREATMENT_STERILE_BANDAGE, key=convo.lexeme.combat_injury.material_sterile_bandage)
+  "a sterile bandage"
+
+lexeme lexeme.combat_injury.material_sterile_rag (concept=COMBAT_TREATMENT_STERILE_RAG, key=convo.lexeme.combat_injury.material_sterile_rag)
+  "a sterilized strip of cloth"
+
+lexeme lexeme.combat_injury.material_stick_splint (concept=COMBAT_TREATMENT_STICK_SPLINT, key=convo.lexeme.combat_injury.material_stick_splint)
+  "a stick for a splint"
+
+lexeme lexeme.combat_injury.shin (concept=COMBAT_INJURY_SHIN, key=convo.lexeme.combat_injury.shin)
+  "shin"
+
+lexeme lexeme.combat_injury.thigh (concept=COMBAT_INJURY_THIGH, key=convo.lexeme.combat_injury.thigh)
+  "thigh"

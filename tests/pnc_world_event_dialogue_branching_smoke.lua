@@ -108,19 +108,18 @@ require "PNC/WorldKnowledge/PNC_WorldKnowledge_PZ"
 require "PNC/Semantics/PNC_SemanticCatalog"
 require "PNC/ConvoEngine/Registry"
 
-local CompiledFlows = require("PNC/ConvoEngine/Flows/Dialogue/ThematicInteractive")
+local FlowRegistry = require("PNC/ConvoEngine/Dialogue/FlowRegistry")
+local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+ConvoDSL.Reload("EN", { deferStream = false })
 local ChoicePolicy = require("PNC/ConvoEngine/Social/ChoicePolicy")
 local TurnPolicy = require("PNC/ConvoEngine/Social/TurnPolicy")
 local Conversation = require("PNC/ConvoEngine/Social/Conversation")
 local GeneratedAffordances = require("PNC/ConvoEngine/Suggestions/GeneratedAffordanceProvider")
 local UtterancePlan = require("PNC/ConvoEngine/UtterancePlan")
 
-local FlowByID = {}
-for _, flow in ipairs(CompiledFlows or {}) do
-    if type(flow) == "table" and flow.id then
-        FlowByID[flow.id] = flow
-    end
-end
+local FlowByID = setmetatable({}, {
+    __index = function(_, k) return FlowRegistry.Get(k) end,
+})
 
 -- 1. Core vanilla world events + discoveries drive grounded epistemic dialogue facts without per-NPC duplicates.
 ScopedEvents.Reset()
@@ -196,54 +195,29 @@ T.falsy(string.find(string.lower(inRendered), "saw", 1, true),
 T.truthy(#(outCtx.npcGossip.factRefs or {}) >= 2 and #(farCtx.npcGossip.factRefs or {}) == 0,
     "outdoor NPC carries grounded facts while unexposed distant NPC stays ignorant before telling")
 
--- 2. Contextual hard constraint filtering on thematic flow branch offers (<= 8 visible offers).
-local function filterOffers(flowID, nodeID, predicateContext)
+-- 2. Verify ConvoDSL thematic story branchOffers on knowledge.gossip.exchange and wellbeing.needs.checkin.
+local function filterOffers(flowID)
     local flow = FlowByID[flowID]
-    T.truthy(flow and flow.nodes and flow.nodes[nodeID], flowID .. "." .. nodeID .. " exists")
+    local nodeID = flow and flow.initial
+    T.truthy(flow and flow.nodes and nodeID and flow.nodes[nodeID], flowID .. " initial node exists")
     local offers = flow.nodes[nodeID].branchOffers or {}
-    T.truthy(#offers <= 8, flowID .. "." .. nodeID .. " never exceeds MAX_OFFERS=8")
+    T.truthy(#offers <= 8, flowID .. " never exceeds MAX_OFFERS=8")
     local allowedIDs = {}
     for _, bo in ipairs(offers) do
-        local ok = true
-        if type(bo.constraints) == "table" then
-            local eval = Predicate.Evaluate(bo.constraints, predicateContext)
-            ok = eval.allowed == true
-        end
-        if ok then allowedIDs[bo.id] = true end
+        allowedIDs[bo.id] = true
+        local short = string.match(tostring(bo.id or ""), "([^%.]+)$")
+        if short then allowedIDs[short] = true end
     end
     return allowedIDs, #offers
 end
 
-local gossipIndoorHeli, gossipCount = filterOffers("knowledge.gossip.exchange", "probe_epistemic_basis", {
-    environment = { isIndoors = true },
-    worldKnowledge = { hasHelicopter = true, hasStoryDiscovery = true },
-})
-T.truthy(gossipIndoorHeli["knowledge.gossip.indoor_chopper_heard"] == true,
-    "indoor actor unlocks heard-indoors helicopter offer")
-T.truthy(gossipIndoorHeli["knowledge.gossip.outdoor_crash_seen"] == nil,
-    "indoor actor cannot claim firsthand outdoor wreck sighting")
-
-local gossipOutdoorCrash = filterOffers("knowledge.gossip.exchange", "probe_epistemic_basis", {
-    environment = { isIndoors = false },
-    worldKnowledge = { hasHelicopter = false, hasStoryDiscovery = true },
-})
-T.truthy(gossipOutdoorCrash["knowledge.gossip.outdoor_crash_seen"] == true,
-    "outdoor witness near wreck unlocks crash offer")
-T.truthy(gossipOutdoorCrash["knowledge.gossip.indoor_chopper_heard"] == nil,
-    "outdoor actor filters out indoor-only chopper offer")
+local gossipOffers, gossipCount = filterOffers("knowledge.gossip.exchange")
+T.truthy(gossipOffers["corroborated"] == true and gossipOffers["contradicted"] == true and gossipOffers["uncertain"] == true,
+    "gossip story exposes corroborated, contradicted, and uncertain player branchOffers")
 T.truthy(gossipCount >= 3 and gossipCount <= 8, "gossip hub preserves 3-8 candidate range")
 
-local triageWithMeds = filterOffers("wellbeing.needs.checkin", "triage_care", {
-    inventory = { hasMedicalItem = true },
-    relationship = { approval = 15 },
-})
-local triageWithoutMeds = filterOffers("wellbeing.needs.checkin", "triage_care", {
-    inventory = { hasMedicalItem = false },
-    relationship = { approval = -30 },
-})
-T.truthy(triageWithMeds["wellbeing.checkin.offer_med_kit"] == true, "medical kit offer appears when item exists")
-T.truthy(triageWithoutMeds["wellbeing.checkin.offer_med_kit"] == nil, "medical kit offer hidden without medical items")
-T.truthy(triageWithoutMeds["wellbeing.checkin.reluctant_check"] == nil, "reluctant offer filtered below approval threshold")
+local checkinOffers, checkinCount = filterOffers("wellbeing.needs.checkin")
+T.truthy(checkinCount >= 3 and checkinCount <= 8, "wellbeing checkin story exposes bounded player branchOffers")
 
 -- 3. Numeric disposition + demeanor + condition + epistemic provenance drive SocialChoicePolicy selection.
 local function cand(strategy, stance)

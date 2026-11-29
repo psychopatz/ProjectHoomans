@@ -80,6 +80,9 @@ local function hasContentTemplate(templateID)
     then
         return true
     end
+    if type(ConversationRegistry.EnsurePlansLoaded) == "function" then
+        ConversationRegistry.EnsurePlansLoaded()
+    end
     if type(ConversationRegistry.CONVO_RESPONSE_TEMPLATES) == "table"
         and ConversationRegistry.CONVO_RESPONSE_TEMPLATES[templateID] == true
     then

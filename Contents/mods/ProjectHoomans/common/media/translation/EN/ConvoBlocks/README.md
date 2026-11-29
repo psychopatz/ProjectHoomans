@@ -186,6 +186,34 @@ You never need to write `(priority ...)` numbers:
 
 ---
 
+### `realization` & `lexeme` (Microplanner Constructions & Lexemes)
+Placed in `ConvoBlocks/realizations/*.convo` (loaded synchronously in Tier 0):
+```text
+realization construction.en.social.apologize (strategy=APOLOGIZE, act=APOLOGIZE, key=convo.construction.social.apologize)
+  "I'm {lexeme:primary}."
+
+lexeme lexeme.social.agreement.yes (concept=AGREEMENT_YES, key=convo.lexeme.social.agreement.yes)
+  "yeah"
+```
+
+### `block` & `exchange` (Menu Blocks & Action Affordance Exchanges)
+Placed in `ConvoBlocks/blocks/*.convo` and `ConvoBlocks/exchanges/*.convo` (loaded synchronously in Tier 0):
+```text
+block social.greetings.acquaintance.dawn (block_id=projecthoomans:greeting_acquaintance_dawn, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi)
+  text greeting.001: "You're awake early too. Everything all right?"
+  say [neutral]:
+    "You're awake early too. Everything all right?"
+
+exchange command.camp
+  affordance "Set up camp" (key=convo.command.camp.affordance.label, consumers=player, groups=companion|command|camp)
+  say [default]:
+    "Let's camp here."
+  reply completed [default]:
+    "We're set up {camp.locationPhrase}."
+```
+
+---
+
 ## 6. Whitelisted `do` Actions & Effects
 
 Stories can request safe, server-authoritative actions and bounded social effects with zero Lua:

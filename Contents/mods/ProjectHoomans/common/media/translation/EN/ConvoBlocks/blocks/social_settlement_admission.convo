@@ -1,0 +1,37 @@
+# ConvoDSL block definitions.
+language EN
+namespace hoomans
+
+exchange social.recruitment.offer
+  invoke (intent=REQUEST, action=RECRUIT)
+  policy already_member [roles.companion=true || roles.owned=true] (outcome=already_satisfied, admission=no_op, reason=already_member, reply=already_member)
+  policy hostile_or_ineligible [roles.hostile=true] (outcome=blocked, admission=no_op, reason=actor_blocked_or_hostile, reply=rejected)
+  policy ready (outcome=actionable, admission=dispatch, reason=ready)
+  say [default] (key=convo.social.recruitment.offer.say.1.default):
+    "Join my group."
+  reply accepted [default] (key=convo.social.recruitment.offer.reply.accepted.say.1.default):
+    "Alright, I'll join you."
+  reply already_member [default] (key=convo.social.recruitment.offer.reply.already_member.say.1.default):
+    "I'm already with your group."
+  reply rejected [default] (key=convo.social.recruitment.offer.reply.rejected.say.1.default):
+    "Not a chance."
+
+block social.settlement_admission (block_id=projecthoomans:settlement_admission, category=projecthoomans:greetings, audiences=neutral|member|special, priority=1000, weight=100, act=SETTLEMENT_ADMISSION, target=convo/social/greetings/settlement_admission/arrival, domain=pnc.convo.social.greetings.settlement_admission.arrival)
+  when [relationship.settlementVisit.active=true]
+  text opening.001: "Please… let me stay. We have been walking for days, and I do not know how much longer the others can keep going."
+  text opening.002: "I am not asking for much. A roof, a meal, and a chance to be useful. Please let us join you."
+  text opening.003: "You have a settlement. We have nothing left but each other. If there is room, I will work for it."
+  text response.settlement_admission.accepted.1: "Thank you. I thought I would have to keep walking until there was nowhere left to go."
+  say [neutral] (key=convo.social.settlement_admission.say.1.neutral, count=3):
+    "Please… let me stay. We have been walking for days, and I do not know how much longer the others can keep going."
+
+exchange social.territory.set
+  invoke (intent=COMMAND, action=SET_TERRITORY)
+  policy not_member [roles.companion=false] (outcome=blocked, admission=no_op, reason=not_settlement_member, reply=blocked)
+  policy ready (outcome=actionable, admission=dispatch, reason=ready)
+  say [default] (key=convo.social.territory.set.say.1.default):
+    "Claim this area as our territory."
+  reply accepted [default] (key=convo.social.territory.set.reply.accepted.say.1.default):
+    "Territory marked."
+  reply blocked [default] (key=convo.social.territory.set.reply.blocked.say.1.default):
+    "I don't belong to your settlement."

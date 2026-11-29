@@ -1,0 +1,214 @@
+# ConvoDSL block definitions.
+language EN
+namespace hoomans
+
+block social.greetings.acquaintance.dawn (block_id=projecthoomans:greeting_acquaintance_dawn, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/acquaintance/dawn, domain=pnc.convo.social.greetings.neutral.acquaintance.dawn)
+  when [relationship.speakerToAddressee.state=Acquaintance, world.time.hour>=5, world.time.hour<6.5]
+  text greeting.001: "You're awake early too. Everything all right?"
+  text greeting.002: "Morning. I didn't expect to see you before sunrise."
+  text greeting.003: "Couldn't sleep? Neither could I."
+  text greeting.004: "Good, it's you. What brings you over this early?"
+  text greeting.005: "Dawn patrol, or did you need something?"
+  say [neutral] (key=convo.social.greetings.acquaintance.dawn.say.1.neutral, count=5):
+    "You're awake early too. Everything all right?"
+
+block social.greetings.acquaintance.dusk (block_id=projecthoomans:greeting_acquaintance_dusk, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/acquaintance/dusk, domain=pnc.convo.social.greetings.neutral.acquaintance.dusk)
+  when [relationship.speakerToAddressee.state=Acquaintance, world.time.hour>=18, world.time.hour<21]
+  text greeting.001: "Evening. Need something before we turn in?"
+  text greeting.002: "Good, it's only you. You startled me."
+  text greeting.003: "Not much daylight left. Talk to me."
+  text greeting.004: "Hey. Keeping watch, or just passing by?"
+  text greeting.005: "We should keep this quiet, but I'm listening."
+  say [neutral] (key=convo.social.greetings.acquaintance.dusk.say.1.neutral, count=5):
+    "Evening. Need something before we turn in?"
+
+block social.greetings.acquaintance.sunrise (block_id=projecthoomans:greeting_acquaintance_sunrise, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/acquaintance/sunrise, domain=pnc.convo.social.greetings.neutral.acquaintance.sunrise)
+  when [relationship.speakerToAddressee.state=Acquaintance, world.time.hour>=6.5, world.time.hour<12]
+  text greeting.001: "Morning. Good to see a familiar face."
+  text greeting.002: "Hey. How's the day treating you?"
+  text greeting.003: "There you are. Need a minute?"
+  text greeting.004: "Morning. You look like you have something on your mind."
+  text greeting.005: "Nice to see you made it through another night."
+  say [neutral] (key=convo.social.greetings.acquaintance.sunrise.say.1.neutral, count=5):
+    "Morning. Good to see a familiar face."
+
+block social.greetings.acquaintance.sunset (block_id=projecthoomans:greeting_acquaintance_sunset, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/acquaintance/sunset, domain=pnc.convo.social.greetings.neutral.acquaintance.sunset)
+  when [relationship.speakerToAddressee.state=Acquaintance, world.time.hour>=12, world.time.hour<18]
+  text greeting.001: "Hey. Been a long day?"
+  text greeting.002: "Good timing. I was about to settle in."
+  text greeting.003: "There you are. Find anything useful today?"
+  text greeting.004: "The day's winding down. What's up?"
+  text greeting.005: "You look tired. Everything okay?"
+  say [neutral] (key=convo.social.greetings.acquaintance.sunset.say.1.neutral, count=5):
+    "Hey. Been a long day?"
+
+block social.greetings.acquaintance.twilight (block_id=projecthoomans:greeting_acquaintance_twilight, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/acquaintance/twilight, domain=pnc.convo.social.greetings.neutral.acquaintance.twilight)
+  when [relationship.speakerToAddressee.state=Acquaintance, world.time.hour>=21 || world.time.hour<5]
+  text greeting.001: "Late night. What has you awake?"
+  text greeting.002: "It's good to see someone I recognize out here."
+  text greeting.003: "Keep it down. Sound carries at night."
+  text greeting.004: "You all right? It's late to be wandering."
+  text greeting.005: "Hey. Make it quick before we draw attention."
+  say [neutral] (key=convo.social.greetings.acquaintance.twilight.say.1.neutral, count=5):
+    "Late night. What has you awake?"
+
+block social.greetings.firstmeet.dawn (block_id=projecthoomans:greeting_firstmeet_dawn, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/first_meet/dawn, domain=pnc.convo.social.greetings.neutral.first_meet.dawn)
+  when [relationship.speakerToAddressee.state=FirstMeet, world.time.hour>=5, world.time.hour<6.5]
+  text greeting.001: "Hold there. I don't know you, and dawn is a strange time for introductions."
+  text greeting.002: "You're up before the dead settle down. Who are you?"
+  text greeting.003: "Easy. The light is barely up, and I wasn't expecting company."
+  text greeting.004: "Morning, I suppose. Keep your hands where I can see them."
+  text greeting.005: "First light and a new face. Tell me what you need."
+  say [neutral] (key=convo.social.greetings.firstmeet.dawn.say.1.neutral, count=5):
+    "Hold there. I don't know you, and dawn is a strange time for introductions."
+
+block social.greetings.firstmeet.dusk (block_id=projecthoomans:greeting_firstmeet_dusk, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/first_meet/dusk, domain=pnc.convo.social.greetings.neutral.first_meet.dusk)
+  when [relationship.speakerToAddressee.state=FirstMeet, world.time.hour>=18, world.time.hour<21]
+  text greeting.001: "Stop there. Dusk makes strangers hard to read."
+  text greeting.002: "Not much light left. Introduce yourself."
+  text greeting.003: "You surprised me. What do you want?"
+  text greeting.004: "Keep your voice down and tell me why you're here."
+  text greeting.005: "I can't make out your face. Come no closer."
+  say [neutral] (key=convo.social.greetings.firstmeet.dusk.say.1.neutral, count=5):
+    "Stop there. Dusk makes strangers hard to read."
+
+block social.greetings.firstmeet.sunrise (block_id=projecthoomans:greeting_firstmeet_sunrise, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/first_meet/sunrise, domain=pnc.convo.social.greetings.neutral.first_meet.sunrise)
+  when [relationship.speakerToAddressee.state=FirstMeet, world.time.hour>=6.5, world.time.hour<12]
+  text greeting.001: "Morning. I haven't seen you around before."
+  text greeting.002: "That's close enough. Start with your name."
+  text greeting.003: "New face. Are you passing through or looking for something?"
+  text greeting.004: "Daylight makes this easier. Who are you?"
+  text greeting.005: "I don't recognize you. Talk, and keep it calm."
+  say [neutral] (key=convo.social.greetings.firstmeet.sunrise.say.1.neutral, count=5):
+    "Morning. I haven't seen you around before."
+
+block social.greetings.firstmeet.sunset (block_id=projecthoomans:greeting_firstmeet_sunset, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/first_meet/sunset, domain=pnc.convo.social.greetings.neutral.first_meet.sunset)
+  when [relationship.speakerToAddressee.state=FirstMeet, world.time.hour>=12, world.time.hour<18]
+  text greeting.001: "You picked a late hour to approach a stranger."
+  text greeting.002: "The light is going. Say what you came to say."
+  text greeting.003: "I don't know you, but I'm listening."
+  text greeting.004: "Before it gets dark, tell me who you are."
+  text greeting.005: "Another survivor. Friendly, I hope?"
+  say [neutral] (key=convo.social.greetings.firstmeet.sunset.say.1.neutral, count=5):
+    "You picked a late hour to approach a stranger."
+
+block social.greetings.firstmeet.twilight (block_id=projecthoomans:greeting_firstmeet_twilight, category=projecthoomans:greetings, audience=neutral, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/neutral/first_meet/twilight, domain=pnc.convo.social.greetings.neutral.first_meet.twilight)
+  when [relationship.speakerToAddressee.state=FirstMeet, world.time.hour>=21 || world.time.hour<5]
+  text greeting.001: "It's dark out. Stay where I can see you."
+  text greeting.002: "A stranger walking up at night usually means trouble."
+  text greeting.003: "Keep your voice low. Who are you?"
+  text greeting.004: "You chose a bad time to sneak up on someone."
+  text greeting.005: "Don't move any closer. We can talk from there."
+  say [neutral] (key=convo.social.greetings.firstmeet.twilight.say.1.neutral, count=5):
+    "It's dark out. Stay where I can see you."
+
+block social.greetings.hostile.parley (block_id=projecthoomans:hostile_parley, category=projecthoomans:greetings, audience=hostile, priority=100, weight=100, target=convo/social/greetings/hostile/parley, domain=pnc.convo.social.greetings.hostile.parley)
+  text result.accepted: "Ceasefire accepted for one hour."
+  text result.rejected: "Ceasefire refused."
+  turn opening (key=opening):
+    "The survivor watches you carefully, ready to fight."
+    offer ceasefire (intent=REQUEST, subject=CEASEFIRE, topic=parley, choice_key=choice.ceasefire, response_key=response.ceasefire, close=true):
+      effect pnc:ceasefire
+      label: "Ceasefire. Stand down for now."
+      say: "Ceasefire. Stand down for now."
+      reply: "You ask for a short ceasefire."
+
+block social.greetings.lover.dawn (block_id=projecthoomans:greeting_lover_dawn, category=projecthoomans:greetings, audience=special, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/special/lover/dawn, domain=pnc.convo.social.greetings.special.lover.dawn)
+  when [relationship.speakerToAddressee.state=Lover, world.time.hour>=5, world.time.hour<6.5]
+  text greeting.001: "You're awake already. I was hoping you'd sleep a little longer."
+  text greeting.002: "Morning, love. Come here before the day starts."
+  text greeting.003: "I missed you, and you were only asleep."
+  text greeting.004: "First light looks better with you here."
+  text greeting.005: "Couldn't sleep without checking on everyone, could you?"
+  say [neutral] (key=convo.social.greetings.lover.dawn.say.1.neutral, count=5):
+    "You're awake already. I was hoping you'd sleep a little longer."
+
+block social.greetings.lover.dusk (block_id=projecthoomans:greeting_lover_dusk, category=projecthoomans:greetings, audience=special, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/special/lover/dusk, domain=pnc.convo.social.greetings.special.lover.dusk)
+  when [relationship.speakerToAddressee.state=Lover, world.time.hour>=18, world.time.hour<21]
+  text greeting.001: "Stay with me a minute before night watch."
+  text greeting.002: "Evening, love. You look exhausted."
+  text greeting.003: "You're safe. I can breathe again."
+  text greeting.004: "Come closer. We don't get many quiet moments."
+  text greeting.005: "I saved you a place by me."
+  say [neutral] (key=convo.social.greetings.lover.dusk.say.1.neutral, count=5):
+    "Stay with me a minute before night watch."
+
+block social.greetings.lover.sunrise (block_id=projecthoomans:greeting_lover_sunrise, category=projecthoomans:greetings, audience=special, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/special/lover/sunrise, domain=pnc.convo.social.greetings.special.lover.sunrise)
+  when [relationship.speakerToAddressee.state=Lover, world.time.hour>=6.5, world.time.hour<12]
+  text greeting.001: "Morning, love. You sleep all right?"
+  text greeting.002: "There you are. I was starting to miss you."
+  text greeting.003: "Good morning. Stay close today, okay?"
+  text greeting.004: "Seeing you first thing still makes this place feel almost normal."
+  text greeting.005: "Morning. Whatever happens today, we handle it together."
+  say [neutral] (key=convo.social.greetings.lover.sunrise.say.1.neutral, count=5):
+    "Morning, love. You sleep all right?"
+
+block social.greetings.lover.sunset (block_id=projecthoomans:greeting_lover_sunset, category=projecthoomans:greetings, audience=special, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/special/lover/sunset, domain=pnc.convo.social.greetings.special.lover.sunset)
+  when [relationship.speakerToAddressee.state=Lover, world.time.hour>=12, world.time.hour<18]
+  text greeting.001: "There you are. I worried when you were gone so long."
+  text greeting.002: "Come sit with me before the light goes."
+  text greeting.003: "Long day. I'm glad you're here at the end of it."
+  text greeting.004: "You made it back. That's all I needed to see."
+  text greeting.005: "The sunset almost makes this place look peaceful."
+  say [neutral] (key=convo.social.greetings.lover.sunset.say.1.neutral, count=5):
+    "There you are. I worried when you were gone so long."
+
+block social.greetings.lover.twilight (block_id=projecthoomans:greeting_lover_twilight, category=projecthoomans:greetings, audience=special, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/special/lover/twilight, domain=pnc.convo.social.greetings.special.lover.twilight)
+  when [relationship.speakerToAddressee.state=Lover, world.time.hour>=21 || world.time.hour<5]
+  text greeting.001: "Can't sleep? Neither can I."
+  text greeting.002: "It's all right. I'm here."
+  text greeting.003: "Come sit with me. We can keep watch together."
+  text greeting.004: "You scared me walking around this late."
+  text greeting.005: "Stay close tonight. I mean it."
+  say [neutral] (key=convo.social.greetings.lover.twilight.say.1.neutral, count=5):
+    "Can't sleep? Neither can I."
+
+block social.greetings.member.dawn (block_id=projecthoomans:greeting_member_dawn, category=projecthoomans:greetings, audience=member, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/member/dawn, domain=pnc.convo.social.greetings.member.dawn)
+  when [relationship.speakerToAddressee.state=Member, world.time.hour>=5, world.time.hour<6.5]
+  text greeting.001: "You're up. Good—we have plenty to do."
+  text greeting.002: "Morning. I already checked the perimeter."
+  text greeting.003: "Couldn't sleep either? We may as well get started."
+  text greeting.004: "First light. What's the plan today?"
+  text greeting.005: "Morning. Everyone else is still asleep, so it's just us."
+  say [neutral] (key=convo.social.greetings.member.dawn.say.1.neutral, count=5):
+    "You're up. Good—we have plenty to do."
+
+block social.greetings.member.dusk (block_id=projecthoomans:greeting_member_dusk, category=projecthoomans:greetings, audience=member, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/member/dusk, domain=pnc.convo.social.greetings.member.dusk)
+  when [relationship.speakerToAddressee.state=Member, world.time.hour>=18, world.time.hour<21]
+  text greeting.001: "Evening. Perimeter looks clear."
+  text greeting.002: "Need me for something before night watch?"
+  text greeting.003: "We're all still here. I'll call that a good day."
+  text greeting.004: "Keep it quiet. The others are settling down."
+  text greeting.005: "I can take first watch if you need the rest."
+  say [neutral] (key=convo.social.greetings.member.dusk.say.1.neutral, count=5):
+    "Evening. Perimeter looks clear."
+
+block social.greetings.member.sunrise (block_id=projecthoomans:greeting_member_sunrise, category=projecthoomans:greetings, audience=member, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/member/sunrise, domain=pnc.convo.social.greetings.member.sunrise)
+  when [relationship.speakerToAddressee.state=Member, world.time.hour>=6.5, world.time.hour<12]
+  text greeting.001: "Morning. Ready when you are."
+  text greeting.002: "Good, you're here. What are we doing today?"
+  text greeting.003: "Another day with the crew. Could be worse."
+  text greeting.004: "Morning. Supplies are holding for now."
+  text greeting.005: "I was about to look for you. What's up?"
+  say [neutral] (key=convo.social.greetings.member.sunrise.say.1.neutral, count=5):
+    "Morning. Ready when you are."
+
+block social.greetings.member.sunset (block_id=projecthoomans:greeting_member_sunset, category=projecthoomans:greetings, audience=member, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/member/sunset, domain=pnc.convo.social.greetings.member.sunset)
+  when [relationship.speakerToAddressee.state=Member, world.time.hour>=12, world.time.hour<18]
+  text greeting.001: "We made it through the day. That's something."
+  text greeting.002: "Hey. Need a hand before we wrap up?"
+  text greeting.003: "Long day, but I'm still ready if you need me."
+  text greeting.004: "Everyone accounted for?"
+  text greeting.005: "The light's fading. We should finish up soon."
+  say [neutral] (key=convo.social.greetings.member.sunset.say.1.neutral, count=5):
+    "We made it through the day. That's something."
+
+block social.greetings.member.twilight (block_id=projecthoomans:greeting_member_twilight, category=projecthoomans:greetings, audience=member, priority=10, weight=100, act=GREETING, portrait=greeting.wavehi, target=convo/social/greetings/member/twilight, domain=pnc.convo.social.greetings.member.twilight)
+  when [relationship.speakerToAddressee.state=Member, world.time.hour>=21 || world.time.hour<5]
+  text greeting.001: "You're supposed to be resting. What's wrong?"
+  text greeting.002: "Quiet night so far. Let's keep it that way."
+  text greeting.003: "I'm on watch. Did you need something?"
+  text greeting.004: "Good, it's you. I heard footsteps."
+  text greeting.005: "Can't sleep? Pull up a chair, but keep your voice low."
+  say [neutral] (key=convo.social.greetings.member.twilight.say.1.neutral, count=5):
+    "You're supposed to be resting. What's wrong?"

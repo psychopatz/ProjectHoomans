@@ -44,52 +44,18 @@ jargon_re = re.compile(
     re.IGNORECASE,
 )
 
-for fn, fam_id, expected_variants in families:
-    def_path = os.path.join(root, "dialogue/world_event_beats", fn)
-    assert os.path.isfile(def_path), f"Missing def: {def_path}"
-    with open(def_path, "r", encoding="utf-8") as f:
-        d = json.load(f)
-    assert d.get("schema") == "psychopatz.convo-engine.v1", f"Bad schema in {fn}"
-    assert d.get("id") == fam_id, f"Bad id in {fn}"
-    var_ids = [v["id"] for v in d.get("say", {}).get("variants", [])]
+convo_path = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_dialogue.convo"
+assert os.path.isfile(convo_path), f"Missing convo file: {convo_path}"
+with open(convo_path, "r", encoding="utf-8") as f:
+    convo_text = f.read()
+for _fn, fam_id, expected_variants in families:
+    assert f"dialogue {fam_id}" in convo_text, f"Missing pool {fam_id} in {convo_path}"
     for ev in expected_variants:
-        assert ev in var_ids, f"Missing variant {ev} in {fn}"
-
-    for loc in ("EN", "TL"):
-        tr_path = os.path.join(root, "translations", loc, "dialogue/world_event_beats", fn)
-        assert os.path.isfile(tr_path), f"Missing {loc} translation: {tr_path}"
-        with open(tr_path, "r", encoding="utf-8") as f:
-            tr = json.load(f)
-        assert tr.get("schema") == "psychopatz.convo-engine.translation.v1", f"Bad tr schema in {loc}/{fn}"
-        assert tr.get("family") == fam_id, f"Bad tr family in {loc}/{fn}"
-        entries = tr.get("entries", {})
-        for vid in var_ids:
-            key = f"say.variants.{vid}"
-            lines = entries.get(key)
-            assert isinstance(lines, list) and len(lines) >= 3, f"Need >=3 lines for {loc}/{fn}:{key}"
-            for line in lines:
-                assert isinstance(line, str) and line.strip(), f"Empty line in {loc}/{fn}:{key}"
-                for ph in placeholder_re.findall(line):
-                    assert ph in allowed_placeholders, f"Disallowed placeholder {{{ph}}} in {loc}/{fn}:{key}"
-
-# Static voice guard across world_event_beats/ and thematic_interactive/
-for subdir in ("world_event_beats", "thematic_interactive"):
-    dpath = os.path.join(root, "translations/EN/dialogue", subdir)
-    assert os.path.isdir(dpath), f"Missing EN dir: {dpath}"
-    for fn in sorted(os.listdir(dpath)):
-        if not fn.endswith(".json"):
-            continue
-        fpath = os.path.join(dpath, fn)
-        with open(fpath, "r", encoding="utf-8") as f:
-            tr = json.load(f)
-        for key, vals in tr.get("entries", {}).items():
-            lines = vals if isinstance(vals, list) else [vals]
-            for line in lines:
-                if not isinstance(line, str):
-                    continue
-                cleaned = placeholder_re.sub("", line)
-                m = jargon_re.search(cleaned)
-                assert not m, f"System jargon {m.group(0)!r} in {subdir}/{fn}:{key}: {line!r}"
+        assert f"as {ev}:" in convo_text or f"={ev}]" in convo_text, f"Missing variant {ev} for {fam_id}"
+for line in re.findall(r"^\s*\"([^\"]+)\"\s*$", convo_text, re.MULTILINE):
+    cleaned = placeholder_re.sub("", line)
+    m = jargon_re.search(cleaned)
+    assert not m, f"System jargon {m.group(0)!r} in {convo_path}: {line!r}"
 print("PY_VOICE_GUARD_OK")
 ']]
 

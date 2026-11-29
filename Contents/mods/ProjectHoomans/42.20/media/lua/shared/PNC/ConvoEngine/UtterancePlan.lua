@@ -111,25 +111,30 @@ local function registerRecord(record)
     end
 end
 
+local loadedRevision = -1
+
 local function loadCatalog()
-    if loaded then return end
-    loaded = true
-    local ok, index = pcall(
-        require,
-        "PNC/ConvoEngine/Index/Realization/Social"
-    )
-    if not ok or type(index) ~= "table" then return end
-    local modules = {}
-    for _, entry in pairs(index) do
-        for _, module in ipairs(type(entry) == "table"
-            and entry.generated or {}) do
-            modules[tostring(module)] = true
-        end
+    local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+    if type(dsl) ~= "table" then
+        local okDsl, mod = pcall(require, "PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+        if okDsl and type(mod) == "table" then dsl = mod end
     end
-    for module in pairs(modules) do
-        local moduleOK, records = pcall(require, module)
-        if moduleOK and type(records) == "table" then
-            for _, record in ipairs(records) do registerRecord(record) end
+    if type(dsl) == "table" and type(dsl.EnsureActiveLanguage) == "function" then
+        dsl.EnsureActiveLanguage()
+    end
+    local store = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.Realizations or nil
+    local rev = type(store) == "table" and (tonumber(store.revision) or 0) or 0
+    if loaded and loadedRevision == rev then return end
+    loaded = true
+    loadedRevision = rev
+    recordsByID = {}
+    lexemesByConcept = {}
+    aliasToConcept = {}
+    constructions = {}
+    if type(store) == "table" and type(store.list) == "table" and #store.list > 0 then
+        for _, record in ipairs(store.list) do
+            registerRecord(record)
         end
     end
     for _, byStrategy in pairs(constructions) do
@@ -143,6 +148,7 @@ end
 
 function UtterancePlan.ResetCatalogForTests()
     loaded = false
+    loadedRevision = -1
     recordsByID = {}
     lexemesByConcept = {}
     aliasToConcept = {}

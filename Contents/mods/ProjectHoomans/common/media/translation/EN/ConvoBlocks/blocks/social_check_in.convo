@@ -1,0 +1,100 @@
+# ConvoDSL block definitions.
+language EN
+namespace hoomans
+
+exchange social.effectful.wellbeing_trust
+  policy hostile_blocked [roles.hostile=true] (outcome=blocked, admission=no_op, reason=hostile_npc, reply=blocked)
+  policy ready (outcome=actionable, admission=dispatch, reason=ready)
+  say [default] (key=convo.social.effectful.wellbeing_trust.say.1.default):
+    "I appreciate you watching my back."
+  reply accepted [default] (key=convo.social.effectful.wellbeing_trust.reply.accepted.say.1.default):
+    "Always."
+  reply blocked [default] (key=convo.social.effectful.wellbeing_trust.reply.blocked.say.1.default):
+    "Save it."
+
+block social.small_talk.member (block_id=projecthoomans:small_talk_member, category=projecthoomans:small_talk, audience=member, target=convo/social/small_talk/member, domain=pnc.convo.social.small_talk.member)
+  turn opening (key=opening):
+    "A quiet conversation sounds good right now."
+    offer weather (intent=QUESTION, subject=WEATHER, topic=small_talk, choice_key=choice.weather, response_key=response.weather):
+      label: "Some weather we're having."
+      say: "Some weather we're having."
+      reply: "Could be worse. We've worked through worse."
+    offer quiet_day (intent=QUESTION, subject=DAY, topic=small_talk, choice_key=choice.quiet_day, response_key=response.quiet_day):
+      when [relationship.speakerToAddressee.familiarity>=1]
+      label: "Quiet day so far."
+      say: "Quiet day so far."
+      reply: "The crew earned one."
+
+block social.small_talk.neutral (block_id=projecthoomans:small_talk_neutral, category=projecthoomans:small_talk, audience=neutral, target=convo/social/small_talk/neutral, domain=pnc.convo.social.small_talk.neutral)
+  turn opening (key=opening):
+    "All right. We can talk for a minute."
+    offer weather (intent=QUESTION, subject=WEATHER, topic=small_talk, choice_key=choice.weather, response_key=response.weather):
+      label: "Some weather we're having."
+      say: "Some weather we're having."
+      reply: "Could be worse out there. I just keep moving."
+    offer quiet_day (intent=QUESTION, subject=DAY, topic=small_talk, choice_key=choice.quiet_day, response_key=response.quiet_day):
+      when [relationship.speakerToAddressee.familiarity>=1]
+      label: "Quiet day so far."
+      say: "Quiet day so far."
+      reply: "Do not tempt fate, but I'll take it."
+
+block social.small_talk.special (block_id=projecthoomans:small_talk_special, category=projecthoomans:small_talk, audience=special, target=convo/social/small_talk/special, domain=pnc.convo.social.small_talk.special)
+  turn opening (key=opening):
+    "I always have time for you, {addressee.name}."
+    offer weather (intent=QUESTION, subject=WEATHER, topic=small_talk, choice_key=choice.weather, response_key=response.weather):
+      label: "Some weather we're having."
+      say: "Some weather we're having."
+      reply: "I barely noticed. I was watching you."
+    offer quiet_day (intent=QUESTION, subject=DAY, topic=small_talk, choice_key=choice.quiet_day, response_key=response.quiet_day):
+      when [relationship.speakerToAddressee.familiarity>=1]
+      label: "Quiet day so far."
+      say: "Quiet day so far."
+      reply: "Then spend part of it with me."
+
+block social.wellbeing.member (block_id=projecthoomans:wellbeing_member, category=projecthoomans:wellbeing, audience=member, target=convo/social/wellbeing/member, domain=pnc.convo.social.wellbeing.member)
+  turn opening (key=opening):
+    "Still standing. Go ahead."
+    offer condition (intent=QUESTION, subject=WELLBEING, topic=wellbeing, choice_key=choice.condition, response_key=response.condition):
+      when [relationship.speakerToAddressee.approval>=1, relationship.speakerToAddressee.familiarity>=1]
+      effect pnc:relationship (approval=1, familiarity=1)
+      label: "How are you holding up?"
+      say: "How are you holding up?"
+      reply: "Tired, but ready if the group needs me."
+    offer offer_help (intent=QUESTION, subject=HELP, topic=wellbeing, choice_key=choice.offer_help, response_key=response.offer_help):
+      when [relationship.speakerToAddressee.approval>=2, relationship.speakerToAddressee.respect>=1]
+      effect pnc:relationship (approval=2, respect=1)
+      label: "Do you need any help?"
+      say: "Do you need any help?"
+      reply: "A little rest would help. I appreciate you asking."
+
+block social.wellbeing.neutral (block_id=projecthoomans:wellbeing_neutral, category=projecthoomans:wellbeing, audience=neutral, target=convo/social/wellbeing/neutral, domain=pnc.convo.social.wellbeing.neutral)
+  turn opening (key=opening):
+    "I'm managing. What did you want to ask?"
+    offer condition (intent=QUESTION, subject=WELLBEING, topic=wellbeing, choice_key=choice.condition, response_key=response.condition):
+      when [relationship.speakerToAddressee.approval>=1, relationship.speakerToAddressee.familiarity>=1]
+      effect pnc:relationship (approval=1, familiarity=1)
+      label: "How are you holding up?"
+      say: "How are you holding up?"
+      reply: "I'm still breathing. That's enough for now."
+    offer offer_help (intent=QUESTION, subject=HELP, topic=wellbeing, choice_key=choice.offer_help, response_key=response.offer_help):
+      when [relationship.speakerToAddressee.approval>=2, relationship.speakerToAddressee.respect>=1]
+      effect pnc:relationship (approval=2, respect=1)
+      label: "Do you need any help?"
+      say: "Do you need any help?"
+      reply: "I'll manage, but thanks for asking."
+
+block social.wellbeing.special (block_id=projecthoomans:wellbeing_special, category=projecthoomans:wellbeing, audience=special, target=convo/social/wellbeing/special, domain=pnc.convo.social.wellbeing.special)
+  turn opening (key=opening):
+    "I'll be honest with you, {addressee.name}. Ask."
+    offer condition (intent=QUESTION, subject=WELLBEING, topic=wellbeing, choice_key=choice.condition, response_key=response.condition):
+      when [relationship.speakerToAddressee.approval>=1, relationship.speakerToAddressee.familiarity>=1]
+      effect pnc:relationship (approval=1, familiarity=1)
+      label: "How are you really doing?"
+      say: "How are you really doing?"
+      reply: "Better now that you're here."
+    offer offer_help (intent=QUESTION, subject=HELP, topic=wellbeing, choice_key=choice.offer_help, response_key=response.offer_help):
+      when [relationship.speakerToAddressee.approval>=2, relationship.speakerToAddressee.respect>=1]
+      effect pnc:relationship (approval=2, respect=1)
+      label: "Let me help."
+      say: "Let me help."
+      reply: "All right. Just stay close for a minute."

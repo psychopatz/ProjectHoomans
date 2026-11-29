@@ -351,6 +351,42 @@ local function registerPlan(plan)
         gates = gatesForPredicate(plan.when),
         nodes = nodes,
     }
+    local entries = {}
+    for _, row in ipairs(values.textRows or {}) do
+        if type(row) == "table" and type(row.key) == "string" and row.key ~= "" and type(row.fallback) == "string" then
+            entries[row.key] = row.fallback
+        end
+    end
+    for _, v in ipairs(sayVariants or {}) do
+        if type(v) == "table" and v.id and type(v.fallback) == "string" and v.fallback ~= "" then
+            local vm = type(v.metadata) == "table" and v.metadata or {}
+            local k = tostring(vm.textKey or v.id)
+            if entries[k] == nil then entries[k] = v.fallback end
+        end
+    end
+    for _, currentTurn in ipairs(turns or {}) do
+        if type(currentTurn) == "table" and currentTurn.id then
+            local tm = type(currentTurn.metadata) == "table" and currentTurn.metadata or {}
+            local tk = tostring(tm.textKey or ("turn." .. tostring(currentTurn.id)))
+            if type(currentTurn.fallback) == "string" and currentTurn.fallback ~= "" then
+                entries[tk] = currentTurn.fallback
+            end
+            for _, offer in ipairs(currentTurn.offers or {}) do
+                if type(offer) == "table" and offer.id then
+                    local om = type(offer.metadata) == "table" and offer.metadata or {}
+                    local ck = tostring(om.choiceKey or ("offer." .. tostring(offer.id) .. ".label"))
+                    local rk = tostring(om.responseKey or ("offer." .. tostring(offer.id) .. ".response"))
+                    if type(offer.labelFallback) == "string" and offer.labelFallback ~= "" then
+                        entries[ck] = offer.labelFallback
+                    end
+                    if type(om.responseTextFallback) == "string" and om.responseTextFallback ~= "" then
+                        entries[rk] = om.responseTextFallback
+                    end
+                end
+            end
+        end
+    end
+    source.entries = entries
     local ok = Registry.RegisterBlock(blockID, definition)
     return ok == true
 end

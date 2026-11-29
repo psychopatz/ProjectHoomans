@@ -1,0 +1,189 @@
+# ConvoDSL exchange definitions.
+language EN
+namespace hoomans
+
+exchange ui.semantic_suggestions.title (target=UI_PNC_Conversation, text_key=semantic_suggestions.title)
+  text semantic_suggestions.title: "CONTEXTUAL SUGGESTIONS"
+  say [neutral] (key=convo.ui.semantic_suggestions.title.say.1.neutral):
+    "CONTEXTUAL SUGGESTIONS"
+
+exchange ui.suggestion.availability.tooltips (target=UI_PNC_Conversation)
+  text suggestion.already_following.tooltip: "Already following you."
+  text suggestion.already_staying.tooltip: "Already holding position."
+  text suggestion.camp_site_out_of_range.tooltip: "This camp location is too far away right now."
+  text suggestion.camp_site_stale.tooltip: "This camp location is no longer available; choose a fresh location."
+  text suggestion.companion_busy.tooltip: "Unavailable while the companion is busy or in combat."
+  text suggestion.companion_dead.tooltip: "Unavailable because the companion is dead."
+  text suggestion.companion_incapacitated.tooltip: "Unavailable because the companion is incapacitated."
+  text suggestion.companion_unavailable.tooltip: "Unavailable because this companion cannot receive orders right now."
+  text suggestion.go_home.no_base.tooltip: "Go Home is unavailable because no base has been established."
+  text suggestion.no_camp_site.tooltip: "No valid camp location is currently available."
+  text suggestion.not_following.tooltip: "Stay is available while the companion is following you."
+  say [neutral] (key=convo.ui.suggestion.availability.tooltips.say.1.neutral):
+    "Unavailable because this companion cannot receive orders right now."
+
+exchange ui.suggestion.back.label (target=UI_PNC_Conversation, text_key=suggestion.back.label)
+  text suggestion.back.label: "Back"
+  say [neutral] (key=convo.ui.suggestion.back.label.say.1.neutral):
+    "Back"
+
+exchange ui.suggestion.check_in (target=UI_PNC_Conversation)
+  affordance "Check in with them" (key=convo.ui.suggestion.check_in.affordance.label, consumers=player)
+  text suggestion.check_in.label: "Check in with them"
+  text suggestion.check_in.utterance: "How are we doing?"
+  say [default] (key=convo.ui.suggestion.check_in.say.1.default):
+    "How are we doing?"
+
+exchange ui.suggestion.companion_camp (target=UI_PNC_Conversation)
+  affordance "Let's camp..." (key=convo.ui.suggestion.companion_camp.affordance.label, consumers=player)
+  text suggestion.companion_camp.label: "Let's camp..."
+  text suggestion.companion_camp_here.utterance: "Let's camp here."
+  text suggestion.companion_camp_room.utterance: "Let's camp in the %1."
+  text suggestion.companion_campfire.utterance: "Let's camp by the campfire."
+  say [variant_1] (key=convo.ui.suggestion.companion_camp.say.1.variant_1):
+    "Let's camp here."
+
+exchange ui.suggestion.companion_orders.label (target=UI_PNC_Conversation, text_key=suggestion.companion_orders.label)
+  text suggestion.companion_orders.label: "I need you to do something..."
+  say [neutral] (key=convo.ui.suggestion.companion_orders.label.say.1.neutral):
+    "I need you to do something..."
+
+exchange ui.suggestion.follow (target=UI_PNC_Conversation)
+  affordance "Follow me." (key=convo.ui.suggestion.follow.affordance.label, consumers=player)
+  text suggestion.follow.label: "Follow me."
+  text suggestion.follow.utterance: "Follow me."
+  say [default] (key=convo.ui.suggestion.follow.say.1.default):
+    "Follow me."
+
+exchange ui.suggestion.greeting_report_fine (target=UI_PNC_Conversation)
+  affordance "Say you're doing fine" (key=convo.ui.suggestion.greeting_report_fine.affordance.label, consumers=player)
+  text suggestion.greeting_report_fine.label: "Say you're doing fine"
+  text suggestion.greeting_report_fine.utterance: "I'm fine, thank you."
+  say [default] (key=convo.ui.suggestion.greeting_report_fine.say.1.default):
+    "I'm fine, thank you."
+
+exchange ui.suggestion.greeting_thank (target=UI_PNC_Conversation)
+  affordance "Thank them" (key=convo.ui.suggestion.greeting_thank.affordance.label, consumers=player)
+  text suggestion.greeting_thank.label: "Thank them"
+  text suggestion.greeting_thank.utterance: "Thanks."
+  say [default] (key=convo.ui.suggestion.greeting_thank.say.1.default):
+    "Thanks."
+
+exchange ui.suggestion.group (target=UI_PNC_Conversation)
+  text suggestion.group.actions.label: "Conversation actions"
+  text suggestion.group.flow.label: "Current conversation branch"
+  text suggestion.group.identity.label: "Identity"
+  text suggestion.group.landing.label: "Talk"
+  text suggestion.group.medical.label: "Medical"
+  text suggestion.group.movement.label: "Owned companion actions"
+  text suggestion.group.needs.label: "Needs"
+  text suggestion.group.response.label: "NPC reply"
+  text suggestion.group.time.label: "Time and date"
+  text suggestion.group.utilities.label: "Conversation utilities"
+  text suggestion.group.weather.label: "Weather"
+  text suggestion.group.wellbeing.label: "Wellbeing"
+  text suggestion.group.whats_up.label: "What's up"
+  say [actions.label] (key=convo.ui.suggestion.group.say.1.actions.label):
+    "Conversation actions"
+  say [flow.label] (key=convo.ui.suggestion.group.say.1.flow.label):
+    "Current conversation branch"
+  say [identity.label] (key=convo.ui.suggestion.group.say.1.identity.label):
+    "Identity"
+  say [landing.label] (key=convo.ui.suggestion.group.say.1.landing.label):
+    "Talk"
+  say [medical.label] (key=convo.ui.suggestion.group.say.1.medical.label):
+    "Medical"
+  say [movement.label] (key=convo.ui.suggestion.group.say.1.movement.label):
+    "Owned companion actions"
+  say [needs.label] (key=convo.ui.suggestion.group.say.1.needs.label):
+    "Needs"
+  say [response.label] (key=convo.ui.suggestion.group.say.1.response.label):
+    "NPC reply"
+  say [time.label] (key=convo.ui.suggestion.group.say.1.time.label):
+    "Time and date"
+  say [utilities.label] (key=convo.ui.suggestion.group.say.1.utilities.label):
+    "Conversation utilities"
+  say [weather.label] (key=convo.ui.suggestion.group.say.1.weather.label):
+    "Weather"
+  say [wellbeing.label] (key=convo.ui.suggestion.group.say.1.wellbeing.label):
+    "Wellbeing"
+  say [whats_up.label] (key=convo.ui.suggestion.group.say.1.whats_up.label):
+    "What's up"
+
+exchange ui.suggestion.identity.lie (target=UI_PNC_Conversation)
+  slot identity_claim (type=fact)
+  invoke (intent=INFORM, act=DECEIVE_IDENTITY, subject=IDENTITY)
+  affordance "Lie about your name" (key=convo.ui.suggestion.identity.lie.affordance.label, consumers=player)
+  text suggestion.identity.lie.label: "Lie about your name"
+  say [neutral] (key=convo.ui.suggestion.identity.lie.say.1.neutral, count=12):
+    "I'm {slot.identity_claim.name}."
+
+exchange ui.suggestion.identity.real (target=UI_PNC_Conversation)
+  slot identity_claim (type=fact)
+  invoke (intent=INFORM, act=DISCLOSE_IDENTITY, subject=IDENTITY)
+  affordance "Say your real name" (key=convo.ui.suggestion.identity.real.affordance.label, consumers=player)
+  text suggestion.identity.real.label: "Say your real name"
+  say [neutral] (key=convo.ui.suggestion.identity.real.say.1.neutral, count=12):
+    "I'm {slot.identity_claim.name}."
+
+exchange ui.suggestion.identity.rude (target=UI_PNC_Conversation)
+  invoke (intent=REFUSE, act=REFUSE_IDENTITY, subject=IDENTITY)
+  affordance "Don't tell your name" (key=convo.ui.suggestion.identity.rude.affordance.label, consumers=player)
+  text suggestion.identity.rude.label: "Don't tell your name"
+  text suggestion.identity.rude.utterance: "That's none of your business."
+  say [neutral] (key=convo.ui.suggestion.identity.rude.say.1.neutral, count=8):
+    "That's none of your business."
+
+exchange ui.suggestion.needs_destination.tooltip (target=UI_PNC_Conversation, text_key=suggestion.needs_destination.tooltip)
+  text suggestion.needs_destination.tooltip: "Choose a destination first."
+  say [neutral] (key=convo.ui.suggestion.needs_destination.tooltip.say.1.neutral):
+    "Choose a destination first."
+
+exchange ui.suggestion.personal_check_in (target=UI_PNC_Conversation)
+  affordance "Ask what's on their mind" (key=convo.ui.suggestion.personal_check_in.affordance.label, consumers=player)
+  text suggestion.personal_check_in.label: "Ask what's on their mind"
+  text suggestion.personal_check_in.utterance: "Anything bothering you?"
+  say [default] (key=convo.ui.suggestion.personal_check_in.say.1.default):
+    "Anything bothering you?"
+
+exchange ui.suggestion.stay (target=UI_PNC_Conversation)
+  affordance "Wait here." (key=convo.ui.suggestion.stay.affordance.label, consumers=player)
+  text suggestion.stay.label: "Wait here."
+  text suggestion.stay.utterance: "Wait here."
+  say [default] (key=convo.ui.suggestion.stay.say.1.default):
+    "Wait here."
+
+exchange ui.suggestion.talk_again_about.label (target=UI_PNC_Conversation, text_key=suggestion.talk_again_about.label)
+  text suggestion.talk_again_about.label: "Talk again about"
+  say [neutral] (key=convo.ui.suggestion.talk_again_about.label.say.1.neutral):
+    "Talk again about"
+
+exchange ui.suggestion.talk_something_else.label (target=UI_PNC_Conversation, text_key=suggestion.talk_something_else.label)
+  text suggestion.talk_something_else.label: "Let's talk something else"
+  say [neutral] (key=convo.ui.suggestion.talk_something_else.label.say.1.neutral):
+    "Let's talk something else"
+
+exchange ui.suggestion.trade (target=UI_PNC_Conversation)
+  slot item (type=entity.item)
+  affordance "Open trading" (key=convo.ui.suggestion.trade.affordance.label, consumers=player)
+  text suggestion.trade.label: "Open trading"
+  text suggestion.trade.utterance: "Let's trade."
+  say [default] (key=convo.ui.suggestion.trade.say.1.default):
+    "Let's trade."
+
+exchange ui.suggestion.unavailable.tooltip (target=UI_PNC_Conversation, text_key=suggestion.unavailable.tooltip)
+  text suggestion.unavailable.tooltip: "Unavailable in the current situation."
+  say [neutral] (key=convo.ui.suggestion.unavailable.tooltip.say.1.neutral):
+    "Unavailable in the current situation."
+
+exchange ui.suggestion.wait_at (target=UI_PNC_Conversation)
+  affordance "Ask them to wait there" (key=convo.ui.suggestion.wait_at.affordance.label, consumers=player)
+  text suggestion.wait_at.label: "Ask them to wait there"
+  text suggestion.wait_at.utterance: "Wait there."
+  say [default] (key=convo.ui.suggestion.wait_at.say.1.default):
+    "Wait there."
+
+exchange ui.suggestion.whats_up.label (target=UI_PNC_Conversation, text_key=suggestion.whats_up.label)
+  text suggestion.whats_up.label: "What's up?"
+  say [neutral] (key=convo.ui.suggestion.whats_up.label.say.1.neutral):
+    "What's up?"

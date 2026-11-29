@@ -1,0 +1,46 @@
+# ConvoDSL block definitions.
+language EN
+namespace hoomans
+
+block social.personal.special.trust (block_id=projecthoomans:personal_special, category=projecthoomans:personal, audiences=special, target=convo/social/personal/special/trust, domain=pnc.convo.social.personal.special.trust)
+  when [relationship.speakerToAddressee.familiarity>=10]
+  turn opening (key=opening):
+    "All right, {addressee.name}. We can talk about us."
+    offer trust (intent=REQUEST, subject=TRUST, topic=personal, choice_key=choice.trust, response_key=response.trust):
+      effect pnc:relationship (approval=2, familiarity=2)
+      label: "You can trust me."
+      say: "You can trust me."
+      reply: "I know. That still means more than I can say."
+
+block social.relationship.special.affinity (block_id=projecthoomans:relationship_special, category=projecthoomans:relationship, audiences=special, target=convo/social/relationship/special/affinity, domain=pnc.convo.social.relationship.special.affinity)
+  when [relationship.speakerToAddressee.approval>=20]
+  turn opening (key=opening):
+    "I'm listening, {addressee.name}. Say what you need to say."
+    offer us (intent=QUESTION, subject=RELATIONSHIP, topic=relationship, choice_key=choice.us, response_key=response.us):
+      effect pnc:relationship (approval=2, familiarity=2)
+      label: "Can we talk about us?"
+      say: "Can we talk about us?"
+      reply: "Yes. We probably should."
+
+block social.set_territory.member.claim (block_id=projecthoomans:set_territory_member, category=projecthoomans:set_territory, audiences=member, priority=1000, target=convo/social/territory/member/claim, domain=pnc.convo.social.territory.member.claim)
+  when [conversation.audience=member, scene.baseEstablished=false]
+  text locked.base_established: "Our territory is already established."
+  turn opening (key=opening):
+    "We have enough people to stop surviving from one night to the next. Pick a place, mark it as ours, and we can start building something that lasts."
+    offer set_territory (intent=REQUEST, subject=TERRITORY, topic=territory, choice_key=choice.set_territory, response_key=response.set_territory, close=true):
+      effect pnc:open_territory_claim
+      label: "Set Territory"
+      say: "Set Territory"
+      reply: "Then let us find ground worth defending. I will help turn it into home."
+
+block work_orders.member.status (block_id=projecthoomans:work_orders_member, category=projecthoomans:work_orders, audiences=member, target=convo/work_orders/member/status, domain=pnc.convo.work_orders.member.status)
+  turn opening (key=opening):
+    "I'm ready. What needs doing?"
+    offer orders (intent=REQUEST, subject=WORK, topic=work_orders, choice_key=choice.orders, response_key=response.orders):
+      label: "I have work for you."
+      say: "I have work for you."
+      reply: "Tell me what needs doing."
+    offer status (intent=QUESTION, subject=WORK, topic=work_orders, choice_key=choice.status, response_key=response.status):
+      label: "Report on your current work."
+      say: "Report on your current work."
+      reply: "Everything is on track for now."

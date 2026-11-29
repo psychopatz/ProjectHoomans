@@ -138,17 +138,13 @@ local function loadIdentityPlan(familyID)
     if type(registry) ~= "table" or type(registry.CONVO_PLANS) ~= "table" then
         registry = require "PNC/ConvoEngine/Registry"
     end
+    if type(registry) == "table" and type(registry.ConvoPlan) == "function" then
+        local plan = registry.ConvoPlan(familyID)
+        if type(plan) == "table" then return plan end
+    end
     local plan = registry and registry.CONVO_PLANS and registry.CONVO_PLANS[familyID]
     if type(plan) == "table" then
         return plan
-    end
-    local plans = require "PNC/ConvoEngine/Dialogue/StaticSuggestionText"
-    if type(plans) == "table" then
-        for _, item in ipairs(plans) do
-            if type(item) == "table" and item.id == familyID then
-                return item
-            end
-        end
     end
     return nil
 end

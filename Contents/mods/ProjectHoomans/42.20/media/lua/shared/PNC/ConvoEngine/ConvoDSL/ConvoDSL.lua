@@ -36,6 +36,10 @@ local function bindHoomansTargets()
     then
         return
     end
+    local prevCatalog = type(targets) == "table" and targets.Catalog or nil
+    if PNC.ConvoEngine.ResponseCatalog ~= nil and prevCatalog ~= PNC.ConvoEngine.ResponseCatalog then
+        CoreDSL.Loader._loaded = false
+    end
     PNC.ConvoEngine.OfferBlueprints = PNC.ConvoEngine.OfferBlueprints or {}
     PNC.ConvoEngine.GeneratedOffers = PNC.ConvoEngine.GeneratedOffers or {}
     PNC.ConvoEngine.GeneratedOfferUses = PNC.ConvoEngine.GeneratedOfferUses or {}

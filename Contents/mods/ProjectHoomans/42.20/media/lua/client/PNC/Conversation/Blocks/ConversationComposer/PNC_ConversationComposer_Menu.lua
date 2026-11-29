@@ -160,7 +160,13 @@ function Composer.BuildGreeting(context)
     local ok, ctrl = pcall(require, "PNC/ConvoEngine/Dialogue/ConversationSwitchAndFarewell")
     local switchCtrl = (ok and type(ctrl) == "table" and ctrl)
         or (PNC.ConvoEngine and PNC.ConvoEngine.ConversationSwitchAndFarewell)
-    if type(switchCtrl) == "table" and type(switchCtrl.ResolveOpeningLine) == "function" then
+    local hasSpecificGreetingBlock = type(block) == "table"
+        and type(block.id) == "string"
+        and string.find(block.id, "projecthoomans:greeting_", 1, true) == 1
+    if not hasSpecificGreetingBlock
+        and type(switchCtrl) == "table"
+        and type(switchCtrl.ResolveOpeningLine) == "function"
+    then
         local entry = context and context.entry or nil
         local actor = type(entry) == "table" and entry or {
             id = context and context.npcID,

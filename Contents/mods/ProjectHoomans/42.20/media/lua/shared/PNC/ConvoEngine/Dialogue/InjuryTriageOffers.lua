@@ -14,12 +14,24 @@ end
 
 local function offersForNode(node)
     if not nodes then
-        for _, flow in ipairs(require "PNC/ConvoEngine/Flows/Dialogue/CombatWoundCallouts") do
-            if flow.id == Offers.FLOW_ID then nodes = flow.nodes; break end
+        local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+        if type(dsl) ~= "table" then
+            local okDsl, mod = pcall(require, "PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+            if okDsl and type(mod) == "table" then dsl = mod end
         end
-        nodes = nodes or {}
+        if type(dsl) == "table" then
+            if type(dsl.EnsureActiveLanguage) == "function" then dsl.EnsureActiveLanguage() end
+            if type(dsl.FlushStream) == "function" and type(dsl.PendingCount) == "function" and dsl.PendingCount() > 0 then
+                dsl.FlushStream()
+            end
+        end
+        local reg = (PNC and PNC.ConvoEngine and PNC.ConvoEngine.DialogueFlowRegistry)
+            or require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+        local flow = type(reg) == "table" and type(reg.Get) == "function" and reg.Get(Offers.FLOW_ID) or nil
+        nodes = (type(flow) == "table" and flow.nodes) or {}
     end
-    return nodes[node] and nodes[node].branchOffers or {}
+    local target = nodes[node] or (node == Offers.INITIAL_NODE and nodes.start) or nil
+    return target and target.branchOffers or {}
 end
 
 function Offers.ForPlan(plan)

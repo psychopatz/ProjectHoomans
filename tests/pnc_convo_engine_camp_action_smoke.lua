@@ -39,7 +39,6 @@ local ActionContract = require "PsychopatzCore/ConvoEngine/ActionContract"
 
 require "PNC/ConvoEngine/Registry"
 require "PNC/ConvoEngine/Manifest"
-require "PNC/ConvoEngine/Dialogue/CompanionCommandsLifecycle"
 T.load("ProjectHoomans", "client", "PNC/Networking/PNC_ClientRequests.lua")
 
 local CampAction = T.load("ProjectHoomans", "shared",

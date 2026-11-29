@@ -13,6 +13,9 @@ return function(Input, Internal, Support)
 
     local function findActionPolicyPlan(actionName)
         local reg = PNC and PNC.ConvoEngine and PNC.ConvoEngine.Registry or nil
+        if type(reg) == "table" and type(reg.EnsurePlansLoaded) == "function" then
+            reg.EnsurePlansLoaded()
+        end
         local plans = reg and reg.CONVO_PLANS or nil
         if type(plans) ~= "table" or actionName == "" then
             return nil

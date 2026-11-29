@@ -118,13 +118,7 @@ appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/IdentityFacet
 appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/WeatherNeeds")
 appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/WellbeingActivity")
 appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/GroundedPersonal")
-appendResponses(require "PNC/ConvoEngine/Responses/Follow/AuthoredFollow")
-appendResponses(require "PNC/ConvoEngine/Responses/Stay/LabStayWithYou")
-appendResponses(require "PNC/ConvoEngine/Responses/Dialogue/CoreSemanticResponses")
-appendResponses(require "PNC/ConvoEngine/Responses/Dialogue/QuestionBackstory")
-appendFlows(require "PNC/ConvoEngine/Flows/Dialogue/CombatWoundCallouts")
 appendFlows(require "PNC/ConvoEngine/Flows/Dialogue/CoreSemanticResponses")
-appendFlows(require "PNC/ConvoEngine/Flows/Dialogue/ThematicInteractive")
 appendFlows(require "PNC/ConvoEngine/Flows/Semantic/Identity")
 appendFlows(require "PNC/ConvoEngine/Flows/Semantic/Needs")
 appendFlows(require "PNC/ConvoEngine/Flows/Semantic/PncDialogueFollowFlow")
@@ -135,16 +129,6 @@ appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/Horde")
 appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/News")
 appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/PostCombat")
 appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/TaskWork")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/CompanionCheckIn")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/CompanionCommandsLifecycle")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/NeedsSupport")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/SocialAskAbout")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/SocialCheckIn")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/SocialCompanionTopics")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/SocialGreetings")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/SocialSettlementAdmission")
-appendConvoPlans(require "PNC/ConvoEngine/Dialogue/StaticSuggestionText")
-appendConvoPlans(require "PNC/ConvoEngine/Realization/CombatInjury")
 appendConvoPlans(require "PsychopatzCore/ConvoEngine/Beat/Social/Conflict")
 appendConvoPlans(require "PsychopatzCore/ConvoEngine/Beat/Social/FirstContact")
 appendConvoPlans(require "PsychopatzCore/ConvoEngine/Beat/Social/Repair")
@@ -153,15 +137,6 @@ appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/Conflict")
 appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/Context")
 appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/Repair")
 appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/WorldEvents")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Dialogue/CoreCheckIn")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Dialogue/CoreIdentity")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Dialogue/Social")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Realization/ClauseRelations")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Realization/SocialAffirmation")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Realization/SocialChallenge")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Realization/SocialIdentityClosure")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Realization/SocialLexemes")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Realization/SocialWarningWellbeing")
 appendUI(require "PNC/ConvoEngine/UI/Dialogue/CompanionCheckIn")
 appendUI(require "PsychopatzCore/ConvoEngine/UI/Dialogue/CoreCheckIn")
 appendUI(require "PsychopatzCore/ConvoEngine/UI/Dialogue/CoreIdentity")
@@ -183,10 +158,43 @@ end
 function Registry.PlayerChoice(contentID)
     return Registry.PLAYER_CHOICES[tostring(contentID or "")]
 end
+function Registry.EnsurePlansLoaded()
+    local PlanCompiler = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConvoDSLPlanCompiler or nil
+    if type(PlanCompiler) ~= "table" then
+        local okPc, loaded = pcall(require, "PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL_PlanCompiler")
+        if okPc and type(loaded) == "table" then PlanCompiler = loaded end
+    end
+    local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+    if type(dsl) ~= "table" then
+        local okDsl, loaded = pcall(require, "PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+        if okDsl and type(loaded) == "table" then dsl = loaded end
+    end
+    if type(dsl) == "table" and type(dsl.EnsureActiveLanguage) == "function" then
+        local loader = dsl.Loader
+        if not (type(loader) == "table" and loader._inStep == true) then
+            dsl.EnsureActiveLanguage()
+        end
+    end
+    if type(PlanCompiler) == "table" and type(PlanCompiler.SyncRegistry) == "function" then
+        PlanCompiler.SyncRegistry(Registry, nil)
+    end
+end
 function Registry.ConvoPlan(planID)
-    return Registry.CONVO_PLANS[tostring(planID or "")]
+    local key = tostring(planID or "")
+    local found = Registry.CONVO_PLANS[key]
+    if found == nil then
+        Registry.EnsurePlansLoaded()
+        found = Registry.CONVO_PLANS[key]
+    end
+    return found
 end
 function Registry.ConvoOutcome(templateID)
-    return Registry.CONVO_REPLY_INDEX[tostring(templateID or "")]
+    local key = tostring(templateID or "")
+    local found = Registry.CONVO_REPLY_INDEX[key]
+    if found == nil then
+        Registry.EnsurePlansLoaded()
+        found = Registry.CONVO_REPLY_INDEX[key]
+    end
+    return found
 end
 return Registry

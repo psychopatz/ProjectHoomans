@@ -5,8 +5,11 @@ local cachedRegistry = PNC.ConvoEngine.Registry
     or require "PNC/ConvoEngine/Registry"
 
 local function activeRegistry()
-    return (PNC and PNC.ConvoEngine and PNC.ConvoEngine.Registry)
-        or cachedRegistry
+    local reg = (PNC and PNC.ConvoEngine and PNC.ConvoEngine.Registry) or cachedRegistry
+    if type(reg) == "table" and PNC and type(PNC.ConvoEngine) == "table" and PNC.ConvoEngine.Registry == nil then
+        PNC.ConvoEngine.Registry = reg
+    end
+    return reg
 end
 
 local ConvoPlanFamily = PNC.ConvoEngine.ConvoPlanFamily or {}
@@ -110,6 +113,9 @@ local function hasSayVariant(plan, variantId)
 end
 
 local function resolvePlanTarget(registry, planID, options)
+    if type(registry) == "table" and type(registry.EnsurePlansLoaded) == "function" then
+        registry.EnsurePlansLoaded()
+    end
     local plan = type(registry.ConvoPlan) == "function" and registry.ConvoPlan(planID) or nil
     if type(plan) == "table" then
         return plan, options.outcome and tostring(options.outcome) or nil, options.style and tostring(options.style) or nil
@@ -280,6 +286,184 @@ local function collectFromLegacyResponse(stylesMap, plan, installAs, language, o
     return #stylesMap[destStyle] > before
 end
 
+local function rawCatalogPool(catalog, id)
+    if type(catalog) ~= "table" or type(id) ~= "string" or id == "" then
+        return nil
+    end
+    local pool = type(catalog.GetRaw) == "function" and catalog.GetRaw(id)
+        or (type(catalog.POOLS) == "table" and catalog.POOLS[id] or nil)
+    if type(pool) == "table" then return pool, id end
+    if string.sub(id, 1, 9) ~= "semantic." then
+        local prefixed = "semantic." .. id
+        pool = type(catalog.GetRaw) == "function" and catalog.GetRaw(prefixed)
+            or (type(catalog.POOLS) == "table" and catalog.POOLS[prefixed] or nil)
+        if type(pool) == "table" then return pool, prefixed end
+    else
+        local stripped = string.sub(id, 10)
+        pool = type(catalog.GetRaw) == "function" and catalog.GetRaw(stripped)
+            or (type(catalog.POOLS) == "table" and catalog.POOLS[stripped] or nil)
+        if type(pool) == "table" then return pool, stripped end
+    end
+    return nil, nil
+end
+
+local function variantMatchesSuffix(variant, matchedPoolID, suffix)
+    if type(variant) ~= "table" or type(suffix) ~= "string" or suffix == "" then
+        return true
+    end
+    local vid = tostring(variant.id or "")
+    if vid == suffix then return true end
+    local full = tostring(matchedPoolID or "") .. "." .. suffix
+    if vid == full
+        or string.sub(vid, 1, #full + 1) == (full .. "_")
+        or string.sub(vid, 1, #full + 1) == (full .. ".")
+    then
+        return true
+    end
+    local when = type(variant.when) == "table" and variant.when or nil
+    if when and (tostring(when.topic or "") == suffix
+        or tostring(when.style or "") == suffix
+        or tostring(when.personalityStyle or "") == suffix
+        or tostring(when.tone or "") == suffix)
+    then
+        return true
+    end
+    return false
+end
+
+local function tryLookupCatalogPool(catalog, poolID)
+    local pool, matchedID = rawCatalogPool(catalog, poolID)
+    if type(pool) == "table" then return pool, matchedID, nil end
+    local baseID, suffix = string.match(tostring(poolID or ""), "^(.+)%.([^%.]+)$")
+    if baseID and suffix then
+        pool, matchedID = rawCatalogPool(catalog, baseID)
+        if type(pool) == "table" then return pool, matchedID, suffix end
+        local rootID, mid = string.match(baseID, "^(.+)%.([^%.]+)$")
+        if rootID and mid then
+            pool, matchedID = rawCatalogPool(catalog, rootID)
+            if type(pool) == "table" then
+                return pool, matchedID, mid .. "." .. suffix
+            end
+        end
+    end
+    return nil, nil, nil
+end
+
+local function lookupCatalogPool(catalog, poolID)
+    local pool, matchedID, suffix = tryLookupCatalogPool(catalog, poolID)
+    if type(pool) == "table" then return pool, matchedID, suffix end
+    local stripped = string.match(tostring(poolID or ""), "^hoomans%.(.+)$")
+        or string.match(tostring(poolID or ""), "^core%.(.+)$")
+    if stripped then
+        return tryLookupCatalogPool(catalog, stripped)
+    end
+    return nil, nil, nil
+end
+
+local function installFromResponseCatalog(registry, planID, installAs, options, language)
+    local catalog = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+    if type(catalog) ~= "table" then return nil end
+
+    local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+    if type(dsl) == "table" then
+        local loader = dsl.Loader
+        local inStep = type(loader) == "table" and loader._inStep == true
+        if not inStep then
+            if type(dsl.EnsureActiveLanguage) == "function" then
+                dsl.EnsureActiveLanguage()
+            end
+            if type(dsl.PendingCount) == "function" and dsl.PendingCount() > 0
+                and type(dsl.EnsurePoolLoaded) == "function"
+            then
+                dsl.EnsurePoolLoaded(planID)
+            end
+        end
+    end
+
+    local pool, matchedPoolID, variantSuffix = lookupCatalogPool(catalog, planID)
+    if type(pool) ~= "table" or type(pool.variants) ~= "table" or #pool.variants == 0 then
+        return nil
+    end
+
+    local stylesMap = {}
+    local firstStyleKey = nil
+    local function addPhrase(destStyle, variant, fallback)
+        destStyle = tostring(destStyle or "neutral")
+        if destStyle == "" or destStyle == "default" then
+            destStyle = "neutral"
+        end
+        stylesMap[destStyle] = stylesMap[destStyle] or {}
+        if firstStyleKey == nil then firstStyleKey = destStyle end
+        local list = stylesMap[destStyle]
+        local seq = string.format("%02d", #list + 1)
+        local key = tostring(variant.templateID or variant.id or installAs)
+        local tr = PNC and PNC.Translation or nil
+        if type(tr) == "table" and type(tr.GetKey) == "function" then
+            local base, outcome = string.match(installAs, "^(.+)%.([^%.]+)$")
+            if base and outcome then
+                local legacyKey = "convo." .. base .. ".reply." .. outcome .. ".say.1.default"
+                local probe = tr.GetKey(legacyKey, "")
+                if type(probe) == "string" and probe ~= "" and probe ~= legacyKey then
+                    key = legacyKey
+                end
+            end
+        end
+        list[#list + 1] = {
+            id = "phrase." .. installAs .. "." .. destStyle .. "." .. seq,
+            key = key,
+            fallback = fallback,
+            convoPlanTemplateID = variant.templateID,
+            phraseID = tostring(variant.id or (destStyle .. "." .. seq)),
+        }
+    end
+
+    for _, variant in ipairs(pool.variants) do
+        if type(variant) == "table" and variantMatchesSuffix(variant, matchedPoolID, variantSuffix) then
+            local fallback = type(variant.fallback) == "string" and variant.fallback or ""
+            if fallback ~= "" then
+                local when = type(variant.when) == "table" and variant.when or nil
+                local rawStyle = variantSuffix and "neutral"
+                    or variant.personalityStyle
+                    or (when and (when.personalityStyle or when.style or when.tone))
+                    or variant.tone
+                    or "neutral"
+                if type(rawStyle) == "table" then
+                    local addedAny = false
+                    for _, s in ipairs(rawStyle) do
+                        if type(s) == "string" and s ~= "" then
+                            addPhrase(s, variant, fallback)
+                            addedAny = true
+                        end
+                    end
+                    if not addedAny then addPhrase("neutral", variant, fallback) end
+                else
+                    addPhrase(rawStyle, variant, fallback)
+                end
+            end
+        end
+    end
+
+    if firstStyleKey == nil then return nil end
+    if stylesMap.neutral == nil then
+        stylesMap.neutral = stylesMap[firstStyleKey]
+    end
+
+    local contentOwner = options.defaultContentOwner
+        or "projecthoomans.dialogue_content.convo_dsl"
+    local family = {
+        id = "phrase." .. installAs,
+        semanticTemplateID = installAs,
+        owner = contentOwner,
+        contentOwner = contentOwner,
+        _convoDSL = true,
+        _convoDSLRevision = tonumber(catalog.REVISION) or 0,
+        _convoDSLLanguage = language,
+        styles = stylesMap,
+    }
+    registry.PHRASE_FAMILIES[installAs] = family
+    return family
+end
+
 function ConvoPlanFamily.install(templateID, options)
     options = type(options) == "table" and options or {}
     local planID = tostring(options.planID or templateID or "")
@@ -289,13 +473,25 @@ function ConvoPlanFamily.install(templateID, options)
     local registry = activeRegistry()
     if type(registry) ~= "table" then return nil end
 
+    local language = activeLanguage()
     local existing = registry.PHRASE_FAMILIES[installAs]
-    if type(existing) == "table" and existing._convoPlan == true then
-        return existing
+    if type(existing) == "table" then
+        if existing._convoPlan == true then
+            return existing
+        end
+        if existing._convoDSL == true then
+            local catalog = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+            local rev = type(catalog) == "table" and (tonumber(catalog.REVISION) or 0) or 0
+            if existing._convoDSLRevision == rev and existing._convoDSLLanguage == language then
+                return existing
+            end
+        end
     end
 
     local plan, outcomeName, resolvedStyle = resolvePlanTarget(registry, planID, options)
-    if type(plan) ~= "table" then return nil end
+    if type(plan) ~= "table" then
+        return installFromResponseCatalog(registry, planID, installAs, options, language)
+    end
 
     local payload = type(plan.payload) == "table" and plan.payload or {}
     local metadata = type(payload.metadata) == "table" and payload.metadata or {}

@@ -2,6 +2,14 @@
 language EN
 namespace hoomans
 
+dialogue authored.follow
+  say [default] as accepted:
+    "Okay, I'll come with you."
+
+dialogue lab.stay.with.you
+  say [default] as accepted:
+    "Okay, I'll stay with you."
+
 dialogue command.companion.follow
   say [default] as default:
     "Follow me."

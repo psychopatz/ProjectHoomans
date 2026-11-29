@@ -1,0 +1,21 @@
+# ConvoDSL exchange definitions.
+language EN
+namespace hoomans
+
+exchange question.gossip
+  invoke (intent=GOSSIP, act=GOSSIP, subject=GOSSIP, topic=gossip, pattern=pnc.social.gossip_event)
+  affordance "Ask about gossip" (key=convo.question.gossip.affordance.label, consumers=player|npc, groups=gossip)
+  say [default] (key=convo.question.gossip.say.1.default):
+    "Any gossip?"
+
+exchange question.health
+  invoke (intent=QUESTION, act=QUESTION, subject=NPC_HEALTH_STATE, topic=medical, pattern=pnc.question.health.are_you_hurt)
+  affordance "Ask about injuries" (key=convo.question.health.affordance.label, consumers=player|npc, groups=medical)
+  say [default] (key=convo.question.health.say.1.default):
+    "Are you hurt?"
+
+exchange question.needs
+  invoke (intent=QUESTION, act=QUESTION, subject=NEEDS, topic=needs, pattern=pnc.question.needs_offer_plain)
+  affordance "Ask about needs" (key=convo.question.needs.affordance.label, consumers=player|npc, groups=needs)
+  say [default] (key=convo.question.needs.say.1.default):
+    "Do you need anything?"
