@@ -283,23 +283,35 @@ local reservations = {}
 local acquireCalls = 0
 local startFacilityCalls = 0
 local stopFacilityCalls = 0
-PNC.FacilityService = {
-    ListByCapability = function()
-        return { { id = "fac-living-1", x = 11, y = 11, z = 0 } }
+PNC.BaseZoneActivityService = {
+    PreviewLiving = function(_, base)
+        return {
+            camp = false,
+            baseId = base.id,
+            facilityId = "base_zone:" .. tostring(base.id),
+            roomType = "living_room",
+            resourceKey = "chair-1",
+            x = 11, y = 11, z = 0,
+        }
     end,
-    AcquireActivity = function(baseId, npcId)
+    AcquireLiving = function(_, base)
         acquireCalls = acquireCalls + 1
         local resId = "res-" .. tostring(acquireCalls)
         reservations[resId] = true
         return {
-            facility = { id = "fac-living-1", baseId = baseId },
-            facilityId = "fac-living-1",
+            ok = true,
+            facility = { id = "base_zone:" .. tostring(base.id), baseId = base.id },
+            facilityId = "base_zone:" .. tostring(base.id),
             resourceKey = "chair-1",
-            resourceKind = "chair",
+            resourceKind = "seating_surface",
             reservationId = resId,
             target = { x = 11, y = 11, z = 0 },
         }
     end,
+}
+PNC.FacilityService = {
+    ListByCapability = function() return {} end,
+    AcquireActivity = function() return { ok = false } end,
 }
 PNC.FacilityReservations = {
     ByID = reservations,

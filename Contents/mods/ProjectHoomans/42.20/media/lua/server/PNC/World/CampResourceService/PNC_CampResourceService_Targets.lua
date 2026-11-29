@@ -42,7 +42,7 @@ local function floorSlot(record, order)
         originX = math.floor(x), originY = math.floor(y),
         originZ = math.floor(number(order.z, record.z or 0)),
         exclusive = false, available = true,
-        sceneId = "facility.sleep.floor", sleepSurface = "floor",
+        sceneId = "facility.sleep.floor", sleepSurface = "floor", bedType = "floor",
     }
 end
 
@@ -246,6 +246,7 @@ function Service.FindSleep(record, options)
         return resource, {
             x = resource.x, y = resource.y, z = resource.z,
             sceneId = resource.sceneId, sleepSurface = resource.sleepSurface,
+            bedType = "floor",
             resourceKey = resource.resourceKey,
             resourceKind = resource.resourceKind,
         }, nil

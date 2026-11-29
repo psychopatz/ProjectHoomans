@@ -47,11 +47,8 @@ function Resources.BuildSnapshot(facility)
         capacity = capacity,
         capacityOverride = configuredCapacity,
         capacityMode = configuredCapacity and "configured" or capacityMode,
-        classification = (configuredCapacity or sleepSurfaceCount) > 1
-            and "barracks" or "bedroom",
-        roomLabelKey = (configuredCapacity or sleepSurfaceCount) > 1
-            and "UI_PNC_Facility_Barracks"
-            or "UI_PNC_Facility_Bedroom",
+        classification = "sleep",
+        roomLabelKey = "UI_PNC_Facility_Sleep",
     }
     if sleepSurfaceCount == 0 then profile.sleepSurface = "floor" end
     return { resources = resources, components = components, profile = profile }

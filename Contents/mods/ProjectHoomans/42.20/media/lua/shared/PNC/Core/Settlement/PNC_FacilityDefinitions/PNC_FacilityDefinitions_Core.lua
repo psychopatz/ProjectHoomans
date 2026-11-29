@@ -11,12 +11,6 @@ Definitions.Aliases = Definitions.Aliases or {}
 
 Definitions.ComponentIconPaths = Definitions.ComponentIconPaths or {
     ["storage.stockpile"] = "media/ui/Facilities/Components/storage/stockpile.png",
-    ["sleep.area"] = "media/ui/Facilities/Components/chair.png",
-    ["sleep.bed"] = "media/ui/Facilities/Components/bed/barracks.png",
-    ["living.room"] = "media/ui/Facilities/Components/chair.png",
-    ["living.chair"] = "media/ui/Facilities/Components/chair.png",
-    ["dining.table"] = "media/ui/Facilities/Components/chair.png",
-    ["health.bed"] = "media/ui/Facilities/Components/bed/hospital.png",
     ["growing.plot"] = "media/ui/Facilities/Components/default.png",
     -- All research lanes share one physical native Log Table.
     ["work.research"] = "media/ui/Facilities/Components/workshop/workbench.png",

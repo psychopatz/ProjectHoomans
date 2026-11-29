@@ -73,17 +73,27 @@ local function maintainFloorSeatPresentation(zombie)
 end
 
 function Internal.SleepDirection(order)
-    local directionName = tostring(order and order.sleepFacing or "")
+    local directionName = string.upper(tostring(order and order.sleepFacing or ""))
     if directionName == "" then
-        directionName = tostring(order and order.interactionFacing or "")
+        directionName = string.upper(tostring(order and order.interactionFacing or ""))
     end
-    if directionName == "" then
-        local axis = tostring(order and order.sleepAxis or "")
-        if axis == "" then
-            axis = tostring(order and order.interactionAxis or "")
-        end
-        if axis == "x" then directionName = "E"
-        elseif axis == "y" then directionName = "S" end
+    local w = tonumber(order and order.sleepGridWidth) or 0
+    local h = tonumber(order and order.sleepGridHeight) or 0
+    local axis = tostring(order and order.sleepAxis or "")
+    if axis == "" then
+        axis = tostring(order and order.interactionAxis or "")
+    end
+    if w > 0 and h > 0 and w ~= h then
+        axis = w > h and "x" or "y"
+    end
+    -- Align the lying body lengthwise along the mattress so Bob_Asleep never
+    -- lies sideways across a 1x2 or 2x1 bed.
+    if axis == "y" and directionName ~= "N" and directionName ~= "S" then
+        directionName = "S"
+    elseif axis == "x" and directionName ~= "E" and directionName ~= "W" then
+        directionName = "E"
+    elseif directionName == "" then
+        directionName = axis == "x" and "E" or "S"
     end
     if IsoDirections and IsoDirections[directionName] then
         return IsoDirections[directionName]

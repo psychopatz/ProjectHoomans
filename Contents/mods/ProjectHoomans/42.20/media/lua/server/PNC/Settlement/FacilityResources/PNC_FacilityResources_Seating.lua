@@ -304,6 +304,59 @@ function Resources.ResolveLiveObject(resource)
     return found
 end
 
+
+local function isTableLikeObject(object)
+    if not object then return false end
+    local props = object.getProperties and object:getProperties() or nil
+    if props and type(props.Is) == "function" then
+        if props:Is("IsTable") or props:Is("IsTableTop") then return true end
+        local custom = props.Val and props:Val("CustomName") or nil
+        local group = props.Val and props:Val("GroupName") or nil
+        local label = string.lower(tostring(custom or "") .. " " .. tostring(group or ""))
+        if string.find(label, "table", 1, true)
+            or string.find(label, "counter", 1, true)
+            or string.find(label, "desk", 1, true)
+        then
+            return true
+        end
+    end
+    local sprite = objectSpriteName(object)
+    if sprite then
+        local lower = string.lower(sprite)
+        if string.find(lower, "table", 1, true)
+            or string.find(lower, "counter", 1, true)
+        then
+            return true
+        end
+    end
+    return false
+end
+
+local function findAdjacentTable(square)
+    if not square or type(getCell) ~= "function" then return nil end
+    local cell = getCell()
+    if not cell or type(cell.getGridSquare) ~= "function" then return nil end
+    local sx = square.getX and square:getX() or nil
+    local sy = square.getY and square:getY() or nil
+    local sz = square.getZ and square:getZ() or 0
+    if not sx or not sy then return nil end
+    local offsets = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 } }
+    for i = 1, 4 do
+        local nx, ny = sx + offsets[i][1], sy + offsets[i][2]
+        local nsq = cell:getGridSquare(nx, ny, sz)
+        if nsq then
+            local found = false
+            eachObject(nsq, function(obj)
+                if not found and isTableLikeObject(obj) then
+                    found = true
+                end
+            end)
+            if found then return nx, ny end
+        end
+    end
+    return nil
+end
+
 local function describeSeat(square, object, context)
     if not square or not object or not SeatingManager
         or not SeatingManager.getInstance
@@ -341,6 +394,12 @@ local function describeSeat(square, object, context)
         object
     )
     if #spots > 0 then resource.seatSpots = spots end
+    local tableX, tableY = findAdjacentTable(square)
+    if tableX and tableY then
+        resource.hasAdjacentTable = true
+        resource.tableX = tableX
+        resource.tableY = tableY
+    end
     return resource
 end
 

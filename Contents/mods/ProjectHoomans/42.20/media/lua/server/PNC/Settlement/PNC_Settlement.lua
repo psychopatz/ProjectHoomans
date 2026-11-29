@@ -15,6 +15,9 @@ require "PNC/Settlement/PNC_StockpileVisualService"
 require "PNC/Settlement/PNC_InteractionTargetResolver"
 require "PNC/Settlement/PNC_FacilityReservations"
 require "PNC/Settlement/PNC_StockpileAccessService"
+require "PNC/Settlement/PNC_RoomZoneService"
+require "PNC/Settlement/PNC_ObjectDesignationService"
+require "PNC/Settlement/PNC_BaseZoneActivityService"
 require "PNC/Settlement/PNC_SettlementDebug"
 
 return PNC

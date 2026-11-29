@@ -25,6 +25,8 @@ local BASE_SNAPSHOT_ACTIONS = {
     facility_component_remove = true, facility_destroy = true,
     facility_reconcile = true,
     stockpile_node_create = true, stockpile_node_remove = true,
+    room_zone_set = true, room_zone_clear = true,
+    object_designation_set = true,
     farm_plot_crop = true, farm_plot_policy = true, farm_plot_debug = true,
     facility_anchor_role_replace = true,
     building_queue = true, building_debug_get_items = true,

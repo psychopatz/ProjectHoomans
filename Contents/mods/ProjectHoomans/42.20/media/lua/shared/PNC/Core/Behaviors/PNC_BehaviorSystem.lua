@@ -77,10 +77,14 @@ local function tickPendingSleepWake(record, zombie)
         -- The transaction could not finish, for example because the record is
         -- abstract and has no body to release. Releasing the gate is safer than
         -- starving every later behavior tick, and the reason stays observable.
-        activity.sleepWakePending = nil
         activity.sleepWakeReason = "wake_deadline_exceeded"
         activity.sleepWakeAbandonedAt = now
         runtime.sleepWakePending = nil
+        if internal and type(internal.ForceCompleteSleepWake) == "function" then
+            internal.ForceCompleteSleepWake(record, zombie, "wake_deadline_exceeded")
+        else
+            activity.sleepWakePending = nil
+        end
         if PNC.Core and PNC.Core.LogWarn then
             PNC.Core.LogWarn(
                 "sleep_wake_abandoned npc=" .. tostring(record.id)

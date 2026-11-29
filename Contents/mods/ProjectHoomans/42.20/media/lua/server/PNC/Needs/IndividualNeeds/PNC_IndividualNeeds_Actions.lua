@@ -76,10 +76,11 @@ function Needs.Commands.ApplyRest(record, elapsedHours, source, options)
             record, Definitions.SLEEP_TASK)
         or Definitions.SLEEP_TASK
     local elapsed = math.max(0, math.min(0.25, tonumber(elapsedHours) or 0))
+    local mult = math.max(0.25, math.min(2.0, tonumber(options.recoveryMultiplier) or 1.0))
     if options.ignoreCompletion == true then
         local value = Needs.Modify(record, "fatigue",
             -(tonumber(options.recoveryPerGameHour)
-                or policy.recoveryPerGameHour) * elapsed,
+                or policy.recoveryPerGameHour) * mult * elapsed,
             tostring(source or "sleep_task"))
         if value == nil then return false, "REST_FAILED" end
         return true, "REST_APPLIED", value
@@ -91,7 +92,7 @@ function Needs.Commands.ApplyRest(record, elapsedHours, source, options)
     end
     if not metadata and reason ~= "NOT_ACTIONABLE" then return false, reason end
     local value = Needs.Modify(record, "fatigue",
-        -policy.recoveryPerGameHour * elapsed,
+        -policy.recoveryPerGameHour * mult * elapsed,
         tostring(source or "sleep_task"))
     if value == nil then return false, "REST_FAILED" end
     return true, value <= policy.completion

@@ -87,7 +87,11 @@ function H.ManualStart(record, capability, commandContext)
                 definitionId = "camp",
             }
         else
-            facility = assignment.facilityId
+            options.resource = assignment.resource
+            options.resourceKey = assignment.resourceKey
+            options.resourceKind = assignment.resourceKind
+            options.approachCandidates = assignment.approachCandidates
+            facility = assignment.facility or assignment.facilityId
         end
     elseif capability == "survival.drink.inventory" then
         local hasDrink, drinkFullType, drinkItemID = H.HasPersonalHydration(record)

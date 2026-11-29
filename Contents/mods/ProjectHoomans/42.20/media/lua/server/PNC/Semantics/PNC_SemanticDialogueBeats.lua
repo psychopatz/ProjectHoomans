@@ -746,6 +746,7 @@ require "PNC/Semantics/Beats/PNC_SemanticBeats_StrangerEncounters"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_CompanionNeeds"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_GroupItemShare"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_FinalKill"
+require "PNC/Semantics/Beats/PNC_SemanticBeats_BaseSetup"
 require "PNC/Semantics/Beats/PNC_BroadcastRules_StoriesAndOpenBand"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_Audit"
 

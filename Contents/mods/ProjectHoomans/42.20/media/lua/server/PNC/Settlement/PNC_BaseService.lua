@@ -98,7 +98,7 @@ function Service.Create(player, args)
         colonyId = tostring(args.colonyId or ""),
         factionId = tostring(args.factionId or ""),
         hqLevel = 1, barricadeCount = 0, baseZoneId = zoneId,
-        facilityIds = {}, stockpileNodeIds = {}, revision = 0,
+        facilityIds = {}, stockpileNodeIds = {}, roomZoneIds = {}, objectDesignations = {}, revision = 0,
     }
     local ok, zoneOrReason = Zones.register({
         schemaVersion = 1, id = zoneId, ownerType = "projecthoomans.base",
@@ -106,10 +106,21 @@ function Service.Create(player, args)
         geometry = check.details.footprint,
     })
     if not ok then return finishRequest(requestId, response(false, zoneOrReason)) end
+    local shelter = PNC.InteriorSlotAnalyzer and PNC.InteriorSlotAnalyzer.AnalyzeShelter
+        and PNC.InteriorSlotAnalyzer.AnalyzeShelter(check.details.footprint) or nil
+    base.shelterState = shelter and shelter.state or "unknown"
     Repository.State.bases[id] = base
     Repository.MarkDirty()
-    emit(PNC.EventTypes.BASE_CREATED, { baseId = id, colonyId = base.colonyId,
-        revision = base.revision })
+    emit(PNC.EventTypes.BASE_CREATED, {
+        baseId = id,
+        colonyId = base.colonyId,
+        factionId = base.factionId,
+        shelterState = base.shelterState,
+        indoorRatio = shelter and shelter.indoorRatio or 0,
+        indoorTiles = shelter and shelter.indoorTiles or 0,
+        outdoorTiles = shelter and shelter.outdoorTiles or 0,
+        revision = base.revision,
+    })
     return finishRequest(requestId, response(true, nil, base, "BaseCreated"))
 end
 
@@ -132,9 +143,38 @@ local function changeGeometry(player, args, operation)
         check.details.footprint, zone.revision)
     if not ok then return finishRequest(requestId, response(false, updated, base)) end
     touch(base)
+    if operation == "REMOVE" then
+        if PNC.RoomZoneService and PNC.RoomZoneService.ClipToBase then
+            PNC.RoomZoneService.ClipToBase(base)
+        end
+        if PNC.ObjectDesignationService and PNC.ObjectDesignationService.PruneOutsideBase then
+            PNC.ObjectDesignationService.PruneOutsideBase(base)
+        end
+    end
+    if PNC.FacilityResources and PNC.FacilityResources.InvalidateRegion then
+        PNC.FacilityResources.InvalidateRegion("base_zone:" .. tostring(base.id))
+    end
+    if PNC.InteriorSlotAnalyzer and PNC.InteriorSlotAnalyzer.Invalidate then
+        PNC.InteriorSlotAnalyzer.Invalidate("base_zone:" .. tostring(base.id))
+    end
+    local previousShelterState = base.shelterState
+    local shelter = PNC.InteriorSlotAnalyzer and PNC.InteriorSlotAnalyzer.AnalyzeShelter
+        and PNC.InteriorSlotAnalyzer.AnalyzeShelter(check.details.footprint) or nil
+    if shelter and shelter.state ~= "unknown" then
+        base.shelterState = shelter.state
+    end
     local event = operation == "REMOVE" and "BaseShrunk" or "BaseExpanded"
-    emit(PNC.EventTypes.BASE_ZONE_CHANGED, { baseId = base.id, operation = operation,
-        revision = base.revision, zoneRevision = updated.revision })
+    emit(PNC.EventTypes.BASE_ZONE_CHANGED, {
+        baseId = base.id,
+        colonyId = base.colonyId,
+        factionId = base.factionId,
+        operation = operation,
+        previousShelterState = previousShelterState,
+        shelterState = base.shelterState,
+        indoorRatio = shelter and shelter.indoorRatio or 0,
+        revision = base.revision,
+        zoneRevision = updated.revision,
+    })
     return finishRequest(requestId, response(true, nil, base, event))
 end
 
@@ -188,6 +228,47 @@ function Service.BuildSnapshot(baseOrId)
     output.territory = Service.GetTerritorySummary(base)
     output.corpseHaul = base.corpseHaul
         and PNC.Core.DeepCopy(base.corpseHaul) or nil
+    output.roomZones = PNC.RoomZoneService
+        and PNC.RoomZoneService.BuildSnapshot
+        and PNC.RoomZoneService.BuildSnapshot(base) or {}
+    output.objectDesignations = PNC.ObjectDesignationService
+        and PNC.ObjectDesignationService.BuildSnapshot
+        and PNC.ObjectDesignationService.BuildSnapshot(base) or {}
+    local usableObjects = {}
+    local baseZoneForScan = Zones.get(base.baseZoneId)
+    if baseZoneForScan and baseZoneForScan.geometry
+        and PNC.FacilityResources and PNC.FacilityResources.GetRegionScan
+    then
+        local scan = PNC.FacilityResources.GetRegionScan(
+            "base_zone:" .. tostring(base.id),
+            baseZoneForScan.geometry,
+            tonumber(base.revision) or tonumber(baseZoneForScan.revision) or 0,
+            { force = false }
+        )
+        local desigSvc = PNC.ObjectDesignationService
+        for _, res in ipairs(scan and scan.resources or {}) do
+            local rKey = tostring(res.resourceKey or "")
+            if rKey ~= "" then
+                local desig = output.objectDesignations[rKey]
+                usableObjects[#usableObjects + 1] = {
+                    resourceKey = rKey,
+                    resourceKind = res.resourceKind,
+                    sleepSurface = res.sleepSurface,
+                    bedType = res.bedType,
+                    hasAdjacentTable = res.hasAdjacentTable == true or nil,
+                    x = tonumber(res.originX or res.x) or 0,
+                    y = tonumber(res.originY or res.y) or 0,
+                    z = tonumber(res.originZ or res.z) or 0,
+                    role = desig and desig.role or (res.resourceKind == "sleep_surface" and "bedroom" or nil),
+                    ownerNpcId = desig and desig.ownerNpcId or nil,
+                    ownerName = desig and desig.ownerName or nil,
+                    activeUsers = desigSvc and desigSvc.GetActiveUsers
+                        and desigSvc.GetActiveUsers(rKey) or {},
+                }
+            end
+        end
+    end
+    output.usableObjects = usableObjects
     local corpseHaul = PNC.CorpseHaulService
     if output.corpseHaul and corpseHaul
         and corpseHaul.GetSourceCorpseCounts

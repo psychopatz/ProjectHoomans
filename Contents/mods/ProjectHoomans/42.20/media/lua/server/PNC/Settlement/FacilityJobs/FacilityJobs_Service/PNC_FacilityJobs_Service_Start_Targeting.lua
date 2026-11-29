@@ -94,7 +94,8 @@ function H.PrepareStartContext(context)
     local liveObject = resource and resource.object
         or target.object or target.furnitureObject
     local approachCandidates = copyApproachCandidates(
-        options.approachCandidates or acquired.approachCandidates
+        (capability == "sleep" and target and target.approachCandidates)
+            or options.approachCandidates or acquired.approachCandidates
             or acquired.targets)
     if not activityItemFullType and resource and resource.item
         and type(resource.item.getFullType) == "function"

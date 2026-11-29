@@ -134,12 +134,13 @@ local function liveBody(record)
 end
 
 local function homeSeat(record, base, live)
-    if not base or not base.id or not PNC.FacilityService
-        or not PNC.FacilityService.AcquireActivity
+    if not base or not base.id or not PNC.BaseZoneActivityService
+        or not PNC.BaseZoneActivityService.AcquireLiving
     then return nil end
-    return PNC.FacilityService.AcquireActivity(base.id, record.id, "living", {
+    return PNC.BaseZoneActivityService.AcquireLiving(record, base, {
         ttlMs = 30000,
         abstract = live == nil,
+        character = live,
         automatic = true,
     })
 end
@@ -169,20 +170,10 @@ function Service.PreviewSeat(record, _, camp, base)
             y = record and tonumber(record.y) or 0,
         }
     end
-    if base and base.id and PNC.FacilityService
-        and PNC.FacilityService.ListByCapability
+    if base and base.id and PNC.BaseZoneActivityService
+        and PNC.BaseZoneActivityService.PreviewLiving
     then
-        local facilities = PNC.FacilityService.ListByCapability(
-            base.id, "living")
-        local facility = type(facilities) == "table" and facilities[1] or nil
-        if not facility then return nil end
-        return {
-            camp = false,
-            baseId = base.id,
-            facilityId = facility.id,
-            x = tonumber(facility.x) or (record and tonumber(record.x)) or 0,
-            y = tonumber(facility.y) or (record and tonumber(record.y)) or 0,
-        }
+        return PNC.BaseZoneActivityService.PreviewLiving(record, base)
     end
     return nil
 end

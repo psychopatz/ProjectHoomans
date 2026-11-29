@@ -15,6 +15,12 @@ function Resources.ResolveActivityTarget(record)
     local activity = record and record.runtime
         and record.runtime.facilityActivity or record and record.orderSpec or nil
     local facilityId = activity and activity.facilityId or nil
+    if tostring(facilityId or ""):sub(1, 10) == "base_zone:"
+        and PNC.BaseZoneActivityService
+        and PNC.BaseZoneActivityService.ResolveActivityTarget
+    then
+        return PNC.BaseZoneActivityService.ResolveActivityTarget(record)
+    end
     local facility = PNC.SettlementRepository and PNC.SettlementRepository
         .GetFacility(facilityId) or nil
     local resourceKey = tostring(activity and activity.resourceKey or "")

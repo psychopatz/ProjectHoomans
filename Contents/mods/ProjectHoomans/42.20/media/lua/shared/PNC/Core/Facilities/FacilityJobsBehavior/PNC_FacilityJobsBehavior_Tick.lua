@@ -166,7 +166,10 @@ function Internal.Tick(record, zombie)
     end
     record.activeJob = definition.activeJob or JOB
     record.activeBehavior = "Facility:" .. tostring(order.capability)
-    if not Internal.RetryWaterApproach(record, zombie, order, runtime) then
+    if not Internal.RetryWaterApproach(record, zombie, order, runtime)
+        or (Internal.RetrySleepApproach
+            and not Internal.RetrySleepApproach(record, zombie, order, runtime))
+    then
         local leaseId = runtime.taskLeaseId
         local failure = runtime.failedReason
         Internal.DeferActivityRetry(record, runtime)

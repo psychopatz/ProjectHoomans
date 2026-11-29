@@ -19,8 +19,6 @@ local COLORS = {
     -- Territory is context only. Keep it visible without washing out rooms,
     -- construction state, or point components above it.
     base = { r = 0.10, g = 0.70, b = 1.00, a = 0.025 },
-    bedroom = { r = 0.72, g = 0.38, b = 1.00, a = 0.22 },
-    barracks = { r = 0.72, g = 0.38, b = 1.00, a = 0.22 },
     farm = { r = 0.22, g = 0.92, b = 0.28, a = 0.22 },
     research_facility = { r = 0.16, g = 0.72, b = 1.00, a = 0.22 },
     facility = { r = 1.00, g = 0.58, b = 0.15, a = 0.22 },

@@ -11,21 +11,28 @@ local H = PNC.FacilityJobsServiceInternal
 
 function H.ManualHomeActivity(record, capability, options)
     local base = H.BaseForRecord(record)
-    local acquired
-    if not base or not PNC.FacilityService
-        or not PNC.FacilityService.AcquireActivity
-    then
-        return nil, "BASE_NOT_FOUND"
+    if not base then return nil, "BASE_NOT_FOUND" end
+    local live = PNC.Registry and PNC.Registry.GetLiveZombie
+        and PNC.Registry.GetLiveZombie(record.id) or nil
+    local opts = {
+        ttlMs = 30000,
+        abstract = options and options.abstract == true,
+        character = live,
+    }
+    local acquired, reason
+    if capability == "sleep" and PNC.BaseZoneActivityService then
+        acquired, reason = PNC.BaseZoneActivityService.AcquireSleep(record, base, opts)
+    elseif capability == "living" and PNC.BaseZoneActivityService then
+        acquired, reason = PNC.BaseZoneActivityService.AcquireLiving(record, base, opts)
+    elseif capability == "food.dine" and PNC.BaseZoneActivityService then
+        acquired, reason = PNC.BaseZoneActivityService.AcquireDining(record, base, opts)
+    elseif PNC.FacilityService and PNC.FacilityService.AcquireActivity then
+        acquired = PNC.FacilityService.AcquireActivity(base.id, record.id, capability, opts)
+    else
+        return nil, "BASE_ACTIVITY_UNAVAILABLE"
     end
-    acquired = PNC.FacilityService.AcquireActivity(
-        base.id, record.id, capability,
-        { ttlMs = 30000, abstract = options and options.abstract == true })
-    if not acquired.ok or not acquired.target then
-        return nil, acquired.reason or "NO_ACTIVITY_CAPACITY"
-    end
-    if capability == "sleep" then
-        acquired.sleepVariant = "HOME_BARRACKS"
-        acquired.sleepTargetPolicy = "BARRACKS_BED_FIRST"
+    if not acquired or not acquired.ok or not acquired.target then
+        return nil, reason or (acquired and acquired.reason) or "NO_ACTIVITY_CAPACITY"
     end
     return acquired
 end
@@ -43,9 +50,12 @@ function H.ManualSleepActivity(record, options)
         if not service or not service.AcquireSleep then
             return nil, "CAMP_RESOURCES_UNAVAILABLE"
         end
+        local live = PNC.Registry and PNC.Registry.GetLiveZombie
+            and PNC.Registry.GetLiveZombie(record.id) or nil
         local acquired, reason = service.AcquireSleep(record, {
             abstract = options.abstract == true,
             allowFloor = options.allowFloor,
+            character = live,
         })
         if not acquired or acquired.ok ~= true then
             return nil, reason or acquired and acquired.reason

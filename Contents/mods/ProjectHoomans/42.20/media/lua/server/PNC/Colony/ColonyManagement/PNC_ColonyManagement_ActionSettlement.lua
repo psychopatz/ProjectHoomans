@@ -47,6 +47,12 @@ function Internal.handleSettlementAction(player, args, action)
             and PNC.StockpileAccessService.Create,
         stockpile_node_remove = PNC.StockpileAccessService
             and PNC.StockpileAccessService.Remove,
+        room_zone_set = PNC.RoomZoneService
+            and PNC.RoomZoneService.SetZone,
+        room_zone_clear = PNC.RoomZoneService
+            and PNC.RoomZoneService.ClearZone,
+        object_designation_set = PNC.ObjectDesignationService
+            and PNC.ObjectDesignationService.SetDesignation,
     }
     local handler = settlementActions[action]
     if not handler then return nil end

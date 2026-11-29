@@ -144,7 +144,9 @@ function Tactics.GetMeleeApproachPoint(record, target)
     local bestY
     local bestCrowded
     local i
-    if not record or not target or not Spatial or not Spatial.QueryNPCs then
+    if not record or not target or not Spatial or not Spatial.QueryNPCs
+        or tonumber(target.x) == nil or tonumber(target.y) == nil
+    then
         return target and target.x, target and target.y, false
     end
     candidates = Spatial.QueryNPCs(

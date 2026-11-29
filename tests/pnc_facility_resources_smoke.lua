@@ -35,7 +35,7 @@ local function bedObject()
         getSpriteGridPosX = function() return 0 end,
         getSpriteGridPosY = function() return 0 end,
         getWidth = function() return 2 end,
-        getHeight = function() return 1 end,
+        getHeight = function() return 2 end,
     }
     local sprite = {
         getName = function() return "furniture_bedding_01_0" end,
@@ -130,8 +130,8 @@ local snapshot = Resources.BuildSnapshot(facility)
 T.equal(snapshot.profile.bedCount, 2, "room profile counts discovered beds")
 T.equal(snapshot.profile.capacity, 4,
     "automatic room capacity follows detected bed slots")
-T.equal(snapshot.profile.classification, "barracks",
-    "multiple beds classify the room as barracks")
+T.equal(snapshot.profile.classification, "sleep",
+    "multiple beds classify the room as sleep")
 T.equal(#snapshot.components, 2, "discovered beds become read-only components")
 T.equal(snapshot.components[1].kind, "discovered",
     "discovered component is not an editable anchor")
@@ -142,15 +142,15 @@ facility.capacity = 1
 local singleCapacity = Resources.BuildSnapshot(facility)
 T.equal(singleCapacity.profile.capacity, 1,
     "room capacity override controls effective occupancy")
-T.equal(singleCapacity.profile.classification, "bedroom",
+T.equal(singleCapacity.profile.classification, "sleep",
     "capacity of one keeps a multi-bed room private")
 
 facility.capacity = 5
 local sharedCapacity = Resources.BuildSnapshot(facility)
 T.equal(sharedCapacity.profile.capacity, 5,
     "larger room capacity override is exposed in the profile")
-T.equal(sharedCapacity.profile.classification, "barracks",
-    "capacity above one classifies the room as barracks")
+T.equal(sharedCapacity.profile.classification, "sleep",
+    "capacity above one classifies the room as sleep")
 
 local emptyFacility = {
     id = "bedroom:2", constructionState = "BUILT",

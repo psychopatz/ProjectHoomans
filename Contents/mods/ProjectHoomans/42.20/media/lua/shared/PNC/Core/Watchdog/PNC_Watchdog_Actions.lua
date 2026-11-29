@@ -145,8 +145,18 @@ local function recoverAnimationScene(record, zombie, now)
     local reason = nil
     local finishAt = tonumber(scene.finishAt) or 0
     if scene.loop ~= true and finishAt > 0 and now >= finishAt + 2000 then
-        stale = true
-        reason = "animation_scene_deadline_expired"
+        -- Preflight runs before AnimationScenes.Tick. After a pause, stutter,
+        -- or LOD cadence gap, give AnimationScenes.Tick one tick to finish
+        -- the expired step normally before flagging the scene as wedged.
+        local graceSeenAt = tonumber(scene._deadlineGraceSeenAt) or 0
+        if graceSeenAt <= 0 then
+            scene._deadlineGraceSeenAt = now
+            return false
+        end
+        if now >= graceSeenAt + 2000 then
+            stale = true
+            reason = "animation_scene_deadline_expired"
+        end
     elseif tostring(scene.id or "") == "social.conversation" then
         local convo = PNC.Conversation
         local active = convo and convo.IsActive

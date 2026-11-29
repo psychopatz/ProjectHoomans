@@ -81,12 +81,47 @@ local function applyNeed(record, definition, elapsed)
             and record.runtime.facilityActivity or nil
         local manualSleep = state and state.manual == true
             and state.manualToggleable == true
+        local qProfile = PNC.FacilityResources
+            and PNC.FacilityResources.GetBedQualityProfile
+            and PNC.FacilityResources.GetBedQualityProfile(
+                state and state.bedType, state and state.sleepSurface)
+            or nil
         local ok, reason, value = PNC.IndividualNeeds.Commands.ApplyRest(
             record, elapsed, "facility_need_route", {
                 ignoreCompletion = manualSleep,
+                recoveryMultiplier = qProfile and qProfile.multiplier or 1.0,
             })
         local complete = not manualSleep and (reason == "REST_COMPLETE"
             or value ~= nil and value <= definition.completionThreshold)
+        if ok and state and state.bedQualityMoodApplied ~= true and qProfile
+            and PNC.Mood and type(PNC.Mood.Adjust) == "function"
+        then
+            if (tonumber(qProfile.unhappiness) or 0) ~= 0 then
+                PNC.Mood.Adjust(record, "unhappiness", qProfile.unhappiness)
+            end
+            if (tonumber(qProfile.stress) or 0) ~= 0 then
+                PNC.Mood.Adjust(record, "stress", qProfile.stress)
+            end
+            state.bedQualityMoodApplied = true
+        end
+        if ok and state and state.ownedBedMoodApplied ~= true
+            and state.resourceKey and PNC.ObjectDesignationService
+            and PNC.BaseZoneActivityService
+        then
+            local baseId = PNC.BaseZoneActivityService.BaseIdFromFacilityId(state.facilityId)
+            local base = baseId and PNC.BaseService and PNC.BaseService.Get(baseId) or nil
+            if base then
+                local live = PNC.Registry and PNC.Registry.GetLiveZombie
+                    and PNC.Registry.GetLiveZombie(record.id) or nil
+                local sq = live and live.getCurrentSquare and live:getCurrentSquare() or nil
+                local indoor = sq and sq.getRoom and sq:getRoom() ~= nil or false
+                if PNC.ObjectDesignationService.ApplyOwnedBedMoodBoost(
+                    record, base, state.resourceKey, indoor)
+                then
+                    state.ownedBedMoodApplied = true
+                end
+            end
+        end
         return ok, complete,
             reason, value
     end

@@ -187,13 +187,38 @@ local function exitCandidates(runtime, order, zombie)
     return output
 end
 
+local function exitSameArea(bedSquare, exitSquare)
+    if not bedSquare or not exitSquare then return true end
+    if type(bedSquare.isOutside) == "function"
+        and type(exitSquare.isOutside) == "function"
+        and bedSquare:isOutside() ~= exitSquare:isOutside()
+    then
+        return false
+    end
+    if type(bedSquare.getRoom) == "function"
+        and type(exitSquare.getRoom) == "function"
+        and bedSquare:getRoom() ~= exitSquare:getRoom()
+    then
+        return false
+    end
+    if type(bedSquare.isBlockedTo) == "function"
+        and bedSquare:isBlockedTo(exitSquare) == true
+    then
+        return false
+    end
+    return true
+end
+
 function Internal.FindSleepExit(record, zombie, runtime, order, options)
-    local candidates = exitCandidates(
-        runtime,
-        order or record and record.orderSpec,
-        zombie
-    )
+    local activeOrder = order or record and record.orderSpec
+    local candidates = exitCandidates(runtime, activeOrder, zombie)
     local emergency = type(options) == "table" and options.emergency == true
+    local bedX = tonumber(activeOrder and (activeOrder.interactionX or activeOrder.sleepAnchorX))
+    local bedY = tonumber(activeOrder and (activeOrder.interactionY or activeOrder.sleepAnchorY))
+    local bedZ = math.floor(tonumber(activeOrder and activeOrder.z)
+        or tonumber(runtime and runtime.z) or 0)
+    local bedSquare = (bedX and bedY) and SquareRules.GetSquare(
+        math.floor(bedX), math.floor(bedY), bedZ) or nil
     local index
     local valid
     local reason
@@ -202,7 +227,46 @@ function Internal.FindSleepExit(record, zombie, runtime, order, options)
         valid, reason = Internal.ValidateSleepSquare(
             candidates[index].x, candidates[index].y, candidates[index].z,
             zombie)
-        if valid then return candidates[index] end
+        if valid then
+            local exitSq = bedSquare and SquareRules.GetSquare(
+                math.floor(candidates[index].x),
+                math.floor(candidates[index].y),
+                math.floor(candidates[index].z)) or nil
+            if not bedSquare or exitSameArea(bedSquare, exitSq) then
+                return candidates[index]
+            end
+        end
+    end
+    -- Reuse the shared materialization nearest-free-space resolver so waking
+    -- NPCs never deadlock when immediate bedside tiles are crowded or blocked.
+    local probeX = (zombie and zombie.getX and tonumber(zombie:getX()))
+        or tonumber(record and record.x)
+        or bedX
+    local probeY = (zombie and zombie.getY and tonumber(zombie:getY()))
+        or tonumber(record and record.y)
+        or bedY
+    local probeZ = math.floor(tonumber(activeOrder and activeOrder.z)
+        or tonumber(record and record.z) or 0)
+    if probeX and probeY then
+        local cell = type(getCell) == "function" and getCell() or nil
+        local now = PNC.Core and PNC.Core.Now and tonumber(PNC.Core.Now()) or 0
+        if PNC.MaterializationSafety and type(PNC.MaterializationSafety.Resolve) == "function" then
+            local mx, my, mz = PNC.MaterializationSafety.Resolve(record, now, cell, {
+                x = probeX, y = probeY, z = probeZ, requireSettle = false,
+            })
+            if mx and my then
+                return { x = mx, y = my, z = math.floor(tonumber(mz) or probeZ) }
+            end
+        end
+        if PNC.TraversalQuery
+            and type(PNC.TraversalQuery.FindNearestMaterializationSquare) == "function"
+        then
+            local mx, my, mz = PNC.TraversalQuery.FindNearestMaterializationSquare(
+                probeX, probeY, probeZ, 6, cell)
+            if mx and my then
+                return { x = mx, y = my, z = math.floor(tonumber(mz) or probeZ) }
+            end
+        end
     end
     if emergency then
         for index = 1, #candidates do
@@ -273,8 +337,14 @@ function Internal.TrySnapToSleep(record, zombie, runtime, order)
         and PNC.Core.Distance(x, y, order.x, order.y)
         or math.sqrt((x - order.x) * (x - order.x)
             + (y - order.y) * (y - order.y))
-    arrivalDistance = tonumber(order.arrivalDistance) or 0.85
-    if distance > arrivalDistance
+    arrivalDistance = math.max(tonumber(order.arrivalDistance) or 0.85, 2.6)
+    local bedDist = (order.interactionX and order.interactionY)
+        and (PNC.Core and PNC.Core.Distance
+            and PNC.Core.Distance(x, y, order.interactionX, order.interactionY)
+            or math.sqrt((x - order.interactionX) * (x - order.interactionX)
+                + (y - order.interactionY) * (y - order.interactionY)))
+        or distance
+    if math.min(distance, bedDist) > arrivalDistance
         or math.floor(z) ~= math.floor(tonumber(order.z) or z)
     then
         return false, "SLEEP_NOT_CLOSE"
@@ -287,24 +357,23 @@ function Internal.TrySnapToSleep(record, zombie, runtime, order)
         runtime.positioned = false
         return true, "SLEEP_APPROACH_RECORDED"
     end
-    valid, reason = Internal.ValidateSleepSquare(order.x, order.y, order.z,
-        zombie)
-    if not valid then return false, reason end
     if not canWrite(record, "sleep_entry_placement") then
         return false, "choreography_writer_blocked:sleep_placement"
     end
     if Internal.ResetPath then
         Internal.ResetPath(record, zombie, "sleep_entry_snap")
     end
-    runtime.approachPosition = { x = x, y = y, z = z }
+    runtime.approachPosition = { x = x, y = y, z = math.floor(tonumber(z) or 0) }
+    local floorZ = math.floor(tonumber(order.z) or tonumber(z) or 0)
     if PNC.LiveBodyControl.SetAuthoritativePosition(
-        zombie, order.interactionX, order.interactionY,
-        order.interactionZ or order.z) == false
+        zombie, order.interactionX, order.interactionY, floorZ) == false
     then
         return false, "SLEEP_ENTRY_WRITE_FAILED"
     end
+    if zombie.setbFalling then zombie:setbFalling(false) end
+    if zombie.setFallTime then zombie:setFallTime(0) end
     record.x, record.y, record.z = order.interactionX,
-        order.interactionY, order.interactionZ or order.z
+        order.interactionY, floorZ
     runtime.positioned = true
     runtime.sleepSlotId = tostring(order.sleepSlotId
         or runtime.sleepSlotId or "")

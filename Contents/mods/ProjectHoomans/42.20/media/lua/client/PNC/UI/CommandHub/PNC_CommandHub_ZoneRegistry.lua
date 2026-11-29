@@ -13,6 +13,8 @@ local Selector = require "PsychopatzCore/UI/World/PsychopatzGridRegionSelector"
 local FishingActions = require "PNC/UI/SettlementManagement/PNC_SettlementManagement_FishingActions"
 local BaseTerritory = require "PNC/UI/CommandHub/PNC_CommandHub_BaseTerritoryActions"
 local CorpseHaulUI = PNC.CommandHub.CorpseHaulUI
+local RoomZones = PNC.RoomZoneDefinitions
+    or require "PNC/Core/Settlement/PNC_RoomZoneDefinitions"
 
 Registry.Definitions = Registry.Definitions or {}
 Registry.Ordered = Registry.Ordered or {}
@@ -117,8 +119,12 @@ local function stateFor(snapshot, id)
         return snapshot and snapshot.settlement
             and snapshot.settlement.corpseHaul or nil
     end
-    return snapshot and snapshot.zoneState
+    local fromZoneState = snapshot and snapshot.zoneState
         and snapshot.zoneState[id] or nil
+    if fromZoneState ~= nil then return fromZoneState end
+    return snapshot and snapshot.settlement
+        and snapshot.settlement.roomZones
+        and snapshot.settlement.roomZones[id] or nil
 end
 
 local function regionSummary(region)
@@ -263,6 +269,17 @@ local function openRegion(window, definition, section)
             local options = { region = region }
             local existing = window:getZoneState()
             if existing and existing.id then options.zoneId = existing.id end
+            if definition.roomType then
+                options.roomType = definition.roomType
+                local clientState = PNC.Network and PNC.Network.ClientState or nil
+                local settlement = clientState and (
+                    (clientState.colonyManagement and clientState.colonyManagement.settlement)
+                    or (clientState.colonyBase and clientState.colonyBase.settlement)
+                ) or nil
+                if settlement and settlement.id then
+                    options.baseId = settlement.id
+                end
+            end
             local ok, reason
             if PNC.Client and PNC.Client.RequestColonyAction then
                 ok, reason = PNC.Client.RequestColonyAction(
@@ -393,6 +410,100 @@ Registry.Register({
         },
     },
 })
+
+local function baseRegionFromClientState()
+    local clientState = PNC.Network and PNC.Network.ClientState or nil
+    local settlement = clientState and (
+        (clientState.colonyManagement and clientState.colonyManagement.settlement)
+        or (clientState.colonyBase and clientState.colonyBase.settlement)
+    ) or nil
+    local geometry = settlement and settlement.geometry or nil
+    return geometry and (geometry.region or geometry) or nil, settlement
+end
+
+local function makeRoomZoneValidator(def)
+    return function(region)
+        local valid, reason = connected(region)
+        if not valid then return false, reason end
+        if def.mustBeInsideBase then
+            local baseRegion = baseRegionFromClientState()
+            if not baseRegion then
+                return false, tr("UI_PNC_CommandHub_Zone_BaseRequired",
+                    "Create a Base Zone first.")
+            end
+            if type(GridRegion.isSubset) == "function" then
+                if not GridRegion.isSubset(region, baseRegion) then
+                    return false, tr("UI_PNC_CommandHub_Zone_OutsideBase",
+                        "Room zone must stay inside your Base Zone.")
+                end
+            elseif type(GridRegion.subtract) == "function" then
+                local outside = GridRegion.subtract(region, baseRegion)
+                if GridRegion.countTiles(outside) > 0 then
+                    return false, tr("UI_PNC_CommandHub_Zone_OutsideBase",
+                        "Room zone must stay inside your Base Zone.")
+                end
+            end
+        end
+        return true
+    end
+end
+
+local function registerRoomZones()
+    if not RoomZones or type(RoomZones.All) ~= "function" then return end
+    for _, def in ipairs(RoomZones.All()) do
+        Registry.Register({
+            id = def.id,
+            roomType = def.id,
+            order = def.order,
+            titleKey = def.titleKey,
+            titleFallback = def.titleFallback or def.id,
+            helpKey = def.helpKey,
+            helpFallback = def.helpFallback or "",
+            setAction = "room_zone_set",
+            clearAction = "room_zone_clear",
+            maxTiles = def.maxTiles or 2500,
+            getState = function(snapshot) return stateFor(snapshot, def.id) end,
+            sections = {
+                {
+                    id = def.id,
+                    titleKey = def.sectionTitleKey,
+                    titleFallback = def.sectionTitleFallback or string.upper(def.id),
+                    selectorTitleKey = def.selectorTitleKey,
+                    selectorTitleFallback = def.selectorTitleFallback or "SELECT ROOM ZONE",
+                    selectorHelpKey = def.selectorHelpKey,
+                    selectorHelpFallback = def.selectorHelpFallback
+                        or "Drag inside your Base Zone to designate this room.",
+                    validate = makeRoomZoneValidator(def),
+                    highlightColor = def.highlightColor,
+                    previewColor = def.previewColor,
+                    summary = function(zone)
+                        if not zone or not zone.geometry then
+                            return tr("UI_PNC_CommandHub_Zone_NotConfigured", "NOT CONFIGURED")
+                        end
+                        return regionSummary(zone.geometry)
+                    end,
+                    clear = function(window)
+                        local _, settlement = baseRegionFromClientState()
+                        if not PNC.Client or not PNC.Client.RequestColonyAction then
+                            window:setStatus("CLIENT_UNAVAILABLE")
+                            return false
+                        end
+                        local ok, reason = PNC.Client.RequestColonyAction("room_zone_clear", {
+                            roomType = def.id,
+                            baseId = settlement and settlement.id or nil,
+                        })
+                        if ok == false then
+                            window:setStatus(tostring(reason or "CLEAR_FAILED"))
+                        end
+                        return ok
+                    end,
+                },
+            },
+        })
+    end
+end
+
+registerRoomZones()
 
 function Registry.OpenSelector(window, definition, section)
     return openRegion(window, definition, section)

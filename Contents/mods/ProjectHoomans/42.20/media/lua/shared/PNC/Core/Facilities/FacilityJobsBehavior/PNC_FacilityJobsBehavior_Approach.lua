@@ -151,4 +151,38 @@ function Internal.RetryWaterApproach(record, zombie, order, runtime)
     })
 end
 
+function Internal.RetrySleepApproach(record, zombie, order, runtime)
+    return retryApproach(record, zombie, order, runtime, {
+        guard = function(activity)
+            return activity
+                and tostring(activity.capability or "") == "sleep"
+                and tostring(activity.sleepSurface or "") ~= "floor"
+                and activity.positioned ~= true
+        end,
+        usable = function(candidate, failedApproaches)
+            return candidate
+                and (not candidate.approachKey
+                    or not failedApproaches[candidate.approachKey])
+        end,
+        markActive = function(activity, active, current)
+            local activeKey = active and tostring(active.approachKey or "") or ""
+            if activeKey ~= "" then
+                activity.failedApproaches[activeKey] = true
+            else
+                activity.failedApproaches["index:" .. tostring(current)] = true
+            end
+        end,
+        failureReason = "SLEEP_APPROACH_UNREACHABLE",
+        apply = function(target, activity, candidate)
+            target.x, target.y, target.z = candidate.x, candidate.y, candidate.z
+            target.approachKey = candidate.approachKey
+            activity.target = { x = candidate.x, y = candidate.y, z = candidate.z }
+            activity.arrivalSettled = false
+            activity.positioned = false
+            activity.phase = "REPATHING"
+        end,
+        resetReason = "sleep_approach_retry",
+    })
+end
+
 return Internal

@@ -194,6 +194,40 @@ function H.ZoneInteriorPoint(record, base)
     local geometry = zone and zone.geometry or nil
     if not geometry then return nil end
 
+    -- Prefer a designated Living Room zone if one exists inside the base,
+    -- otherwise spread colonists across analyzed open interior Base Zone tiles.
+    if PNC.InteriorSlotAnalyzer
+        and type(PNC.InteriorSlotAnalyzer.PickSlotForNPC) == "function"
+    then
+        local livingRegion = PNC.RoomZoneService
+            and PNC.RoomZoneService.GetRegion
+            and PNC.RoomZoneService.GetRegion(base, "living_room") or nil
+        local slotRegion = livingRegion or geometry
+        local slotCacheKey = livingRegion
+            and ("room:" .. tostring(base.id) .. ":living_room")
+            or ("base_zone:" .. tostring(base.id))
+        local slot = PNC.InteriorSlotAnalyzer.PickSlotForNPC(
+            slotRegion,
+            record and record.id or "colonist",
+            {
+                cacheKey = slotCacheKey,
+                revision = base.revision or (zone and zone.revision) or 0,
+                z = tonumber(record and record.z),
+                cell = worldCell(record),
+            }
+        )
+        if slot and slot.x ~= nil and slot.y ~= nil then
+            return {
+                x = slot.x + 0.5,
+                y = slot.y + 0.5,
+                z = slot.z or tonumber(record and record.z) or 0,
+                radius = 1,
+                hasSlot = true,
+                homeZoneId = base.baseZoneId,
+            }
+        end
+    end
+
     local bounds = homeBounds(zone, geometry) or {}
     local minX, maxX = tonumber(bounds.minX), tonumber(bounds.maxX)
     local minY, maxY = tonumber(bounds.minY), tonumber(bounds.maxY)
@@ -318,40 +352,16 @@ function H.HomePoint(record, base)
     -- load/reconciliation ticks from selecting a new geometric point and
     -- preserves an existing save without migration.
     remembered = durableHomePoint(record, base)
-    if remembered
-        and (remembered.preservedHomeAnchor == true
-            or remembered.stockpileNodeId ~= nil)
+    if remembered and remembered.stockpileNodeId == nil
+        and homePointUsability(remembered, worldCell(record)) ~= false
     then
         return remembered
     end
-    if legacyFollow and H.ZoneInteriorPoint then
-        -- Older follow orders predate the durable anchor. Resolve those saves
-        -- from the base-zone geometry, never from the NPC's remote position.
-        stableOrigin = H.ZoneInteriorPoint(record, base)
-    end
-    node = nearestStockpileNode(record, base, stableOrigin)
-    if remembered and node == nil then return remembered end
-    if node and tonumber(node.x) and tonumber(node.y) then
-        -- A stockpile access node is an explicit walkable/facing point. It
-        -- is preferable to a bounding-box center, which may be an interior
-        -- tile with no usable approach or may vary as zone geometry changes.
-        return {
-            x = tonumber(node.x),
-            y = tonumber(node.y),
-            z = tonumber(node.z) or 0,
-            radius = math.max(1, tonumber(node.radius) or 2),
-            homeZoneId = base.baseZoneId,
-            stockpileNodeId = node.id,
-        }
-    end
-    if remembered then return remembered end
     local zonePoint, zoneReason = H.ZoneInteriorPoint(record, base)
     if zonePoint then
-        -- Keep the ID for existing recovery/debug consumers, but never use
-        -- the stockpile's coordinates as the NPC's home/idle destination.
-        zonePoint.stockpileNodeId = node and node.id or nil
         return zonePoint
     end
+    if remembered then return remembered end
     if zoneReason then return nil, zoneReason end
     local snapshot = PNC.BaseService and PNC.BaseService.BuildSnapshot
         and PNC.BaseService.BuildSnapshot(base) or nil
@@ -422,6 +432,7 @@ function H.SetAtHome(record, base, point)
         kind = "colony_home", baseId = base.id,
         x = point.x, y = point.y, z = point.z,
         radius = point.radius,
+        hasSlot = point.hasSlot == true and true or nil,
         stockpileNodeId = point.stockpileNodeId,
     }
     if PNC.OrderSystem and PNC.OrderSystem.SetOrder then

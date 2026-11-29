@@ -93,6 +93,36 @@ PNC = {
                 z = 0 }, {}, { kind = "faucet" }
         end,
     },
+    BaseService = {
+        Get = function(id) return { id = id or "base" } end,
+    },
+    BaseZoneActivityService = {
+        BaseIdFromFacilityId = function(fid)
+            local s = tostring(fid or "")
+            if s:sub(1, 10) == "base_zone:" then return s:sub(11) end
+            return nil
+        end,
+        AcquireSleep = function(_, base)
+            return {
+                ok = true,
+                facility = { id = "base_zone:" .. tostring(base.id), baseId = base.id },
+                facilityId = "base_zone:" .. tostring(base.id),
+                reservationId = "reservation:sleep",
+                resourceKind = "sleep_surface",
+                target = { x = 11, y = 13, z = 0, sceneId = "facility.sleep.bed" },
+            }
+        end,
+        AcquireDining = function(_, base)
+            return {
+                ok = true,
+                facility = { id = "base_zone:" .. tostring(base.id), baseId = base.id },
+                facilityId = "base_zone:" .. tostring(base.id),
+                reservationId = "reservation:dining",
+                resourceKind = "personal_food",
+                target = { x = 11, y = 13, z = 0, sceneId = "survival.eat.inventory" },
+            }
+        end,
+    },
     FacilityService = {
         ListByCapability = function(_, capability)
             return facilities[capability] or {}
@@ -217,10 +247,13 @@ PNC.NeedSupplyBridge.Evaluate(record, "FOOD")
 T.equal(supplyCalls, 0,
     "dining preference does not bypass the inventory eating primitive")
 
+local savedBaseZoneSvc = PNC.BaseZoneActivityService
+PNC.BaseZoneActivityService = nil
 capacity["food.dine"] = false
 PNC.NeedSupplyBridge.Evaluate(record, "FOOD")
 T.equal(supplyCalls, 1,
     "inventory eating remains the fallback when dining has no capacity")
+PNC.BaseZoneActivityService = savedBaseZoneSvc
 
 record.needs.hunger = 0.65
 local dining = {

@@ -13,16 +13,30 @@ local function tr(key, fallback)
     return value and value ~= "" and value ~= key and value or fallback
 end
 
-local function ownedSettlement()
-    local snapshot = PNC.Network and PNC.Network.ClientState
-        and PNC.Network.ClientState.colonyManagement or nil
-    local settlement = snapshot and snapshot.settlement or nil
-    local faction = snapshot and snapshot.faction or nil
-    if not settlement or not faction then return nil end
+local function ownedSettlementFrom(snapshot)
+    if type(snapshot) ~= "table" then return nil end
+    local settlement = snapshot.settlement
+    local faction = snapshot.faction
+    if type(settlement) ~= "table" or type(faction) ~= "table" then
+        return nil
+    end
     if tostring(settlement.factionId or "") ~= tostring(faction.id or "") then
         return nil
     end
     return settlement
+end
+
+local function ownedSettlement()
+    local state = PNC.Network and PNC.Network.ClientState or nil
+    if not state then return nil end
+    local mgmt = ownedSettlementFrom(state.colonyManagement)
+    local base = ownedSettlementFrom(state.colonyBase)
+    if mgmt and base then
+        local mRev = tonumber(mgmt.revision) or 0
+        local bRev = tonumber(base.revision) or 0
+        return bRev >= mRev and base or mgmt
+    end
+    return base or mgmt
 end
 
 function Context.GetOwnedSettlement()

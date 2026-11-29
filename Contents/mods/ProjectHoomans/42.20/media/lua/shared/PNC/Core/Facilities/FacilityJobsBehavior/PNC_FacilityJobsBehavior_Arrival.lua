@@ -81,20 +81,49 @@ function Internal.PrepareArrival(record, zombie, runtime, order, definition)
     distance = Internal.BodyDistance(zombie, order.x, order.y)
         or PNC.Core.Distance(record.x, record.y, order.x, order.y)
     runtime.distance = distance
+    local isSleep = tostring(runtime.capability or "") == "sleep"
     arrivalDistance = runtime.seating == true
         and (tonumber(runtime.seatArrivalDistance)
             or tonumber(order.arrivalDistance)
             or Internal.IsFloorSeating(runtime, order)
                 and 0.55 or SEAT_ARRIVAL_TOLERANCE)
-        or (tonumber(definition.arrivalDistance) or 0.85)
+        or (isSleep and math.max(tonumber(definition.arrivalDistance) or 0.85, 1.45)
+            or (tonumber(definition.arrivalDistance) or 0.85))
     moveStopDistance = runtime.seating == true
         and (tonumber(runtime.seatStopDistance)
             or tonumber(order.stopDistance)
             or Internal.IsFloorSeating(runtime, order)
                 and 0.45 or SEAT_STOP_DISTANCE)
         or 0.7
-    if distance > arrivalDistance
-        or math.floor(tonumber(record.z) or 0) ~= math.floor(tonumber(order.z) or 0)
+    local autoNapReady = false
+    if isSleep and zombie and order.interactionX and order.interactionY
+        and math.floor(tonumber(record.z) or 0) == math.floor(tonumber(order.z) or 0)
+    then
+        local bedDist = Internal.BodyDistance(zombie, order.interactionX, order.interactionY)
+        local lane = record.runtime and record.runtime.pathing or nil
+        local stalled = lane and (
+            (tonumber(lane.recoveryCount) or 0) >= 1
+            or lane.phase == "blocked"
+            or lane.ownerMode == "blocked"
+        ) or false
+        if bedDist and (bedDist <= 1.65 or (stalled and bedDist <= 2.6)) then
+            local sq = zombie.getCurrentSquare and zombie:getCurrentSquare() or nil
+            local cell = type(getCell) == "function" and getCell() or nil
+            local bedSq = cell and cell.getGridSquare and cell:getGridSquare(
+                math.floor(order.interactionX),
+                math.floor(order.interactionY),
+                math.floor(tonumber(order.z) or 0)
+            ) or nil
+            if not sq or not bedSq
+                or ((not sq.getRoom or not bedSq.getRoom or sq:getRoom() == bedSq:getRoom())
+                    and (not sq.isOutside or not bedSq.isOutside or sq:isOutside() == bedSq:isOutside()))
+            then
+                autoNapReady = true
+            end
+        end
+    end
+    if not autoNapReady and (distance > arrivalDistance
+        or math.floor(tonumber(record.z) or 0) ~= math.floor(tonumber(order.z) or 0))
     then
         runtime.phase = "TRAVELLING"
         if runtime.taskLeaseId ~= "" and PNC.Tasking
@@ -210,9 +239,10 @@ function Internal.PrepareArrival(record, zombie, runtime, order, definition)
             )
         end
     end
-    if runtime.seating ~= true and runtime.facingApplied ~= true and zombie then
-        local directionName = tostring(order.sleepFacing
-            or order.interactionFacing or "")
+    if runtime.seating ~= true and runtime.facingApplied ~= true and zombie
+        and tostring(runtime.capability or "") ~= "sleep"
+    then
+        local directionName = tostring(order.interactionFacing or "")
         if directionName == "" then
             if order.interactionAxis == "x" then directionName = "E"
             elseif order.interactionAxis == "y" then directionName = "S" end

@@ -262,6 +262,12 @@ function Spatial.Rebuild(now, force)
 end
 
 local function queryGrid(grid, x, y, radius)
+    x = tonumber(x)
+    y = tonumber(y)
+    radius = tonumber(radius)
+    if not grid or x == nil or y == nil or radius == nil then
+        return {}, 0
+    end
     local size = Const.SPATIAL_CELL_SIZE
     local minCellX = math.floor((x - radius) / size)
     local maxCellX = math.floor((x + radius) / size)
@@ -299,6 +305,12 @@ end
 -- participants and presentation observers at the same admission boundary.
 -- It walks the relevant spatial cells once and never scans either registry.
 function Spatial.QueryActors(x, y, radius)
+    x = tonumber(x)
+    y = tonumber(y)
+    radius = tonumber(radius)
+    if x == nil or y == nil or radius == nil then
+        return { players = {}, npcs = {} }
+    end
     local size = Const.SPATIAL_CELL_SIZE
     local minCellX = math.floor((x - radius) / size)
     local maxCellX = math.floor((x + radius) / size)

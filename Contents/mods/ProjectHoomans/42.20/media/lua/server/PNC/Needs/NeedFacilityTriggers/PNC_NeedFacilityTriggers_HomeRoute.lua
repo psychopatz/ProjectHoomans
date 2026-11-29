@@ -43,16 +43,19 @@ end
 function Home.HasFacility(record, triggerId)
     local definition = Definitions.Get(triggerId)
     local base = record and Home.GetBase(record)
-    if not definition or not base or not PNC.FacilityService
-        or not PNC.FacilityService.ListByCapability
-    then return false end
-    local facilities = PNC.FacilityService.ListByCapability(
-        base.id, definition.capability)
+    if not definition or not base then return false end
+    local cap = tostring(definition.capability or "")
+    if cap == "sleep" or cap == "food.dine" then
+        return PNC.BaseZoneActivityService ~= nil
+    end
+    if not PNC.FacilityService or not PNC.FacilityService.ListByCapability then
+        return false
+    end
+    local facilities = PNC.FacilityService.ListByCapability(base.id, cap)
     for index = 1, #facilities do
         if not PNC.FacilityReservations
             or not PNC.FacilityReservations.HasCapacity
-            or PNC.FacilityReservations.HasCapacity(
-                facilities[index], definition.capability)
+            or PNC.FacilityReservations.HasCapacity(facilities[index], cap)
         then return true end
     end
     return false
@@ -119,16 +122,22 @@ function Home.Assign(record, intent)
         and PNC.Registry.GetLiveZombie(record.id) or nil
     PNC.Tasking.Diagnostics.counters.facilityLookups =
         PNC.Tasking.Diagnostics.counters.facilityLookups + 1
-    local acquired = PNC.FacilityService.AcquireActivity(base.id, record.id,
-        intent.capability, { ttlMs = 30000, abstract = live == nil })
-    if not acquired.ok or not acquired.target then
-        return nil, acquired.reason or "NO_ACTIVITY_CAPACITY"
+    local acquired
+    local acquireReason
+    if intent.capability == "sleep" and PNC.BaseZoneActivityService then
+        acquired, acquireReason = PNC.BaseZoneActivityService.AcquireSleep(
+            record, base, { ttlMs = 30000, abstract = live == nil, character = live })
+    elseif intent.capability == "food.dine" and PNC.BaseZoneActivityService then
+        acquired, acquireReason = PNC.BaseZoneActivityService.AcquireDining(
+            record, base, { ttlMs = 30000, abstract = live == nil, character = live })
+    else
+        acquired = PNC.FacilityService.AcquireActivity(base.id, record.id,
+            intent.capability, { ttlMs = 30000, abstract = live == nil })
     end
-    if intent.capability == "sleep" then
-        acquired.sleepVariant = "HOME_BARRACKS"
-        acquired.sleepTargetPolicy = acquired.resourceKind == "sleep_surface"
-            and "BARRACKS_BED_FIRST" or "BARRACKS_FLOOR_FALLBACK"
-    elseif intent.capability == "food.dine" then
+    if not acquired or not acquired.ok or not acquired.target then
+        return nil, acquireReason or (acquired and acquired.reason) or "NO_ACTIVITY_CAPACITY"
+    end
+    if intent.capability == "food.dine" then
         acquired.resourceKind = "personal_food"
         acquired.activityItemID = foodItemID
         acquired.activityItemFullType = foodFullType
@@ -138,13 +147,22 @@ function Home.Assign(record, intent)
 end
 
 function Home.Start(record, lease, assignment)
-    local ok, reason = PNC.FacilityJobs.Start(record, assignment.facilityId,
-        lease.capability, { automatic = true, acquired = assignment,
+    local ok, reason = PNC.FacilityJobs.Start(
+        record,
+        assignment.facility or assignment.facilityId,
+        lease.capability,
+        {
+            automatic = true, acquired = assignment,
             taskLeaseId = lease.leaseId,
             abstract = lease.executionMode == "ABSTRACT",
             resourceKind = assignment.resourceKind,
+            resourceKey = assignment.resourceKey,
+            seating = assignment.seating == true,
+            approachCandidates = assignment.approachCandidates,
             activityItemID = assignment.activityItemID,
-            activityItemFullType = assignment.activityItemFullType })
+            activityItemFullType = assignment.activityItemFullType,
+        }
+    )
     if ok then
         PNC.TaskLeaseService.SetPhase(lease.leaseId,
             lease.executionMode == "LIVE" and "TRAVEL" or "WORKING")
@@ -153,8 +171,13 @@ function Home.Start(record, lease, assignment)
 end
 
 function Home.CanContinue(record, lease)
-    local facilityOK = PNC.SettlementRepository.GetFacility(lease.facilityId)
-        ~= nil
+    local baseId = PNC.BaseZoneActivityService
+        and PNC.BaseZoneActivityService.BaseIdFromFacilityId
+        and PNC.BaseZoneActivityService.BaseIdFromFacilityId(lease.facilityId)
+        or nil
+    local facilityOK = baseId ~= nil
+        and (PNC.BaseService and PNC.BaseService.Get(baseId) ~= nil)
+        or (PNC.SettlementRepository.GetFacility(lease.facilityId) ~= nil)
     local reservationOK = lease.reservationId == nil
         or PNC.FacilityReservations.ByID[lease.reservationId] ~= nil
     return facilityOK and reservationOK

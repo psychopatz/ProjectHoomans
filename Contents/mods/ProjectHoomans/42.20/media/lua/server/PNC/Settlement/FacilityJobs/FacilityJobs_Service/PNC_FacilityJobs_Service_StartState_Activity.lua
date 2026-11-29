@@ -48,6 +48,10 @@ function H.BuildFacilityActivityState(context)
         reservationId = acquired.reservationId,
         sceneId = sceneId,
         sleepSurface = tostring(target.sleepSurface or ""),
+        bedType = tostring((resource and resource.bedType)
+            or target.bedType
+            or (acquired and acquired.bedType)
+            or (tostring(target.sleepSurface or "") == "floor" and "floor" or "")),
         phase = "QUEUED",
         startedAt = activityStartedAt,
         lastProgressAt = activityStartedAt,

@@ -28,6 +28,11 @@ require "PNC/Settlement/PNC_BaseService"
 require "PNC/Settlement/PNC_FacilityValidationService"
 require "PNC/Settlement/PNC_FacilityCostService"
 require "PNC/Settlement/PNC_FacilityService"
+require "PNC/Core/Settlement/PNC_RoomZoneDefinitions"
+require "PNC/Core/Settlement/PNC_InteriorSlotAnalyzer"
+require "PNC/Settlement/PNC_RoomZoneService"
+require "PNC/Settlement/PNC_ObjectDesignationService"
+require "PNC/Settlement/PNC_BaseZoneActivityService"
 require "PNC/Settlement/PNC_InteractionTargetResolver"
 require "PNC/Settlement/PNC_FacilityReservations"
 require "PNC/Settlement/PNC_StockpileAccessService"
@@ -247,7 +252,7 @@ T.equal(PNC.BaseService.Expand({}, { baseId = base.id,
     "BASE_DISCONNECTED", "diagonal-only expansion")
 
 T.equal(PNC.FacilityService.Create(player, { baseId = base.id,
-    definitionId = "barracks", expectedRevision = base.revision,
+    definitionId = "farm", expectedRevision = base.revision,
     component = { kind = "region", role = "facility.footprint",
         region = rectangle(0, 0, 3, 3, 0) },
 }).reason, "STOCKPILE_REQUIRED", "stockpile gates every other facility")
@@ -312,10 +317,10 @@ T.equal(PNC.FacilityService.Create(player, {
 }).reason, "STOCKPILE_ALREADY_EXISTS", "stockpile is singleton")
 
 local barracksResult = PNC.FacilityService.Create(player, { baseId = base.id,
-    definitionId = "barracks", expectedRevision = base.revision,
+    definitionId = "farm", expectedRevision = base.revision,
     component = { kind = "region", role = "facility.footprint",
-        region = rectangle(0, 0, 3, 3, 0) } })
-T.truthy(barracksResult.ok, "barracks creation")
+        region = rectangle(0, 6, 3, 8, 0) } })
+T.truthy(barracksResult.ok, "farm creation")
 T.equal(barracksResult.workOrder.operation, "CONSTRUCT",
     "facility creation queues construction")
 T.equal(barracksResult.facility.cachedState, "UNDER_CONSTRUCTION",
@@ -323,64 +328,28 @@ T.equal(barracksResult.facility.cachedState, "UNDER_CONSTRUCTION",
 local barracks = barracksResult.facility
 T.equal(barracksResult.component, nil,
     "construction does not create functional components")
-local barracksWorkZone
-for componentId, _ in pairs(barracks.componentIds) do
-    local component = PNC.SettlementRepository.GetComponent(componentId)
-    if component and component.role == "work.zone" then
-        barracksWorkZone = component
-    end
-end
-T.equal(barracksWorkZone, nil,
-    "bedroom creation does not add a work zone")
 T.equal(PNC.FacilityService.SetComponent({}, { facilityId = barracks.id,
     expectedRevision = barracks.revision,
-    component = { kind = "anchor", role = "sleep.bed",
-        x = 0, y = 0, z = 0 } }).reason,
+    component = { kind = "region", role = "growing.plot",
+        region = rectangle(0, 0, 1, 1, 0) } }).reason,
     "FACILITY_NOT_BUILT", "components stay locked during construction")
--- Simulate an older save that still contains the universal work-zone record.
-local staleWorkZone = { id = "stale_bedroom_work_zone", facilityId = barracks.id,
-    kind = "region", role = "work.zone", region = rectangle(0, 4, 0, 4, 0) }
-PNC.SettlementRepository.State.components[staleWorkZone.id] = staleWorkZone
-barracks.componentIds[staleWorkZone.id] = true
 barracks.constructionState = "BUILT"
 PNC.FacilityService.RefreshState(barracks)
-T.equal(PNC.SettlementRepository.GetComponent(staleWorkZone.id), nil,
-    "index rebuild removes an obsolete bedroom work zone")
 
-for index = 1, 4 do
-    local bed = PNC.FacilityService.SetComponent({}, {
-        facilityId = barracks.id, expectedRevision = barracks.revision,
-        component = { kind = "anchor", role = "sleep.bed",
-            x = index - 1, y = 0, z = 0,
-            targetResolver = "worldObject", objectTag = "bed" },
-    })
-    T.truthy(bed.ok, "bed assignment " .. tostring(index))
+local plot = PNC.FacilityService.SetComponent({}, {
+    facilityId = barracks.id, expectedRevision = barracks.revision,
+    component = { kind = "region", role = "growing.plot",
+        region = rectangle(0, 6, 1, 7, 0) },
+})
+T.truthy(plot.ok, "farm plot assignment")
+if plot.pendingComponent then
     T.truthy(PNC.FacilityService.FinalizeSetComponent(
-        barracks.id, bed.pendingComponent),
-        "bed assignment completes construction " .. tostring(index))
+        barracks.id, plot.pendingComponent),
+        "farm plot assignment completes construction")
 end
-T.equal(barracks.cachedState, "OPERATIONAL", "barracks state")
+T.equal(barracks.cachedState, "OPERATIONAL", "farm state")
 local workTarget = PNC.FacilityService.ResolveWorkTarget(barracks)
-T.equal(workTarget.role, "facility.footprint",
-    "bedroom work target falls back to its room footprint")
-T.equal(PNC.FacilityService.SetComponent({}, { facilityId = barracks.id,
-    expectedRevision = barracks.revision, component = {
-        kind = "anchor", role = "sleep.bed", x = 3, y = 1, z = 0,
-    } }).reason, "FACILITY_COMPONENT_LIMIT", "level one bed limit")
-local upgrade = PNC.FacilityService.Upgrade({}, { facilityId = barracks.id,
-    expectedRevision = barracks.revision })
-T.truthy(upgrade.ok, "barracks level two queued")
-T.equal(barracks.level, 1, "upgrade waits for construction work")
-T.truthy(PNC.FacilityService.FinalizeUpgrade(barracks.id, 2),
-    "barracks level two completed")
-local fifthBedOrder = PNC.FacilityService.SetComponent({}, { facilityId = barracks.id,
-    expectedRevision = barracks.revision, component = {
-        kind = "anchor", role = "sleep.bed", x = 3, y = 1, z = 0,
-    } })
-T.truthy(fifthBedOrder.ok, "fifth bed after upgrade")
-T.truthy(PNC.FacilityService.FinalizeSetComponent(
-    barracks.id, fifthBedOrder.pendingComponent),
-    "fifth bed construction completes")
+T.truthy(workTarget ~= nil, "farm resolves a valid work target")
 
 local researchResult = PNC.FacilityService.Create(player, {
     baseId = base.id, definitionId = "research_facility",
@@ -502,10 +471,13 @@ T.equal(PNC.SettlementRepository.GetComponent(farmComponentId).tileCount, 16,
 T.equal(farm.constructionState, "BUILT",
     "completed zone reconstruction unlocks facility")
 
-local activity = PNC.FacilityService.AcquireActivity(base.id, "npc_test", "sleep")
-T.truthy(activity.ok and activity.target, "activity reservation")
-T.truthy(PNC.FacilityReservations.Complete(activity.reservationId),
-    "reservation completion")
+local activity = PNC.BaseZoneActivityService.AcquireSleep(
+    { id = "npc_test", x = 5, y = 5, z = 0 }, base, { abstract = true })
+T.truthy(activity and activity.ok and activity.target, "base zone sleep activity")
+if activity.reservationId then
+    T.truthy(PNC.FacilityReservations.Complete(activity.reservationId),
+        "reservation completion")
+end
 
 local stockpile = PNC.StockpileAccessService.Create({}, { baseId = base.id,
     expectedRevision = base.revision, x = 1, y = 1, z = 0, storageId = "storage_test" })

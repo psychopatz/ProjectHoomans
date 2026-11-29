@@ -94,6 +94,9 @@ local function moveToMelee(context, reason)
             context.target
         )
     end
+    if tonumber(x) == nil or tonumber(y) == nil then
+        return false
+    end
     accepted = Common.MoveRecord(
         context.record,
         context.zombie,

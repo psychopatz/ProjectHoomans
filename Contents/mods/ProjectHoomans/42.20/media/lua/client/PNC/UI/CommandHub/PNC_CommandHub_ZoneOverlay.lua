@@ -10,6 +10,8 @@ PNC.CommandHub.ZoneOverlay = PNC.CommandHub.ZoneOverlay or {}
 
 local Overlay = PNC.CommandHub.ZoneOverlay
 local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
+local RoomZones = PNC.RoomZoneDefinitions
+    or require "PNC/Core/Settlement/PNC_RoomZoneDefinitions"
 
 Overlay.activeDefinitionID = Overlay.activeDefinitionID or nil
 Overlay.zone = Overlay.zone or nil
@@ -71,6 +73,12 @@ local function renderBase(playerNum, settlement)
     local geometry = settlement and settlement.geometry or nil
     local region = geometry and (geometry.region or geometry) or nil
     renderRegion(playerNum, region, BASE_ZONE_COLOR)
+
+    for roomType, roomSnap in pairs(settlement and settlement.roomZones or {}) do
+        local def = RoomZones and RoomZones.Get and RoomZones.Get(roomType) or nil
+        local color = def and def.color or BASE_FACILITY_COLOR
+        renderRegion(playerNum, roomSnap and roomSnap.geometry, color)
+    end
 
     for _, facility in ipairs(settlement and settlement.facilities or {}) do
         renderRegion(playerNum, facility.constructionRegion,
@@ -144,7 +152,11 @@ function Overlay.Render()
     if not player then return end
     local playerNum = player.getPlayerNum and player:getPlayerNum() or 0
 
-    if Overlay.activeDefinitionID == "lumber" then
+    local roomDef = RoomZones and RoomZones.Get
+        and RoomZones.Get(Overlay.activeDefinitionID) or nil
+    if roomDef then
+        renderRegion(playerNum, Overlay.zone.geometry, roomDef.color)
+    elseif Overlay.activeDefinitionID == "lumber" then
         renderRegion(playerNum, Overlay.zone.geometry, LUMBER_COLOR)
     elseif Overlay.activeDefinitionID == "base_zone" then
         renderBase(playerNum, Overlay.zone)

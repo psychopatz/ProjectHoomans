@@ -2,6 +2,7 @@
 require "PNC/UI/Context/PNC_NPCSelection"
 require "PNC/UI/Context/PNC_ContextHub"
 require "PNC/UI/Context/PNC_StockpileAccessContext"
+require "PNC/UI/Context/PNC_WorldObjectDesignationContext"
 require "PNC/UI/Context/PNC_SinkCompanionContext"
 require "PNC/UI/Context/PNC_BandageMenu"
 require "PNC/UI/Context/PNC_DebugSpawnMenu"

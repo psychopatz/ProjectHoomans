@@ -274,12 +274,12 @@ function Internal.TickSleepWake(record, zombie)
             releasePending = PNC.Animation.PumpBumpRelease(zombie, now)
         end
         modData = zombie and zombie.getModData and zombie:getModData() or nil
-        if releasePending == true and now < releaseDeadline
-            or modData and modData.PNC_BumpReleasePending == true
-                and now < releaseDeadline
+        if (releasePending == true or (modData and modData.PNC_BumpReleasePending == true))
+            and now < (tonumber(runtime.sleepWakeStartedAt) or now) + 3500
         then
             return true
         end
+        forceReleaseSleepBumpForCombat(zombie)
     end
     if zombie and PNC.LiveBodyControl then
         if PNC.LiveBodyControl.ClearVanillaIntent then
@@ -370,5 +370,45 @@ function Internal.TickSleepWake(record, zombie)
         return finished
     end
     runtime.phase = "INTERRUPTED"
+    return true
+end
+
+function Internal.ForceCompleteSleepWake(record, zombie, reason)
+    local runtime = Internal.State(record)
+    if not runtime then return false end
+    forceReleaseSleepBumpForCombat(zombie)
+    if zombie and PNC.LiveBodyControl then
+        if PNC.LiveBodyControl.ClearVanillaIntent then
+            PNC.LiveBodyControl.ClearVanillaIntent(zombie)
+        end
+        if PNC.LiveBodyControl.ResetPresentationNativeMovementState then
+            PNC.LiveBodyControl.ResetPresentationNativeMovementState(zombie)
+        end
+        if PNC.LiveBodyControl.ApplyHumanizedBodyFlags then
+            PNC.LiveBodyControl.ApplyHumanizedBodyFlags(zombie, false)
+        end
+    end
+    Internal.ClearSleepSurface(record, zombie, runtime)
+    local wakeExit = Internal.FindSleepExit
+        and Internal.FindSleepExit(record, zombie, runtime, record and record.orderSpec,
+            { emergency = true })
+        or nil
+    if wakeExit and Internal.CommitSleepExit then
+        Internal.CommitSleepExit(record, zombie, runtime, wakeExit, { allowOccupied = true })
+    else
+        Internal.RestorePosition(record, zombie, runtime)
+    end
+    runtime.sleepWakePending = nil
+    runtime.sleepWakeExitPending = nil
+    runtime.sleepWakeExitRetryAt = nil
+    runtime.sleepWakeStartedAt = nil
+    runtime.sleepWakeDeadlineAt = nil
+    runtime.sleepWakeAnimationStarted = nil
+    runtime.sleepWakeBodyPrepared = nil
+    runtime.sleepSurfaceEntered = false
+    runtime.positioned = false
+    if Internal.Finish then
+        Internal.Finish(record, zombie, tostring(reason or "wake_deadline_exceeded"), true)
+    end
     return true
 end

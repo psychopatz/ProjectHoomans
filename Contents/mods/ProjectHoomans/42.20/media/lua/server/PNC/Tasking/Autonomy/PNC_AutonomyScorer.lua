@@ -329,9 +329,30 @@ function Scorer.ScoreAd(record, adSpec, targetContext, at, activeAdId, includeDi
     local traitDelta = Scorer.ResolveTraitModifier(record, adSpec.traitWeights, traitBreakdown)
     local moodDelta = Scorer.ResolveMoodModifier(record, adSpec.moodWeights, moodBreakdown)
 
+    local routineBonus = 0
+    if type(targetContext) == "table" then
+        local roomType = targetContext.roomType
+            or (type(targetContext.preview) == "table" and targetContext.preview.roomType)
+            or nil
+        if roomType == "living_room"
+            and (adKey == "ad.social_lounge" or adKey == "ad.rest_seat")
+        then
+            routineBonus = routineBonus + 0.08
+        end
+    end
+    if (adKey == "ad.social_lounge" or adKey == "ad.rest_seat")
+        and PNC.WorldClock and type(PNC.WorldClock.Snapshot) == "function"
+    then
+        local snap = PNC.WorldClock.Snapshot()
+        local tod = snap and snap.available == true and tonumber(snap.timeOfDay) or nil
+        if tod and tod >= 18.0 and tod < 22.5 then
+            routineBonus = routineBonus + (adKey == "ad.social_lounge" and 0.10 or 0.06)
+        end
+    end
     local isCurrent = tostring(activeAdId or "") == adKey
     local stickyBonus = isCurrent and Scorer.SAME_BAND_STICKY_BONUS or 0
-    local finalScore = clamp01(baseCurveScore + traitDelta + moodDelta - distancePenalty + stickyBonus)
+    local finalScore = clamp01(
+        baseCurveScore + traitDelta + moodDelta + routineBonus - distancePenalty + stickyBonus)
 
     local hysteresis = type(adSpec.hysteresis) == "table" and adSpec.hysteresis or nil
     local enterThreshold = tonumber(hysteresis and hysteresis.enter) or 0.30

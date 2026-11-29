@@ -67,6 +67,7 @@ function Repository.Export()
     for id, zone in pairs(CoreZones.export().byID) do
         if zone.ownerType == "projecthoomans.base"
             or zone.ownerType == "projecthoomans.facility"
+            or zone.ownerType == "projecthoomans.room_zone"
         then
             output.zones[id] = zone
         end

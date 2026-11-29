@@ -65,20 +65,34 @@ end
 local function drawHoverLabel(drawer, marker)
     local label = marker and tostring(marker.label or "") or ""
     if label == "" or not drawer or not drawer.drawText then return end
+    local lines = {}
+    local maxLen = 0
+    for line in string.gmatch(label .. "\n", "([^\n]*)\n") do
+        if line ~= "" then
+            lines[#lines + 1] = line
+            if #line > maxLen then maxLen = #line end
+        end
+    end
+    if #lines == 0 then return end
+    local lineH = 16
     local mouseX = getMouseX and getMouseX() or drawer.x + 12
     local mouseY = getMouseY and getMouseY() or drawer.y + 12
     local x = mouseX - drawer.x + 12
     local y = mouseY - drawer.y + 12
-    local width = math.max(86, #label * 7 + 18)
-    local height = 24
+    local width = math.max(96, maxLen * 7 + 18)
+    local height = math.max(24, #lines * lineH + 10)
     if x + width > drawer.width then x = drawer.width - width end
     if y + height > drawer.height then y = drawer.height - height end
     x, y = math.max(4, x), math.max(4, y)
-    if drawer.drawRect then drawer:drawRect(x, y, width, height, 0.86, 0.02, 0.05, 0.07) end
+    if drawer.drawRect then drawer:drawRect(x, y, width, height, 0.88, 0.02, 0.05, 0.07) end
     if drawer.drawRectBorder then
         drawer:drawRectBorder(x, y, width, height, 0.95, 0.24, 0.72, 0.95)
     end
-    drawer:drawText(label, x + 8, y + 5, 1, 1, 1, 1, UIFont and UIFont.Small)
+    for i = 1, #lines do
+        local r, g, b = 1, 1, 1
+        if i > 1 then r, g, b = 0.82, 0.90, 0.96 end
+        drawer:drawText(lines[i], x + 8, y + 5 + (i - 1) * lineH, r, g, b, 1, UIFont and UIFont.Small)
+    end
 end
 
 function Overlay.Render()

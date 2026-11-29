@@ -250,10 +250,19 @@ function Management.BuildSnapshot(player, options)
         output.utilities = { facilities = {} }
     end
     if want("zones") then
-        output.zoneState = {
+        local zState = {
             lumber=ownedZoneSnapshot(PNC.LumberService, player),
             fishing=ownedZoneSnapshot(PNC.FishingService, player),
         }
+        local base = colony and PNC.BaseService
+            and PNC.BaseService.GetForColony(colony.id) or nil
+        if base and PNC.RoomZoneService and PNC.RoomZoneService.BuildSnapshot then
+            local rooms = PNC.RoomZoneService.BuildSnapshot(base)
+            for roomType, roomSnap in pairs(rooms) do
+                zState[roomType] = roomSnap
+            end
+        end
+        output.zoneState = zState
     end
     output.generatedAt = PNC.NeedsUtils.WorldAgeHours()
     return output

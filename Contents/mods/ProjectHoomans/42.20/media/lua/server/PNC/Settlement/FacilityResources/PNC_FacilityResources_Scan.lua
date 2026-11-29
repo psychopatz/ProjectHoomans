@@ -226,4 +226,39 @@ function Resources.GetResources(facility, detectorId, force)
     return resources, scan.status, scan
 end
 
+
+Resources.RegionCache = Resources.RegionCache or {}
+Resources.REGION_SCAN_TTL_MS = Resources.REGION_SCAN_TTL_MS or 20000
+
+function Resources.GetRegionScan(cacheKey, region, revision, options)
+    options = type(options) == "table" and options or {}
+    local key = tostring(cacheKey or "")
+    if key == "" or not region or GridRegion.countTiles(region) <= 0 then
+        return { status = "EMPTY", resources = {}, scannedAt = 0, revision = revision }
+    end
+    local rev = tonumber(revision) or 0
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    local ttl = tonumber(options.ttlMs) or Resources.REGION_SCAN_TTL_MS
+    local cached = Resources.RegionCache[key]
+    if options.force ~= true and cached
+        and cached.revision == rev
+        and (now - (tonumber(cached.scannedAt) or 0)) < ttl
+    then
+        return cached
+    end
+    local result = Resources.ScanRegion(region, options.detectorIds)
+    result.cacheKey = key
+    result.revision = rev
+    Resources.RegionCache[key] = result
+    return result
+end
+
+function Resources.InvalidateRegion(cacheKey)
+    if cacheKey == nil then
+        Resources.RegionCache = {}
+        return
+    end
+    Resources.RegionCache[tostring(cacheKey)] = nil
+end
+
 return Resources

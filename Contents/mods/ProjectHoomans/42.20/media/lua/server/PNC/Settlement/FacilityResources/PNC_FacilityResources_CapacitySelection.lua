@@ -152,7 +152,7 @@ function Resources.GetSleepCapacity(resource)
         or resource.sleepGridWidth) or 1
     local height = tonumber(resource.gridHeight
         or resource.sleepGridHeight) or 1
-    return math.max(width, height) >= 2 and 2 or 1
+    return (width >= 2 and height >= 2) and 2 or 1
 end
 
 local function isSleepResource(resource)

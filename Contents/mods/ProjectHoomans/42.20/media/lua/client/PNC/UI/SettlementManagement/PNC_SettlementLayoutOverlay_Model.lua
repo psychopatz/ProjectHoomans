@@ -2,6 +2,69 @@
 local Overlay = PNC.SettlementLayoutOverlay
 local Internal = Overlay.Internal
 local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
+local RoomZones = PNC.RoomZoneDefinitions
+    or require "PNC/Core/Settlement/PNC_RoomZoneDefinitions"
+
+local USABLE_COLORS = {
+    hospital_bed = { r = 0.96, g = 0.30, b = 0.34, a = 0.36 },
+    owned_bed    = { r = 0.34, g = 0.88, b = 0.56, a = 0.34 },
+    communal_bed = { r = 0.58, g = 0.72, b = 1.00, a = 0.30 },
+    seat         = { r = 0.36, g = 0.82, b = 0.92, a = 0.24 },
+    water        = { r = 0.20, g = 0.60, b = 1.00, a = 0.28 },
+}
+
+local BED_TIER_LABELS = {
+    goodBedPillow    = "Good (with Pillow)",
+    goodBed          = "Good",
+    averageBedPillow = "Average (with Pillow)",
+    averageBed       = "Average",
+    badBedPillow     = "Poor (with Pillow)",
+    badBed           = "Poor",
+    floor            = "Floor (Worst)",
+}
+
+local function formatBedTier(bedType)
+    local key = tostring(bedType or "averageBed")
+    if key == "" then key = "averageBed" end
+    if getText then
+        local v = getText("Tooltip_BedType_" .. key)
+        if v and v ~= "" and v ~= ("Tooltip_BedType_" .. key) then
+            return v
+        end
+    end
+    return BED_TIER_LABELS[key] or key
+end
+
+local function formatUsableLabel(obj)
+    local kind = tostring(obj.resourceKind or "")
+    local lines = {}
+    if kind == "sleep_surface" then
+        local surface = tostring(obj.sleepSurface or "") == "sofa" and "Sofa" or "Bed"
+        lines[#lines + 1] = surface .. " — Tier: " .. formatBedTier(obj.bedType)
+        if tostring(obj.role or "") == "hospital" then
+            lines[#lines + 1] = "Hospital Bed"
+        elseif obj.ownerNpcId then
+            lines[#lines + 1] = "Owner: " .. tostring(obj.ownerName or obj.ownerNpcId)
+        else
+            lines[#lines + 1] = "Bedroom (Communal)"
+        end
+    elseif kind == "seating_surface" then
+        lines[#lines + 1] = obj.hasAdjacentTable == true and "Chair (Table)" or "Seat"
+    elseif kind == "water_source" then
+        lines[#lines + 1] = "Clean Water Source"
+    else
+        lines[#lines + 1] = kind ~= "" and kind or "Usable Object"
+    end
+    if type(obj.activeUsers) == "table" and #obj.activeUsers > 0 then
+        local names = {}
+        for i = 1, #obj.activeUsers do
+            local u = obj.activeUsers[i]
+            names[#names + 1] = type(u) == "table" and tostring(u.name or u.id or "?") or tostring(u)
+        end
+        lines[#lines + 1] = "In use by: " .. table.concat(names, ", ")
+    end
+    return table.concat(lines, "\n")
+end
 local COLORS = Overlay.ZoneColors
 local settlementKey = Internal.settlementKey
 local facilityColor = Internal.facilityColor
@@ -73,6 +136,36 @@ function Overlay.BuildLayers(settlement, includeBase)
             addLayer(layers, facility.constructionRegion, color,
                 "facility", facility.id, "facility.footprint",
                 "footprint:" .. tostring(facility.id))
+        end
+    end
+    for roomType, roomSnap in pairs(settlement and settlement.roomZones or {}) do
+        local def = RoomZones and RoomZones.Get and RoomZones.Get(roomType) or nil
+        local color = def and def.color or COLORS.facility
+        addLayer(layers, roomSnap and roomSnap.geometry, color,
+            "room_zone", roomSnap and roomSnap.id or roomType,
+            "room_zone." .. tostring(roomType), "room_zone:" .. tostring(roomType), true)
+    end
+    for _, obj in ipairs(settlement and settlement.usableObjects or {}) do
+        if type(obj) == "table" and tonumber(obj.x) and tonumber(obj.y) then
+            local kind = tostring(obj.resourceKind or "")
+            local color
+            if kind == "sleep_surface" then
+                if tostring(obj.role or "") == "hospital" then
+                    color = USABLE_COLORS.hospital_bed
+                elseif obj.ownerNpcId then
+                    color = USABLE_COLORS.owned_bed
+                else
+                    color = USABLE_COLORS.communal_bed
+                end
+            elseif kind == "seating_surface" then
+                color = USABLE_COLORS.seat
+            elseif kind == "water_source" then
+                color = USABLE_COLORS.water
+            end
+            if color then
+                addLayer(layers, pointRegion(obj.x, obj.y, obj.z or 0),
+                    color, "usable_object", obj.resourceKey, kind)
+            end
         end
     end
     for _, node in ipairs(settlement and settlement.stockpileNodes or {}) do
@@ -148,6 +241,50 @@ function Overlay.BuildMarkers(settlement)
             addMarker(markers, regionCenter(facility.constructionRegion),
                 "room", facility.id, "facility.footprint", 1)
             if markers[#markers] then markers[#markers].label = label end
+        end
+    end
+    for roomType, roomSnap in pairs(settlement and settlement.roomZones or {}) do
+        local def = RoomZones and RoomZones.Get and RoomZones.Get(roomType) or nil
+        local center = roomSnap and roomSnap.geometry and regionCenter(roomSnap.geometry) or nil
+        if center then
+            addMarker(markers, center, "room", roomSnap.id or roomType,
+                "room_zone." .. tostring(roomType), 1)
+            if markers[#markers] then
+                markers[#markers].label = def and def.titleFallback or tostring(roomType)
+            end
+        end
+    end
+    local coveredKeys = {}
+    for _, obj in ipairs(settlement and settlement.usableObjects or {}) do
+        if type(obj) == "table" and tonumber(obj.x) and tonumber(obj.y) and obj.resourceKey then
+            coveredKeys[tostring(obj.resourceKey)] = true
+            addMarker(markers, {
+                x = tonumber(obj.x) + 0.5,
+                y = tonumber(obj.y) + 0.5,
+                z = tonumber(obj.z) or 0,
+            }, "component", obj.resourceKey, "usable." .. tostring(obj.resourceKind or "object"), 1)
+            if markers[#markers] then
+                markers[#markers].label = formatUsableLabel(obj)
+            end
+        end
+    end
+    for key, desig in pairs(settlement and settlement.objectDesignations or {}) do
+        if coveredKeys[tostring(key)] then desig = nil end
+        if type(desig) == "table" and tonumber(desig.x) and tonumber(desig.y) then
+            addMarker(markers, {
+                x = tonumber(desig.x) + 0.5,
+                y = tonumber(desig.y) + 0.5,
+                z = tonumber(desig.z) or 0,
+            }, "component", key, "designation." .. tostring(desig.role or "bedroom"), 1)
+            if markers[#markers] then
+                if tostring(desig.role or "") == "hospital" then
+                    markers[#markers].label = "Hospital Bed"
+                elseif desig.ownerNpcId then
+                    markers[#markers].label = "Bedroom: " .. tostring(desig.ownerName or desig.ownerNpcId)
+                else
+                    markers[#markers].label = "Bedroom"
+                end
+            end
         end
     end
     for _, node in ipairs(settlement and settlement.stockpileNodes or {}) do

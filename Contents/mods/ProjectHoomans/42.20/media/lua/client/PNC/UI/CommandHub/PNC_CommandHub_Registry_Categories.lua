@@ -25,6 +25,8 @@ local stockpileBootstrapEnabled = Internal.StockpileBootstrapEnabled
 local stockpileBootstrapDisabledTooltip = Internal.StockpileBootstrapDisabledTooltip
 local buildStockpile = Internal.BuildStockpile
 local openBase = Internal.OpenBase
+local RoomZones = PNC.RoomZoneDefinitions
+    or require "PNC/Core/Settlement/PNC_RoomZoneDefinitions"
 
 if type(Registry) ~= "table" or type(Gates) ~= "table"
     or type(isOpen) ~= "function" or type(toggleChild) ~= "function"
@@ -127,6 +129,28 @@ Registry.RegisterCategory({
         },
     },
 })
+
+if RoomZones and type(RoomZones.All) == "function"
+    and type(Registry.RegisterAction) == "function"
+then
+    for _, def in ipairs(RoomZones.All()) do
+        Registry.RegisterAction("zone", {
+            id = def.id,
+            source = "ProjectHoomans",
+            order = tonumber(def.order) or 15,
+            titleKey = def.titleKey,
+            titleFallback = def.titleFallback or def.id,
+            tooltipKey = def.helpKey,
+            tooltipFallback = def.helpFallback or "Designate a room zone inside your Base Zone",
+            visible = true,
+            enabled = Gates.HasBase,
+            disabledTooltip = Gates.BaseZoneDisabledTooltip,
+            onClick = openZone(def.id),
+            selected = function() return isZoneActionOpen(def.id) end,
+            closeHub = false,
+        })
+    end
+end
 
 Registry.RegisterCategory({
     id = "events",

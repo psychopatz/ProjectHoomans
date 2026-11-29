@@ -123,6 +123,73 @@ local function recordRecovery(
     end
 end
 
+local function isIntentionallyOnFurniture(record)
+    local rt = record and record.runtime or nil
+    if not rt then return false end
+    local act = rt.facilityActivity
+    if type(act) == "table" and (
+        act.positioned == true
+        or act.sleepSurfaceEntered == true
+        or act.seatEntered == true
+        or act.phase == "SEATED"
+        or act.phase == "SLEEPING"
+    ) then
+        return true
+    end
+    local rseat = rt.roamingSeat
+    if type(rseat) == "table" and (rseat.seatEntered == true or rseat.phase == "SEATED") then
+        return true
+    end
+    local ramb = rt.roamAmbient
+    if type(ramb) == "table" and ramb.phase == "SLEEPING" then
+        return true
+    end
+    return false
+end
+
+local function findSameRoomOccupable(query, fromX, fromY, fromZ, maxRadius)
+    local cell = type(getCell) == "function" and getCell() or nil
+    if not cell or type(cell.getGridSquare) ~= "function" then return nil end
+    local bx, by, bz = math.floor(fromX), math.floor(fromY), math.floor(fromZ)
+    local originSq = cell:getGridSquare(bx, by, bz)
+    if not originSq then return nil end
+    local originOutside = originSq.isOutside and originSq:isOutside() or nil
+    local originRoom = originSq.getRoom and originSq:getRoom() or nil
+    local bestX, bestY, bestDistSq
+    for r = 1, (tonumber(maxRadius) or 3) do
+        for dx = -r, r do
+            for dy = -r, r do
+                if math.abs(dx) == r or math.abs(dy) == r then
+                    local tx, ty = bx + dx, by + dy
+                    local sq = cell:getGridSquare(tx, ty, bz)
+                    if sq then
+                        local sameOutside = originOutside == nil
+                            or (sq.isOutside and sq:isOutside() == originOutside)
+                        local sameRoom = originRoom == nil
+                            or (sq.getRoom and sq:getRoom() == originRoom)
+                        local blocked = originSq.isBlockedTo
+                            and originSq:isBlockedTo(sq) == true
+                        if sameOutside and sameRoom and not blocked then
+                            local occ = query.GetOccupancyReason(tx + 0.5, ty + 0.5, bz)
+                            if occ ~= "solid" and occ ~= "solid_trans" and occ ~= "blocked"
+                                and (not sq.isFree or sq:isFree(false) == true)
+                            then
+                                local dsq = (tx + 0.5 - fromX) * (tx + 0.5 - fromX)
+                                    + (ty + 0.5 - fromY) * (ty + 0.5 - fromY)
+                                if not bestDistSq or dsq < bestDistSq then
+                                    bestX, bestY, bestDistSq = tx + 0.5, ty + 0.5, dsq
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if bestX then return bestX, bestY, bz end
+    end
+    return nil
+end
+
 function Internal.repairInvalidBodyPosition(record, zombie, lane, now)
     local query = Internal.TraversalQuery or PNC.TraversalQuery
     local reason
@@ -139,6 +206,10 @@ function Internal.repairInvalidBodyPosition(record, zombie, lane, now)
     then
         return false, nil
     end
+    -- Never yank an NPC who is intentionally sleeping on a bed/sofa or sitting on a chair.
+    if isIntentionallyOnFurniture(record) then
+        return false, nil
+    end
     now = tonumber(now) or Core.Now()
     if now < (tonumber(lane.nextPositionSafetyAt) or 0) then
         return false, nil
@@ -147,20 +218,36 @@ function Internal.repairInvalidBodyPosition(record, zombie, lane, now)
     fromX = zombie:getX()
     fromY = zombie:getY()
     fromZ = zombie:getZ()
-    reason = query.GetOccupancyReason(fromX, fromY, fromZ)
+    local floorZ = math.floor(tonumber(fromZ) or 0)
+    local hasFractionalBedZ = math.abs((tonumber(fromZ) or 0) - floorZ) > 0.05
+    reason = query.GetOccupancyReason(fromX, fromY, floorZ)
     -- The current body naturally makes some square APIs report occupied.
     -- Do not relocate bodies merely because native movement is resolving
     -- vehicle contact. Vehicle collision remains engine-owned; recovery is
-    -- reserved for immutable geometry.
+    -- reserved for immutable geometry (or a non-sleeping body left at mattress Z).
     if reason ~= "solid" and reason ~= "solid_trans" then
-        return false, reason
+        if not hasFractionalBedZ then
+            return false, reason
+        end
+        reason = "fractional_furniture_z"
     end
-    safeX, safeY, safeZ = query.FindNearestOccupable(
-        fromX,
-        fromY,
-        fromZ,
-        4
-    )
+    if zombie.setCollidable then zombie:setCollidable(true) end
+    if zombie.setIgnoreMovement then zombie:setIgnoreMovement(false) end
+    safeX, safeY, safeZ = findSameRoomOccupable(query, fromX, fromY, floorZ, 3)
+    if safeX == nil and query.FindNearestMaterializationSquare then
+        local cell = type(getCell) == "function" and getCell() or nil
+        safeX, safeY, safeZ = query.FindNearestMaterializationSquare(
+            fromX, fromY, floorZ, 6, cell)
+    end
+    if safeX == nil then
+        safeX, safeY, safeZ = query.FindNearestOccupable(
+            fromX,
+            fromY,
+            floorZ,
+            4
+        )
+    end
+    if safeZ ~= nil then safeZ = math.floor(tonumber(safeZ) or floorZ) end
     if safeX == nil or safeY == nil or safeZ == nil then
         return false, "no_safe_square:" .. tostring(reason)
     end
