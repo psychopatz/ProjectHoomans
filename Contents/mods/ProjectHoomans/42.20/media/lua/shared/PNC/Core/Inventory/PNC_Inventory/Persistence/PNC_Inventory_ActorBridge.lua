@@ -142,16 +142,53 @@ local function physicalSignature(inv, item)
     }
 end
 
+-- Iterative O(n log n) heapsort for string arrays. Avoids Kahlua2's recursive
+-- quicksort_nocomp which can stack-overflow Coroutine.ensureStacksize during
+-- dirty-flush / abstraction inventory capture.
+local function sortStringsIterative(list)
+    local n = #list
+    if n < 2 then return list end
+    local function siftDown(startIdx, endIdx)
+        local root = startIdx
+        while root * 2 <= endIdx do
+            local child = root * 2
+            local swap = root
+            if list[swap] < list[child] then
+                swap = child
+            end
+            if child + 1 <= endIdx and list[swap] < list[child + 1] then
+                swap = child + 1
+            end
+            if swap == root then return end
+            list[root], list[swap] = list[swap], list[root]
+            root = swap
+        end
+    end
+    for startIdx = math.floor(n / 2), 1, -1 do
+        siftDown(startIdx, n)
+    end
+    for endIdx = n, 2, -1 do
+        list[endIdx], list[1] = list[1], list[endIdx]
+        siftDown(1, endIdx - 1)
+    end
+    return list
+end
+
 local function targetEntries(inv, provenance)
     local ids = {}
+    local seenIds = {}
     local entries = {}
     provenance = type(provenance) == "table" and provenance or {}
     local sourceEntries = provenance.sourceEntries or {}
     local sourceSignatures = provenance.signatures or {}
     for itemId in pairs(inv.items or {}) do
-        ids[#ids + 1] = tostring(itemId)
+        local key = tostring(itemId)
+        if not seenIds[key] then
+            seenIds[key] = true
+            ids[#ids + 1] = key
+        end
     end
-    table.sort(ids)
+    sortStringsIterative(ids)
     for _, itemId in ipairs(ids) do
         local item = inv.items[itemId]
         local signature, reason = physicalSignature(inv, item)

@@ -91,16 +91,12 @@ local function colonistHomeAction(player, args, recover)
     if recover == true then
         return PNC.HomeDutyService.Recover(record, args.baseId)
     end
-    if PNC.HomeDutyService.CancelActiveTask then
-        local stopped, stopReason = PNC.HomeDutyService.CancelActiveTask(
-            record, "return_home_requested")
-        if stopped == false then return false, stopReason end
-    end
-    if PNC.WorkService and PNC.WorkService.Commands
-        and PNC.WorkService.Commands.ReleaseWorker
-        and record.runtime and record.runtime.workOrderId
-    then
-        PNC.WorkService.Commands.ReleaseWorker(record.id, "return_home_requested")
+    if PNC.HomeDutyService.DispatchReturnHome then
+        return PNC.HomeDutyService.DispatchReturnHome(
+            record, args.baseId, "player_requested", {
+                allowFollowOverride = true,
+                cancelReason = "return_home_requested",
+            })
     end
     return PNC.HomeDutyService.SendHome(
         record, args.baseId, "player_requested", {

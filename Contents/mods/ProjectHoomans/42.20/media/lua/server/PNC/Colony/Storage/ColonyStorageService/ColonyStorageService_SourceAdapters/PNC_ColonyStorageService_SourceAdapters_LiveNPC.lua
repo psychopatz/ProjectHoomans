@@ -14,9 +14,29 @@ local CoreInventory = Internal.CoreInventory
 local ItemRecord =
     require "PsychopatzCore/Inventory/PsychopatzItemRecord"
 
+local function isNativeItemProtected(body, nativeItem)
+    if not nativeItem then return false end
+    if body then
+        if type(body.isEquipped) == "function" then
+            local ok, eq = pcall(body.isEquipped, body, nativeItem)
+            if ok and eq == true then return true end
+        end
+        if type(body.isAttachedItem) == "function" then
+            local ok, att = pcall(body.isAttachedItem, body, nativeItem)
+            if ok and att == true then return true end
+        end
+    end
+    if type(nativeItem.isEquipped) == "function" then
+        local ok, eq = pcall(nativeItem.isEquipped, nativeItem)
+        if ok and eq == true then return true end
+    end
+    return false
+end
+
 function Internal.LiveNPCSource(record, item, quantity, body)
     local container = body and body.getInventory and body:getInventory() or nil
-    local physical = container and CoreInventory.wrapPhysicalInventory(container) or nil
+    local physical = container and CoreInventory.wrapPhysicalInventory(
+        container, { recursive = true }) or nil
     if not physical then return nil, "physical_inventory_unavailable" end
     local expected, reason = H.CompactPreview(item, 1)
     if not expected then return nil, reason end
@@ -28,11 +48,13 @@ function Internal.LiveNPCSource(record, item, quantity, body)
         local exact = {}
         local compatible = {}
         for _, nativeItem in ipairs(physical:query(typeQuery)) do
-            local encoded = CoreInventory.encodeItem(nativeItem, 1)
-            if key and encoded and ItemRecord.stackKey(encoded) == key then
-                exact[#exact + 1] = nativeItem
-            else
-                compatible[#compatible + 1] = nativeItem
+            if not isNativeItemProtected(body, nativeItem) then
+                local encoded = CoreInventory.encodeItem(nativeItem, 1)
+                if key and encoded and ItemRecord.stackKey(encoded) == key then
+                    exact[#exact + 1] = nativeItem
+                else
+                    compatible[#compatible + 1] = nativeItem
+                end
             end
         end
         for _, nativeItem in ipairs(compatible) do

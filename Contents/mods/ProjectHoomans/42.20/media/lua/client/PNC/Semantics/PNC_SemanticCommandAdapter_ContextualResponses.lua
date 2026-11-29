@@ -12,6 +12,8 @@ local TEMPLATE_BASE = {
     STAY = "command.stay.queued",
     STOP = "command.stop_following.queued",
     GO = "command.return_home.queued",
+    DEPOSIT_STORAGE = "command.deposit_storage.queued",
+    DEPOSIT_STORAGE_RETURN = "command.deposit_storage_return.queued",
     CAMP = "command.camp.queued",
 }
 

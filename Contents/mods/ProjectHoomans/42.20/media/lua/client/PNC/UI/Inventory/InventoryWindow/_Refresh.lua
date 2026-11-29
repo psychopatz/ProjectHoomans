@@ -197,10 +197,20 @@ local function updateCourierStatus(self)
             self.statusText = tr("UI_PNC_Storage_CourierDepositing",
                 "Courier arrived and is depositing items")
         elseif state == "COMPLETED" then
-            self.statusText = string.format("%s (%d items)",
-                tr("UI_PNC_Storage_CourierComplete",
-                    "Courier job complete"),
-                tonumber(courier.quantity) or 0)
+            local qty = tonumber(courier.quantity) or 0
+            local skipped = tonumber(courier.skippedCount) or 0
+            if skipped > 0 or tostring(courier.reason or "") == "deposited_partial" then
+                self.statusText = string.format(
+                    "%s (%d deposited, %d left — storage full)",
+                    tr("UI_PNC_Storage_CourierComplete",
+                        "Courier job complete"),
+                    qty, skipped)
+            else
+                self.statusText = string.format("%s (%d items)",
+                    tr("UI_PNC_Storage_CourierComplete",
+                        "Courier job complete"),
+                    qty)
+            end
         elseif state == "FAILED" or state == "CANCELLED" then
             self.statusText = tr("UI_PNC_Storage_CourierFailed",
                 "Courier job ended") .. ": "

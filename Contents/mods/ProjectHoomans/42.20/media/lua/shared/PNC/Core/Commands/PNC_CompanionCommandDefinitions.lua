@@ -281,9 +281,18 @@ Commands.Register({
     -- Sending a colonist home is the order most often issued at radio range.
     radioRelay = true,
     apply = function(record, player)
+        local home = PNC.HomeDutyService
         local homeOptions = {
             allowFollowOverride = true,
+            cancelReason = "return_home_command",
+            handleScavengeBringBack = true,
+            player = player,
         }
+        if home and home.DispatchReturnHome then
+            local ok, reason = home.DispatchReturnHome(
+                record, nil, "companion_command", homeOptions)
+            return ok == true, reason
+        end
         local stopped, stopReason = cancelActiveTask(
             record, "return_home_command")
         if stopped == false then return false, stopReason end
@@ -292,7 +301,6 @@ Commands.Register({
                 record, player, homeOptions)
             if handled == true then return true end
         end
-        local home = PNC.HomeDutyService
         if record.runtime and record.runtime.workOrderId
             and PNC.WorkService and PNC.WorkService.Commands
             and PNC.WorkService.Commands.ReleaseWorker
@@ -305,6 +313,57 @@ Commands.Register({
         if not home or not home.SendHome then return false end
         return home.SendHome(
             record, nil, "companion_command", homeOptions) == true
+    end,
+})
+
+Commands.Register({
+    id = "deposit_storage",
+    group = "movement",
+    labelKey = "UI_PNC_CommandDepositStorage",
+    label = "Deposit Loot at Base",
+    emote = "followme",
+    icon = "media/ui/Emotes/PNC_EmoteHome.png",
+    radioRelay = true,
+    apply = function(record, player)
+        local storage = PNC.ColonyStorageService
+        if not storage or type(storage.RequestNPCCourierDeposit) ~= "function" then
+            return false, "storage_service_unavailable"
+        end
+        local ok, reason = storage.RequestNPCCourierDeposit(
+            player,
+            { npcId = record.id },
+            {
+                allowFollowOverride = true,
+                cancelReason = "deposit_storage_command",
+            }
+        )
+        return ok == true, reason
+    end,
+})
+
+Commands.Register({
+    id = "deposit_storage_return",
+    group = "movement",
+    labelKey = "UI_PNC_CommandDepositStorageReturn",
+    label = "Deposit Loot & Return",
+    emote = "followme",
+    icon = "media/ui/Emotes/PNC_EmoteHome.png",
+    radioRelay = true,
+    apply = function(record, player)
+        local storage = PNC.ColonyStorageService
+        if not storage or type(storage.RequestNPCCourierDeposit) ~= "function" then
+            return false, "storage_service_unavailable"
+        end
+        local ok, reason = storage.RequestNPCCourierDeposit(
+            player,
+            { npcId = record.id, returnAfterDeposit = true },
+            {
+                allowFollowOverride = true,
+                returnAfterDeposit = true,
+                cancelReason = "deposit_storage_return_command",
+            }
+        )
+        return ok == true, reason
     end,
 })
 

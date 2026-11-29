@@ -1,0 +1,104 @@
+# Dedicated ConvoDSL exchange and directive pools for base storage courier deposits.
+language EN
+namespace hoomans
+
+exchange command.deposit_storage (category=projecthoomans:companion_commands, act=REPLY)
+  affordance "Deposit loot at base" (key=convo.command.deposit_storage.affordance.label, consumers=player, groups=companion|command|storage, action=DEPOSIT_STORAGE)
+  say [default] (key=convo.command.deposit_storage.say.1.default):
+    "Head back to base and deposit your loot."
+  reply completed_partial [default] (key=convo.command.deposit_storage.reply.completed_partial.say.1.default, when=result.reasonClass=deposited_partial):
+    "Dropped off what fit at base storage, still carrying the rest—stockpile's full."
+  reply failed [default] (key=convo.command.deposit_storage.reply.failed.say.1.default):
+    "I couldn't get that loot back to storage."
+  reply queued [neutral] (key=convo.command.deposit_storage.reply.queued.say.1.neutral):
+    "Got it. I'll haul this back to base storage."
+  reply queued [friendly] (key=convo.command.deposit_storage.reply.queued.say.1.friendly):
+    "Sure thing! I'll run this haul back to base storage."
+  reply queued [repeated] (key=convo.command.deposit_storage.reply.queued.say.1.repeated):
+    "Already on my way back to drop this off."
+  reply queued [trusted] (key=convo.command.deposit_storage.reply.queued.say.1.trusted):
+    "Copy that. I'll get this gear stowed at base right away."
+  reply queued [withdrawn] (key=convo.command.deposit_storage.reply.queued.say.1.withdrawn):
+    "I'll drop it off at base."
+  reply rejected [default] (key=convo.command.deposit_storage.reply.rejected.say.1.default):
+    "I can't drop loot off at base right now."
+  reply rejected_no_items [default] (key=convo.command.deposit_storage.reply.rejected_no_items.say.1.default, when=result.reasonClass=no_depositable_items):
+    "Nothing loose on me to drop off—just my gear and essentials."
+  reply rejected_no_stockpile [default] (key=convo.command.deposit_storage.reply.rejected_no_stockpile.say.1.default, when=result.reasonClass=stockpile_required):
+    "We don't have a stockpile set up at base yet."
+  reply rejected_storage_full [default] (key=convo.command.deposit_storage.reply.rejected_storage_full.say.1.default, when=result.reasonClass=storage_full):
+    "Base storage is packed solid—no room left."
+
+exchange command.deposit_storage_return (category=projecthoomans:companion_commands, act=REPLY)
+  affordance "Deposit loot and come back" (key=convo.command.deposit_storage_return.affordance.label, consumers=player, groups=companion|command|storage, action=DEPOSIT_STORAGE_RETURN)
+  say [default] (key=convo.command.deposit_storage_return.say.1.default):
+    "Drop your loot at base and come right back."
+  reply failed [default] (key=convo.command.deposit_storage_return.reply.failed.say.1.default):
+    "I couldn't make the supply run right now."
+  reply queued [neutral] (key=convo.command.deposit_storage_return.reply.queued.say.1.neutral):
+    "Got it. I'll drop this at base storage and catch right back up."
+  reply queued [friendly] (key=convo.command.deposit_storage_return.reply.queued.say.1.friendly):
+    "On it! I'll unload at base and hustle right back to you."
+  reply queued [repeated] (key=convo.command.deposit_storage_return.reply.queued.say.1.repeated):
+    "Already on the supply run—I'll be back once I unload."
+  reply queued [trusted] (key=convo.command.deposit_storage_return.reply.queued.say.1.trusted):
+    "Copy that. Quick drop at the stockpile and I'm right back on your six."
+  reply queued [withdrawn] (key=convo.command.deposit_storage_return.reply.queued.say.1.withdrawn):
+    "I'll drop it off and come back."
+  reply rejected [default] (key=convo.command.deposit_storage_return.reply.rejected.say.1.default):
+    "I can't make a drop-off run right now."
+  reply rejected_no_items [default] (key=convo.command.deposit_storage_return.reply.rejected_no_items.say.1.default, when=result.reasonClass=no_depositable_items):
+    "Nothing loose on me worth running back for."
+  reply rejected_no_stockpile [default] (key=convo.command.deposit_storage_return.reply.rejected_no_stockpile.say.1.default, when=result.reasonClass=stockpile_required):
+    "No stockpile at base to drop this into yet."
+  reply rejected_storage_full [default] (key=convo.command.deposit_storage_return.reply.rejected_storage_full.say.1.default, when=result.reasonClass=storage_full):
+    "Base storage is full—no point making the run."
+
+dialogue command.companion.deposit_storage
+  say [default] as default:
+    "Deposit your loot at base."
+    "Drop your haul off in base storage."
+
+dialogue command.companion.deposit_storage_return
+  say [default] as default:
+    "Drop your loot at base and come back."
+
+dialogue command.player.deposit_storage
+  say [default] as neutral:
+    "{addressee.name}, deposit your loot at base."
+    "{addressee.name}, haul that loot back to storage."
+    "{addressee.name}, take what you're carrying back to the stockpile."
+
+dialogue command.player.deposit_storage_return
+  say [default] as neutral:
+    "{addressee.name}, run that loot back to base and rejoin me."
+    "{addressee.name}, drop your haul at storage and come right back."
+
+dialogue command.reply.deposit_storage
+  say [default] as neutral:
+    "Heading back to deposit this loot."
+    "I'll unload this at base storage."
+    "On it. Taking this haul back to the stockpile."
+
+dialogue command.reply.deposit_storage_return
+  say [default] as neutral:
+    "Running this back to storage—I'll catch up right after."
+    "I'll drop this at base and head straight back to you."
+
+extend semantic.command.player
+  say [command.id=deposit_storage] as deposit_storage:
+    "{addressee.name}, deposit your loot at base."
+    "{addressee.name}, drop off your haul at storage."
+    "{addressee.name}, head back and unload into base storage."
+  say [command.id=deposit_storage_return] as deposit_storage_return:
+    "{addressee.name}, drop your loot at base and come back."
+    "{addressee.name}, run your haul to storage and rejoin me."
+
+extend semantic.command.reply
+  say [command.id=deposit_storage] as deposit_storage:
+    "Heading back to deposit this loot."
+    "I'll unload this at base storage."
+    "Got it, hauling this back to the stockpile."
+  say [command.id=deposit_storage_return] as deposit_storage_return:
+    "I'll drop this at base and head right back."
+    "Quick supply run to storage, then I'm back on you."

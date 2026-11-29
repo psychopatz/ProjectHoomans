@@ -25,7 +25,7 @@ function Bridge.refreshCanonical(record, suppliedInventory)
     local metadataByRecord = {}
     local ids = {}
     for id, _ in pairs(inv.items or {}) do ids[#ids + 1] = id end
-    table.sort(ids)
+    table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
     for i = 1, #ids do
         local item = inv.items[ids[i]]
         local encoded, reason = CoreInventory.encodeItem(StateCodec.pseudoItem(item), item.stack)

@@ -1021,7 +1021,12 @@ function Adapter.HasActiveHoomansResponsibility(record, now, options)
     if ACTIVE_ORDER_KINDS[orderKind] then
         return true, "active_order:" .. orderKind
     end
-    if type(record.travel) == "table" and record.travel.active == true then
+    if type(record.travel) == "table"
+        and (record.travel.active == true
+            or (PNC.Travel and PNC.Travel.Model
+                and type(PNC.Travel.Model.IsActive) == "function"
+                and PNC.Travel.Model.IsActive(record.travel) == true))
+    then
         return true, "active_travel"
     end
     if record.alive == false then
@@ -1765,7 +1770,7 @@ function Adapter.RestoreActiveCoreActors(core)
         end
     end
 
-    table.sort(orderedIDs)
+    table.sort(orderedIDs, function(a, b) return tostring(a) < tostring(b) end)
     local restored = 0
     for _, id in ipairs(orderedIDs) do
         local actor = candidatesByID[id]
@@ -2064,7 +2069,7 @@ function Adapter.PumpDemotions(now, core, options)
         end
     end
     if #ids == 0 then return 0 end
-    table.sort(ids)
+    table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
 
     local demoted = 0
     for i = 1, #ids do

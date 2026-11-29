@@ -16,8 +16,32 @@ function Service.RefreshAbstractPositions(nowMs, force)
     local count = 0
     local hour = Internal.WorldHour()
     if not PNC.Registry or not PNC.Registry.ForEach then return 0 end
+    local Convoys = PNC.Travel and PNC.Travel.Convoys
+    local handledByConvoy = {}
+    if Convoys and type(Convoys.AdvanceAbstractConvoy) == "function" then
+        local convoyList = {}
+        for _, convoy in pairs(Convoys.Active or {}) do
+            convoyList[#convoyList + 1] = convoy
+        end
+        for i = 1, #convoyList do
+            local convoy = convoyList[i]
+            local members = convoy.memberOrder
+            local memberSnapshot = {}
+            for m = 1, #(members or {}) do
+                memberSnapshot[m] = members[m]
+            end
+            local advanced = Convoys.AdvanceAbstractConvoy(convoy, hour, Service)
+            if advanced > 0 then
+                count = count + advanced
+                for m = 1, #memberSnapshot do
+                    handledByConvoy[memberSnapshot[m]] = true
+                end
+            end
+        end
+    end
     PNC.Registry.ForEach(function(record)
-        if record.presenceState == Const.PRESENCE_ABSTRACT
+        if not handledByConvoy[tostring(record.id)]
+            and record.presenceState == Const.PRESENCE_ABSTRACT
             and Model.IsActive(record.travel)
         then
             Service.Advance(record, hour)

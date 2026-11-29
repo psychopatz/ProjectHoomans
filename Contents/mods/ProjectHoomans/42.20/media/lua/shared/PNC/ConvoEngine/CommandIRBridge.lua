@@ -92,6 +92,8 @@ local DEFAULT_COMMANDS = {
     camp                 = { action = "CAMP",            role = "ack_camp" },
     return_home          = { action = "CAMP",            role = "ack_camp" },
     go_home              = { action = "CAMP",            role = "ack_camp" },
+    deposit_storage      = { action = "DEPOSIT_STORAGE", role = "ack_deposit_storage" },
+    deposit_storage_return = { action = "DEPOSIT_STORAGE_RETURN", role = "ack_deposit_storage_return" },
     eat                  = { action = "EAT",             role = "ack_eat" },
     manual_eat           = { action = "EAT",             role = "ack_eat" },
     drink                = { action = "DRINK",           role = "ack_drink" },

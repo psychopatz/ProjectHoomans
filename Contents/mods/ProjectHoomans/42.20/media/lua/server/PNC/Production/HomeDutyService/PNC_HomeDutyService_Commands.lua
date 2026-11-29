@@ -38,6 +38,36 @@ function Service.CancelActiveTask(record, reason)
 end
 H.CancelActiveTask = Service.CancelActiveTask
 
+-- Single authoritative entrypoint for player/courier/command "go home" orders.
+-- Cancels any active task/fishing lease, optionally hands off active scavenge
+-- expeditions, releases any work order, and delegates to Service.SendHome.
+function Service.DispatchReturnHome(record, baseId, reason, options)
+    if not record or record.alive == false then return false, "NPC_MISSING" end
+    options = type(options) == "table" and options or {}
+    local cancelReason = tostring(
+        options.cancelReason or reason or "return_home_requested")
+    if options.cancelActiveTask ~= false and Service.CancelActiveTask then
+        local stopped, stopReason = Service.CancelActiveTask(
+            record, cancelReason)
+        if stopped == false then return false, stopReason end
+    end
+    if options.handleScavengeBringBack == true
+        and PNC.ScavengeService and PNC.ScavengeService.BringBack
+    then
+        local handled = PNC.ScavengeService.BringBack(
+            record, options.player, options)
+        if handled == true then return true, "SCAVENGE_BRING_BACK" end
+    end
+    if options.releaseWorker ~= false
+        and record.runtime and record.runtime.workOrderId
+        and PNC.WorkService and PNC.WorkService.Commands
+        and PNC.WorkService.Commands.ReleaseWorker
+    then
+        PNC.WorkService.Commands.ReleaseWorker(record.id, cancelReason)
+    end
+    return Service.SendHome(record, baseId, reason, options)
+end
+
 function Service.SendHome(record, baseId, reason, options)
     if not record or record.alive == false then return false, "NPC_MISSING" end
     local allowFollowOverride = type(options) == "table"

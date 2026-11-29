@@ -92,7 +92,10 @@ Catalog.RULES = Catalog.RULES or {
     {
         id = "movement",
         priority = 85,
-        actions = { FOLLOW = true, GO = true, STOP = true, STAY = true },
+        actions = {
+            FOLLOW = true, GO = true, STOP = true, STAY = true,
+            DEPOSIT_STORAGE = true, DEPOSIT_STORAGE_RETURN = true,
+        },
         keywords = {
             "follow", "come with me", "come along", "go", "stop", "wait",
             "stay",

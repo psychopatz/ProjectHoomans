@@ -1,0 +1,40 @@
+# Nested branching story: companion offers to run a full pack back to base storage.
+language EN
+namespace hoomans
+
+story convo.pack_full_deposit
+  trigger intent=SUGGEST, subject=STORAGE
+  guard safe_to_talk
+
+  say [default]:
+    "My pack's getting heavy, {term.address}. Want me to run this haul back to base storage?"
+    "I'm about maxed out on carry weight, {term.address}—should I drop this off at the stockpile?"
+
+    choice 1 (intent=ACCEPT, subject=STORAGE, tone=warm):
+      label: "Yeah, run it back to base storage"
+      say: "Go ahead—haul it back to base storage and lighten your load."
+      reply:
+        "Copy that, {term.address}. Heading back to unload into the stockpile."
+        "Appreciate it, {term.address}. I'll get this stowed at base."
+      do deposit_storage
+      do relationship.trust +1
+      end
+
+    choice 2 (intent=ACCEPT, subject=STORAGE, tone=firm):
+      label: "Drop it off and come right back"
+      say: "Run it back to base storage, then catch back up with me."
+      reply:
+        "On it, {term.address}. Quick drop at base and I'm right back."
+        "Got it. I'll unload at the stockpile and hustle back to you."
+      do deposit_storage_return
+      do relationship.trust +1
+      end
+
+    choice 3 (intent=REFUSE, subject=STORAGE, tone=firm):
+      label: "Hold onto it for now"
+      say: "Hang onto it a little longer—we're not done looting yet."
+      reply [npc.annoyed]:
+        "Alright, {term.address}, just don't expect me to sprint with all this."
+      reply [default]:
+        "Fair enough, {term.address}. I'll keep carrying it for now."
+      end

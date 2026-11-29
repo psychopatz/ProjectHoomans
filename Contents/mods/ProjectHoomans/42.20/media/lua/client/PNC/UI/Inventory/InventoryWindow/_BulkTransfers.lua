@@ -3,25 +3,23 @@ local TransferEndpoint = PNC.InventoryTransferEndpoint
 local Helpers = require "PNC/UI/Inventory/InventoryWindow/_Helpers"
 local tr = Helpers.tr
 
+local function isClientBulkDepositable(item)
+    if type(item) ~= "table" then return false end
+    if item.fav == true or item.interactionLocked == true then return false end
+    if tostring(item.type or "") == "Base.IDcard" then return false end
+    if item.equipSlot ~= nil or item.wornSlot ~= nil or item.attachedSlot ~= nil then
+        return false
+    end
+    return true
+end
+
 function InventoryWindow.HasAnyNPCBulkTransferItems(inventory)
     if type(inventory) ~= "table" or type(inventory.items) ~= "table" then
         return false
     end
     for _, item in pairs(inventory.items) do
-        if type(item) == "table"
-            and item.fav ~= true
-            and item.interactionLocked ~= true
-            and item.equipSlot == nil
-            and item.wornSlot == nil
-            and item.attachedSlot == nil
-        then
-            local bagContainer = item.bagContainer
-                and inventory.containers
-                and inventory.containers[item.bagContainer]
-                or nil
-            if not bagContainer or #(bagContainer.items or {}) < 1 then
-                return true
-            end
+        if isClientBulkDepositable(item) then
+            return true
         end
     end
     return false

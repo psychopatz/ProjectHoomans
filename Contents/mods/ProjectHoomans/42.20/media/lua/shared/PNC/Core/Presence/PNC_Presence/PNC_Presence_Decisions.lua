@@ -31,6 +31,26 @@ local function withinDistance(nearest, distance)
     return nearest.distSq <= (distance * distance)
 end
 
+-- An abstract NPC actively executing a long-haul journey (> TRAVEL_LIVE_MAX_DISTANCE
+-- remaining) must not immediately bounce back to LIVE at the 28-tile handoff ring.
+-- Require a closer re-entry buffer so squads clearing the boundary stay abstract.
+local function isAbstractLongHaulTravel(record)
+    if not record or record.presenceState ~= Const.PRESENCE_ABSTRACT then
+        return false
+    end
+    local journey = record.travel
+    local model = PNC.Travel and PNC.Travel.Model
+    if not journey or not model or type(model.IsActive) ~= "function"
+        or model.IsActive(journey) ~= true
+    then
+        return false
+    end
+    local total = tonumber(journey.distanceTotal) or 0
+    local travelled = tonumber(journey.distanceTravelled) or 0
+    local maxLive = tonumber(Const.TRAVEL_LIVE_MAX_DISTANCE) or 64
+    return (total - travelled) > maxLive
+end
+
 function Presence.ShouldMaterialize(record, nearest)
     local runtime
     local explicitLiveRequest
@@ -92,9 +112,12 @@ function Presence.ShouldMaterialize(record, nearest)
     then
         return false, "travel_handoff_out_of_range"
     end
-    if nearest and nearest.distSq
-        <= (Const.MATERIALIZE_DISTANCE * Const.MATERIALIZE_DISTANCE)
-    then
+    local materializeDist = tonumber(Const.MATERIALIZE_DISTANCE) or 28
+    if isAbstractLongHaulTravel(record) then
+        local margin = tonumber(Const.TRAVEL_ABSTRACT_REENTRY_MARGIN) or 8
+        materializeDist = math.max(8, materializeDist - margin)
+    end
+    if nearest and nearest.distSq <= (materializeDist * materializeDist) then
         return true, "within_materialize_distance"
     end
     return false, "outside_materialize_distance"

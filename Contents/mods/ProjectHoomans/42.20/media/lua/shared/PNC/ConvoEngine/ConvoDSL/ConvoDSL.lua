@@ -56,6 +56,12 @@ local function bindHoomansTargets()
 end
 
 bindHoomansTargets()
+if CoreDSL.StoryCompiler and type(CoreDSL.StoryCompiler.RegisterCapabilities) == "function" then
+    CoreDSL.StoryCompiler.RegisterCapabilities({
+        ["deposit_storage"] = { kind = "action", action = "DEPOSIT_STORAGE" },
+        ["deposit_storage_return"] = { kind = "action", action = "DEPOSIT_STORAGE_RETURN" },
+    })
+end
 
 local ConvoDSL = PNC.ConvoEngine.ConvoDSL or {}
 PNC.ConvoEngine.ConvoDSL = ConvoDSL

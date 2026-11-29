@@ -191,6 +191,24 @@ function Pack.Register(core)
                             payload = { command = "return_home" },
                             order = 30,
                         }
+                        actions[#actions + 1] = {
+                            id = "hoomans.command.deposit_storage",
+                            label = "Deposit Loot at Base",
+                            description = "Send companion home to deposit hauled items into base storage.",
+                            capabilityRequired = "hoomans.companion",
+                            intent = "REQUEST",
+                            payload = { command = "deposit_storage" },
+                            order = 32,
+                        }
+                        actions[#actions + 1] = {
+                            id = "hoomans.command.deposit_storage_return",
+                            label = "Deposit Loot & Return",
+                            description = "Send companion to deposit hauled items at base storage and return to you.",
+                            capabilityRequired = "hoomans.companion",
+                            intent = "REQUEST",
+                            payload = { command = "deposit_storage_return" },
+                            order = 33,
+                        }
                     end
                     return actions
                 end,

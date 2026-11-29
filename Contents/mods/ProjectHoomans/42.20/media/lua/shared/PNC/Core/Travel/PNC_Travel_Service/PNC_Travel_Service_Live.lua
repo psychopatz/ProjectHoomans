@@ -55,6 +55,15 @@ local function escalateLiveFailure(record, journey, now)
             and "live_unreachable" or "handoff_requested"
     )
     if journey.liveEscalationCount > maxEscalations then
+        -- Return-home / courier journeys stalling on live fences or crowded
+        -- doorways should hand off to the abstract lane rather than dropping
+        -- into a 60-second roam cooldown away from base.
+        if tostring(journey.ownerRef or "") == "colony_return_home" then
+            journey.handoffForced = true
+            journey.handoffReason = "live_stall_return_home"
+            journey.liveEscalationCount = maxEscalations
+            return requestHandoff(record, journey, now)
+        end
         Service.FailJourney(record, "live_unreachable", "live_stall")
         return true
     end

@@ -43,6 +43,31 @@ function Internal.RegisterActionConcepts()
     end
     registerConcept("GO", { "go", "head", "travel" })
     registerConcept("HOME", { "home" })
+    registerConcept("DEPOSIT_VERB", {
+        "deposit", "store", "drop", "drop off", "stash", "unload", "empty",
+        "put", "put away", "haul", "run",
+    })
+    registerConcept("LOOT_NOUN", {
+        "loot", "your loot", "the loot", "all your loot",
+        "haul", "your haul", "your stuff",
+        "gear", "your gear", "your items", "all your items",
+        "supplies", "your supplies", "bags", "your bags",
+        "everything", "it", "this", "that",
+    })
+    -- Keep non-overlapping with CAMP_PREP ("at", "in", "inside", "by", "near")
+    registerConcept("STORAGE_PREP", {
+        "to", "into", "back to", "back at", "back in", "back into",
+    })
+    -- Keep non-overlapping with HOME ("home") and ROOM_STORAGE ("storage")
+    registerConcept("BASE_STORAGE", {
+        "base", "the base", "base storage", "the base storage",
+        "the storage", "colony storage", "stockpile", "the stockpile",
+    })
+    registerConcept("RETURN_AFTER", {
+        "and come back", "and come right back", "and return",
+        "and rejoin", "and rejoin me", "and catch up", "and catch back up",
+        "then come back", "then come right back", "then return",
+    })
     registerConcept("FETCH", { "bring", "get", "fetch", "grab" })
     registerConcept("GIVE", { "give", "hand", "pass" })
     registerConcept("HAVE", { "have", "got", "carry", "carrying" })

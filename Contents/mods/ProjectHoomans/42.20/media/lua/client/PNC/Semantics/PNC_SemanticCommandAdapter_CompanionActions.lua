@@ -449,6 +449,122 @@ local function registerCombatIntentAction(action, commandID)
     })
 end
 
+Adapter.RegisterAction("DEPOSIT_STORAGE", {
+    capabilityID = "pnc:companion.deposit_storage",
+    owner = "PNC.CompanionCommands",
+    route = "existing_companion_command",
+    workflowKind = "simple_command",
+    templateVersion = 1,
+    contractVersion = 1,
+    commandID = "deposit_storage",
+    handlerID = "PNC.Client.SendCompanionCommand",
+    targetScope = "single_or_group",
+    triggerFrames = {
+        { intent = "REQUEST", speechAct = "REQUEST", action = "DEPOSIT_STORAGE" },
+    },
+    requiredSlots = {
+        npcID = {
+            type = "entity",
+            owner = "dialogue_context",
+            source = "npcID",
+        },
+    },
+    permissionGate = {
+        type = "pnc:semantic_context",
+        capabilityID = "pnc:companion.deposit_storage",
+        requiresTarget = true,
+        requiresAuthority = true,
+    },
+    outcomeMapping = {
+        queued = "queued",
+        accepted = "queued",
+        pending = "queued",
+        network_queued = "queued",
+        rejected = "rejected",
+        failed = "failed",
+    },
+    responsePools = {
+        queued = {
+            templateID = "command.deposit_storage.queued",
+        },
+        rejected = {
+            templateID = "command.deposit_storage.rejected",
+        },
+        failed = {
+            templateID = "command.deposit_storage.failed",
+        },
+    },
+    arguments = {
+        npcID = "actor_target",
+        scope = "single_or_group",
+    },
+    requires = {
+        "conversation_or_companion_authority",
+        "resolved_target",
+    },
+    result = {
+        "requested", "rejected", "queued", "accepted", "completed",
+    },
+})
+
+Adapter.RegisterAction("DEPOSIT_STORAGE_RETURN", {
+    capabilityID = "pnc:companion.deposit_storage_return",
+    owner = "PNC.CompanionCommands",
+    route = "existing_companion_command",
+    workflowKind = "simple_command",
+    templateVersion = 1,
+    contractVersion = 1,
+    commandID = "deposit_storage_return",
+    handlerID = "PNC.Client.SendCompanionCommand",
+    targetScope = "single_or_group",
+    triggerFrames = {
+        { intent = "REQUEST", speechAct = "REQUEST", action = "DEPOSIT_STORAGE_RETURN" },
+    },
+    requiredSlots = {
+        npcID = {
+            type = "entity",
+            owner = "dialogue_context",
+            source = "npcID",
+        },
+    },
+    permissionGate = {
+        type = "pnc:semantic_context",
+        capabilityID = "pnc:companion.deposit_storage_return",
+        requiresTarget = true,
+        requiresAuthority = true,
+    },
+    outcomeMapping = {
+        queued = "queued",
+        accepted = "queued",
+        pending = "queued",
+        network_queued = "queued",
+        rejected = "rejected",
+        failed = "failed",
+    },
+    responsePools = {
+        queued = {
+            templateID = "command.deposit_storage_return.queued",
+        },
+        rejected = {
+            templateID = "command.deposit_storage_return.rejected",
+        },
+        failed = {
+            templateID = "command.deposit_storage_return.failed",
+        },
+    },
+    arguments = {
+        npcID = "actor_target",
+        scope = "single_or_group",
+    },
+    requires = {
+        "conversation_or_companion_authority",
+        "resolved_target",
+    },
+    result = {
+        "requested", "rejected", "queued", "accepted", "completed",
+    },
+})
+
 registerCombatIntentAction("COMBAT_ENGAGE", "combat_engage")
 registerCombatIntentAction("COMBAT_AVOID", "combat_avoid")
 registerCombatIntentAction("COMBAT_HOLD", "combat_hold")

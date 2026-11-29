@@ -35,6 +35,17 @@ if PNC.Travel and PNC.Travel.Arrivals then
             end
             if not point then return false, reason end
             if not base then return false, "BASE_NOT_FOUND" end
+            -- When an abstract traveler arrives within arrivalRadius of the
+            -- validated home point, anchor coordinates cleanly onto the home
+            -- point so a 1-tile polygon-edge stop never fails strict zone checks.
+            if record.presenceState ~= (PNC.Const and PNC.Const.PRESENCE_LIVE or "live")
+                and point.x ~= nil and point.y ~= nil
+                and not Service.IsAtHome(record, base.id)
+            then
+                record.x = point.x
+                record.y = point.y
+                record.z = point.z or tonumber(record.z) or 0
+            end
             local ok, why = H.SetAtHome(record, base, point)
             local courier = record.runtime and record.runtime.storageCourier
             if ok and courier and (courier.state == "RETURNING_HOME"
@@ -42,7 +53,8 @@ if PNC.Travel and PNC.Travel.Arrivals then
                 and PNC.ColonyStorageService
                 and PNC.ColonyStorageService.CompleteNPCCourier
             then
-                return PNC.ColonyStorageService.CompleteNPCCourier(record)
+                return PNC.ColonyStorageService.CompleteNPCCourier(
+                    record, { arrivedAtHome = true, homePoint = point })
             end
             return ok, why
         end)

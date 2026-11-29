@@ -124,14 +124,32 @@ function Travel.Tick(record, zombie, _, _)
             and Stealth.UpdateTravelState
             and Stealth.UpdateTravelState(record, zombie, now)
             or false
+        local moveX, moveY, moveZ = target.x, target.y, target.z
+        local stopDist = target.stopDistance
+        local Convoys = PNC.Travel and PNC.Travel.Convoys
+        if Convoys and type(Convoys.GetLiveLeader) == "function" then
+            local _, leaderBody = Convoys.GetLiveLeader(record)
+            if leaderBody and leaderBody.getX and leaderBody.getY then
+                local lx, ly = leaderBody:getX(), leaderBody:getY()
+                local lz = leaderBody.getZ and leaderBody:getZ() or target.z
+                local bx = zombie.getX and zombie:getX() or record.x
+                local by = zombie.getY and zombie:getY() or record.y
+                local dSq = ((lx - bx) * (lx - bx)) + ((ly - by) * (ly - by))
+                if dSq <= 100 and dSq >= 4 then
+                    local ox, oy = Convoys.FormationOffset(journey.convoySlot or 2)
+                    moveX, moveY, moveZ = lx + ox, ly + oy, lz
+                    stopDist = 1.5
+                end
+            end
+        end
         Common.MoveRecord(
             record,
             zombie,
-            target.x,
-            target.y,
-            target.z,
+            moveX,
+            moveY,
+            moveZ,
             travelStealth and "sneak" or target.mode,
-            target.stopDistance,
+            stopDist,
             "journey:" .. tostring(journey.journeyId),
             TRAVEL_NAVIGATION
         )

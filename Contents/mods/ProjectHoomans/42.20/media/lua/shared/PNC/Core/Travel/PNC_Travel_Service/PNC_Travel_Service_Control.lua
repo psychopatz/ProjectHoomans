@@ -60,7 +60,34 @@ function Service.Start(recordOrID, request)
         Service.Cancel(record, "replaced")
     end
     local nowHour = Internal.WorldHour()
-    local journey = Model.New(record, request, nowHour)
+    local Convoys = PNC.Travel and PNC.Travel.Convoys
+    local originPt = request.origin or { x = record.x, y = record.y, z = record.z }
+    local destPt = request.destination or { x = request.x, y = request.y, z = request.z }
+    local joinedConvoy = nil
+    local effectiveRequest = request
+    if Convoys and type(Convoys.FindJoinable) == "function"
+        and request.route == nil
+        and request.disableConvoy ~= true
+    then
+        joinedConvoy = Convoys.FindJoinable(
+            originPt, destPt, request.speedProfile or request.mode, request.ownerRef)
+        if joinedConvoy and joinedConvoy.route then
+            effectiveRequest = {}
+            for k, v in pairs(request) do effectiveRequest[k] = v end
+            effectiveRequest.route = joinedConvoy.route
+            effectiveRequest.sharedRoute = true
+        end
+    end
+    local journey = Model.New(record, effectiveRequest, nowHour)
+    local isConvoyLeader = true
+    if Convoys and type(Convoys.RegisterOrJoin) == "function"
+        and journey.state == "en_route"
+        and request.disableConvoy ~= true
+    then
+        _, isConvoyLeader = Convoys.RegisterOrJoin(
+            record, journey, originPt, destPt,
+            journey.speedProfile, journey.ownerRef)
+    end
     -- Travel is a movement-owner boundary. A completed work order can leave a
     -- native path2/WalkTowardState pair alive for one deferred engine update;
     -- clear that old owner before publishing the new durable travel order.
@@ -98,7 +125,9 @@ function Service.Start(recordOrID, request)
             false
         )
     end
-    Internal.MarkChanged(record, "travel", "travel_started", true)
+    -- Convoy followers share the leader's already-replicated route polyline;
+    -- send a compact delta (includeRoute = false) for followers to cut bandwidth.
+    Internal.MarkChanged(record, "travel", "travel_started", isConvoyLeader == true)
     if PNC.SimulationClock and PNC.SimulationClock.Wake then
         PNC.SimulationClock.Wake(record, nil, Core.Now())
     end
@@ -149,7 +178,13 @@ function Service.SetState(record, state, reason)
             reason or "arrived"
         )
     elseif state == "cancelled" then
+        if PNC.Travel and PNC.Travel.Convoys and PNC.Travel.Convoys.Detach then
+            PNC.Travel.Convoys.Detach(record.id)
+        end
         Service.Emit("cancelled", record, journey, reason or "cancelled")
+    end
+    if state == "arrived" and PNC.Travel and PNC.Travel.Convoys and PNC.Travel.Convoys.Detach then
+        PNC.Travel.Convoys.Detach(record.id)
     end
     return true
 end

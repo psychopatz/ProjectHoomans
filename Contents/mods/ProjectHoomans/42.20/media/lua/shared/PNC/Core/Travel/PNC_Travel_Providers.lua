@@ -72,6 +72,12 @@ function Providers.ResolveRoute(record, request)
     local supplied
     local ok
     if type(request.route) == "table" then
+        if type(request.route.segments) == "table"
+            and type(request.route.points) == "table"
+            and tonumber(request.route.totalDistance) ~= nil
+        then
+            return request.route, providerID
+        end
         supplied = request.route.points or request.route
         return Route.Build(supplied, origin, destination), providerID
     end

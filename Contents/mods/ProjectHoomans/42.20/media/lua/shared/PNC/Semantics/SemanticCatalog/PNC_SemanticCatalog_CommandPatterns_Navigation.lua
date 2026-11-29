@@ -30,6 +30,84 @@ function Internal.RegisterNavigationCommands()
         110
     )
 
+    local prepConcepts = { "CAMP_PREP", "STORAGE_PREP" }
+    local destConcepts = { "BASE_STORAGE", "ROOM_STORAGE", "HOME" }
+    for _, prepId in ipairs(prepConcepts) do
+        for _, destId in ipairs(destConcepts) do
+            local suffix = string.lower(prepId) .. "_" .. string.lower(destId)
+            registerPattern(
+                "pnc.command.deposit_storage_return_" .. suffix,
+                {
+                    { kind = "literal", value = "please", optional = true },
+                    { kind = "concept", id = "DEPOSIT_VERB" },
+                    { kind = "concept", id = "LOOT_NOUN", optional = true },
+                    { kind = "concept", id = prepId },
+                    { kind = "literal", value = "the", optional = true },
+                    { kind = "concept", id = destId },
+                    { kind = "concept", id = "RETURN_AFTER" },
+                },
+                {
+                    intent = "REQUEST",
+                    speechAct = "REQUEST",
+                    action = "DEPOSIT_STORAGE_RETURN",
+                },
+                0.96,
+                118
+            )
+            registerPattern(
+                "pnc.command.deposit_storage_" .. suffix,
+                {
+                    { kind = "literal", value = "please", optional = true },
+                    { kind = "concept", id = "DEPOSIT_VERB" },
+                    { kind = "concept", id = "LOOT_NOUN", optional = true },
+                    { kind = "concept", id = prepId },
+                    { kind = "literal", value = "the", optional = true },
+                    { kind = "concept", id = destId },
+                },
+                {
+                    intent = "REQUEST",
+                    speechAct = "REQUEST",
+                    action = "DEPOSIT_STORAGE",
+                },
+                0.96,
+                116
+            )
+        end
+    end
+
+    registerPattern(
+        "pnc.command.deposit_storage_return_short",
+        {
+            { kind = "literal", value = "please", optional = true },
+            { kind = "concept", id = "DEPOSIT_VERB" },
+            { kind = "concept", id = "LOOT_NOUN", optional = true },
+            { kind = "concept", id = "RETURN_AFTER" },
+        },
+        {
+            intent = "REQUEST",
+            speechAct = "REQUEST",
+            action = "DEPOSIT_STORAGE_RETURN",
+        },
+        0.96,
+        117
+    )
+
+    registerPattern(
+        "pnc.command.deposit_storage_short",
+        {
+            { kind = "literal", value = "please", optional = true },
+            { kind = "literal", value = "deposit" },
+            { kind = "concept", id = "LOOT_NOUN", optional = true },
+        },
+        {
+            intent = "REQUEST",
+            speechAct = "REQUEST",
+            action = "DEPOSIT_STORAGE",
+        },
+        0.95,
+        114
+    )
+
     registerPattern(
         "pnc.command.go",
         { "@GO" },

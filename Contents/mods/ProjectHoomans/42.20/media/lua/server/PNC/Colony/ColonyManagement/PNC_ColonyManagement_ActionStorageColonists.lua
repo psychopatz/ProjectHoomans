@@ -36,7 +36,8 @@ function Internal.handleStorageColonistAction(player, args, action)
         end
     elseif action == "storage_npc_deposit_all" then
         ok, reason, details, storage, record =
-            PNC.ColonyStorageService.RequestNPCCourierDeposit(player, args)
+            PNC.ColonyStorageService.RequestNPCCourierDeposit(
+                player, args, { allowFollowOverride = true })
         if record and PNC.Network and PNC.Network.SendCharacterPayload then
             PNC.Network.SendCharacterPayload(player, record)
         end
