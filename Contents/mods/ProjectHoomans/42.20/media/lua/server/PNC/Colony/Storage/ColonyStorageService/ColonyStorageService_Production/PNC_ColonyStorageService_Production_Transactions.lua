@@ -43,7 +43,12 @@ function Service.CommitProductionReservation(id, transactionId, stage,
     local removed = {}
     for index = 1, #reservation.tokens do
         local ok, records = storage.inventory:commitReservation(reservation.tokens[index])
-        if not ok then return false, records end
+        if not ok then
+            for restoreIndex = 1, #removed do
+                storage.inventory:add(removed[restoreIndex])
+            end
+            return false, records
+        end
         for recordIndex = 1, #records do removed[#removed + 1] = records[recordIndex] end
     end
     for index = 1, #(reservation.retainedTokens or {}) do
@@ -51,9 +56,8 @@ function Service.CommitProductionReservation(id, transactionId, stage,
     end
     Service.ProductionReservations[reservation.id] = nil
     H.MarkTransactionStage(storage, transactionId, stage)
-    storage.revision = storage.revision + 1
+    Internal.CommitStorage(storage)
     H.RecordProductionActivity(storage, "TAKE", actor, removed, stage, reason)
-    Repository.MarkDirty()
     return true, removed
 end
 
@@ -97,10 +101,9 @@ function Service.CollectProductionReservation(id, transactionId, stage,
     end
     Service.ProductionReservations[reservation.id] = nil
     H.MarkTransactionStage(storage, transactionId, stage)
-    storage.revision = storage.revision + 1
+    Internal.CommitStorage(storage)
     H.RecordProductionActivity(storage, "TAKE",
         tostring(worker.name or worker.id), removed, stage)
-    Repository.MarkDirty()
     return true, { itemIds = details and details.itemIDs or {}, records = removed }
 end
 

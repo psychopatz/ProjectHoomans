@@ -199,25 +199,37 @@ local storage = {
     id = "stor_1",
     inventory = {
         records = storageRecords,
-        remove = function(self, ft, qty)
-            for i = 1, #self.records do
-                if self.records[i][C.TYPE_ID] == ft and self.records[i][C.QUANTITY] >= qty then
-                    self.records[i][C.QUANTITY] = self.records[i][C.QUANTITY] - qty
-                    return true
-                end
-            end
-            return false
-        end,
-        add = function(self, entry)
-            self.records[#self.records + 1] = { [C.TYPE_ID] = entry[1], [C.QUANTITY] = entry[2] }
-            return true
-        end,
     },
 }
+local borrowEvents = {}
+local returnEvents = {}
 PNC.ColonyStorageRepository = {
     ByID = { stor_1 = storage },
     PrimaryByFaction = { fac_1 = storage },
     MarkDirty = function() end,
+}
+PNC.ColonyStorageService = {
+    BorrowItemForNPC = function(stor, rec, typeKey, reason)
+        for i = 1, #stor.inventory.records do
+            if stor.inventory.records[i][C.TYPE_ID] == typeKey and stor.inventory.records[i][C.QUANTITY] >= 1 then
+                stor.inventory.records[i][C.QUANTITY] = stor.inventory.records[i][C.QUANTITY] - 1
+                local ok, _, ids = PNC.Inventory.AddItems(rec, { { type = typeKey, stack = 1 } })
+                if not ok then return false, "add_failed" end
+                borrowEvents[#borrowEvents + 1] = { reason = reason, typeKey = typeKey }
+                return true, "borrowed", { itemId = ids[1], storageId = stor.id }
+            end
+        end
+        return false, "item_unavailable"
+    end,
+    ReturnItemFromNPC = function(storageId, rec, itemId, reason)
+        local stor = PNC.ColonyStorageRepository.ByID[storageId]
+        local item = rec._inv.items[itemId]
+        if not stor or not item then return false, "missing" end
+        PNC.Inventory.RemoveItems(rec, { itemId })
+        stor.inventory.records[#stor.inventory.records + 1] = { [C.TYPE_ID] = item.type, [C.QUANTITY] = 1 }
+        returnEvents[#returnEvents + 1] = { reason = reason, fullType = item.type }
+        return true, "deposited"
+    end,
 }
 
 Weather.SampleWeather(now + 110000, { tempC = 3.0, rain = 0.0 })

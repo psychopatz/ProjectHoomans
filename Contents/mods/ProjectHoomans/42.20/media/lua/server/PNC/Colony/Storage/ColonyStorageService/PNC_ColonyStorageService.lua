@@ -56,4 +56,12 @@ function PNC.ColonyStorageService.LiveNPCSource(...)
     return PNC.ColonyStorageService.Internal.LiveNPCSource(...)
 end
 
+function PNC.ColonyStorageService.BorrowItemForNPC(...)
+    return PNC.ColonyStorageService.Internal.BorrowItemForNPC(...)
+end
+
+function PNC.ColonyStorageService.ReturnItemFromNPC(...)
+    return PNC.ColonyStorageService.Internal.ReturnItemFromNPC(...)
+end
+
 return PNC.ColonyStorageService

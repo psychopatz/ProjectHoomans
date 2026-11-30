@@ -219,9 +219,9 @@ local function tryBorrowFromFactionStorage(record, band)
     local factionId = record and (record.factionID
         or (record.affiliation and record.affiliation.factionID)) or nil
     local repo = PNC.ColonyStorageRepository
-    local invSvc = PNC.Inventory
+    local storageSvc = PNC.ColonyStorageService
     if not factionId or not repo or not repo.PrimaryByFaction
-        or not invSvc or not invSvc.AddItems
+        or not storageSvc or type(storageSvc.BorrowItemForNPC) ~= "function"
     then
         return nil
     end
@@ -230,7 +230,7 @@ local function tryBorrowFromFactionStorage(record, band)
     if type(records) ~= "table" then return nil end
     local C = require "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
     local coreInv = PsychopatzCore and PsychopatzCore.Inventory or nil
-    local bestScore, bestProfile, bestRecord, bestTypeKey
+    local bestScore, bestProfile, bestTypeKey
     for i = 1, #records do
         local rec = records[i]
         local rawType = rec and rec[C.TYPE_ID] or nil
@@ -245,34 +245,15 @@ local function tryBorrowFromFactionStorage(record, band)
             local prof = Service.GetClothingProfile(ft)
             local matches, score = itemMatchesBand(prof, band)
             if matches and (not bestScore or score > bestScore) then
-                bestScore, bestProfile, bestRecord, bestTypeKey = score, prof, rec, rawType
+                bestScore, bestProfile, bestTypeKey = score, prof, rawType
             end
         end
     end
-    if not bestRecord or not bestProfile then return nil end
-    local removedOk = storage.inventory.remove
-        and storage.inventory:remove(bestTypeKey, 1)
-    if not removedOk then return nil end
-    local addedOk, _, addedIds
-    if type(invSvc.AddItemsAndSync) == "function" then
-        addedOk, _, addedIds = invSvc.AddItemsAndSync(record, nil, {
-            { type = bestProfile.fullType, stack = 1 },
-        }, "root", "weather_storage_borrow")
-    else
-        addedOk, _, addedIds = invSvc.AddItems(record, {
-            { type = bestProfile.fullType, stack = 1 },
-        }, "root", "weather_storage_borrow")
-    end
-    if not addedOk then
-        if storage.inventory.add then
-            storage.inventory:add(bestRecord)
-        end
-        return nil
-    end
-    if repo.MarkDirty then repo.MarkDirty() end
-    local added = type(addedIds) == "table" and addedIds[1] or nil
-    local addedId = type(added) == "table" and added.id or added
-    return addedId, bestProfile.slot, storage.id, bestTypeKey
+    if not bestProfile then return nil end
+    local ok, _, details = storageSvc.BorrowItemForNPC(
+        storage, record, bestTypeKey, "weather_gear")
+    if not ok or not details or not details.itemId then return nil end
+    return details.itemId, bestProfile.slot, storage.id, bestTypeKey
 end
 
 local function revertOwnedWeatherItems(record, zombie)
@@ -280,7 +261,7 @@ local function revertOwnedWeatherItems(record, zombie)
     local tracked = rt and rt.weatherEquipped or nil
     if type(tracked) ~= "table" then return false end
     local invSvc = PNC.Inventory
-    local repo = PNC.ColonyStorageRepository
+    local storageSvc = PNC.ColonyStorageService
     local changed = false
     for i = #tracked, 1, -1 do
         local entry = tracked[i]
@@ -288,18 +269,11 @@ local function revertOwnedWeatherItems(record, zombie)
             invSvc.ClearWorn(record, entry.itemId, "weather_revert")
             changed = true
         end
-        if entry.fromStorageId and entry.itemId and invSvc
-            and invSvc.RemoveItems and repo and repo.ByID
+        if entry.fromStorageId and entry.itemId
+            and storageSvc and type(storageSvc.ReturnItemFromNPC) == "function"
         then
-            local storage = repo.ByID[entry.fromStorageId]
-            if storage and storage.inventory and storage.inventory.add then
-                local removed = invSvc.RemoveItems(
-                    record, { entry.itemId }, "weather_storage_return")
-                if removed then
-                    storage.inventory:add({ entry.fullType, 1 })
-                    if repo.MarkDirty then repo.MarkDirty() end
-                end
-            end
+            storageSvc.ReturnItemFromNPC(
+                entry.fromStorageId, record, entry.itemId, "weather_gear")
         end
         tracked[i] = nil
     end

@@ -240,28 +240,113 @@ local function rebuildStorage(window, snapshot)
     end
 end
 
+local function storageRowKey(row)
+    if type(row) ~= "table" then return "" end
+    if row.groupHeader == true then
+        return "group:" .. tostring(row.groupKey or row.name or "")
+    end
+    if row.recordIndex ~= nil then
+        return "rec:" .. tostring(row.recordIndex) .. ":" .. tostring(row.fullType or "")
+    end
+    return "row:" .. tostring(row.id or row.fullType or row.name or "")
+end
+
+local function captureListScroll(list)
+    if not list then return nil end
+    local selected = list.selected and list.items and list.items[list.selected]
+    return {
+        yScroll = list.getYScroll and list:getYScroll() or 0,
+        selectedKey = selected and storageRowKey(selected.item) or nil,
+    }
+end
+
+local function restoreListScroll(list, saved)
+    if not list or not saved then return end
+    if saved.selectedKey then
+        for index, entry in ipairs(list.items or {}) do
+            if storageRowKey(entry and entry.item) == saved.selectedKey then
+                list.selected = index
+                break
+            end
+        end
+    end
+    if list.setYScroll then
+        local contentHeight = list.getScrollHeight and list:getScrollHeight() or 0
+        local viewHeight = list.getHeight and list:getHeight() or 0
+        local minScroll = -math.max(0, contentHeight - viewHeight)
+        local clamped = math.max(minScroll, math.min(0, tonumber(saved.yScroll) or 0))
+        list:setYScroll(clamped)
+        list.smoothScrollTargetY = nil
+        list.smoothScrollY = nil
+    end
+end
+
+local function buildRenderSignature(window, snapshot)
+    local storage = snapshot and snapshot.storage or nil
+    local activity = storage and storage.activity or nil
+    local firstAct = type(activity) == "table" and activity[1] or nil
+    local actSig = firstAct and table.concat({
+        tostring(#activity),
+        tostring(firstAct[1] or ""),
+        tostring(firstAct[2] or ""),
+        tostring(firstAct[3] or ""),
+        tostring(firstAct[4] or ""),
+        tostring(firstAct[5] or ""),
+    }, ":") or "0"
+    local access = storage and storage.access or nil
+    local actionResult = snapshot and snapshot.actionResult or nil
+    local collapsed = {}
+    for key, isCollapsed in pairs(window.storageCollapsedGroups or {}) do
+        if isCollapsed == true then collapsed[#collapsed + 1] = tostring(key) end
+    end
+    table.sort(collapsed)
+    return table.concat({
+        tostring(storage and storage.storageId or "none"),
+        tostring(storage and storage.revision or 0),
+        tostring(storage and storage.inventoryRevision or 0),
+        tostring(storage and storage.tier or 0),
+        tostring(storage and storage.debugAuthorized == true),
+        tostring(access and access.writable == true),
+        tostring(window.storageDebugExpanded == true),
+        tostring(window.storageSort or "name"),
+        tostring(window.storageSearch and window.storageSearch:getText() or ""),
+        table.concat(collapsed, ","),
+        actSig,
+        tostring(actionResult and actionResult.reason or ""),
+        tostring(actionResult and actionResult.ok == true),
+    }, "|")
+end
+
 local function rebuildActivity(window, storage)
     local rows = Presentation.BuildActivityRows(storage, tr)
     window.storageActivityPane:setHeader(
         tr("UI_PNC_Storage_RecentActivity", "RECENT ACTIVITY"),
         tostring(storage and #(storage.activity or {}) or 0))
-    Components.SetRows(window.storageActivityList, rows)
+    Components.SetRowsStable(window.storageActivityList, rows)
 end
 
 function Controller.Rebuild(window)
+    local savedScroll = captureListScroll(window.storageList)
     Components.SetRows(window.storageList, {})
-    Components.SetRows(window.storageActivityList, {})
     Components.SetRows(window.details, {})
     rebuildStorage(window, window.snapshot or {})
     rebuildActivity(window, window.snapshot and window.snapshot.storage)
     LayoutModule.Apply(window, true)
+    restoreListScroll(window.storageList, savedScroll)
+    window.lastStorageRenderSignature = buildRenderSignature(
+        window, window.snapshot or {})
 end
 
 function Controller.Refresh(window, update)
     local value = update or Client.ReadSnapshot()
-    window.snapshot = value.snapshot or {}
+    local snapshot = value.snapshot or {}
+    window.snapshot = snapshot
     window.lastReceiveRevision = tonumber(value.revision) or 0
     window.lastReceiveAt = value.receivedAt
+    local signature = buildRenderSignature(window, snapshot)
+    if window.lastStorageRenderSignature == signature then
+        return
+    end
     Controller.Rebuild(window)
 end
 

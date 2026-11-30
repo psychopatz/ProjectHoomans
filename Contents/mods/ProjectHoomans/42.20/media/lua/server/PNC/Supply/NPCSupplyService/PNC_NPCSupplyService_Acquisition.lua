@@ -81,8 +81,8 @@ local function acquireInstant(record, storage, request, selected, state)
         source, destination, nil, quantity
     )
     if not added then return false, reason end
-    storage.revision = math.max(0, tonumber(storage.revision) or 0) + 1
-    Repository.MarkDirty()
+    local storageService = PNC.ColonyStorageService
+    storageService.CommitStorage(storage)
     local activityItems = {}
     for index = 1, #selected do
         activityItems[#activityItems + 1] = {
@@ -90,15 +90,11 @@ local function acquireInstant(record, storage, request, selected, state)
             quantity = selected[index].quantity,
         }
     end
-    for index = 1, #activityItems do
-        Events.emit(EventTypes.STORAGE_ITEM_WITHDRAWN, storage.id,
-            tostring(record.name or record.id), activityItems[index].typeId,
-            activityItems[index].quantity, "provision")
-    end
-    Index.AfterRemoval(storage)
-    if PNC.ColonyStorageService and PNC.ColonyStorageService.Metrics then
-        PNC.ColonyStorageService.Metrics.withdrawals =
-            (PNC.ColonyStorageService.Metrics.withdrawals or 0) + 1
+    storageService.RecordActivity(storage, "TAKE",
+        tostring(record.name or record.id), activityItems, "provision")
+    if storageService and storageService.Metrics then
+        storageService.Metrics.withdrawals =
+            (storageService.Metrics.withdrawals or 0) + 1
     end
     state.reservationState = "committed"
     Metrics.Increment("instantAcquisitions")

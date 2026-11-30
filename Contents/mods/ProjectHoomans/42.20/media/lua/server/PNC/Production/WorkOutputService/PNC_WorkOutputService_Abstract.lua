@@ -77,13 +77,11 @@ function Service.FlushAbstractDelivery(context, record, effect, items, opts)
             or (effect and effect.id) or nowMs()))
         local ok, resultOrReason = storageService.DepositProductionItems(
             storage.id, products, opts.provenance, txId,
-            opts.transactionStage or "work_abstract_output")
+            opts.transactionStage or "work_abstract_output", {
+                actor = tostring(record and (record.name or record.id) or "worker"),
+                reason = opts.activityTag or "work",
+            })
         if ok then
-            if type(storageService.RecordActivity) == "function" then
-                storageService.RecordActivity(storage, "STORE",
-                    tostring(record and (record.name or record.id) or "worker"),
-                    products, opts.activityTag or "work")
-            end
             Service.SetOutputEffectState(effect, "APPLIED",
                 "ABSTRACT_STORAGE_ACCEPTED", opts)
             if effect then effect.pickupState = "STOCKPILE" end

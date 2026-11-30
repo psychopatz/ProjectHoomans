@@ -48,8 +48,7 @@ if PNC.Travel and PNC.Travel.Arrivals then
             end
             local ok, why = H.SetAtHome(record, base, point)
             local courier = record.runtime and record.runtime.storageCourier
-            if ok and courier and (courier.state == "RETURNING_HOME"
-                or courier.state == "DEPOSITING")
+            if ok and courier and courier.state == "RETURNING_HOME"
                 and PNC.ColonyStorageService
                 and PNC.ColonyStorageService.CompleteNPCCourier
             then

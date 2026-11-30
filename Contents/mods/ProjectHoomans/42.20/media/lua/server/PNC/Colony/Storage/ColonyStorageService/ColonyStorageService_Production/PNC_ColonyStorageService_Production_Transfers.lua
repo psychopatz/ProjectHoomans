@@ -33,19 +33,26 @@ function Service.ReturnCollectedProductionRecords(storageId, worker,
     local removed, reason = commands.RemoveCoreItemIds(worker, itemIds,
         "production_input_return")
     if not removed then return false, reason end
+    local backup = Inventory.Serializer.serialize(storage.inventory)
     for index = 1, #(records or {}) do
         local ok, addReason = storage.inventory:add(records[index])
-        if not ok then return false, addReason end
+        if not ok then
+            storage.inventory = Inventory.Serializer.deserialize(backup)
+            if commands.AddCoreRecords then
+                commands.AddCoreRecords(worker, records,
+                    "production_input_return_rollback")
+            end
+            return false, addReason
+        end
     end
-    storage.revision = storage.revision + 1
+    Internal.CommitStorage(storage)
     H.RecordProductionActivity(storage, "STORE",
         tostring(worker.name or worker.id), records, nil, "production_return")
-    Repository.MarkDirty()
     return true
 end
 
 function Service.DepositProductionItems(storageId, products, provenance,
-    transactionId, stage)
+    transactionId, stage, activity)
     local storage = H.StorageFor(storageId)
     if not storage then return false, "storage_not_found" end
     if H.TransactionStage(storage, transactionId, stage) then
@@ -92,8 +99,10 @@ function Service.DepositProductionItems(storageId, products, provenance,
             return false, reason
         end
     end
-    storage.revision = storage.revision + 1
     H.MarkTransactionStage(storage, transactionId, stage)
-    Repository.MarkDirty()
+    Internal.CommitStorage(storage)
+    local actor = type(activity) == "table" and activity.actor or "colony"
+    local reason = type(activity) == "table" and activity.reason or nil
+    H.RecordProductionActivity(storage, "STORE", actor, records, stage, reason)
     return true, records
 end

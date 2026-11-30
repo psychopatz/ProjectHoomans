@@ -543,6 +543,37 @@ function Provider.ExecutePickup(record, body, step, context)
     return true, "picked_up", picked, pickedNames, pickedDetails
 end
 
+local function removeStoredItemFromCompactInventory(record, item)
+    local invSvc = PNC and PNC.Inventory or nil
+    if not record or not invSvc or not invSvc.EnsureRecordInventory then
+        return
+    end
+    local fullType = call(item, "getFullType") or call(item, "getType")
+    if not fullType then return end
+    local inv = invSvc.EnsureRecordInventory(record, {
+        reconcileWaterContainer = false,
+    })
+    if not inv or type(inv.items) ~= "table" then return end
+    for itemID, entry in pairs(inv.items) do
+        if type(entry) == "table" and tostring(entry.type or "") == tostring(fullType)
+            and entry.equipSlot == nil and entry.wornSlot == nil
+            and entry.attachedSlot == nil
+        then
+            local stack = math.max(1, math.floor(tonumber(entry.stack) or 1))
+            if stack <= 1 then
+                if invSvc.RemoveItems then
+                    invSvc.RemoveItems(record, { itemID }, "semantic_store")
+                end
+            elseif invSvc.ApplyDelta then
+                invSvc.ApplyDelta(record, {{
+                    op = "update", itemID = itemID, stack = stack - 1,
+                }}, "semantic_store")
+            end
+            return
+        end
+    end
+end
+
 -- Unified STORE primitive: deposits matching items from NPC inventory into container.
 function Provider.ExecuteStore(record, body, step, context)
     context = type(context) == "table" and context or {}
@@ -565,6 +596,7 @@ function Provider.ExecuteStore(record, body, step, context)
             local okAdd = pcall(container.AddItem, container, item)
             if okAdd then
                 call(bodyInv, "Remove", item)
+                removeStoredItemFromCompactInventory(record, item)
                 stored = stored + 1
             end
         end

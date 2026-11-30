@@ -40,9 +40,9 @@ end
 function Service.CompleteNPCCourier(record, options)
     options = type(options) == "table" and options or {}
     local job = record and record.runtime and record.runtime.storageCourier or nil
-    if not job or job.state ~= "RETURNING_HOME"
-        and job.state ~= "DEPOSITING"
-    then return false, "courier_not_pending" end
+    if not job or job.state ~= "RETURNING_HOME" then
+        return false, "courier_not_pending"
+    end
     if record.alive == false then
         updateCourier(record, "FAILED", "npc_not_available")
         notifyCourierOwner(record)
