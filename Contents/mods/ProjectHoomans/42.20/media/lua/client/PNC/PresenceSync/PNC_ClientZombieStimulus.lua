@@ -190,8 +190,15 @@ function Internal.ResetClientZombieStimulus()
     if Mirror and Mirror.Attach then Mirror.Attach() end
 end
 
-if Events and isClient and isClient() == true then
-    if Events.OnZombieUpdate then
+if isClient and isClient() == true then
+    if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+        Sync.ClientZombieStimulusHandler = Internal.OnClientZombieStimulusUpdate
+        PNC.ZombieUpdateDispatcher.Subscribe("client.zombie_stimulus", Internal.OnClientZombieStimulusUpdate, {
+            scope = "ordinary",
+            priority = 70,
+            isActive = function() return isClient and isClient() == true end,
+        })
+    elseif Events and Events.OnZombieUpdate then
         if Sync.ClientZombieStimulusHandler then
             Events.OnZombieUpdate.Remove(
                 Sync.ClientZombieStimulusHandler

@@ -67,7 +67,19 @@ local function shelterTargetIsLocal(mobile, target)
         <= searchRadius + targetRadius
 end
 
+local shelterMissAtByFaction = {}
+local roadMissAtByFaction = {}
+local AMBIENT_SEARCH_MISS_COOLDOWN_MS = 3000
+
 function H.FindShelterTarget(faction, at, ownershipSnapshot)
+    local nowMs = Core and Core.Now and tonumber(Core.Now()) or 0
+    local fid = faction and tostring(faction.id or "") or ""
+    if fid ~= "" and nowMs > 0 then
+        local lastMiss = tonumber(shelterMissAtByFaction[fid]) or 0
+        if lastMiss > 0 and nowMs >= lastMiss and (nowMs - lastMiss) < AMBIENT_SEARCH_MISS_COOLDOWN_MS then
+            return nil, "shelter_search_cooldown"
+        end
+    end
     local timingName, timingStart = beginDiagnosticTiming(
         "MobileAmbient.FindShelterTarget"
     )
@@ -103,6 +115,9 @@ function H.FindShelterTarget(faction, at, ownershipSnapshot)
         selected and "selected" or reason
     )
     if not selected or not H.IsValidShelterSite(selected, snapshot) then
+        if fid ~= "" and nowMs > 0 then
+            shelterMissAtByFaction[fid] = nowMs
+        end
         endDiagnosticTiming(
             timingName,
             timingStart,
@@ -110,6 +125,7 @@ function H.FindShelterTarget(faction, at, ownershipSnapshot)
         )
         return nil, reason or "no_valid_shelter"
     end
+    if fid ~= "" then shelterMissAtByFaction[fid] = nil end
     endDiagnosticTiming(timingName, timingStart, "selected")
     return targetFromSite(selected), "shelter_selected"
 end
@@ -121,6 +137,14 @@ local function invoke(object, method, ...)
 end
 
 function H.FindRoadTarget(faction)
+    local nowMs = Core and Core.Now and tonumber(Core.Now()) or 0
+    local fid = faction and tostring(faction.id or "") or ""
+    if fid ~= "" and nowMs > 0 then
+        local lastMiss = tonumber(roadMissAtByFaction[fid]) or 0
+        if lastMiss > 0 and nowMs >= lastMiss and (nowMs - lastMiss) < AMBIENT_SEARCH_MISS_COOLDOWN_MS then
+            return nil, "road_search_cooldown"
+        end
+    end
     local mobile = faction and faction.mobile or {}
     local origin = mobile.site and mobile.site.home or {}
     local world = getWorld and getWorld() or nil

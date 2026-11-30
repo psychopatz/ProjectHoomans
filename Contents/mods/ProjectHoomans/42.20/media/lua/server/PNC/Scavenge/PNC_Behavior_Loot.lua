@@ -191,6 +191,22 @@ function BehaviorLoot.Tick(record, nowMs, opts)
         clearTarget(record)
         return false, "disabled"
     end
+    if not containerOrder and not record.runtime.lootTarget
+        and policy and policy.actorKind == "colonist"
+        and type(WorldLoot.CanLootAt) == "function"
+    then
+        local lastCheckAt = tonumber(record.runtime._ownSettlementLootCheckAt) or 0
+        local inOwnHome = record.runtime._ownSettlementLootBlocked == true
+        if (nowMs - lastCheckAt) >= 2000 or nowMs < lastCheckAt then
+            local canLoot, blockReason = WorldLoot.CanLootAt(record, record.x, record.y, record.z, policy)
+            inOwnHome = (canLoot == false and blockReason == "own_settlement")
+            record.runtime._ownSettlementLootBlocked = inOwnHome
+            record.runtime._ownSettlementLootCheckAt = nowMs
+        end
+        if inOwnHome then
+            return false, "own_settlement"
+        end
+    end
 
     local target = record.runtime.lootTarget
 

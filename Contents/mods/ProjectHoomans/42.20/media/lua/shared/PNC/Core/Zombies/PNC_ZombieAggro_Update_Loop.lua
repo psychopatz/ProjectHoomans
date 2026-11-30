@@ -43,8 +43,12 @@ local function hasActiveWork()
 end
 
 local function closeOrHitCooldown(zombie, npcBody, hitSettling, closeBlocked)
+    local closeFloorMs = math.max(
+        50,
+        (Const and tonumber(Const.ZOMBIE_AGGRO_CLOSE_INTERVAL_MS)) or 60
+    )
     if hitSettling == true then
-        return 0
+        return closeFloorMs
     end
     if closeBlocked == true or not npcBody then
         return (Const and tonumber(Const.ZOMBIE_AGGRO_PURSUIT_INTERVAL_MS)) or 150
@@ -61,7 +65,7 @@ local function closeOrHitCooldown(zombie, npcBody, hitSettling, closeBlocked)
             npcBody:getX(),
             npcBody:getY()
         ) <= (closeRange * closeRange) then
-            return 0
+            return closeFloorMs
         end
     end
     return (Const and tonumber(Const.ZOMBIE_AGGRO_PURSUIT_INTERVAL_MS)) or 150

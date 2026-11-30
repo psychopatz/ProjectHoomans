@@ -59,6 +59,20 @@ function Presence.Reconcile(record)
             })
     end
     if shouldMaterialize and record.presenceState ~= Const.PRESENCE_LIVE then
+        local inServerTick = PNC.Server and PNC.Server.Internal
+            and PNC.Server.Internal.InTick == true
+        local nowMs = inServerTick and Core.Now and Core.Now() or 0
+        local isForced = materializeReason == "force_live"
+            or (record.runtime and record.runtime.forceLive == true)
+        if inServerTick and not isForced and nowMs > 0
+            and tonumber(Internal._lastAutoMaterializeTickAt) == nowMs
+        then
+            record.runtime.materializeRetryAt = nowMs + 150
+            return
+        end
+        if inServerTick and not isForced and nowMs > 0 then
+            Internal._lastAutoMaterializeTickAt = nowMs
+        end
         if Presence.LogTraversal then
             Presence.LogTraversal(record, "presence_decision", nil, {
                 "decision=materialize",

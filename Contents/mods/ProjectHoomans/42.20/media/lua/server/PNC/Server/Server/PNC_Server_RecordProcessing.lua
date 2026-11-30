@@ -107,6 +107,12 @@ local function nextRecordDueAt(record, now, preResolvedTier)
     return (tonumber(now) or 0) + Scheduler.GetCadence(record)
 end
 
+local function wallClockMs()
+    if getTimeInMillis then return tonumber(getTimeInMillis()) or 0 end
+    if getTimestampMs then return tonumber(getTimestampMs()) or 0 end
+    return 0
+end
+
 function H.ProcessRecord(record, now)
     local timerName
     local timerStart
@@ -114,6 +120,9 @@ function H.ProcessRecord(record, now)
         timerName, timerStart = ScalingDiagnostics.BeginTiming(
             "Server.ProcessRecord", now)
     end
+    local profEnabled = ScalingDiagnostics and ScalingDiagnostics.Enabled == true
+    local t0 = profEnabled and wallClockMs() or 0
+    local tPresMs, tVitMs, tBehMs, tWiMs, tObsMs, tPathMs, tSyncMs = 0, 0, 0, 0, 0, 0, 0
     local zombie = Registry.GetLiveZombie(record.id)
     local forceSyncEvent
     local decisionInterval
@@ -146,7 +155,9 @@ function H.ProcessRecord(record, now)
             forcePresence
         )
     then
+        local s0 = profEnabled and wallClockMs() or 0
         Presence.Reconcile(record)
+        if profEnabled then tPresMs = wallClockMs() - s0 end
     end
     zombie = Registry.GetLiveZombie(record.id)
     local lodTier = SimulationLOD and SimulationLOD.Resolve
@@ -163,10 +174,12 @@ function H.ProcessRecord(record, now)
             false
         )
     then
+        local s0 = profEnabled and wallClockMs() or 0
         Health.Update(record, zombie, now)
         if Stamina and Stamina.Update then
             Stamina.Update(record, zombie, now)
         end
+        if profEnabled then tVitMs = wallClockMs() - s0 end
     end
 
     if record.alive == false then
@@ -195,20 +208,32 @@ function H.ProcessRecord(record, now)
             0,
             now - (tonumber(record.lastThinkAt) or now)
         )
+        local b0 = profEnabled and wallClockMs() or 0
         Behavior.Tick(record, zombie, now)
-        if zombie and PNC.WorldItemService
+        if profEnabled then tBehMs = wallClockMs() - b0 end
+        local subSlot = ((tonumber(record.runtime._thinkSubSlot) or 0) + 1) % 2
+        record.runtime._thinkSubSlot = subSlot
+        if zombie and subSlot == 0 and PNC.WorldItemService
             and type(PNC.WorldItemService.TickAutonomous) == "function"
         then
-            PNC.WorldItemService.TickAutonomous(record, now)
-        end
-        -- Ambient zombie awareness is a bounded consumer of the same cached
-        -- Perception frame used by combat/follow behavior. The scheduler/LOD
-        -- cadence controls how often an idle NPC reaches this point; there is
-        -- no per-frame or population-wide zombie scan here.
-        if zombie and ZombieObservation
+            local lastWorldItemAt = tonumber(record.runtime._lastWorldItemTickAt) or 0
+            if (now - lastWorldItemAt) >= 400 or now < lastWorldItemAt then
+                record.runtime._lastWorldItemTickAt = now
+                local w0 = profEnabled and wallClockMs() or 0
+                PNC.WorldItemService.TickAutonomous(record, now)
+                if profEnabled then tWiMs = wallClockMs() - w0 end
+            end
+        elseif zombie and subSlot == 1 and ZombieObservation
             and type(ZombieObservation.ObserveRecord) == "function"
         then
-            ZombieObservation.ObserveRecord(record, now)
+            local lastObserveAt = tonumber(record.runtime._lastZombieObserveAt) or 0
+            local obsInterval = tonumber(Const and Const.ZOMBIE_OBSERVATION_CACHE_MS) or 750
+            if (now - lastObserveAt) >= obsInterval or now < lastObserveAt then
+                record.runtime._lastZombieObserveAt = now
+                local o0 = profEnabled and wallClockMs() or 0
+                ZombieObservation.ObserveRecord(record, now)
+                if profEnabled then tObsMs = wallClockMs() - o0 end
+            end
         end
         -- A behavior may abstract a boarding companion or materialize a
         -- disembarking one. Refresh the lease-bound body before any pathing or
@@ -248,10 +273,12 @@ function H.ProcessRecord(record, now)
         )
     )
     if pathDue then
+        local p0 = profEnabled and wallClockMs() or 0
         PathService.Pump(record, zombie, "server_path_service")
         if Registry.RefreshLivePosition then
             Registry.RefreshLivePosition(record, zombie, false)
         end
+        if profEnabled then tPathMs = wallClockMs() - p0 end
     end
 
     forceSyncEvent = record.runtime and record.runtime.forceSyncEvent or nil
@@ -265,10 +292,14 @@ function H.ProcessRecord(record, now)
             )
         end
         record.runtime.forceSyncEvent = nil
+        local s0 = profEnabled and wallClockMs() or 0
         Network.BroadcastRecord(record, forceSyncEvent)
+        if profEnabled then tSyncMs = wallClockMs() - s0 end
         record.lastSyncAt = now
     elseif (now - (tonumber(record.lastSyncAt) or 0)) >= H.GetSyncInterval(record) then
+        local s0 = profEnabled and wallClockMs() or 0
         Network.BroadcastRecord(record, "tick")
+        if profEnabled then tSyncMs = wallClockMs() - s0 end
         record.lastSyncAt = now
     end
 
@@ -294,6 +325,22 @@ function H.ProcessRecord(record, now)
     end
     if Scheduler and Scheduler.Schedule then
         Scheduler.Schedule(record, nextRecordDueAt(record, now, lodTier))
+    end
+    if profEnabled then
+        local totalRecMs = wallClockMs() - t0
+        if totalRecMs >= 50 and Core and Core.LogWarn then
+            Core.LogWarn("process_record_slow npc=" .. tostring(record.id)
+                .. " total=" .. tostring(totalRecMs) .. "ms"
+                .. " pres=" .. tostring(tPresMs) .. "ms"
+                .. " vit=" .. tostring(tVitMs) .. "ms"
+                .. " beh=" .. tostring(tBehMs) .. "ms"
+                .. " wi=" .. tostring(tWiMs) .. "ms"
+                .. " obs=" .. tostring(tObsMs) .. "ms"
+                .. " path=" .. tostring(tPathMs) .. "ms"
+                .. " sync=" .. tostring(tSyncMs) .. "ms"
+                .. " job=" .. tostring(record.activeJob or "")
+                .. " act=" .. tostring(record.activeBehavior or ""))
+        end
     end
     if timerName then
         ScalingDiagnostics.EndTiming(timerName, timerStart, record.id)

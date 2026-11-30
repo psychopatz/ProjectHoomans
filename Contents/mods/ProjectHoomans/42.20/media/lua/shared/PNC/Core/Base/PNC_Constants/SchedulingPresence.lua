@@ -69,20 +69,21 @@ Const.SPATIAL_REBUILD_MS = 200
 Const.WORLD_CENSUS_REFRESH_MS = 100
 Const.WORLD_CENSUS_IDLE_REFRESH_MS = 1000
 Const.WORLD_CENSUS_LOOKUP_REFRESH_MS = 250
-Const.ZOMBIE_AGGRO_ACTIVE_REFRESH_MS = 250
+Const.ZOMBIE_AGGRO_ACTIVE_REFRESH_MS = 350
 Const.ZOMBIE_AGGRO_ACTIVE_TTL_MS = 1500
+Const.ZOMBIE_AGGRO_CLOSE_INTERVAL_MS = 60
 Const.ZOMBIE_AGGRO_MAX_PER_TICK = 24
 Const.ZOMBIE_AGGRO_PATH_REQUESTS_PER_TICK = 4
 -- Strategic jobs can each be bounded internally yet still align on the same
 -- world-time frame. Spread due jobs across frames to prevent aggregate hitches.
 Const.SCHEDULER_MAX_JOBS_PER_TICK = 1
-Const.PERCEPTION_FRAME_MS = 200
-Const.PERCEPTION_FRAME_MOVE_TOLERANCE = 0.5
+Const.PERCEPTION_FRAME_MS = 400
+Const.PERCEPTION_FRAME_MOVE_TOLERANCE = 1.5
 Const.PERCEPTION_LOS_MAX_CANDIDATES = 6
 -- All NPC-facing spatial zombie reads pass through PNC.Perception. Keep the
 -- shared candidate cache short-lived and bounded so it reduces duplicate
 -- scans without becoming a second world-state index.
-Const.PERCEPTION_CANDIDATE_CACHE_MS = 100
+Const.PERCEPTION_CANDIDATE_CACHE_MS = 350
 Const.PERCEPTION_CANDIDATE_CACHE_MAX = 128
 Const.COMPANION_OWNER_THREAT_CACHE_MS = 100
 Const.STEALTH_DISCOVERY_CACHE_MS = 200

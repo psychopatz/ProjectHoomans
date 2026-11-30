@@ -334,7 +334,10 @@ if PNC.Client and PNC.Client.RegisterServerCommand then
         VisualSync.Receive
     )
 end
-if Events and Events.OnTick then
+local _vsTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _vsTickBus and type(_vsTickBus.Subscribe) == "function" then
+    _vsTickBus.Subscribe("pnc.choreography_visual_sync", VisualSync.Pump, { priority = 62 })
+elseif Events and Events.OnTick then
     Events.OnTick.Add(VisualSync.Pump)
 end
 if Events and Events.OnResetLua then

@@ -10,6 +10,7 @@ local Diagnostics = PNC.PerformanceScalingDiagnostics
 local MAX_SCENE_START_ATTEMPTS = Internal.MAX_SCENE_START_ATTEMPTS
 local WATER_RETRY_COOLDOWN_MS = 5000
 local PERSONAL_FOOD_RETRY_COOLDOWN_MS = 5000
+local SLEEP_RETRY_COOLDOWN_MS = 10000
 
 local function deferActivityRetry(record, runtime)
     local capability = tostring(runtime and runtime.capability or "")
@@ -29,6 +30,9 @@ local function deferActivityRetry(record, runtime)
     elseif foodActivity then
         record.runtime.personalFoodRetryAt = Internal.CurrentTime(runtime)
             + PERSONAL_FOOD_RETRY_COOLDOWN_MS
+    elseif capability == "sleep" then
+        record.runtime.sleepRetryAt = Internal.CurrentTime(runtime)
+            + SLEEP_RETRY_COOLDOWN_MS
     end
 end
 

@@ -57,16 +57,18 @@ local function bucketKey(x, y, z, radius)
         .. tostring(math.floor(z)) .. ":" .. tostring(radius)
 end
 
-local function isReserved(resource, target)
+local function isReserved(resource, target, excludeReservationId)
     local reservations = PNC.FacilityReservations
     if not reservations then return false end
     local key = tostring(resource and resource.resourceKey or "")
-    if target and target.sleepSlotId
-        and type(reservations.IsResourceAvailable) == "function"
-    then
-        return not reservations.IsResourceAvailable(resource, target.sleepSlotId)
-    end
     if key == "" then return false end
+    if type(reservations.IsResourceAvailable) == "function" then
+        return not reservations.IsResourceAvailable(
+            resource,
+            target and target.sleepSlotId or nil,
+            excludeReservationId
+        )
+    end
     if type(reservations.IsReserved) == "function" then
         return reservations.IsReserved(nil, key) == true
     end

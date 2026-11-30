@@ -152,7 +152,13 @@ local function onWeaponHitCharacter(attacker, target)
     say(attacker)
 end
 
-if Events and Events.OnZombieUpdate then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    PNC.ZombieUpdateDispatcher.Subscribe("compat.necroa_caption", onZombieUpdate, {
+        scope = "ordinary",
+        priority = 80,
+        isActive = function() return Policy and Policy.IsActive and Policy.IsActive() == true end,
+    })
+elseif Events and Events.OnZombieUpdate then
     Events.OnZombieUpdate.Add(onZombieUpdate)
 end
 if Events and Events.OnWeaponHitCharacter then

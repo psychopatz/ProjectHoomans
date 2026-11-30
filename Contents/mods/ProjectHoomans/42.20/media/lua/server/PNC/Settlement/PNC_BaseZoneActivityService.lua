@@ -45,18 +45,12 @@ local function isResourceReserved(resource, target, excludeReservationId)
     if not reservations then return false end
     local key = tostring(resource and resource.resourceKey or "")
     if key == "" then return false end
-    if target and target.sleepSlotId
-        and type(reservations.IsResourceAvailable) == "function"
-    then
+    if type(reservations.IsResourceAvailable) == "function" then
         return not reservations.IsResourceAvailable(
-            resource, target.sleepSlotId, excludeReservationId)
-    end
-    if resource and (resource.sleepSurface == "bed"
-        or resource.sleepSurface == "sofa")
-        and type(reservations.IsResourceAvailable) == "function"
-    then
-        return not reservations.IsResourceAvailable(
-            resource, nil, excludeReservationId)
+            resource,
+            target and target.sleepSlotId or nil,
+            excludeReservationId
+        )
     end
     return reservations.ByResource and reservations.ByResource[key] ~= nil
 end
@@ -205,12 +199,14 @@ function Service.AcquireLiving(record, base, options)
     if not chosen then return nil, "BASE_SEAT_UNAVAILABLE" end
     local reservations = PNC.FacilityReservations
     local facilityId = Service.FacilityIdFor(base)
-    local okRes, reservation = reservations and reservations.ReserveResource
-        and reservations.ReserveResource(
+    local okRes, reservation = false, "RESERVATIONS_UNAVAILABLE"
+    if reservations and reservations.ReserveResource then
+        okRes, reservation = reservations.ReserveResource(
             facilityId, chosen.resource, record.id, "living",
             tonumber(options.ttlMs) or 30000,
             { baseId = base.id, roomType = chosenRoomType, baseZoneResource = true }
-        ) or false, "RESERVATIONS_UNAVAILABLE"
+        )
+    end
     if not okRes or not reservation then
         return nil, reservation or "SEAT_RESERVATION_FAILED"
     end
@@ -253,12 +249,14 @@ function Service.AcquireDining(record, base, options)
     local facilityId = Service.FacilityIdFor(base)
     if chosen then
         local reservations = PNC.FacilityReservations
-        local okRes, reservation = reservations and reservations.ReserveResource
-            and reservations.ReserveResource(
+        local okRes, reservation = false, "RESERVATIONS_UNAVAILABLE"
+        if reservations and reservations.ReserveResource then
+            okRes, reservation = reservations.ReserveResource(
                 facilityId, chosen.resource, record.id, "food.dine",
                 tonumber(options.ttlMs) or 30000,
                 { baseId = base.id, roomType = chosenRoomType, baseZoneResource = true }
-            ) or false, "RESERVATIONS_UNAVAILABLE"
+            )
+        end
         if okRes and reservation then
             return {
                 ok = true,
@@ -405,8 +403,9 @@ function Service.AcquireSleep(record, base, options)
     local facilityId = Service.FacilityIdFor(base)
     if best then
         local reservations = PNC.FacilityReservations
-        local okRes, reservation = reservations and reservations.ReserveResource
-            and reservations.ReserveResource(
+        local okRes, reservation = false, "RESERVATIONS_UNAVAILABLE"
+        if reservations and reservations.ReserveResource then
+            okRes, reservation = reservations.ReserveResource(
                 facilityId, best.resource, record.id, "sleep",
                 tonumber(options.ttlMs) or 30000,
                 {
@@ -414,7 +413,8 @@ function Service.AcquireSleep(record, base, options)
                     sleepSlotId = best.target.sleepSlotId,
                     sleepCapacity = best.target.sleepCapacity or best.resource.sleepCapacity,
                 }
-            ) or false, "RESERVATIONS_UNAVAILABLE"
+            )
+        end
         if okRes and reservation then
             return {
                 ok = true,
@@ -467,6 +467,12 @@ function Service.ResolveActivityTarget(record)
     if not base then return nil end
     local key = tostring(activity.resourceKey or "")
     if key == "" then return nil end
+    local resKind = tostring(activity.resourceKind or "")
+    if resKind == "floor_sleep" or string.find(key, ":floor:", 1, true)
+        or string.find(key, ":dine_slot:", 1, true)
+    then
+        return nil
+    end
     local live = PNC.Registry and PNC.Registry.GetLiveZombie
         and PNC.Registry.GetLiveZombie(record.id) or nil
     local targetsSvc = PNC.FacilityInteractionTargets

@@ -40,7 +40,25 @@ local function resolveRecord(npcId)
     return nil
 end
 
+local AUTONOMY_CONTEXT_CACHE_MS = 1500
+
 local function buildContextMap(record, at)
+    local now = nowMs(at)
+    local rt = record and record.runtime or nil
+    local cellX = math.floor((tonumber(record and record.x) or 0) / 16)
+    local cellY = math.floor((tonumber(record and record.y) or 0) / 16)
+    local cellZ = math.floor(tonumber(record and record.z) or 0)
+    local orderKind = tostring(record and record.orderSpec and record.orderSpec.kind or "")
+    local ambientVisit = record and record.orderSpec and record.orderSpec.ambientVisit == true and "1" or "0"
+    local ctxKey = tostring(cellX) .. ":" .. tostring(cellY) .. ":" .. tostring(cellZ)
+        .. "|" .. orderKind .. "|" .. ambientVisit
+    local cache = rt and rt._autonomyContextCache or nil
+    if cache and cache.key == ctxKey and now >= cache.at
+        and (now - cache.at) < AUTONOMY_CONTEXT_CACHE_MS
+        and type(cache.contexts) == "table"
+    then
+        return cache.contexts
+    end
     local contexts = {}
     local live = liveZombie(record.id)
     local exec = executors()
@@ -154,6 +172,14 @@ local function buildContextMap(record, at)
         end
     end
 
+    if record then
+        record.runtime = record.runtime or {}
+        record.runtime._autonomyContextCache = {
+            key = ctxKey,
+            at = now,
+            contexts = contexts,
+        }
+    end
     return contexts
 end
 

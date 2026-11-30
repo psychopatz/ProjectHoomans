@@ -51,7 +51,16 @@ then
     Events.OnCreateLivingCharacter.Add(Audit.OnCreateLivingCharacter)
 end
 
-if Events and Events.OnZombieUpdate and Events.OnZombieUpdate.Add then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    PNC.ZombieUpdateDispatcher.Subscribe("body_lifecycle.identity_audit", Audit.OnZombieUpdate, {
+        scope = "all",
+        priority = 15,
+        isActive = function()
+            local diag = PNC.PerformanceScalingDiagnostics
+            return diag ~= nil and diag.BodyIdentityAuditEnabled == true
+        end,
+    })
+elseif Events and Events.OnZombieUpdate and Events.OnZombieUpdate.Add then
     if Events.OnZombieUpdate.Remove then
         Events.OnZombieUpdate.Remove(Audit.OnZombieUpdate)
     end

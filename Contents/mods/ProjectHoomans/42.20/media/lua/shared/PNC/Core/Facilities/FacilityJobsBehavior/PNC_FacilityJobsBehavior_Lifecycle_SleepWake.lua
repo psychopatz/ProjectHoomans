@@ -148,6 +148,12 @@ function Internal.BeginSleepWake(record, zombie, reason)
     runtime.sleepWakeReason = tostring(reason or "sleep_stopped")
     runtime.sleepWakeFinish = true
     runtime.sleepWakeRestoreOrder = true
+    if tostring(runtime.sleepWakeTaskLeaseId or "") == ""
+        and tostring(runtime.taskLeaseId or "") ~= ""
+    then
+        runtime.sleepWakeTaskLeaseId = tostring(runtime.taskLeaseId)
+    end
+    runtime.sleepWakeWasStopRequested = runtime.stopRequested == true
     runtime.sleepWakeAnimationStarted = false
     runtime.sleepWakeBodyPrepared = false
     runtime.sleepSceneActive = false
@@ -330,8 +336,10 @@ function Internal.TickSleepWake(record, zombie)
     runtime.sleepSurfaceEntered = false
     finishAfterWake = runtime.sleepWakeFinish == true
     restoreOrder = runtime.sleepWakeRestoreOrder ~= false
-    wakeTaskLeaseId = tostring(runtime.sleepWakeTaskLeaseId or "")
+    wakeTaskLeaseId = tostring(runtime.sleepWakeTaskLeaseId or runtime.taskLeaseId or "")
     wakeReason = tostring(runtime.sleepWakeReason or "sleep_stopped")
+    local wasStopRequested = runtime.sleepWakeWasStopRequested == true or runtime.stopRequested == true
+    local wasCompleted = runtime.completionRequested == true
     runtime.sleepWakePending = nil
     runtime.sleepWakeStartedAt = nil
     runtime.sleepWakeDeadlineAt = nil
@@ -344,6 +352,7 @@ function Internal.TickSleepWake(record, zombie)
     runtime.sleepWakeFinish = nil
     runtime.sleepWakeRestoreOrder = nil
     runtime.sleepWakeTaskLeaseId = nil
+    runtime.sleepWakeWasStopRequested = nil
     logSleepWake(
         "complete",
         record,
@@ -355,12 +364,10 @@ function Internal.TickSleepWake(record, zombie)
         finished = Internal.Finish(
             record,
             zombie,
-            runtime.completionRequested == true
-                and "complete"
-                or "sleep_stopped",
+            wasCompleted and "complete" or "sleep_stopped",
             restoreOrder
         ) == true
-        if not restoreOrder and wakeTaskLeaseId ~= "" then
+        if wakeTaskLeaseId ~= "" and (not restoreOrder or (not wasStopRequested and not wasCompleted)) then
             Internal.ReleaseTaskLeaseAfterAbort(
                 record,
                 wakeTaskLeaseId,
@@ -407,8 +414,13 @@ function Internal.ForceCompleteSleepWake(record, zombie, reason)
     runtime.sleepWakeBodyPrepared = nil
     runtime.sleepSurfaceEntered = false
     runtime.positioned = false
+    local forceLeaseId = tostring(runtime.sleepWakeTaskLeaseId or runtime.taskLeaseId or "")
+    local forceStopRequested = runtime.sleepWakeWasStopRequested == true or runtime.stopRequested == true
     if Internal.Finish then
         Internal.Finish(record, zombie, tostring(reason or "wake_deadline_exceeded"), true)
+    end
+    if forceLeaseId ~= "" and not forceStopRequested and Internal.ReleaseTaskLeaseAfterAbort then
+        Internal.ReleaseTaskLeaseAfterAbort(record, forceLeaseId, tostring(reason or "wake_deadline_exceeded"))
     end
     return true
 end

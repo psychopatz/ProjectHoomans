@@ -196,6 +196,14 @@ function Internal.updateActiveMove(zombie, record, lane)
     if not zombie or not lane or not goal then
         return false, "no_goal"
     end
+    local pathSvc = PNC.PathService
+    local frame = pathSvc and pathSvc.CurrentFrame and pathSvc.CurrentFrame() or 0
+    if frame > 0 and lane.lastLogicalAdvanceFrame == frame then
+        return true, "same_frame_logical_advance_skipped"
+    end
+    if frame > 0 then
+        lane.lastLogicalAdvanceFrame = frame
+    end
     if Diagnostics then
         Diagnostics.RecordLogicalAdvance(record, "path_service_active_move")
     end

@@ -28,6 +28,7 @@ local function normalizePreferences(value)
         floorItems = value.floorItems ~= false,
         corpses = value.corpses ~= false,
         allowStealing = value.allowStealing == true,
+        opportunisticScavenge = value.opportunisticScavenge == true,
     }
 end
 

@@ -277,9 +277,38 @@ local function moveAwayFrom(rec, zombie, ox, oy, oz, distMeters, reason)
     end
 end
 
+local function resolveStandableClueTarget(st, clue)
+    local tx = tonumber(clue and clue.x) or 0
+    local ty = tonumber(clue and clue.y) or 0
+    local tz = math.floor(tonumber(clue and clue.z) or 0)
+    local cacheKey = tostring(math.floor(tx)) .. ":" .. tostring(math.floor(ty)) .. ":" .. tostring(tz)
+    if st and st.resolvedClueKey == cacheKey and st.resolvedClueX and st.resolvedClueY then
+        return st.resolvedClueX, st.resolvedClueY, st.resolvedClueZ or tz
+    end
+    local query = PNC.TraversalQuery
+    if query and type(query.GetOccupancyReason) == "function"
+        and type(query.FindNearestOccupable) == "function"
+    then
+        local occ = query.GetOccupancyReason(tx, ty, tz)
+        if occ == "solid" or occ == "solid_trans" or occ == "blocked" then
+            local sx, sy, sz = query.FindNearestOccupable(tx, ty, tz, 3)
+            if sx and sy then
+                tx, ty, tz = sx, sy, math.floor(tonumber(sz) or tz)
+            end
+        end
+    end
+    if st then
+        st.resolvedClueKey = cacheKey
+        st.resolvedClueX = tx
+        st.resolvedClueY = ty
+        st.resolvedClueZ = tz
+    end
+    return tx, ty, tz
+end
+
 local function moveTowardClue(rec, zombie, tx, ty, tz, reason)
     if PNC.BehaviorCommon and type(PNC.BehaviorCommon.MoveRecord) == "function" then
-        PNC.BehaviorCommon.MoveRecord(rec, zombie, tx, ty, tz or 0, "walk", 1.0, reason)
+        PNC.BehaviorCommon.MoveRecord(rec, zombie, tx, ty, tz or 0, "walk", 1.25, reason)
     else
         rec.runtime.reactionMoveTarget = { x = tx, y = ty, z = tz or 0, reason = reason }
     end
@@ -324,12 +353,17 @@ function Provider.Tick(lease)
         if not clue then
             return PNC.Tasking.Commands.Complete(lease.leaseId, "CLUE_EXPIRED")
         end
-        local dx = (tonumber(rec.x) or 0) - clue.x
-        local dy = (tonumber(rec.y) or 0) - clue.y
-        if dx * dx + dy * dy <= 2.25 then
+        local tx, ty, tz = resolveStandableClueTarget(st, clue)
+        local rx = tonumber(rec.x) or 0
+        local ry = tonumber(rec.y) or 0
+        local dx = rx - clue.x
+        local dy = ry - clue.y
+        local sdx = rx - tx
+        local sdy = ry - ty
+        if (dx * dx + dy * dy) <= 4.0 or (sdx * sdx + sdy * sdy) <= 1.5 then
             return PNC.Tasking.Commands.Complete(lease.leaseId, "CLUE_INVESTIGATED")
         end
-        moveTowardClue(rec, zombie, clue.x, clue.y, clue.z, "reaction_investigate")
+        moveTowardClue(rec, zombie, tx, ty, tz, "reaction_investigate")
     elseif intent == "WarnGroup" then
         if not st.warned then
             st.warned = true

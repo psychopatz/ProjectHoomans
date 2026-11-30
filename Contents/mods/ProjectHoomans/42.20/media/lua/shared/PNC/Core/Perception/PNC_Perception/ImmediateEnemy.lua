@@ -16,6 +16,8 @@ local function isAuthority()
         or Core.IsAuthority() == true
 end
 
+local groupAlertNPCScratch = {}
+
 local function alertId(zombie)
     local modData = zombie and zombie.getModData
         and zombie:getModData() or nil
@@ -53,6 +55,17 @@ local function publishGroupAlert(record, zombie, now, radius)
     end
     zombieId = alertId(zombie)
     if not zombieId then return false end
+    local teamKey = Perception.GetTeamKey and Perception.GetTeamKey(record)
+        or record.factionID or record.ownerUsername or record.id
+    local teamAlertKey = tostring(teamKey or "") .. ":" .. tostring(zombieId)
+    Perception.TeamZombieAlertPublishAt = Perception.TeamZombieAlertPublishAt or {}
+    local teamNextAt = tonumber(Perception.TeamZombieAlertPublishAt[teamAlertKey]) or 0
+    if now < teamNextAt then
+        if Diagnostics and Diagnostics.Increment then
+            Diagnostics.Increment("NPCThreat.GroupAlert.Throttled")
+        end
+        return false
+    end
     Perception.ZombieAlertSequence =
         (tonumber(Perception.ZombieAlertSequence) or 0) + 1
     sequence = Perception.ZombieAlertSequence
@@ -60,7 +73,7 @@ local function publishGroupAlert(record, zombie, now, radius)
         or tonumber(Const.ZOMBIE_GROUP_ALERT_RADIUS)
         or 8
     limitSq = radius * radius
-    candidates = Spatial.QueryNPCs(zombie:getX(), zombie:getY(), radius)
+    candidates = Spatial.QueryNPCs(zombie:getX(), zombie:getY(), radius, groupAlertNPCScratch)
     for i = 1, #candidates do
         candidate = candidates[i]
         body = candidate and Registry and Registry.GetLiveZombie
@@ -103,7 +116,8 @@ local function publishGroupAlert(record, zombie, now, radius)
             end
         end
     end
-    local republishDelay = tonumber(Const.ZOMBIE_ALERT_REPUBLISH_MS) or 350
+    local republishDelay = tonumber(Const.ZOMBIE_ALERT_REPUBLISH_MS) or 1000
+    Perception.TeamZombieAlertPublishAt[teamAlertKey] = now + math.max(1500, republishDelay)
     if publishState then
         publishState.nextAt = now + republishDelay
         publishState.sequence = sequence

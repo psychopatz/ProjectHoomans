@@ -114,7 +114,16 @@ function Needs.Update(factionOrID, elapsedHours, reason, stateOverride,
                 reason or "passive_increase")
         end
     end
-    applyMemberConsequences(faction, beforeState, state, rates, elapsedHours)
+    local critThreshold = tonumber(Definitions.CONSEQUENCES and Definitions.CONSEQUENCES.criticalThreshold) or 0.84
+    if (tonumber(state.hunger) or 0) >= critThreshold
+        or (tonumber(state.thirst) or 0) >= critThreshold
+        or (tonumber(state.fatigue) or 0) >= critThreshold
+        or (tonumber(beforeState.hunger) or 0) >= critThreshold
+        or (tonumber(beforeState.thirst) or 0) >= critThreshold
+        or (tonumber(beforeState.fatigue) or 0) >= critThreshold
+    then
+        applyMemberConsequences(faction, beforeState, state, rates, elapsedHours)
+    end
     if anyChanged then
         state.lastUpdateWorldAge = at
         H.Write(faction, state, "group_needs_update")

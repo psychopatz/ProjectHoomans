@@ -309,12 +309,9 @@ function Internal.CanTreat(actor, task, cachedActiveTasks)
     if not Internal.CurrentPart(patient, task) then
         return false, "patient_has_no_treatable_wound"
     end
-    local plan = Treatment and Treatment.GetNPCBandagePlan
-        and Treatment.GetNPCBandagePlan(actor, {
-            consumeItem = task and task.policy
-                and task.policy.requireItem == true,
-        }) or nil
-    if not plan then return false, "missing_bandage" end
+    if not Internal.hasTaskBandage(actor, task) then
+        return false, "missing_bandage"
+    end
     return true, patient
 end
 
@@ -441,7 +438,7 @@ local function hasTaskBandage(record, task)
     local cacheKey = recId .. ":" .. (requireItem and "1" or "0")
     local cached = bandageCheckCache[cacheKey]
     if cached and cached.record == record and cached.invRev == invRev
-        and cached.at == now
+        and now >= cached.at and (now - cached.at) < 1000
     then
         return cached.result
     end

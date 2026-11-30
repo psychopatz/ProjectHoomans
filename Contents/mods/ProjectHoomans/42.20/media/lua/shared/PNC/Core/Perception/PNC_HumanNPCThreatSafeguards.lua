@@ -407,7 +407,10 @@ end
 if Events and Events.OnPlayerUpdate then
     Events.OnPlayerUpdate.Add(Safeguards.OnPlayerUpdate)
 end
-if Events and Events.OnTick then
+local _thTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _thTickBus and type(_thTickBus.Subscribe) == "function" then
+    _thTickBus.Subscribe("pnc.threat_safeguards", Safeguards.OnTick, { priority = 46 })
+elseif Events and Events.OnTick then
     Events.OnTick.Add(Safeguards.OnTick)
 end
 if Events and Events.OnResetLua then

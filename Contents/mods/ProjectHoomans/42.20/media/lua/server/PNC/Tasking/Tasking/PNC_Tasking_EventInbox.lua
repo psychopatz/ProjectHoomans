@@ -87,6 +87,7 @@ function Inbox.Enqueue(event)
     end
     local npcId = tostring(event.npcId)
     local entry = Inbox.byNPC[npcId]
+    local scaling = PNC.PerformanceScalingDiagnostics
     if entry then
         addCause(entry, event)
         entry.latestEvent = event
@@ -95,6 +96,9 @@ function Inbox.Enqueue(event)
         entry.revision = math.max(entry.revision, tonumber(event.revision) or 0)
         Tasking.Diagnostics.counters.eventCoalesces =
             Tasking.Diagnostics.counters.eventCoalesces + 1
+        if scaling and scaling.Increment then
+            scaling.Increment("NPCDecisions.DirtyMarksDeduplicated")
+        end
         return true, entry
     end
     entry = {
@@ -110,6 +114,9 @@ function Inbox.Enqueue(event)
     Inbox.byNPC[npcId] = entry
     Inbox.pendingCount = Inbox.pendingCount + 1
     Inbox.highWaterMark = math.max(Inbox.highWaterMark, Inbox.pendingCount)
+    if scaling and scaling.RecordDirtyMark then
+        scaling.RecordDirtyMark(entry.cause)
+    end
     return true, entry
 end
 

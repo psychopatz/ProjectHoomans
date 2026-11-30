@@ -128,9 +128,15 @@ function Lifecycle.Register()
                 .. " key=" .. tostring(Keybinds.GetKeyCode and Keybinds.GetKeyCode(binding) or "unknown"))
         end
     end
-    if Events and Events.OnTick and not InlineChat._tickHookRegistered then
-        Events.OnTick.Add(InlineChat.Update)
-        InlineChat._tickHookRegistered = true
+    if not InlineChat._tickHookRegistered then
+        local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if _tickBus and type(_tickBus.Subscribe) == "function" then
+            _tickBus.Subscribe("pnc.inline_chat_update", InlineChat.Update, { priority = 68 })
+            InlineChat._tickHookRegistered = true
+        elseif Events and Events.OnTick then
+            Events.OnTick.Add(InlineChat.Update)
+            InlineChat._tickHookRegistered = true
+        end
     end
     if Events and Events.OnKeyPressed and not InlineChat._escapeHookRegistered then
         Events.OnKeyPressed.Add(closeOnEscape)

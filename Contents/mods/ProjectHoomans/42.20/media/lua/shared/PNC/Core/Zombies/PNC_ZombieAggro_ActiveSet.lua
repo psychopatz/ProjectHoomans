@@ -105,21 +105,6 @@ local function isEntryDue(entry, zombie, now, closeRangeSq)
         then
             return true
         end
-        if entry.closeBlocked ~= true
-            and Core.DistanceSq
-            and zombie.getX and zombie.getY
-            and targetBody.getX and targetBody.getY
-        then
-            local dSq = Core.DistanceSq(
-                zombie:getX(),
-                zombie:getY(),
-                targetBody:getX(),
-                targetBody:getY()
-            )
-            if dSq <= closeRangeSq then
-                return true
-            end
-        end
     end
     return false
 end
@@ -181,22 +166,28 @@ function ZombieAggro.RefreshActiveSet(now, force)
     end
     state.lastRefreshAt = now
     if not hasLiveBodies() then
-        if state.holes > 32 and state.holes * 3 > #state.order then
+        if state.holes >= 8 and state.holes * 2 >= #state.order then
             compact()
         end
         return true
     end
-    queryCache = {}
-    local seenForeign = {}
-    local activatedThisRefresh = {}
+    state._queryCache = state._queryCache or {}
+    state._queryBuffer = state._queryBuffer or {}
+    state._seenForeign = state._seenForeign or {}
+    state._activatedThisRefresh = state._activatedThisRefresh or {}
+    queryCache = state._queryCache
+    local seenForeign = state._seenForeign
+    local activatedThisRefresh = state._activatedThisRefresh
+    for k in pairs(queryCache) do queryCache[k] = nil end
+    for k in pairs(seenForeign) do seenForeign[k] = nil end
+    for k in pairs(activatedThisRefresh) do activatedThisRefresh[k] = nil end
     cellSize = math.max(
         2,
         tonumber(Const.CLIENT_ZOMBIE_AGGRO_CELL_SIZE) or 8
     )
-    -- One expanded query can serve every NPC in the same spatial cell. The
-    -- per-body distance check below keeps the exact radius semantics while
-    -- avoiding one Spatial.QueryZombies call for every group member.
-    queryRadius = radius + (cellSize * 1.5)
+    -- Query from cell center with half-diagonal padding so every NPC in the
+    -- same cell shares one tighter spatial query without sweeping the whole cell.
+    queryRadius = radius + (cellSize * 0.75)
     if Diagnostics then
         Diagnostics.Increment("ZombieAggro.AggroRefreshes")
     end
@@ -235,11 +226,18 @@ function ZombieAggro.RefreshActiveSet(now, force)
                             )
                         end
                     end
-                    candidates = Spatial.QueryZombies(
-                        body:getX(),
-                        body:getY(),
-                        queryRadius
+                    local queryX = (cellX + 0.5) * cellSize
+                    local queryY = (cellY + 0.5) * cellSize
+                    local rawCandidates = Spatial.QueryZombies(
+                        queryX,
+                        queryY,
+                        queryRadius,
+                        state._queryBuffer
                     )
+                    candidates = {}
+                    for ci = 1, #rawCandidates do
+                        candidates[ci] = rawCandidates[ci]
+                    end
                     queryCache[cellKey] = candidates
                 end
                 if Diagnostics then
@@ -275,7 +273,7 @@ function ZombieAggro.RefreshActiveSet(now, force)
             end
         end)
     end
-    if state.holes > 32 and state.holes * 3 > #state.order then
+    if state.holes >= 8 and state.holes * 2 >= #state.order then
         compact()
     end
     return true

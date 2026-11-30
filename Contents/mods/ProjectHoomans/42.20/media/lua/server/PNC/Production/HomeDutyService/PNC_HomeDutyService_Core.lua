@@ -182,6 +182,8 @@ function H.HomeAnchorInZone(record, base)
     -- contain the old zone-center destination. Let the normal home command
     -- repair that legacy in-memory state when an explicit access node exists.
     if order.stockpileNodeId == nil
+        and order.hasSlot ~= true
+        and order.homeZoneId == nil
         and nearestStockpileNode(record, base) ~= nil
     then
         return false

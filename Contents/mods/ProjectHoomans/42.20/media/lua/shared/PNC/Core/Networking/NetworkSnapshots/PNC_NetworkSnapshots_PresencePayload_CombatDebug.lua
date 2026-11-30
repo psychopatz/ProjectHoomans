@@ -13,6 +13,16 @@ local buildCombatSummary = H.BuildCombatSummary
 local buildCombatDebugState = H.BuildCombatDebugState
 
 function H.BuildCombatDebugDelta(record, inCombat, now, firearmState)
+    local hasClientSettings = PNC.Nameplates and PNC.Nameplates.Settings ~= nil
+    local debugOverlayOn = (hasClientSettings
+            and PNC.Nameplates.Settings.showCombatDebug == true)
+        or (Diagnostics and Diagnostics.NPCThreatAuditEnabled == true)
+        or (Network and type(Network.HasCombatDebugObserver) == "function"
+            and Network.HasCombatDebugObserver() == true)
+        or false
+    if hasClientSettings and not debugOverlayOn then
+        return nil
+    end
     local lastCombatDebugAt = record.runtime
         and tonumber(record.runtime.combatDebugReplicatedAt) or 0
     local zombieAttackerAt = record.runtime
@@ -47,10 +57,7 @@ function H.BuildCombatDebugDelta(record, inCombat, now, firearmState)
     local combatDebugTransitioned = record.runtime
         and record.runtime.combatDebugWasActive ~= inCombat
         or false
-    local debugOverlayOn = (PNC.Nameplates and PNC.Nameplates.Settings
-            and PNC.Nameplates.Settings.showCombatDebug == true)
-        or (Diagnostics and Diagnostics.NPCThreatAuditEnabled == true)
-        or false
+    -- debugOverlayOn resolved at function entry above.
     local reactivitySignature, reactivityTransitioned, reactivityActive = "", false, false
     if debugOverlayOn then
         local sc = record.runtime and record.runtime.secondaryChannel or nil

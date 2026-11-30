@@ -292,14 +292,32 @@ function Lifecycle.OnEarlyWorldReady()
     end
 end
 
-if Events and Events.OnTick then
+local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _tickBus and type(_tickBus.Subscribe) == "function" then
+    _tickBus.Subscribe("pnc.startup_reconcile", Lifecycle.OnStartupReconcileTick, {
+        priority = 15,
+        isActive = function()
+            local s = Lifecycle.StartupCleanup
+            return s ~= nil and s.active == true
+        end,
+    })
+elseif Events and Events.OnTick then
     if Events.OnTick.Remove then
         Events.OnTick.Remove(Lifecycle.OnStartupReconcileTick)
     end
     Events.OnTick.Add(Lifecycle.OnStartupReconcileTick)
 end
 
-if Events and Events.OnZombieUpdate then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    PNC.ZombieUpdateDispatcher.Subscribe("body_lifecycle.early_startup", Lifecycle.OnEarlyZombieUpdate, {
+        scope = "all",
+        priority = 10,
+        isActive = function()
+            local s = Lifecycle.StartupCleanup
+            return s ~= nil and s.active == true
+        end,
+    })
+elseif Events and Events.OnZombieUpdate then
     if Events.OnZombieUpdate.Remove then
         Events.OnZombieUpdate.Remove(Lifecycle.OnEarlyZombieUpdate)
     end

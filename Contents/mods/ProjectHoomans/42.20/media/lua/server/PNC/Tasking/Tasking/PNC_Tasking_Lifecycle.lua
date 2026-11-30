@@ -58,8 +58,8 @@ end
 
 function Tasking.Commands.SetPhase(npcId, phase)
     local lease = Leases.ForNPC(npcId)
-    return lease and Leases.SetPhase(lease.leaseId, phase)
-        or false, "LEASE_NOT_FOUND"
+    if not lease then return false, "LEASE_NOT_FOUND" end
+    return Leases.SetPhase(lease.leaseId, phase)
 end
 
 return Tasking

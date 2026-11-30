@@ -80,7 +80,9 @@ local function hasNearbyZombieDanger(record, radius, now)
     local y = tonumber(record.y)
     local z = tonumber(record.z) or 0
     if not x or not y then return false end
-    local cands = Perc.GetZombieCandidatesAt(x, y, z, radius, "speech_perf", 250, 2, now)
+    local cellKey = "cell:" .. tostring(math.floor(x / 8))
+        .. ":" .. tostring(math.floor(y / 8)) .. ":" .. tostring(math.floor(z))
+    local cands = Perc.GetZombieCandidatesAt(x, y, z, radius, cellKey, 350, 4, now)
     if type(cands) ~= "table" or #cands == 0 then return false end
     for i = 1, #cands do
         local c = cands[i]

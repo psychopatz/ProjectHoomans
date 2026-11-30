@@ -24,7 +24,7 @@ function Director.Pump(now)
     Director.LastPumpAt = now
     local at = H.WorldAge()
     if Director.PumpAmbient then
-        Director.PumpAmbient(at, 12)
+        Director.PumpAmbient(at, 1)
     end
     local factionIDs = {}
     for factionID, faction in pairs(

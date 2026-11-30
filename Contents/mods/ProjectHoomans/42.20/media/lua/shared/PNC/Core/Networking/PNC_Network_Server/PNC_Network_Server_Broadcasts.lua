@@ -7,6 +7,15 @@ local ServerState = Network.ServerState
 
 local MAX_REPAIR_REQUESTS_PER_SECOND = 16
 local repairWindows = setmetatable({}, { __mode = "k" })
+local SP_MICRO_SYNC_SKIP_EVENTS = {
+    tick = true, animation_scene = true, animation_scene_debug = true,
+    animation_scene_start = true, animation_scene_step = true,
+    animation_scene_step_gap = true, animation_scene_stop = true,
+    attack_start = true, attack_hit = true, attack_finish = true,
+    reload_finished = true, weapon_restore_ranged = true,
+    weapon_fallback_melee = true, weapon_fallback_shove = true,
+    body_online_id = true, position_recovery = true, grounded_recovery = true,
+}
 
 local function nextReplicaSequence(record)
     local runtime
@@ -56,7 +65,7 @@ function Network.BroadcastRecord(record, eventName)
     -- interval has no consumer-side value. Keep explicit mutation events for
     -- existing UI hooks, but remove the high-frequency tick payload and its
     -- observed 11-15 ms BuildPayload spikes.
-    if eventName == "tick"
+    if SP_MICRO_SYNC_SKIP_EVENTS[tostring(eventName or "")]
         and (not isServer or isServer() ~= true)
     then
         return

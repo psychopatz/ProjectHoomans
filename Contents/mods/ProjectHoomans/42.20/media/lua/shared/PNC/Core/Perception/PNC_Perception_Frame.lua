@@ -7,6 +7,51 @@ PNC.Perception = PNC.Perception or {}
 local Perception = PNC.Perception
 local Core = PNC.Core
 local Const = PNC.Const
+local CoreUtil = PsychopatzCore and PsychopatzCore.Util or nil
+
+local function compareEntriesByDistSq(left, right)
+    return left.distSq < right.distSq
+end
+
+local function sortEntriesByDistSq(entries)
+    local util = CoreUtil or (PsychopatzCore and PsychopatzCore.Util) or nil
+    if util and type(util.sort) == "function" then
+        CoreUtil = util
+        return util.sort(entries, compareEntriesByDistSq)
+    end
+    local n = #entries
+    for i = 2, n do
+        local current = entries[i]
+        local j = i - 1
+        while j >= 1 and current.distSq < entries[j].distSq do
+            entries[j + 1] = entries[j]
+            j = j - 1
+        end
+        entries[j + 1] = current
+    end
+    return entries
+end
+
+local function ensureScratch(record)
+    local rt = record.runtime
+    if not rt then
+        rt = {}
+        record.runtime = rt
+    end
+    local scratch = rt._perceptionScratch
+    if not scratch then
+        scratch = {
+            entries = {},
+            entryPool = {},
+            visibleEntries = {},
+            visiblePool = {},
+            filtered = {},
+            frame = {},
+        }
+        rt._perceptionScratch = scratch
+    end
+    return scratch
+end
 
 local function isActualZombieBody(zombie)
     if type(Perception.IsActualZombieBody) == "function" then
@@ -28,7 +73,7 @@ local function frameRadius(requested)
 end
 
 local function frameIsReusable(frame, record, radius, now)
-    local tolerance = tonumber(Const.PERCEPTION_FRAME_MOVE_TOLERANCE) or 0.5
+    local tolerance = tonumber(Const.PERCEPTION_FRAME_MOVE_TOLERANCE) or 1.5
     if not frame or now >= (tonumber(frame.expiresAt) or 0)
         or (tonumber(frame.radius) or 0) < radius
         or tonumber(frame.z) ~= tonumber(record.z)
@@ -40,7 +85,8 @@ local function frameIsReusable(frame, record, radius, now)
 end
 
 local function buildFrame(record, radius, now)
-    local tolerance = tonumber(Const.PERCEPTION_FRAME_MOVE_TOLERANCE) or 0.5
+    local tolerance = tonumber(Const.PERCEPTION_FRAME_MOVE_TOLERANCE) or 1.5
+    local frameMs = tonumber(Const.PERCEPTION_FRAME_MS) or 400
     local cacheKey = "frame:" .. tostring(record.id or record)
     local candidates = Perception.GetZombieCandidatesAt
         and Perception.GetZombieCandidatesAt(
@@ -49,11 +95,14 @@ local function buildFrame(record, radius, now)
             record.z,
             radius,
             cacheKey,
-            tonumber(Const.PERCEPTION_FRAME_MS) or 200,
+            frameMs,
             tolerance,
             now
         ) or {}
-    local entries = {}
+    local scratch = ensureScratch(record)
+    local entries = scratch.entries
+    local entryPool = scratch.entryPool
+    local count = 0
     local radiusSq = radius * radius
     local i
     local zombie
@@ -73,27 +122,34 @@ local function buildFrame(record, radius, now)
                 zombie:getY()
             )
             if distSq <= radiusSq then
-                entry = {
-                    zombie = zombie,
-                    distSq = distSq,
-                }
-                entries[#entries + 1] = entry
+                count = count + 1
+                entry = entryPool[count]
+                if not entry then
+                    entry = {}
+                    entryPool[count] = entry
+                end
+                entry.zombie = zombie
+                entry.distSq = distSq
+                entries[count] = entry
             end
         end
     end
-    table.sort(entries, function(left, right)
-        return left.distSq < right.distSq
-    end)
-    local frame = {
-        x = record.x,
-        y = record.y,
-        z = record.z,
-        radius = radius,
-        entries = entries,
-        visibleEntries = nil,
-        createdAt = now,
-        expiresAt = now + (tonumber(Const.PERCEPTION_FRAME_MS) or 200),
-    }
+    for idx = #entries, count + 1, -1 do
+        entries[idx] = nil
+    end
+    if count > 1 then
+        sortEntriesByDistSq(entries)
+    end
+    local frame = scratch.frame
+    frame.x = record.x
+    frame.y = record.y
+    frame.z = record.z
+    frame.radius = radius
+    frame.entries = entries
+    frame.visibleEntries = nil
+    frame.coneRejectedCount = 0
+    frame.createdAt = now
+    frame.expiresAt = now + frameMs
     return frame
 end
 
@@ -155,7 +211,10 @@ local function ensureVisibleEntries(record, frame)
     local losCount = 0
     if not frame then return nil end
     if not frame.visibleEntries then
-        output = {}
+        local scratch = ensureScratch(record)
+        output = scratch.visibleEntries
+        local visiblePool = scratch.visiblePool
+        local outCount = 0
         limit = math.max(1, math.floor(
             tonumber(Const.PERCEPTION_LOS_MAX_CANDIDATES) or 6
         ))
@@ -213,23 +272,28 @@ local function ensureVisibleEntries(record, frame)
                     entry.zombie
                 )
                 if visible then
-                    output[#output + 1] = {
-                        zombie = entry.zombie,
-                        distSq = entry.distSq,
-                        visibilityKind = visibilityKind,
-                    }
+                    outCount = outCount + 1
+                    local visEntry = visiblePool[outCount]
+                    if not visEntry then
+                        visEntry = {}
+                        visiblePool[outCount] = visEntry
+                    end
+                    visEntry.zombie = entry.zombie
+                    visEntry.distSq = entry.distSq
+                    visEntry.visibilityKind = visibilityKind
+                    output[outCount] = visEntry
                 end
             end
         end
         frame.coneRejectedCount = coneRejected
-        if #output <= 0 and totalEntries > 0 and lastChecked < totalEntries then
+        if outCount <= 0 and totalEntries > 0 and lastChecked < totalEntries then
             record.runtime.perceptionLosCursor = lastChecked + 1
         else
             record.runtime.perceptionLosCursor = 1
         end
         if recentID and recentID ~= "" then
             local alreadyIncluded = false
-            for j = 1, #output do
+            for j = 1, outCount do
                 if zombieEntryId(output[j].zombie) == recentID then
                     alreadyIncluded = true
                     break
@@ -244,16 +308,24 @@ local function ensureVisibleEntries(record, frame)
                             entry.zombie
                         )
                         if visible then
-                            output[#output + 1] = {
-                                zombie = entry.zombie,
-                                distSq = entry.distSq,
-                                visibilityKind = visibilityKind,
-                            }
+                            outCount = outCount + 1
+                            local visEntry = visiblePool[outCount]
+                            if not visEntry then
+                                visEntry = {}
+                                visiblePool[outCount] = visEntry
+                            end
+                            visEntry.zombie = entry.zombie
+                            visEntry.distSq = entry.distSq
+                            visEntry.visibilityKind = visibilityKind
+                            output[outCount] = visEntry
                         end
                         break
                     end
                 end
             end
+        end
+        for idx = #output, outCount + 1, -1 do
+            output[idx] = nil
         end
         frame.visibleEntries = output
     end
@@ -264,17 +336,24 @@ function Perception.GetVisibleZombieEntries(record, requestedRadius)
     local frame = Perception.GetZombieFrame(record, requestedRadius)
     local visibleEntries = ensureVisibleEntries(record, frame)
     if not visibleEntries then return {} end
-    local requestedRadiusSq = (tonumber(requestedRadius)
+    local reqRad = tonumber(requestedRadius)
         or tonumber(Const.ZOMBIE_TARGET_RADIUS)
-        or 12) ^ 2
-    local filtered = {}
+        or 12
+    local requestedRadiusSq = reqRad * reqRad
+    local scratch = ensureScratch(record)
+    local filtered = scratch.filtered
+    local count = 0
     local i
     local entry
     for i = 1, #visibleEntries do
         entry = visibleEntries[i]
         if entry.distSq <= requestedRadiusSq then
-            filtered[#filtered + 1] = entry
+            count = count + 1
+            filtered[count] = entry
         end
+    end
+    for idx = #filtered, count + 1, -1 do
+        filtered[idx] = nil
     end
     return filtered
 end

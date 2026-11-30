@@ -79,10 +79,9 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
         return nil, false
     end
     if npcBody.setZombiesDontAttack then
-        -- This flag protects the IsoZombie shell from vanilla zombie attack
-        -- acquisition. PNC's abstract bite lane does not use the native
-        -- target slot, so it remains independently targetable by PNC.
-        npcBody:setZombiesDontAttack(true)
+        if not (npcBody.isZombiesDontAttack and npcBody:isZombiesDontAttack() == true) then
+            npcBody:setZombiesDontAttack(true)
+        end
     end
     distSq = Core.DistanceSq(zombie:getX(), zombie:getY(), npcBody:getX(), npcBody:getY())
     dist = math.sqrt(distSq)
@@ -97,34 +96,35 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
             distSq
         )
     end
-    local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
-    if callouts and record and record.runtime
-        and now >= (tonumber(record.runtime.nextSwarmBeatCheckAt) or 0)
-    then
-        record.runtime.nextSwarmBeatCheckAt = now + 1500
-        if record.runtime.swarmHelpRequest and callouts.CheckSwarmHelpResolution then
-            callouts.CheckSwarmHelpResolution(record, now)
-        elseif callouts.TryEmitSwarmHelpCall then
-            callouts.TryEmitSwarmHelpCall(record, nil, now)
-        end
-    end
-    if isMultiplayerServer() or not (isClient and isClient() == true) then
-        -- The server selects the target in MP. The owning client follows this
-        -- bounded coordinate directive; a location-only WorldSound can send
-        -- the same zombie down a conflicting path and carries no NPC identity.
-        setNoLungeAttack(zombie, true)
-    else
-        -- The client-side SP controller owns the abstract NPC damage gate.
-        -- Keep native lunge disabled because the shell is not an IsoPlayer.
-        setNoLungeAttack(zombie, true)
-    end
+    setNoLungeAttack(zombie, true)
     if (isMultiplayerServer() or not (isClient and isClient() == true))
         and not hitSettling
     then
-        if zombie.setTarget then zombie:setTarget(nil) end
-        if zombie.setAttackedBy then zombie:setAttackedBy(nil) end
-        if zombie.setTargetSeenTime then zombie:setTargetSeenTime(0) end
-        if zombie.clearAggroList then zombie:clearAggroList() end
+        local hadNativeTarget = false
+        if zombie.setTarget then
+            if not zombie.getTarget or zombie:getTarget() ~= nil then
+                zombie:setTarget(nil)
+                hadNativeTarget = true
+            end
+        end
+        if zombie.setAttackedBy then
+            if not zombie.getAttackedBy or zombie:getAttackedBy() ~= nil then
+                zombie:setAttackedBy(nil)
+                hadNativeTarget = true
+            end
+        end
+        if zombie.setTargetSeenTime then
+            if not zombie.getTargetSeenTime or (tonumber(zombie:getTargetSeenTime()) or 0) > 0 then
+                zombie:setTargetSeenTime(0)
+            end
+        end
+        if zombie.clearAggroList then
+            local lastClearAt = modData and tonumber(modData.PNC_AggroListClearedAt) or 0
+            if hadNativeTarget or (now - lastClearAt) >= 1000 then
+                zombie:clearAggroList()
+                if modData then modData.PNC_AggroListClearedAt = now end
+            end
+        end
     end
     -- Use the same inclusive contact boundary as the coordinate pursuit lane.
     -- A zombie commonly settles exactly on the engine's collision distance;
@@ -262,12 +262,23 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
     -- not repeat the fan-out work. The helper remains authority-gated for
     -- singleplayer and multiplayer safety.
     if PNC.Perception and PNC.Perception.PublishZombieGroupAlert then
-        PNC.Perception.PublishZombieGroupAlert(record, zombie, now)
+        local alertCooldownMs = tonumber(Const.ZOMBIE_ALERT_REPUBLISH_MS) or 1000
+        local lastAlertNpc = modData and modData.PNC_LastGroupAlertNpcId or nil
+        local lastAlertAt = modData and tonumber(modData.PNC_LastGroupAlertAt) or 0
+        local recId = record and record.id or nil
+        if lastAlertNpc ~= recId or (now - lastAlertAt) >= alertCooldownMs or now < lastAlertAt then
+            if modData then
+                modData.PNC_LastGroupAlertNpcId = recId
+                modData.PNC_LastGroupAlertAt = now
+            end
+            PNC.Perception.PublishZombieGroupAlert(record, zombie, now)
+        end
     end
     local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
     if callouts and record and record.runtime then
-        local lastSwarmCheck = tonumber(record.runtime.lastPursuitSwarmCheckAt) or 0
-        if (now - lastSwarmCheck) >= 1500 then
+        local nextSwarmCheck = tonumber(record.runtime.nextSwarmBeatCheckAt) or 0
+        if now >= nextSwarmCheck then
+            record.runtime.nextSwarmBeatCheckAt = now + 2000
             record.runtime.lastPursuitSwarmCheckAt = now
             if callouts.CheckSwarmHelpResolution then
                 callouts.CheckSwarmHelpResolution(record, now)

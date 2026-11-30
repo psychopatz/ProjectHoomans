@@ -62,7 +62,10 @@ function ISPNCScavengeSettingsWindow:currentPolicy()
     end
     return {
         categories = {},
-        preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
+        preferences = {
+            containers = true, floorItems = true, corpses = true,
+            allowStealing = false, opportunisticScavenge = false,
+        },
     }
 end
 
@@ -76,6 +79,9 @@ function ISPNCScavengeSettingsWindow:syncFromPolicy()
     end
     for srcId, cb in pairs(self.sourceCheckboxes or {}) do
         cb:setChecked(prefs[srcId] ~= false)
+    end
+    if self.opportunisticCheckbox then
+        self.opportunisticCheckbox:setChecked(prefs.opportunisticScavenge == true)
     end
     if self.stealCheckbox then
         self.stealCheckbox:setChecked(prefs.allowStealing == true)
@@ -158,6 +164,7 @@ function ISPNCScavengeSettingsWindow:onPreferenceChanged(key, enabled)
         floorItems = prefs.floorItems ~= false,
         corpses = prefs.corpses ~= false,
         allowStealing = prefs.allowStealing == true,
+        opportunisticScavenge = prefs.opportunisticScavenge == true,
     }
     nextPrefs[key] = enabled == true
     local client = PNC.Client
@@ -223,6 +230,17 @@ function ISPNCScavengeSettingsWindow:createChildren()
         })
         self.sourceCheckboxes[srcId] = cb
     end
+
+    self.opportunisticCheckbox = UI.CreateCheckbox(self, {
+        id = "scavenge-opportunistic",
+        label = tr("UI_PNC_Scavenge_OpportunisticLabel", "Opportunistic Scavenging (Auto-Loot Nearby)"),
+        target = self,
+        value = false,
+        font = UIFont.Small,
+        onChange = function(_, value)
+            self:onPreferenceChanged("opportunisticScavenge", value)
+        end,
+    })
 
     self.stealCheckbox = UI.CreateCheckbox(self, {
         id = "scavenge-steal",
@@ -290,6 +308,10 @@ function ISPNCScavengeSettingsWindow:onResponsiveLayout()
     y = y + rowH + px(14)
     self.settlementHeaderY = y
     y = y + px(22)
+    if self.opportunisticCheckbox then
+        Layout.SetBounds(self.opportunisticCheckbox, rect.x, y, rect.width, rowH)
+        y = y + rowH + px(4)
+    end
     Layout.SetBounds(self.stealCheckbox, rect.x, y, rect.width, rowH)
 
     local closeW = px(90)
@@ -360,11 +382,11 @@ function Modal.Open(person)
         persistGeometry = false,
         responsiveSpec = {
             width = 460,
-            height = 440,
+            height = 476,
             minWidth = 430,
-            minHeight = 410,
+            minHeight = 445,
             maxWidth = 540,
-            maxHeight = 520,
+            maxHeight = 560,
             anchor = "center",
         },
     })

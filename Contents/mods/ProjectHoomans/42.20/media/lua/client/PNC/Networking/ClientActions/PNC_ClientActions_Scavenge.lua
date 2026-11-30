@@ -17,14 +17,20 @@ local function ensureLocalPolicy()
         return {
             enabled = true,
             categories = defaultLocalCategories(),
-            preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
+            preferences = {
+                containers = true, floorItems = true, corpses = true,
+                allowStealing = false, opportunisticScavenge = false,
+            },
         }
     end
     if not state.scavengePolicy then
         state.scavengePolicy = {
             enabled = true,
             categories = defaultLocalCategories(),
-            preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
+            preferences = {
+                containers = true, floorItems = true, corpses = true,
+                allowStealing = false, opportunisticScavenge = false,
+            },
         }
     end
     return state.scavengePolicy
@@ -184,7 +190,10 @@ local function ensureLocalNpcPolicy(npcId)
         return {
             npcId = id,
             categories = defaultLocalCategories(),
-            preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
+            preferences = {
+                containers = true, floorItems = true, corpses = true,
+                allowStealing = false, opportunisticScavenge = false,
+            },
         }
     end
     state.scavengePolicyByNpc = type(state.scavengePolicyByNpc) == "table"
@@ -193,7 +202,10 @@ local function ensureLocalNpcPolicy(npcId)
         state.scavengePolicyByNpc[id] = {
             npcId = id,
             categories = defaultLocalCategories(),
-            preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
+            preferences = {
+                containers = true, floorItems = true, corpses = true,
+                allowStealing = false, opportunisticScavenge = false,
+            },
         }
     end
     return state.scavengePolicyByNpc[id]
@@ -250,6 +262,7 @@ function Client.SetNpcScavengePreferences(npcId, preferences)
             floorItems = preferences.floorItems ~= false,
             corpses = preferences.corpses ~= false,
             allowStealing = preferences.allowStealing == true,
+            opportunisticScavenge = preferences.opportunisticScavenge == true,
         }
     end
     return Client.SendScavengeRequest("set_npc_preferences", {

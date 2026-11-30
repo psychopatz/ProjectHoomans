@@ -773,7 +773,12 @@ function Lifecycle.OnHuskZombieUpdate(zombie)
     clearedOrdinaryZombies[zombie] = carrierEpoch
 end
 
-if Events and Events.OnZombieUpdate and Events.OnZombieUpdate.Add then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    PNC.ZombieUpdateDispatcher.Subscribe("body_lifecycle.husk_reaper", Lifecycle.OnHuskZombieUpdate, {
+        scope = "ordinary",
+        priority = 20,
+    })
+elseif Events and Events.OnZombieUpdate and Events.OnZombieUpdate.Add then
     if Events.OnZombieUpdate.Remove then
         Events.OnZombieUpdate.Remove(Lifecycle.OnHuskZombieUpdate)
     end

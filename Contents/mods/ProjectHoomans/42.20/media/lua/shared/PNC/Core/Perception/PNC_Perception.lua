@@ -167,20 +167,34 @@ function Perception.GetZombieCandidatesAt(
     end
 
     queryRadius = radius + reuseDistance
-    candidates = Spatial.QueryZombies(x, y, queryRadius) or {}
-    entry = {
-        x = x,
-        y = y,
-        z = z,
-        radius = queryRadius,
-        candidates = candidates,
-        expiresAt = candidateNowValue + ttl,
-    }
-    if #bucket < 2 then
-        bucket[#bucket + 1] = entry
-    else
+    local recycledEntry = nil
+    local outBuf = nil
+    if #bucket >= 2 then
+        recycledEntry = bucket[1]
         bucket[1] = bucket[2]
+        outBuf = type(recycledEntry) == "table" and type(recycledEntry.candidates) == "table"
+            and recycledEntry.candidates or nil
+    end
+    candidates = Spatial.QueryZombies(x, y, queryRadius, outBuf) or {}
+    if recycledEntry then
+        entry = recycledEntry
+        entry.x = x
+        entry.y = y
+        entry.z = z
+        entry.radius = queryRadius
+        entry.candidates = candidates
+        entry.expiresAt = candidateNowValue + ttl
         bucket[2] = entry
+    else
+        entry = {
+            x = x,
+            y = y,
+            z = z,
+            radius = queryRadius,
+            candidates = candidates,
+            expiresAt = candidateNowValue + ttl,
+        }
+        bucket[#bucket + 1] = entry
     end
     if Diagnostics and Diagnostics.Increment then
         Diagnostics.Increment("Perception.CandidateSnapshot.Queries")

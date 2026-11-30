@@ -93,7 +93,15 @@ function Provider.addOptions(menu, entry)
 
     local record = target(entry)
     if record and record.id ~= nil then
-        local npcLootOn = record.opportunisticLootEnabled ~= false
+        local npcPol = client and type(client.GetNpcScavengePolicy) == "function"
+            and client.GetNpcScavengePolicy(record.id) or nil
+        local npcLootOn
+        if record.opportunisticLootEnabled ~= nil then
+            npcLootOn = record.opportunisticLootEnabled == true
+        else
+            npcLootOn = type(npcPol) == "table" and type(npcPol.preferences) == "table"
+                and npcPol.preferences.opportunisticScavenge == true or false
+        end
         local npcOpt = scavengingMenu:addOption(npcLootOn
             and tr("UI_PNC_Scavenge_NpcLootOn", "This Follower Auto-Loot: ON")
             or tr("UI_PNC_Scavenge_NpcLootOff", "This Follower Auto-Loot: OFF"), nil, function()

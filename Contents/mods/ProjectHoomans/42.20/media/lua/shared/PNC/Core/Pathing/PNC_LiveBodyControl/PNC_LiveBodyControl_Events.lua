@@ -568,13 +568,21 @@ function LiveBodyControl.OnWorldReady()
     LiveBodyControl.ScanLoadedManagedBodies("world_ready")
 end
 
-if Events and Events.OnZombieUpdate then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    PNC.ZombieUpdateDispatcher.Subscribe("live_body_control", LiveBodyControl.OnZombieUpdate, {
+        scope = "managed",
+        priority = 30,
+    })
+elseif Events and Events.OnZombieUpdate then
     if Events.OnZombieUpdate.Remove then
         Events.OnZombieUpdate.Remove(LiveBodyControl.OnZombieUpdate)
     end
     Events.OnZombieUpdate.Add(LiveBodyControl.OnZombieUpdate)
 end
-if Events and Events.OnTick then
+local _lbcTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _lbcTickBus and type(_lbcTickBus.Subscribe) == "function" then
+    _lbcTickBus.Subscribe("pnc.live_body_control", LiveBodyControl.OnTick, { priority = 25 })
+elseif Events and Events.OnTick then
     if Events.OnTick.Remove then
         Events.OnTick.Remove(LiveBodyControl.OnTick)
     end

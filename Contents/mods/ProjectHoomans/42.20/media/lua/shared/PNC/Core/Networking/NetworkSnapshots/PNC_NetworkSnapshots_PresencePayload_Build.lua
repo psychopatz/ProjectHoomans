@@ -32,11 +32,46 @@ function Network.BuildPresenceDelta(record)
     local liveBodyOnlineID
     local liveBodyLease
     local now = Core.Now()
-    local ownership = buildIdentityOwnershipSummary(record)
-    local radioGear = Equipment and Equipment.RadioGear
-        and Equipment.RadioGear.Describe
-        and Equipment.RadioGear.Describe(record) or nil
-    local staminaInfo = Stamina and Stamina.BuildSnapshot and Stamina.BuildSnapshot(record) or {}
+    local rt = record.runtime
+    local recRev = tonumber(record.recordRevision) or 0
+    local invRev = tonumber(record.inventory and record.inventory.revision) or 0
+    local memo = rt and rt._presenceDeltaMemo or nil
+    if not memo or memo.recRev ~= recRev then
+        memo = {
+            recRev = recRev,
+            invRev = -1,
+            bucket250 = -1,
+            bucket500 = -1,
+            ownership = buildIdentityOwnershipSummary(record),
+        }
+        if rt then rt._presenceDeltaMemo = memo end
+    end
+    local ownership = memo.ownership
+    if memo.invRev ~= invRev then
+        memo.invRev = invRev
+        memo.radioGear = Equipment and Equipment.RadioGear
+            and Equipment.RadioGear.Describe
+            and Equipment.RadioGear.Describe(record) or nil
+    end
+    local radioGear = memo.radioGear
+    local bucket250 = math.floor(now / 250)
+    if memo.bucket250 ~= bucket250 or memo.lastJob ~= record.activeJob then
+        memo.bucket250 = bucket250
+        memo.lastJob = record.activeJob
+        memo.staminaInfo = Stamina and Stamina.BuildSnapshot and Stamina.BuildSnapshot(record) or {}
+        memo.travel = buildTravelSummary(record, false)
+        memo.workPresentation = Equipment
+            and Equipment.BuildWorkPresentationSummary
+            and Equipment.BuildWorkPresentationSummary(record)
+            or nil
+    end
+    local staminaInfo = memo.staminaInfo
+    local bucket500 = math.floor(now / 500)
+    if memo.bucket500 ~= bucket500 then
+        memo.bucket500 = bucket500
+        memo.campResourceDebug = buildCampResourceDebugState(record)
+        memo.seatingDebug = buildSeatingDebugState(record)
+    end
     local firearmState = Firearms and Firearms.BuildDebugState
         and Firearms.BuildDebugState(record)
         or nil
@@ -135,18 +170,15 @@ function Network.BuildPresenceDelta(record)
         visualState = buildVisualState(record),
         -- Presence deltas omit the full clothing projection, but work-held
         -- state must refresh while a live job is running.
-        workPresentation = Equipment
-            and Equipment.BuildWorkPresentationSummary
-            and Equipment.BuildWorkPresentationSummary(record)
-            or nil,
+        workPresentation = memo.workPresentation,
         pathDebugState = pathDebugState,
         combatDebugState = combatDebugState,
-        campResourceDebug = buildCampResourceDebugState(record),
-        seatingDebug = buildSeatingDebugState(record),
+        campResourceDebug = memo.campResourceDebug,
+        seatingDebug = memo.seatingDebug,
         secondaryChannel = PNC.SecondaryChannel
             and type(PNC.SecondaryChannel.BuildDeltaPayload) == "function"
             and PNC.SecondaryChannel.BuildDeltaPayload(record, now) or nil,
-        travel = buildTravelSummary(record, false),
+        travel = memo.travel,
     }
 end
 

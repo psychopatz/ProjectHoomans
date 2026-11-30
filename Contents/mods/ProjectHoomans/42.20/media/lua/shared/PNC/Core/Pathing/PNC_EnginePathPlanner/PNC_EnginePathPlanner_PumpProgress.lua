@@ -12,7 +12,24 @@ function Internal.UpdateRouteProgress(body, navigation, now)
     local dx = x - (tonumber(navigation.lastObservedX) or x)
     local dy = y - (tonumber(navigation.lastObservedY) or y)
     local dz = z - (tonumber(navigation.lastObservedZ) or z)
-    if (dx * dx) + (dy * dy) + (dz * dz) >= 0.0025 then
+    local animThrottled = body
+        and type(body.isAnimationUpdatingThisFrame) == "function"
+        and body:isAnimationUpdatingThisFrame() == false
+    local hasPathNow = body and type(body.getPath2) == "function" and body:getPath2() ~= nil
+    local behavior = not hasPathNow and Internal.GetPathBehavior
+        and Internal.GetPathBehavior(body) or nil
+    local inFlightAStar = not hasPathNow and (
+        navigation.requestPending == true
+        or (behavior ~= nil
+            and type(behavior.isGoalNone) == "function"
+            and behavior:isGoalNone() ~= true
+            and not (type(behavior.getIsCancelled) == "function"
+                and behavior:getIsCancelled() == true))
+    )
+    if (dx * dx) + (dy * dy) + (dz * dz) >= 0.0025
+        or animThrottled
+        or inFlightAStar
+    then
         navigation.lastPhysicalProgressAt = now
     end
     navigation.lastObservedX = x

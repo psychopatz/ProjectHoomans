@@ -99,7 +99,8 @@ Definitions.DEBUG_HISTORY_LIMIT = 40
 Definitions.SCHEDULER_INTERVAL_MS = 30000
 -- Individual need updates are spread across server ticks. The batch count is
 -- only a safety cap; the time budget below is the primary hitch guard.
-Definitions.SCHEDULER_BATCH_SIZE = 4
+Definitions.SCHEDULER_BATCH_SIZE = 2
+Definitions.SCHEDULER_GROUP_BATCH_SIZE = 1
 Definitions.SCHEDULER_TIME_BUDGET_MS = 2
 Definitions.MAX_CATCHUP_HOURS = 168
 Definitions.NUTRITION = {

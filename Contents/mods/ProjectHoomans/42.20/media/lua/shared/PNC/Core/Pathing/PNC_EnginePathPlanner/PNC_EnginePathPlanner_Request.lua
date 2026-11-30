@@ -135,14 +135,42 @@ function Internal.BeginRequest(body, finalTarget, navigation, now, reason)
     local z = tonumber(finalTarget.z) or body:getZ()
     local behavior = not multiplayerAuthority
         and Internal.GetPathBehavior(body) or nil
+    local behaviorCancelled = behavior ~= nil
+        and type(behavior.getIsCancelled) == "function"
+        and behavior:getIsCancelled() == true
+    local stopDist = tonumber(finalTarget.stopDistance)
+        or tonumber(navigation.requestStopDistance) or 0.7
+    if not multiplayerAuthority
+        and reason ~= "hard_interrupt"
+        and stopDist > 0.35
+        and navigation.nativeActive == true
+        and (tonumber(navigation.planFailures) or 0) == 0
+        and behavior ~= nil
+        and not behaviorCancelled
+        and navigation.requestX ~= nil
+        and navigation.requestY ~= nil
+        and math.floor(tonumber(navigation.requestZ) or z) == math.floor(z)
+    then
+        local dx = x - tonumber(navigation.requestX)
+        local dy = y - tonumber(navigation.requestY)
+        local driftSq = (dx * dx) + (dy * dy)
+        local hasPath = type(body.getPath2) == "function" and body:getPath2() ~= nil
+        local inFlight = not hasPath and (
+            navigation.requestPending == true
+            or (type(behavior.isGoalNone) == "function" and behavior:isGoalNone() ~= true)
+        )
+        if driftSq < 0.5625 or (inFlight and driftSq < 4.0) then
+            navigation.plannedAt = now
+            return true
+        end
+    end
     local seamlessRetarget = not multiplayerAuthority
         and navigation.nativeActive == true
         and (tonumber(navigation.planFailures) or 0) == 0
         and behavior ~= nil
         and type(behavior.hasStartedMoving) == "function"
         and behavior:hasStartedMoving() == true
-        and not (type(behavior.getIsCancelled) == "function"
-            and behavior:getIsCancelled() == true)
+        and not behaviorCancelled
     if not seamlessRetarget then
         Internal.ClearEngineRequest(body, navigation)
     end

@@ -13,6 +13,7 @@ local TaskEvents = PNC.Tasking and PNC.Tasking.Events
 local recordFor = Internal.RecordFor
 local DRINK_RETRY_COOLDOWN_MS = 5000
 local PERSONAL_FOOD_RETRY_COOLDOWN_MS = 5000
+local SLEEP_RETRY_COOLDOWN_MS = 10000
 
 local function stop(lease, reason)
     local record = recordFor(lease.npcId)
@@ -35,9 +36,10 @@ end
 function Triggers.OnExecutorFailure(lease)
     local record = recordFor(lease and lease.npcId)
     local runtime = record and record.runtime or nil
-    local activity = runtime and runtime.facilityActivity or nil
-    local resourceKind = tostring(activity and activity.resourceKind or "")
-    local capability = tostring(activity and activity.capability or "")
+    if not runtime then return end
+    local activity = runtime.facilityActivity or nil
+    local resourceKind = tostring((activity and activity.resourceKind) or (lease and lease.resourceKind) or "")
+    local capability = tostring((activity and activity.capability) or (lease and lease.capability) or "")
     local now = PNC.Core and PNC.Core.Now and tonumber(PNC.Core.Now()) or 0
     if resourceKind == "world_water" then
         runtime.worldWaterRetryAt = now + DRINK_RETRY_COOLDOWN_MS
@@ -50,6 +52,11 @@ function Triggers.OnExecutorFailure(lease)
         or capability == "survival.eat.inventory"
     then
         runtime.personalFoodRetryAt = now + PERSONAL_FOOD_RETRY_COOLDOWN_MS
+    elseif capability == "sleep"
+        or resourceKind == "sleep_surface"
+        or resourceKind == "floor_sleep"
+    then
+        runtime.sleepRetryAt = now + SLEEP_RETRY_COOLDOWN_MS
     end
 end
 

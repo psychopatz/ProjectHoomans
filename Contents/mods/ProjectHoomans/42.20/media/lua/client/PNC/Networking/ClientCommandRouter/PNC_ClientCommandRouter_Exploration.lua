@@ -46,10 +46,12 @@ local function normalizeClientPolicyEntry(source, existing)
             floorItems = source.preferences.floorItems ~= false,
             corpses = source.preferences.corpses ~= false,
             allowStealing = source.preferences.allowStealing == true,
+            opportunisticScavenge = source.preferences.opportunisticScavenge == true,
         }
     elseif not out.preferences then
         out.preferences = {
-            containers = true, floorItems = true, corpses = true, allowStealing = false,
+            containers = true, floorItems = true, corpses = true,
+            allowStealing = false, opportunisticScavenge = false,
         }
     end
     return out

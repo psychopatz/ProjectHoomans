@@ -74,6 +74,51 @@ local function scanRegion(region, ids)
         return result
     end
 
+    local curDetector, curSquare, curX, curY, curZ
+    local describeMeta = { objectIndex = 0 }
+    local function emit(object, alreadyMatched, objectIndex)
+        if not object then return end
+        if not alreadyMatched then
+            local matchedOk, matched = pcall(
+                curDetector.matches, curSquare, object)
+            if not matchedOk or matched ~= true then
+                return
+            end
+        end
+        describeMeta.objectIndex = objectIndex
+        local describedOk, resource = pcall(
+            curDetector.describe,
+            curSquare,
+            object,
+            describeMeta
+        )
+        if not describedOk or type(resource) ~= "table" then
+            return
+        end
+        local key = descriptorKey(curDetector, resource)
+        if seen[key] then return end
+        seen[key] = true
+        resource.detectorId = curDetector.id
+        resource.resourceKind = resource.resourceKind
+            or curDetector.resourceKind or curDetector.id
+        resource.role = resource.role or curDetector.role
+        resource.resourceKey = key
+        resource.originX = integer(resource.originX, curX)
+        resource.originY = integer(resource.originY, curY)
+        resource.originZ = integer(resource.originZ, curZ)
+        resource.exclusive = resource.exclusive ~= false
+        resource.available = true
+        result.resources[#result.resources + 1] = resource
+    end
+    local function emitCollected(object, objectIndex)
+        emit(object, true, objectIndex)
+    end
+    local function emitEachObject(object, objectIndex)
+        emit(object, false, objectIndex)
+    end
+
+    local worldContext = PNC and PNC.WorldItemContext
+    local getSquareSnap = worldContext and worldContext.GetSquareSnapshot or nil
     local normalized = GridRegion.normalize(region)
     local zKeys = sortedKeys(normalized.levels)
     for zIndex = 1, #zKeys do
@@ -87,64 +132,25 @@ local function scanRegion(region, ids)
                 local first = tonumber(spans[spanIndex]) or 0
                 local last = tonumber(spans[spanIndex + 1]) or first
                 for x = first, last do
-                    local worldContext = PNC and PNC.WorldItemContext
-                    local snap = worldContext and worldContext.GetSquareSnapshot
-                        and worldContext.GetSquareSnapshot(cell, x, y, z) or nil
+                    local snap = getSquareSnap and getSquareSnap(cell, x, y, z) or nil
                     local square = snap and snap.square
-                        or (not (worldContext and worldContext.GetSquareSnapshot)
-                            and cell:getGridSquare(x, y, z) or nil)
+                        or (not getSquareSnap and cell:getGridSquare(x, y, z) or nil)
                     if not square then
                         result.status = "UNLOADED"
                     else
+                        curSquare, curX, curY, curZ = square, x, y, z
                         local cachedObjects = snap and snap.objects or nil
                         for detectorIndex = 1, #detectors do
-                            local detector = detectors[detectorIndex]
-                            local function emit(object, alreadyMatched, objectIndex)
-                                if not object then return end
-                                if not alreadyMatched then
-                                    local matchedOk, matched = pcall(
-                                        detector.matches, square, object)
-                                    if not matchedOk or matched ~= true then
-                                        return
-                                    end
-                                end
-                                local describedOk, resource = pcall(
-                                    detector.describe,
-                                    square,
-                                    object,
-                                    { objectIndex = objectIndex }
-                                )
-                                if not describedOk or type(resource) ~= "table" then
-                                    return
-                                end
-                                local key = descriptorKey(detector, resource)
-                                if seen[key] then return end
-                                seen[key] = true
-                                resource.detectorId = detector.id
-                                resource.resourceKind = resource.resourceKind
-                                    or detector.resourceKind or detector.id
-                                resource.role = resource.role or detector.role
-                                resource.resourceKey = key
-                                resource.originX = integer(resource.originX, x)
-                                resource.originY = integer(resource.originY, y)
-                                resource.originZ = integer(resource.originZ, z)
-                                resource.exclusive = resource.exclusive ~= false
-                                resource.available = true
-                                result.resources[#result.resources + 1] = resource
-                            end
-                            if type(detector.collect) == "function" then
-                                pcall(detector.collect, square, function(object, objectIndex)
-                                    emit(object, true, objectIndex)
-                                end)
+                            curDetector = detectors[detectorIndex]
+                            if type(curDetector.collect) == "function" then
+                                pcall(curDetector.collect, square, emitCollected)
                             end
                             if cachedObjects then
                                 for objectIndex = 1, #cachedObjects do
                                     emit(cachedObjects[objectIndex], false, objectIndex - 1)
                                 end
                             else
-                                eachObject(square, function(object, objectIndex)
-                                    emit(object, false, objectIndex)
-                                end)
+                                eachObject(square, emitEachObject)
                             end
                         end
                     end
@@ -228,7 +234,8 @@ end
 
 
 Resources.RegionCache = Resources.RegionCache or {}
-Resources.REGION_SCAN_TTL_MS = Resources.REGION_SCAN_TTL_MS or 20000
+Resources.REGION_SCAN_TTL_MS = Resources.REGION_SCAN_TTL_MS or 60000
+Resources.REGION_FORCE_COOLDOWN_MS = Resources.REGION_FORCE_COOLDOWN_MS or 10000
 
 function Resources.GetRegionScan(cacheKey, region, revision, options)
     options = type(options) == "table" and options or {}
@@ -240,11 +247,16 @@ function Resources.GetRegionScan(cacheKey, region, revision, options)
     local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
     local ttl = tonumber(options.ttlMs) or Resources.REGION_SCAN_TTL_MS
     local cached = Resources.RegionCache[key]
-    if options.force ~= true and cached
-        and cached.revision == rev
-        and (now - (tonumber(cached.scannedAt) or 0)) < ttl
-    then
-        return cached
+    if cached and cached.revision == rev then
+        local age = now - (tonumber(cached.scannedAt) or 0)
+        if options.force ~= true and age < ttl then
+            return cached
+        end
+        if options.force == true and options.bypassForceCooldown ~= true
+            and age >= 0 and age < Resources.REGION_FORCE_COOLDOWN_MS
+        then
+            return cached
+        end
     end
     local result = Resources.ScanRegion(region, options.detectorIds)
     result.cacheKey = key

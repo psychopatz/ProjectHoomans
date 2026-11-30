@@ -123,25 +123,62 @@ local function recordRecovery(
     end
 end
 
-local function isIntentionallyOnFurniture(record)
+local function isNearFurnitureTarget(fromX, fromY, floorZ, tx, ty, tz)
+    tx, ty = tonumber(tx), tonumber(ty)
+    if not tx or not ty then return false end
+    if tz ~= nil and math.floor(tonumber(tz) or floorZ) ~= floorZ then
+        return false
+    end
+    local dx = fromX - tx
+    local dy = fromY - ty
+    return (dx * dx) + (dy * dy) <= 2.25
+end
+
+local function isIntentionallyOnFurniture(record, fromX, fromY, floorZ)
     local rt = record and record.runtime or nil
     if not rt then return false end
     local act = rt.facilityActivity
-    if type(act) == "table" and (
-        act.positioned == true
-        or act.sleepSurfaceEntered == true
-        or act.seatEntered == true
-        or act.phase == "SEATED"
-        or act.phase == "SLEEPING"
-    ) then
-        return true
+    if type(act) == "table" then
+        if act.positioned == true
+            or act.sleepSurfaceEntered == true
+            or act.seatEntered == true
+            or act.phase == "SEATED"
+            or act.phase == "SLEEPING"
+            or act.phase == "STARTING"
+        then
+            return true
+        end
+        if (act.seating == true or tostring(act.capability or "") == "sleep")
+            and fromX ~= nil and fromY ~= nil
+        then
+            local t = act.seatAnchor or act.target
+            if type(t) == "table"
+                and isNearFurnitureTarget(fromX, fromY, floorZ, t.x, t.y, t.z)
+            then
+                return true
+            end
+        end
     end
     local rseat = rt.roamingSeat
-    if type(rseat) == "table" and (rseat.seatEntered == true or rseat.phase == "SEATED") then
-        return true
+    if type(rseat) == "table" then
+        if rseat.seatEntered == true
+            or rseat.positioned == true
+            or rseat.phase == "SEATED"
+            or rseat.phase == "STARTING"
+        then
+            return true
+        end
+        if fromX ~= nil and fromY ~= nil
+            and (isNearFurnitureTarget(fromX, fromY, floorZ, rseat.x, rseat.y, rseat.z)
+                or (type(rseat.seatAnchor) == "table"
+                    and isNearFurnitureTarget(fromX, fromY, floorZ,
+                        rseat.seatAnchor.x, rseat.seatAnchor.y, rseat.seatAnchor.z)))
+        then
+            return true
+        end
     end
     local ramb = rt.roamAmbient
-    if type(ramb) == "table" and ramb.phase == "SLEEPING" then
+    if type(ramb) == "table" and (ramb.phase == "SLEEPING" or ramb.phase == "STARTING") then
         return true
     end
     return false
@@ -206,8 +243,11 @@ function Internal.repairInvalidBodyPosition(record, zombie, lane, now)
     then
         return false, nil
     end
-    -- Never yank an NPC who is intentionally sleeping on a bed/sofa or sitting on a chair.
-    if isIntentionallyOnFurniture(record) then
+    -- Never yank an NPC who is intentionally sleeping on a bed/sofa or sitting/approaching a chair.
+    local curX = zombie.getX and zombie:getX() or nil
+    local curY = zombie.getY and zombie:getY() or nil
+    local curFloorZ = math.floor(tonumber(zombie.getZ and zombie:getZ()) or 0)
+    if isIntentionallyOnFurniture(record, curX, curY, curFloorZ) then
         return false, nil
     end
     now = tonumber(now) or Core.Now()

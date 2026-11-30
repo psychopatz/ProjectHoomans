@@ -48,6 +48,11 @@ function Scheduler.MarkDirty(
                 existing.readyAt or 0,
                 readyAt or 0
             )
+            if Scheduler.EarliestReadyAt == nil
+                or existing.readyAt < Scheduler.EarliestReadyAt
+            then
+                Scheduler.EarliestReadyAt = existing.readyAt
+            end
         end
         return false
     end
@@ -55,6 +60,11 @@ function Scheduler.MarkDirty(
         readyAt = tonumber(readyAt) or 0 }
     Scheduler.Queue[#Scheduler.Queue + 1] = entry
     Scheduler.Queued[entryKey] = entry
+    if Scheduler.EarliestReadyAt == nil
+        or entry.readyAt < Scheduler.EarliestReadyAt
+    then
+        Scheduler.EarliestReadyAt = entry.readyAt
+    end
     local record = PNC.Registry and PNC.Registry.Get(entry.npcID)
     if record then
         record.runtime = record.runtime or {}
@@ -103,6 +113,7 @@ function Scheduler.CancelNPC(recordOrID)
             table.remove(Scheduler.Queue, index)
         end
     end
+    Scheduler.EarliestReadyAt = nil
     H.SyncQueueMetric()
 end
 

@@ -390,6 +390,42 @@ local function recordGoalProgress(
     end
 end
 
+local function isNativeProgressSuspended(zombie, nativeTraversalState)
+    if nativeTraversalState ~= nil then
+        return true
+    end
+    if not zombie then return false end
+    if type(zombie.isAnimationUpdatingThisFrame) == "function"
+        and zombie:isAnimationUpdatingThisFrame() == false
+    then
+        return true
+    end
+    local hasPath = type(zombie.getPath2) == "function" and zombie:getPath2() ~= nil
+    if not hasPath and type(zombie.getPathFindBehavior2) == "function" then
+        local behavior = zombie:getPathFindBehavior2()
+        if behavior ~= nil
+            and type(behavior.isGoalNone) == "function"
+            and behavior:isGoalNone() ~= true
+            and not (type(behavior.getIsCancelled) == "function"
+                and behavior:getIsCancelled() == true)
+        then
+            return true
+        end
+    end
+    if type(zombie.getActionStateName) == "function" then
+        local action = string.lower(tostring(zombie:getActionStateName() or ""))
+        if action == "climbfence"
+            or action == "climboverfence"
+            or action == "climbwindow"
+            or action == "climbthroughwindow"
+            or action == "playersitonfurniture"
+        then
+            return true
+        end
+    end
+    return false
+end
+
 local function handleNativeTimeout(
     record,
     zombie,
@@ -398,8 +434,11 @@ local function handleNativeTimeout(
     now,
     nativeTraversalState
 )
-    if nativeTraversalState ~= nil
-        or now - (tonumber(lane.lastGoalProgressAt) or now)
+    if isNativeProgressSuspended(zombie, nativeTraversalState) then
+        lane.lastGoalProgressAt = now
+        return nil
+    end
+    if now - (tonumber(lane.lastGoalProgressAt) or now)
             < Internal.PROGRESS_TIMEOUT_MS
     then
         return nil

@@ -24,8 +24,9 @@ local function clockNow(fallback)
     return fallback
 end
 
-local function sliceExhausted(startedAt, processed)
-    if processed >= (tonumber(Definitions.SCHEDULER_BATCH_SIZE) or 1) then
+local function sliceExhausted(startedAt, processed, maxBatch)
+    local limit = tonumber(maxBatch) or tonumber(Definitions.SCHEDULER_BATCH_SIZE) or 1
+    if processed >= limit then
         return true
     end
     local budget = math.max(
@@ -125,7 +126,7 @@ function Scheduler.Pump(now)
                 if profiling then Scheduler.Profile.groupUpdates = Scheduler.Profile.groupUpdates + 1 end
                 count = count + 1
             end
-            if sliceExhausted(groupSliceStartedAt, groupProcessed) then break end
+            if sliceExhausted(groupSliceStartedAt, groupProcessed, tonumber(Definitions.SCHEDULER_GROUP_BATCH_SIZE) or 1) then break end
         end
     end
     if groupTimerName then

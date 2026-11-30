@@ -231,13 +231,8 @@ function H.RefreshAmbient(faction, at, context)
         .. ":" .. tostring((latestAmb and latestAmb.revision) or 0)
     local prevKey = H.LastRepairedAmbientRevision
         and H.LastRepairedAmbientRevision[faction.id] or nil
-    H.AmbientRepairCounters = H.AmbientRepairCounters or {}
-    local cycleCount = (H.AmbientRepairCounters[faction.id] or 0) + 1
-    if ambientMutated or prevKey ~= revKey or cycleCount >= 10 then
-        H.AmbientRepairCounters[faction.id] = 0
+    if ambientMutated or prevKey ~= revKey then
         H.RepairMobileOrders(faction)
-    else
-        H.AmbientRepairCounters[faction.id] = cycleCount
     end
     endDiagnosticTiming(
         timingName,

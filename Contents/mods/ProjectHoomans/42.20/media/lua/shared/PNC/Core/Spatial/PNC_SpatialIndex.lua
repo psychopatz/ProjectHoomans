@@ -261,19 +261,24 @@ function Spatial.Rebuild(now, force)
     return true
 end
 
-local function queryGrid(grid, x, y, radius)
+local function queryGrid(grid, x, y, radius, outBuffer)
+    local reused = type(outBuffer) == "table"
+    local results = reused and outBuffer or {}
     x = tonumber(x)
     y = tonumber(y)
     radius = tonumber(radius)
     if not grid or x == nil or y == nil or radius == nil then
-        return {}, 0
+        if reused then
+            for idx = #results, 1, -1 do results[idx] = nil end
+        end
+        return results, 0
     end
     local size = Const.SPATIAL_CELL_SIZE
     local minCellX = math.floor((x - radius) / size)
     local maxCellX = math.floor((x + radius) / size)
     local minCellY = math.floor((y - radius) / size)
     local maxCellY = math.floor((y + radius) / size)
-    local results = {}
+    local count = 0
     local cellX
     local cellY
     local bucket
@@ -288,16 +293,22 @@ local function queryGrid(grid, x, y, radius)
             bucket = column and column[cellY] or nil
             if bucket then
                 for i = 1, #bucket do
-                    results[#results + 1] = bucket[i]
+                    count = count + 1
+                    results[count] = bucket[i]
                 end
             end
+        end
+    end
+    if reused then
+        for idx = #results, count + 1, -1 do
+            results[idx] = nil
         end
     end
     return results, cellsExamined
 end
 
-function Spatial.QueryPlayers(x, y, radius)
-    local results = queryGrid(Spatial.PlayerCells, x, y, radius)
+function Spatial.QueryPlayers(x, y, radius, outBuffer)
+    local results = queryGrid(Spatial.PlayerCells, x, y, radius, outBuffer)
     return results
 end
 
@@ -337,19 +348,21 @@ function Spatial.QueryActors(x, y, radius)
     return output
 end
 
-function Spatial.QueryNPCs(x, y, radius)
-    local results = queryGrid(Spatial.NPCCells, x, y, radius)
+function Spatial.QueryNPCs(x, y, radius, outBuffer)
+    local results = queryGrid(Spatial.NPCCells, x, y, radius, outBuffer)
     return results
 end
 
-function Spatial.QueryZombies(x, y, radius)
+function Spatial.QueryZombies(x, y, radius, outBuffer)
     local results
     local cellsExamined
+    local reused = type(outBuffer) == "table"
     results, cellsExamined = queryGrid(
         Spatial.ZombieCells,
         x,
         y,
-        radius
+        radius,
+        outBuffer
     )
     if Diagnostics then
         Diagnostics.Increment("Spatial.ZombieCandidateQueries")
@@ -361,7 +374,9 @@ function Spatial.QueryZombies(x, y, radius)
             "Spatial.ZombieCandidatesReturned",
             #results
         )
-        Diagnostics.Increment("Spatial.ZombieResultTables")
+        if not reused then
+            Diagnostics.Increment("Spatial.ZombieResultTables")
+        end
     end
     return results
 end

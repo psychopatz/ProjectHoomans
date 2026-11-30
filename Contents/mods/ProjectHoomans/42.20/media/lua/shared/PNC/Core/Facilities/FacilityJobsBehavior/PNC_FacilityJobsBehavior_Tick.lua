@@ -84,6 +84,7 @@ function Internal.Tick(record, zombie)
     if not Internal.RefreshCampActivity(record, zombie) then
         local leaseId = runtime.taskLeaseId
         local failure = runtime.failedReason
+        Internal.DeferActivityRetry(record, runtime)
         Internal.Finish(record, zombie, failure)
         if leaseId ~= "" and PNC.Tasking and PNC.Tasking.Commands then
             PNC.Tasking.Commands.CancelForNPC(record.id, failure)
@@ -158,6 +159,7 @@ function Internal.Tick(record, zombie)
         local leaseId = runtime.taskLeaseId
         Internal.ResetPath(record, zombie, "camp_activity_safety")
         runtime.failedReason = campFailure
+        Internal.DeferActivityRetry(record, runtime)
         Internal.Finish(record, zombie, campFailure)
         if leaseId ~= "" and PNC.Tasking and PNC.Tasking.Commands then
             PNC.Tasking.Commands.CancelForNPC(record.id, campFailure)

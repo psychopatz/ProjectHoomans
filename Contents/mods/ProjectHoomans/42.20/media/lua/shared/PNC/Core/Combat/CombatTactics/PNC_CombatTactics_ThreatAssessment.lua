@@ -29,8 +29,8 @@ function Internal.CountZombiesNearPoint(x, y, z, radius, cacheKey)
         z,
         tonumber(radius) or 0,
         "combat-point:" .. tostring(cacheKey or "default"),
-        tonumber(Const.PERCEPTION_CANDIDATE_CACHE_MS) or 100,
-        0,
+        tonumber(Const.PERCEPTION_CANDIDATE_CACHE_MS) or 250,
+        2,
         Core.Now()
     )
     for i = 1, #zombies do

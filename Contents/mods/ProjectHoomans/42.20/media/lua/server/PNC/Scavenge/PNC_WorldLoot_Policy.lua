@@ -236,11 +236,18 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
             workAllowed = wp.IsEnabled(record, "Scavenge") == true
         end
         local activeSnap = npcSnap or ownerSnap
-        local ownerEnabled = (ownerSnap == nil) or (ownerSnap.enabled ~= false)
-        local enabled = (not npcDisabled) and workAllowed and ownerEnabled
         local prefs = (activeSnap and activeSnap.preferences) or {
-            containers = true, floorItems = true, corpses = true, allowStealing = false,
+            containers = true, floorItems = true, corpses = true,
+            allowStealing = false, opportunisticScavenge = false,
         }
+        local ownerEnabled = (ownerSnap == nil) or (ownerSnap.enabled ~= false)
+        local opportunisticOn
+        if record.opportunisticLootEnabled ~= nil then
+            opportunisticOn = record.opportunisticLootEnabled == true
+        else
+            opportunisticOn = prefs.opportunisticScavenge == true
+        end
+        local enabled = (not npcDisabled) and workAllowed and ownerEnabled and opportunisticOn
         return {
             enabled = enabled,
             preferences = prefs,

@@ -93,30 +93,34 @@ function Entries.Refresh(manager, settings)
         Diagnostics.Increment("UI.NameplateRefreshes")
     end
 
-    local zombieList = getCell():getZombieList()
-    if not zombieList then
-        manager.entries = {}
-        if Diagnostics then
-            Diagnostics.SetGauge("UI.NameplateVisibleEntries", 0)
+    local bodyIndex = nil
+    local scannedFallback = false
+    local function resolveFallback(uuid, snapshot)
+        if not scannedFallback then
+            scannedFallback = true
+            local cell = getCell()
+            local zombieList = cell and cell.getZombieList and cell:getZombieList() or nil
+            if zombieList then
+                if Diagnostics then
+                    Diagnostics.Increment("UI.LoadedZombieScans")
+                    Diagnostics.Increment("UI.LoadedZombiesScanned", zombieList:size())
+                end
+                bodyIndex = Bodies.Index(zombieList)
+            end
         end
-        return
+        return bodyIndex and Bodies.Resolve(bodyIndex, uuid, snapshot) or nil
     end
-    if Diagnostics then
-        Diagnostics.Increment("UI.LoadedZombieScans")
-        Diagnostics.Increment(
-            "UI.LoadedZombiesScanned",
-            zombieList:size()
-        )
-    end
-
-    local bodyIndex = Bodies.Index(zombieList)
     local currentTime = getTimeInMillis()
     local visible = {}
     for uuid, snapshot in pairs(ClientState.snapshots or {}) do
-        local zombie = Bodies.Resolve(bodyIndex, uuid, snapshot)
-        local speech = Speech and Speech.Get(uuid) or nil
         local alive = snapshot and snapshot.alive ~= false
             and snapshot.presenceState == Const.PRESENCE_LIVE
+        local zombie = alive and Bodies.ResolveIncremental
+            and Bodies.ResolveIncremental(uuid, snapshot) or nil
+        if not zombie and alive then
+            zombie = resolveFallback(uuid, snapshot)
+        end
+        local speech = Speech and Speech.Get(uuid) or nil
         local scopes = Scopes.Build(
             player,
             snapshot,

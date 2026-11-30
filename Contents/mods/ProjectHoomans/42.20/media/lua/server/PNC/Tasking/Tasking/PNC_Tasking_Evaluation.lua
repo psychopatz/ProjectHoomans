@@ -56,6 +56,53 @@ local function hasAnyBaseOrWork(record)
     return false
 end
 
+H._compareCandidateIntents = function(a, b)
+    return Priority.Compare(a, b) > 0
+end
+
+local IMMEDIATE_INVALIDATE_CAUSES = {
+    FACILITY_SLOT_RELEASED = true,
+    FACILITY_DESTROYED = true,
+    TASK_EXECUTOR_INVALID = true,
+    TASK_STALLED_RECOVERED = true,
+    MEDICAL_CARE_REQUESTED = true,
+    MEDICAL_CARE_CANCELLED = true,
+    NEED_STATE_CHANGED = true,
+    ORDER_CHANGED = true,
+}
+
+local function decisionStateSignature(record, current)
+    local rt = record and record.runtime or nil
+    local health = record and record.health or nil
+    local inv = record and record.inventory or nil
+    local order = record and record.orderSpec or nil
+    local medSvc = PNC.MedicalCareService
+    local medRev = 0
+    if medSvc then
+        if medSvc.Revision ~= nil then
+            medRev = tonumber(medSvc.Revision) or 0
+        elseif type(medSvc.List) == "function" then
+            local tasks = medSvc.List(false)
+            medRev = type(tasks) == "table" and #tasks or 0
+        end
+    end
+    local workRepo = PNC.WorkRepository
+    local workRev = workRepo and tonumber(workRepo.Revision or workRepo.State and workRepo.State.revision) or 0
+    local cellX = math.floor((tonumber(record and record.x) or 0) / 16)
+    local cellY = math.floor((tonumber(record and record.y) or 0) / 16)
+    return tostring(current and current.leaseId or "")
+        .. "|" .. tostring(record and record.recordRevision or 0)
+        .. "|" .. tostring(health and health.state or "")
+        .. "|" .. tostring(health and health.woundRevision or 0)
+        .. "|" .. tostring(inv and inv.revision or 0)
+        .. "|" .. tostring(rt and rt.target ~= nil and 1 or 0)
+        .. "|" .. tostring(rt and rt.workOrderId or "")
+        .. "|" .. tostring(order and order.kind or "")
+        .. "|" .. tostring(cellX) .. ":" .. tostring(cellY)
+        .. "|" .. tostring(medRev)
+        .. "|" .. tostring(workRev)
+end
+
 local cachedDomainList = nil
 local cachedDomainCount = -1
 local cachedProvidersRef = nil
@@ -152,7 +199,14 @@ function H.Collect(record)
     if npcContextSvc and type(npcContextSvc.EndEvaluation) == "function" then
         npcContextSvc.EndEvaluation(record)
     end
-    table.sort(candidates, function(a, b) return Priority.Compare(a, b) > 0 end)
+    local coreUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if #candidates > 1 then
+        if coreUtil and type(coreUtil.sort) == "function" then
+            coreUtil.sort(candidates, H._compareCandidateIntents)
+        else
+            table.sort(candidates, H._compareCandidateIntents)
+        end
+    end
     return candidates, failures
 end
 
@@ -261,6 +315,27 @@ function Tasking.Commands.Reevaluate(npcId, cause, event)
         diagnostics.lastReason = currentReason or "TASK_CLEANUP_FAILED"
         return false, diagnostics.lastReason
     end
+    local rt = record.runtime
+    if not rt then
+        rt = {}
+        record.runtime = rt
+    end
+    local causeStr = tostring(cause or "")
+    local eventType = type(event) == "table" and tostring(event.type or "") or ""
+    local canSkipUnchanged = causeStr ~= "manual"
+        and not IMMEDIATE_INVALIDATE_CAUSES[causeStr]
+        and not IMMEDIATE_INVALIDATE_CAUSES[eventType]
+    local sig = decisionStateSignature(record, current)
+    local nowMs = diagnostics.generatedAt or 0
+    if canSkipUnchanged
+        and rt._lastTaskDecisionSig == sig
+        and (nowMs - (tonumber(rt._lastTaskDecisionAt) or 0)) < 1500
+    then
+        diagnostics.lastReason = "UNCHANGED_STATE_SKIPPED"
+        return current ~= nil, current
+    end
+    rt._lastTaskDecisionSig = sig
+    rt._lastTaskDecisionAt = nowMs
     local candidates, providerFailures = H.Collect(record)
     Tasking.Diagnostics.counters.candidates =
         Tasking.Diagnostics.counters.candidates + #candidates

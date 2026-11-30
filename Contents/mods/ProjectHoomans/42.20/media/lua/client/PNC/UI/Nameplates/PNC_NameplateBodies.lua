@@ -67,6 +67,32 @@ function Bodies.Resolve(index, uuid, snapshot)
     return body or index.byInstanceID[tostring(snapshot.liveBodyInstanceID or "")]
 end
 
+local function isBodyAliveAndAttached(body)
+    if not body then return false end
+    if body.isDead and body:isDead() == true then return false end
+    if body.getCurrentSquare and body:getCurrentSquare() == nil then return false end
+    return true
+end
+
+function Bodies.ResolveIncremental(uuid, snapshot)
+    if uuid == nil or type(snapshot) ~= "table" then return nil end
+    local sync = PNC.ClientPresenceBodies or PNC.ClientPresenceSync
+    if sync and type(sync.ResolveBodyForNPC) == "function" then
+        local body = sync.ResolveBodyForNPC(uuid, snapshot)
+        if isBodyAliveAndAttached(body) then
+            return body
+        end
+    end
+    local authReg = PNC.Registry
+    if authReg and type(authReg.GetLiveZombie) == "function" then
+        local body = authReg.GetLiveZombie(tostring(uuid))
+        if isBodyAliveAndAttached(body) then
+            return body
+        end
+    end
+    return nil
+end
+
 function Bodies.Tag(zombie, uuid, snapshot)
     local modData = zombie and zombie.getModData and zombie:getModData() or nil
     if not modData then return end

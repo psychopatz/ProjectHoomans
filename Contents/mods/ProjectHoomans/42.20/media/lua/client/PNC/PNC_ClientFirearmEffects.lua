@@ -217,10 +217,16 @@ Effects.Internal.UIDrawDeps = {
 }
 require "PNC/PNC_ClientFirearmEffects_UIDraw"
 
-if Events and Events.OnTick then
+local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _tickBus and type(_tickBus.Subscribe) == "function" then
+    _tickBus.Subscribe("pnc.client_firearm_effects", Effects.OnTick, { priority = 35 })
+elseif Events and Events.OnTick then
     Events.OnTick.Add(Effects.OnTick)
 end
-if Events and Events.OnPreUIDraw then
+local _renderBus = PsychopatzCore and PsychopatzCore.RenderBus or nil
+if _renderBus and type(_renderBus.Subscribe) == "function" then
+    _renderBus.Subscribe("pnc.client_firearm_effects", Effects.OnPreUIDraw, { priority = 30 })
+elseif Events and Events.OnPreUIDraw then
     Events.OnPreUIDraw.Add(Effects.OnPreUIDraw)
 end
 if Events and Events.OnResetLua then

@@ -19,13 +19,40 @@ local CANDIDATE_SUPPORT_COOLDOWN_MS = 8000
 local lastGlobalSupportAt = -2000
 local GLOBAL_SUPPORT_COOLDOWN_MS = 1500
 local lastPreflightSweepAt = -1
+local lastNoActionableRev = nil
 
 function Executor.GetCandidates(npcId)
     local actor = Registry and Registry.Get and Registry.Get(npcId) or nil
     local candidates = {}
     if not actor or not WorkPolicy.IsEnabled(actor, "MedicalCare") then return candidates end
+    local svcRev = Service.Revision
+    if svcRev ~= nil and lastNoActionableRev == svcRev then
+        return candidates
+    end
     local tasks = Service.List(false)
-    if #tasks == 0 then return candidates end
+    if #tasks == 0 then
+        if svcRev ~= nil then lastNoActionableRev = svcRev end
+        return candidates
+    end
+    local npcKey = tostring(npcId)
+    local anyActionable = false
+    for i = 1, #tasks do
+        local t = tasks[i]
+        if t and (t.actorId == nil or tostring(t.actorId) == ""
+            or tostring(t.actorId) == npcKey
+            or t.status == Status.QUEUED
+            or t.status == Status.WAITING_FOR_DOCTOR
+            or t.status == Status.WAITING_FOR_SUPPLY)
+        then
+            anyActionable = true
+            break
+        end
+    end
+    if not anyActionable then
+        if svcRev ~= nil then lastNoActionableRev = svcRev end
+        return candidates
+    end
+    lastNoActionableRev = nil
     local at = PNC.Core.Now()
     local actorInCombat = actor.runtime
         and (actor.runtime.target ~= nil or actor.runtime.attackAction ~= nil)

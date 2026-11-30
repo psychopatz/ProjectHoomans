@@ -254,11 +254,17 @@ local function installPlacementEvents()
         Events.OnDoTileBuilding2.Add(onDoTileBuilding)
         Placement.doTileEventsInstalled = true
     end
-    if not Placement.guideEventInstalled
-        and Events.OnPreUIDraw and Events.OnPreUIDraw.Add
-    then
-        Events.OnPreUIDraw.Add(Placement.RenderBaseGuide)
-        Placement.guideEventInstalled = true
+    if not Placement.guideEventInstalled then
+        local _renderBus = PsychopatzCore and PsychopatzCore.RenderBus or nil
+        if _renderBus and type(_renderBus.Subscribe) == "function"
+            and Events.OnPreUIDraw and Events.OnPreUIDraw.Add
+        then
+            _renderBus.Subscribe("pnc.base_building_guide", Placement.RenderBaseGuide, { priority = 65 })
+            Placement.guideEventInstalled = true
+        elseif Events.OnPreUIDraw and Events.OnPreUIDraw.Add then
+            Events.OnPreUIDraw.Add(Placement.RenderBaseGuide)
+            Placement.guideEventInstalled = true
+        end
     end
     Placement.eventsInstalled = Placement.doTileEventsInstalled == true
         or Placement.guideEventInstalled == true

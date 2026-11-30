@@ -217,7 +217,13 @@ local function onResetLua()
 end
 
 if Events and Events.OnResetLua then Events.OnResetLua.Add(onResetLua) end
-if Events and Events.OnTick and not Monitor.trackHookRegistered then
-    Events.OnTick.Add(updateTracking)
-    Monitor.trackHookRegistered = true
+if not Monitor.trackHookRegistered then
+    local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if _tickBus and type(_tickBus.Subscribe) == "function" then
+        _tickBus.Subscribe("pnc.npc_monitor_tracking", updateTracking, { priority = 85 })
+        Monitor.trackHookRegistered = true
+    elseif Events and Events.OnTick then
+        Events.OnTick.Add(updateTracking)
+        Monitor.trackHookRegistered = true
+    end
 end

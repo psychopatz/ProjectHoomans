@@ -124,13 +124,18 @@ function Planner.Pump(record, body, source)
     -- A route has one owner per simulation timestamp. This boundary is shared
     -- by the per-NPC scheduler and the engine update event, so the guard must
     -- live here instead of being duplicated in either caller.
-    if tonumber(navigation.lastPumpAt) == now then
-        if Diagnostics then
-            Diagnostics.RecordPathPump(record, source)
-        end
+    local pathSvc = PNC.PathService
+    local frame = pathSvc and pathSvc.CurrentFrame and pathSvc.CurrentFrame() or 0
+    local lane = record and record.runtime and record.runtime.pathing or nil
+    if (frame > 0 and lane and lane.lastPumpedFrame == frame)
+        or tonumber(navigation.lastPumpAt) == now
+    then
         navigation.duplicatePumpCount =
             (tonumber(navigation.duplicatePumpCount) or 0) + 1
         return false, "native_duplicate_pump_skipped"
+    end
+    if frame > 0 and lane then
+        lane.lastPumpedFrame = frame
     end
     navigation.lastPumpAt = now
     navigation.lastPumpSource = source
@@ -218,6 +223,12 @@ function Planner.Pump(record, body, source)
             navigation
         )
         if handedOff then return true, handoffResult end
+        if frame > 0 and lane then
+            if lane.lastLogicalAdvanceFrame == frame then
+                return true, "same_frame_logical_advance_skipped"
+            end
+            lane.lastLogicalAdvanceFrame = frame
+        end
         if Diagnostics then
             Diagnostics.RecordLogicalAdvance(record, "engine_behavior2")
         end

@@ -232,9 +232,15 @@ function Indicator.OnTick()
 end
 
 function Indicator.Install()
-    if Events and Events.OnTick and not Indicator._tickRegistered then
-        Events.OnTick.Add(Indicator.OnTick)
-        Indicator._tickRegistered = true
+    if not Indicator._tickRegistered then
+        local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if _tickBus and type(_tickBus.Subscribe) == "function" then
+            _tickBus.Subscribe("pnc.squad_attack_indicator", Indicator.OnTick, { priority = 70 })
+            Indicator._tickRegistered = true
+        elseif Events and Events.OnTick then
+            Events.OnTick.Add(Indicator.OnTick)
+            Indicator._tickRegistered = true
+        end
     end
     if Events and Events.OnResolutionChange and not Indicator._resizeRegistered then
         Events.OnResolutionChange.Add(function()

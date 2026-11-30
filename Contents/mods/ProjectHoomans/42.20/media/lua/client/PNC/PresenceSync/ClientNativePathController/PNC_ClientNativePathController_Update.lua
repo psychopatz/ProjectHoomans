@@ -141,6 +141,19 @@ function Internal.UpdateNativePathController(
     end
 
     rememberProgress(body, state, now)
+    local hasPathForStall = type(body.getPath2) == "function" and body:getPath2() ~= nil
+    local inFlightForStall = state.owned == true
+        and not hasPathForStall
+        and type(behavior.isGoalNone) == "function"
+        and behavior:isGoalNone() ~= true
+        and not (type(behavior.getIsCancelled) == "function"
+            and behavior:getIsCancelled() == true)
+    if (type(body.isAnimationUpdatingThisFrame) == "function"
+        and body:isAnimationUpdatingThisFrame() == false)
+        or inFlightForStall
+    then
+        state.lastProgressAt = now
+    end
     if distanceToGoalSquared(body, goal)
         <= goal.stopDistance * goal.stopDistance
     then

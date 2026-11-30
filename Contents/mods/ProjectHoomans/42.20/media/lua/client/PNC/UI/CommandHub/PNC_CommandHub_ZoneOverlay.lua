@@ -181,7 +181,12 @@ function Overlay.Render()
 end
 
 if Overlay.eventsInstalled ~= true then
-    if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(Overlay.Render) end
+    local _renderBus = PsychopatzCore and PsychopatzCore.RenderBus or nil
+    if _renderBus and type(_renderBus.Subscribe) == "function" then
+        _renderBus.Subscribe("pnc.zone_overlay", Overlay.Render, { priority = 50 })
+    elseif Events and Events.OnPreUIDraw then
+        Events.OnPreUIDraw.Add(Overlay.Render)
+    end
     if Events and Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(Overlay.Clear) end
     Overlay.eventsInstalled = true
 end

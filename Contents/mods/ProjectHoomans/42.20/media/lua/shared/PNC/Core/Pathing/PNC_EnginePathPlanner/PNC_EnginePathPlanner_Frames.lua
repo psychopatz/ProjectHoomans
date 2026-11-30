@@ -108,6 +108,11 @@ function Planner.PumpFrame(record, body)
     if not lane or lane.phase ~= "active" then
         return false, "move_lane_inactive"
     end
+    local pathSvc = PNC.PathService
+    local frame = pathSvc and pathSvc.CurrentFrame and pathSvc.CurrentFrame() or 0
+    if frame > 0 and lane.lastPumpedFrame == frame then
+        return true, "same_frame_pump_skipped"
+    end
     local navigation = record and record.runtime
         and record.runtime.localNavigation or nil
     local fromX

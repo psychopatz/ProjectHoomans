@@ -907,6 +907,34 @@ local okCopyAll = PNC.ScavengePolicy.ApplyNpcPolicyToAll("follower_roomy", { "fo
 T.equal(okCopyAll, true)
 local copiedSnap = PNC.ScavengePolicy.GetNpcSnapshot("follower_nearly_full")
 T.equal(Cats.HasAnyEnabled(copiedSnap.categories), false, "ApplyNpcPolicyToAll propagates None cleanly to squad")
+-- 23. Player-owned colonists default opportunistic scavenging to OFF while manual orders stay active
+local defaultColonist = {
+    id = "colonist_default_off", alive = true, recruited = true,
+    x = 500, y = 500, z = 0, runtime = {},
+}
+local defaultPol = WorldLoot.ResolvePolicy(defaultColonist, mockPlayer)
+T.equal(defaultPol.enabled, false, "player-owned colonist opportunistic scavenging defaults to OFF")
+T.equal(defaultPol.preferences.opportunisticScavenge, false, "default preference opportunisticScavenge is false")
+local orderPolOff = WorldLoot.ResolveEffectiveOrderPolicy(defaultColonist, mockPlayer, defaultPol)
+T.equal(orderPolOff.enabled, true, "explicit manual loot order stays enabled when opportunistic scavenge is OFF")
+
+-- Enabling opportunisticScavenge via ScavengeRuntime set_npc_preferences enables it & syncs record flag
+local origRegGet = PNC.Registry.Get
+PNC.Registry.Get = function(id)
+    if id == "colonist_default_off" then return defaultColonist end
+    return origRegGet(id)
+end
+local okPrefOn = Runtime.HandleRequest(mockPlayer, {
+    action = "set_npc_preferences",
+    npcId = "colonist_default_off",
+    sourcePolicy = { containers = true, floorItems = true, corpses = true, allowStealing = false, opportunisticScavenge = true },
+})
+T.equal(okPrefOn, true, "set_npc_preferences enables opportunisticScavenge")
+T.equal(defaultColonist.opportunisticLootEnabled, true, "record opportunisticLootEnabled syncs to true")
+local enabledPol = WorldLoot.ResolvePolicy(defaultColonist, mockPlayer)
+T.equal(enabledPol.enabled, true, "ResolvePolicy becomes enabled once opportunisticScavenge is toggled ON")
+PNC.Registry.Get = origRegGet
+
 MarketSense = origMS
 
 T.finish("pnc_world_loot_and_survival_smoke")

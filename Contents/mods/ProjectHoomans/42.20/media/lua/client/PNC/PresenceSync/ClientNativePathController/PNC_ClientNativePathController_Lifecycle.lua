@@ -124,7 +124,16 @@ function Internal.PruneNativePathControllers(now)
     end
 end
 
-if Events and Events.OnZombieUpdate then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    Sync.NativePathZombieUpdateHandler = Internal.OnNativePathZombieUpdate
+    PNC.ZombieUpdateDispatcher.Subscribe("client.native_path", Internal.OnNativePathZombieUpdate, {
+        scope = "managed",
+        priority = 50,
+        isActive = function()
+            return Core and Core.IsClientOnly and Core.IsClientOnly() == true
+        end,
+    })
+elseif Events and Events.OnZombieUpdate then
     if Sync.NativePathZombieUpdateHandler then
         Events.OnZombieUpdate.Remove(
             Sync.NativePathZombieUpdateHandler

@@ -297,7 +297,7 @@ T.truthy(counters.containerFills <= inBubbleTicks,
 WorldLoot.ResetScannerRuntime()
 resetCounters()
 local baseColonist = {
-    id = "base_col_1", alive = true, recruited = true,
+    id = "base_col_1", alive = true, recruited = true, opportunisticLootEnabled = true,
     x = 1200, y = 1200, z = 0,
     inventory = { remainingWeight = 10, equippedBagCapacity = 0, equippedBagUsedWeight = 0, itemCount = 0 },
     runtime = { nearestPlayerDistSq = 25 },

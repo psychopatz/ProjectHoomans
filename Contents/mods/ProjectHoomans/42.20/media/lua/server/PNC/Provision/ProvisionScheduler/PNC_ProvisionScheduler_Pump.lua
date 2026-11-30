@@ -24,9 +24,19 @@ function Scheduler.Pump(now)
         return 0
     end
     Scheduler.LastPumpAt = now
+    local oldQueue = Scheduler.Queue
+    local worldHour = H.WorldHour()
+    if #oldQueue == 0
+        or (Scheduler.EarliestReadyAt ~= nil and worldHour < Scheduler.EarliestReadyAt)
+    then
+        if ScalingDiagnostics then
+            ScalingDiagnostics.SetGauge("Provision.QueueSize", #oldQueue)
+        end
+        if timerName then ScalingDiagnostics.EndTiming(timerName, timerStart) end
+        return 0
+    end
     local processed = 0
     local inspected = 0
-    local maximumInspect = #Scheduler.Queue
     local processTimerName
     local processTimerStart
     if ScalingDiagnostics then
@@ -35,27 +45,31 @@ function Scheduler.Pump(now)
     end
     local sliceBudgetMs = math.max(1, tonumber(Scheduler.SLICE_TIME_BUDGET_MS) or 4)
     local sliceStartedAt = PNC.Core and PNC.Core.Now and PNC.Core.Now() or now
-    local worldHour = H.WorldHour()
-    local oldQueue = Scheduler.Queue
     local nextQueue = {}
     local deferred = {}
     local budgetHit = false
+    local earliestNext = nil
     for idx = 1, #oldQueue do
         local entry = oldQueue[idx]
+        local entryReadyAt = tonumber(entry.readyAt) or 0
         if not budgetHit
             and processed < Scheduler.MAX_PER_SLICE
-            and (entry.readyAt or 0) <= worldHour
+            and entryReadyAt <= worldHour
         then
             inspected = inspected + 1
             Scheduler.Queued[H.Key(entry.npcID, entry.ruleID)] = nil
             local complete, readyAt = H.Process(entry)
             processed = processed + 1
             if not complete then
+                local nextReady = tonumber(readyAt) or 0
                 deferred[#deferred + 1] = {
                     npcID = entry.npcID,
                     ruleID = entry.ruleID,
-                    readyAt = readyAt,
+                    readyAt = nextReady,
                 }
+                if earliestNext == nil or nextReady < earliestNext then
+                    earliestNext = nextReady
+                end
             end
             local elapsed = (PNC.Core and PNC.Core.Now and PNC.Core.Now() or sliceStartedAt)
                 - sliceStartedAt
@@ -63,11 +77,17 @@ function Scheduler.Pump(now)
                 budgetHit = true
             end
         else
-            inspected = inspected + 1
+            if not budgetHit then
+                inspected = inspected + 1
+            end
             nextQueue[#nextQueue + 1] = entry
+            if earliestNext == nil or entryReadyAt < earliestNext then
+                earliestNext = entryReadyAt
+            end
         end
     end
     Scheduler.Queue = nextQueue
+    Scheduler.EarliestReadyAt = earliestNext
     for idx = 1, #deferred do
         local d = deferred[idx]
         Scheduler.MarkDirty(d.npcID, d.ruleID, d.readyAt)

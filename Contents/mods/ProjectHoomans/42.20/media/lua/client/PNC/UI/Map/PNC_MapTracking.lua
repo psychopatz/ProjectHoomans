@@ -260,9 +260,15 @@ if Events and Events.OnResetLua and not Tracking.resetHookRegistered then
     Events.OnResetLua.Add(onResetLua)
     Tracking.resetHookRegistered = true
 end
-if Events and Events.OnTick and not Tracking.tickHookRegistered then
-    Events.OnTick.Add(updateTracking)
-    Tracking.tickHookRegistered = true
+if not Tracking.tickHookRegistered then
+    local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if _tickBus and type(_tickBus.Subscribe) == "function" then
+        _tickBus.Subscribe("pnc.map_tracking", updateTracking, { priority = 85 })
+        Tracking.tickHookRegistered = true
+    elseif Events and Events.OnTick then
+        Events.OnTick.Add(updateTracking)
+        Tracking.tickHookRegistered = true
+    end
 end
 
 return Tracking

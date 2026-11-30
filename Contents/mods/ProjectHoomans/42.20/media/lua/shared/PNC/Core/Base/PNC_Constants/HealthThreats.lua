@@ -92,7 +92,7 @@ Const.ZOMBIE_GROUP_ALERT_RADIUS = 8.0
 Const.ZOMBIE_ALERT_TTL_MS = 1800
 -- Alert publication is authoritative and throttled per zombie. Keep the
 -- interval below the TTL without making every NPC decision rebuild the fanout.
-Const.ZOMBIE_ALERT_REPUBLISH_MS = 500
+Const.ZOMBIE_ALERT_REPUBLISH_MS = 1000
 Const.ZOMBIE_ALERT_PROXIMITY_SCAN_MS = 500
 Const.ZOMBIE_ALERT_LOS_RECHECK_MS = 250
 Const.ZOMBIE_ALERT_DEBUG_REFRESH_MS = 750

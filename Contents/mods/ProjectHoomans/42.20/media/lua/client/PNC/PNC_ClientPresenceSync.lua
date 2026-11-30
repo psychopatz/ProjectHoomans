@@ -109,11 +109,23 @@ function Sync.OnReplicaVisualUpdate(zombie)
     end
 end
 
-if Events and Events.OnTick then
+local _cpsTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _cpsTickBus and type(_cpsTickBus.Subscribe) == "function" then
+    _cpsTickBus.Subscribe("pnc.client_presence_sync", Sync.OnTick, { priority = 30 })
+elseif Events and Events.OnTick then
     Events.OnTick.Add(Sync.OnTick)
 end
 
-if Events and Events.OnZombieUpdate then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    Sync.ReplicaVisualUpdateHandler = Sync.OnReplicaVisualUpdate
+    PNC.ZombieUpdateDispatcher.Subscribe("client.replica_visual", Sync.OnReplicaVisualUpdate, {
+        scope = "all",
+        priority = 40,
+        isActive = function()
+            return Core and Core.IsClientOnly and Core.IsClientOnly() == true
+        end,
+    })
+elseif Events and Events.OnZombieUpdate then
     if Sync.ReplicaVisualUpdateHandler then
         Events.OnZombieUpdate.Remove(
             Sync.ReplicaVisualUpdateHandler

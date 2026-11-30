@@ -6,10 +6,14 @@ local H = Server.Internal
 local Core = PNC.Core
 local Diagnostics = PNC.PerformanceScalingDiagnostics
 local StutterTrace = PNC.StutterTrace
+local processRecordPhaseContext = { npcId = "unknown" }
 
 function Server.OnTick()
     local clockOK, now = H.SafePhase("server_tick.clock", Core.Now)
     if not clockOK then return end
+    if PNC.PathService and PNC.PathService.BeginTickFrame then
+        PNC.PathService.BeginTickFrame()
+    end
 
     local stutterActive = StutterTrace and StutterTrace.Enabled == true
     if stutterActive then StutterTrace.BeginTick(now) end
@@ -31,9 +35,14 @@ function Server.OnTick()
     local slotMs = scheduler and tonumber(scheduler.SLOT_MS) or 50
     for i = 1, #due do
         local record = due[i]
-        H.SafePhase("server_tick.process_record", H.ProcessRecord, {
-            npcId = record and record.id or "unknown",
-        }, record, now)
+        processRecordPhaseContext.npcId = record and record.id or "unknown"
+        H.SafePhase(
+            "server_tick.process_record",
+            H.ProcessRecord,
+            processRecordPhaseContext,
+            record,
+            now
+        )
         if i < #due and budgetMs > 0 and Core.Now then
             local elapsed = (tonumber(Core.Now()) or budgetStartMs) - budgetStartMs
             if elapsed >= budgetMs then
@@ -58,12 +67,20 @@ function Server.OnTick()
     if PNC.StartingCompanionCustomizationService
         and PNC.StartingCompanionCustomizationService.Pump
     then
+        local custTimerName, custTimerStart
+        if Diagnostics and Diagnostics.Enabled == true then
+            custTimerName, custTimerStart = Diagnostics.BeginTiming(
+                "Server.StartingCompanionCustomization", now)
+        end
         H.SafePhase(
             "server_tick.starting_companion_customization",
             PNC.StartingCompanionCustomizationService.Pump,
             nil,
             now
         )
+        if custTimerName then
+            Diagnostics.EndTiming(custTimerName, custTimerStart)
+        end
     end
     if timerName then Diagnostics.EndTiming(timerName, timerStart) end
     if stutterActive then StutterTrace.EndTick(now) end

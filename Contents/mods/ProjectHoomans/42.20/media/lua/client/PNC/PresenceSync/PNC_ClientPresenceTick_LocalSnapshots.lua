@@ -38,12 +38,12 @@ local function localSnapshotInterval(record, previous, now)
             or now < (tonumber(pathing.specialMoveUntil) or 0)
         )
     then
-        return tonumber(Const.CLIENT_LOCAL_SNAPSHOT_MOVE_MS) or 250
+        return tonumber(Const.CLIENT_LOCAL_SNAPSHOT_MOVE_MS) or 400
     end
     if record and record.presenceState == Const.PRESENCE_LIVE then
-        return tonumber(Const.CLIENT_LOCAL_SNAPSHOT_IDLE_MS) or 500
+        return tonumber(Const.CLIENT_LOCAL_SNAPSHOT_IDLE_MS) or 1000
     end
-    return tonumber(Const.CLIENT_LOCAL_SNAPSHOT_IDLE_MS) or 500
+    return tonumber(Const.CLIENT_LOCAL_SNAPSHOT_IDLE_MS) or 1000
 end
 
 local function mergeLocalPresenceSnapshot(current, incoming)
@@ -55,6 +55,7 @@ local function mergeLocalPresenceSnapshot(current, incoming)
         return nil
     end
     if type(incoming.travel) == "table"
+        and incoming.travel ~= current.travel
         and incoming.travel.route == nil
         and type(current.travel) == "table"
         and current.travel.route ~= nil
@@ -89,7 +90,7 @@ local function refreshLocalAuthoritySnapshots(now)
         return false
     end
     if now < ((tonumber(Sync.lastLocalSnapshotBuildAt) or 0)
-        + (tonumber(Const.CLIENT_LOCAL_SNAPSHOT_SCAN_MS) or 50))
+        + (tonumber(Const.CLIENT_LOCAL_SNAPSHOT_SCAN_MS) or 200))
     then
         return false
     end
@@ -122,12 +123,15 @@ local function refreshLocalAuthoritySnapshots(now)
         elseif tonumber(previous.presenceRevision) ~= tonumber(record.presenceRevision)
             or now >= dueAt
         then
+            local runtime = record.runtime
             local revChanged = tonumber(previous.presenceRevision) ~= tonumber(record.presenceRevision)
                 or tonumber(previous.recordRevision) ~= tonumber(record.recordRevision)
-            local posChanged = math.abs((tonumber(previous.x) or 0) - (tonumber(record.x) or 0)) > 0.05
-                or math.abs((tonumber(previous.y) or 0) - (tonumber(record.y) or 0)) > 0.05
+                or (previous.visualRevision ~= nil and record.visualRevision ~= nil
+                    and tonumber(previous.visualRevision) ~= tonumber(record.visualRevision))
+            local dx = (tonumber(previous.x) or 0) - (tonumber(record.x) or 0)
+            local dy = (tonumber(previous.y) or 0) - (tonumber(record.y) or 0)
+            local posChanged = ((dx * dx) + (dy * dy)) >= (0.45 * 0.45)
                 or (tonumber(previous.z) or 0) ~= (tonumber(record.z) or 0)
-            local runtime = record.runtime
             local attackActive = runtime and runtime.attackAction ~= nil
                 and now < (tonumber(runtime.attackAction.finishAt) or 0)
             local prevAttackActive = previous.visualState and previous.visualState.attackActive == true

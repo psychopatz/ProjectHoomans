@@ -56,6 +56,29 @@ local function submitPathRequest(
     if not shouldRequest then
         return false
     end
+    local stopDist = tonumber(goal and goal.stopDistance) or 0.7
+    if state.owned == true
+        and state.failed ~= true
+        and stopDist > 0.35
+        and state.lastRequestedX ~= nil
+        and state.lastRequestedY ~= nil
+        and math.floor(tonumber(state.lastRequestedZ) or goal.z) == math.floor(goal.z)
+        and not (behavior and type(behavior.getIsCancelled) == "function"
+            and behavior:getIsCancelled() == true)
+    then
+        local dx = (tonumber(goal.x) or 0) - tonumber(state.lastRequestedX)
+        local dy = (tonumber(goal.y) or 0) - tonumber(state.lastRequestedY)
+        local driftSq = (dx * dx) + (dy * dy)
+        local hasPath = type(body.getPath2) == "function" and body:getPath2() ~= nil
+        local inFlight = not hasPath and (
+            behavior == nil
+            or (type(behavior.isGoalNone) == "function" and behavior:isGoalNone() ~= true)
+        )
+        if driftSq < 0.5625 or (inFlight and driftSq < 4.0) then
+            state.requestKey = key
+            return false
+        end
+    end
     local seamless = canSeamlessRetarget(body, state, behavior)
     if state.owned == true and not seamless then
         if behavior.cancel then
@@ -91,6 +114,9 @@ local function submitPathRequest(
             (tonumber(state.retries) or 0) + 1
     end
     state.requestKey = key
+    state.lastRequestedX = goal.x
+    state.lastRequestedY = goal.y
+    state.lastRequestedZ = goal.z
     state.owned = true
     state.completed = false
     state.failed = false

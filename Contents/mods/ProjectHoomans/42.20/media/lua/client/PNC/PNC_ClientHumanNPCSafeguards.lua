@@ -197,7 +197,10 @@ end
 if Events and Events.OnPlayerUpdate then
     Events.OnPlayerUpdate.Add(Safeguards.OnPlayerUpdate)
 end
-if Events and Events.OnTick then
+local _chTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _chTickBus and type(_chTickBus.Subscribe) == "function" then
+    _chTickBus.Subscribe("pnc.client_human_safeguards", Safeguards.OnTick, { priority = 45 })
+elseif Events and Events.OnTick then
     Events.OnTick.Add(Safeguards.OnTick)
 end
 if Events and Events.OnCreatePlayer then

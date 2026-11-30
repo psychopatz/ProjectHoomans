@@ -29,6 +29,13 @@ local function personalFoodRetryBlocked(record)
     return retryAt > now
 end
 
+local function sleepRetryBlocked(record)
+    local runtime = record and record.runtime or nil
+    local retryAt = tonumber(runtime and runtime.sleepRetryAt) or 0
+    local now = PNC.Core and PNC.Core.Now and tonumber(PNC.Core.Now()) or 0
+    return retryAt > now
+end
+
 function Home.GetBase(record)
     return PNC.HomeDutyService and PNC.HomeDutyService.GetBase
         and PNC.HomeDutyService.GetBase(record) or nil
@@ -71,6 +78,9 @@ local function hasRequiredPersonalSupply(record, definition)
         -- through the personal-item or valid-world-source lanes, including
         -- when an old save still exposes a stale spigot capability.
         return false
+    end
+    if definition and definition.needType == "fatigue" then
+        return not sleepRetryBlocked(record)
     end
     return true
 end

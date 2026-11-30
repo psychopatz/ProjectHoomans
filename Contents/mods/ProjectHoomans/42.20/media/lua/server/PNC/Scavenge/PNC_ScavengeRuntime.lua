@@ -60,20 +60,49 @@ function Runtime.HandleRequest(player, args)
     elseif action == "set_npc_preferences" then
         local ok, result = Policy.SetNpcPreferences(args.npcId, args.sourcePolicy or args.preferences)
         if not ok then return false, result end
+        local npcId = tostring(args.npcId or "")
+        local rec = npcId ~= "" and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId) or nil
+        if rec and type(result) == "table" and type(result.preferences) == "table" then
+            rec.opportunisticLootEnabled = result.preferences.opportunisticScavenge == true
+            if PNC.Registry.MarkDirty then
+                pcall(PNC.Registry.MarkDirty, npcId, "opportunistic_loot_toggle")
+            end
+        end
         return true, "npc_preferences_updated", result
     elseif action == "apply_npc_policy_to_all" then
         local ok, result = Policy.ApplyNpcPolicyToAll(args.npcId, args.targetNpcIds)
         if not ok then return false, result end
+        if type(result) == "table" and type(result.npcs) == "table"
+            and PNC.Registry and PNC.Registry.Get
+        then
+            for id, snap in pairs(result.npcs) do
+                local rec = PNC.Registry.Get(id)
+                if rec and type(snap) == "table" and type(snap.preferences) == "table" then
+                    rec.opportunisticLootEnabled = snap.preferences.opportunisticScavenge == true
+                end
+            end
+        end
         return true, "npc_policy_applied_to_all", result
     elseif action == "set_npc_loot_enabled" then
         local npcId = tostring(args.npcId or "")
         local rec = npcId ~= "" and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId) or nil
         if not rec then return false, "npc_not_found" end
-        rec.opportunisticLootEnabled = args.enabled == true
+        local enabled = args.enabled == true
+        rec.opportunisticLootEnabled = enabled
+        local snap = Policy.GetNpcSnapshot(npcId)
+        if type(snap) == "table" then
+            local prefs = type(snap.preferences) == "table" and snap.preferences or {}
+            prefs.opportunisticScavenge = enabled
+            local okP, updated = Policy.SetNpcPreferences(npcId, prefs)
+            if okP and type(updated) == "table" then
+                updated.opportunisticLootEnabled = enabled
+                snap = updated
+            end
+        end
         if PNC.Registry.MarkDirty then
             pcall(PNC.Registry.MarkDirty, npcId, "opportunistic_loot_toggle")
         end
-        return true, "npc_loot_toggle_updated", {
+        return true, "npc_loot_toggle_updated", snap or {
             npcId = npcId,
             opportunisticLootEnabled = rec.opportunisticLootEnabled,
         }

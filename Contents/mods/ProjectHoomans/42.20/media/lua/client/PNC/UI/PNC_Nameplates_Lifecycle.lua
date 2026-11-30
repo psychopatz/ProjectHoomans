@@ -42,7 +42,10 @@ if Events and Events.OnGameBoot then
     Events.OnGameBoot.Add(Internal.NormalizeDebugSetting)
 end
 Events.OnGameStart.Add(onGameStart)
-if Events and Events.OnPreUIDraw then
+local _renderBus = PsychopatzCore and PsychopatzCore.RenderBus or nil
+if _renderBus and type(_renderBus.Subscribe) == "function" then
+    _renderBus.Subscribe("pnc.nameplates", onPreUIDraw, { priority = 20 })
+elseif Events and Events.OnPreUIDraw then
     Events.OnPreUIDraw.Add(onPreUIDraw)
 end
 if Events and Events.OnResetLua then Events.OnResetLua.Add(onResetLua) end

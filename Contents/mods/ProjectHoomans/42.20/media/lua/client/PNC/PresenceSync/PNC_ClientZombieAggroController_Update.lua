@@ -384,7 +384,13 @@ end
 -- This file is client-side, but also runs in standalone singleplayer where
 -- isClient() is false. Register in both modes: SP keeps only the safety guard,
 -- while an MP client applies the server's short-lived coordinate directive.
-if Events and Events.OnZombieUpdate then
+if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
+    Sync.ClientZombieAggroUpdateHandler = Internal.OnClientZombieAggroUpdate
+    PNC.ZombieUpdateDispatcher.Subscribe("client.zombie_aggro", Internal.OnClientZombieAggroUpdate, {
+        scope = "ordinary",
+        priority = 60,
+    })
+elseif Events and Events.OnZombieUpdate then
     if Sync.ClientZombieAggroUpdateHandler then
         Events.OnZombieUpdate.Remove(
             Sync.ClientZombieAggroUpdateHandler

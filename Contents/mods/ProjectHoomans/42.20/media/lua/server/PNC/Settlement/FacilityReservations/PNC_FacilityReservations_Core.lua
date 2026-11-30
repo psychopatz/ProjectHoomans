@@ -352,8 +352,10 @@ end
 function Reservations.ReleaseComponent(componentId)
     local id = Reservations.ByComponent[tostring(componentId or "")]
     local reservation = id and Reservations.ByID[id] or nil
-    local result, details = id
-        and Reservations.Release(id, "component_removed") or false, nil
+    local result, details = false, nil
+    if id then
+        result, details = Reservations.Release(id, "component_removed")
+    end
     if reservation and PNC.Tasking and PNC.Tasking.Events
         and PNC.Tasking.Events.Emit then
         PNC.Tasking.Events.Emit("FACILITY_COMPONENT_REMOVED", {

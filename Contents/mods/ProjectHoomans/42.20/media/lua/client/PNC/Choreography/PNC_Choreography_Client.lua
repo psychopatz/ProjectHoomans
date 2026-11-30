@@ -436,7 +436,10 @@ function Client.Reset()
     State.previewLoop = false
 end
 
-if Events and Events.OnTick then
+local _choreoTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if _choreoTickBus and type(_choreoTickBus.Subscribe) == "function" then
+    _choreoTickBus.Subscribe("pnc.choreography_client", Client.Pump, { priority = 60 })
+elseif Events and Events.OnTick then
     Events.OnTick.Add(Client.Pump)
 end
 if Events and Events.OnResetLua then

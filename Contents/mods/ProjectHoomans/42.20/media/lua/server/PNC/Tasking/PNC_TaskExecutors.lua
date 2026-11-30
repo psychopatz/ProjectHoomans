@@ -11,6 +11,7 @@ local function isReservationlessActivity(runtime)
         or resourceKind == "personal_drink"
         or resourceKind == "world_water"
         or resourceKind == "water_refill"
+        or resourceKind == "floor_sleep"
 end
 
 function Live.Tick(lease)

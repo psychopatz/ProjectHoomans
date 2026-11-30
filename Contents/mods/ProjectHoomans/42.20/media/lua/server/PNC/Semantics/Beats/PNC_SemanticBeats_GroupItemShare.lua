@@ -41,6 +41,41 @@ local function distSq(a, b)
     return dx * dx + dy * dy
 end
 
+local function isPoseLocked(rec)
+    local rt = type(rec) == "table" and type(rec.runtime) == "table" and rec.runtime or nil
+    if not rt then return false end
+    local act = rt.facilityActivity
+    if type(act) == "table" and (
+        act.sleepSceneActive == true
+        or act.sleepWakePending == true
+        or act.sleepSurfaceEntered == true
+        or act.seatEntered == true
+        or act.phase == "SLEEPING"
+        or act.phase == "WAKING"
+        or act.phase == "WAKING_EXIT_WAIT"
+        or act.phase == "SEATED"
+        or act.phase == "STARTING"
+    ) then
+        return true
+    end
+    local rseat = rt.roamingSeat
+    if type(rseat) == "table" and (
+        rseat.seatEntered == true
+        or rseat.phase == "SEATED"
+        or rseat.phase == "STARTING"
+    ) then
+        return true
+    end
+    local ramb = rt.roamAmbient
+    if type(ramb) == "table" and (
+        ramb.phase == "SLEEPING"
+        or ramb.phase == "STARTING"
+    ) then
+        return true
+    end
+    return false
+end
+
 local function isEligibleNPC(rec, now)
     if type(rec) ~= "table" or rec.id == nil or rec.alive == false then return false end
     local live = tostring(PNC.Const and PNC.Const.PRESENCE_LIVE or "live")
@@ -426,30 +461,40 @@ local function faceEachOther(bodyA, recA, bodyB, recB)
 end
 
 local function playHandoverScenes(donor, recipient, fullType)
+    local donorLocked = isPoseLocked(donor)
+    local recipLocked = isPoseLocked(recipient)
+    if donorLocked and recipLocked then
+        return
+    end
     local scenes = PNC.AnimationScenes
     local reg = PNC.Registry
     local donorBody = reg and type(reg.GetLiveZombie) == "function" and reg.GetLiveZombie(donor.id) or nil
     local recipBody = reg and type(reg.GetLiveZombie) == "function" and reg.GetLiveZombie(recipient.id) or nil
 
     local medInternal = PNC.MedicalCareExecutor and PNC.MedicalCareExecutor.Internal or nil
-    if medInternal and type(medInternal.AlignCloseContact) == "function"
+    if not donorLocked and not recipLocked
+        and medInternal and type(medInternal.AlignCloseContact) == "function"
         and donorBody and recipBody
     then
         medInternal.AlignCloseContact(donor, donorBody, recipient, recipBody, 0.60)
+        faceEachOther(donorBody, donor, recipBody, recipient)
     end
-    faceEachOther(donorBody, donor, recipBody, recipient)
 
     if scenes and type(scenes.Request) == "function" then
-        pcall(scenes.Request, donor, donorBody, "social.item_share_give", {
-            reason = "group_item_share",
-            propPrimary = fullType,
-            propSecondary = fullType,
-        })
-        pcall(scenes.Request, recipient, recipBody, "social.item_share_receive", {
-            reason = "group_item_share",
-            propPrimary = fullType,
-            propSecondary = fullType,
-        })
+        if not donorLocked then
+            pcall(scenes.Request, donor, donorBody, "social.item_share_give", {
+                reason = "group_item_share",
+                propPrimary = fullType,
+                propSecondary = fullType,
+            })
+        end
+        if not recipLocked then
+            pcall(scenes.Request, recipient, recipBody, "social.item_share_receive", {
+                reason = "group_item_share",
+                propPrimary = fullType,
+                propSecondary = fullType,
+            })
+        end
     else
         donor.runtime = donor.runtime or {}
         donor.runtime.sceneActionProps = { primary = fullType, secondary = fullType }
@@ -702,10 +747,14 @@ function Beats.TryProvisionFromTeammate(recipient, ruleID, at, opts)
     local intensity = (need and need.kind == needKind and need.intensity) or "medium"
     local rz = tonumber(recipient.z) or 0
     local shared, result = false, nil
+    if isPoseLocked(recipient) and needKind ~= "bleed" then
+        return false, "recipient_pose_locked"
+    end
     reg.ForEach(function(donor)
         if shared then return end
         if donor.id ~= recipient.id
             and isEligibleNPC(donor, now)
+            and not isPoseLocked(donor)
             and isSameGroup(donor, recipient)
             and math.abs((tonumber(donor.z) or 0) - rz) < 1
             and distSq(donor, recipient) <= SHARE_RADIUS_SQ
@@ -832,7 +881,7 @@ function Beats.CheckGroupItemShare(at, opts)
 
     local liveList = {}
     reg.ForEach(function(rec)
-        if isEligibleNPC(rec, now) then
+        if isEligibleNPC(rec, now) and not isPoseLocked(rec) then
             liveList[#liveList + 1] = rec
         end
     end)

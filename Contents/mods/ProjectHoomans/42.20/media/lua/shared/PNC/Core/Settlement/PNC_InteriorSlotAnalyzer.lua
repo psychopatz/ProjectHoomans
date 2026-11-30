@@ -11,7 +11,7 @@ local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
 
 Analyzer.MAX_SLOTS = 24
 Analyzer.MAX_SCAN_TILES = 600
-Analyzer.CACHE_TTL_MS = 15000
+Analyzer.CACHE_TTL_MS = 60000
 Analyzer.MAX_CACHE_ENTRIES = 32
 Analyzer.MIN_SLOT_SPACING_SQ = 2.25 -- ~1.5 tiles between preferred slots
 
@@ -155,6 +155,25 @@ local function computeOpenness(tiles, tileMap)
     end
 end
 
+local sortCenterX, sortCenterY = 0, 0
+local function compareSlotTiles(a, b)
+    if a.knownWalkable ~= b.knownWalkable then
+        return a.knownWalkable == true
+    end
+    if a.isIndoor ~= b.isIndoor then
+        return a.isIndoor == true
+    end
+    if a.openness ~= b.openness then
+        return a.openness > b.openness
+    end
+    local da = (a.x - sortCenterX) * (a.x - sortCenterX) + (a.y - sortCenterY) * (a.y - sortCenterY)
+    local db = (b.x - sortCenterX) * (b.x - sortCenterX) + (b.y - sortCenterY) * (b.y - sortCenterY)
+    if da ~= db then return da < db end
+    if a.z ~= b.z then return a.z < b.z end
+    if a.y ~= b.y then return a.y < b.y end
+    return a.x < b.x
+end
+
 local function selectSpacedSlots(tiles, maxSlots)
     if #tiles == 0 then return {} end
     local sumX, sumY = 0, 0
@@ -162,26 +181,15 @@ local function selectSpacedSlots(tiles, maxSlots)
         sumX = sumX + tiles[i].x
         sumY = sumY + tiles[i].y
     end
-    local cx = sumX / #tiles
-    local cy = sumY / #tiles
+    sortCenterX = sumX / #tiles
+    sortCenterY = sumY / #tiles
 
-    table.sort(tiles, function(a, b)
-        if a.knownWalkable ~= b.knownWalkable then
-            return a.knownWalkable == true
-        end
-        if a.isIndoor ~= b.isIndoor then
-            return a.isIndoor == true
-        end
-        if a.openness ~= b.openness then
-            return a.openness > b.openness
-        end
-        local da = (a.x - cx) * (a.x - cx) + (a.y - cy) * (a.y - cy)
-        local db = (b.x - cx) * (b.x - cx) + (b.y - cy) * (b.y - cy)
-        if da ~= db then return da < db end
-        if a.z ~= b.z then return a.z < b.z end
-        if a.y ~= b.y then return a.y < b.y end
-        return a.x < b.x
-    end)
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sort) == "function" then
+        util.sort(tiles, compareSlotTiles)
+    else
+        table.sort(tiles, compareSlotTiles)
+    end
 
     local selected = {}
     local pickedIdx = {}

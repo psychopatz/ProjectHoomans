@@ -14,6 +14,30 @@ local function puppetMovementBlocked(record)
     return not ActorControl.CanPump(record)
 end
 
+local function currentFrameStamp()
+    if Diagnostics and Diagnostics.Enabled == true then
+        local diagFrame = tonumber(Diagnostics.Frame) or 0
+        if diagFrame > 0 then return diagFrame end
+    end
+    return tonumber(PathService._tickFrame) or 0
+end
+PathService.CurrentFrame = currentFrameStamp
+
+function PathService.BeginTickFrame()
+    PathService._tickFrame = (tonumber(PathService._tickFrame) or 0) + 1
+    return PathService._tickFrame
+end
+
+local function isSameFrameAlreadyPumped(lane, frame)
+    return frame > 0 and lane ~= nil and lane.lastPumpedFrame == frame
+end
+
+local function markFramePumped(lane, frame)
+    if frame > 0 and lane ~= nil then
+        lane.lastPumpedFrame = frame
+    end
+end
+
 local function recordPumpDiagnostics(record, zombie, caller)
     if not Diagnostics then
         return
@@ -218,11 +242,18 @@ function PathService.Pump(record, zombie, caller)
     -- the scheduler has no movement work to perform for this lane. Holds and
     -- new targets still pass through immediately because they increment the
     -- intent revision.
+    local frame = currentFrameStamp()
     if singlePlayerNativeOwner(zombie, lane, navigation)
         and not hasUnconsumedIntent(runtime, lane)
     then
         return true, "native_waiting_for_zombie_update"
     end
+    if isSameFrameAlreadyPumped(lane, frame)
+        and not hasUnconsumedIntent(runtime, lane)
+    then
+        return true, "same_frame_pump_skipped"
+    end
+    markFramePumped(lane, frame)
     recordPumpDiagnostics(record, zombie, caller)
     handled, state = holdAttackLease(record, zombie, lane, now)
     if handled then
@@ -272,15 +303,24 @@ end
 -- scripted lane. It mirrors the ordinary pump preamble but cannot reacquire
 -- the native engine, avoiding a re-entrant PathService/Planner pump cycle.
 function PathService.AdvanceScriptedPassage(record, zombie, caller)
-    recordPumpDiagnostics(record, zombie, caller)
     local runtime = record and record.runtime or nil
     if not zombie or not runtime then
+        recordPumpDiagnostics(record, zombie, caller)
         return false, "no_live_body"
     end
     if puppetMovementBlocked(record) then
+        recordPumpDiagnostics(record, zombie, caller)
         return true, "choreography_owned"
     end
     local lane = Internal.ensureMoveLane(record)
+    local frame = currentFrameStamp()
+    if isSameFrameAlreadyPumped(lane, frame)
+        and not hasUnconsumedIntent(runtime, lane)
+    then
+        return true, "same_frame_pump_skipped"
+    end
+    markFramePumped(lane, frame)
+    recordPumpDiagnostics(record, zombie, caller)
     local now = Internal.Core.Now()
     prepareLane(record, zombie, lane, now)
     local handled, state = holdAttackLease(record, zombie, lane, now)

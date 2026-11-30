@@ -103,6 +103,15 @@ function Service.TickFollowCompanion(record, zombie, owner, now, options)
     if not policy or (policy.IsEnabled and policy.IsEnabled(owner) ~= true) then
         return false, "scavenge_disabled"
     end
+    local worldLoot = PNC.WorldLoot
+    if worldLoot and type(worldLoot.ResolvePolicy) == "function" then
+        local resolved = worldLoot.ResolvePolicy(record, owner)
+        if not resolved or resolved.enabled ~= true then
+            return false, "opportunistic_scavenge_disabled"
+        end
+    elseif record.opportunisticLootEnabled ~= true then
+        return false, "opportunistic_scavenge_disabled"
+    end
     local cats = policy.GetCategories and policy.GetCategories(owner) or nil
     if not Categories or not Categories.HasAnyEnabled(cats) then return false, "no_categories_selected" end
     local cdMap = cooldownsFor(record.id)

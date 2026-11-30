@@ -418,35 +418,21 @@ function Beats.CheckEnvironment(now)
     if now < (tonumber(Beats.NextEnvCheckAt) or 0) then return false end
     Beats.NextEnvCheckAt = now + ENV_CHECK_INTERVAL_MS
 
-    if type(Beats.CheckUtilities) == "function" then
-        Beats.CheckUtilities(now)
-    end
-    if type(Beats.CheckHouseAlarmEnded) == "function" then
-        Beats.CheckHouseAlarmEnded(now)
-    end
-    if PNC.WorldKnowledge and type(PNC.WorldKnowledge.ObserveHelicopterEpisode) == "function" then
-        local worldHours = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
-            and PNC.Core.NowWorldAgeHours() or nil
-        local heliRes = PNC.WorldKnowledge.ObserveHelicopterEpisode(worldHours)
-        if type(heliRes) == "table" then
-            if heliRes.action == "started" then
-                Beats.EmitForNearbyGroups("environment.helicopter_start", {
-                    x = heliRes.x, y = heliRes.y, factID = heliRes.factID,
-                }, now, 28, 3)
-            elseif heliRes.action == "ended" then
-                Beats.EmitForNearbyGroups("environment.helicopter_ended", {
-                    x = heliRes.x, y = heliRes.y, factID = heliRes.factID,
-                }, now, 28, 3)
-            end
-        end
-    end
     local BC = PNC.Semantics and PNC.Semantics.BeatContext or nil
     local frame = {
         now = now,
-        env = BC and type(BC.GetWorldWeather) == "function" and BC.GetWorldWeather(now) or nil,
-        util = BC and type(BC.GetWorldUtilities) == "function" and BC.GetWorldUtilities(now) or nil,
+        env = nil,
+        util = nil,
         groups = nil,
     }
+    local function ensureWeatherFrame()
+        if frame.env == nil and BC and type(BC.GetWorldWeather) == "function" then
+            frame.env = BC.GetWorldWeather(now)
+        end
+        if frame.util == nil and BC and type(BC.GetWorldUtilities) == "function" then
+            frame.util = BC.GetWorldUtilities(now)
+        end
+    end
     frame.getGroups = function(maxGroups, radius)
         if frame.groups == nil and type(Beats.FindCalmGroupsNearPlayer) == "function" then
             frame.groups = Beats.FindCalmGroupsNearPlayer(now, maxGroups or 3, radius or 18)
@@ -454,13 +440,41 @@ function Beats.CheckEnvironment(now)
         return frame.groups or {}
     end
 
-    -- Spread the heavier ambient checks across env ticks with a small time
-    -- budget so server_finish.dialogue_beats never spikes 70-900ms in one frame.
+    -- Spread all ambient watchers across env ticks with a 1ms budget so
+    -- server_finish.dialogue_beats never spikes on one frame.
     local envStartMs = nowMs()
-    local envBudgetMs = 5
+    local envBudgetMs = 1
     local wxEmitted = false
     local watcherEmitted = false
     local tasks = {
+        function()
+            if type(Beats.CheckUtilities) == "function" then
+                Beats.CheckUtilities(now)
+            end
+        end,
+        function()
+            if type(Beats.CheckHouseAlarmEnded) == "function" then
+                Beats.CheckHouseAlarmEnded(now)
+            end
+        end,
+        function()
+            if PNC.WorldKnowledge and type(PNC.WorldKnowledge.ObserveHelicopterEpisode) == "function" then
+                local worldHours = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
+                    and PNC.Core.NowWorldAgeHours() or nil
+                local heliRes = PNC.WorldKnowledge.ObserveHelicopterEpisode(worldHours)
+                if type(heliRes) == "table" then
+                    if heliRes.action == "started" then
+                        Beats.EmitForNearbyGroups("environment.helicopter_start", {
+                            x = heliRes.x, y = heliRes.y, factID = heliRes.factID,
+                        }, now, 28, 3)
+                    elseif heliRes.action == "ended" then
+                        Beats.EmitForNearbyGroups("environment.helicopter_ended", {
+                            x = heliRes.x, y = heliRes.y, factID = heliRes.factID,
+                        }, now, 28, 3)
+                    end
+                end
+            end
+        end,
         function()
             if type(Beats.CheckNearbyWorldObjects) == "function" then
                 Beats.CheckNearbyWorldObjects(now)
@@ -468,6 +482,7 @@ function Beats.CheckEnvironment(now)
         end,
         function()
             if Beats.LastWeather ~= nil and type(Beats.CheckGroupBanter) == "function" then
+                ensureWeatherFrame()
                 Beats.CheckGroupBanter(now, frame)
             end
         end,
@@ -483,11 +498,13 @@ function Beats.CheckEnvironment(now)
         end,
         function()
             if type(Beats.CheckWeatherAndExposure) == "function" then
+                ensureWeatherFrame()
                 wxEmitted = Beats.CheckWeatherAndExposure(now, frame) == true
             end
         end,
         function()
             if type(Beats.CheckStateWatchers) == "function" then
+                ensureWeatherFrame()
                 watcherEmitted = Beats.CheckStateWatchers(now, frame) == true
             end
         end,
