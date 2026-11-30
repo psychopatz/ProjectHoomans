@@ -154,6 +154,19 @@ function Presence.ShouldAbstract(record, nearest)
         return false
     end
     if record.runtime and record.runtime.hardAbstract then return true end
+    local forcedTravelHandoff = handoff
+        and type(record.travel) == "table"
+        and record.travel.handoffForced == true
+    if forcedTravelHandoff then
+        -- A live-stalled journey that escalated to forced handoff should not
+        -- stay trapped in live mode by a stale ambient target once all players
+        -- are beyond MATERIALIZE_DISTANCE.
+        local activelySwinging = record.runtime and record.runtime.attackAction ~= nil
+        if not activelySwinging then
+            return (not nearest) or nearest.distSq
+                >= (Const.MATERIALIZE_DISTANCE * Const.MATERIALIZE_DISTANCE)
+        end
+    end
     if record.runtime and record.runtime.target
         and not (Common
             and Common.IsActiveFollowCombatTarget

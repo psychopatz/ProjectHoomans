@@ -7,6 +7,102 @@ local Core = PNC.Core
 -- Live progress bookkeeping is per live stint. It must not leak across a
 -- presence flip (a fresh body would inherit a stale stall clock) and it is not
 -- persisted, so a reload starts a clean stint as well.
+local INTERMEDIATE_WAYPOINT_STOP_DISTANCE = 3.5
+
+local function liveWorldCell(record, body)
+    if body and type(body.getCell) == "function" then
+        local ok, c = pcall(body.getCell, body)
+        if ok and c and type(c.getGridSquare) == "function" then return c end
+    end
+    if record and PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function" then
+        local b = PNC.Registry.GetLiveZombie(record.id)
+        if b and type(b.getCell) == "function" then
+            local ok, c = pcall(b.getCell, b)
+            if ok and c and type(c.getGridSquare) == "function" then return c end
+        end
+    end
+    if type(getCell) == "function" then
+        local c = getCell()
+        if c and type(c.getGridSquare) == "function" then return c end
+    end
+    return nil
+end
+
+local function isWaypointTileWalkable(cell, tx, ty, tz)
+    if not cell or type(cell.getGridSquare) ~= "function" then return nil end
+    local ix, iy, iz = math.floor(tx), math.floor(ty), math.floor(tz or 0)
+    local sq = cell:getGridSquare(ix, iy, iz)
+    if not sq then return nil end
+    local ps = PNC.PathService
+    if ps and type(ps.IsSquareWalkable) == "function" then
+        return ps.IsSquareWalkable(ix + 0.5, iy + 0.5, iz) == true
+    end
+    if type(sq.isSolid) == "function" then
+        local ok, v = pcall(sq.isSolid, sq)
+        if ok and v == true then return false end
+    end
+    if type(sq.isSolidTrans) == "function" then
+        local ok, v = pcall(sq.isSolidTrans, sq)
+        if ok and v == true then return false end
+    end
+    if type(sq.isFree) == "function" then
+        local ok, v = pcall(sq.isFree, sq, false)
+        if ok and v ~= true then return false end
+    end
+    return true
+end
+
+-- Projects a corridor/destination waypoint onto a nearby walkable square if its
+-- loaded tile is solid (wall/fence/tree/furniture). Cached per segment key so
+-- normal ticks remain O(1). Returns original coords when unloaded (MP/abstract safe).
+local function resolveWalkableWaypoint(segment, record, body)
+    local tx = tonumber(segment.toX) or 0
+    local ty = tonumber(segment.toY) or 0
+    local tz = tonumber(segment.toZ) or 0
+    local key = tostring(math.floor(tx)) .. ":" .. tostring(math.floor(ty)) .. ":" .. tostring(math.floor(tz))
+    if segment._resolvedFromKey == key and segment._resolvedX ~= nil and segment._resolvedY ~= nil then
+        return segment._resolvedX, segment._resolvedY, tz
+    end
+    local cell = liveWorldCell(record, body)
+    if not cell then
+        return tx, ty, tz
+    end
+    local usable = isWaypointTileWalkable(cell, tx, ty, tz)
+    if usable ~= false then
+        segment._resolvedFromKey = key
+        segment._resolvedX = tx
+        segment._resolvedY = ty
+        return tx, ty, tz
+    end
+    local bx, by = math.floor(tx), math.floor(ty)
+    local rx = tonumber(record and record.x) or tx
+    local ry = tonumber(record and record.y) or ty
+    local bestX, bestY, bestDistSq = nil, nil, math.huge
+    for r = 1, 4 do
+        for dx = -r, r do
+            for dy = -r, r do
+                if math.abs(dx) == r or math.abs(dy) == r then
+                    local cx, cy = bx + dx, by + dy
+                    if isWaypointTileWalkable(cell, cx, cy, tz) == true then
+                        local wx, wy = cx + 0.5, cy + 0.5
+                        local ddx, ddy = wx - rx, wy - ry
+                        local dSq = ddx * ddx + ddy * ddy
+                        if dSq < bestDistSq then
+                            bestDistSq = dSq
+                            bestX, bestY = wx, wy
+                        end
+                    end
+                end
+            end
+        end
+        if bestX and bestY then break end
+    end
+    segment._resolvedFromKey = key
+    segment._resolvedX = bestX or tx
+    segment._resolvedY = bestY or ty
+    return segment._resolvedX, segment._resolvedY, tz
+end
+
 local function clearLiveStallState(journey)
     journey.liveLastX = nil
     journey.liveLastY = nil
@@ -153,6 +249,48 @@ local function recoverLiveStall(record, body, journey, now)
     end
 
     journey.liveRecoveryCount = (tonumber(journey.liveRecoveryCount) or 0) + 1
+
+    -- Progressive live stall recovery:
+    --   1) Re-validate/project the current waypoint onto a walkable tile.
+    --   2) On Recovery 2+, skip a blocked intermediate corridor waypoint instead
+    --      of hammering the same fence/building corner repeatedly.
+    --   3) On final-segment return-home stalls, retarget the nearest walkable
+    --      base-zone entry tile from the NPC's current approach direction.
+    local segments = journey.route and journey.route.segments or nil
+    local segIdx = tonumber(journey.segmentIndex) or 1
+    local curSeg = segments and segments[segIdx] or nil
+    if curSeg then
+        curSeg._resolvedFromKey = nil
+        curSeg._resolvedX = nil
+        curSeg._resolvedY = nil
+    end
+    if segments and segIdx < #segments and journey.liveRecoveryCount >= 2 then
+        Service.ReachCurrentWaypoint(record, Internal.WorldHour())
+        journey.lastStateReason = "travel_live_skip_blocked_waypoint"
+        journey.revision = (tonumber(journey.revision) or 0) + 1
+        return true
+    end
+    if tostring(journey.ownerRef or "") == "colony_return_home"
+        and segments and segIdx >= #segments
+        and journey.liveRecoveryCount >= 2
+    then
+        local home = PNC.HomeDutyService
+        local action = journey.arrivalAction
+        local resolver = home and ((home.Internal and home.Internal.ResolveNearestEntryPoint) or home.ResolveNearestEntryPoint) or nil
+        if type(resolver) == "function" then
+            local alt = resolver(record, action and action.baseId or nil)
+            if alt and curSeg then
+                curSeg.toX = alt.x
+                curSeg.toY = alt.y
+                curSeg.toZ = alt.z or curSeg.toZ
+                curSeg._resolvedFromKey = nil
+                curSeg._resolvedX = alt.x
+                curSeg._resolvedY = alt.y
+                journey.arrivalRadius = math.max(tonumber(journey.arrivalRadius) or 1, tonumber(alt.radius) or 2.5)
+            end
+        end
+    end
+
     if journey.liveRecoveryCount
         > (tonumber(Const.TRAVEL_LIVE_MAX_RECOVERIES) or 3)
         and escalateLiveFailure(record, journey, now)
@@ -327,14 +465,21 @@ function Service.GetCurrentTarget(recordOrID)
         return nil
     end
     if not journey or not journey.route then return nil end
-    local segment = journey.route.segments
-        and journey.route.segments[journey.segmentIndex] or nil
+    local segments = journey.route.segments
+    local segIdx = tonumber(journey.segmentIndex) or 1
+    local segment = segments and segments[segIdx] or nil
     if not segment then return nil end
+    local wx, wy, wz = resolveWalkableWaypoint(segment, record, nil)
+    local isIntermediate = segments and segIdx < #segments
+    local baseStop = tonumber(journey.arrivalRadius) or 1
+    local stopDist = isIntermediate
+        and math.max(INTERMEDIATE_WAYPOINT_STOP_DISTANCE, baseStop)
+        or baseStop
     return {
-        x = segment.toX,
-        y = segment.toY,
-        z = segment.toZ,
-        stopDistance = journey.arrivalRadius,
+        x = wx,
+        y = wy,
+        z = wz,
+        stopDistance = stopDist,
         mode = PNC.Travel.Providers.GetLiveMode(
             journey.speedProfile,
             journey.mode

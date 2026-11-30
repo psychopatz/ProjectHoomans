@@ -351,9 +351,12 @@ function H.HomePoint(record, base)
     -- The arrival order is the durable home/facing anchor. Reusing it keeps
     -- load/reconciliation ticks from selecting a new geometric point and
     -- preserves an existing save without migration.
+    local cell = worldCell(record)
     remembered = durableHomePoint(record, base)
+    local rememberedUsability = nil
+    if remembered then rememberedUsability = homePointUsability(remembered, cell) end
     if remembered and remembered.stockpileNodeId == nil
-        and homePointUsability(remembered, worldCell(record)) ~= false
+        and rememberedUsability ~= false
     then
         return remembered
     end
@@ -361,7 +364,7 @@ function H.HomePoint(record, base)
     if zonePoint then
         return zonePoint
     end
-    if remembered then return remembered end
+    if remembered and rememberedUsability ~= false then return remembered end
     if zoneReason then return nil, zoneReason end
     local snapshot = PNC.BaseService and PNC.BaseService.BuildSnapshot
         and PNC.BaseService.BuildSnapshot(base) or nil
@@ -375,6 +378,63 @@ function H.HomePoint(record, base)
             + (tonumber(bounds.maxY) or 0)) / 2),
         z = tonumber(bounds.z) or tonumber(record and record.z) or 0,
         radius = 3,
+    }
+end
+
+
+-- Finds the nearest loaded walkable tile inside the base zone relative to the
+-- NPC's current position (MP-safe via body:getCell()/getCell()). Used by live
+-- return-home travel recovery when the original interior anchor is unreachable.
+function H.ResolveNearestEntryPoint(record, baseId)
+    if type(record) ~= "table" then return nil end
+    local base = H.BaseFor(record, baseId)
+    local zone = base and base.baseZoneId and Zones.get(base.baseZoneId) or nil
+    local geometry = zone and zone.geometry or nil
+    local levels = geometry and geometry.levels or nil
+    if type(levels) ~= "table" then return nil end
+
+    local cell = worldCell(record)
+    local rx = tonumber(record.x) or 0
+    local ry = tonumber(record.y) or 0
+    local rz = math.floor(tonumber(record.z) or 0)
+    local bestUsable = nil
+    local bestUnknown = nil
+
+    for zKey, level in pairs(levels) do
+        local z = tonumber(zKey) or tonumber(level and level.z) or rz
+        local rows = type(level) == "table" and (level.rows or level) or nil
+        for yKey, spans in pairs(rows or {}) do
+            local y = tonumber(yKey)
+            if y and type(spans) == "table" then
+                for idx = 1, #spans, 2 do
+                    local first = tonumber(spans[idx])
+                    local last = tonumber(spans[idx + 1])
+                    if first and last and first <= last then
+                        -- Clamp NPC's X to the span so we test the closest point on this span
+                        local cx = math.max(first, math.min(last, math.floor(rx)))
+                        local dx, dy = (cx + 0.5) - rx, (y + 0.5) - ry
+                        local score = dx * dx + dy * dy + math.abs(z - rz) * 1000000
+                        local cand = { x = cx + 0.5, y = y + 0.5, z = z, score = score }
+                        local usable = homePointUsability(cand, cell)
+                        if usable == true and betterHomePoint(bestUsable, cand) then
+                            bestUsable = cand
+                        elseif usable == nil and betterHomePoint(bestUnknown, cand) then
+                            bestUnknown = cand
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local chosen = bestUsable or bestUnknown
+    if not chosen then return nil end
+    return {
+        x = chosen.x,
+        y = chosen.y,
+        z = chosen.z,
+        radius = 2.5,
+        homeZoneId = base.baseZoneId,
     }
 end
 
