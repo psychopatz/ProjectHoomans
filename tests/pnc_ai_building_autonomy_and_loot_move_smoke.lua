@@ -60,9 +60,51 @@ T.truthy(okLoot)
 T.equal(lootStatus, "moving")
 T.truthy(capturedMove, "MoveRecord was invoked")
 T.equal(capturedMove.zombie, fakeZombie, "live zombie passed as 2nd arg")
-T.equal(capturedMove.tx, 105)
-T.equal(capturedMove.ty, 108)
+T.equal(capturedMove.tx, 105.5)
+T.equal(capturedMove.ty, 108.5)
 T.equal(capturedMove.reason, "opportunistic_loot")
+
+-- Verify solid container targets resolve to a walkable, wall-clear adjacent tile
+local mockRoom = { name = "kitchen" }
+local fridgeSq = {
+    isSolid = function() return true end,
+    isSolidTrans = function() return false end,
+    isFree = function() return false end,
+    isOutside = function() return false end,
+    getRoom = function() return mockRoom end,
+    isBlockedTo = function(_, other) return other and other._wallBlocked == true end,
+}
+local outsideWallSq = {
+    _wallBlocked = true,
+    isSolid = function() return false end,
+    isSolidTrans = function() return false end,
+    isFree = function() return true end,
+    isOutside = function() return true end,
+    getRoom = function() return nil end,
+    isBlockedTo = function() return true end,
+}
+local kitchenFloorSq = {
+    isSolid = function() return false end,
+    isSolidTrans = function() return false end,
+    isFree = function() return true end,
+    isOutside = function() return false end,
+    getRoom = function() return mockRoom end,
+    isBlockedTo = function() return false end,
+}
+local mockCell = {
+    getGridSquare = function(_, x, y, z)
+        if x == 10692 and y == 9383 and z == 0 then return fridgeSq end
+        if x == 10692 and y == 9382 and z == 0 then return outsideWallSq end
+        if x == 10693 and y == 9383 and z == 0 then return kitchenFloorSq end
+        return nil
+    end,
+}
+local ax, ay, az = PNC.WorldLoot.ResolveApproachPosition({
+    kind = "container", x = 10692, y = 9383, z = 0, square = fridgeSq,
+}, 10692.5, 9381.0, { cell = mockCell })
+T.equal(ax, 10693.5, "container approach resolves to walkable kitchen tile, not solid fridge or outside wall")
+T.equal(ay, 9383.5)
+T.equal(az, 0)
 PNC.Registry.GetLiveZombie = origGetLiveZombie
 PNC.BehaviorCommon.MoveRecord = origMoveRecord
 

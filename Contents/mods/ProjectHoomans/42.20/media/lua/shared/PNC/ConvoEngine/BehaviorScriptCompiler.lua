@@ -193,8 +193,7 @@ local function compilePickup(ir)
             quantity = qty,
             areaScope = ext.areaScope,
             includeGround = true,
-            includeContainers = (ext.areaScope ~= nil and ext.areaScope.kind == "room")
-                or filter == "all",
+            includeContainers = true,
         },
     }
 end

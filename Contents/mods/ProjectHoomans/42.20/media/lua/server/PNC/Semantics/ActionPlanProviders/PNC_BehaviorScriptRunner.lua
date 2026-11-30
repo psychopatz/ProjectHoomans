@@ -679,12 +679,22 @@ function Runner.Tick(record, body, at)
                     record.activeBehavior = itemTag ~= ""
                         and ("BehaviorScript:PICKUP_MOVE:" .. itemTag)
                         or "BehaviorScript:PICKUP_MOVE"
+                    local rx = (body and body.getX and tonumber(body:getX())) or tonumber(record.x) or (spot.x + 0.5)
+                    local ry = (body and body.getY and tonumber(body:getY())) or tonumber(record.y) or (spot.y + 0.5)
+                    local moveX, moveY, moveZ = spot.x + 0.5, spot.y + 0.5, spot.z or 0
+                    local wl = PNC.WorldLoot
+                    if wl and type(wl.ResolveApproachPosition) == "function" then
+                        local ax, ay, az = wl.ResolveApproachPosition(spot, rx, ry, { cell = cell })
+                        if ax and ay then
+                            moveX, moveY, moveZ = ax, ay, az or moveZ
+                        end
+                    end
                     local moved, moveState = requestMoveTo(
-                        record, body, spot.x + 0.5, spot.y + 0.5, spot.z, "behavior_script_loot_approach"
+                        record, body, moveX, moveY, moveZ, "behavior_script_loot_approach"
                     )
                     if isAuditEnabled() then
                         auditLog("loot_move", record,
-                            "tx=" .. tostring(spot.x + 0.5) .. " ty=" .. tostring(spot.y + 0.5)
+                            "tx=" .. tostring(moveX) .. " ty=" .. tostring(moveY)
                             .. " moved=" .. tostring(moved) .. " state=" .. tostring(moveState))
                     end
                     bs.nextStepAt = now + 400

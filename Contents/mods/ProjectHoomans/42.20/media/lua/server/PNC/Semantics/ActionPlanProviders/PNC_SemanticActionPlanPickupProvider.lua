@@ -8,6 +8,9 @@ PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 PNC.Semantics.ActionPlanProviders = PNC.Semantics.ActionPlanProviders or {}
 
+require "PNC/Scavenge/PNC_WorldLoot_Policy"
+require "PNC/Scavenge/PNC_WorldLoot_Scanner"
+
 local Compiler = PNC.ConvoEngine and PNC.ConvoEngine.BehaviorScriptCompiler
     or require "PNC/ConvoEngine/BehaviorScriptCompiler"
 
@@ -17,15 +20,6 @@ PNC.Semantics.ActionPlanProviders.Pickup = Provider
 Provider.VERSION = 1
 Provider.MAX_ITEMS_PER_STEP = 12
 Provider.DEFAULT_AREA_RADIUS = 10
-
-local CATEGORY_KEYWORDS = {
-    food    = { "food", "canned", "bread", "chips", "apple", "soup", "beans", "meat", "pasta", "rice", "cereal", "snack" },
-    water   = { "water", "bottle", "canteen", "flask", "jug", "drink", "soda", "juice" },
-    medical = { "bandage", "bandaid", "firstaid", "disinfectant", "alcohol", "antibiotic", "painkiller", "suture", "splint", "gauze", "med" },
-    ammo    = { "ammo", "bullet", "shells", "cartridge", "box", "magazine", "clip" },
-    weapon  = { "axe", "bat", "knife", "crowbar", "hammer", "pistol", "rifle", "shotgun", "machete", "katana", "spear" },
-    tool    = { "hammer", "saw", "screwdriver", "wrench", "torch", "welder", "shovel", "trowel", "rope" },
-}
 
 local function call(obj, method, ...)
     local fn = obj and obj[method]
@@ -50,42 +44,30 @@ local function listItem(list, idx)
     return type(list) == "table" and list[idx + 1] or nil
 end
 
-function Provider.ItemMatchesFilter(item, filter)
+local function resolvePolicyForLoot(record, context)
+    local wl = PNC.WorldLoot
+    if not wl then return nil end
+    local ownerPlayer = type(context) == "table" and context.player or nil
+    if not ownerPlayer and type(getSpecificPlayer) == "function" then
+        local ok, p = pcall(getSpecificPlayer, 0)
+        if ok and p then ownerPlayer = p end
+    end
+    if type(wl.ResolveEffectiveOrderPolicy) == "function" then
+        return wl.ResolveEffectiveOrderPolicy(record, ownerPlayer)
+    end
+    if type(wl.ResolvePolicy) == "function" then
+        return wl.ResolvePolicy(record, ownerPlayer)
+    end
+    return nil
+end
+
+-- Single unified filter/policy gate shared with opportunistic scavenging and
+-- 'Tell squad to loot' via PNC.WorldLoot.MatchesFilterOrPolicy.
+function Provider.ItemMatchesFilter(item, filter, policy)
     if not item then return false end
-    local f = lower(filter)
-    if f == "" or f == "all" or f == "everything" or f == "items" then
-        return true
-    end
-    local ms = PNC.Semantics and PNC.Semantics.MarketSenseAdapter or nil
-    if ms and type(ms.MatchesCategory) == "function" then
-        local ok, matched = pcall(ms.MatchesCategory, item, f)
-        if ok and matched == true then return true end
-    end
-    local cat = lower(call(item, "getCategory"))
-    local dispCat = lower(call(item, "getDisplayCategory"))
-    local name = lower(call(item, "getDisplayName") or call(item, "getName"))
-    local fType = lower(call(item, "getFullType") or call(item, "getType"))
-    if f == "food" and (call(item, "IsFood") == true or cat == "food" or dispCat == "food") then
-        return true
-    end
-    if f == "medical" and (cat == "firstaid" or dispCat == "firstaid" or string.find(dispCat, "med", 1, true) ~= nil) then
-        return true
-    end
-    if f == "weapon" and (call(item, "IsWeapon") == true or cat == "weapon") then
-        return true
-    end
-    if string.find(name, f, 1, true) or string.find(fType, f, 1, true)
-        or string.find(cat, f, 1, true) or string.find(dispCat, f, 1, true)
-    then
-        return true
-    end
-    local kws = CATEGORY_KEYWORDS[f]
-    if kws then
-        for i = 1, #kws do
-            if string.find(name, kws[i], 1, true) or string.find(fType, kws[i], 1, true) then
-                return true
-            end
-        end
+    local wl = PNC.WorldLoot
+    if wl and type(wl.MatchesFilterOrPolicy) == "function" then
+        return wl.MatchesFilterOrPolicy(item, filter, policy) == true
     end
     return false
 end
@@ -106,11 +88,16 @@ function Provider.ClaimTile(x, y, z, npcId, now)
         npcId = tostring(npcId),
         expiresAt = (tonumber(now) or 0) + Provider.CLAIM_TTL_MS,
     }
+    local wl = PNC.WorldLoot
+    if wl and type(wl.ClaimTarget) == "function" then
+        wl.ClaimTarget("tile:" .. k, npcId, now, Provider.CLAIM_TTL_MS)
+    end
 end
 
 function Provider.ReleaseClaimsFor(npcId)
     if npcId == nil then return end
     local target = tostring(npcId)
+    local wl = PNC.WorldLoot
     local toClear = {}
     for k, entry in pairs(Provider.ClaimedTiles) do
         if type(entry) == "table" and entry.npcId == target then
@@ -119,11 +106,20 @@ function Provider.ReleaseClaimsFor(npcId)
     end
     for i = 1, #toClear do
         Provider.ClaimedTiles[toClear[i]] = nil
+        if wl and type(wl.ReleaseClaim) == "function" then
+            wl.ReleaseClaim("tile:" .. toClear[i], target)
+        end
     end
 end
 
 function Provider.IsTileClaimedByOther(x, y, z, npcId, now)
     local k = tileKey(x, y, z)
+    local wl = PNC.WorldLoot
+    if wl and type(wl.IsTargetClaimedByOther) == "function"
+        and wl.IsTargetClaimedByOther("tile:" .. k, npcId, now)
+    then
+        return true
+    end
     local entry = Provider.ClaimedTiles[k]
     if type(entry) ~= "table" then return false end
     local t = tonumber(now) or 0
@@ -267,7 +263,7 @@ local function itemCategoryName(item)
     return "item"
 end
 
-local function takeFromContainer(record, body, container, filter, remaining, pickedNames, pickedDetails)
+local function takeFromContainer(record, body, container, filter, remaining, pickedNames, pickedDetails, policy)
     local items = call(container, "getItems")
     if not items then return 0, false end
     local taken = 0
@@ -275,7 +271,7 @@ local function takeFromContainer(record, body, container, filter, remaining, pic
         if taken >= remaining then break end
         if not canCarryMore(record, body) then return taken, true end
         local item = listItem(items, idx)
-        if item and Provider.ItemMatchesFilter(item, filter) then
+        if item and Provider.ItemMatchesFilter(item, filter, policy) then
             local name = itemDisplayName(item)
             local cat = itemCategoryName(item)
             local added, addErr = addItemToNPC(record, body, item)
@@ -318,12 +314,12 @@ local function containerMatchesTarget(obj, container, targetText)
     return string.find(combined, wanted, 1, true) ~= nil
 end
 
-local function containerFindMatchingItem(container, filter)
+local function containerFindMatchingItem(container, filter, policy)
     local items = call(container, "getItems")
     if not items then return nil end
     for idx = 0, listSize(items) - 1 do
         local item = listItem(items, idx)
-        if item and Provider.ItemMatchesFilter(item, filter) then
+        if item and Provider.ItemMatchesFilter(item, filter, policy) then
             return item
         end
     end
@@ -351,6 +347,7 @@ function Provider.FindNextLootSpot(record, body, step, context)
     local includeGround = step.includeGround ~= false
     local includeContainers = step.includeContainers == true
     local filter = step.filter or "all"
+    local policy = resolvePolicyForLoot(record, context)
     local targetText = type(step.target) == "table" and step.target.text or nil
     local wantCorpse = targetText == "corpse" or targetText == "body"
     local npcId = record and record.id or nil
@@ -370,7 +367,7 @@ function Provider.FindNextLootSpot(record, body, step, context)
                             local wObjs = call(sq, "getWorldObjects")
                             for idx = 0, listSize(wObjs) - 1 do
                                 local invItem = call(listItem(wObjs, idx), "getItem")
-                                if invItem and Provider.ItemMatchesFilter(invItem, filter) then
+                                if invItem and Provider.ItemMatchesFilter(invItem, filter, policy) then
                                     sourceKind = "ground"
                                     matchedItemName = itemDisplayName(invItem)
                                     break
@@ -383,7 +380,7 @@ function Provider.FindNextLootSpot(record, body, step, context)
                                 local obj = listItem(objs, idx)
                                 forEachObjectContainer(obj, context.player, function(c)
                                     if containerMatchesTarget(obj, c, targetText) then
-                                        local foundItem = containerFindMatchingItem(c, filter)
+                                        local foundItem = containerFindMatchingItem(c, filter, policy)
                                         if foundItem then
                                             sourceKind = "container"
                                             matchedItemName = itemDisplayName(foundItem)
@@ -400,7 +397,7 @@ function Provider.FindNextLootSpot(record, body, step, context)
                             for idx = 0, listSize(bodies) - 1 do
                                 local c = call(listItem(bodies, idx), "getContainer")
                                 if c then
-                                    local foundItem = containerFindMatchingItem(c, filter)
+                                    local foundItem = containerFindMatchingItem(c, filter, policy)
                                     if foundItem then
                                         sourceKind = "corpse"
                                         matchedItemName = itemDisplayName(foundItem)
@@ -444,12 +441,13 @@ function Provider.ExecutePickup(record, body, step, context)
     local maxCount = tonumber(context.maxCount)
         or ((step.quantity == "one") and 1 or Provider.MAX_ITEMS_PER_STEP)
     local filter = step.filter or "all"
+    local policy = resolvePolicyForLoot(record, context)
     local pickedNames = {}
     local pickedDetails = {}
 
     if context.container then
         local container = call(context.container, "getContainer") or context.container
-        local taken, full = takeFromContainer(record, body, container, filter, maxCount, pickedNames, pickedDetails)
+        local taken, full = takeFromContainer(record, body, container, filter, maxCount, pickedNames, pickedDetails, policy)
         if full then return taken > 0, "pack_full", taken, pickedNames, pickedDetails end
         if taken == 0 then return false, "no_matching_items", 0, pickedNames, pickedDetails end
         return true, "picked_up", taken, pickedNames, pickedDetails
@@ -488,7 +486,7 @@ function Provider.ExecutePickup(record, body, step, context)
                             end
                             local wObj = listItem(wObjs, idx)
                             local invItem = call(wObj, "getItem")
-                            if invItem and Provider.ItemMatchesFilter(invItem, filter) then
+                            if invItem and Provider.ItemMatchesFilter(invItem, filter, policy) then
                                 local name = itemDisplayName(invItem)
                                 local cat = itemCategoryName(invItem)
                                 if addItemToNPC(record, body, invItem) then
@@ -509,7 +507,7 @@ function Provider.ExecutePickup(record, body, step, context)
                             forEachObjectContainer(obj, context.player, function(c)
                                 if picked >= maxCount then return true end
                                 if containerMatchesTarget(obj, c, targetText) then
-                                    local taken, full = takeFromContainer(record, body, c, filter, maxCount - picked, pickedNames, pickedDetails)
+                                    local taken, full = takeFromContainer(record, body, c, filter, maxCount - picked, pickedNames, pickedDetails, policy)
                                     picked = picked + taken
                                     if full then
                                         hitFull = true
@@ -527,7 +525,7 @@ function Provider.ExecutePickup(record, body, step, context)
                             if picked >= maxCount then break end
                             local c = call(listItem(bodies, idx), "getContainer")
                             if c then
-                                local taken, full = takeFromContainer(record, body, c, filter, maxCount - picked, pickedNames, pickedDetails)
+                                local taken, full = takeFromContainer(record, body, c, filter, maxCount - picked, pickedNames, pickedDetails, policy)
                                 picked = picked + taken
                                 if full then return picked > 0, "pack_full", picked, pickedNames, pickedDetails end
                             end

@@ -125,6 +125,99 @@ function H.Run(record, zombie, now)
     local runtime = record and record.runtime or nil
     local executors = PNC.AutonomyExecutors or {}
     local roamingAmbient = executors.RoamAmbient
+    local roamingSeat = executors.RoamingSeat
+
+    local function stopIdleRoamLeases(stopReason)
+        if not runtime then return end
+        if runtime.roamAmbient then
+            if roamingAmbient and roamingAmbient.Stop then
+                roamingAmbient.Stop(record, zombie, stopReason, "movement")
+            else
+                runtime.roamAmbient = nil
+            end
+        end
+        if runtime.roamingSeat then
+            if roamingSeat and roamingSeat.Stop then
+                roamingSeat.Stop(record, zombie, stopReason)
+            else
+                runtime.roamingSeat = nil
+            end
+        end
+    end
+
+    if AnimationScenes and AnimationScenes.Tick
+        and AnimationScenes.Tick(record, zombie, now)
+    then
+        return true
+    end
+
+    if runtime and runtime.medicalCare then
+        return true
+    end
+
+    if Treatment and Treatment.Tick and Treatment.Tick(record, zombie, now) then
+        return true
+    end
+
+    -- Unified opportunistic & directed looting runs BEFORE idle ambient roam/seat
+    -- so both player followers and AI-owned scavengers/roamers/looters can
+    -- scavenge nearby items without being starved by RoamAmbient leases.
+    local behaviorLoot = PNC.BehaviorLoot
+    if behaviorLoot and type(behaviorLoot.Tick) == "function" then
+        local hasExplicitLootOrder = type(runtime) == "table" and type(runtime.lootContainerOrder) == "table"
+        local isFollowing = type(record.orderSpec) == "table"
+            and tostring(record.orderSpec.kind or "") == "follow"
+        local allowLootTick = true
+        -- Distance-based live AI LOD: throttle non-combat looting for edge-of-screen NPCs (> 20 tiles).
+        local nearestDistSq = tonumber(runtime and runtime.nearestPlayerDistSq)
+        if not hasExplicitLootOrder and not isFollowing and nearestDistSq and nearestDistSq > 400 then
+            local nextAllowed = tonumber(runtime and runtime.nextEdgeLootAt) or 0
+            if now < nextAllowed then
+                allowLootTick = false
+            else
+                runtime.nextEdgeLootAt = now + 2500
+            end
+        end
+        if allowLootTick then
+            local leader = nil
+            local ownerPlayer = nil
+            if isFollowing and type(getSpecificPlayer) == "function" then
+                local okP, p = pcall(getSpecificPlayer, 0)
+                if okP and p then
+                    ownerPlayer = p
+                    if type(p.getX) == "function" and type(p.getY) == "function" then
+                        leader = { x = p:getX(), y = p:getY() }
+                    end
+                end
+            elseif record.recruited == true and type(getSpecificPlayer) == "function" then
+                local okP, p = pcall(getSpecificPlayer, 0)
+                if okP and p then ownerPlayer = p end
+            end
+            local lootRadius = nil
+            if record.recruited ~= true and PNC.AbstractGroups
+                and type(PNC.AbstractGroups.FindByMember) == "function"
+            then
+                local grp = PNC.AbstractGroups.FindByMember(record.id)
+                if type(grp) == "table" and (grp.mission == "SCAVENGE"
+                    or grp.groupType == "SCAVENGER"
+                    or grp.groupType == "LOOTER")
+                then
+                    lootRadius = 18
+                end
+            end
+            local activeLoot = behaviorLoot.Tick(record, now, {
+                leader = leader,
+                ownerPlayer = ownerPlayer,
+                maxLeashDist = 8,
+                radius = lootRadius,
+            })
+            if activeLoot then
+                stopIdleRoamLeases(hasExplicitLootOrder and "explicit_loot_order" or "opportunistic_loot")
+                return true
+            end
+        end
+    end
+
     local ambientState = runtime and runtime.roamAmbient or nil
     if ambientState and ambientState.taskLeaseId ~= nil then
         local activeLease = leases and leases.Get
@@ -137,11 +230,6 @@ function H.Run(record, zombie, now)
                 runtime.roamAmbient = nil
             end
         else
-            if runtime.animationScene ~= nil
-                and AnimationScenes and AnimationScenes.Tick
-            then
-                AnimationScenes.Tick(record, zombie, now)
-            end
             return true
         end
     end
@@ -152,7 +240,6 @@ function H.Run(record, zombie, now)
         return true
     end
 
-    local roamingSeat = executors.RoamingSeat
     local seatState = runtime and runtime.roamingSeat or nil
     if seatState and seatState.taskLeaseId ~= nil then
         local activeLease = leases and leases.Get
@@ -164,11 +251,6 @@ function H.Run(record, zombie, now)
                 runtime.roamingSeat = nil
             end
         else
-            if runtime.animationScene ~= nil
-                and AnimationScenes and AnimationScenes.Tick
-            then
-                AnimationScenes.Tick(record, zombie, now)
-            end
             return true
         end
     end
@@ -177,71 +259,6 @@ function H.Run(record, zombie, now)
         and roamingSeat.Tick(record, zombie, now)
     then
         return true
-    end
-
-    if AnimationScenes and AnimationScenes.Tick
-        and AnimationScenes.Tick(record, zombie, now)
-    then
-        return true
-    end
-
-    if record.runtime and record.runtime.medicalCare then
-        return true
-    end
-
-    if Treatment and Treatment.Tick and Treatment.Tick(record, zombie, now) then
-        return true
-    end
-
-    local behaviorLoot = PNC.BehaviorLoot
-    if behaviorLoot and type(behaviorLoot.Tick) == "function" then
-        local isFollowing = type(record.orderSpec) == "table"
-            and tostring(record.orderSpec.kind or "") == "follow"
-        -- Distance-based live AI LOD: throttle non-combat looting by ~2.5x
-        -- for edge-of-screen NPCs (> 20 tiles from nearest player).
-        local nearestDistSq = tonumber(record.runtime and record.runtime.nearestPlayerDistSq)
-        if not isFollowing and nearestDistSq and nearestDistSq > 400 then
-            local nextAllowed = tonumber(record.runtime and record.runtime.nextEdgeLootAt) or 0
-            if now < nextAllowed then
-                return false
-            end
-            record.runtime.nextEdgeLootAt = now + 2500
-        end
-        local leader = nil
-        local ownerPlayer = nil
-        if isFollowing and type(getSpecificPlayer) == "function" then
-            local okP, p = pcall(getSpecificPlayer, 0)
-            if okP and p then
-                ownerPlayer = p
-                if type(p.getX) == "function" and type(p.getY) == "function" then
-                    leader = { x = p:getX(), y = p:getY() }
-                end
-            end
-        elseif record.recruited == true and type(getSpecificPlayer) == "function" then
-            local okP, p = pcall(getSpecificPlayer, 0)
-            if okP and p then ownerPlayer = p end
-        end
-        local lootRadius = nil
-        if record.recruited ~= true and PNC.AbstractGroups
-            and type(PNC.AbstractGroups.FindByMember) == "function"
-        then
-            local grp = PNC.AbstractGroups.FindByMember(record.id)
-            if type(grp) == "table" and (grp.mission == "SCAVENGE"
-                or grp.groupType == "SCAVENGER"
-                or grp.groupType == "LOOTER")
-            then
-                lootRadius = 18
-            end
-        end
-        local activeLoot = behaviorLoot.Tick(record, now, {
-            leader = leader,
-            ownerPlayer = ownerPlayer,
-            maxLeashDist = 8,
-            radius = lootRadius,
-        })
-        if activeLoot then
-            return true
-        end
     end
 
     return false

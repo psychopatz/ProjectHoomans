@@ -56,7 +56,8 @@ local function readMethod(obj, method)
     local fn = obj[method]
     if type(fn) ~= "function" then return nil end
     local ok, val = pcall(fn, obj)
-    return ok and val or nil
+    if not ok then return nil end
+    return val
 end
 
 local function humanizeItemName(fullType, item)
@@ -293,6 +294,37 @@ local function ensureHooksRegistered()
         end,
     })
 
+    local function registerSimpleOrderHook(eventKey, refTag, fam, topic, act, role, prio, cdMs)
+        b.RegisterHook(eventKey, {
+            eventTypes = { eventKey },
+            priority = prio,
+            cooldownMs = cdMs,
+            evaluate = function(_, payload)
+                if type(b.BuildWorldThread) ~= "function" then return nil end
+                local a = payload and payload.anchor
+                if type(a) ~= "table" then return nil end
+                return b.BuildWorldThread(a, nil, {
+                    refPrefix = refTag .. ":" .. tostring(a.id or "npc"),
+                    family = fam,
+                    poolID = LOOT_POOL,
+                    eventType = string.gsub(eventKey, "%.", "_"),
+                    domain = "social",
+                    channel = "social",
+                    topic = topic,
+                    openAct = act,
+                    openRole = role,
+                    priority = prio,
+                    tokens = payload.tokens,
+                    context = { topic = topic },
+                })
+            end,
+        })
+    end
+
+    registerSimpleOrderHook("ambient.world_loot_order_ack", "loot_order_ack", "npc_world_loot_order_ack", "world_loot_order_ack", "ACCEPT", "loot_order_ack", 42, 3000)
+    registerSimpleOrderHook("ambient.world_loot_container_empty", "loot_empty", "npc_world_loot_container_empty", "world_loot_container_empty", "INFORM", "loot_container_empty", 44, 2500)
+    registerSimpleOrderHook("ambient.world_loot_container_no_usable", "loot_no_usable", "npc_world_loot_container_no_usable", "world_loot_container_no_usable", "INFORM", "loot_container_no_usable", 44, 2500)
+
     b.RegisterHook("ambient.world_loot_theft", {
         eventTypes = { "ambient.world_loot_theft" },
         priority = 70,
@@ -420,6 +452,54 @@ function Beats.EmitWorldLootTheft(witness, thief, itemFullType, nowMs, target)
         anchor = witness,
         partner = thief,
         tokens = tokens,
+    }, nowMs)
+end
+
+local function buildContainerOrderTokens(record, containerName, categoriesSummary, leaderActor)
+    local label = string.gsub(string.lower(tostring(containerName or "container")), "_", " ")
+    local ref = actorRef()
+    local addr = "boss"
+    if ref and type(ref.NameFor) == "function" and leaderActor then
+        addr = ref.NameFor(record, leaderActor, { role = "vocative", unknownAddress = "boss" })
+    end
+    local catPhrase = (type(categoriesSummary) == "string" and categoriesSummary ~= "")
+        and categoriesSummary or "supplies"
+    return {
+        ["slot.item"] = catPhrase,
+        ["slot.categories"] = catPhrase,
+        ["slot.container"] = label,
+        ["slot.source"] = "in the " .. label,
+        ["addressee.name"] = addr,
+    }
+end
+
+function Beats.EmitWorldLootOrderAck(record, containerName, leaderActor, nowMs, categoriesSummary)
+    ensureHooksRegistered()
+    local b = PNC.Semantics and PNC.Semantics.DialogueBeats or Beats
+    if type(record) ~= "table" or type(b.Emit) ~= "function" then return false end
+    return b.Emit("ambient.world_loot_order_ack", {
+        anchor = record,
+        tokens = buildContainerOrderTokens(record, containerName, categoriesSummary, leaderActor),
+    }, nowMs)
+end
+
+function Beats.EmitWorldLootContainerEmpty(record, containerName, leaderActor, nowMs)
+    ensureHooksRegistered()
+    local b = PNC.Semantics and PNC.Semantics.DialogueBeats or Beats
+    if type(record) ~= "table" or type(b.Emit) ~= "function" then return false end
+    return b.Emit("ambient.world_loot_container_empty", {
+        anchor = record,
+        tokens = buildContainerOrderTokens(record, containerName, nil, leaderActor),
+    }, nowMs)
+end
+
+function Beats.EmitWorldLootContainerNoUsable(record, containerName, categoriesSummary, leaderActor, nowMs)
+    ensureHooksRegistered()
+    local b = PNC.Semantics and PNC.Semantics.DialogueBeats or Beats
+    if type(record) ~= "table" or type(b.Emit) ~= "function" then return false end
+    return b.Emit("ambient.world_loot_container_no_usable", {
+        anchor = record,
+        tokens = buildContainerOrderTokens(record, containerName, categoriesSummary, leaderActor),
     }, nowMs)
 end
 

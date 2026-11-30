@@ -37,6 +37,11 @@ function Internal.ApplyScavengeSnapshot(payload)
         ClientState.lastScavengeFailure = payload.reason
         return false
     end
+    if payload.policyOnly ~= true and payload.categories == nil
+        and payload.enabled == nil and payload.preferences == nil
+    then
+        return true
+    end
     local cats = PNC.WorldItemCategories
     local current = ClientState.scavengePolicy or {}
     if payload.enabled ~= nil then
@@ -49,12 +54,14 @@ function Internal.ApplyScavengeSnapshot(payload)
             and cats.NormalizeCategories(payload.categories) or payload.categories
     elseif not current.categories then
         current.categories = cats and cats.Defaults and cats.Defaults(false) or {}
+        current.categories.food = true
     end
     if type(payload.preferences) == "table" then
         current.preferences = {
             containers = payload.preferences.containers ~= false,
             floorItems = payload.preferences.floorItems ~= false,
             corpses = payload.preferences.corpses ~= false,
+            allowStealing = payload.preferences.allowStealing == true,
         }
     end
     ClientState.scavengePolicy = current

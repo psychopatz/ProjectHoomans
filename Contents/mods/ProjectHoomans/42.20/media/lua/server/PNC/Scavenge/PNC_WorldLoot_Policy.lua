@@ -194,6 +194,9 @@ function WorldLoot.CanLootAt(record, x, y, z, policy)
         return true, nil
     end
     if isOwnSettlement(record, zoneKind, zoneId) then
+        if type(policy) == "table" and policy.explicitPlayerOrder == true then
+            return true, nil
+        end
         return false, "own_settlement", zoneId
     end
     if type(policy) == "table" and policy.allowProtectedZoneTheft == true then
@@ -210,11 +213,11 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
     if type(record) ~= "table" or record.alive == false then
         return { enabled = false }
     end
-    -- Per-NPC explicit disable always wins
-    if record.opportunisticLootEnabled == false then
-        return { enabled = false }
-    end
-
+    -- Per-NPC explicit disable turns off passive opportunistic looting, while
+    -- still preserving the player's ScavengePolicy categories/autoGrab so
+    -- explicit player orders ("Tell squad to loot" / dialogue commands) inherit
+    -- the exact same scavenge filters without a split system.
+    local npcDisabled = (record.opportunisticLootEnabled == false)
     local theftAllowed = WorldLoot.IsLooterVariant(record)
 
     -- 1. Player-owned follower/colonist: driven by toggleable PNC.ScavengePolicy
@@ -233,8 +236,9 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
                 end
             end
         end
-        local enabled = (record.opportunisticLootEnabled == true)
-            or (snap ~= nil and snap.enabled == true)
+        local enabled = (not npcDisabled)
+            and ((record.opportunisticLootEnabled == true)
+                or (snap ~= nil and snap.enabled == true))
         local prefs = (snap and snap.preferences) or {
             containers = true, floorItems = true, corpses = true, allowStealing = false,
         }
@@ -258,7 +262,7 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
             isMobile = false
         end
     end
-    local enabled = isMobile or theftAllowed or (record.opportunisticLootEnabled == true)
+    local enabled = (not npcDisabled) and (isMobile or theftAllowed or (record.opportunisticLootEnabled == true))
     local categories = {
         food = true,
         water = true,
@@ -283,12 +287,37 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
     }
 end
 
+
+-- Resolves the effective policy for an explicit player-directed loot order
+-- ("Tell squad to loot" button or dialogue loot command). Always inherits the
+-- player's active ScavengePolicy categories/autoGrab/preferences and forces
+-- `enabled = true` + `explicitPlayerOrder = true` so passive opportunistic
+-- toggles and own-settlement guards do not silently cancel direct commands.
+function WorldLoot.ResolveEffectiveOrderPolicy(record, ownerPlayer, basePolicy)
+    local policy = type(basePolicy) == "table" and basePolicy
+        or WorldLoot.ResolvePolicy(record, ownerPlayer)
+    local cats = type(policy) == "table" and type(policy.categories) == "table"
+        and policy.categories or { food = true }
+    local prefs = type(policy) == "table" and type(policy.preferences) == "table"
+        and policy.preferences or { containers = true, floorItems = true, corpses = true }
+    return {
+        enabled = true,
+        explicitPlayerOrder = true,
+        categories = cats,
+        autoGrab = (type(policy) == "table" and type(policy.autoGrab) == "table") and policy.autoGrab or {},
+        preferences = prefs,
+        allowProtectedZoneTheft = (type(policy) == "table" and policy.allowProtectedZoneTheft == true) or false,
+        actorKind = (type(policy) == "table" and policy.actorKind) or "colonist",
+    }
+end
+
 local function readMethod(obj, method)
     if type(obj) ~= "table" and type(obj) ~= "userdata" then return nil end
     local fn = obj[method]
     if type(fn) ~= "function" then return nil end
     local ok, val = pcall(fn, obj)
-    return ok and val or nil
+    if not ok then return nil end
+    return val
 end
 
 -- Classifies a PZ InventoryItem or lightweight item table into ScavengePolicy categories.
@@ -345,6 +374,104 @@ function WorldLoot.MatchesPolicy(item, policy)
         return true, cat
     end
     return false, nil
+end
+
+local GENERIC_FILTERS = {
+    [""] = true,
+    all = true,
+    everything = true,
+    items = true,
+    supplies = true,
+    stuff = true,
+    loot = true,
+}
+
+local EXPLICIT_FILTER_KEYWORDS = {
+    food = { "food", "canned", "bread", "meat", "fruit", "veg", "chip", "cereal", "snack", "chocolate", "soup", "stew" },
+    water = { "water", "bottle", "pop", "soda", "juice", "milk", "coffee", "tea", "drink" },
+    medical = { "bandage", "ripped", "alcohol", "disinfect", "pills", "painkiller", "antibiotic", "suture", "firstaid", "medkit", "splint", "gauze", "vitamins", "beta" },
+    weapons = { "axe", "bat", "crowbar", "knife", "machete", "katana", "hammer", "pipe", "pistol", "shotgun", "rifle", "revolver", "gun", "spear", "sword", "club" },
+    ammo = { "bullets", "shells", "ammo", "magazine", "clip", "box" },
+    tools = { "screwdriver", "saw", "wrench", "hammer", "pliers", "welding", "torch", "crowbar", "jack", "lug", "axe", "sledge", "trowel", "shovel" },
+    materials = { "plank", "nail", "screw", "wood", "log", "sheet", "metal", "duct", "tape", "glue", "rope", "wire", "twine", "thread", "cloth", "leather", "scrap" },
+    clothing = { "shirt", "jacket", "coat", "pants", "jeans", "boots", "shoes", "gloves", "hat", "helmet", "vest", "bag", "backpack", "poncho", "sweater", "hoodie" },
+}
+
+function WorldLoot.IsGenericFilter(filter)
+    local f = string.lower(tostring(filter or ""))
+    f = string.match(f, "^%s*(.-)%s*$") or ""
+    return GENERIC_FILTERS[f] == true
+end
+
+function WorldLoot.MatchesExplicitFilter(item, filter)
+    if not item then return false, nil end
+    local f = string.lower(tostring(filter or ""))
+    f = string.match(f, "^%s*(.-)%s*$") or ""
+    if f == "" or GENERIC_FILTERS[f] then
+        return true, WorldLoot.ClassifyItem(item) or "all"
+    end
+    local wic = PNC.WorldItemCategories
+    local resolvedCat = wic and type(wic.ResolveID) == "function" and wic.ResolveID(f) or nil
+    local itemCat = WorldLoot.ClassifyItem(item)
+    if resolvedCat and itemCat == resolvedCat then
+        return true, itemCat
+    end
+    if itemCat and itemCat == f then
+        return true, itemCat
+    end
+    local ms = PNC.Semantics and PNC.Semantics.MarketSenseAdapter or nil
+    if ms and type(ms.MatchesCategory) == "function" then
+        local ok, matched = pcall(ms.MatchesCategory, item, f)
+        if ok and matched == true then return true, resolvedCat or itemCat or f end
+    end
+    local dispName = string.lower(tostring(readMethod(item, "getDisplayName")
+        or readMethod(item, "getName") or (type(item) == "table" and item.displayName) or ""))
+    local ft = string.lower(tostring(readMethod(item, "getFullType")
+        or readMethod(item, "getType") or (type(item) == "table" and item.fullType) or ""))
+    local cat = string.lower(tostring(readMethod(item, "getCategory") or ""))
+    local dispCat = string.lower(tostring(readMethod(item, "getDisplayCategory") or ""))
+    if (dispName ~= "" and string.find(dispName, f, 1, true))
+        or (ft ~= "" and string.find(ft, f, 1, true))
+        or (cat ~= "" and string.find(cat, f, 1, true))
+        or (dispCat ~= "" and string.find(dispCat, f, 1, true))
+    then
+        return true, resolvedCat or itemCat or f
+    end
+    local kws = EXPLICIT_FILTER_KEYWORDS[resolvedCat or f]
+    if kws then
+        for i = 1, #kws do
+            if (dispName ~= "" and string.find(dispName, kws[i], 1, true))
+                or (ft ~= "" and string.find(ft, kws[i], 1, true))
+            then
+                return true, resolvedCat or itemCat or f
+            end
+        end
+    end
+    return false, nil
+end
+
+-- Unified item-matching entry point used by BOTH opportunistic scavenging AND
+-- explicit player commands ("loot the fridge" vs "loot the food in the fridge").
+--   * Explicit specific filter ("food", "ammo", "bandage") overrides ScavengePolicy
+--     even if that category is unchecked.
+--   * Generic/empty filter ("all", "", nil) respects ScavengePolicy checks.
+function WorldLoot.MatchesFilterOrPolicy(item, explicitFilter, policy)
+    if not item then return false, nil end
+    if not WorldLoot.IsGenericFilter(explicitFilter) then
+        return WorldLoot.MatchesExplicitFilter(item, explicitFilter)
+    end
+    if type(policy) == "table" then
+        local effectivePolicy = policy
+        if effectivePolicy.enabled ~= true then
+            effectivePolicy = {
+                enabled = true,
+                categories = policy.categories,
+                autoGrab = policy.autoGrab,
+            }
+        end
+        return WorldLoot.MatchesPolicy(item, effectivePolicy)
+    end
+    return true, WorldLoot.ClassifyItem(item) or "all"
 end
 
 return WorldLoot

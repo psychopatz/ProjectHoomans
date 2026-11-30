@@ -269,8 +269,54 @@ T.equal(#theftEvents, 1, "safe-zone theft emits WORLD_LOOT_PROTECTED_THEFT event
 T.equal(theftEvents[1].event, "WORLD_LOOT_PROTECTED_THEFT", "theft event name matches")
 T.equal(guardColonist.runtime and guardColonist.runtime.theftAlertTargetId, "raider_1",
     "nearby settlement guard witnesses theft and flags thief")
-T.truthy(#perfCues >= 1 and perfCues[#perfCues].anim == "PNC_Anim_Loot",
-    "pickup triggers PNC_Anim_Loot performance cue")
+-- 9b. BehaviorLoot plays scavenge.loot* animation scene BEFORE collecting when live zombie + AnimationScenes exist
+local animRequests = {}
+PNC.AnimationScenes = {
+    Request = function(rec, body, sceneId, opts)
+        animRequests[#animRequests + 1] = { npcId = rec.id, sceneId = sceneId, opts = opts }
+        return true
+    end,
+}
+local animNpc = {
+    id = "anim_npc_1", alive = true, x = 10, y = 10, z = 0,
+    opportunisticLootEnabled = true,
+    inventory = { rootMaxWeight = 10, items = {}, containers = { root = { maxWeight = 10, items = {} } } },
+    runtime = {},
+}
+local animBody = { getX = function() return 10.5 end, getY = function() return 10.5 end, faceLocation = function() end }
+local origGetLive = PNC.Registry.GetLiveZombie
+PNC.Registry.GetLiveZombie = function(id) return id == "anim_npc_1" and animBody or (origGetLive and origGetLive(id)) end
+local fridgeItem = { fullType = "Base.Apple", category = "food", weight = 0.2, displayName = "Apple" }
+local wrenchItem = { fullType = "Base.Wrench", category = "tools", weight = 1.0, displayName = "Wrench" }
+local fridgeCont = { type = "fridge", _items = { fridgeItem, wrenchItem }, getItems = function(self) return self._items end }
+local mockCell = {
+    getGridSquare = function(_, sx, sy, sz)
+        if sx == 11 and sy == 10 and sz == 0 then
+            return {
+                getObjects = function() return { { container = fridgeCont } } end,
+                getWorldObjects = function() return {} end,
+                getDeadBodys = function() return {} end,
+            }
+        end
+        return nil
+    end,
+}
+BehaviorLoot.AssignContainerOrder(animNpc, { x = 11, y = 10, z = 0, containerType = "fridge", containerName = "Fridge" }, nowMs)
+local foodOnlyPolicy = { enabled = true, categories = { food = true, tools = false }, preferences = { containers = true } }
+local act1, st1 = BehaviorLoot.Tick(animNpc, nowMs, { policy = foodOnlyPolicy, cell = mockCell })
+T.equal(act1, true, "first tick at fridge enters interacting animation state")
+T.equal(st1, "interacting", "status is interacting before pickup")
+T.equal(#animRequests, 1, "requested scavenge animation scene before transfer")
+T.equal(animRequests[1].sceneId, "scavenge.loot_high", "fridge uses scavenge.loot_high scene")
+T.equal(#fridgeCont._items, 2, "item not yet removed until animation completes")
+local act2, st2 = BehaviorLoot.Tick(animNpc, nowMs + 700, { policy = foodOnlyPolicy, cell = mockCell })
+T.equal(act2, true, "second tick after 650ms completes pickup")
+T.equal(st2, "collected", "item collected after animation completes")
+T.equal(#fridgeCont._items, 1, "only food item taken; wrench left behind by ScavengePolicy")
+T.equal(fridgeCont._items[1].fullType, "Base.Wrench", "unchecked tool category untouched")
+T.equal(WorldLoot.MatchesFilterOrPolicy(wrenchItem, "tools", foodOnlyPolicy), true, "explicit filter overrides unchecked ScavengePolicy category")
+T.equal(WorldLoot.MatchesFilterOrPolicy(wrenchItem, "all", foodOnlyPolicy), false, "generic filter respects ScavengePolicy checks")
+PNC.Registry.GetLiveZombie = origGetLive
 T.truthy(#emittedDialogueBeats >= 1 and emittedDialogueBeats[1].eventName == "ambient.world_loot_theft",
     "safe-zone theft emits semantic ambient.world_loot_theft beat")
 local theftTokens = emittedDialogueBeats[1].payload.tokens
@@ -323,5 +369,262 @@ T.equal(emittedDialogueBeats[soloBefore + 1].eventName, "ambient.world_loot_stea
     "unseen safe-zone theft emits ambient.world_loot_steal_solo")
 T.equal(emittedDialogueBeats[soloBefore + 1].payload.openRole, "loot_steal_sneaky",
     "normal-value unseen theft uses loot_steal_sneaky role")
+
+-- 12. ScavengeRuntime 'loot_container' dispatches unified container order + ack beat
+T.load(T.path("ProjectHoomans", "server", "PNC/Scavenge/PNC_ScavengeRuntime.lua"))
+local Runtime = PNC.ScavengeRuntime
+local follower = {
+    id = "follower_squad_1", name = "Bess", alive = true, recruited = true,
+    presenceState = "live", x = 12, y = 10, z = 0,
+    ownerUsername = "psychopatz",
+    orderSpec = { kind = "follow", ownerUsername = "psychopatz" },
+    inventory = { rootMaxWeight = 10, items = {}, containers = { root = { maxWeight = 10, items = {} } } },
+    runtime = {},
+}
+PNC.Registry.ForEach = function(fn) fn(follower) end
+local mockPlayer = {
+    getUsername = function() return "psychopatz" end,
+    getOnlineID = function() return 1 end,
+}
+local ackBefore = #emittedDialogueBeats
+local okDisp, dispReason, dispPayload = Runtime.HandleRequest(mockPlayer, {
+    action = "loot_container",
+    x = 11, y = 10, z = 0,
+    containerType = "freezer",
+    containerName = "Freezer",
+})
+T.equal(okDisp, true, "loot_container request succeeds for nearby follower")
+T.equal(dispReason, "squad_loot_dispatched", "returns squad_loot_dispatched reason")
+T.equal(dispPayload.assignedCount, 1, "assigns 1 nearby following companion")
+T.truthy(follower.runtime.lootContainerOrder ~= nil, "follower receives unified lootContainerOrder")
+T.equal(follower.runtime.lootContainerOrder.containerType, "freezer", "containerType preserved on order")
+T.equal(#emittedDialogueBeats, ackBefore, "ack beat deferred until BehaviorLoot.Tick verifies matching items")
+
+local freezerItem = { fullType = "Base.Steak", displayName = "Steak", category = "food", weight = 0.5 }
+local freezerCont = {
+    type = "freezer",
+    _items = { freezerItem },
+    getType = function(self) return self.type end,
+    getItems = function(self) return self._items end,
+    isExplored = function() return true end,
+}
+local freezerSq = {
+    getObjects = function() return { { getContainer = function() return freezerCont end } } end,
+    getWorldObjects = function() return {} end,
+    getDeadBodys = function() return {} end,
+}
+local orderCell = {
+    getGridSquare = function(_, x, y, z)
+        if x == 11 and y == 10 and z == 0 then return freezerSq end
+        return nil
+    end,
+}
+local activeOrder, orderState = PNC.BehaviorLoot.Tick(follower, nowMs + 100, {
+    cell = orderCell,
+    ownerPlayer = mockPlayer,
+    policy = { enabled = true, categories = { food = true }, preferences = { containers = true } },
+    moveFn = function() end,
+})
+T.equal(activeOrder, true, "BehaviorLoot.Tick activates on matching freezer order")
+T.equal(emittedDialogueBeats[ackBefore + 1].eventName, "ambient.world_loot_order_ack",
+    "dispatches companion acknowledgement dialogue beat once matching item is found")
+T.equal(emittedDialogueBeats[ackBefore + 1].payload.tokens["slot.source"], "in the freezer",
+    "ack beat carries dynamic container name")
+T.equal(emittedDialogueBeats[ackBefore + 1].payload.tokens["slot.container"], "freezer",
+    "ack beat carries container label token")
+
+-- 13. WorldItemCategories.FormatSummary dynamic category list formatting
+T.load(T.path("ProjectHoomans", "shared", "PNC/Core/WorldItems/PNC_WorldItemCategories.lua"))
+local Cats = PNC.WorldItemCategories
+local s0, c0 = Cats.FormatSummary({})
+T.equal(s0, nil, "0 categories returns nil summary")
+T.equal(c0, 0)
+local s1, c1 = Cats.FormatSummary({ food = true })
+T.equal(s1, "food", "1 category formats cleanly")
+T.equal(c1, 1)
+local s2, c2 = Cats.FormatSummary({ food = true, water = true })
+T.equal(s2, "food and water", "2 categories join with 'and'")
+T.equal(c2, 2)
+local s3, c3 = Cats.FormatSummary({ food = true, water = true, medical = true })
+T.equal(s3, "food, water, and medical", "3+ categories use Oxford comma")
+T.equal(c3, 3)
+local sAll, cAll = Cats.FormatSummary(Cats.Defaults(true))
+T.equal(sAll, nil, "all categories enabled falls back to generic nil summary")
+T.equal(cAll, #Cats.ORDER)
+
+-- 14. container_empty vs no_usable_items + per-orderId deduplication across squad
+local follower2 = {
+    id = "follower_squad_2", name = "Curt", alive = true, recruited = true,
+    presenceState = "live", x = 12, y = 11, z = 0,
+    ownerUsername = "psychopatz",
+    orderSpec = { kind = "follow", ownerUsername = "psychopatz" },
+    inventory = { rootMaxWeight = 10, items = {}, containers = { root = { maxWeight = 10, items = {} } } },
+    runtime = {},
+}
+follower.runtime = {}
+PNC.Registry.ForEach = function(fn) fn(follower); fn(follower2) end
+
+-- 14a. Literally empty cupboard (0 items) -> container_empty, emitted once for the squad
+local emptyCont = {
+    type = "counter", _items = {},
+    getType = function(self) return self.type end,
+    getItems = function(self) return self._items end,
+    isExplored = function() return true end,
+}
+local emptySq = {
+    getObjects = function() return { { getContainer = function() return emptyCont end } } end,
+    getWorldObjects = function() return {} end,
+    getDeadBodys = function() return {} end,
+}
+local emptyCell = {
+    getGridSquare = function(_, x, y, z)
+        if x == 14 and y == 10 and z == 0 then return emptySq end
+        return nil
+    end,
+}
+nowMs = nowMs + 5000
+Runtime.HandleRequest(mockPlayer, {
+    action = "loot_container", x = 14, y = 10, z = 0,
+    containerType = "counter", containerName = "Cupboard",
+})
+local emptyBefore = #emittedDialogueBeats
+local okE1, rE1 = PNC.BehaviorLoot.Tick(follower, nowMs + 50, {
+    cell = emptyCell, ownerPlayer = mockPlayer,
+    policy = { enabled = true, categories = { food = true }, preferences = { containers = true } },
+})
+local okE2, rE2 = PNC.BehaviorLoot.Tick(follower2, nowMs + 60, {
+    cell = emptyCell, ownerPlayer = mockPlayer,
+    policy = { enabled = true, categories = { food = true }, preferences = { containers = true } },
+})
+T.equal(okE1, false)
+T.equal(rE1, "container_empty", "empty container returns container_empty")
+T.equal(okE2, false)
+T.equal(rE2, "container_empty")
+T.equal(#emittedDialogueBeats - emptyBefore, 1, "empty-container beat deduplicated across squad")
+T.equal(emittedDialogueBeats[emptyBefore + 1].eventName, "ambient.world_loot_container_empty",
+    "emits ambient.world_loot_container_empty beat")
+T.equal(emittedDialogueBeats[emptyBefore + 1].payload.tokens["slot.container"], "cupboard")
+
+-- 14b. Cupboard with knives/utensils when only food is checked -> no_usable_items, emitted once
+local unusableItem = { fullType = "Base.ButterKnife", displayName = "Butter Knife", category = "weapons", weight = 0.2 }
+local unusableCont = {
+    type = "counter", _items = { unusableItem },
+    getType = function(self) return self.type end,
+    getItems = function(self) return self._items end,
+    isExplored = function() return true end,
+}
+local unusableSq = {
+    getObjects = function() return { { getContainer = function() return unusableCont end } } end,
+    getWorldObjects = function() return {} end,
+    getDeadBodys = function() return {} end,
+}
+local unusableCell = {
+    getGridSquare = function(_, x, y, z)
+        if x == 15 and y == 10 and z == 0 then return unusableSq end
+        return nil
+    end,
+}
+nowMs = nowMs + 5000
+Runtime.HandleRequest(mockPlayer, {
+    action = "loot_container", x = 15, y = 10, z = 0,
+    containerType = "counter", containerName = "Cupboard",
+})
+local noUsableBefore = #emittedDialogueBeats
+local okU1, rU1 = PNC.BehaviorLoot.Tick(follower, nowMs + 50, {
+    cell = unusableCell, ownerPlayer = mockPlayer,
+    policy = { enabled = true, categories = { food = true }, preferences = { containers = true } },
+})
+local okU2, rU2 = PNC.BehaviorLoot.Tick(follower2, nowMs + 60, {
+    cell = unusableCell, ownerPlayer = mockPlayer,
+    policy = { enabled = true, categories = { food = true }, preferences = { containers = true } },
+})
+T.equal(okU1, false)
+T.equal(rU1, "no_usable_items", "non-matching container returns no_usable_items")
+T.equal(okU2, false)
+T.equal(rU2, "no_usable_items")
+T.equal(#emittedDialogueBeats - noUsableBefore, 1, "no-usable-items beat deduplicated across squad")
+T.equal(emittedDialogueBeats[noUsableBefore + 1].eventName, "ambient.world_loot_container_no_usable",
+    "emits ambient.world_loot_container_no_usable beat")
+T.equal(emittedDialogueBeats[noUsableBefore + 1].payload.tokens["slot.categories"], "food")
+
+-- 15. Opportunistic ScanNearbyTarget fills unexplored multi-container furniture (fridge + freezer)
+--     for BOTH player followers and AI-owned scavengers
+WorldLoot.ResetScannerRuntime()
+local origItemPicker = ItemPicker
+local fillCalls = 0
+local spawnedApple = { fullType = "Base.Apple", displayName = "Apple", category = "food", weight = 0.2 }
+local topFridge = {
+    type = "fridge", _explored = false, _items = {},
+    getType = function(self) return self.type end,
+    isExplored = function(self) return self._explored end,
+    setExplored = function(self, v) self._explored = v end,
+    getItems = function(self) return self._items end,
+}
+local bottomFreezer = {
+    type = "freezer", _explored = false, _items = {},
+    getType = function(self) return self.type end,
+    isExplored = function(self) return self._explored end,
+    setExplored = function(self, v) self._explored = v end,
+    getItems = function(self) return self._items end,
+}
+ItemPicker = {
+    fillContainer = function(cont)
+        fillCalls = fillCalls + 1
+        if cont == bottomFreezer then
+            cont._items = { spawnedApple }
+        end
+    end,
+}
+local multiObj = {
+    getContainerCount = function() return 2 end,
+    getContainerByIndex = function(_, idx) return idx == 0 and topFridge or bottomFreezer end,
+}
+local multiSq = {
+    getObjects = function() return { multiObj } end,
+    getWorldObjects = function() return {} end,
+    getDeadBodys = function() return {} end,
+}
+local multiCell = {
+    getGridSquare = function(_, x, y, z)
+        if x == 510 and y == 510 and z == 0 then return multiSq end
+        return nil
+    end,
+}
+local aiScav = {
+    id = "ai_scav_multi_1", alive = true, recruited = false,
+    x = 508, y = 510, z = 0,
+    inventory = { rootMaxWeight = 10, items = {}, containers = { root = { maxWeight = 10, items = {} } } },
+    runtime = {},
+}
+local foundMulti, reasonMulti = WorldLoot.ScanNearbyTarget(aiScav, nowMs + 1000, {
+    cell = multiCell,
+    bypassCooldown = true,
+    bypassBudget = true,
+    radius = 12,
+})
+T.truthy(foundMulti ~= nil, "AI scavenger finds item inside unexplored second sub-container (freezer): " .. tostring(reasonMulti))
+T.equal(foundMulti.fullType, "Base.Apple")
+T.equal(foundMulti.containerType, "freezer")
+T.truthy(fillCalls >= 2, "ItemPicker.fillContainer populated both unexplored sub-containers")
+
+-- Release AI claim and verify a player-owned follower also finds it via the same shared scanner
+WorldLoot.ReleaseClaim(foundMulti.targetKey, aiScav.id)
+local wildFollower = {
+    id = "follower_wild_1", alive = true, recruited = true,
+    x = 509, y = 510, z = 0,
+    inventory = { rootMaxWeight = 10, items = {}, containers = { root = { maxWeight = 10, items = {} } } },
+    runtime = {},
+}
+local foundFol, reasonFol = WorldLoot.ScanNearbyTarget(wildFollower, nowMs + 1100, {
+    cell = multiCell,
+    ownerPlayer = mockPlayer,
+    policy = { enabled = true, categories = { food = true }, preferences = { containers = true } },
+    bypassCooldown = true,
+    bypassBudget = true,
+    radius = 6,
+})
+T.truthy(foundFol ~= nil, "player follower finds item in multi-container freezer via shared scanner: " .. tostring(reasonFol))
+T.equal(foundFol.fullType, "Base.Apple")
+ItemPicker = origItemPicker
 
 T.finish("pnc_world_loot_and_survival_smoke")

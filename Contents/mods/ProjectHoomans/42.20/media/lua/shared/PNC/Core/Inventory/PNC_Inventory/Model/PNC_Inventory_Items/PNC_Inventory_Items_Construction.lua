@@ -1,4 +1,5 @@
 local Inventory = PNC.Inventory
+local Util = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
 local Internal = Inventory.Internal
 local Portable = require "PsychopatzCore/Inventory/PsychopatzPortableItemState"
 local Appearance = require "PNC/Core/Identity/PNC_Identity_Appearance"
@@ -47,7 +48,7 @@ function Internal.removeLegacyIdentityItems(record, inv, options)
             removed[#removed + 1] = tostring(itemID)
         end
     end
-    table.sort(removed)
+    Util.sort(removed)
     for index = 1, #removed do
         itemID = removed[index]
         item = inv.items[itemID]

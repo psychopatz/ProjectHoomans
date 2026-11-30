@@ -6,6 +6,7 @@ PNC.Inventory.Internal = PNC.Inventory.Internal or {}
 local Inventory = PNC.Inventory
 local C = require "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
 local CoreInventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+local Util = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
 local StateCodec = require "PNC/Core/Inventory/PNC_Inventory/Persistence/PNC_Inventory_CoreStateCodec"
 local Internal = Inventory.Internal
 local InitialCurrency = PsychopatzCore and PsychopatzCore.Currency
@@ -107,7 +108,7 @@ function Adapter.captureLoose(record, body)
             removeIds[#removeIds + 1] = itemId
         end
     end
-    table.sort(removeIds, function(a, b) return tostring(a) < tostring(b) end)
+    Util.sort(removeIds, function(a, b) return tostring(a) < tostring(b) end)
     local ops = {}
     for i = 1, #removeIds do
         ops[#ops + 1] = { op = "remove", itemID = removeIds[i] }

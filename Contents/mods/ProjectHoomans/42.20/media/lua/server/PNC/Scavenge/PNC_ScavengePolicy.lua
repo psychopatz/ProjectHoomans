@@ -31,7 +31,21 @@ local function normalizePreferences(value)
     }
 end
 
+local function defaultCategories()
+    local categories = PNC.WorldItemCategories
+    local output = categories and type(categories.Defaults) == "function"
+        and categories.Defaults(false) or {
+            food = false, water = false, medical = false, weapons = false,
+            ammo = false, tools = false, materials = false, clothing = false,
+        }
+    output.food = true
+    return output
+end
+
 local function normalizeCategories(value)
+    if type(value) ~= "table" then
+        return defaultCategories()
+    end
     local categories = PNC.WorldItemCategories
     if categories and type(categories.NormalizeCategories) == "function" then
         return categories.NormalizeCategories(value)
@@ -41,7 +55,7 @@ local function normalizeCategories(value)
         "food", "water", "medical", "weapons",
         "ammo", "tools", "materials", "clothing",
     }) do
-        output[key] = type(value) == "table" and value[key] == true or false
+        output[key] = value[key] == true or false
     end
     return output
 end

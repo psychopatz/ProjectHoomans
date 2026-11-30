@@ -120,3 +120,47 @@ dialogue semantic.social.world_loot
   say [role=sustenance_drink] as sustain_drink_default:
     "Taking a swig of {slot.item}—throat's parched."
     "Drinking some {slot.item}."
+
+  # --- SQUAD LOOT ORDER: Player callouts (driven by active ScavengePolicy) ---
+  say [role=loot_order_player_filtered] as order_player_filtered_default:
+    "Squad, grab the {slot.categories} from this {slot.container}!"
+    "Check this {slot.container} for {slot.categories}, everyone!"
+    "Grab any {slot.categories} you can carry from this {slot.container}."
+
+  say [role=loot_order_player_all] as order_player_all_default:
+    "Squad, loot this {slot.container}!"
+    "Grab whatever we can use from this {slot.container}!"
+    "Check this {slot.container} and take what we need."
+
+  # --- SQUAD LOOT ORDER: Companion acknowledgement ---
+  say [role=loot_order_ack, actor.social_style=warm|friendly|protective] as order_ack_warm:
+    "On it, {addressee.name}—grabbing the {slot.categories} from this {slot.container}!"
+    "Got it, {addressee.name}, checking the {slot.container} now."
+  say [role=loot_order_ack, actor.social_style=hostile|guarded|withdrawn] as order_ack_guarded:
+    "Yeah, I'll check the {slot.container}."
+    "On it—clearing out the {slot.container}."
+  say [role=loot_order_ack] as order_ack_default:
+    "Copy that, {addressee.name}—looting the {slot.container}."
+    "On it, checking the {slot.container} for {slot.categories}."
+
+  # --- SQUAD LOOT ORDER: Container literally empty (0 items) ---
+  say [role=loot_container_empty, actor.social_style=warm|friendly|protective] as container_empty_warm:
+    "Nothing in this {slot.container}, {addressee.name}—it's completely empty."
+    "Already cleaned out, {addressee.name}—there's nothing left in this {slot.container}."
+  say [role=loot_container_empty, actor.social_style=hostile|guarded|withdrawn] as container_empty_guarded:
+    "Empty. Nothing in this {slot.container}."
+    "Cleaned out—this {slot.container} is bone dry."
+  say [role=loot_container_empty] as container_empty_default:
+    "There's nothing in this {slot.container}—it's empty."
+    "Nothing left in the {slot.container}, {addressee.name}."
+
+  # --- SQUAD LOOT ORDER: Container has items, none match active scavenge filters ---
+  say [role=loot_container_no_usable, actor.social_style=warm|friendly|protective] as container_no_usable_warm:
+    "Checked the {slot.container}, {addressee.name}—no {slot.categories} in there, nothing usable for us."
+    "Nothing we need in this {slot.container}, {addressee.name}—no usable items at all."
+  say [role=loot_container_no_usable, actor.social_style=hostile|guarded|withdrawn] as container_no_usable_guarded:
+    "Nothing usable in this {slot.container}. Not worth hauling."
+    "No {slot.categories} in there—just junk we don't need."
+  say [role=loot_container_no_usable] as container_no_usable_default:
+    "No usable items for us in this {slot.container}."
+    "Checked the {slot.container}—no {slot.categories} or anything we need."

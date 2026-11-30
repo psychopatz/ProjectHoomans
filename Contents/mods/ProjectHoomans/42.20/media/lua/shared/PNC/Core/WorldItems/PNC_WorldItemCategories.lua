@@ -133,4 +133,25 @@ function Categories.HasAnyEnabled(value)
     return false
 end
 
+
+function Categories.FormatSummary(value)
+    if type(value) ~= "table" then return nil, 0 end
+    local enabled = {}
+    local total = #Categories.ORDER
+    for index = 1, total do
+        local id = Categories.ORDER[index]
+        if value[id] == true then
+            local def = Categories.DEFINITIONS[id]
+            enabled[#enabled + 1] = string.lower(tostring(def and def.label or id))
+        end
+    end
+    local count = #enabled
+    if count == 0 or count >= total then return nil, count end
+    if count == 1 then return enabled[1], 1 end
+    if count == 2 then return enabled[1] .. " and " .. enabled[2], 2 end
+    local head = {}
+    for i = 1, count - 1 do head[i] = enabled[i] end
+    return table.concat(head, ", ") .. ", and " .. enabled[count], count
+end
+
 return Categories

@@ -4,6 +4,7 @@ PNC.Inventory = PNC.Inventory or {}
 local Inventory = PNC.Inventory
 local Internal = Inventory.Internal
 local CoreInventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+local Util = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
 local StateCodec = require "PNC/Core/Inventory/PNC_Inventory/Persistence/PNC_Inventory_CoreStateCodec"
 local C = require "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
 
@@ -95,8 +96,8 @@ function Delta.build(record, inv)
             upserts[#upserts + 1] = encoded
         end
     end
-    table.sort(removed, function(a, b) return tostring(a) < tostring(b) end)
-    table.sort(upserts, function(left, right)
+    Util.sort(removed, function(a, b) return tostring(a) < tostring(b) end)
+    Util.sort(upserts, function(left, right)
         return tostring(left[3] and left[3][1] or "")
             < tostring(right[3] and right[3][1] or "")
     end)

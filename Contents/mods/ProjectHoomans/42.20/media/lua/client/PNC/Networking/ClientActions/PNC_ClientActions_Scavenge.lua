@@ -6,21 +6,26 @@ local Client = PNC.Client
 local Const = PNC.Const
 local Core = PNC.Core
 
+local function defaultLocalCategories()
+    local cats = PNC.WorldItemCategories
+    local out = cats and cats.Defaults and cats.Defaults(false) or {}
+    out.food = true
+    return out
+end
+
 local function ensureLocalPolicy()
     local state = PNC.Network and PNC.Network.ClientState
     if not state then
-        local cats = PNC.WorldItemCategories
         return {
             enabled = true,
-            categories = cats and cats.Defaults and cats.Defaults(false) or {},
+            categories = defaultLocalCategories(),
             preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
         }
     end
     if not state.scavengePolicy then
-        local cats = PNC.WorldItemCategories
         state.scavengePolicy = {
             enabled = true,
-            categories = cats and cats.Defaults and cats.Defaults(false) or {},
+            categories = defaultLocalCategories(),
             preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
         }
     end
@@ -107,6 +112,76 @@ function Client.SetScavengePreferences(preferences)
         }
     end
     return Client.SendScavengeRequest("set_preferences", { sourcePolicy = policy.preferences })
+end
+
+local function activeCategorySummary(policy)
+    local cats = type(policy) == "table" and policy.categories or nil
+    local wic = PNC.WorldItemCategories
+    if wic and type(wic.FormatSummary) == "function" then
+        local summary = wic.FormatSummary(cats)
+        return summary
+    end
+    if type(cats) ~= "table" then return nil end
+    local enabled = {}
+    for _, key in ipairs({ "food", "water", "medical", "weapons", "ammo", "tools", "materials", "clothing" }) do
+        if cats[key] == true then enabled[#enabled + 1] = key end
+    end
+    if #enabled == 0 or #enabled >= 8 then return nil end
+    if #enabled == 1 then return enabled[1] end
+    if #enabled == 2 then return enabled[1] .. " and " .. enabled[2] end
+    local head = {}
+    for i = 1, #enabled - 1 do head[i] = enabled[i] end
+    return table.concat(head, ", ") .. ", and " .. enabled[#enabled]
+end
+
+local function resolveSquadLootPlayerLine(containerLabel, categorySummary, salt)
+    local role = categorySummary and "loot_order_player_filtered" or "loot_order_player_all"
+    local template = nil
+    local catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+    if catalog and type(catalog.Select) == "function" then
+        local okSel, selected = pcall(catalog.Select, "semantic.social.world_loot", {
+            role = role,
+            combatReactionRole = role,
+        }, tostring(salt or containerLabel))
+        if okSel and type(selected) == "table" and type(selected.fallback) == "string" and selected.fallback ~= "" then
+            template = selected.fallback
+        end
+    end
+    if not template then
+        template = categorySummary
+            and "Squad, grab the {slot.categories} from this {slot.container}!"
+            or "Squad, loot this {slot.container}!"
+    end
+    local out = string.gsub(template, "{slot%.container}", tostring(containerLabel or "container"))
+    out = string.gsub(out, "{slot%.categories}", tostring(categorySummary or "supplies"))
+    return out
+end
+
+function Client.RequestSquadLootContainer(spec)
+    if type(spec) ~= "table" then return false, "container_spec_required" end
+    local ok, reason, payload = Client.SendScavengeRequest("loot_container", {
+        x = tonumber(spec.x),
+        y = tonumber(spec.y),
+        z = tonumber(spec.z) or 0,
+        objectIndex = tonumber(spec.objectIndex),
+        containerType = spec.containerType and tostring(spec.containerType) or nil,
+        containerName = spec.containerName and tostring(spec.containerName) or nil,
+        filter = spec.filter,
+    })
+    if ok then
+        local player = getSpecificPlayer and getSpecificPlayer(0) or nil
+        local speech = PNC.PlayerSpeech
+        if player and speech and type(speech.Speak) == "function" then
+            local label = string.gsub(string.lower(tostring(spec.containerName or spec.containerType or "container")), "_", " ")
+            local summary = activeCategorySummary(Client.GetScavengePolicy())
+            local salt = tostring(spec.x or 0) .. ":" .. tostring(spec.y or 0) .. ":" .. tostring(PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0)
+            local line = resolveSquadLootPlayerLine(label, summary, salt)
+            pcall(speech.Speak, player, line, {
+                commandID = "squad_loot_container",
+            })
+        end
+    end
+    return ok, reason, payload
 end
 
 return PNC.Client

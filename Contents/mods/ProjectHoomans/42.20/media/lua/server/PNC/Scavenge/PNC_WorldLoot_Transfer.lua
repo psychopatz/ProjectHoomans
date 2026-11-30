@@ -21,7 +21,8 @@ local function readMethod(obj, method)
     local fn = obj[method]
     if type(fn) ~= "function" then return nil end
     local ok, val = pcall(fn, obj)
-    return ok and val or nil
+    if not ok then return nil end
+    return val
 end
 
 local function buildCompactDescriptor(item, category)
@@ -110,7 +111,18 @@ local function removePhysicalTarget(target)
     return false
 end
 
-local function addDescriptorToUnifiedInventory(record, desc)
+local function addDescriptorToUnifiedInventory(record, desc, liveItem)
+    if liveItem and PNC.Inventory and type(PNC.Inventory.CommitLiveItem) == "function"
+        and (type(liveItem.getFullType) == "function" or type(liveItem.getType) == "function")
+    then
+        local body = PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function"
+            and PNC.Registry.GetLiveZombie(record.id) or nil
+        local targetContainer = (record.inventory and record.inventory.containers
+            and record.inventory.containers.back) and "back" or "root"
+        local okCommit = PNC.Inventory.CommitLiveItem(
+            record, body, liveItem, "world_loot", { containerID = targetContainer })
+        if okCommit then return true, desc end
+    end
     if PNC.Inventory and type(PNC.Inventory.EnsureRecordInventory) == "function" then
         PNC.Inventory.EnsureRecordInventory(record)
     end
@@ -142,17 +154,6 @@ local function addDescriptorToUnifiedInventory(record, desc)
 end
 
 local THEFT_WITNESS_RADIUS_SQ = 144 -- 12 tiles
-
-local function playPickupCue(record, nowMs)
-    local perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
-    if perf and type(perf.Perform) == "function" then
-        pcall(perf.Perform, record, {
-            anim = "PNC_Anim_Loot",
-            durationMs = 900,
-            reason = "world_loot_pickup",
-        }, nowMs)
-    end
-end
 
 local function emitSafeZoneTheftAlert(thief, target, desc, nowMs)
     local protected, zoneKind, zoneId = WorldLoot.IsInProtectedSafeZone(target.x, target.y, target.z)
@@ -241,12 +242,10 @@ function WorldLoot.CollectTarget(record, target, nowMs, policy)
     end
 
     local desc = buildCompactDescriptor(target.item, target.category)
-    local okAdd = addDescriptorToUnifiedInventory(record, desc)
+    local okAdd = addDescriptorToUnifiedInventory(record, desc, target.item)
     if not okAdd then
         return false, "inventory_add_failed"
     end
-
-    playPickupCue(record, nowMs)
     local isProtectedTheft, witnessCount = emitSafeZoneTheftAlert(record, target, desc, nowMs)
     if WorldLoot.IsAuditEnabled() then
         WorldLoot.Audit(isProtectedTheft and "theft_collected" or "collected", {
