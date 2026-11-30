@@ -27,10 +27,23 @@ local function resolveBaseBoundsFast(base)
     local zones = PsychopatzCore and PsychopatzCore.ZoneRegistry or nil
     if base.baseZoneId and zones and type(zones.get) == "function" then
         local zone = zones.get(base.baseZoneId)
-        if type(zone) == "table" and type(zone.geometry) == "table"
-            and type(zone.geometry.bounds) == "table"
-        then
-            return zone.geometry.bounds
+        if type(zone) == "table" then
+            if type(zone.cachedBounds) == "table" then
+                return zone.cachedBounds
+            end
+            if type(zone.geometry) == "table" then
+                if type(zone.geometry.bounds) == "table" then
+                    return zone.geometry.bounds
+                end
+                local grid = PsychopatzCore and PsychopatzCore.GridRegion or nil
+                if grid and type(grid.bounds) == "function" then
+                    local b = grid.bounds(zone.geometry)
+                    if type(b) == "table" then
+                        zone.cachedBounds = b
+                        return b
+                    end
+                end
+            end
         end
     end
     local baseSnapshot = PNC.BaseService and PNC.BaseService.BuildSnapshot

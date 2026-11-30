@@ -178,7 +178,25 @@ function Presence.RetireUnsafeLiveBodies(now, force)
         end
     end)
 
-    for i = 1, #pending do
+    -- Spread live-body retirements across ticks during normal sweeps so a
+    -- departing group does not trigger a 500-800ms inventory-capture hitch.
+    local maxPerSweep = (force == true) and #pending
+        or math.max(1, tonumber(Const and Const.LIVE_BODY_SAFETY_MAX_RETIREMENTS_PER_SWEEP) or 2)
+    if #pending > maxPerSweep then
+        -- Retire farthest-from-player bodies first
+        for i = 2, #pending do
+            local cur = pending[i]
+            local curDist = tonumber(cur.runtime and cur.runtime.nearestPlayerDistSq) or math.huge
+            local j = i - 1
+            while j >= 1 and (tonumber(pending[j].runtime and pending[j].runtime.nearestPlayerDistSq) or math.huge) < curDist do
+                pending[j + 1] = pending[j]
+                j = j - 1
+            end
+            pending[j + 1] = cur
+        end
+    end
+    local limit = math.min(#pending, maxPerSweep)
+    for i = 1, limit do
         local record = pending[i]
         if record.presenceState == Const.PRESENCE_LIVE
             and Presence.Abstract(record, "live_body_safety_envelope")

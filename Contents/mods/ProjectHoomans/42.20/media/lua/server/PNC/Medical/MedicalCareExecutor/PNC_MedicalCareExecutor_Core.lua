@@ -231,7 +231,7 @@ function Executor.CurrentPart(patient, task)
 end
 Internal.CurrentPart = Executor.CurrentPart
 
-local function isPatientAlreadyBeingTreated(actor, patient, pKind)
+local function isPatientAlreadyBeingTreated(actor, patient, pKind, cachedActiveTasks)
     if pKind ~= "npc" or type(patient) ~= "table" then return false, nil end
     local actorKey = tostring(actor and actor.id or "")
     local patientKey = tostring(patient.id or "")
@@ -264,8 +264,9 @@ local function isPatientAlreadyBeingTreated(actor, patient, pKind)
     -- multiple medics can never claim or travel to bandage the same patient
     -- simultaneously.
     local svc = Service or (PNC and PNC.MedicalCareService)
-    if svc and type(svc.List) == "function" then
-        local activeTasks = svc.List(false) or {}
+    local activeTasks = type(cachedActiveTasks) == "table" and cachedActiveTasks
+        or (svc and type(svc.List) == "function" and (svc.List(false) or {}) or nil)
+    if type(activeTasks) == "table" then
         for i = 1, #activeTasks do
             local t = activeTasks[i]
             if type(t) == "table"
@@ -286,7 +287,7 @@ local function isPatientAlreadyBeingTreated(actor, patient, pKind)
 end
 Internal.IsPatientAlreadyBeingTreated = isPatientAlreadyBeingTreated
 
-function Internal.CanTreat(actor, task)
+function Internal.CanTreat(actor, task, cachedActiveTasks)
     local patient = Internal.Patient(task)
     local pKind = task and tostring(task.patientKind or "npc") or "npc"
     if not patient or (pKind == "npc" and patient.alive == false) then
@@ -302,7 +303,7 @@ function Internal.CanTreat(actor, task)
     if task and task.actorId and tostring(task.actorId) ~= tostring(actor.id) then
         return false, "claimed_by_other_doctor"
     end
-    local busy, busyReason = isPatientAlreadyBeingTreated(actor, patient, pKind)
+    local busy, busyReason = isPatientAlreadyBeingTreated(actor, patient, pKind, cachedActiveTasks)
     if busy then return false, busyReason end
     if not Internal.CurrentPart(patient, task) then
         return false, "patient_has_no_treatable_wound"

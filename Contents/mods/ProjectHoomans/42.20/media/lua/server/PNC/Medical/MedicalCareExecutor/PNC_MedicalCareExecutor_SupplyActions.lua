@@ -1,6 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local InvUtil = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
 local Executor = PNC and PNC.MedicalCareExecutor
 if not Executor then return end
 local Internal = Executor.Internal
@@ -64,7 +65,7 @@ local function tryShareBandage(task)
             end
         end)
     end
-    table.sort(donors, function(left, right)
+    InvUtil.sort(donors, function(left, right)
         return tostring(left.id) < tostring(right.id)
     end)
     for index = 1, #donors do
@@ -189,11 +190,12 @@ function Executor.RequestBandageSupport(taskID)
         then
             local ripOk, _, ripIntent = worldItems.RequestBandageRip(requester, {
                 urgent = true,
+                radius = 7,
                 targetCount = 2,
                 medicalTaskId = task.id,
                 source = "medical_rescue_no_bandage",
                 now = at,
-                cooldownMs = 3000,
+                cooldownMs = 8000,
                 allowRestrictedZones = false,
             })
             if ripOk == true then

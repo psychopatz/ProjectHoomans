@@ -15,7 +15,9 @@ local Treatment = Internal.Treatment
 local Common = Internal.Common
 
 local lastCandidateSupportAt = {}
-local CANDIDATE_SUPPORT_COOLDOWN_MS = 5000
+local CANDIDATE_SUPPORT_COOLDOWN_MS = 8000
+local lastGlobalSupportAt = -2000
+local GLOBAL_SUPPORT_COOLDOWN_MS = 1500
 
 function Executor.GetCandidates(npcId)
     local actor = Registry and Registry.Get and Registry.Get(npcId) or nil
@@ -33,8 +35,10 @@ function Executor.GetCandidates(npcId)
             or (task.status == Status.WAITING_FOR_SUPPLY and task.id or nil)
         if supportTaskId and not actorInCombat then
             local lastAt = tonumber(lastCandidateSupportAt[supportTaskId]) or -CANDIDATE_SUPPORT_COOLDOWN_MS
-            if at - lastAt >= CANDIDATE_SUPPORT_COOLDOWN_MS or at < lastAt then
+            local globalReady = (at - lastGlobalSupportAt >= GLOBAL_SUPPORT_COOLDOWN_MS) or (at < lastGlobalSupportAt)
+            if globalReady and (at - lastAt >= CANDIDATE_SUPPORT_COOLDOWN_MS or at < lastAt) then
                 lastCandidateSupportAt[supportTaskId] = at
+                lastGlobalSupportAt = at
                 Executor.RequestBandageSupport(supportTaskId)
             end
         end
@@ -45,7 +49,7 @@ function Executor.GetCandidates(npcId)
             if (ready and task.status ~= Status.WAITING_FOR_SUPPLY)
                 or supplyReady
             then
-                local valid = Internal.CanTreat(actor, task)
+                local valid = Internal.CanTreat(actor, task, tasks)
                 if valid then
                     candidates[1] = {
                         taskId = "medical_care:" .. tostring(task.id)
