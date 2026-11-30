@@ -37,6 +37,54 @@ local function claimOrderDialogue(orderId, kind, nowMs)
     return true
 end
 
+local function delegateOrReportFull(record, containerOrder, minWeight, ownerPlayer, leader, nowMs)
+    local leaderActor = ownerPlayer or leader
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if type(containerOrder) == "table" then
+        local cLabel = containerOrder.containerName or containerOrder.containerType or "container"
+        local oId = containerOrder.orderId
+        if type(WorldLoot.FindBestSquadDelegate) == "function" then
+            local delegate = WorldLoot.FindBestSquadDelegate(
+                record,
+                containerOrder.x,
+                containerOrder.y,
+                containerOrder.z,
+                minWeight,
+                { orderId = oId }
+            )
+            if delegate then
+                BehaviorLoot.AssignContainerOrder(delegate, {
+                    orderId = oId,
+                    x = containerOrder.x,
+                    y = containerOrder.y,
+                    z = containerOrder.z,
+                    objectIndex = containerOrder.objectIndex,
+                    containerType = containerOrder.containerType,
+                    containerName = containerOrder.containerName,
+                    filter = containerOrder.filter,
+                    requestedBy = containerOrder.requestedBy,
+                }, nowMs)
+                if beats and type(beats.EmitWorldLootPackFullDelegate) == "function"
+                    and claimOrderDialogue(oId, "delegate:" .. tostring(record.id or ""), nowMs)
+                then
+                    pcall(beats.EmitWorldLootPackFullDelegate, record, delegate, cLabel, leaderActor, nowMs)
+                end
+                return true, delegate
+            end
+        end
+        if beats and type(beats.EmitWorldLootPackFull) == "function"
+            and claimOrderDialogue(oId, "full", nowMs)
+        then
+            pcall(beats.EmitWorldLootPackFull, record, leaderActor, nowMs)
+        end
+        return false, nil
+    end
+    if beats and type(beats.EmitWorldLootPackFull) == "function" then
+        pcall(beats.EmitWorldLootPackFull, record, leaderActor, nowMs)
+    end
+    return false, nil
+end
+
 local function formatPolicySummary(policy)
     local wic = PNC.WorldItemCategories
     if wic and type(wic.FormatSummary) == "function" and type(policy) == "table" then
@@ -151,8 +199,9 @@ function BehaviorLoot.Tick(record, nowMs, opts)
         if containerOrder and type(WorldLoot.ScanContainerTarget) == "function" then
             local orderPolicy = type(WorldLoot.ResolveEffectiveOrderPolicy) == "function"
                 and WorldLoot.ResolveEffectiveOrderPolicy(record, opts.ownerPlayer, policy)
-                or (policy or { enabled = true, explicitPlayerOrder = true, categories = { food = true }, preferences = { containers = true } })
-            scanned, reason = WorldLoot.ScanContainerTarget(record, containerOrder, nowMs, {
+                or (policy or { enabled = true, explicitPlayerOrder = true, categories = {}, preferences = { containers = true } })
+            local minWeight
+            scanned, reason, minWeight = WorldLoot.ScanContainerTarget(record, containerOrder, nowMs, {
                 policy = orderPolicy,
                 ownerPlayer = opts.ownerPlayer,
                 filter = containerOrder.filter,
@@ -162,12 +211,11 @@ function BehaviorLoot.Tick(record, nowMs, opts)
                 local collectedCount = tonumber(containerOrder.collectedCount) or 0
                 local cLabel = containerOrder.containerName or containerOrder.containerType or "container"
                 local oId = containerOrder.orderId
+                local prevOrder = containerOrder
                 clearContainerOrder(record)
                 local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
                 if reason == "inventory_full" then
-                    if beats and type(beats.EmitWorldLootPackFull) == "function" then
-                        pcall(beats.EmitWorldLootPackFull, record, opts.ownerPlayer or opts.leader, nowMs)
-                    end
+                    delegateOrReportFull(record, prevOrder, minWeight, opts.ownerPlayer, opts.leader, nowMs)
                 elseif collectedCount == 0 and reason == "container_empty" then
                     if beats and type(beats.EmitWorldLootContainerEmpty) == "function"
                         and claimOrderDialogue(oId, "empty", nowMs)
@@ -251,8 +299,10 @@ function BehaviorLoot.Tick(record, nowMs, opts)
             end
             return true, "collected", result
         end
-        if target.fromContainerOrder and result == "inventory_full" then
-            clearContainerOrder(record)
+        if result == "inventory_full" then
+            local prevOrder = target.fromContainerOrder and record.runtime.lootContainerOrder or nil
+            if prevOrder then clearContainerOrder(record) end
+            delegateOrReportFull(record, prevOrder, target.weight, opts.ownerPlayer, opts.leader, nowMs)
         end
         return false, result
     end
@@ -288,6 +338,11 @@ function BehaviorLoot.Tick(record, nowMs, opts)
                 record.runtime.lootContainerOrder.collectedCount = (tonumber(record.runtime.lootContainerOrder.collectedCount) or 0) + 1
             end
             return true, "collected", result
+        end
+        if result == "inventory_full" then
+            local prevOrder = target.fromContainerOrder and record.runtime.lootContainerOrder or nil
+            if prevOrder then clearContainerOrder(record) end
+            delegateOrReportFull(record, prevOrder, target.weight, opts.ownerPlayer, opts.leader, nowMs)
         end
         return false, result
     end

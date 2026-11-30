@@ -70,6 +70,18 @@ local defaults = {
         titleKey = "UI_PNC_Job_CorpseHaul", titleFallback = "CORPSE HAUL" },
     { id = "MedicalCare", order = 90,
         titleKey = "UI_PNC_Job_MedicalCare", titleFallback = "MEDICAL CARE" },
+    { id = "Scavenge", order = 100,
+        titleKey = "UI_PNC_Job_Scavenge", titleFallback = "SCAVENGE",
+        hasSettings = true,
+        settingsTooltipKey = "UI_PNC_Scavenge_SettingsTooltip",
+        settingsTooltipFallback = "Configure looting filters for this colonist",
+        onOpenSettings = function(person)
+            local modal = PNC.ScavengeSettingsModal
+            if modal and type(modal.Open) == "function" then
+                return modal.Open(person)
+            end
+            return nil
+        end },
 }
 
 for _, definition in ipairs(defaults) do

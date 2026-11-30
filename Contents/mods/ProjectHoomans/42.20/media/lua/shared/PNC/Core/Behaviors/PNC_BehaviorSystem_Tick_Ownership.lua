@@ -159,41 +159,64 @@ function H.Run(record, zombie, now)
         return true
     end
 
-    -- Unified opportunistic & directed looting runs BEFORE idle ambient roam/seat
-    -- so both player followers and AI-owned scavengers/roamers/looters can
-    -- scavenge nearby items without being starved by RoamAmbient leases.
+    -- Unified player-bounded opportunistic & directed looting runs BEFORE idle
+    -- ambient roam/seat. Passive world-object looting only runs inside the
+    -- PsychopatzCore.PlayerProximity active player bubble (MP-safe across all
+    -- online players); explicit player orders always execute.
     local behaviorLoot = PNC.BehaviorLoot
     if behaviorLoot and type(behaviorLoot.Tick) == "function" then
+        local prox = PsychopatzCore and PsychopatzCore.PlayerProximity or nil
         local hasExplicitLootOrder = type(runtime) == "table" and type(runtime.lootContainerOrder) == "table"
+        local hasActiveLootTarget = type(runtime) == "table" and type(runtime.lootTarget) == "table"
         local isFollowing = type(record.orderSpec) == "table"
             and tostring(record.orderSpec.kind or "") == "follow"
         local allowLootTick = true
-        -- Distance-based live AI LOD: throttle non-combat looting for edge-of-screen NPCs (> 20 tiles).
-        local nearestDistSq = tonumber(runtime and runtime.nearestPlayerDistSq)
-        if not hasExplicitLootOrder and not isFollowing and nearestDistSq and nearestDistSq > 400 then
-            local nextAllowed = tonumber(runtime and runtime.nextEdgeLootAt) or 0
-            if now < nextAllowed then
-                allowLootTick = false
+
+        if not hasExplicitLootOrder and prox and type(prox.IsWithinPlayerBubble) == "function" then
+            if hasActiveLootTarget then
+                local insideHyst = prox.IsWithinPlayerBubble(record, prox.DEFAULT_HYSTERESIS_RADIUS or 28, {
+                    allowUnknown = true,
+                })
+                if not insideHyst then
+                    if type(behaviorLoot.Cancel) == "function" then
+                        behaviorLoot.Cancel(record)
+                    end
+                    allowLootTick = false
+                end
             else
-                runtime.nextEdgeLootAt = now + 2500
+                local insideBubble = prox.IsWithinPlayerBubble(record, prox.DEFAULT_BUBBLE_RADIUS or 22, {
+                    allowUnknown = true,
+                })
+                if not insideBubble then
+                    allowLootTick = false
+                end
             end
         end
+
         if allowLootTick then
             local leader = nil
             local ownerPlayer = nil
-            if isFollowing and type(getSpecificPlayer) == "function" then
+            if (isFollowing or record.recruited == true) and prox and type(prox.ResolveOwnerPlayer) == "function" then
+                ownerPlayer = prox.ResolveOwnerPlayer(record)
+                if isFollowing and ownerPlayer
+                    and type(ownerPlayer.getX) == "function"
+                    and type(ownerPlayer.getY) == "function"
+                then
+                    leader = { x = ownerPlayer:getX(), y = ownerPlayer:getY() }
+                end
+            elseif (isFollowing or record.recruited == true)
+                and not (type(isServer) == "function" and isServer() == true)
+                and type(getSpecificPlayer) == "function"
+            then
                 local okP, p = pcall(getSpecificPlayer, 0)
                 if okP and p then
                     ownerPlayer = p
-                    if type(p.getX) == "function" and type(p.getY) == "function" then
+                    if isFollowing and type(p.getX) == "function" and type(p.getY) == "function" then
                         leader = { x = p:getX(), y = p:getY() }
                     end
                 end
-            elseif record.recruited == true and type(getSpecificPlayer) == "function" then
-                local okP, p = pcall(getSpecificPlayer, 0)
-                if okP and p then ownerPlayer = p end
             end
-            local lootRadius = nil
+            local lootRadius = isFollowing and 6 or 5
             if record.recruited ~= true and PNC.AbstractGroups
                 and type(PNC.AbstractGroups.FindByMember) == "function"
             then
@@ -202,7 +225,7 @@ function H.Run(record, zombie, now)
                     or grp.groupType == "SCAVENGER"
                     or grp.groupType == "LOOTER")
                 then
-                    lootRadius = 18
+                    lootRadius = 10
                 end
             end
             local activeLoot = behaviorLoot.Tick(record, now, {

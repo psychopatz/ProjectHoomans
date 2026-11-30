@@ -324,6 +324,7 @@ local function ensureHooksRegistered()
     registerSimpleOrderHook("ambient.world_loot_order_ack", "loot_order_ack", "npc_world_loot_order_ack", "world_loot_order_ack", "ACCEPT", "loot_order_ack", 42, 3000)
     registerSimpleOrderHook("ambient.world_loot_container_empty", "loot_empty", "npc_world_loot_container_empty", "world_loot_container_empty", "INFORM", "loot_container_empty", 44, 2500)
     registerSimpleOrderHook("ambient.world_loot_container_no_usable", "loot_no_usable", "npc_world_loot_container_no_usable", "world_loot_container_no_usable", "INFORM", "loot_container_no_usable", 44, 2500)
+    registerSimpleOrderHook("ambient.world_loot_pack_full_delegate", "loot_delegate", "npc_world_loot_pack_full_delegate", "world_loot_pack_full_delegate", "REQUEST", "loot_pack_full_delegate", 38, 3000)
 
     b.RegisterHook("ambient.world_loot_theft", {
         eventTypes = { "ambient.world_loot_theft" },
@@ -383,6 +384,44 @@ function Beats.EmitWorldLootStealSolo(record, desc, nowMs, target)
         openRole = role,
         tokens = ctx.tokens,
         price = ctx.price,
+    }, nowMs)
+end
+
+local function formatContainerRef(label)
+    local gram = PNC.ConvoEngine and PNC.ConvoEngine.GrammarJoin or nil
+    if gram and type(gram.FormatDemonstrative) == "function" then
+        return gram.FormatDemonstrative(label)
+    end
+    return "this " .. tostring(label or "container")
+end
+
+function Beats.EmitWorldLootPackFullDelegate(record, delegateRecord, containerName, leaderActor, nowMs)
+    ensureHooksRegistered()
+    local b = PNC.Semantics and PNC.Semantics.DialogueBeats or Beats
+    if type(record) ~= "table" or type(delegateRecord) ~= "table" or type(b.Emit) ~= "function" then
+        return false
+    end
+    local label = string.gsub(string.lower(tostring(containerName or "container")), "_", " ")
+    local ref = actorRef()
+    local addr = "boss"
+    if ref and type(ref.NameFor) == "function" and leaderActor then
+        addr = ref.NameFor(record, leaderActor, { role = "vocative", unknownAddress = "boss" })
+    end
+    local delName = tostring(delegateRecord.name or delegateRecord.displayName or "hey")
+    if ref and type(ref.NameFor) == "function" then
+        local resolved = ref.NameFor(record, delegateRecord, { role = "vocative", unknownAddress = delName })
+        if type(resolved) == "string" and resolved ~= "" then delName = resolved end
+    end
+    return b.Emit("ambient.world_loot_pack_full_delegate", {
+        anchor = record,
+        partner = delegateRecord,
+        tokens = {
+            ["addressee.name"] = addr,
+            ["delegate.name"] = delName,
+            ["slot.container"] = label,
+            ["slot.containerRef"] = formatContainerRef(label),
+            ["slot.source"] = "in the " .. label,
+        },
     }, nowMs)
 end
 
@@ -468,6 +507,7 @@ local function buildContainerOrderTokens(record, containerName, categoriesSummar
         ["slot.item"] = catPhrase,
         ["slot.categories"] = catPhrase,
         ["slot.container"] = label,
+        ["slot.containerRef"] = formatContainerRef(label),
         ["slot.source"] = "in the " .. label,
         ["addressee.name"] = addr,
     }

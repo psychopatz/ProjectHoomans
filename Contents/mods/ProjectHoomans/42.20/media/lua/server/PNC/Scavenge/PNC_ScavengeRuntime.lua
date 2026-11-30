@@ -43,6 +43,28 @@ function Runtime.HandleRequest(player, args)
             action == "set_auto_grab" and args.enabled == true)
         if not ok then return false, reason end
         return true, "auto_grab_updated", Policy.Snapshot(player)
+    elseif action == "request_npc_policy" then
+        local npcId = tostring(args.npcId or "")
+        if npcId == "" then return false, "npc_id_required" end
+        local snap, reason = Policy.GetNpcSnapshot(npcId)
+        if not snap then return false, reason end
+        return true, "npc_policy_snapshot", snap
+    elseif action == "set_npc_category" then
+        local ok, result = Policy.SetNpcCategory(args.npcId, args.categoryId, args.enabled == true)
+        if not ok then return false, result end
+        return true, "npc_scavenge_category_updated", result
+    elseif action == "set_npc_categories" then
+        local ok, result = Policy.SetNpcCategories(args.npcId, args.categories)
+        if not ok then return false, result end
+        return true, "npc_scavenge_categories_updated", result
+    elseif action == "set_npc_preferences" then
+        local ok, result = Policy.SetNpcPreferences(args.npcId, args.sourcePolicy or args.preferences)
+        if not ok then return false, result end
+        return true, "npc_preferences_updated", result
+    elseif action == "apply_npc_policy_to_all" then
+        local ok, result = Policy.ApplyNpcPolicyToAll(args.npcId, args.targetNpcIds)
+        if not ok then return false, result end
+        return true, "npc_policy_applied_to_all", result
     elseif action == "set_npc_loot_enabled" then
         local npcId = tostring(args.npcId or "")
         local rec = npcId ~= "" and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId) or nil
@@ -63,7 +85,9 @@ function Runtime.HandleRequest(player, args)
         local nowMs = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
         local ownerUsername = player.getUsername and tostring(player:getUsername() or "") or ""
         local ownerOnlineID = player.getOnlineID and tonumber(player:getOnlineID()) or nil
-        local assigned = {}
+        local candidates = {}
+        local fullCandidates = {}
+        local wl = PNC.WorldLoot
         local registry = PNC.Registry
         if registry and type(registry.ForEach) == "function" then
             registry.ForEach(function(rec)
@@ -88,34 +112,89 @@ function Runtime.HandleRequest(player, args)
                     if isFollow and owned then
                         local dx = (tonumber(rec.x) or 0) - x
                         local dy = (tonumber(rec.y) or 0) - y
-                        if (dx * dx + dy * dy) <= (24 * 24) then
-                            local orderId = string.format("%d:%d:%d:%d", math.floor(x), math.floor(y), math.floor(z), math.floor(nowMs))
-                            PNC.BehaviorLoot.AssignContainerOrder(rec, {
-                                orderId = orderId,
-                                x = x,
-                                y = y,
-                                z = z,
-                                objectIndex = tonumber(args.objectIndex),
-                                containerType = args.containerType,
-                                containerName = args.containerName,
-                                filter = args.filter,
-                                requestedBy = ownerUsername,
-                            }, nowMs)
-                            assigned[#assigned + 1] = rec
+                        local distSq = dx * dx + dy * dy
+                        if distSq <= (24 * 24) then
+                            local remCap = (wl and type(wl.GetRemainingCapacity) == "function")
+                                and wl.GetRemainingCapacity(rec) or 10
+                            if remCap > 0.1 then
+                                candidates[#candidates + 1] = { rec = rec, cap = remCap, distSq = distSq }
+                            else
+                                fullCandidates[#fullCandidates + 1] = { rec = rec, distSq = distSq }
+                            end
                         end
                     end
                 end
             end)
         end
-        if #assigned == 0 then
+        if #candidates == 0 then
+            if #fullCandidates > 0 then
+                local closest = fullCandidates[1]
+                for i = 2, #fullCandidates do
+                    if fullCandidates[i].distSq < closest.distSq then
+                        closest = fullCandidates[i]
+                    end
+                end
+                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                if beats and type(beats.EmitWorldLootPackFull) == "function" then
+                    pcall(beats.EmitWorldLootPackFull, closest.rec, player, nowMs)
+                end
+                return false, "squad_inventory_full"
+            end
             return false, "no_following_companions"
+        end
+        -- Insertion-sort by highest remaining capacity first (O(N) for small squads, zero recursion)
+        for i = 2, #candidates do
+            local cur = candidates[i]
+            local j = i - 1
+            while j >= 1 and (candidates[j].cap < cur.cap
+                or (candidates[j].cap == cur.cap and candidates[j].distSq > cur.distSq))
+            do
+                candidates[j + 1] = candidates[j]
+                j = j - 1
+            end
+            candidates[j + 1] = cur
+        end
+        local orderId = string.format("%d:%d:%d:%d", math.floor(x), math.floor(y), math.floor(z), math.floor(nowMs))
+        local assigned = {}
+        for i = 1, #candidates do
+            local rec = candidates[i].rec
+            PNC.BehaviorLoot.AssignContainerOrder(rec, {
+                orderId = orderId,
+                x = x,
+                y = y,
+                z = z,
+                objectIndex = tonumber(args.objectIndex),
+                containerType = args.containerType,
+                containerName = args.containerName,
+                filter = args.filter,
+                requestedBy = ownerUsername,
+            }, nowMs)
+            assigned[#assigned + 1] = rec
         end
         -- Ack / empty / no-usable dialogue is emitted on the first BehaviorLoot.Tick
         -- (deduplicated per orderId) so companions never cheer before discovering
         -- the container is empty or holds no matching items.
+        local mergedCategories = {}
+        local enabledCatCount = 0
+        for i = 1, #assigned do
+            local rec = assigned[i]
+            local snap = Policy and type(Policy.GetNpcSnapshot) == "function"
+                and Policy.GetNpcSnapshot(rec.id) or nil
+            local cats = snap and snap.categories or nil
+            if type(cats) == "table" then
+                for k, v in pairs(cats) do
+                    if v == true and not mergedCategories[k] then
+                        mergedCategories[k] = true
+                        enabledCatCount = enabledCatCount + 1
+                    end
+                end
+            end
+        end
         return true, "squad_loot_dispatched", {
             assignedCount = #assigned,
             containerName = tostring(args.containerName or args.containerType or "container"),
+            categories = mergedCategories,
+            enabledCategoryCount = enabledCatCount,
         }
     end
     return false, "scavenge_action_invalid"

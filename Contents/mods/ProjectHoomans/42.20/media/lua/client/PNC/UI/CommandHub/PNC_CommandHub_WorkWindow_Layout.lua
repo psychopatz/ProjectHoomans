@@ -31,15 +31,23 @@ function ISPNCCommandHubWorkWindow:onResponsiveLayout()
     local y = bodyY + px(42)
     for _, definition in ipairs(self.workRegistry.All()) do
         local checkbox = self.jobCheckboxes[definition.id]
+        local settingsButton = self.jobSettingsButtons and self.jobSettingsButtons[definition.id] or nil
         local priorityButton = self.jobPriorityButtons[definition.id]
         if checkbox then
             local priorityWidth = px(58)
+            local settingsWidth = settingsButton and rowHeight or 0
+            local settingsGap = settingsButton and px(6) or 0
             local leftWidth = math.max(px(120), jobsWidth - px(30)
-                - priorityWidth)
+                - priorityWidth - settingsWidth - settingsGap)
             Layout.SetBounds(checkbox, jobsX + px(10), y, leftWidth, rowHeight)
+            if settingsButton then
+                Layout.SetBounds(settingsButton,
+                    jobsX + px(14) + leftWidth, y,
+                    settingsWidth, rowHeight)
+            end
             if priorityButton then
                 Layout.SetBounds(priorityButton,
-                    jobsX + px(20) + leftWidth, y,
+                    jobsX + px(20) + leftWidth + settingsWidth + settingsGap, y,
                     priorityWidth, rowHeight)
             end
             y = y + rowHeight + px(4)

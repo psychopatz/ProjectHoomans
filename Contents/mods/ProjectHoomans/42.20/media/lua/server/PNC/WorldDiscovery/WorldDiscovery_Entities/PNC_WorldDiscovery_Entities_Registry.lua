@@ -19,14 +19,31 @@ function H.FactionArchetype(factionID)
     return faction and faction.archetypeID or nil
 end
 
+local function resolveBaseBoundsFast(base)
+    if type(base) ~= "table" then return nil end
+    if type(base.geometry) == "table" and type(base.geometry.bounds) == "table" then
+        return base.geometry.bounds
+    end
+    local zones = PsychopatzCore and PsychopatzCore.ZoneRegistry or nil
+    if base.baseZoneId and zones and type(zones.get) == "function" then
+        local zone = zones.get(base.baseZoneId)
+        if type(zone) == "table" and type(zone.geometry) == "table"
+            and type(zone.geometry.bounds) == "table"
+        then
+            return zone.geometry.bounds
+        end
+    end
+    local baseSnapshot = PNC.BaseService and PNC.BaseService.BuildSnapshot
+        and PNC.BaseService.BuildSnapshot(base) or nil
+    return baseSnapshot and baseSnapshot.geometry
+        and baseSnapshot.geometry.bounds or nil
+end
+
 function H.SettlementEntity(community)
     local base = community and PNC.BaseService
         and PNC.BaseService.GetForColony
         and PNC.BaseService.GetForColony(community.id) or nil
-    local baseSnapshot = base and PNC.BaseService.BuildSnapshot
-        and PNC.BaseService.BuildSnapshot(base) or nil
-    local bounds = baseSnapshot and baseSnapshot.geometry
-        and baseSnapshot.geometry.bounds or nil
+    local bounds = resolveBaseBoundsFast(base)
     local site = community and community.site
     local home = site and site.home or community and community.home
     if not community or community.status ~= "active" or not base or not bounds

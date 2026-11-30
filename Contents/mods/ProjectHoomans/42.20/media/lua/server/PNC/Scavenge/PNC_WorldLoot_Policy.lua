@@ -75,15 +75,7 @@ local function checkPlayerSettlementBounds(x, y, z)
     if type(list) ~= "table" then return false, nil end
 
     local Zones = PsychopatzCore and PsychopatzCore.ZoneRegistry or nil
-    if not Zones then
-        local okZ, modZ = pcall(require, "PsychopatzCore/World/PC_ZoneRegistry")
-        if okZ then Zones = modZ end
-    end
     local GridRegion = PsychopatzCore and PsychopatzCore.GridRegion or nil
-    if not GridRegion then
-        local okG, modG = pcall(require, "PsychopatzCore/World/PC_GridRegion")
-        if okG then GridRegion = modG end
-    end
 
     for id, base in pairs(list) do
         if type(base) == "table" then
@@ -220,35 +212,40 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
     local npcDisabled = (record.opportunisticLootEnabled == false)
     local theftAllowed = WorldLoot.IsLooterVariant(record)
 
-    -- 1. Player-owned follower/colonist: driven by toggleable PNC.ScavengePolicy
+    -- 1. Player-owned follower/colonist: driven by WorkPolicy ("Scavenge") +
+    --    strict per-colonist PNC.ScavengePolicy.GetNpcSnapshot(record.id).
     if isOwnedColonist(record) then
         local sp = PNC.ScavengePolicy
-        local snap = nil
-        if sp and type(sp.Snapshot) == "function" and ownerPlayer then
-            snap = sp.Snapshot(ownerPlayer)
-        elseif sp and type(sp.Data) == "table" and type(sp.Data.owners) == "table" then
-            local key = record.ownerKey or record.ownerId
-            snap = key and sp.Data.owners[tostring(key)] or nil
-            if not snap then
-                for _, entry in pairs(sp.Data.owners) do
-                    snap = entry
-                    break
-                end
+        local npcId = record.id ~= nil and tostring(record.id) or ""
+        local npcSnap = nil
+        if sp and type(sp.GetNpcSnapshot) == "function" and npcId ~= "" then
+            npcSnap = sp.GetNpcSnapshot(npcId)
+        end
+        local ownerSnap = nil
+        if not npcSnap then
+            if sp and type(sp.Snapshot) == "function" and ownerPlayer then
+                ownerSnap = sp.Snapshot(ownerPlayer)
+            elseif sp and type(sp.Data) == "table" and type(sp.Data.owners) == "table" then
+                local key = record.ownerKey or record.ownerId
+                ownerSnap = key and sp.Data.owners[tostring(key)] or nil
             end
         end
-        local enabled = (not npcDisabled)
-            and ((record.opportunisticLootEnabled == true)
-                or (snap ~= nil and snap.enabled == true))
-        local prefs = (snap and snap.preferences) or {
+        local wp = PNC.WorkPolicy
+        local workAllowed = true
+        if wp and type(wp.IsEnabled) == "function" then
+            workAllowed = wp.IsEnabled(record, "Scavenge") == true
+        end
+        local activeSnap = npcSnap or ownerSnap
+        local ownerEnabled = (ownerSnap == nil) or (ownerSnap.enabled ~= false)
+        local enabled = (not npcDisabled) and workAllowed and ownerEnabled
+        local prefs = (activeSnap and activeSnap.preferences) or {
             containers = true, floorItems = true, corpses = true, allowStealing = false,
         }
         return {
             enabled = enabled,
             preferences = prefs,
-            categories = (snap and snap.categories) or {
-                food = true, water = true, medical = true, ammo = true,
-            },
-            autoGrab = (snap and snap.autoGrab) or {},
+            categories = (activeSnap and activeSnap.categories) or {},
+            autoGrab = (activeSnap and activeSnap.autoGrab) or {},
             allowProtectedZoneTheft = theftAllowed or (prefs.allowStealing == true),
             actorKind = "colonist",
         }
@@ -297,7 +294,7 @@ function WorldLoot.ResolveEffectiveOrderPolicy(record, ownerPlayer, basePolicy)
     local policy = type(basePolicy) == "table" and basePolicy
         or WorldLoot.ResolvePolicy(record, ownerPlayer)
     local cats = type(policy) == "table" and type(policy.categories) == "table"
-        and policy.categories or { food = true }
+        and policy.categories or {}
     local prefs = type(policy) == "table" and type(policy.preferences) == "table"
         and policy.preferences or { containers = true, floorItems = true, corpses = true }
     return {
@@ -320,45 +317,18 @@ local function readMethod(obj, method)
     return val
 end
 
--- Classifies a PZ InventoryItem or lightweight item table into ScavengePolicy categories.
+-- Classifies a PZ InventoryItem or lightweight item table via the unified
+-- MarketSense-backed PNC.WorldItemCategories classifier (zero split logic).
 function WorldLoot.ClassifyItem(item)
     if not item then return nil end
     local wic = PNC.WorldItemCategories
     if wic and type(wic.ClassifyItem) == "function" then
-        local cat = wic.ClassifyItem(item)
-        if cat then return cat end
+        return wic.ClassifyItem(item)
     end
     if type(item) == "table" and type(item.category) == "string" then
         return string.lower(item.category)
     end
-    local ft = tostring(readMethod(item, "getFullType") or (type(item) == "table" and item.fullType) or "")
-    local ftLow = string.lower(ft)
-    local dispCat = string.lower(tostring(readMethod(item, "getDisplayCategory") or ""))
-    local hunger = tonumber(readMethod(item, "getHungerChange") or (type(item) == "table" and item.hungerChange)) or 0
-    local thirst = tonumber(readMethod(item, "getThirstChange") or (type(item) == "table" and item.thirstChange)) or 0
-    local calories = tonumber(readMethod(item, "getCalories") or (type(item) == "table" and item.calories)) or 0
-
-    if thirst < 0 or dispCat == "water" or string.find(ftLow, "water", 1, true) then
-        return "water"
-    end
-    if hunger < 0 or calories > 0 or dispCat == "food" then
-        return "food"
-    end
-    if dispCat == "firstaid" or dispCat == "medical"
-        or string.find(ftLow, "bandage", 1, true) or string.find(ftLow, "pills", 1, true)
-    then
-        return "medical"
-    end
-    if dispCat == "ammo" or string.find(ftLow, "bullets", 1, true) or string.find(ftLow, "shells", 1, true) then
-        return "ammo"
-    end
-    if dispCat == "weapon" or readMethod(item, "isRanged") == true then
-        return "weapons"
-    end
-    if dispCat == "tool" then return "tools" end
-    if dispCat == "material" then return "materials" end
-    if dispCat == "clothing" then return "clothing" end
-    return nil
+    return "misc"
 end
 
 function WorldLoot.MatchesPolicy(item, policy)

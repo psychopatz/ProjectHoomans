@@ -8,9 +8,7 @@ local Core = PNC.Core
 
 local function defaultLocalCategories()
     local cats = PNC.WorldItemCategories
-    local out = cats and cats.Defaults and cats.Defaults(false) or {}
-    out.food = true
-    return out
+    return cats and cats.Defaults and cats.Defaults(false) or {}
 end
 
 local function ensureLocalPolicy()
@@ -137,7 +135,8 @@ end
 local function resolveSquadLootPlayerLine(containerLabel, categorySummary, salt)
     local role = categorySummary and "loot_order_player_filtered" or "loot_order_player_all"
     local template = nil
-    local catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+    local engine = PNC.ConvoEngine or {}
+    local catalog = engine.ResponseCatalog
     if catalog and type(catalog.Select) == "function" then
         local okSel, selected = pcall(catalog.Select, "semantic.social.world_loot", {
             role = role,
@@ -149,12 +148,168 @@ local function resolveSquadLootPlayerLine(containerLabel, categorySummary, salt)
     end
     if not template then
         template = categorySummary
-            and "Squad, grab the {slot.categories} from this {slot.container}!"
-            or "Squad, loot this {slot.container}!"
+            and "Squad, grab the {slot.categories} from {slot.containerRef}!"
+            or "Squad, loot {slot.containerRef}!"
     end
-    local out = string.gsub(template, "{slot%.container}", tostring(containerLabel or "container"))
-    out = string.gsub(out, "{slot%.categories}", tostring(categorySummary or "supplies"))
+    local gram = engine.GrammarJoin
+    local cleanLabel = tostring(containerLabel or "container")
+    local containerRef = (gram and type(gram.FormatDemonstrative) == "function")
+        and gram.FormatDemonstrative(cleanLabel)
+        or ("this " .. cleanLabel)
+    local tokens = {
+        ["slot.container"] = cleanLabel,
+        ["slot.containerRef"] = containerRef,
+        ["slot.categories"] = tostring(categorySummary or "supplies"),
+    }
+    local formatter = engine.TokenFormatter
+    local out
+    if formatter and type(formatter.Format) == "function" then
+        out = formatter.Format(template, tokens)
+    else
+        out = string.gsub(template, "{slot%.containerRef}", containerRef)
+        out = string.gsub(out, "{slot%.container}", cleanLabel)
+        out = string.gsub(out, "{slot%.categories}", tokens["slot.categories"])
+    end
+    if gram and type(gram.CleanSurface) == "function" then
+        out = gram.CleanSurface(out) or out
+    end
     return out
+end
+
+
+local function ensureLocalNpcPolicy(npcId)
+    local id = tostring(npcId or "")
+    local state = PNC.Network and PNC.Network.ClientState
+    if not state or id == "" then
+        return {
+            npcId = id,
+            categories = defaultLocalCategories(),
+            preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
+        }
+    end
+    state.scavengePolicyByNpc = type(state.scavengePolicyByNpc) == "table"
+        and state.scavengePolicyByNpc or {}
+    if not state.scavengePolicyByNpc[id] then
+        state.scavengePolicyByNpc[id] = {
+            npcId = id,
+            categories = defaultLocalCategories(),
+            preferences = { containers = true, floorItems = true, corpses = true, allowStealing = false },
+        }
+    end
+    return state.scavengePolicyByNpc[id]
+end
+
+function Client.GetNpcScavengePolicy(npcId)
+    local id = tostring(npcId or "")
+    local policy = ensureLocalNpcPolicy(id)
+    if id ~= "" and policy.synced ~= true and policy.requested ~= true then
+        policy.requested = true
+        pcall(Client.SendScavengeRequest, "request_npc_policy", { npcId = id })
+    end
+    return policy
+end
+
+function Client.SetNpcScavengeCategory(npcId, categoryId, enabled)
+    local id = tostring(npcId or "")
+    if id == "" then return false, "npc_id_required" end
+    local policy = ensureLocalNpcPolicy(id)
+    local cats = PNC.WorldItemCategories
+    local resolved = cats and cats.ResolveID and cats.ResolveID(categoryId)
+        or string.lower(tostring(categoryId or ""))
+    if resolved ~= "" then
+        policy.categories = policy.categories or defaultLocalCategories()
+        policy.categories[resolved] = enabled == true
+    end
+    return Client.SendScavengeRequest("set_npc_category", {
+        npcId = id,
+        categoryId = resolved,
+        enabled = enabled == true,
+    })
+end
+
+function Client.SetNpcScavengeCategories(npcId, categories)
+    local id = tostring(npcId or "")
+    if id == "" then return false, "npc_id_required" end
+    local policy = ensureLocalNpcPolicy(id)
+    local cats = PNC.WorldItemCategories
+    policy.categories = cats and cats.NormalizeCategories
+        and cats.NormalizeCategories(categories) or (type(categories) == "table" and categories or {})
+    return Client.SendScavengeRequest("set_npc_categories", {
+        npcId = id,
+        categories = policy.categories,
+    })
+end
+
+function Client.SetNpcScavengePreferences(npcId, preferences)
+    local id = tostring(npcId or "")
+    if id == "" then return false, "npc_id_required" end
+    local policy = ensureLocalNpcPolicy(id)
+    if type(preferences) == "table" then
+        policy.preferences = {
+            containers = preferences.containers ~= false,
+            floorItems = preferences.floorItems ~= false,
+            corpses = preferences.corpses ~= false,
+            allowStealing = preferences.allowStealing == true,
+        }
+    end
+    return Client.SendScavengeRequest("set_npc_preferences", {
+        npcId = id,
+        sourcePolicy = policy.preferences,
+    })
+end
+
+
+function Client.ApplyNpcScavengePolicyToAll(sourceNpcId, targetNpcIds)
+    local id = tostring(sourceNpcId or "")
+    if id == "" then return false, "npc_id_required" end
+    local src = ensureLocalNpcPolicy(id)
+    local state = PNC.Network and PNC.Network.ClientState
+    if state and type(targetNpcIds) == "table" then
+        state.scavengePolicyByNpc = type(state.scavengePolicyByNpc) == "table"
+            and state.scavengePolicyByNpc or {}
+        for i = 1, #targetNpcIds do
+            local tid = tostring(targetNpcIds[i] or "")
+            if tid ~= "" then
+                local dst = ensureLocalNpcPolicy(tid)
+                dst.categories = Core.DeepCopy(src.categories)
+                dst.preferences = Core.DeepCopy(src.preferences)
+                dst.synced = true
+            end
+        end
+        state.scavengePolicyRevision = (tonumber(state.scavengePolicyRevision) or 0) + 1
+    end
+    return Client.SendScavengeRequest("apply_npc_policy_to_all", {
+        npcId = id,
+        targetNpcIds = targetNpcIds,
+    })
+end
+
+local function resolveFollowingSquadPolicySummary()
+    local state = PNC.Network and PNC.Network.ClientState
+    local byNpc = state and state.scavengePolicyByNpc or nil
+    local snaps = state and state.snapshots or nil
+    if type(byNpc) == "table" and type(snaps) == "table" then
+        local combined = {}
+        local matchedFollowers = 0
+        for id, snap in pairs(snaps) do
+            if type(snap) == "table" and snap.alive ~= false
+                and (snap.followingCurrentPlayer == true
+                    or (type(snap.orderSpec) == "table" and tostring(snap.orderSpec.kind or "") == "follow"))
+            then
+                local npcPol = byNpc[tostring(id)]
+                if type(npcPol) == "table" and type(npcPol.categories) == "table" then
+                    matchedFollowers = matchedFollowers + 1
+                    for k, v in pairs(npcPol.categories) do
+                        if v == true then combined[k] = true end
+                    end
+                end
+            end
+        end
+        if matchedFollowers > 0 then
+            return activeCategorySummary({ categories = combined })
+        end
+    end
+    return activeCategorySummary(Client.GetScavengePolicy())
 end
 
 function Client.RequestSquadLootContainer(spec)
@@ -173,7 +328,16 @@ function Client.RequestSquadLootContainer(spec)
         local speech = PNC.PlayerSpeech
         if player and speech and type(speech.Speak) == "function" then
             local label = string.gsub(string.lower(tostring(spec.containerName or spec.containerType or "container")), "_", " ")
-            local summary = activeCategorySummary(Client.GetScavengePolicy())
+            local summary = nil
+            if type(payload) == "table" and type(payload.categories) == "table" then
+                if tonumber(payload.enabledCategoryCount) == 0 then
+                    summary = nil
+                else
+                    summary = activeCategorySummary({ categories = payload.categories })
+                end
+            else
+                summary = resolveFollowingSquadPolicySummary()
+            end
             local salt = tostring(spec.x or 0) .. ":" .. tostring(spec.y or 0) .. ":" .. tostring(PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0)
             local line = resolveSquadLootPlayerLine(label, summary, salt)
             pcall(speech.Speak, player, line, {

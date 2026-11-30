@@ -1,5 +1,6 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
+local InvUtil = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
 
 PNC = PNC or {}
 PNC.ColonyStorageService = PNC.ColonyStorageService or {}
@@ -147,7 +148,7 @@ function Internal.NPCBulkSource(record, options)
     end
     -- Always remove child items before unequipped container items so bags are
     -- emptied cleanly prior to being removed.
-    table.sort(entries, function(first, second)
+    InvUtil.sort(entries, function(first, second)
         local firstBag = first.bagContainer ~= nil
         local secondBag = second.bagContainer ~= nil
         if firstBag ~= secondBag then

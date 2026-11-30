@@ -60,6 +60,7 @@ end
 
 local function removePhysicalTarget(target)
     if type(target) ~= "table" then return false end
+    local prox = PsychopatzCore and PsychopatzCore.PlayerProximity or nil
     if target.kind == "floor" and target.worldObject then
         local wObj = target.worldObject
         if type(wObj.removeFromWorld) == "function" then
@@ -67,10 +68,16 @@ local function removePhysicalTarget(target)
         end
         if type(wObj.removeFromSquare) == "function" then
             pcall(wObj.removeFromSquare, wObj)
+            if prox and type(prox.SyncWorldItemRemoval) == "function" then
+                prox.SyncWorldItemRemoval(nil, nil, wObj)
+            end
             return true
         end
         if target.square and type(target.square.RemoveTileObject) == "function" then
             pcall(target.square.RemoveTileObject, target.square, wObj)
+            if prox and type(prox.SyncWorldItemRemoval) == "function" then
+                prox.SyncWorldItemRemoval(nil, nil, wObj)
+            end
             return true
         end
         -- Headless mock support
@@ -92,10 +99,16 @@ local function removePhysicalTarget(target)
             if type(cont.setDrawDirty) == "function" then
                 pcall(cont.setDrawDirty, cont, true)
             end
+            if prox and type(prox.SyncWorldItemRemoval) == "function" then
+                prox.SyncWorldItemRemoval(cont, target.item, nil)
+            end
             return true
         end
         if type(cont.DoRemoveItem) == "function" then
             pcall(cont.DoRemoveItem, cont, target.item)
+            if prox and type(prox.SyncWorldItemRemoval) == "function" then
+                prox.SyncWorldItemRemoval(cont, target.item, nil)
+            end
             return true
         end
         -- Headless mock support

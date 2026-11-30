@@ -48,9 +48,16 @@ local function resolvePolicyForLoot(record, context)
     local wl = PNC.WorldLoot
     if not wl then return nil end
     local ownerPlayer = type(context) == "table" and context.player or nil
-    if not ownerPlayer and type(getSpecificPlayer) == "function" then
-        local ok, p = pcall(getSpecificPlayer, 0)
-        if ok and p then ownerPlayer = p end
+    if not ownerPlayer then
+        local prox = PsychopatzCore and PsychopatzCore.PlayerProximity or nil
+        if prox and type(prox.ResolveOwnerPlayer) == "function" then
+            ownerPlayer = prox.ResolveOwnerPlayer(record)
+        elseif not (type(isServer) == "function" and isServer() == true)
+            and type(getSpecificPlayer) == "function"
+        then
+            local ok, p = pcall(getSpecificPlayer, 0)
+            if ok and p then ownerPlayer = p end
+        end
     end
     if type(wl.ResolveEffectiveOrderPolicy) == "function" then
         return wl.ResolveEffectiveOrderPolicy(record, ownerPlayer)
@@ -231,6 +238,10 @@ local function addItemToNPC(record, body, item)
 end
 
 local function canCarryMore(record, body)
+    local wl = PNC.WorldLoot
+    if wl and type(wl.GetRemainingCapacity) == "function" then
+        return wl.GetRemainingCapacity(record) > 0.1
+    end
     local bodyInv = call(body, "getInventory")
     if bodyInv and type(bodyInv.getCapacityWeight) == "function" and type(bodyInv.getEffectiveCapacity) == "function" then
         local cur = tonumber(call(bodyInv, "getCapacityWeight")) or 0
@@ -277,7 +288,10 @@ local function takeFromContainer(record, body, container, filter, remaining, pic
             local added, addErr = addItemToNPC(record, body, item)
             if added then
                 call(container, "Remove", item)
-                if type(isServer) == "function" and isServer() == true and type(sendRemoveItemFromContainer) == "function" then
+                local prox = PsychopatzCore and PsychopatzCore.PlayerProximity or nil
+                if prox and type(prox.SyncWorldItemRemoval) == "function" then
+                    prox.SyncWorldItemRemoval(container, item, nil)
+                elseif type(isServer) == "function" and isServer() == true and type(sendRemoveItemFromContainer) == "function" then
                     pcall(sendRemoveItemFromContainer, container, item)
                 end
                 taken = taken + 1

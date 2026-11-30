@@ -35,6 +35,7 @@ function ISPNCCommandHubWorkWindow:createChildren()
     self.lastRevision = -1
     self.lastRequestAt = 0
     self.jobCheckboxes = {}
+    self.jobSettingsButtons = {}
     self.jobPriorityButtons = {}
     self.pendingPermissions = {}
     self.permissionStates = {}
@@ -75,6 +76,28 @@ function ISPNCCommandHubWorkWindow:createChildren()
         })
         priorityButton.workID = jobID
         self.jobPriorityButtons[jobID] = priorityButton
+        if definition.hasSettings == true then
+            local cogTex = getTexture and getTexture("media/ui/Entity/Energy/icon_energy_mechanical.png") or nil
+            local settingsButton = UI.CreateButton(self, {
+                id = "work-settings:" .. jobID,
+                title = cogTex and "" or "...",
+                target = self,
+                onclick = function()
+                    return self:onOpenJobSettings(jobID)
+                end,
+                variant = "quiet",
+            })
+            if cogTex and settingsButton.setImage then
+                settingsButton:setImage(cogTex)
+                settingsButton.displayBackground = true
+            end
+            settingsButton.tooltip = Presentation.Translate(
+                definition.settingsTooltipKey or "UI_PNC_Work_JobSettings",
+                definition.settingsTooltipFallback or "Configure job settings"
+            )
+            settingsButton.workID = jobID
+            self.jobSettingsButtons[jobID] = settingsButton
+        end
     end
     self:applyContentStyle()
     self:requestResponsiveLayout(true)
@@ -115,6 +138,19 @@ function ISPNCCommandHubWorkWindow:onPersonSelected()
     local person = entry and entry.item or nil
     if person then self.selectedPersonID = person.id end
     self:updatePermissionControls()
+    if person and PNC.ScavengeSettingsModal and type(PNC.ScavengeSettingsModal.SyncPerson) == "function" then
+        PNC.ScavengeSettingsModal.SyncPerson(person)
+    end
+end
+
+function ISPNCCommandHubWorkWindow:onOpenJobSettings(jobID)
+    local person = self:selectedPerson()
+    if not person then return false end
+    local definition = Registry.Get(jobID)
+    if definition and type(definition.onOpenSettings) == "function" then
+        return definition.onOpenSettings(person)
+    end
+    return false
 end
 
 function ISPNCCommandHubWorkWindow:refreshPeople()
@@ -143,7 +179,11 @@ function ISPNCCommandHubWorkWindow:updatePermissionControls()
     local person = self:selectedPerson()
     for _, definition in ipairs(Registry.All()) do
         local checkbox = self.jobCheckboxes[definition.id]
+        local settingsButton = self.jobSettingsButtons and self.jobSettingsButtons[definition.id] or nil
         local priorityButton = self.jobPriorityButtons[definition.id]
+        if settingsButton then
+            settingsButton:setVisible(person ~= nil)
+        end
         if checkbox then
             checkbox:setVisible(person ~= nil)
             checkbox:setChecked(person

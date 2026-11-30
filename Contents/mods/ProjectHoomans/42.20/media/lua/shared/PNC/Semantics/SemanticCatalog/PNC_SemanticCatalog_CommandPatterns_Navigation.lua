@@ -75,6 +75,55 @@ function Internal.RegisterNavigationCommands()
         end
     end
 
+    -- Natural carry verbs ("bring your loot back to base", "take your haul back to storage")
+    -- Require explicit LOOT_NOUN + destination so FETCH ("bring me food") / TAKE ("take that") stay unambiguous.
+    local carryVerbConcepts = { "FETCH", "TAKE" }
+    for _, verbId in ipairs(carryVerbConcepts) do
+        local vTag = string.lower(verbId)
+        for _, prepId in ipairs(prepConcepts) do
+            for _, destId in ipairs(destConcepts) do
+                local suffix = vTag .. "_" .. string.lower(prepId) .. "_" .. string.lower(destId)
+                registerPattern(
+                    "pnc.command.deposit_storage_return_carry_" .. suffix,
+                    {
+                        { kind = "literal", value = "please", optional = true },
+                        { kind = "concept", id = verbId },
+                        { kind = "concept", id = "LOOT_NOUN" },
+                        { kind = "concept", id = prepId },
+                        { kind = "literal", value = "the", optional = true },
+                        { kind = "concept", id = destId },
+                        { kind = "concept", id = "RETURN_AFTER" },
+                    },
+                    {
+                        intent = "REQUEST",
+                        speechAct = "REQUEST",
+                        action = "DEPOSIT_STORAGE_RETURN",
+                    },
+                    0.96,
+                    119
+                )
+                registerPattern(
+                    "pnc.command.deposit_storage_carry_" .. suffix,
+                    {
+                        { kind = "literal", value = "please", optional = true },
+                        { kind = "concept", id = verbId },
+                        { kind = "concept", id = "LOOT_NOUN" },
+                        { kind = "concept", id = prepId },
+                        { kind = "literal", value = "the", optional = true },
+                        { kind = "concept", id = destId },
+                    },
+                    {
+                        intent = "REQUEST",
+                        speechAct = "REQUEST",
+                        action = "DEPOSIT_STORAGE",
+                    },
+                    0.96,
+                    117
+                )
+            end
+        end
+    end
+
     registerPattern(
         "pnc.command.deposit_storage_return_short",
         {

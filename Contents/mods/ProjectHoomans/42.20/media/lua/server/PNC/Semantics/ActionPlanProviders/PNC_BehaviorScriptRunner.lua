@@ -756,6 +756,30 @@ function Runner.Tick(record, body, at)
                     if n > 0 and type(pickedNames) == "table" and pickedNames[1] then
                         emitLootGrabBeat(record, pickedNames[1], now)
                     end
+                    if reasonPick == "pack_full" then
+                        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                        local wl = PNC.WorldLoot
+                        local bl = PNC.BehaviorLoot
+                        local delegate = (wl and type(wl.FindBestSquadDelegate) == "function")
+                            and wl.FindBestSquadDelegate(record, spot.x, spot.y, spot.z, 0.15) or nil
+                        if delegate and spot.sourceKind == "container" and bl and type(bl.AssignContainerOrder) == "function" then
+                            bl.AssignContainerOrder(delegate, {
+                                orderId = string.format("script:%d:%d:%d:%d", math.floor(spot.x), math.floor(spot.y), math.floor(spot.z or 0), math.floor(now)),
+                                x = spot.x,
+                                y = spot.y,
+                                z = spot.z or 0,
+                                filter = step.filter,
+                                containerName = type(step.target) == "table" and step.target.text or "container",
+                            }, now)
+                            if beats and type(beats.EmitWorldLootPackFullDelegate) == "function" then
+                                pcall(beats.EmitWorldLootPackFullDelegate, record, delegate,
+                                    (type(step.target) == "table" and step.target.text) or "container",
+                                    bs.issuerPlayer, now)
+                            end
+                        elseif beats and type(beats.EmitWorldLootPackFull) == "function" then
+                            pcall(beats.EmitWorldLootPackFull, record, bs.issuerPlayer, now)
+                        end
+                    end
                     if reasonPick == "pack_full" or bs.stepPickedCount >= maxTotal or n == 0 then
                         bs.stepPickedCount = 0
                         bs.currentIndex = (bs.currentIndex or 1) + 1

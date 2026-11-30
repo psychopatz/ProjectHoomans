@@ -644,9 +644,13 @@ function Beats.TryShareItem(donor, recipient, needKind, intensity, opts)
         emitted = emitted,
         at = now,
     }
-    local okBus, EventBus = pcall(require, "PsychopatzCore/Events/PC_EventBus")
+    local EventBus = PsychopatzCore and PsychopatzCore.Events or nil
+    if not EventBus then
+        local okBus, modBus = pcall(require, "PsychopatzCore/Events/PC_EventBus")
+        if okBus and type(modBus) == "table" then EventBus = modBus end
+    end
     local evType = PNC.EventTypes and PNC.EventTypes.NPC_ITEM_SHARED or "projecthoomans.npc.provision.itemShared"
-    if okBus and type(EventBus) == "table" and type(EventBus.emit) == "function" then
+    if type(EventBus) == "table" and type(EventBus.emit) == "function" then
         pcall(EventBus.emit, evType, sharePayload)
     end
     if PNC.Core and type(PNC.Core.LogInfo) == "function" then
@@ -706,8 +710,14 @@ function Beats.TryProvisionFromTeammate(recipient, ruleID, at, opts)
             and math.abs((tonumber(donor.z) or 0) - rz) < 1
             and distSq(donor, recipient) <= SHARE_RADIUS_SQ
         then
-            local cdKey = tostring(donor.id) .. ":" .. tostring(recipient.id) .. ":" .. needKind
-            if now >= (tonumber(pairCooldowns[cdKey]) or 0) then
+            local dId = tostring(donor.id or "")
+            local rId = tostring(recipient.id or "")
+            local lo, hi = dId < rId and dId or rId, dId < rId and rId or dId
+            local cdKey = lo .. ":" .. hi .. ":" .. needKind
+            local recipCdKey = "recip:" .. rId .. ":" .. needKind
+            if now >= (tonumber(pairCooldowns[cdKey]) or 0)
+                and now >= (tonumber(pairCooldowns[recipCdKey]) or 0)
+            then
                 local ok, res = Beats.TryShareItem(donor, recipient, needKind, intensity, {
                     now = now,
                     source = "provision",
@@ -716,6 +726,7 @@ function Beats.TryProvisionFromTeammate(recipient, ruleID, at, opts)
                 })
                 if ok then
                     lruPut(pairCooldowns, pairOrder, cdKey, now + SHARE_PAIR_COOLDOWN_MS)
+                    lruPut(pairCooldowns, pairOrder, recipCdKey, now + 30000)
                     shared = true
                     result = res
                 end

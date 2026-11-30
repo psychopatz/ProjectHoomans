@@ -13,10 +13,12 @@ PNC.WorldLoot = PNC.WorldLoot or {}
 local WorldLoot = PNC.WorldLoot
 
 local DEFAULT_SCAN_RADIUS = 5
-local DEFAULT_SCAN_COOLDOWN_MS = 4500
+local DEFAULT_SCAN_COOLDOWN_MS = 6000
 local DEFAULT_CLAIM_TTL_MS = 12000
 local EMPTY_CONTAINER_TTL_MS = 60000
-local MAX_SCANS_PER_TICK = 2
+local MAX_SCANS_PER_TICK = 1
+local MAX_CONTAINER_FILLS_PER_SCAN = 1
+local MAX_TILES_PER_SCAN = 64
 local DEFAULT_ROOT_CAPACITY = 10.0
 local MAX_AI_LOOT_ITEMS = 12
 
@@ -55,9 +57,26 @@ local function itemFullType(item)
 end
 
 -- Computes remaining carry weight & slot headroom from unified PNC.Inventory + backpack.
+-- Uses O(1) cached weights maintained by PNC.Inventory.RebuildCaches when present
+-- (accounts for worn encumbrance and backpack weight reduction), falling back to a
+-- direct item sum only for lightweight test mocks without cached fields.
 function WorldLoot.GetRemainingCapacity(record)
     if type(record) ~= "table" then return 0, 0 end
     local inv = type(record.inventory) == "table" and record.inventory or nil
+    local isColonist = record.recruited == true or record.ownerId ~= nil or record.ownerKey ~= nil
+
+    if inv and inv.remainingWeight ~= nil then
+        local itemCount = tonumber(inv.itemCount) or 0
+        if not isColonist and itemCount >= MAX_AI_LOOT_ITEMS then
+            return 0, itemCount
+        end
+        local rootRem = math.max(0, tonumber(inv.remainingWeight) or 0)
+        local bagCap = math.max(0, tonumber(inv.equippedBagCapacity) or 0)
+        local bagUsed = math.max(0, tonumber(inv.equippedBagUsedWeight) or 0)
+        local bagRem = math.max(0, bagCap - bagUsed)
+        return rootRem + bagRem, itemCount
+    end
+
     local maxWeight = DEFAULT_ROOT_CAPACITY
     local usedWeight = 0
     local itemCount = 0
@@ -93,12 +112,79 @@ function WorldLoot.GetRemainingCapacity(record)
         end
     end
 
-    -- Soft ModData descriptor cap for non-colonists
-    local isColonist = record.recruited == true or record.ownerId ~= nil or record.ownerKey ~= nil
     if not isColonist and itemCount >= MAX_AI_LOOT_ITEMS then
         return 0, itemCount
     end
     return math.max(0, maxWeight - usedWeight), itemCount
+end
+
+-- Finds the best nearby live following squadmate with free carry space (>= minWeight)
+-- to take over looting when `sourceRecord` runs out of inventory space.
+-- Single O(N) pass over registry using O(1) GetRemainingCapacity.
+function WorldLoot.FindBestSquadDelegate(sourceRecord, targetX, targetY, targetZ, minWeight, opts)
+    if type(sourceRecord) ~= "table" then return nil, 0 end
+    local registry = PNC.Registry
+    if not registry or type(registry.ForEach) ~= "function" then return nil, 0 end
+    opts = type(opts) == "table" and opts or {}
+    local srcId = tostring(sourceRecord.id or "")
+    local srcOrder = type(sourceRecord.orderSpec) == "table" and sourceRecord.orderSpec or nil
+    local srcOwnerUser = tostring(sourceRecord.ownerUsername or (srcOrder and srcOrder.ownerUsername) or "")
+    local srcOwnerOnline = tonumber(sourceRecord.ownerOnlineID or (srcOrder and srcOrder.ownerOnlineID))
+    local followKind = tostring(PNC.Const and PNC.Const.ORDER_FOLLOW or "follow")
+    local liveState = PNC.Const and PNC.Const.PRESENCE_LIVE or "live"
+    local tx = tonumber(targetX) or tonumber(sourceRecord.x) or 0
+    local ty = tonumber(targetY) or tonumber(sourceRecord.y) or 0
+    local maxDistSq = (tonumber(opts.maxDist) or 24) ^ 2
+    local requiredCap = math.max(0.15, tonumber(minWeight) or 0.15)
+    local orderId = opts.orderId
+
+    local bestRec = nil
+    local bestCap = 0
+
+    registry.ForEach(function(rec)
+        if type(rec) ~= "table" or rec.alive == false then return end
+        local id = tostring(rec.id or "")
+        if id == "" or id == srcId then return end
+        if rec.presenceState ~= nil and rec.presenceState ~= liveState then return end
+
+        local order = type(rec.orderSpec) == "table" and rec.orderSpec or nil
+        if not order or tostring(order.kind or "") ~= followKind then return end
+
+        local sameOwner = false
+        local candOnline = tonumber(rec.ownerOnlineID or order.ownerOnlineID)
+        local candUser = tostring(rec.ownerUsername or order.ownerUsername or "")
+        if srcOwnerOnline ~= nil and candOnline ~= nil then
+            sameOwner = (candOnline == srcOwnerOnline)
+        elseif srcOwnerUser ~= "" and candUser ~= "" then
+            sameOwner = (candUser == srcOwnerUser)
+        elseif sourceRecord.recruited == true and rec.recruited == true then
+            sameOwner = true
+        end
+        if not sameOwner then return end
+
+        local rt = type(rec.runtime) == "table" and rec.runtime or nil
+        if rt then
+            if rt.inCombat == true or rt.suicideState ~= nil or rt.incapacitated == true or rt.medicalCare ~= nil then
+                return
+            end
+            if rt.lootTarget ~= nil then return end
+            if orderId and type(rt.lootContainerOrder) == "table" and rt.lootContainerOrder.orderId == orderId then
+                return
+            end
+        end
+
+        local dx = (tonumber(rec.x) or 0) - tx
+        local dy = (tonumber(rec.y) or 0) - ty
+        if (dx * dx + dy * dy) > maxDistSq then return end
+
+        local cap = WorldLoot.GetRemainingCapacity(rec)
+        if cap >= requiredCap and cap > bestCap then
+            bestCap = cap
+            bestRec = rec
+        end
+    end)
+
+    return bestRec, bestCap
 end
 
 function WorldLoot.IsTargetClaimedByOther(targetKey, npcId, nowMs)
@@ -147,28 +233,35 @@ local function iterateJavaList(list, fn)
     end
 end
 
-local function ensureContainerExplored(cont, ownerPlayer)
-    if not cont then return end
+local function ensureContainerExplored(cont, ownerPlayer, fillBudget)
+    if not cont then return true end
     if readMethod(cont, "isExplored") == false
         and ItemPicker and type(ItemPicker.fillContainer) == "function"
     then
+        if type(fillBudget) == "table" then
+            if fillBudget.count >= fillBudget.max then
+                return false
+            end
+            fillBudget.count = fillBudget.count + 1
+        end
         pcall(ItemPicker.fillContainer, cont, ownerPlayer)
         if type(cont.setExplored) == "function" then
             pcall(cont.setExplored, cont, true)
         end
     end
+    return true
 end
 
 -- Unified multi-container object iterator shared by BOTH opportunistic
 -- ScanNearbyTarget and directed ScanContainerTarget (fridge + freezer, etc.).
-local function forEachObjectContainer(obj, sx, sy, sz, oIdx, ownerPlayer, fn)
+local function forEachObjectContainer(obj, sx, sy, sz, oIdx, ownerPlayer, fn, fillBudget)
     local count = tonumber(readMethod(obj, "getContainerCount")) or 0
     if count > 0 and type(obj.getContainerByIndex) == "function" then
         for ci = 0, count - 1 do
             local okC, c = pcall(obj.getContainerByIndex, obj, ci)
             if okC and c then
-                ensureContainerExplored(c, ownerPlayer)
-                if fn(c, string.format("cont:%d:%d:%d:%d:%d", sx, sy, sz, oIdx, ci)) == true then
+                local filled = ensureContainerExplored(c, ownerPlayer, fillBudget)
+                if filled and fn(c, string.format("cont:%d:%d:%d:%d:%d", sx, sy, sz, oIdx, ci)) == true then
                     return true
                 end
             end
@@ -177,8 +270,10 @@ local function forEachObjectContainer(obj, sx, sy, sz, oIdx, ownerPlayer, fn)
     end
     local cont = readMethod(obj, "getContainer") or (type(obj) == "table" and obj.container)
     if cont then
-        ensureContainerExplored(cont, ownerPlayer)
-        return fn(cont, string.format("cont:%d:%d:%d:%d", sx, sy, sz, oIdx)) == true
+        local filled = ensureContainerExplored(cont, ownerPlayer, fillBudget)
+        if filled then
+            return fn(cont, string.format("cont:%d:%d:%d:%d", sx, sy, sz, oIdx)) == true
+        end
     end
     return false
 end
@@ -190,13 +285,21 @@ function WorldLoot.ScanNearbyTarget(record, nowMs, opts)
     nowMs = tonumber(nowMs) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
 
     local npcId = tostring(record.id or "")
-    local policy = opts.policy or WorldLoot.ResolvePolicy(record, opts.ownerPlayer)
-    if not policy or policy.enabled ~= true then return nil, "policy_disabled" end
+    -- Player-bounded world-object gate (MP-safe via PsychopatzCore.PlayerProximity):
+    -- skip passive container/floor scans when no online player is within bubble range.
+    if opts.bypassPlayerBubble ~= true then
+        local prox = PsychopatzCore and PsychopatzCore.PlayerProximity or nil
+        if prox and type(prox.IsWithinPlayerBubble) == "function" then
+            local bubbleR = tonumber(opts.playerBubbleRadius) or prox.DEFAULT_BUBBLE_RADIUS or 22
+            local inside = prox.IsWithinPlayerBubble(record, bubbleR, { allowUnknown = true })
+            if not inside then
+                return nil, "outside_player_bubble"
+            end
+        end
+    end
 
-    local remCap = WorldLoot.GetRemainingCapacity(record)
-    if remCap <= 0.1 then return nil, "inventory_full" end
-
-    -- Per-NPC scan cooldown & global per-tick budget
+    -- Check per-NPC cooldown & global per-tick budget FIRST to avoid wasted
+    -- policy, capacity, and settlement checks on throttled ticks.
     local cooldown = tonumber(opts.cooldownMs) or DEFAULT_SCAN_COOLDOWN_MS
     if not opts.bypassCooldown and lastScanByNpc[npcId]
         and (nowMs - lastScanByNpc[npcId]) < cooldown
@@ -211,8 +314,12 @@ function WorldLoot.ScanNearbyTarget(record, nowMs, opts)
     if not opts.bypassBudget and tickScanState.count >= MAX_SCANS_PER_TICK then
         return nil, "tick_budget"
     end
-    tickScanState.count = tickScanState.count + 1
-    lastScanByNpc[npcId] = nowMs
+
+    local policy = opts.policy or WorldLoot.ResolvePolicy(record, opts.ownerPlayer)
+    if not policy or policy.enabled ~= true then return nil, "policy_disabled" end
+
+    local remCap = WorldLoot.GetRemainingCapacity(record)
+    if remCap <= 0.1 then return nil, "inventory_full" end
 
     local cell = opts.cell or (getCell and getCell()) or nil
     if not cell or type(cell.getGridSquare) ~= "function" then return nil, "no_cell" end
@@ -222,8 +329,20 @@ function WorldLoot.ScanNearbyTarget(record, nowMs, opts)
     local rx = math.floor(tonumber(readMethod(liveBody, "getX") or record.x) or 0)
     local ry = math.floor(tonumber(readMethod(liveBody, "getY") or record.y) or 0)
     local rz = math.floor(tonumber(readMethod(liveBody, "getZ") or record.z) or 0)
-    local radius = math.max(1, math.min(18, math.floor(tonumber(opts.radius) or DEFAULT_SCAN_RADIUS)))
+
+    -- Stamp cooldown before any spatial work so blocked/base NPCs don't re-run every tick
+    tickScanState.count = tickScanState.count + 1
+    lastScanByNpc[npcId] = nowMs
+
+    -- O(1) early-exit if NPC is standing inside any protected zone it cannot loot
+    local okOrigin, originReason = WorldLoot.CanLootAt(record, rx, ry, rz, policy)
+    if not okOrigin then
+        return nil, originReason or "protected_zone"
+    end
+
+    local radius = math.max(1, math.min(10, math.floor(tonumber(opts.radius) or DEFAULT_SCAN_RADIUS)))
     local prefs = policy.preferences or {}
+    local fillBudget = { count = 0, max = MAX_CONTAINER_FILLS_PER_SCAN }
 
     local best = nil
     local bestDistSq = math.huge
@@ -238,110 +357,146 @@ function WorldLoot.ScanNearbyTarget(record, nowMs, opts)
         end
     end
 
-    for dx = -radius, radius do
-        for dy = -radius, radius do
-            if (dx * dx + dy * dy) <= (radius * radius) then
-                local sx, sy = rx + dx, ry + dy
-                local sq = cell:getGridSquare(sx, sy, rz)
-                if sq and WorldLoot.CanLootAt(record, sx, sy, rz, policy) then
-                    -- 1. Floor items
-                    if prefs.floorItems ~= false then
-                        iterateJavaList(readMethod(sq, "getWorldObjects"), function(wObj, idx)
-                            local item = readMethod(wObj, "getItem") or (type(wObj) == "table" and wObj.item)
-                            if item then
-                                local okM, cat = WorldLoot.MatchesPolicy(item, policy)
-                                local w = itemWeight(item)
-                                local key = string.format("floor:%d:%d:%d:%d", sx, sy, rz, idx)
-                                if okM and w <= remCap and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs) then
-                                    consider({
-                                        kind = "floor",
-                                        x = sx, y = sy, z = rz,
-                                        item = item,
-                                        worldObject = wObj,
-                                        square = sq,
-                                        fullType = itemFullType(item),
-                                        category = cat,
-                                        weight = w,
-                                        targetKey = key,
-                                    })
-                                    return true
-                                end
-                            end
-                        end)
-                    end
+    local tilesChecked = 0
+    local function scanSquare(sx, sy)
+        tilesChecked = tilesChecked + 1
+        local sq = cell:getGridSquare(sx, sy, rz)
+        if not sq then return end
 
-                    -- 2. Containers (shelves, fridges, freezers, crates, counters)
-                    if prefs.containers ~= false then
-                        iterateJavaList(readMethod(sq, "getObjects"), function(obj, oIdx)
-                            forEachObjectContainer(obj, sx, sy, rz, oIdx, opts.ownerPlayer, function(cont, cKey)
-                                local emptyAt = emptyContainers[cKey]
-                                if emptyAt and (nowMs - emptyAt) < EMPTY_CONTAINER_TTL_MS then
-                                    return false
-                                end
-                                emptyContainers[cKey] = nil
-                                local foundAny = false
-                                local matchedOne = false
-                                iterateJavaList(readMethod(cont, "getItems"), function(item, iIdx)
-                                    foundAny = true
-                                    local okM, cat = WorldLoot.MatchesPolicy(item, policy)
-                                    local w = itemWeight(item)
-                                    local key = cKey .. ":" .. tostring(iIdx)
-                                    if okM and w <= remCap and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs) then
-                                        consider({
-                                            kind = "container",
-                                            x = sx, y = sy, z = rz,
-                                            item = item,
-                                            container = cont,
-                                            containerType = readMethod(cont, "getType") or (type(cont) == "table" and cont.type) or nil,
-                                            square = sq,
-                                            fullType = itemFullType(item),
-                                            category = cat,
-                                            weight = w,
-                                            targetKey = key,
-                                            containerKey = cKey,
-                                        })
-                                        matchedOne = true
-                                        return true
-                                    end
-                                end)
-                                if not foundAny then
-                                    emptyContainers[cKey] = nowMs
-                                end
-                                return matchedOne
-                            end)
-                        end)
-                    end
+        local tileLootAllowed = nil
+        local function isTileAllowed()
+            if tileLootAllowed == nil then
+                tileLootAllowed = WorldLoot.CanLootAt(record, sx, sy, rz, policy) == true
+            end
+            return tileLootAllowed
+        end
 
-                    -- 3. Corpses
-                    if prefs.corpses ~= false then
-                        iterateJavaList(readMethod(sq, "getDeadBodys"), function(corpse, cIdx)
-                            local cont = readMethod(corpse, "getContainer") or (type(corpse) == "table" and corpse.container)
-                            if cont then
-                                local cKey = string.format("corpse:%d:%d:%d:%d", sx, sy, rz, cIdx)
-                                iterateJavaList(readMethod(cont, "getItems"), function(item, iIdx)
-                                    local okM, cat = WorldLoot.MatchesPolicy(item, policy)
-                                    local w = itemWeight(item)
-                                    local key = cKey .. ":" .. tostring(iIdx)
-                                    if okM and w <= remCap and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs) then
-                                        consider({
-                                            kind = "corpse",
-                                            x = sx, y = sy, z = rz,
-                                            item = item,
-                                            container = cont,
-                                            square = sq,
-                                            fullType = itemFullType(item),
-                                            category = cat,
-                                            weight = w,
-                                            targetKey = key,
-                                        })
-                                        return true
-                                    end
-                                end)
-                            end
-                        end)
+        -- 1. Floor items
+        if prefs.floorItems ~= false then
+            iterateJavaList(readMethod(sq, "getWorldObjects"), function(wObj, idx)
+                local item = readMethod(wObj, "getItem") or (type(wObj) == "table" and wObj.item)
+                if item then
+                    local okM, cat = WorldLoot.MatchesPolicy(item, policy)
+                    local w = itemWeight(item)
+                    local key = string.format("floor:%d:%d:%d:%d", sx, sy, rz, idx)
+                    if okM and w <= remCap and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs)
+                        and isTileAllowed()
+                    then
+                        consider({
+                            kind = "floor",
+                            x = sx, y = sy, z = rz,
+                            item = item,
+                            worldObject = wObj,
+                            square = sq,
+                            fullType = itemFullType(item),
+                            category = cat,
+                            weight = w,
+                            targetKey = key,
+                        })
+                        return true
                     end
                 end
+            end)
+        end
+
+        -- 2. Containers (shelves, fridges, freezers, crates, counters)
+        if prefs.containers ~= false then
+            iterateJavaList(readMethod(sq, "getObjects"), function(obj, oIdx)
+                forEachObjectContainer(obj, sx, sy, rz, oIdx, opts.ownerPlayer, function(cont, cKey)
+                    local emptyAt = emptyContainers[cKey]
+                    if emptyAt and (nowMs - emptyAt) < EMPTY_CONTAINER_TTL_MS then
+                        return false
+                    end
+                    emptyContainers[cKey] = nil
+                    local foundAny = false
+                    local matchedOne = false
+                    iterateJavaList(readMethod(cont, "getItems"), function(item, iIdx)
+                        foundAny = true
+                        local okM, cat = WorldLoot.MatchesPolicy(item, policy)
+                        local w = itemWeight(item)
+                        local key = cKey .. ":" .. tostring(iIdx)
+                        if okM and w <= remCap and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs)
+                            and isTileAllowed()
+                        then
+                            consider({
+                                kind = "container",
+                                x = sx, y = sy, z = rz,
+                                item = item,
+                                container = cont,
+                                containerType = readMethod(cont, "getType") or (type(cont) == "table" and cont.type) or nil,
+                                square = sq,
+                                fullType = itemFullType(item),
+                                category = cat,
+                                weight = w,
+                                targetKey = key,
+                                containerKey = cKey,
+                            })
+                            matchedOne = true
+                            return true
+                        end
+                    end)
+                    if not foundAny then
+                        emptyContainers[cKey] = nowMs
+                    end
+                    return matchedOne
+                end, fillBudget)
+            end)
+        end
+
+        -- 3. Corpses
+        if prefs.corpses ~= false then
+            iterateJavaList(readMethod(sq, "getDeadBodys"), function(corpse, cIdx)
+                local cont = readMethod(corpse, "getContainer") or (type(corpse) == "table" and corpse.container)
+                if cont then
+                    local cKey = string.format("corpse:%d:%d:%d:%d", sx, sy, rz, cIdx)
+                    iterateJavaList(readMethod(cont, "getItems"), function(item, iIdx)
+                        local okM, cat = WorldLoot.MatchesPolicy(item, policy)
+                        local w = itemWeight(item)
+                        local key = cKey .. ":" .. tostring(iIdx)
+                        if okM and w <= remCap and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs)
+                            and isTileAllowed()
+                        then
+                            consider({
+                                kind = "corpse",
+                                x = sx, y = sy, z = rz,
+                                item = item,
+                                container = cont,
+                                square = sq,
+                                fullType = itemFullType(item),
+                                category = cat,
+                                weight = w,
+                                targetKey = key,
+                            })
+                            return true
+                        end
+                    end)
+                end
+            end)
+        end
+    end
+
+    -- Concentric ring scan: stops as soon as the closest ring finds a valid item,
+    -- and enforces MAX_TILES_PER_SCAN so AI scavengers never spike a frame.
+    local tileLimit = opts.bypassBudget and 400 or MAX_TILES_PER_SCAN
+    scanSquare(rx, ry)
+    if not best then
+        for r = 1, radius do
+            if tilesChecked >= tileLimit then break end
+            for dx = -r, r do
+                if tilesChecked >= tileLimit then break end
+                scanSquare(rx + dx, ry - r)
+                if tilesChecked < tileLimit then
+                    scanSquare(rx + dx, ry + r)
+                end
             end
+            for dy = -r + 1, r - 1 do
+                if tilesChecked >= tileLimit then break end
+                scanSquare(rx - r, ry + dy)
+                if tilesChecked < tileLimit then
+                    scanSquare(rx + r, ry + dy)
+                end
+            end
+            if best then break end
         end
     end
 
@@ -393,6 +548,8 @@ function WorldLoot.ScanContainerTarget(record, containerSpec, nowMs, opts)
     local ownerPlayer = opts.ownerPlayer
     local totalItemsSeen = 0
     local matchedContainers = 0
+    local matchedTooHeavyCount = 0
+    local lightestTooHeavyWeight = nil
 
     local function inspectContainer(cont, cKey, enforceType)
         if not cont or found then return false end
@@ -407,8 +564,14 @@ function WorldLoot.ScanContainerTarget(record, containerSpec, nowMs, opts)
             local okM, cat = WorldLoot.MatchesFilterOrPolicy(item, filter, policy)
             local w = itemWeight(item)
             local key = cKey .. ":" .. tostring(iIdx)
-            if okM and w <= remCap and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs) then
-                found = {
+            if okM and not WorldLoot.IsTargetClaimedByOther(key, npcId, nowMs) then
+                if w > remCap then
+                    matchedTooHeavyCount = matchedTooHeavyCount + 1
+                    if not lightestTooHeavyWeight or w < lightestTooHeavyWeight then
+                        lightestTooHeavyWeight = w
+                    end
+                else
+                    found = {
                     kind = "container",
                     x = sx, y = sy, z = sz,
                     item = item,
@@ -421,7 +584,8 @@ function WorldLoot.ScanContainerTarget(record, containerSpec, nowMs, opts)
                     targetKey = key,
                     containerKey = cKey,
                 }
-                return true
+                    return true
+                end
             end
         end)
         return found ~= nil
@@ -464,6 +628,9 @@ function WorldLoot.ScanContainerTarget(record, containerSpec, nowMs, opts)
     if found then
         WorldLoot.ClaimTarget(found.targetKey, npcId, nowMs)
         return found
+    end
+    if matchedTooHeavyCount > 0 then
+        return nil, "inventory_full", lightestTooHeavyWeight
     end
     if totalItemsSeen == 0 then
         return nil, "container_empty"

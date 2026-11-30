@@ -71,6 +71,52 @@ function Grammar.FormatTargetWithArticle(target)
     return "the " .. t
 end
 
+
+local PLURAL_CONTAINER_NOUNS = {
+    shelves = true,
+    drawers = true,
+    counters = true,
+    crates = true,
+    lockers = true,
+    cabinets = true,
+    boxes = true,
+    bags = true,
+    sacks = true,
+    bins = true,
+    shelves_metal = true,
+}
+
+function Grammar.IsPluralNoun(phrase)
+    local t = trim(phrase)
+    if t == "" then return false end
+    local lower = string.lower(t)
+    if PLURAL_CONTAINER_NOUNS[lower] then return true end
+    local lastWord = string.match(lower, "(%S+)$") or lower
+    if PLURAL_CONTAINER_NOUNS[lastWord] then return true end
+    -- Standard English plural heuristic (ends in 's', not 'ss'/'us'/'is')
+    if #lastWord > 3 and string.sub(lastWord, -1) == "s"
+        and string.sub(lastWord, -2) ~= "ss"
+        and string.sub(lastWord, -2) ~= "us"
+        and string.sub(lastWord, -2) ~= "is"
+    then
+        return true
+    end
+    return false
+end
+
+function Grammar.FormatDemonstrative(target, isPlural)
+    local t = trim(target)
+    if t == "" then return "this container" end
+    local lower = string.lower(t)
+    if NO_ARTICLE_WORDS[lower] then return t end
+    local firstWord = string.match(lower, "^(%S+)%s+")
+    if firstWord and (LEADING_ARTICLES[firstWord] or firstWord == "these" or firstWord == "those") then
+        return t
+    end
+    local plural = (isPlural == true) or (isPlural == nil and Grammar.IsPluralNoun(t))
+    return (plural and "these " or "this ") .. t
+end
+
 function Grammar.JoinClause(prefix, body, sep)
     local p = Grammar.CleanSurface(prefix)
     local b = Grammar.CleanSurface(body)

@@ -13,7 +13,7 @@ local MAX_AUTO_TYPES = 512
 
 Policy.MODDATA_KEY = MODDATA_KEY
 Policy.SCHEMA_VERSION = SCHEMA_VERSION
-Policy.Data = Policy.Data or { schemaVersion = SCHEMA_VERSION, owners = {} }
+Policy.Data = Policy.Data or { schemaVersion = SCHEMA_VERSION, owners = {}, npcs = {} }
 Policy.Loaded = Policy.Loaded or false
 Policy.Dirty = Policy.Dirty or false
 
@@ -33,13 +33,15 @@ end
 
 local function defaultCategories()
     local categories = PNC.WorldItemCategories
-    local output = categories and type(categories.Defaults) == "function"
-        and categories.Defaults(false) or {
-            food = false, water = false, medical = false, weapons = false,
-            ammo = false, tools = false, materials = false, clothing = false,
-        }
-    output.food = true
-    return output
+    if categories and type(categories.Defaults) == "function" then
+        return categories.Defaults(false)
+    end
+    return {
+        food = false, water = false, medical = false, weapons = false,
+        ammo = false, tools = false, containers = false, clothing = false,
+        electronics = false, literature = false, materials = false,
+        building = false, misc = false,
+    }
 end
 
 local function normalizeCategories(value)
@@ -74,7 +76,7 @@ local function normalizeAutoGrab(value)
 end
 
 local function normalizeData(value)
-    local output = { schemaVersion = SCHEMA_VERSION, owners = {} }
+    local output = { schemaVersion = SCHEMA_VERSION, owners = {}, npcs = {} }
     for ownerKey, entry in pairs(type(value) == "table"
         and type(value.owners) == "table" and value.owners or {})
     do
@@ -85,6 +87,18 @@ local function normalizeData(value)
                 preferences = normalizePreferences(entry and entry.preferences),
                 categories = normalizeCategories(entry and entry.categories),
                 autoGrab = normalizeAutoGrab(entry and entry.autoGrab),
+            }
+        end
+    end
+    for npcId, entry in pairs(type(value) == "table"
+        and type(value.npcs) == "table" and value.npcs or {})
+    do
+        npcId = tostring(npcId or "")
+        if npcId ~= "" and type(entry) == "table" then
+            output.npcs[npcId] = {
+                preferences = normalizePreferences(entry.preferences),
+                categories = normalizeCategories(entry.categories),
+                autoGrab = normalizeAutoGrab(entry.autoGrab),
             }
         end
     end
@@ -239,6 +253,135 @@ function Policy.Matches(player, fullType)
     return values and values[tostring(fullType or "")] == true or false
 end
 
+
+local function npcEntry(npcId, create)
+    Policy.EnsureLoaded()
+    Policy.Data.npcs = type(Policy.Data.npcs) == "table" and Policy.Data.npcs or {}
+    local id = tostring(npcId or "")
+    if id == "" then return nil, "npc_id_required" end
+    local entry = Policy.Data.npcs[id]
+    if not entry and create then
+        entry = {
+            preferences = normalizePreferences(),
+            categories = normalizeCategories(),
+            autoGrab = {},
+        }
+        Policy.Data.npcs[id] = entry
+        Policy.Dirty = true
+    end
+    if not entry then
+        return {
+            preferences = normalizePreferences(),
+            categories = normalizeCategories(),
+            autoGrab = {},
+        }, nil, id
+    end
+    return entry, nil, id
+end
+
+function Policy.GetNpcSnapshot(npcId)
+    local entry, reason, id = npcEntry(npcId, false)
+    if not entry then return nil, reason end
+    return {
+        policyOnly = true,
+        npcId = id,
+        preferences = copy(normalizePreferences(entry.preferences)),
+        categories = copy(normalizeCategories(entry.categories)),
+        autoGrab = copy(normalizeAutoGrab(entry.autoGrab)),
+    }
+end
+
+function Policy.SetNpcCategory(npcId, categoryId, enabled)
+    local categories = PNC.WorldItemCategories
+    local resolved = categories and categories.ResolveID
+        and categories.ResolveID(categoryId) or string.lower(tostring(categoryId or ""))
+    if resolved == "" or (categories and not categories.Get(resolved)) then
+        return false, "category_invalid"
+    end
+    local entry, reason = npcEntry(npcId, true)
+    if not entry then return false, reason end
+    entry.categories = normalizeCategories(entry.categories)
+    entry.categories[resolved] = enabled == true
+    Policy.Dirty = true
+    return true, Policy.GetNpcSnapshot(npcId)
+end
+
+function Policy.SetNpcCategories(npcId, map)
+    local entry, reason = npcEntry(npcId, true)
+    if not entry then return false, reason end
+    entry.categories = normalizeCategories(map)
+    Policy.Dirty = true
+    return true, Policy.GetNpcSnapshot(npcId)
+end
+
+function Policy.SetNpcPreferences(npcId, preferences)
+    local entry, reason = npcEntry(npcId, true)
+    if not entry then return false, reason end
+    entry.preferences = normalizePreferences(preferences)
+    Policy.Dirty = true
+    return true, Policy.GetNpcSnapshot(npcId)
+end
+
+
+function Policy.ApplyNpcPolicyToAll(sourceNpcId, targetNpcIds)
+    local srcEntry, reason = npcEntry(sourceNpcId, true)
+    if not srcEntry then return false, reason end
+    local ids = {}
+    local seen = {}
+    if type(targetNpcIds) == "table" then
+        for i = 1, #targetNpcIds do
+            local id = tostring(targetNpcIds[i] or "")
+            if id ~= "" and not seen[id] then
+                seen[id] = true
+                ids[#ids + 1] = id
+            end
+        end
+    end
+    if PNC.Registry and type(PNC.Registry.ForEach) == "function" then
+        PNC.Registry.ForEach(function(rec)
+            if type(rec) == "table" and rec.alive ~= false
+                and (rec.recruited == true or rec.ownerId ~= nil or rec.ownerKey ~= nil)
+            then
+                local id = tostring(rec.id or "")
+                if id ~= "" and not seen[id] then
+                    seen[id] = true
+                    ids[#ids + 1] = id
+                end
+            end
+        end)
+    end
+    for i = 1, #ids do
+        local id = ids[i]
+        Policy.Data.npcs[id] = {
+            preferences = normalizePreferences(srcEntry.preferences),
+            categories = normalizeCategories(srcEntry.categories),
+            autoGrab = normalizeAutoGrab(srcEntry.autoGrab),
+        }
+    end
+    -- Keep legacy owner entries synchronized so no fallback can bleed stale categories
+    for ownerKey, ownerEntry in pairs(type(Policy.Data.owners) == "table" and Policy.Data.owners or {}) do
+        if type(ownerEntry) == "table" then
+            ownerEntry.preferences = normalizePreferences(srcEntry.preferences)
+            ownerEntry.categories = normalizeCategories(srcEntry.categories)
+            ownerEntry.autoGrab = normalizeAutoGrab(srcEntry.autoGrab)
+        end
+    end
+    Policy.Dirty = true
+    return true, {
+        policyOnly = true,
+        npcs = Policy.SnapshotAllNpcs(),
+    }
+end
+
+function Policy.SnapshotAllNpcs()
+    Policy.EnsureLoaded()
+    local out = {}
+    for npcId, _ in pairs(type(Policy.Data.npcs) == "table" and Policy.Data.npcs or {}) do
+        out[npcId] = Policy.GetNpcSnapshot(npcId)
+    end
+    return out
+end
+
 function Policy.Snapshot(player)
     return {
         policyOnly = true,
@@ -246,6 +389,7 @@ function Policy.Snapshot(player)
         preferences = Policy.GetPreferences(player),
         categories = Policy.GetCategories(player),
         autoGrab = Policy.GetAutoGrab(player),
+        npcs = Policy.SnapshotAllNpcs(),
     }
 end
 

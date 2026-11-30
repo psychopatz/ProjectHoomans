@@ -48,8 +48,10 @@ function Internal.RegisterActionConcepts()
         "put", "put away", "haul", "run",
     })
     registerConcept("LOOT_NOUN", {
-        "loot", "your loot", "the loot", "all your loot",
-        "haul", "your haul", "your stuff",
+        "loot", "your loot", "the loot", "all your loot", "all loot", "all the loot",
+        "scavenged loot", "your scavenged loot", "scavenged items", "your scavenged items",
+        "what you looted", "what you scavenged", "what you found",
+        "haul", "your haul", "your stuff", "all your stuff",
         "gear", "your gear", "your items", "all your items",
         "supplies", "your supplies", "bags", "your bags",
         "everything", "it", "this", "that",
