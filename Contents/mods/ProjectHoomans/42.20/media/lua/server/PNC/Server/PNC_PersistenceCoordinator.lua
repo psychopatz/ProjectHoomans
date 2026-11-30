@@ -291,16 +291,23 @@ local function saveOneService(results, name, service)
     return true
 end
 
-local function runDirtyDomainSaves(results, reason, onlyDirty)
+local function runDirtyDomainSaves(results, reason, onlyDirty, maxDomains)
+    local savedCount = 0
     local function saveFn(name, service)
+        savedCount = savedCount + 1
         return saveOneService(results, name, service)
     end
     for i = 1, #DOMAINS do
+        if maxDomains and savedCount >= maxDomains then
+            break
+        end
         local spec = DOMAINS[i]
         local dirty = isDomainDirty(spec)
         if spec.save then
-            local ok, why = spec.save(results, saveFn, dirty, reason)
-            if not ok then return false, why end
+            if not onlyDirty or dirty then
+                local ok, why = spec.save(results, saveFn, dirty, reason)
+                if not ok then return false, why end
+            end
         elseif not onlyDirty or dirty then
             local service = spec.getService and spec.getService() or nil
             if service and service.Dirty == true then
@@ -451,7 +458,8 @@ function Coordinator.Pump(now, options)
     end
 
     local results = {}
-    local ok, why = runDirtyDomainSaves(results, "persistence_pump", true)
+    local maxDomains = options.force == true and nil or (tonumber(options.maxDomains) or 2)
+    local ok, why = runDirtyDomainSaves(results, "persistence_pump", true, maxDomains)
     if not ok then
         Coordinator.LastFailure = {
             reason = tostring(why or "pump_domain_save_failed"),

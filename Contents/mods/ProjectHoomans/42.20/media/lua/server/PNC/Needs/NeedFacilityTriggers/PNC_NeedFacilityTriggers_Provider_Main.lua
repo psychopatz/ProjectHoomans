@@ -83,10 +83,18 @@ function Triggers.GetCandidates(npcId, npcContext)
         return candidates
     end
     local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    local invRev = tonumber(record.inventory and record.inventory.revision) or 0
+    local needs = record.needs
+    local needsSig = needs
+        and (math.floor((tonumber(needs.hunger) or 0) * 20) * 10000
+            + math.floor((tonumber(needs.thirst) or 0) * 20) * 100
+            + math.floor((tonumber(needs.fatigue) or 0) * 20))
+        or 0
     local cache = rt and rt._needFacilityEmptyCache or nil
     if cache and now > 0 and cache.at > 0 and now >= cache.at
         and (now - cache.at) < NEED_CANDIDATES_CACHE_MS
-        and cache.rev == (tonumber(record.recordRevision) or 0)
+        and cache.invRev == invRev
+        and cache.needsSig == needsSig
     then
         local dx = (tonumber(record.x) or 0) - cache.x
         local dy = (tonumber(record.y) or 0) - cache.y
@@ -128,7 +136,8 @@ function Triggers.GetCandidates(npcId, npcContext)
             at = now,
             x = tonumber(record.x) or 0,
             y = tonumber(record.y) or 0,
-            rev = tonumber(record.recordRevision) or 0,
+            invRev = invRev,
+            needsSig = needsSig,
         }
     elseif record.runtime then
         record.runtime._needFacilityEmptyCache = nil

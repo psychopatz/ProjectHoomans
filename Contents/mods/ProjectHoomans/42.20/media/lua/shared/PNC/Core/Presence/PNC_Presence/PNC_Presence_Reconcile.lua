@@ -197,7 +197,7 @@ local function promoteNearbyCoreCandidates(
 
     local maxPerRefresh = math.max(
         1,
-        math.floor(tonumber(Const.CORE_PROMOTE_MAX_PER_REFRESH) or 4)
+        math.floor(tonumber(Const.CORE_PROMOTE_MAX_PER_REFRESH) or 2)
     )
     local globalMax = math.max(
         1,
@@ -381,7 +381,7 @@ function Presence.RefreshMaterializationCandidates(now, force)
     end
     useRegistryFallback = not indexWasReady
         or Spatial.NPCInitialized ~= true
-        or now - (tonumber(Internal.LastRegistryFallbackAt) or 0) >= 1000
+        or now - (tonumber(Internal.LastRegistryFallbackAt) or 0) >= (tonumber(Const.PRESENCE_REGISTRY_FALLBACK_MS) or 5000)
     ordered, playerCount, indexedCount, players = collectCandidates(
         radius,
         useRegistryFallback

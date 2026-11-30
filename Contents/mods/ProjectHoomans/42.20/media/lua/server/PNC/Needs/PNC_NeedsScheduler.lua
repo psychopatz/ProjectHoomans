@@ -12,6 +12,8 @@ Scheduler.LastPumpAt = Scheduler.LastPumpAt or nil
 Scheduler.Profile = Scheduler.Profile or { groupUpdates = 0, individualUpdates = 0, lastDurationMs = 0 }
 Scheduler.IndividualIDs = Scheduler.IndividualIDs or {}
 Scheduler.IndividualCursor = Scheduler.IndividualCursor or 1
+Scheduler.GroupList = Scheduler.GroupList or {}
+Scheduler.GroupCursor = Scheduler.GroupCursor or 1
 Scheduler.NextCycleAt = Scheduler.NextCycleAt or 0
 Scheduler.CycleActive = Scheduler.CycleActive == true
 
@@ -53,6 +55,34 @@ local function refreshIndividuals()
     Scheduler.IndividualCursor = 1
 end
 
+local function refreshGroups()
+    local list = Scheduler.GroupList
+    if type(list) ~= "table" then
+        list = {}
+        Scheduler.GroupList = list
+    end
+    local count = 0
+    if PNC.Factions and PNC.GroupNeeds then
+        local function collect(faction)
+            if PNC.GroupNeeds.IsGroup(faction) then
+                count = count + 1
+                list[count] = faction
+            end
+        end
+        if type(PNC.Factions.ForEachActiveMobileGroup) == "function" then
+            PNC.Factions.ForEachActiveMobileGroup(collect)
+        elseif PNC.Factions.List then
+            for _, faction in ipairs(PNC.Factions.List()) do
+                collect(faction)
+            end
+        end
+    end
+    for index = #list, count + 1, -1 do
+        list[index] = nil
+    end
+    Scheduler.GroupCursor = 1
+end
+
 function Scheduler.Pump(now)
     now = tonumber(now) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
     local cycleStarted = false
@@ -61,6 +91,7 @@ function Scheduler.Pump(now)
         Scheduler.CycleActive = true
         Scheduler.LastPumpAt = now
         Scheduler.NextCycleAt = now + Definitions.SCHEDULER_INTERVAL_MS
+        refreshGroups()
         refreshIndividuals()
         cycleStarted = true
     end
@@ -77,24 +108,24 @@ function Scheduler.Pump(now)
     local individualUpdated = 0
     local groupTimerName
     local groupTimerStart
-    if cycleStarted and ScalingDiagnostics then
+    local hasPendingGroups = Scheduler.GroupCursor <= #Scheduler.GroupList
+    if hasPendingGroups and ScalingDiagnostics then
         groupTimerName, groupTimerStart = ScalingDiagnostics.BeginTiming(
             "Needs.Groups", now)
     end
-    if cycleStarted and PNC.Factions and PNC.GroupNeeds then
-        local function updateGroup(faction)
-            if PNC.GroupNeeds.IsGroup(faction) then
+    if hasPendingGroups and PNC.Factions and PNC.GroupNeeds then
+        local groupProcessed = 0
+        local groupSliceStartedAt = clockNow(now)
+        while Scheduler.GroupCursor <= #Scheduler.GroupList do
+            local faction = Scheduler.GroupList[Scheduler.GroupCursor]
+            Scheduler.GroupCursor = Scheduler.GroupCursor + 1
+            groupProcessed = groupProcessed + 1
+            if faction and PNC.GroupNeeds.IsGroup(faction) then
                 PNC.GroupNeeds.UpdateToNow(faction, "passive_decay")
                 if profiling then Scheduler.Profile.groupUpdates = Scheduler.Profile.groupUpdates + 1 end
                 count = count + 1
             end
-        end
-        if type(PNC.Factions.ForEachActiveMobileGroup) == "function" then
-            PNC.Factions.ForEachActiveMobileGroup(updateGroup)
-        elseif PNC.Factions.List then
-            for _, faction in ipairs(PNC.Factions.List()) do
-                updateGroup(faction)
-            end
+            if sliceExhausted(groupSliceStartedAt, groupProcessed) then break end
         end
     end
     if groupTimerName then
@@ -170,6 +201,7 @@ function Scheduler.Pump(now)
             "Needs.IndividualsUpdated", individualUpdated)
     end
     if Scheduler.CycleActive == true
+        and Scheduler.GroupCursor > #Scheduler.GroupList
         and Scheduler.IndividualCursor > #Scheduler.IndividualIDs
     then
         Scheduler.CycleActive = false

@@ -12,6 +12,7 @@ local Locator = PNC.NearbyResourceLocator
 local RADIUS = Service.DISCOVERY_RADIUS or 20
 local DISCOVERY_CACHE_MS = 10000
 local HYDRATION_PLAN_CACHE_MS = 5000
+local NEGATIVE_HYDRATION_PLAN_CACHE_MS = 2500
 
 H.HydrationPlanCache = H.HydrationPlanCache or {}
 local APPROACH_OFFSETS = {
@@ -189,10 +190,17 @@ local function cachedPlanValid(cached, record, revision, now, x, y, z,
     then return false end
     -- A fill plan is mutable: the physical bottle can become full while the
     -- NPC is travelling, without the compact inventory revision changing.
-    -- Never replay that plan from the hydrate cache. Negative plans are also
-    -- cheap to recompute and must not hide a newly drinkable bottle/source.
-    if cached.noPlan == true or cached.action == "fill_container" then
+    -- Never replay a positive fill_container plan from cache.
+    if cached.action == "fill_container" then
         return false
+    end
+    -- Negative plans are cached briefly (keyed by inventoryRevision + origin
+    -- tile) so multiple NeedFacility routes in the same evaluation tick do not
+    -- repeat full world-tile water scans; picking up a bottle or moving a tile
+    -- invalidates immediately.
+    if cached.noPlan == true then
+        local age = now - (tonumber(cached.createdAt) or 0)
+        return age >= 0 and age <= NEGATIVE_HYDRATION_PLAN_CACHE_MS
     end
     if mode ~= "hydrate" then return false end
     if cached.action ~= "drink_container"

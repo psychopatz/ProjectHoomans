@@ -391,9 +391,17 @@ drawConversation = function(manager, entry, screenX, speechBottomY, alpha)
         and Speech.GetDisplayText
     then
         speechText = Speech.GetDisplayText(entry.speech)
-        speechTextWidth = getTextManager():MeasureStringX(
-            Fonts.speech or Fonts.debug, speechText
-        )
+        local speechFont = Fonts.speech or Fonts.debug
+        if entry._pendingSpeechText ~= speechText
+            or entry._pendingSpeechFont ~= speechFont
+        then
+            entry._pendingSpeechText = speechText
+            entry._pendingSpeechFont = speechFont
+            entry._pendingSpeechWidth = getTextManager():MeasureStringX(
+                speechFont, speechText or ""
+            )
+        end
+        speechTextWidth = entry._pendingSpeechWidth or 0
     end
     if not speechText or speechText == "" then return 0 end
     local actionHeight = getTextManager():getFontHeight(Fonts.debug) + 2
