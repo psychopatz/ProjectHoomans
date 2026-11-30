@@ -1898,11 +1898,38 @@ function Adapter.QueryPromotionCandidates(players, radius, now, core)
 
     if #combinedGroups > 0 then
         local groupRadiusSq = (radius + 24) * (radius + 24)
+        local coarseCullSq = (radius + 48) * (radius + 48)
+        local playerCoords = {}
+        for pi = 1, #players do
+            local pl = players[pi]
+            if pl and type(pl.getX) == "function" and type(pl.getY) == "function" then
+                playerCoords[#playerCoords + 1] = { x = pl:getX(), y = pl:getY() }
+            end
+        end
         worldGroupsCount = #combinedGroups
         local groupJourneyMod = PsychopatzCore and PsychopatzCore.Travel
             and PsychopatzCore.Travel.GroupJourney or nil
         for _, group in ipairs(combinedGroups) do
-            if type(group.journey) == "table" or type(group.location) == "table" then
+            local hasJourney = type(group.journey) == "table"
+            local hasLocation = type(group.location) == "table"
+            local skipStationaryFar = false
+            if not hasJourney and hasLocation
+                and tonumber(group.location.x) and tonumber(group.location.y)
+                and #playerCoords > 0
+            then
+                local gx = tonumber(group.location.x)
+                local gy = tonumber(group.location.y)
+                skipStationaryFar = true
+                for pi = 1, #playerCoords do
+                    local dx = gx - playerCoords[pi].x
+                    local dy = gy - playerCoords[pi].y
+                    if (dx * dx + dy * dy) <= coarseCullSq then
+                        skipStationaryFar = false
+                        break
+                    end
+                end
+            end
+            if (hasJourney or hasLocation) and not skipStationaryFar then
                 if type(group.journey) == "table" then
                     journeyGroupsCount = journeyGroupsCount + 1
                 end
@@ -1951,9 +1978,9 @@ function Adapter.QueryPromotionCandidates(players, radius, now, core)
                             then
                                 local minD2 = math.huge
                                 local withinRadius = false
-                                for _, player in ipairs(players) do
-                                    local dx = tonumber(projectedPos.x) - player:getX()
-                                    local dy = tonumber(projectedPos.y) - player:getY()
+                                for pi = 1, #playerCoords do
+                                    local dx = tonumber(projectedPos.x) - playerCoords[pi].x
+                                    local dy = tonumber(projectedPos.y) - playerCoords[pi].y
                                     local d2 = dx * dx + dy * dy
                                     if d2 < minD2 then minD2 = d2 end
                                     if d2 <= groupRadiusSq then

@@ -82,8 +82,12 @@ local function isEntryDue(entry, zombie, now, closeRangeSq)
     if bites and bites[entry.id] ~= nil then
         return true
     end
-    if (zombie.getTarget and zombie:getTarget() ~= nil)
-        or (zombie.getAttackedBy and zombie:getAttackedBy() ~= nil)
+    local currentTarget = zombie.getTarget and zombie:getTarget() or nil
+    if currentTarget ~= nil and currentTarget ~= entry.targetNpcBody then
+        return true
+    end
+    if zombie.getAttackedBy and zombie:getAttackedBy() ~= nil
+        and entry.targetNpcBody == nil
     then
         return true
     end

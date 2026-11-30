@@ -5,6 +5,12 @@ local Discovery = PNC.WorldDiscovery
 local H = Discovery.Internal
 local Types = PNC.WorldDiscoveryTypes
 local Core = PNC.Core
+local okZones, ZonesModule = pcall(require, "PsychopatzCore/World/PC_ZoneRegistry")
+local okGrid, GridRegionModule = pcall(require, "PsychopatzCore/World/PC_GridRegion")
+local Zones = (okZones and type(ZonesModule) == "table" and ZonesModule)
+    or (PsychopatzCore and PsychopatzCore.ZoneRegistry) or nil
+local GridRegion = (okGrid and type(GridRegionModule) == "table" and GridRegionModule)
+    or (PsychopatzCore and PsychopatzCore.GridRegion) or nil
 
 function H.FactionName(factionID, fallback)
     local faction = factionID and PNC.Factions and PNC.Factions.Get
@@ -24,7 +30,7 @@ local function resolveBaseBoundsFast(base)
     if type(base.geometry) == "table" and type(base.geometry.bounds) == "table" then
         return base.geometry.bounds
     end
-    local zones = PsychopatzCore and PsychopatzCore.ZoneRegistry or nil
+    local zones = Zones or (PsychopatzCore and PsychopatzCore.ZoneRegistry) or nil
     if base.baseZoneId and zones and type(zones.get) == "function" then
         local zone = zones.get(base.baseZoneId)
         if type(zone) == "table" then
@@ -35,7 +41,7 @@ local function resolveBaseBoundsFast(base)
                 if type(zone.geometry.bounds) == "table" then
                     return zone.geometry.bounds
                 end
-                local grid = PsychopatzCore and PsychopatzCore.GridRegion or nil
+                local grid = GridRegion or (PsychopatzCore and PsychopatzCore.GridRegion) or nil
                 if grid and type(grid.bounds) == "function" then
                     local b = grid.bounds(zone.geometry)
                     if type(b) == "table" then

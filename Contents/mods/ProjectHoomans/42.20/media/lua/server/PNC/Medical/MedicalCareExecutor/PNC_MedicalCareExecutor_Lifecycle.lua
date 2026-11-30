@@ -18,6 +18,7 @@ local lastCandidateSupportAt = {}
 local CANDIDATE_SUPPORT_COOLDOWN_MS = 8000
 local lastGlobalSupportAt = -2000
 local GLOBAL_SUPPORT_COOLDOWN_MS = 1500
+local lastPreflightSweepAt = -1
 
 function Executor.GetCandidates(npcId)
     local actor = Registry and Registry.Get and Registry.Get(npcId) or nil
@@ -28,18 +29,25 @@ function Executor.GetCandidates(npcId)
     local at = PNC.Core.Now()
     local actorInCombat = actor.runtime
         and (actor.runtime.target ~= nil or actor.runtime.attackAction ~= nil)
+    local runSupportSweep = (not actorInCombat) and (at ~= lastPreflightSweepAt)
+    if runSupportSweep then
+        lastPreflightSweepAt = at
+    end
     for i = 1, #tasks do
         local task = tasks[i]
-        local supplyTask = preflightMissingSupply(task, at)
-        local supportTaskId = supplyTask and supplyTask.id
-            or (task.status == Status.WAITING_FOR_SUPPLY and task.id or nil)
-        if supportTaskId and not actorInCombat then
-            local lastAt = tonumber(lastCandidateSupportAt[supportTaskId]) or -CANDIDATE_SUPPORT_COOLDOWN_MS
-            local globalReady = (at - lastGlobalSupportAt >= GLOBAL_SUPPORT_COOLDOWN_MS) or (at < lastGlobalSupportAt)
-            if globalReady and (at - lastAt >= CANDIDATE_SUPPORT_COOLDOWN_MS or at < lastAt) then
-                lastCandidateSupportAt[supportTaskId] = at
-                lastGlobalSupportAt = at
-                Executor.RequestBandageSupport(supportTaskId)
+        if runSupportSweep then
+            local supplyTask = (task.status == Status.QUEUED or task.status == Status.WAITING_FOR_DOCTOR)
+                and preflightMissingSupply(task, at) or nil
+            local supportTaskId = supplyTask and supplyTask.id
+                or (task.status == Status.WAITING_FOR_SUPPLY and task.id or nil)
+            if supportTaskId then
+                local lastAt = tonumber(lastCandidateSupportAt[supportTaskId]) or -CANDIDATE_SUPPORT_COOLDOWN_MS
+                local globalReady = (at - lastGlobalSupportAt >= GLOBAL_SUPPORT_COOLDOWN_MS) or (at < lastGlobalSupportAt)
+                if globalReady and (at - lastAt >= CANDIDATE_SUPPORT_COOLDOWN_MS or at < lastAt) then
+                    lastCandidateSupportAt[supportTaskId] = at
+                    lastGlobalSupportAt = at
+                    Executor.RequestBandageSupport(supportTaskId)
+                end
             end
         end
         if #candidates == 0 then

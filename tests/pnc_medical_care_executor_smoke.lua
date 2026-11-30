@@ -351,12 +351,12 @@ T.truthy(waiting, "missing bandage starts support without an exception")
 T.equal(supplyReason, "waiting_for_supply")
 local firstSearches = donorSearches
 T.truthy(Executor.RequestBandageSupport(supplyTask.id))
-T.equal(donorSearches - firstSearches, 2, "repeat checks skip the donor scan")
+T.equal(donorSearches - firstSearches, 0, "repeat checks reuse cached groupDoctors and skip the donor scan")
 now = now + Executor.Internal.SUPPLY_RETRY_MS
 local searchesBeforeRetry = donorSearches
 T.truthy(Executor.RequestBandageSupport(supplyTask.id))
-T.equal(donorSearches - searchesBeforeRetry, 3,
-    "expired throttle allows another donor scan")
+T.equal(donorSearches - searchesBeforeRetry, 2,
+    "expired throttle refreshes groupDoctors once and allows another donor scan")
 
 -- Regression: player-patient supply preflight and RequestBandageSupport must
 -- route through player wound inspection rather than NPCWounds.GetTreatableWounds.

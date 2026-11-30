@@ -1,6 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local InvUtil = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
 local Executor = PNC.MedicalCareExecutor
 local Internal = Executor.Internal
 local Service = PNC.MedicalCareService
@@ -422,6 +423,10 @@ local function combatActive(record)
         or now < (tonumber(runtime.inCombatUntil) or 0)
 end
 
+local groupDoctorsCache = {}
+local GROUP_DOCTORS_CACHE_MS = 1000
+local bandageCheckCache = {}
+
 local function hasTaskBandage(record, task)
     if not record or not task or not Treatment
         or type(Treatment.GetNPCBandagePlan) ~= "function"
@@ -430,10 +435,29 @@ local function hasTaskBandage(record, task)
     end
     local requireItem = task.policy
         and task.policy.requireItem == true or false
+    local now = PNC.Core and PNC.Core.Now and tonumber(PNC.Core.Now()) or 0
+    local recId = tostring(record.id or "")
+    local invRev = tonumber(record.inventory and record.inventory.revision) or 0
+    local cacheKey = recId .. ":" .. (requireItem and "1" or "0")
+    local cached = bandageCheckCache[cacheKey]
+    if cached and cached.record == record and cached.invRev == invRev
+        and cached.at == now
+    then
+        return cached.result
+    end
     local plan = Treatment.GetNPCBandagePlan(record, {
         consumeItem = requireItem,
     })
-    return plan ~= nil and (not requireItem or plan.requiresItem == true)
+    local result = plan ~= nil and (not requireItem or plan.requiresItem == true)
+    if recId ~= "" then
+        bandageCheckCache[cacheKey] = {
+            record = record,
+            invRev = invRev,
+            at = now,
+            result = result,
+        }
+    end
+    return result
 end
 
 local function isUsableDoctor(record, patient, task)
@@ -445,17 +469,43 @@ local function groupDoctors(task, patient)
     if not patient or not Registry or type(Registry.ForEach) ~= "function" then
         return output
     end
+    local now = PNC.Core and PNC.Core.Now and tonumber(PNC.Core.Now()) or 0
+    local taskId = task and tostring(task.id or "") or ""
+    local taskRev = tonumber(task and task.revision) or 0
+    if taskId ~= "" then
+        local cached = groupDoctorsCache[taskId]
+        if cached and cached.patient == patient and cached.rev == taskRev
+            and now >= cached.at and (now - cached.at) < GROUP_DOCTORS_CACHE_MS
+        then
+            return cached.list
+        end
+    end
+    local faById = {}
+    local getFA = Treatment and Treatment.GetNPCFirstAidLevel or nil
     Registry.ForEach(function(record)
         if isUsableDoctor(record, patient, task) then
             output[#output + 1] = record
+            if getFA then
+                faById[record] = tonumber(getFA(record)) or 0
+            end
         end
     end)
-    table.sort(output, function(left, right)
-        local lfa = Treatment and Treatment.GetNPCFirstAidLevel and tonumber(Treatment.GetNPCFirstAidLevel(left)) or 0
-        local rfa = Treatment and Treatment.GetNPCFirstAidLevel and tonumber(Treatment.GetNPCFirstAidLevel(right)) or 0
-        if lfa ~= rfa then return lfa > rfa end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    if #output > 1 then
+        InvUtil.sort(output, function(left, right)
+            local lfa = faById[left] or 0
+            local rfa = faById[right] or 0
+            if lfa ~= rfa then return lfa > rfa end
+            return tostring(left.id) < tostring(right.id)
+        end)
+    end
+    if taskId ~= "" then
+        groupDoctorsCache[taskId] = {
+            patient = patient,
+            rev = taskRev,
+            at = now,
+            list = output,
+        }
+    end
     return output
 end
 

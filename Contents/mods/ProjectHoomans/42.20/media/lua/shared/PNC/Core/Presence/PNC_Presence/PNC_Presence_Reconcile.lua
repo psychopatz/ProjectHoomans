@@ -395,9 +395,47 @@ function Presence.RefreshMaterializationCandidates(now, force)
             seen[ordered[i].record.id] = ordered[i]
         end
     end
-    promotedCount = promoteNearbyCoreCandidates(
-        seen, ordered, players, radius, now
-    )
+    local promoInterval = tonumber(Const.CORE_PROMOTE_REFRESH_MS) or 1500
+    local lastPromoAt = tonumber(Internal.LastCorePromoteAt) or 0
+    local shouldPromote = (force == true)
+        or (lastPromoAt == 0)
+        or (now < lastPromoAt)
+        or ((now - lastPromoAt) >= promoInterval)
+    if not shouldPromote and type(Internal.LastCorePromotePlayers) == "table" then
+        local prev = Internal.LastCorePromotePlayers
+        if #prev ~= #players then
+            shouldPromote = true
+        else
+            for pi = 1, #players do
+                local pl = players[pi]
+                local pp = prev[pi]
+                if pl and pp and pl.getX and pl.getY then
+                    local dx = pl:getX() - pp.x
+                    local dy = pl:getY() - pp.y
+                    if (dx * dx + dy * dy) >= 64 then
+                        shouldPromote = true
+                        break
+                    end
+                end
+            end
+        end
+    end
+    if shouldPromote then
+        Internal.LastCorePromoteAt = now
+        local snapPlayers = {}
+        for pi = 1, #players do
+            local pl = players[pi]
+            if pl and pl.getX and pl.getY then
+                snapPlayers[pi] = { x = pl:getX(), y = pl:getY() }
+            end
+        end
+        Internal.LastCorePromotePlayers = snapPlayers
+        promotedCount = promoteNearbyCoreCandidates(
+            seen, ordered, players, radius, now
+        )
+    else
+        promotedCount = 0
+    end
     Internal.lastRefreshPromotions = promotedCount
     count = #ordered
     Internal.lastInterestIndexed = indexedCount
