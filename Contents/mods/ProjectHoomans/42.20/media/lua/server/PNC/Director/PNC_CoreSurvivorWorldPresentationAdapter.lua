@@ -147,10 +147,64 @@ local function bodyPosition(body)
     return { x = x, y = y, z = z or 0 }
 end
 
+local function abstractRecordPosition(actorID, actor)
+    if not PNC.Registry or type(PNC.Registry.Get) ~= "function" then
+        return nil
+    end
+    local record = PNC.Registry.Get(actorID)
+    if type(record) ~= "table" or record.alive == false then
+        return nil
+    end
+    local rx = tonumber(record.x)
+    local ry = tonumber(record.y)
+    if rx == nil or ry == nil then
+        return nil
+    end
+    local travel = record.travel
+    if type(travel) == "table" then
+        local travelModel = PNC.Travel and PNC.Travel.Model or nil
+        if (travelModel and type(travelModel.IsActive) == "function"
+            and travelModel.IsActive(travel) == true)
+            or travel.state == "en_route"
+            or travel.state == "waiting"
+        then
+            return { x = rx, y = ry, z = tonumber(record.z) or 0 }
+        end
+    end
+    local ext = actor and actor.extensions
+        and actor.extensions["PsychopatzCore.SurvivorWorld"] or nil
+    local groupID = record.abstractGroupId or record.groupId
+        or (ext and ext.groupID)
+    local groups = PNC.AbstractGroups
+    local group = groupID and groups
+        and type(groups.Get) == "function"
+        and groups.Get(groupID) or nil
+    if group and group.state == "TRAVELING" and type(group.journey) == "table" then
+        local jState = group.journey.state
+        if jState == "en_route" or jState == "waiting" or jState == "planned" then
+            return nil
+        end
+    end
+    local gloc = group and group.location or nil
+    if gloc then
+        local gx = tonumber(gloc.x)
+        local gy = tonumber(gloc.y)
+        if gx and gy then
+            local dx = rx - gx
+            local dy = ry - gy
+            if (dx * dx + dy * dy) <= 1 then
+                return nil
+            end
+        end
+    end
+    return { x = rx, y = ry, z = tonumber(record.z) or 0 }
+end
+
 function Adapter.ResolvePosition(actor)
     local actorID = actor and (actor.actorId or actor.actorID)
     if not actorID then return nil end
     return bodyPosition(liveBody(actorID))
+        or abstractRecordPosition(actorID, actor)
 end
 
 local ok, reason = World.Presentation.RegisterPositionProvider(

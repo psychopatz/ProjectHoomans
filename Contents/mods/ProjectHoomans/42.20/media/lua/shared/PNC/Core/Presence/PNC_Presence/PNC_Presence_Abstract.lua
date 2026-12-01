@@ -256,6 +256,8 @@ function Presence.Abstract(record, reason)
     if tostring(reason or "") == "range_exit" then
         local graceMs = tonumber(Const.CORE_DEMOTE_GRACE_MS) or 2000
         record.runtime.demoteEligibleAt = abstractNow + graceMs
+        local reenterMs = tonumber(Const.RANGE_EXIT_REENTER_COOLDOWN_MS) or 3000
+        record.runtime.rangeExitReenterAt = abstractNow + reenterMs
     end
     logFollowerTransition(
         record,

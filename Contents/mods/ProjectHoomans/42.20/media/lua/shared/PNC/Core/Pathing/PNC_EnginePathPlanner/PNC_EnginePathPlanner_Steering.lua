@@ -191,10 +191,19 @@ function Planner.GetSteeringTarget(record, body, finalTarget, owner)
             navigation.steeringKind = "final_direct"
             return effectiveTarget
         end
-        local replanDistance = math.max(
+        local baseReplanDistance = math.max(
             0.5,
             tonumber(Const.ENGINE_PATH_TARGET_REPLAN_DISTANCE) or 1.5
         )
+        local dx = (tonumber(effectiveTarget.x) or 0) - (tonumber(body:getX()) or 0)
+        local dy = (tonumber(effectiveTarget.y) or 0) - (tonumber(body:getY()) or 0)
+        local targetDistSq = (dx * dx) + (dy * dy)
+        local replanDistance = baseReplanDistance
+        if targetDistSq > 400 then
+            replanDistance = math.max(baseReplanDistance, 3.5)
+        elseif targetDistSq > 144 then
+            replanDistance = math.max(baseReplanDistance, 2.5)
+        end
         local levelChanged = math.floor(
             tonumber(navigation.requestZ) or body:getZ()
         ) ~= math.floor(tonumber(effectiveTarget.z) or body:getZ())

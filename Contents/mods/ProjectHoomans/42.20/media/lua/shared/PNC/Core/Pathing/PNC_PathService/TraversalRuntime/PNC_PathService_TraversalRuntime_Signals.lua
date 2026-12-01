@@ -32,12 +32,22 @@ end
 
 function Runtime.getTraversalPhase(zombie)
     if not zombie then return "" end
+    local phase = ""
     if zombie.getVariableString then
-        return string.lower(tostring(
+        phase = string.lower(tostring(
             zombie:getVariableString(PHASE_VARIABLE) or ""
         ))
     end
-    return ""
+    if phase == "" then
+        local started = (zombie.getVariableBoolean
+            and zombie:getVariableBoolean("PNCLegacyClimbFenceStarted") == true)
+            or (zombie.getVariableString
+                and string.lower(tostring(
+                    zombie:getVariableString("PNCLegacyClimbFenceStarted") or ""
+                )) == "true")
+        if started then return "transfer" end
+    end
+    return phase
 end
 
 function Runtime.isTraversalFinished(zombie, action)

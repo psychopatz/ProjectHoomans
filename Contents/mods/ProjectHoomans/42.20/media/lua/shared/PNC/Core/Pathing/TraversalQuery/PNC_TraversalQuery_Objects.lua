@@ -21,6 +21,31 @@ function TraversalQuery.IsWindow(object)
     return object ~= nil and instanceof ~= nil and instanceof(object, "IsoWindow")
 end
 
+local function hasWindowFrameFlag(properties, flagName)
+    if not properties then return false end
+    if properties.has then
+        if IsoFlagType and IsoFlagType[flagName] ~= nil
+            and properties:has(IsoFlagType[flagName]) == true
+        then
+            return true
+        end
+        if properties:has(flagName) == true then return true end
+    end
+    if properties.Is and properties:Is(flagName) == true then return true end
+    if properties.get and properties:get(flagName) ~= nil then return true end
+    return false
+end
+
+local function isWindowFrameObject(object, properties)
+    if not object then return false end
+    if instanceof and instanceof(object, "IsoWindowFrame") then return true end
+    if Internal.CallFirst(object, { "getWindowFrameDirection" }) ~= nil then
+        return true
+    end
+    return hasWindowFrameFlag(properties, "WindowN")
+        or hasWindowFrameFlag(properties, "WindowW")
+end
+
 function TraversalQuery.IsFence(object)
     local properties
     local low
@@ -35,15 +60,15 @@ function TraversalQuery.IsFence(object)
     -- Hoppable is the engine's broad traversal flag and is required for
     -- map-authored rail/chain-link fences that do not carry FenceType*. Keep
     -- it, but exclude passage objects first: getHoppableTo() also returns
-    -- windows, and doors can expose the same sprite flags.
+    -- windows/window frames, and doors can expose the same sprite flags.
     isDoor = instanceof and instanceof(object, "IsoDoor") or false
     isDoor = isDoor or Internal.ObjectBool(object, { "isDoor", "IsDoor" }, false)
     isWindow = instanceof and instanceof(object, "IsoWindow") or false
     isWindow = isWindow or Internal.ObjectBool(object, { "isWindow", "IsWindow" }, false)
-    if isDoor or isWindow then
+    properties = object.getProperties and object:getProperties() or nil
+    if isDoor or isWindow or isWindowFrameObject(object, properties) then
         return false, false
     end
-    properties = object.getProperties and object:getProperties() or nil
     low = properties and properties.get
         and properties:get("FenceTypeLow") ~= nil or false
     high = properties and properties.get and properties:get("FenceTypeHigh") ~= nil or false

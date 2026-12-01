@@ -8,6 +8,7 @@ PNC.InteriorSlotAnalyzer = PNC.InteriorSlotAnalyzer or {}
 
 local Analyzer = PNC.InteriorSlotAnalyzer
 local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 
 Analyzer.MAX_SLOTS = 24
 Analyzer.MAX_SCAN_TILES = 600
@@ -68,7 +69,7 @@ local function collectRegionTiles(region, cell, targetZ)
     for z, _ in pairs(normalized.levels or {}) do
         zKeys[#zKeys + 1] = tonumber(z) or 0
     end
-    table.sort(zKeys)
+    PCUtil.sort(zKeys)
     for zi = 1, #zKeys do
         local z = zKeys[zi]
         if targetZ == nil or z == targetZ then
@@ -77,7 +78,7 @@ local function collectRegionTiles(region, cell, targetZ)
             for y, _ in pairs(level and level.rows or {}) do
                 yKeys[#yKeys + 1] = tonumber(y) or 0
             end
-            table.sort(yKeys)
+            PCUtil.sort(yKeys)
             for yi = 1, #yKeys do
                 local y = yKeys[yi]
                 local spans = level.rows[y] or level.rows[tostring(y)] or {}

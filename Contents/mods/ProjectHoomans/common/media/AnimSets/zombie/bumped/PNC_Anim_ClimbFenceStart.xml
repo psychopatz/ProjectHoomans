@@ -20,7 +20,7 @@
 	</m_Conditions>
 	<m_Events>
 		<m_EventName>SetVariable</m_EventName>
-		<m_Time>End</m_Time>
+		<m_TimePc>0.65</m_TimePc>
 		<m_ParameterValue>PNCTraversalPhase=transfer</m_ParameterValue>
 	</m_Events>
 	<m_Transitions>

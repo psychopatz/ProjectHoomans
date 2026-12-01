@@ -535,7 +535,10 @@ local function resolveTravelingGroupForRecord(record)
     if type(group) ~= "table" or group.state ~= "TRAVELING" then
         return nil
     end
-    if type(group.journey) ~= "table" or group.journey.state ~= "en_route" then
+    local j = type(group.journey) == "table" and group.journey or nil
+    if not j or (j.state ~= "en_route"
+        and not (j.state == "paused" and j.pausedForLive == true))
+    then
         return nil
     end
     return group
@@ -666,6 +669,43 @@ function Service.OnMaterialized(record)
     Service.Emit("materialized", record, journey, "presence_live")
 end
 
+local function rebaseJourneyFromPosition(journey, x, y, z, nowHour)
+    local routeMod = PNC.Travel and PNC.Travel.Route
+    if type(journey) ~= "table" or not routeMod
+        or type(routeMod.Build) ~= "function"
+        or type(journey.destination) ~= "table"
+    then
+        return false
+    end
+    local originPt = {
+        x = tonumber(x) or journey.x or 0,
+        y = tonumber(y) or journey.y or 0,
+        z = tonumber(z) or journey.z or 0,
+    }
+    local existingPoints = journey.route and journey.route.points or nil
+    local remainingPoints = nil
+    local startIdx = math.max(1, math.floor(tonumber(journey.segmentIndex) or 1)) + 1
+    if type(existingPoints) == "table" and startIdx <= #existingPoints then
+        remainingPoints = {}
+        for i = startIdx, #existingPoints do
+            remainingPoints[#remainingPoints + 1] = existingPoints[i]
+        end
+    end
+    journey.route = routeMod.Build(remainingPoints, originPt, journey.destination)
+    journey.origin = originPt
+    journey.distanceTotal = tonumber(journey.route.totalDistance) or 0
+    journey.distanceTravelled = 0
+    journey.segmentIndex = 1
+    journey.segmentProgress = 0
+    journey.x = originPt.x
+    journey.y = originPt.y
+    journey.z = originPt.z
+    journey.lastAdvancedWorldHour = tonumber(nowHour) or journey.lastAdvancedWorldHour or 0
+    journey.revision = (tonumber(journey.revision) or 0) + 1
+    Projection.UpdateETA(journey, journey.lastAdvancedWorldHour)
+    return true
+end
+
 function Service.OnAbstracted(record, body)
     local journey = record and record.travel or nil
     if not journey
@@ -723,6 +763,40 @@ function Service.OnAbstracted(record, body)
         end
         Service.Emit("abstracted", record, journey, "group_journey_handoff_released")
         return
+    end
+    local bx, by, bz = liveBodyPosition(record, body)
+    if journey.convoyId and PNC.Travel and PNC.Travel.Convoys
+        and type(PNC.Travel.Convoys.SyncLivePosition) == "function"
+    then
+        PNC.Travel.Convoys.SyncLivePosition(
+            record,
+            journey,
+            bx,
+            by,
+            bz,
+            nowHour,
+            journey.distanceTravelled,
+            journey.segmentIndex,
+            journey.segmentProgress,
+            true
+        )
+    end
+    if not journey.convoyId and journey.state == "en_route"
+        and type(journey.route) == "table"
+    then
+        local routeMod = PNC.Travel and PNC.Travel.Route
+        if routeMod and type(routeMod.Project) == "function" then
+            local proj = routeMod.Project(
+                journey.route,
+                journey.distanceTravelled,
+                journey.segmentIndex
+            )
+            local dx = bx - (tonumber(proj.x) or bx)
+            local dy = by - (tonumber(proj.y) or by)
+            if (dx * dx + dy * dy) > 64 then
+                rebaseJourneyFromPosition(journey, bx, by, bz, nowHour)
+            end
+        end
     end
     clearLiveStallState(journey)
     journey.controller = "abstract"

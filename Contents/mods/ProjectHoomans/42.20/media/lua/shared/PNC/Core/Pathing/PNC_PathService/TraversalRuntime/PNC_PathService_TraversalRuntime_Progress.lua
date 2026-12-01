@@ -41,6 +41,16 @@ local function advanceTraversalPhase(zombie, record, action, now)
     action.crossPendingAt = crossPendingAt
     if not startedCrossing then return progress end
     action.phaseStartedAt = phaseStartedAt
+    local upDelay = now - ((tonumber(action.startedAt) or now)
+        + (tonumber(action.upDurationMs) or 0))
+    if upDelay > 150 then
+        action.hardFinishAt = math.max(
+            tonumber(action.hardFinishAt) or 0,
+            now + (tonumber(action.crossingDurationMs)
+                or tonumber(action.travelDurationMs) or 560)
+                + math.min(tonumber(action.finishHoldMs) or 320, 320)
+        )
+    end
     if Animation and Animation.PlayBump then
         Animation.PlayBump(
             zombie,
@@ -162,21 +172,6 @@ function Internal.updateTraversalAction(zombie, record, lane, now)
     then
         if lane then
             lane.fenceFallbackCount = (tonumber(lane.fenceFallbackCount) or 0) + 1
-            lane.failedFenceEdgeUntil = lane.failedFenceEdgeUntil or {}
-            local edgeCount = 0
-            for k, exp in pairs(lane.failedFenceEdgeUntil) do
-                if (tonumber(exp) or 0) <= now then
-                    lane.failedFenceEdgeUntil[k] = nil
-                else
-                    edgeCount = edgeCount + 1
-                end
-            end
-            if edgeCount >= 16 then lane.failedFenceEdgeUntil = {} end
-            local edgeKey = tostring(math.floor(tonumber(action.startX) or 0))
-                .. ":" .. tostring(math.floor(tonumber(action.startY) or 0))
-                .. "->" .. tostring(math.floor(tonumber(action.endX) or 0))
-                .. ":" .. tostring(math.floor(tonumber(action.endY) or 0))
-            lane.failedFenceEdgeUntil[edgeKey] = now + 30000
         end
         if Internal.logMoveWarning then
             Internal.logMoveWarning(
@@ -232,7 +227,7 @@ function Internal.updateTraversalAction(zombie, record, lane, now)
         finished = true
     end
     timedOut = now >= (tonumber(action.hardFinishAt) or now)
-    if progress < 1 then return true, action.kind end
+    if progress < 1 and not timedOut then return true, action.kind end
     if action.kind == "window_smash"
         and action.interactionApplied ~= true
     then
@@ -297,7 +292,24 @@ function Internal.updateTraversalAction(zombie, record, lane, now)
             "anim=" .. tostring(action.anim or "nil")
         )
     end
-    Internal.clearTraversalAction(zombie, lane, finishReason)
+    if action.kind == "fence_climb" and crossed ~= true and lane then
+        lane.failedFenceEdgeUntil = lane.failedFenceEdgeUntil or {}
+        local edgeCount = 0
+        for k, exp in pairs(lane.failedFenceEdgeUntil) do
+            if (tonumber(exp) or 0) <= now then
+                lane.failedFenceEdgeUntil[k] = nil
+            else
+                edgeCount = edgeCount + 1
+            end
+        end
+        if edgeCount >= 16 then lane.failedFenceEdgeUntil = {} end
+        local edgeKey = tostring(math.floor(tonumber(action.startX) or 0))
+            .. ":" .. tostring(math.floor(tonumber(action.startY) or 0))
+            .. "->" .. tostring(math.floor(tonumber(action.endX) or 0))
+            .. ":" .. tostring(math.floor(tonumber(action.endY) or 0))
+        lane.failedFenceEdgeUntil[edgeKey] = now + 30000
+    end
+    Internal.clearTraversalAction(zombie, lane, finishReason, record)
     lane.lastProgressAt = now
     lane.lastIssueAt = now
     return false, "completed"

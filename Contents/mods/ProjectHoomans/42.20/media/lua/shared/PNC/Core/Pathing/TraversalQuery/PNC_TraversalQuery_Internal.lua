@@ -114,8 +114,12 @@ function Internal.StoreEdgeCache(kind, fromSquare, toSquare, valA, valB)
 end
 
 function PNC.TraversalQuery.InvalidateEdgeCache(square)
+    local bfc = PNC.BuildingFeatureCache
     if not square then
         resetEdgeCaches(EDGE_CACHE.cell)
+        if bfc and type(bfc.ResetCache) == "function" then
+            bfc.ResetCache()
+        end
         return
     end
     local sx = square.getX and square:getX() or nil
@@ -123,6 +127,9 @@ function PNC.TraversalQuery.InvalidateEdgeCache(square)
     local sz = square.getZ and square:getZ() or nil
     if sx == nil or sy == nil or sz == nil then
         resetEdgeCaches(EDGE_CACHE.cell)
+        if bfc and type(bfc.ResetCache) == "function" then
+            bfc.ResetCache()
+        end
         return
     end
     for _, kind in ipairs({ "passage", "fence" }) do
@@ -137,6 +144,10 @@ function PNC.TraversalQuery.InvalidateEdgeCache(square)
                 EDGE_CACHE[countField] = math.max(0, (EDGE_CACHE[countField] or 1) - 1)
             end
         end
+    end
+    if bfc and type(bfc.InvalidateAt) == "function" then
+        local cell = EDGE_CACHE.cell or (type(getCell) == "function" and getCell() or nil)
+        bfc.InvalidateAt(sx, sy, sz, cell)
     end
 end
 

@@ -124,6 +124,11 @@ function Presence.ShouldMaterialize(record, nearest)
         end
         return true, "explicit_live"
     end
+    if not explicitLiveRequest
+        and Core.Now() < (tonumber(runtime.rangeExitReenterAt) or 0)
+    then
+        return false, "range_exit_hysteresis"
+    end
     if travelHandoffRequired(record)
         and not withinDistance(nearest, Const.MATERIALIZE_DISTANCE)
     then

@@ -201,44 +201,18 @@ function Scanner.ScanRadius(originX, originY, originZ, options)
     return snapshot
 end
 
--- Finds the best unreserved world object matching `capability` within radius,
--- ranked by priority (highest first), then distance (nearest first), then key.
-function Scanner.FindBestInRadius(record, origin, capability, options)
-    options = type(options) == "table" and options or {}
-    local targetsSvc = PNC.FacilityInteractionTargets
-    if not origin or not targetsSvc
-        or type(targetsSvc.ResolveResource) ~= "function"
-    then
-        return nil
-    end
-    local ox = origin.getX and tonumber(origin:getX()) or tonumber(origin.x)
-    local oy = origin.getY and tonumber(origin:getY()) or tonumber(origin.y)
-    local oz = origin.getZ and tonumber(origin:getZ()) or tonumber(origin.z) or 0
-    if ox == nil or oy == nil then return nil end
+local CACHE_CAPABILITY_LIST = {
+    sleep = "beds",
+    seat = "seats",
+    rest = "seats",
+    water = "water",
+    hydration = "water",
+}
 
-    local snapshot = Scanner.ScanRadius(ox, oy, oz, {
-        radius = options.radius,
-        maxObjects = options.maxObjects,
-        cacheMs = options.cacheMs,
-        force = options.force,
-        cell = options.cell,
-        record = record,
-        character = options.character or origin,
-    })
-    if not snapshot or type(snapshot.resources) ~= "table" then return nil end
-
-    local detectorFilter
-    if type(options.detectorIDs) == "table" and #options.detectorIDs > 0 then
-        detectorFilter = {}
-        for i = 1, #options.detectorIDs do
-            detectorFilter[tostring(options.detectorIDs[i])] = true
-        end
-    end
-
-    local radius = tonumber(options.radius) or Scanner.DEFAULT_RADIUS
+local function rankResources(ox, oy, radius, resources, liveObjects, capability, detectorFilter, targetsSvc, options)
     local best
-    for index = 1, #snapshot.resources do
-        local resource = snapshot.resources[index]
+    for index = 1, #resources do
+        local resource = resources[index]
         if matchesCapability(resource, capability, detectorFilter) then
             local rx = tonumber(resource.x or resource.originX)
             local ry = tonumber(resource.y or resource.originY)
@@ -250,7 +224,7 @@ function Scanner.FindBestInRadius(record, origin, capability, options)
                     resource,
                     {
                         abstract = options.abstract == true,
-                        character = options.character or origin,
+                        character = options.character,
                     }
                 )
                 if okResolve and type(targets) == "table" then
@@ -280,8 +254,7 @@ function Scanner.FindBestInRadius(record, origin, capability, options)
                         then
                             best = {
                                 object = target.object
-                                    or (snapshot.liveObjects
-                                        and snapshot.liveObjects[resKey]),
+                                    or (liveObjects and liveObjects[resKey]),
                                 resource = resource,
                                 target = target,
                                 targets = targets,
@@ -295,6 +268,104 @@ function Scanner.FindBestInRadius(record, origin, capability, options)
         end
     end
     return best
+end
+
+local function findBestInBuildingCache(record, origin, ox, oy, oz, radius, capability, detectorFilter, targetsSvc, options)
+    local listKey = CACHE_CAPABILITY_LIST[tostring(capability or "")]
+    local featureCache = PNC and PNC.BuildingFeatureCache or nil
+    local reg = registry()
+    if options.force == true or not listKey or not featureCache
+        or type(featureCache.GetAmenities) ~= "function"
+        or not reg or type(reg.InspectSquare) ~= "function"
+    then
+        return nil
+    end
+    local cell = options.cell or (type(getCell) == "function" and getCell() or nil)
+    if not cell or type(cell.getGridSquare) ~= "function" then return nil end
+    local originSq = cell:getGridSquare(math.floor(ox), math.floor(oy), math.floor(oz))
+    if not originSq or not originSq.getBuilding or originSq:getBuilding() == nil then
+        return nil
+    end
+    local egressInt = PNC.IndoorEgressResolver and PNC.IndoorEgressResolver.Internal
+    local bldg = originSq:getBuilding()
+    local def = bldg.getDef and bldg:getDef() or nil
+    local cacheKey = egressInt and egressInt.EnclosureKeyFor and egressInt.EnclosureKeyFor(originSq)
+        or (def and def.getID and ("b:" .. tostring(def:getID())))
+        or ("xy:" .. tostring(math.floor(ox)) .. ":" .. tostring(math.floor(oy)))
+    local amenities = featureCache.GetAmenities(cell, originSq, cacheKey, nowMs(), oz)
+    local list = amenities and amenities[listKey] or nil
+    if type(list) ~= "table" or #list == 0 then return nil end
+    local resources, liveObjects, seenTiles, seenRes = {}, {}, {}, {}
+    local inspectCtx = { record = record, character = options.character or origin }
+    local function addDescriptor(desc)
+        if type(desc) ~= "table" then return end
+        local resKey = tostring(desc.resourceKey or desc.key or "")
+        if resKey == "" or seenRes[resKey] then return end
+        seenRes[resKey] = true
+        if desc.object ~= nil then liveObjects[resKey] = desc.object end
+        local copy = type(reg.CopyDescriptor) == "function" and reg.CopyDescriptor(desc) or desc
+        copy.resourceKey = resKey
+        resources[#resources + 1] = copy
+    end
+    for i = 1, #list do
+        local item = list[i]
+        local ix, iy = math.floor(item.x), math.floor(item.y)
+        local tKey = tostring(ix) .. ":" .. tostring(iy)
+        if not seenTiles[tKey] then
+            seenTiles[tKey] = true
+            local sq = cell:getGridSquare(ix, iy, math.floor(oz))
+            if sq then reg.InspectSquare(sq, addDescriptor, inspectCtx) end
+        end
+    end
+    if #resources == 0 then return nil end
+    options.character = options.character or origin
+    return rankResources(ox, oy, radius, resources, liveObjects, capability, detectorFilter, targetsSvc, options)
+end
+
+-- Finds the best unreserved world object matching `capability` within radius,
+-- ranked by priority (highest first), then distance (nearest first), then key.
+function Scanner.FindBestInRadius(record, origin, capability, options)
+    options = type(options) == "table" and options or {}
+    local targetsSvc = PNC.FacilityInteractionTargets
+    if not origin or not targetsSvc
+        or type(targetsSvc.ResolveResource) ~= "function"
+    then
+        return nil
+    end
+    local ox = origin.getX and tonumber(origin:getX()) or tonumber(origin.x)
+    local oy = origin.getY and tonumber(origin:getY()) or tonumber(origin.y)
+    local oz = origin.getZ and tonumber(origin:getZ()) or tonumber(origin.z) or 0
+    if ox == nil or oy == nil then return nil end
+
+    local detectorFilter
+    if type(options.detectorIDs) == "table" and #options.detectorIDs > 0 then
+        detectorFilter = {}
+        for i = 1, #options.detectorIDs do
+            detectorFilter[tostring(options.detectorIDs[i])] = true
+        end
+    end
+    local radius = tonumber(options.radius) or Scanner.DEFAULT_RADIUS
+
+    local cachedBest = findBestInBuildingCache(
+        record, origin, ox, oy, oz, radius, capability, detectorFilter, targetsSvc, options
+    )
+    if cachedBest then return cachedBest end
+
+    local snapshot = Scanner.ScanRadius(ox, oy, oz, {
+        radius = options.radius,
+        maxObjects = options.maxObjects,
+        cacheMs = options.cacheMs,
+        force = options.force,
+        cell = options.cell,
+        record = record,
+        character = options.character or origin,
+    })
+    if not snapshot or type(snapshot.resources) ~= "table" then return nil end
+    options.character = options.character or origin
+    return rankResources(
+        ox, oy, radius, snapshot.resources, snapshot.liveObjects,
+        capability, detectorFilter, targetsSvc, options
+    )
 end
 
 function Scanner.ClearCache()

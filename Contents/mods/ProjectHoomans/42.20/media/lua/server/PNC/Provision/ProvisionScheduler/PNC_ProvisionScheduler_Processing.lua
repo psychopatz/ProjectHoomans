@@ -66,10 +66,21 @@ local function quarantineRule(runtime, ruleID, reason)
     runtime.lastRequestResult = reason
 end
 
+local function getNowMs()
+    if PNC.Core and PNC.Core.Now then
+        return tonumber(PNC.Core.Now()) or 0
+    end
+    return 0
+end
+
 local function canUseWorldBandageRip(record, definition)
     if tostring(definition and definition.id or "") ~= "bandage" then return false end
     local rt = record and record.runtime or nil
     if rt and (rt.target ~= nil or rt.attackAction ~= nil) then
+        return false
+    end
+    local bleeding = record and record.health and record.health.bleeding == true
+    if not bleeding and rt and getNowMs() < (tonumber(rt.nextAwayBandageRipAt) or 0) then
         return false
     end
     local liveConst = PNC.Const and PNC.Const.PRESENCE_LIVE or "live"
@@ -246,6 +257,9 @@ function H.Process(entry)
             urgent = false,
             source = "bandage_provision",
         })
+        if record.runtime then
+            record.runtime.nextAwayBandageRipAt = getNowMs() + (ripOK and 30000 or 60000)
+        end
         if ripOK then
             runtime.lastRequestResult = "world_rip_queued"
             return false, H.WorldHour() + 0.05, {

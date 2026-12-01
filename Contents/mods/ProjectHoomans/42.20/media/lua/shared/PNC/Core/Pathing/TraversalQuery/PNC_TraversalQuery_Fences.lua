@@ -18,7 +18,8 @@ local FENCE_NORTH_METHODS = {
 }
 local WALL_METHODS = { "getWall" }
 
-local FENCE_LANDING_MARGIN = 0.05
+local FENCE_LANDING_MARGIN = 0.30
+local FENCE_LANE_MARGIN = 0.05
 
 local function clamp(value, minimum, maximum)
     if value < minimum then return minimum end
@@ -51,15 +52,16 @@ function TraversalQuery.GetFenceTransferPoint(
     if not dx then
         return nil, nil
     end
-    -- Move exactly one cardinal tile, preserving the coordinate parallel to
-    -- the fence. Target-square centers are not valid transfer points: they
-    -- introduce a sideways turn whenever the actor approaches off-center.
+    local marginX = dx ~= 0 and FENCE_LANDING_MARGIN or FENCE_LANE_MARGIN
+    local marginY = dy ~= 0 and FENCE_LANDING_MARGIN or FENCE_LANE_MARGIN
+    -- Move one cardinal tile, preserving the parallel lane (0.05 margin) while
+    -- clearing the fence seam on the crossing axis (0.30 landing margin).
     targetX = startX + dx
     targetY = startY + dy
-    minimumX = toSquare:getX() + FENCE_LANDING_MARGIN
-    maximumX = toSquare:getX() + 1 - FENCE_LANDING_MARGIN
-    minimumY = toSquare:getY() + FENCE_LANDING_MARGIN
-    maximumY = toSquare:getY() + 1 - FENCE_LANDING_MARGIN
+    minimumX = toSquare:getX() + marginX
+    maximumX = toSquare:getX() + 1 - marginX
+    minimumY = toSquare:getY() + marginY
+    maximumY = toSquare:getY() + 1 - marginY
     return clamp(targetX, minimumX, maximumX),
         clamp(targetY, minimumY, maximumY)
 end
@@ -100,7 +102,7 @@ function TraversalQuery.IsFenceApproachReady(
     -- The Java fence state is entered from the current square and advances
     -- over one adjacent edge. Do not select an edge while the actor is still
     -- deep in that square; this is what caused distant/sideways false hops.
-    if distanceToEdge > 0.72 then
+    if distanceToEdge > 0.65 then
         return false
     end
     if dirX ~= nil or dirY ~= nil then
@@ -110,7 +112,7 @@ function TraversalQuery.IsFenceApproachReady(
         )
         if length <= 0.001
             or ((dx * (tonumber(dirX) or 0))
-                + (dy * (tonumber(dirY) or 0))) <= 0.05 * length
+                + (dy * (tonumber(dirY) or 0))) <= 0.25 * length
         then
             return false
         end
@@ -189,32 +191,28 @@ function TraversalQuery.GetFenceBetween(fromSquare, toSquare)
     toX = toSquare:getX()
     toY = toSquare:getY()
     northEdge = math.abs(toY - fromY) >= math.abs(toX - fromX)
-    for i = 1, 2 do
-        square = i == 1 and fromSquare or toSquare
-        -- Java ground truth (zombie.iso.IsoGridSquare, PZ 42.20): only
-        -- getHoppable(boolean north), getHoppableWall(boolean),
-        -- getThumpableWallOrHoppable(boolean) and getWall(boolean) accept this
-        -- north flag. getWallHoppable()/getHoppableThumpable() exist but take a
-        -- GridSquareEdge, so passing the flag makes them fail overload
-        -- resolution; that failure corrupts Kahlua's shared MethodArguments
-        -- pool and later breaks unrelated bridged calls (item creation), so
-        -- they must not be probed with a boolean.
-        object = Internal.CallFirst(square, FENCE_NORTH_METHODS, northEdge)
-        isFence, isTall = TraversalQuery.IsFence(object)
-        if object and isFence then
-            if Internal.StoreEdgeCache then
-                Internal.StoreEdgeCache("fence", fromSquare, toSquare, object, isTall == true)
-            end
-            return object, isTall
+    -- Check only the edge-owning square (south for N/S, east for W/E).
+    -- Avoid getWallHoppable()/getHoppableThumpable() boolean probes (MethodArguments overload mismatch).
+    if northEdge then
+        square = toY > fromY and toSquare or fromSquare
+    else
+        square = toX > fromX and toSquare or fromSquare
+    end
+    object = Internal.CallFirst(square, FENCE_NORTH_METHODS, northEdge)
+    isFence, isTall = TraversalQuery.IsFence(object)
+    if object and isFence then
+        if Internal.StoreEdgeCache then
+            Internal.StoreEdgeCache("fence", fromSquare, toSquare, object, isTall == true)
         end
-        object = Internal.CallFirst(square, WALL_METHODS, northEdge)
-        isFence, isTall = TraversalQuery.IsFence(object)
-        if object and isFence then
-            if Internal.StoreEdgeCache then
-                Internal.StoreEdgeCache("fence", fromSquare, toSquare, object, isTall == true)
-            end
-            return object, isTall
+        return object, isTall
+    end
+    object = Internal.CallFirst(square, WALL_METHODS, northEdge)
+    isFence, isTall = TraversalQuery.IsFence(object)
+    if object and isFence then
+        if Internal.StoreEdgeCache then
+            Internal.StoreEdgeCache("fence", fromSquare, toSquare, object, isTall == true)
         end
+        return object, isTall
     end
     if Internal.StoreEdgeCache then
         Internal.StoreEdgeCache("fence", fromSquare, toSquare, false, false)

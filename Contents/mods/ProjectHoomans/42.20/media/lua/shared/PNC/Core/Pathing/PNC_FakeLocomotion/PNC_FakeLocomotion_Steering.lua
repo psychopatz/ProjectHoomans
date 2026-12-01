@@ -154,6 +154,29 @@ function Internal.BuildStepCandidates(
         zy - (py * stepDistance),
         goal.z
     )
+    local fracX = zx - math.floor(zx)
+    local fracY = zy - math.floor(zy)
+    if math.abs(fracX - 0.5) > 0.12 or math.abs(fracY - 0.5) > 0.12 then
+        local adv = stepDistance * 0.7
+        local cx, cy
+        if math.abs(ux) >= math.abs(uy) then
+            local offset = (math.floor(zy) + 0.5) - zy
+            if offset > adv then offset = adv elseif offset < -adv then offset = -adv end
+            cx = zx + ((ux >= 0 and 1 or -1) * adv)
+            cy = zy + offset
+        else
+            local offset = (math.floor(zx) + 0.5) - zx
+            if offset > adv then offset = adv elseif offset < -adv then offset = -adv end
+            cx = zx + offset
+            cy = zy + ((uy >= 0 and 1 or -1) * adv)
+        end
+        candidates[#candidates + 1] = buildCandidate(
+            "center_corridor",
+            cx,
+            cy,
+            goal.z
+        )
+    end
     return candidates
 end
 

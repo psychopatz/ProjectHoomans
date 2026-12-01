@@ -105,6 +105,8 @@ local function handleSpecialNavigationBlock(
     local subKind = navigation and navigation.activeSubGoalKind or nil
     if subKind == "indoor_egress_door"
         or subKind == "indoor_egress_window"
+        or subKind == "indoor_entry_door"
+        or subKind == "indoor_entry_window"
     then
         if PNC.IndoorEgressResolver
             and PNC.IndoorEgressResolver.BlacklistCurrentExit

@@ -5,6 +5,7 @@ PNC.PathService = PNC.PathService or {}
 PNC.PathService.Internal = PNC.PathService.Internal or {}
 
 local PathService = PNC.PathService
+local WATCHDOG_TRAVERSAL_GRACE_MS = 1500
 
 local TRAVERSAL_OWNER_MODES = {
     door_open = true,
@@ -109,7 +110,7 @@ function PathService.GetMovementRecoveryState(record, zombie, now)
         -- not cancel and recreate the same destination during the handoff.
         watchable = false
     end
-    if traversalActive and hardFinishAt > now then
+    if traversalActive and (hardFinishAt + WATCHDOG_TRAVERSAL_GRACE_MS) > now then
         -- Door/window/fence passage is a legitimate in-flight owner. The
         -- movement pump will finish or hard-timeout it; task recovery must
         -- not cancel the need while that owner is still inside its contract.
@@ -135,7 +136,8 @@ function PathService.GetMovementRecoveryState(record, zombie, now)
         traversalKind = traversalKind,
         hardFinishAt = hardFinishAt > 0 and hardFinishAt or nil,
         forceRecovery = traversalActive == true
-            and hardFinishAt > 0 and now >= hardFinishAt or false,
+            and hardFinishAt > 0
+            and now >= (hardFinishAt + WATCHDOG_TRAVERSAL_GRACE_MS) or false,
         watchable = watchable,
         lastProgressAt = latestProgressAt(lane, lane.startedAt),
         goalDistance = lane.goalDistance,

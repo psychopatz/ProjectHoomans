@@ -5,6 +5,16 @@ PNC.TraversalQuery = PNC.TraversalQuery or {}
 
 local TraversalQuery = PNC.TraversalQuery
 
+local function isDiagonalCornerBlocked(fromSq, cornerSq, toSq)
+    if not cornerSq then return true end
+    if cornerSq.isSolid and cornerSq:isSolid() == true then return true end
+    if fromSq.isWallTo and fromSq:isWallTo(cornerSq) == true then return true end
+    if fromSq.isBlockedTo and fromSq:isBlockedTo(cornerSq) == true then return true end
+    if cornerSq.isWallTo and cornerSq:isWallTo(toSq) == true then return true end
+    if cornerSq.isBlockedTo and cornerSq:isBlockedTo(toSq) == true then return true end
+    return false
+end
+
 function TraversalQuery.CanStep(fromX, fromY, fromZ, toX, toY, toZ, cell)
     local fromSquare
     local toSquare
@@ -48,6 +58,22 @@ function TraversalQuery.CanStep(fromX, fromY, fromZ, toX, toY, toZ, cell)
     end
     if fromSquare.isBlockedTo and fromSquare:isBlockedTo(toSquare) then
         return false, "blocked_edge"
+    end
+    if fromSquare.getX and fromSquare.getY and toSquare.getX and toSquare.getY
+        and fromSquare:getX() ~= toSquare:getX()
+        and fromSquare:getY() ~= toSquare:getY()
+    then
+        local activeCell = cell or (getCell and getCell() or nil)
+        if activeCell and activeCell.getGridSquare then
+            local fz = fromSquare.getZ and fromSquare:getZ() or math.floor(tonumber(fromZ) or 0)
+            local cornerA = activeCell:getGridSquare(toSquare:getX(), fromSquare:getY(), fz)
+            local cornerB = activeCell:getGridSquare(fromSquare:getX(), toSquare:getY(), fz)
+            if isDiagonalCornerBlocked(fromSquare, cornerA, toSquare)
+                or isDiagonalCornerBlocked(fromSquare, cornerB, toSquare)
+            then
+                return false, "diagonal_corner_blocked"
+            end
+        end
     end
     if toReason then return false, toReason end
     return true, "clear"

@@ -1277,6 +1277,7 @@ local function buildSyncedWorldPositionPatch(actor, record)
     nextWorld.location = type(nextWorld.location) == "table"
         and nextWorld.location or {}
     nextWorld.location.position = { x = rx, y = ry, z = rz }
+    nextWorld.location.revision = (tonumber(nextWorld.location.revision) or 0) + 1
     return nextWorld
 end
 
@@ -2002,20 +2003,44 @@ function Adapter.QueryPromotionCandidates(players, radius, now, core)
                                         and promotedRec.alive ~= false
                                         and promotedRec.presenceState ~= liveState
                                     then
-                                        promotedRec.x = tonumber(projectedPos.x)
-                                        promotedRec.y = tonumber(projectedPos.y)
-                                        promotedRec.z = tonumber(projectedPos.z) or 0
-                                        if PNC.SpatialIndex
-                                            and type(PNC.SpatialIndex.UpdateNPC) == "function"
+                                        local jState = hasJourney and group.journey.state or nil
+                                        local groupJourneyActive = hasJourney
+                                            and (jState == "en_route"
+                                                or jState == "waiting"
+                                                or jState == "planned")
+                                        local recTravel = type(promotedRec.travel) == "table"
+                                            and promotedRec.travel or nil
+                                        local travelModel = PNC.Travel and PNC.Travel.Model or nil
+                                        local hasActiveIndividualTravel = recTravel ~= nil
+                                            and ((travelModel and type(travelModel.IsActive) == "function"
+                                                and travelModel.IsActive(recTravel) == true)
+                                                or recTravel.state == "en_route"
+                                                or recTravel.state == "waiting")
+                                        local reenterAt = type(promotedRec.runtime) == "table"
+                                            and tonumber(promotedRec.runtime.rangeExitReenterAt) or nil
+                                        local curMs = tonumber(now)
+                                            or (PNC.Core and PNC.Core.Now and tonumber(PNC.Core.Now()))
+                                            or 0
+                                        local inRangeExitCooldown = reenterAt ~= nil and curMs < reenterAt
+                                        if groupJourneyActive
+                                            and not hasActiveIndividualTravel
+                                            and not inRangeExitCooldown
                                         then
-                                            PNC.SpatialIndex.UpdateNPC(promotedRec)
-                                        end
-                                        promotedRec.runtime = promotedRec.runtime or {}
-                                        promotedRec.runtime.forcePresenceCheck = true
-                                        if PNC.Presence
-                                            and type(PNC.Presence.Reconcile) == "function"
-                                        then
-                                            pcall(PNC.Presence.Reconcile, promotedRec)
+                                            promotedRec.x = tonumber(projectedPos.x)
+                                            promotedRec.y = tonumber(projectedPos.y)
+                                            promotedRec.z = tonumber(projectedPos.z) or 0
+                                            if PNC.SpatialIndex
+                                                and type(PNC.SpatialIndex.UpdateNPC) == "function"
+                                            then
+                                                PNC.SpatialIndex.UpdateNPC(promotedRec)
+                                            end
+                                            promotedRec.runtime = promotedRec.runtime or {}
+                                            promotedRec.runtime.forcePresenceCheck = true
+                                            if PNC.Presence
+                                                and type(PNC.Presence.Reconcile) == "function"
+                                            then
+                                                pcall(PNC.Presence.Reconcile, promotedRec)
+                                            end
                                         end
                                     end
                                 end

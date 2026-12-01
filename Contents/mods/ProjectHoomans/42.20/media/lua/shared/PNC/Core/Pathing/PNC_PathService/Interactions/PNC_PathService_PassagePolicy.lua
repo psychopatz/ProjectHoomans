@@ -186,6 +186,45 @@ function Internal.isCampIndoorBoundary(context, object)
     return Internal.isInteriorBoundaryBlocked(context, object)
 end
 
+-- Blocks window shortcuts when an active doorway subgoal is running, when both
+-- start and destination are outdoors, or when both are inside the same building.
+function Internal.shouldDeferWindowForDoor(context, object)
+    local record = context and context.record or nil
+    local nav = record and record.runtime and record.runtime.localNavigation or nil
+    local subKind = nav and nav.activeSubGoalKind or nil
+    if subKind == "indoor_egress_door" or subKind == "indoor_entry_door" then
+        return true, "window_deferred_for_door_subgoal"
+    end
+    if not TraversalQuery or not TraversalQuery.GetSquare
+        or not TraversalQuery.GetInteriorState
+    then
+        return false, nil
+    end
+    local fromIndoor = TraversalQuery.GetInteriorState(context.actorSquare)
+    local goalSquare = TraversalQuery.GetSquare(
+        context.goalX, context.goalY, context.goalZ, context.cell
+    )
+    local goalIndoor = TraversalQuery.GetInteriorState(goalSquare)
+    local destSquare = Internal.windowDestinationForContext(context, object)
+    local destIndoor = TraversalQuery.GetInteriorState(destSquare)
+    if fromIndoor == nil or goalIndoor == nil or destIndoor == nil then
+        return false, nil
+    end
+    if fromIndoor == false and goalIndoor == false and destIndoor == true then
+        return true, "window_outdoor_shortcut_blocked"
+    end
+    if fromIndoor == true and goalIndoor == true and destIndoor == false then
+        local ab = context.actorSquare and context.actorSquare.getBuilding
+            and context.actorSquare:getBuilding() or nil
+        local gb = goalSquare and goalSquare.getBuilding
+            and goalSquare:getBuilding() or nil
+        if ab ~= nil and ab == gb then
+            return true, "window_indoor_exit_blocked"
+        end
+    end
+    return false, nil
+end
+
 function Internal.logTraversalReject(
     record, zombie, lane, event, reason, extra
 )

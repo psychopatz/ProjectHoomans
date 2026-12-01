@@ -10,7 +10,7 @@ local Animation = PNC.Animation
 local LiveBodyControl = PNC.LiveBodyControl
 local TraversalAction = PNC.TraversalAction
 
-function Internal.clearTraversalAction(zombie, lane, reason)
+function Internal.clearTraversalAction(zombie, lane, reason, record)
     if not lane then return end
     if Animation and Animation.FinishBump then
         Animation.FinishBump(zombie, true)
@@ -24,6 +24,11 @@ function Internal.clearTraversalAction(zombie, lane, reason)
     lane.lastTraversalFinishReason = reason or "completed"
     if lane.lastSpecialActionKey then
         lane.lastSpecialActionAt = Internal.Core.Now()
+    end
+    if record and PNC.GroupNavigationService
+        and PNC.GroupNavigationService.ReleasePassageSlot
+    then
+        PNC.GroupNavigationService.ReleasePassageSlot(record)
     end
 end
 

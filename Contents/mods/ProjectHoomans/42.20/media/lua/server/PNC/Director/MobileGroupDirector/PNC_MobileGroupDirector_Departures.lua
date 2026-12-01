@@ -189,6 +189,7 @@ function Director.StartSettlementTravel(factionID, target, at, options)
     if group then
         local live = groups.HasLiveMembers
             and groups.HasLiveMembers(group) == true
+        local hadLiveMembers = live == true
         group.mobileAmbient = false
         group.ambientObjective = nil
         if live and PNC.Presence and PNC.Presence.Abstract then
@@ -205,8 +206,7 @@ function Director.StartSettlementTravel(factionID, target, at, options)
             if not live and groups.RefreshLOD then
                 groups.RefreshLOD(group, at)
             end
-        end
-        if PNC.AbstractGroupManagerInternal
+        elseif PNC.AbstractGroupManagerInternal
             and PNC.AbstractGroupManagerInternal.Touch
         then
             PNC.AbstractGroupManagerInternal.Touch(
@@ -217,12 +217,51 @@ function Director.StartSettlementTravel(factionID, target, at, options)
         if not live and group.state == "TRAVELING" then
             -- A street-roaming abstract group may already be moving toward
             -- its current road sample. Settlement travel supersedes that
-            -- ambient leg, so do not leave the old nav target in flight.
+            -- ambient leg, so capture its current live member centroid (if
+            -- just abstracted) or in-flight journey coordinates before clearing.
+            local synced = hadLiveMembers
+                and type(groups.SyncLocationFromMembers) == "function"
+                and groups.SyncLocationFromMembers(group)
+            if not synced and type(group.journey) == "table" and type(group.location) == "table" then
+                local jx = tonumber(group.journey.x)
+                local jy = tonumber(group.journey.y)
+                local jz = math.floor((tonumber(group.journey.z) or tonumber(group.location.z) or 0) + 0.5)
+                if jx and jy then
+                    local loc = group.location
+                    local lx = tonumber(loc.x)
+                    local ly = tonumber(loc.y)
+                    local lz = math.floor((tonumber(loc.z) or 0) + 0.5)
+                    local dx = lx and (jx - lx) or math.huge
+                    local dy = ly and (jy - ly) or math.huge
+                    if (dx * dx + dy * dy) > 1 or jz ~= lz then
+                        group.location = {
+                            id = loc.id,
+                            type = loc.type,
+                            name = loc.name,
+                            x = jx,
+                            y = jy,
+                            z = jz,
+                        }
+                    end
+                end
+            end
             group.targetLocation = nil
             if groups.SetState then
                 groups.SetState(group, "ARRIVED", at, at)
             else
                 group.state = "ARRIVED"
+            end
+        elseif not live and type(groups.SyncLocationFromMembers) == "function" then
+            -- If members walked away before this departure and LOD was already
+            -- abstracted (or skipped RefreshLOD), ensure group.location matches.
+            if groups.SyncLocationFromMembers(group)
+                and PNC.AbstractGroupManagerInternal
+                and PNC.AbstractGroupManagerInternal.Touch
+            then
+                PNC.AbstractGroupManagerInternal.Touch(
+                    group,
+                    "mobile_settlement_departure_origin"
+                )
             end
         end
         if not live and not (group.location

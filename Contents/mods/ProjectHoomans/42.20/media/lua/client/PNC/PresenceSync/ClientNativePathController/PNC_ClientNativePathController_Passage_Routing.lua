@@ -113,7 +113,7 @@ local function tryNativePassage(snapshot, body, state, goal, now)
         return false, "native_door_blocked"
     end
     return Passage.TryWindow(
-        snapshot, body, state, passage, object, now
+        snapshot, body, state, passage, object, now, goal
     )
 end
 

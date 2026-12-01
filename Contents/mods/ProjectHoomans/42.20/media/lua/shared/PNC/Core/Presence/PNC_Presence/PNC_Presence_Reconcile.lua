@@ -416,6 +416,9 @@ function Presence.RefreshMaterializationCandidates(now, force)
         or (lastPromoAt == 0)
         or (now < lastPromoAt)
         or ((now - lastPromoAt) >= promoInterval)
+    if force ~= true and useRegistryFallback == true then
+        shouldPromote = false
+    end
     if not shouldPromote and type(Internal.LastCorePromotePlayers) == "table" then
         local prev = Internal.LastCorePromotePlayers
         if #prev ~= #players then

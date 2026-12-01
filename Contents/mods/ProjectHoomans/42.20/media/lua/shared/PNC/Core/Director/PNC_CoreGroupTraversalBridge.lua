@@ -131,6 +131,18 @@ function Bridge.Begin(group, target, travelHours, at)
     return journey
 end
 
+local function commitGroup(group, reason)
+    local adapter = PNC.CoreSurvivorWorldAdapter
+    if adapter and adapter.CommitGroup then
+        local canonical, syncReason = adapter.CommitGroup(group, reason)
+        if not canonical then
+            return nil, syncReason or "core_group_sync_failed"
+        end
+        return canonical
+    end
+    return true
+end
+
 function Bridge.Advance(group, at)
     local journey, reason = Bridge.Ensure(group, at)
     if not journey then return nil, reason end
@@ -139,15 +151,9 @@ function Bridge.Advance(group, at)
     if not advanced then return nil, reason end
     group.journey = advanced
     syncCompatibility(group, advanced)
-    local adapter = PNC.CoreSurvivorWorldAdapter
-    if adapter and adapter.CommitGroup then
-        local canonical, syncReason = adapter.CommitGroup(
-            group,
-            "pnc_group_journey_advanced"
-        )
-        if not canonical then
-            return nil, syncReason or "core_group_sync_failed"
-        end
+    local committed, syncReason = commitGroup(group, "pnc_group_journey_advanced")
+    if not committed then
+        return nil, syncReason
     end
     return advanced
 end
@@ -229,16 +235,19 @@ function Bridge.ProjectMember(group, actorID, actorWorld, at)
     )
 end
 
+local function isJourneyTraversable(journey)
+    return type(journey) == "table"
+        and (journey.state == "en_route"
+            or (journey.state == "paused" and journey.pausedForLive == true))
+end
+
 -- Extract remaining road-corridor waypoints from a traveling group's canonical
 -- journey so a materialized member can seamlessly continue walking on-screen.
 function Bridge.ExtractRemainingWaypoints(group, fromX, fromY, fromZ)
-    if type(group) ~= "table" or type(group.journey) ~= "table" then
+    if type(group) ~= "table" or not isJourneyTraversable(group.journey) then
         return nil
     end
     local journey = group.journey
-    if journey.state ~= "en_route" then
-        return nil
-    end
     local route = type(journey.route) == "table" and journey.route or nil
     local points = route and route.points or nil
     if type(points) ~= "table" or #points < 2 then
@@ -291,7 +300,7 @@ function Bridge.SyncMemberLivePosition(group, x, y, z, at)
         return false, "group_journey_missing"
     end
     local journey = group.journey
-    if journey.state ~= "en_route" then
+    if not isJourneyTraversable(journey) then
         return false, "not_en_route"
     end
     x = tonumber(x)
@@ -316,6 +325,8 @@ function Bridge.SyncMemberLivePosition(group, x, y, z, at)
     end
     local bestDistSq = math.huge
     local bestTravelled = nil
+    local bestSegIndex = 1
+    local bestSegT = 0
     for i = 1, #points - 1 do
         local a = points[i]
         local b = points[i + 1]
@@ -334,31 +345,75 @@ function Bridge.SyncMemberLivePosition(group, x, y, z, at)
         local dSq = dx * dx + dy * dy
         if dSq < bestDistSq then
             bestDistSq = dSq
+            bestSegIndex = i
+            bestSegT = t
             local segStart = tonumber(cumulative[i]) or 0
             local segEnd = tonumber(cumulative[i + 1]) or segStart
             bestTravelled = segStart + (segEnd - segStart) * t
         end
     end
-    -- Only snap forward if the body stayed reasonably near the corridor (<= 64 tiles).
-    if bestTravelled == nil or bestDistSq > (64 * 64) then
-        return false, "off_corridor"
-    end
+    local bz = tonumber(z) or tonumber(journey.z) or 0
+    local atVal = finite(at, journey.lastAdvancedAt)
     local currentTravelled = tonumber(journey.distanceTravelled) or 0
-    if bestTravelled <= currentTravelled then
+    local total = math.max(0, tonumber(journey.distanceTotal) or 0)
+    if bestTravelled ~= nil and bestDistSq <= (64 * 64)
+        and bestTravelled > currentTravelled + 0.001
+    then
+        journey.distanceTravelled = math.min(total, bestTravelled)
+        journey.progress = total > 0 and (journey.distanceTravelled / total) or 1
+        journey.segmentIndex = bestSegIndex
+        journey.segmentProgress = bestSegT
+        journey.x = x
+        journey.y = y
+        journey.z = bz
+        journey.lastAdvancedAt = atVal
+        local speed = math.max(0.001, tonumber(journey.speed) or 1)
+        journey.eta = atVal + math.max(0, total - journey.distanceTravelled) / speed
+        journey.revision = (tonumber(journey.revision) or 1) + 1
+        syncCompatibility(group, journey)
+        commitGroup(group, "pnc_group_member_abstracted")
+        return true, "synced"
+    end
+    if bestTravelled ~= nil and bestDistSq <= (64 * 64)
+        and bestTravelled <= currentTravelled
+        and currentTravelled > 0.001
+    then
         return false, "not_advanced"
     end
-    local total = math.max(0, tonumber(journey.distanceTotal) or 0)
-    journey.distanceTravelled = math.min(total, bestTravelled)
-    journey.progress = total > 0 and (journey.distanceTravelled / total) or 1
-    journey.x = x
-    journey.y = y
-    journey.z = tonumber(z) or tonumber(journey.z) or 0
-    journey.lastAdvancedAt = finite(at, journey.lastAdvancedAt)
-    local speed = math.max(0.001, tonumber(journey.speed) or 1)
-    journey.eta = journey.lastAdvancedAt + math.max(0, total - journey.distanceTravelled) / speed
-    journey.revision = (tonumber(journey.revision) or 1) + 1
-    syncCompatibility(group, journey)
-    return true, "synced"
+    local jx = finite(journey.x, x)
+    local jy = finite(journey.y, y)
+    local dispSq = (x - jx) * (x - jx) + (y - jy) * (y - jy)
+    if dispSq > 4 and type(journey.destination) == "table" then
+        local rebased = Journey.New(
+            group.id,
+            {
+                origin = { x = x, y = y, z = bz },
+                destination = journey.destination,
+                originAnchorID = journey.originAnchorID,
+                destinationAnchorID = journey.destinationAnchorID,
+                speed = math.max(0.001, tonumber(journey.speed) or 1),
+                startAt = atVal,
+                directRoute = true,
+                mode = journey.mode or "abstract",
+                ownerMod = journey.ownerMod or "ProjectHoomans",
+                ownerRef = journey.ownerRef or "abstract_group",
+            },
+            atVal
+        )
+        if rebased then
+            rebased.id = journey.id or rebased.id
+            rebased.revision = (tonumber(journey.revision) or 1) + 1
+            if journey.state == "paused" and rebased.state ~= "arrived" then
+                rebased.state = "paused"
+                rebased.pausedForLive = journey.pausedForLive
+            end
+            group.journey = rebased
+            syncCompatibility(group, rebased)
+            commitGroup(group, "pnc_group_member_abstracted")
+            return true, "rebased"
+        end
+    end
+    return false, "unchanged"
 end
 
 Bridge.Journey = Journey

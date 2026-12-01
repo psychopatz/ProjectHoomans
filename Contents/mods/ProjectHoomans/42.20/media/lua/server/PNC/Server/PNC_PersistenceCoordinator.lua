@@ -439,7 +439,7 @@ function Coordinator.Pump(now, options)
     local intervalMs = math.max(1, tonumber(
         options.intervalMs
             or (PNC.Const and PNC.Const.PERSISTENCE_PUMP_INTERVAL_MS)
-            or 2000
+            or 3000
     ))
     if options.force ~= true
         and (now - (tonumber(Coordinator.LastPumpAt) or 0)) < intervalMs
@@ -458,7 +458,7 @@ function Coordinator.Pump(now, options)
     end
 
     local results = {}
-    local maxDomains = options.force == true and nil or (tonumber(options.maxDomains) or 2)
+    local maxDomains = options.force == true and nil or (tonumber(options.maxDomains) or 1)
     local ok, why = runDirtyDomainSaves(results, "persistence_pump", true, maxDomains)
     if not ok then
         Coordinator.LastFailure = {
@@ -476,7 +476,7 @@ function Coordinator.Pump(now, options)
     then
         local maxRecords = tonumber(options.maxRecords)
             or (PNC.Const and PNC.Const.PERSISTENCE_PUMP_MAX_RECORDS)
-            or 8
+            or 4
         local flushed, flushCount = pcall(PNC.Registry.FlushDirty, {
             mode = "pump",
             now = now,

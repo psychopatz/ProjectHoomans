@@ -57,6 +57,18 @@ function Internal.IsStandableSquare(square, z)
     return true
 end
 
+local function buildSnappedTarget(finalTarget, bestSquare, tz)
+    local snapped = {}
+    for k, v in pairs(finalTarget) do
+        snapped[k] = v
+    end
+    snapped.x = bestSquare:getX() + 0.5
+    snapped.y = bestSquare:getY() + 0.5
+    snapped.z = tz
+    snapped.snappedFloor = true
+    return snapped
+end
+
 function Internal.SnapToStandableGoal(finalTarget, snapRadius)
     if type(finalTarget) ~= "table" or not worldGridAvailable() then
         return finalTarget, false
@@ -68,10 +80,52 @@ function Internal.SnapToStandableGoal(finalTarget, snapRadius)
         return finalTarget, false
     end
     local gx, gy, gz = math.floor(tx), math.floor(ty), math.floor(tz + 0.05)
-    -- Ground floor (z == 0) never has void/air tiles; skip square scanning
-    -- completely so furniture/container targets never trigger 5x5 scans.
+    -- Ground floor (z == 0): O(1) pass when clear, and preserve intentional
+    -- furniture/workstation targets (stopDistance > 0.85 or allowOccupiedGoal).
+    -- Tight navigation goals on occupied ground tiles snap to an adjacent
+    -- same-room/unblocked standable tile so narrow interiors never fail.
     if gz < 1 then
-        return finalTarget, false
+        local square = getSquare(gx, gy, gz)
+        if square == nil or Internal.IsStandableSquare(square, gz) then
+            return finalTarget, false
+        end
+        local stopDist = tonumber(finalTarget.stopDistance) or 0.7
+        if stopDist > 0.85 or finalTarget.allowOccupiedGoal == true then
+            return finalTarget, false
+        end
+        local srcRoom = square.getRoom and square:getRoom() or nil
+        local srcBld = square.getBuilding and square:getBuilding() or nil
+        local bestSquare, bestScore = nil, nil
+        for dx = -1, 1 do
+            for dy = -1, 1 do
+                if dx ~= 0 or dy ~= 0 then
+                    local cand = getSquare(gx + dx, gy + dy, gz)
+                    if cand and Internal.IsStandableSquare(cand, gz) then
+                        local ox = (gx + dx + 0.5) - tx
+                        local oy = (gy + dy + 0.5) - ty
+                        local score = (ox * ox) + (oy * oy)
+                        local cRoom = cand.getRoom and cand:getRoom() or nil
+                        local cBld = cand.getBuilding and cand:getBuilding() or nil
+                        if srcBld ~= nil and cBld ~= srcBld then
+                            score = score + 100
+                        elseif srcRoom ~= nil and cRoom ~= srcRoom then
+                            score = score + 25
+                        end
+                        if square.isBlockedTo and square:isBlockedTo(cand) == true then
+                            score = score + 50
+                        end
+                        if bestScore == nil or score < bestScore then
+                            bestSquare = cand
+                            bestScore = score
+                        end
+                    end
+                end
+            end
+        end
+        if bestSquare == nil then
+            return finalTarget, false
+        end
+        return buildSnappedTarget(finalTarget, bestSquare, tz), true
     end
     local square = getSquare(gx, gy, gz)
     if square ~= nil and Internal.IsStandableSquare(square, gz) then
@@ -101,13 +155,7 @@ function Internal.SnapToStandableGoal(finalTarget, snapRadius)
         end
         return finalTarget, false
     end
-    return {
-        x = bestSquare:getX() + 0.5,
-        y = bestSquare:getY() + 0.5,
-        z = tz,
-        stopDistance = finalTarget.stopDistance,
-        snappedFloor = true,
-    }, true
+    return buildSnappedTarget(finalTarget, bestSquare, tz), true
 end
 
 local function sameRefusalSpot(a, b)

@@ -223,6 +223,18 @@ function Internal.tryWindowPassageCandidate(context, object, candidate)
         )
         return false, nil, true
     end
+    if Internal.shouldDeferWindowForDoor then
+        local deferred, deferReason =
+            Internal.shouldDeferWindowForDoor(context, object)
+        if deferred then
+            Internal.logTraversalReject(
+                context.record, zombie, context.lane,
+                "traversal_rejected", deferReason,
+                "object=" .. tostring(objectKey or "nil")
+            )
+            return false, nil, true
+        end
+    end
 
     local handled, reason, decided = Internal.tryWindowBreach(
         context, object, objectSquare, objectKey

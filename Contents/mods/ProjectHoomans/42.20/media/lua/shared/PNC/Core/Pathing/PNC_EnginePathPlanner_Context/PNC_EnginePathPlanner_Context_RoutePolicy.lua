@@ -148,6 +148,8 @@ function Internal.RouteNeed(record, body, finalTarget)
     local steeringKind = finalTarget and finalTarget.steeringKind or nil
     if steeringKind == "indoor_egress_door"
         or steeringKind == "indoor_egress_window"
+        or steeringKind == "indoor_entry_door"
+        or steeringKind == "indoor_entry_window"
         or steeringKind == "loaded_portal"
     then
         return true, steeringKind

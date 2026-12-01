@@ -181,7 +181,7 @@ function Presence.RetireUnsafeLiveBodies(now, force)
     -- Spread live-body retirements across ticks during normal sweeps so a
     -- departing group does not trigger a 500-800ms inventory-capture hitch.
     local maxPerSweep = (force == true) and #pending
-        or math.max(1, tonumber(Const and Const.LIVE_BODY_SAFETY_MAX_RETIREMENTS_PER_SWEEP) or 2)
+        or math.max(1, tonumber(Const and Const.LIVE_BODY_SAFETY_MAX_RETIREMENTS_PER_SWEEP) or 1)
     if #pending > maxPerSweep then
         -- Retire farthest-from-player bodies first
         for i = 2, #pending do

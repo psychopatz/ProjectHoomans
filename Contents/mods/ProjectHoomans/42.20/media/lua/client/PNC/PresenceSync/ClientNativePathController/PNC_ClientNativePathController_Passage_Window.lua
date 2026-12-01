@@ -24,11 +24,45 @@ local WINDOW_LANDING_BACKOFF_MS = Window.LandingBackoffMs
 local logPassageEvent = Shared.LogPassageEvent
 local objectBool = Shared.ObjectBool
 
-local function tryWindow(snapshot, body, state, passage, object, now)
+local function isWindowShortcutBlocked(body, goal, destination)
+    if not goal or not destination
+        or not TraversalQuery
+        or not TraversalQuery.GetSquare
+        or not TraversalQuery.GetInteriorState
+    then
+        return false
+    end
+    local actorSq = body and body.getSquare and body:getSquare()
+        or TraversalQuery.GetSquare(body:getX(), body:getY(), body:getZ())
+    local goalSq = TraversalQuery.GetSquare(goal.x, goal.y, goal.z or body:getZ())
+    local fromIndoor = TraversalQuery.GetInteriorState(actorSq)
+    local goalIndoor = TraversalQuery.GetInteriorState(goalSq)
+    local destIndoor = TraversalQuery.GetInteriorState(destination)
+    if fromIndoor == nil or goalIndoor == nil or destIndoor == nil then
+        return false
+    end
+    if fromIndoor == false and goalIndoor == false and destIndoor == true then
+        return true
+    end
+    if fromIndoor == true and goalIndoor == true and destIndoor == false then
+        local ab = actorSq and actorSq.getBuilding and actorSq:getBuilding() or nil
+        local gb = goalSq and goalSq.getBuilding and goalSq:getBuilding() or nil
+        if ab ~= nil and ab == gb then
+            return true
+        end
+    end
+    return false
+end
+
+local function tryWindow(snapshot, body, state, passage, object, now, goal)
     if not TraversalQuery.IsWindow
         or not TraversalQuery.IsWindow(object)
     then
         return false, nil
+    end
+    local destination = Window.ResolveDestination(body, object, passage)
+    if isWindowShortcutBlocked(body, goal or (state and state.goal), destination) then
+        return false, "native_window_shortcut_blocked"
     end
     local open = objectBool(object, "IsOpen")
         or objectBool(object, "isOpen")
@@ -67,7 +101,7 @@ local function tryWindow(snapshot, body, state, passage, object, now)
         canClimb = object:canClimbThrough(body) == true
     end
     if canClimb then
-        local destination = Window.ResolveDestination(body, object, passage)
+        destination = destination or Window.ResolveDestination(body, object, passage)
         if destination
             and TraversalQuery.CanTraverseAt
             and not TraversalQuery.CanTraverseAt(

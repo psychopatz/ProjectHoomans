@@ -10,7 +10,8 @@ local Internal = Resolver.Internal
 local CACHE_TTL_MS = 15000
 local MAX_COLD_SCANS_PER_TICK = 2
 local MAX_SCAN_HALF_SPAN = 18
-local MAX_EXITS_PER_CACHE = 24
+local MAX_DOORS_PER_CACHE = 16
+local MAX_WINDOWS_PER_CACHE = 12
 local CARDINAL_DX = { 1, -1, 0, 0 }
 local CARDINAL_DY = { 0, 0, 1, -1 }
 
@@ -35,6 +36,10 @@ local function scanBounds(bodySq, bx, by)
 end
 
 function Internal.GetOrScanExits(cell, bodySq, bx, by, cacheKey, now)
+    local featureCache = PNC.BuildingFeatureCache
+    if featureCache and type(featureCache.GetOpenings) == "function" then
+        return featureCache.GetOpenings(cell, bodySq, bx, by, cacheKey, now)
+    end
     local cached = perimeterCache[cacheKey]
     if cached and (now - (tonumber(cached.scannedAt) or 0)) < CACHE_TTL_MS then
         return cached.exits, nil
@@ -59,13 +64,19 @@ function Internal.GetOrScanExits(cell, bodySq, bx, by, cacheKey, now)
 
     local minX, maxX, minY, maxY = scanBounds(bodySq, bx, by)
     local exits = entry.exits
+    local doorCount = 0
+    local winCount = 0
     for x = minX, maxX do
         for y = minY, maxY do
-            if #exits >= MAX_EXITS_PER_CACHE then break end
+            if doorCount >= MAX_DOORS_PER_CACHE and winCount >= MAX_WINDOWS_PER_CACHE then
+                break
+            end
             local sq = cell:getGridSquare(x, y, 0)
             if sq and Resolver.IsIndoorSquare(sq)
                 and Internal.SameBuildingOrRegion(bodySq, sq)
             then
+                local inStandable = Internal.IsInteriorStandable == nil
+                    or Internal.IsInteriorStandable(sq) == true
                 for d = 1, 4 do
                     local nx = x + CARDINAL_DX[d]
                     local ny = y + CARDINAL_DY[d]
@@ -74,7 +85,14 @@ function Internal.GetOrScanExits(cell, bodySq, bx, by, cacheKey, now)
                         and Internal.IsExteriorStandable(nSq)
                     then
                         local obj, kind = Internal.QueryPassageBetween(sq, nSq)
-                        if obj then
+                        if obj and ((kind == "door" and doorCount < MAX_DOORS_PER_CACHE)
+                            or (kind == "window" and winCount < MAX_WINDOWS_PER_CACHE))
+                        then
+                            if kind == "door" then
+                                doorCount = doorCount + 1
+                            else
+                                winCount = winCount + 1
+                            end
                             exits[#exits + 1] = {
                                 kind = kind,
                                 inX = x,
@@ -83,54 +101,94 @@ function Internal.GetOrScanExits(cell, bodySq, bx, by, cacheKey, now)
                                 outY = ny,
                                 z = 0,
                                 object = obj,
+                                inStandable = inStandable,
                             }
-                            if #exits >= MAX_EXITS_PER_CACHE then break end
+                            if doorCount >= MAX_DOORS_PER_CACHE
+                                and winCount >= MAX_WINDOWS_PER_CACHE
+                            then
+                                break
+                            end
                         end
                     end
                 end
             end
         end
-        if #exits >= MAX_EXITS_PER_CACHE then break end
+        if doorCount >= MAX_DOORS_PER_CACHE and winCount >= MAX_WINDOWS_PER_CACHE then
+            break
+        end
     end
     return exits, nil
 end
 
-function Internal.SelectBestExit(record, exits, bx, by, tx, ty, now)
-    local dx = tx - bx
-    local dy = ty - by
-    local len = math.sqrt((dx * dx) + (dy * dy))
-    local dirX = len > 0.001 and (dx / len) or 0
-    local dirY = len > 0.001 and (dy / len) or 0
+local function isOpeningReachable(cacheKey, fromSq, ex)
+    local featureCache = PNC.BuildingFeatureCache
+    if featureCache and type(featureCache.IsRoomReachable) == "function"
+        and cacheKey ~= nil and fromSq ~= nil
+    then
+        return featureCache.IsRoomReachable(cacheKey, fromSq, ex.inX, ex.inY)
+    end
+    return true
+end
 
-    local bestDoor, bestDoorScore = nil, math.huge
-    local bestWin, bestWinScore = nil, math.huge
+local function considerOpening(best, fallback, bestScore, fallbackScore, ex, score, reachable)
+    if reachable then
+        if score < bestScore then return ex, fallback, score, fallbackScore end
+    elseif score < fallbackScore then
+        return best, ex, bestScore, score
+    end
+    return best, fallback, bestScore, fallbackScore
+end
+
+function Internal.SelectBestEntry(record, body, exits, bx, by, tx, ty, now, targetSq, cacheKey)
+    local bestDoor, fallbackDoor, bestDoorScore, fallbackDoorScore = nil, nil, math.huge, math.huge
+    local bestWin, fallbackWin, bestWinScore, fallbackWinScore = nil, nil, math.huge, math.huge
     for i = 1, #exits do
         local ex = exits[i]
-        local exDx = (ex.outX + 0.5) - bx
-        local exDy = (ex.outY + 0.5) - by
-        local exDist = math.sqrt((exDx * exDx) + (exDy * exDy))
-        local dot = 0
-        if len > 0.001 and exDist > 0.001 then
-            dot = (exDx / exDist) * dirX + (exDy / exDist) * dirY
-        end
-        local score = exDist + (1 - dot) * 8
-        if ex.kind == "door" then
-            if score < bestDoorScore and Internal.IsDoorUsable(record, ex, now) then
-                bestDoor = ex
-                bestDoorScore = score
-            end
-        elseif bestDoor == nil and ex.kind == "window" then
-            if score < bestWinScore and Internal.IsWindowUsable(record, ex, now) then
-                bestWin = ex
-                bestWinScore = score
-            end
+        local reachable = isOpeningReachable(cacheKey, targetSq, ex)
+        local score = math.sqrt(((ex.outX + 0.5) - bx) ^ 2 + ((ex.outY + 0.5) - by) ^ 2)
+            + math.sqrt((tx - (ex.inX + 0.5)) ^ 2 + (ty - (ex.inY + 0.5)) ^ 2)
+        if ex.kind == "door" and Internal.IsDoorUsable(record, ex, now, body, true) then
+            bestDoor, fallbackDoor, bestDoorScore, fallbackDoorScore = considerOpening(
+                bestDoor, fallbackDoor, bestDoorScore, fallbackDoorScore, ex, score, reachable)
+        elseif bestDoor == nil and ex.kind == "window" and ex.inStandable ~= false
+            and Internal.IsWindowUsable(record, ex, now)
+        then
+            bestWin, fallbackWin, bestWinScore, fallbackWinScore = considerOpening(
+                bestWin, fallbackWin, bestWinScore, fallbackWinScore, ex, score, reachable)
         end
     end
-    return bestDoor or bestWin
+    return bestDoor or bestWin or fallbackDoor or fallbackWin
+end
+
+function Internal.SelectBestExit(record, exits, bx, by, tx, ty, now, bodySq, cacheKey)
+    local dx, dy = tx - bx, ty - by
+    local len = math.sqrt((dx * dx) + (dy * dy))
+    local dirX, dirY = len > 0.001 and (dx / len) or 0, len > 0.001 and (dy / len) or 0
+    local bestDoor, fallbackDoor, bestDoorScore, fallbackDoorScore = nil, nil, math.huge, math.huge
+    local bestWin, fallbackWin, bestWinScore, fallbackWinScore = nil, nil, math.huge, math.huge
+    for i = 1, #exits do
+        local ex = exits[i]
+        local reachable = isOpeningReachable(cacheKey, bodySq, ex)
+        local exDx, exDy = (ex.outX + 0.5) - bx, (ex.outY + 0.5) - by
+        local exDist = math.sqrt((exDx * exDx) + (exDy * exDy))
+        local dot = (len > 0.001 and exDist > 0.001) and ((exDx / exDist) * dirX + (exDy / exDist) * dirY) or 0
+        local score = exDist + (1 - dot) * 8
+        if ex.kind == "door" and Internal.IsDoorUsable(record, ex, now) then
+            bestDoor, fallbackDoor, bestDoorScore, fallbackDoorScore = considerOpening(
+                bestDoor, fallbackDoor, bestDoorScore, fallbackDoorScore, ex, score, reachable)
+        elseif bestDoor == nil and ex.kind == "window" and Internal.IsWindowUsable(record, ex, now) then
+            bestWin, fallbackWin, bestWinScore, fallbackWinScore = considerOpening(
+                bestWin, fallbackWin, bestWinScore, fallbackWinScore, ex, score, reachable)
+        end
+    end
+    return bestDoor or bestWin or fallbackDoor or fallbackWin
 end
 
 function Resolver.ResetCache()
     perimeterCache = {}
     lastScanTickNow = nil
     coldScansThisTick = 0
+    if PNC.BuildingFeatureCache and PNC.BuildingFeatureCache.ResetCache then
+        PNC.BuildingFeatureCache.ResetCache()
+    end
 end

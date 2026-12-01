@@ -101,9 +101,31 @@ function Service.SyncLivePosition(recordOrID, body, atWorldHour)
     journey.segmentIndex = projected.segmentIndex
     journey.segmentProgress = projected.segmentProgress
     Projection.UpdateETA(journey, journey.lastAdvancedWorldHour)
-    record.x = tonumber(x) or record.x
-    record.y = tonumber(y) or record.y
-    record.z = tonumber(z) or record.z
+    local rx = tonumber(x) or record.x
+    local ry = tonumber(y) or record.y
+    local rz = tonumber(z) or record.z
+    journey.x = rx
+    journey.y = ry
+    journey.z = rz
+    record.x = rx
+    record.y = ry
+    record.z = rz
+    if journey.convoyId and PNC.Travel.Convoys
+        and type(PNC.Travel.Convoys.SyncLivePosition) == "function"
+    then
+        PNC.Travel.Convoys.SyncLivePosition(
+            record,
+            journey,
+            rx,
+            ry,
+            rz,
+            journey.lastAdvancedWorldHour,
+            journey.distanceTravelled,
+            journey.segmentIndex,
+            journey.segmentProgress,
+            false
+        )
+    end
     return journey, changed
 end
 

@@ -266,11 +266,56 @@ function Internal.repairInvalidBodyPosition(record, zombie, lane, now)
     -- vehicle contact. Vehicle collision remains engine-owned; recovery is
     -- reserved for immutable geometry (or a non-sleeping body left at mattress Z).
     if reason ~= "solid" and reason ~= "solid_trans" then
+        lane.solidTransStallCount = 0
+        lane.solidTransCheckX = nil
+        lane.solidTransCheckY = nil
         if not hasFractionalBedZ then
             return false, reason
         end
         reason = "fractional_furniture_z"
+    elseif reason == "solid_trans" then
+        if type(zombie.canStandAt) == "function"
+            and zombie:canStandAt(fromX, fromY, floorZ) == true
+        then
+            lane.solidTransStallCount = 0
+            lane.solidTransCheckX = nil
+            lane.solidTransCheckY = nil
+            return false, "solid_trans_standable"
+        end
+        if lane.ownerMode == "window_climb"
+            or lane.ownerMode == "fence_climb"
+            or lane.ownerMode == "door_open"
+        then
+            lane.solidTransStallCount = 0
+            lane.solidTransCheckX = nil
+            lane.solidTransCheckY = nil
+            return false, "solid_trans_traversing"
+        end
+        local prevX = tonumber(lane.solidTransCheckX)
+        local prevY = tonumber(lane.solidTransCheckY)
+        if prevX == nil or prevY == nil then
+            lane.solidTransCheckX = fromX
+            lane.solidTransCheckY = fromY
+            lane.solidTransStallCount = 0
+            return false, "solid_trans_moving"
+        end
+        local dx = fromX - prevX
+        local dy = fromY - prevY
+        if (dx * dx) + (dy * dy) >= 0.0064 then
+            lane.solidTransCheckX = fromX
+            lane.solidTransCheckY = fromY
+            lane.solidTransStallCount = 0
+            return false, "solid_trans_moving"
+        end
+        local stallCount = (tonumber(lane.solidTransStallCount) or 0) + 1
+        lane.solidTransStallCount = stallCount
+        if stallCount < 2 then
+            return false, "solid_trans_stall_wait"
+        end
     end
+    lane.solidTransStallCount = 0
+    lane.solidTransCheckX = nil
+    lane.solidTransCheckY = nil
     if zombie.setCollidable then zombie:setCollidable(true) end
     if zombie.setIgnoreMovement then zombie:setIgnoreMovement(false) end
     safeX, safeY, safeZ = findSameRoomOccupable(query, fromX, fromY, floorZ, 3)

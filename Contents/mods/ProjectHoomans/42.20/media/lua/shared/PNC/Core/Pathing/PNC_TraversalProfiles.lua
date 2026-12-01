@@ -70,7 +70,7 @@ Profiles.Register("fence_climb", "low", {
     endAnim = "PNC_LegacyClimbFenceEnd",
     -- Profile timing is deliberately authoritative. AnimationPlayer is
     -- engine userdata that is not safely reflectable from Kahlua.
-    upDurationMs = 700,
+    upDurationMs = 850,
     crossingDurationMs = 560,
     travelDurationMs = 600,
     finishHoldMs = 320,

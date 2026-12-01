@@ -65,18 +65,32 @@ local function findAdjacentWallDoor(fromSquare, nextSquare, cell)
     local perpX = (ny ~= fy) and 1 or 0
     local perpY = (nx ~= fx) and 1 or 0
     local offsets = { -1, 1 }
-    for i = 1, 2 do
-        local d = offsets[i]
-        local adjFrom = cell:getGridSquare(fx + perpX * d, fy + perpY * d, fz)
-        local adjTo = cell:getGridSquare(nx + perpX * d, ny + perpY * d, fz)
-        if adjFrom and adjTo then
-            local door = Internal.CallFirst(adjFrom, DOOR_METHODS, adjTo)
-                or Internal.CallFirst(adjTo, DOOR_METHODS, adjFrom)
-            if door and not (door.isBarricaded and door:isBarricaded() == true)
-                and not (PNC.PathService and PNC.PathService.IsDoorRefused
-                    and PNC.PathService.IsDoorRefused(door))
-            then
-                return door, adjFrom, adjTo
+    local prevFrom = { fromSquare, fromSquare }
+    local alive = { true, true }
+    for step = 1, 3 do
+        for i = 1, 2 do
+            if alive[i] then
+                local d = offsets[i] * step
+                local adjFrom = cell:getGridSquare(fx + perpX * d, fy + perpY * d, fz)
+                local adjTo = cell:getGridSquare(nx + perpX * d, ny + perpY * d, fz)
+                local stepPrev = prevFrom[i]
+                if not adjFrom or not adjTo
+                    or (adjFrom.isSolid and adjFrom:isSolid() == true)
+                    or (stepPrev.isWallTo and stepPrev:isWallTo(adjFrom) == true)
+                    or (stepPrev.isBlockedTo and stepPrev:isBlockedTo(adjFrom) == true)
+                then
+                    alive[i] = false
+                else
+                    prevFrom[i] = adjFrom
+                    local door = Internal.CallFirst(adjFrom, DOOR_METHODS, adjTo)
+                        or Internal.CallFirst(adjTo, DOOR_METHODS, adjFrom)
+                    if door and not (door.isBarricaded and door:isBarricaded() == true)
+                        and not (PNC.PathService and PNC.PathService.IsDoorRefused
+                            and PNC.PathService.IsDoorRefused(door))
+                    then
+                        return door, adjFrom, adjTo
+                    end
+                end
             end
         end
     end

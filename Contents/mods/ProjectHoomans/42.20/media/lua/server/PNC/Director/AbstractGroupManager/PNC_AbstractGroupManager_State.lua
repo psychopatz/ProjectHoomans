@@ -50,6 +50,8 @@ function Groups.SynchronizeMembersAtLocation(group)
     local location = group and group.location
     if not location then return 0 end
     local updated = 0
+    local travelModel = PNC.Travel and PNC.Travel.Model or nil
+    local nowMs = Core and Core.Now and tonumber(Core.Now()) or nil
     for index, npcID in ipairs(group.memberIds or {}) do
         local record = PNC.Registry and PNC.Registry.Get(npcID) or nil
         local live = record and PNC.Registry.GetLiveZombie
@@ -60,10 +62,18 @@ function Groups.SynchronizeMembersAtLocation(group)
             local isFollowing = record.orderSpec
                 and tostring(record.orderSpec.kind or "")
                     == tostring(Const.ORDER_FOLLOW or "follow")
-            -- A strategic group arrival must not reset a follower to the
-            -- group's location. Follow owns the record position; skip only
-            -- this follower so remaining non-follower members still sync.
-            if not isFollowing then
+            local recTravel = type(record.travel) == "table" and record.travel or nil
+            local hasActiveTravel = recTravel ~= nil
+                and ((travelModel and type(travelModel.IsActive) == "function"
+                    and travelModel.IsActive(recTravel) == true)
+                    or recTravel.state == "en_route"
+                    or recTravel.state == "waiting")
+            local reenterAt = type(record.runtime) == "table"
+                and tonumber(record.runtime.rangeExitReenterAt) or nil
+            local inCooldown = nowMs ~= nil and reenterAt ~= nil and nowMs < reenterAt
+            -- A strategic group arrival must not reset a follower, active
+            -- traveler, or recently range-abstracted member back to group.location.
+            if not isFollowing and not hasActiveTravel and not inCooldown then
                 local offsetX = ((index - 1) % 3) - 1
                 local offsetY = math.floor((index - 1) / 3)
                 record.x, record.y, record.z = location.x + offsetX,

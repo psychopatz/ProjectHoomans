@@ -19,6 +19,62 @@ local function packLocalTileKey(x, y, z)
     return ((ix * LOCAL_PACK_STRIDE) + iy) * 16 + iz
 end
 
+-- Canonical undirected edge token so bidirectional traffic through the same
+-- doorway shares a single bottleneck queue regardless of crossing direction.
+local function packPassageKey(coord, passage, z)
+    local fx = passage and passage.fromX
+    local fy = passage and passage.fromY
+    local tx = passage and passage.toX
+    local ty = passage and passage.toY
+    if fx ~= nil and fy ~= nil and tx ~= nil and ty ~= nil then
+        local ax = math.floor(tonumber(fx) or 0)
+        local ay = math.floor(tonumber(fy) or 0)
+        local bx = math.floor(tonumber(tx) or 0)
+        local by = math.floor(tonumber(ty) or 0)
+        local az = math.floor(tonumber(z) or 0)
+        if ax > bx or (ax == bx and ay > by) then
+            ax, bx = bx, ax
+            ay, by = by, ay
+        end
+        return tostring(az) .. ":" .. tostring(ax) .. "," .. tostring(ay)
+            .. "-" .. tostring(bx) .. "," .. tostring(by)
+    end
+    return coord and coord.PackTileKey(tx, ty, z)
+        or packLocalTileKey(tx, ty, z)
+end
+
+local function isWaitSquareStandable(sq)
+    if not sq then return false end
+    if sq.isSolid and sq:isSolid() == true then return false end
+    if sq.isSolidTrans and sq:isSolidTrans() == true then return false end
+    if sq.hasFloor and sq:hasFloor() == false then return false end
+    if sq.isFree and sq:isFree(false) == false then return false end
+    return true
+end
+
+local function snapStandableWaitPoint(wx, wy, wz, fx, fy)
+    local cell = type(getCell) == "function" and getCell() or nil
+    if not cell or type(cell.getGridSquare) ~= "function" then
+        return wx, wy
+    end
+    local z = math.floor(tonumber(wz) or 0)
+    if isWaitSquareStandable(cell:getGridSquare(math.floor(wx), math.floor(wy), z)) then
+        return wx, wy
+    end
+    local ix, iy = math.floor(tonumber(fx) or wx), math.floor(tonumber(fy) or wy)
+    if isWaitSquareStandable(cell:getGridSquare(ix, iy, z)) then
+        return ix + 0.5, iy + 0.5
+    end
+    local dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+    for i = 1, 4 do
+        local nx, ny = ix + dirs[i][1], iy + dirs[i][2]
+        if isWaitSquareStandable(cell:getGridSquare(nx, ny, z)) then
+            return nx + 0.5, ny + 0.5
+        end
+    end
+    return wx, wy
+end
+
 function GroupNav.AcquirePassageSlot(record, body, passage, now)
     if not record or not passage or passage.toX == nil or passage.toY == nil then
         return true, nil
@@ -26,8 +82,7 @@ function GroupNav.AcquirePassageSlot(record, body, passage, now)
     now = tonumber(now) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
     local coord = Internal.GetCoordinator()
     local z = tonumber(passage.toZ) or (body and body:getZ()) or 0
-    local tileKey = coord and coord.PackTileKey(passage.toX, passage.toY, z)
-        or packLocalTileKey(passage.toX, passage.toY, z)
+    local tileKey = packPassageKey(coord, passage, z)
     local groupSize = 4
     if coord and record.runtime and record.runtime.groupNavKey then
         local g = coord.Get(record.runtime.groupNavKey)
@@ -72,10 +127,18 @@ function GroupNav.AcquirePassageSlot(record, body, passage, now)
     local ux = blen > 0.01 and (bx / blen) or -1
     local uy = blen > 0.01 and (by / blen) or 0
     local offset = 1.5 + math.min(1.5, math.max(0, (tonumber(queuePos) or 2) - 2) * 0.6)
+    local wz = tonumber(passage.fromZ) or z
+    local waitX, waitY = snapStandableWaitPoint(
+        fx + 0.5 + ux * offset,
+        fy + 0.5 + uy * offset,
+        wz,
+        fx,
+        fy
+    )
     return false, {
-        x = fx + 0.5 + ux * offset,
-        y = fy + 0.5 + uy * offset,
-        z = tonumber(passage.fromZ) or z,
+        x = waitX,
+        y = waitY,
+        z = wz,
         queuePos = queuePos,
         holderId = holderId,
     }
@@ -86,8 +149,7 @@ function GroupNav.ReleasePassageSlot(record, passage)
     local coord = Internal.GetCoordinator()
     local key = record.runtime and record.runtime.heldBottleneckKey or nil
     if key == nil and passage and passage.toX and passage.toY then
-        key = coord and coord.PackTileKey(passage.toX, passage.toY, passage.toZ or 0)
-            or packLocalTileKey(passage.toX, passage.toY, passage.toZ or 0)
+        key = packPassageKey(coord, passage, passage.toZ or 0)
     end
     if record.runtime then record.runtime.heldBottleneckKey = nil end
     if key == nil then return false end

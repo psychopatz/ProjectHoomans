@@ -1,23 +1,20 @@
 -- Tier 0 Indoor Egress Resolver: square, passage, and blacklist queries.
-
 PNC = PNC or {}
 PNC.IndoorEgressResolver = PNC.IndoorEgressResolver or {}
 PNC.IndoorEgressResolver.Internal = PNC.IndoorEgressResolver.Internal or {}
 
 local Resolver = PNC.IndoorEgressResolver
 local Internal = Resolver.Internal
-
 local DOOR_BLACKLIST_MS = 30000
 local BLACKLIST_CAP = 12
+local floor = math.floor
 
 function Internal.ClearArray(list)
     local util = PsychopatzCore and PsychopatzCore.Util or nil
     if util and type(util.clearArray) == "function" then
         return util.clearArray(list, 1)
     end
-    for i = #list, 1, -1 do
-        list[i] = nil
-    end
+    for i = #list, 1, -1 do list[i] = nil end
     return list
 end
 
@@ -83,32 +80,38 @@ function Internal.EnclosureKeyFor(sq)
     return nil
 end
 
-function Internal.IsExteriorStandable(sq)
-    if not sq then return false end
-    if type(sq.isSolid) == "function" and sq:isSolid() == true then return false end
-    if type(sq.isSolidTrans) == "function" and sq:isSolidTrans() == true then return false end
-    if type(sq.isFree) == "function" and sq:isFree(false) == false then return false end
+local function callTrue(obj, name)
+    local fn = obj and obj[name] or nil
+    return type(fn) == "function" and fn(obj) == true
+end
+
+function Internal.IsInteriorStandable(sq)
+    if not sq or callTrue(sq, "isSolid") or callTrue(sq, "isSolidTrans") then
+        return false
+    end
+    if type(sq.isFree) == "function" and sq:isFree(false) == false then
+        return false
+    end
     return true
 end
 
+function Internal.IsExteriorStandable(sq)
+    return Internal.IsInteriorStandable(sq)
+end
+
+local function edgeObj(a, b, m)
+    local fn = a and a[m] or nil
+    local res = type(fn) == "function" and fn(a, b) or nil
+    if res then return res end
+    fn = b and b[m] or nil
+    return type(fn) == "function" and fn(b, a) or nil
+end
+
 function Internal.QueryPassageBetween(sq, nSq)
-    if type(sq.getDoorTo) == "function" then
-        local door = sq:getDoorTo(nSq)
-        if not door and type(nSq.getDoorTo) == "function" then door = nSq:getDoorTo(sq) end
-        if door then return door, "door" end
-    end
-    if type(sq.getWindowTo) == "function" then
-        local win = sq:getWindowTo(nSq)
-        if not win and type(nSq.getWindowTo) == "function" then win = nSq:getWindowTo(sq) end
-        if win then return win, "window" end
-    end
-    if type(sq.getWindowThumpableTo) == "function" then
-        local thump = sq:getWindowThumpableTo(nSq)
-        if not thump and type(nSq.getWindowThumpableTo) == "function" then
-            thump = nSq:getWindowThumpableTo(sq)
-        end
-        if thump then return thump, "window" end
-    end
+    local obj = edgeObj(sq, nSq, "getDoorTo")
+    if obj then return obj, "door" end
+    obj = edgeObj(sq, nSq, "getWindowTo") or edgeObj(sq, nSq, "getWindowThumpableTo")
+    if obj then return obj, "window" end
     return nil, nil
 end
 
@@ -118,12 +121,36 @@ local function hasForceLockedProp(obj)
     return props ~= nil and type(props.has) == "function" and props:has("forceLocked") == true
 end
 
-function Internal.IsDoorUsable(record, exit, now)
+local function canActorOpenEntryDoor(obj, body)
+    if callTrue(obj, "IsOpen") or callTrue(obj, "isOpen") then return true end
+    if not (callTrue(obj, "isLocked") or callTrue(obj, "isLockedByKey")) then
+        return true
+    end
+    if body and type(obj.couldBeOpen) == "function" and obj:couldBeOpen(body) == true then
+        return true
+    end
+    local keyId = type(obj.getKeyId) == "function" and tonumber(obj:getKeyId()) or nil
+    if keyId ~= nil and keyId >= 0 and body and type(body.getInventory) == "function" then
+        local inv = body:getInventory()
+        if inv and type(inv.haveThisKeyId) == "function"
+            and inv:haveThisKeyId(keyId) ~= nil
+        then
+            return true
+        end
+    end
+    return false
+end
+
+function Internal.IsDoorUsable(record, exit, now, body, forEntry)
     local obj = exit.object
-    if not obj then return false end
-    if type(obj.isBarricaded) == "function" and obj:isBarricaded() == true then return false end
-    if type(obj.isLockedByPadlock) == "function" and obj:isLockedByPadlock() == true then return false end
-    if hasForceLockedProp(obj) then return false end
+    if not obj or callTrue(obj, "isBarricaded") or callTrue(obj, "isLockedByPadlock")
+        or hasForceLockedProp(obj)
+    then
+        return false
+    end
+    if forEntry == true and (exit.inStandable == false or not canActorOpenEntryDoor(obj, body)) then
+        return false
+    end
     if PNC.PathService and type(PNC.PathService.IsDoorRefused) == "function"
         and PNC.PathService.IsDoorRefused(obj, now) == true
     then
@@ -134,9 +161,9 @@ end
 
 function Internal.IsWindowUsable(record, exit, now)
     local obj = exit.object
-    if not obj then return false end
-    if type(obj.isBarricaded) == "function" and obj:isBarricaded() == true then return false end
-    if type(obj.isPermaLocked) == "function" and obj:isPermaLocked() == true then return false end
+    if not obj or callTrue(obj, "isBarricaded") or callTrue(obj, "isPermaLocked") then
+        return false
+    end
     return not Resolver.IsExitBlacklisted(record, exit.outX, exit.outY, exit.z, now)
 end
 
@@ -146,7 +173,7 @@ function Resolver.BlacklistExit(record, x, y, z, now, ttlMs)
     local list = record.runtime.egressBlacklist or {}
     now = tonumber(now) or 0
     local untilAt = now + math.max(1000, tonumber(ttlMs) or DOOR_BLACKLIST_MS)
-    local ix, iy, iz = math.floor(x), math.floor(y), math.floor(tonumber(z) or 0)
+    local ix, iy, iz = floor(x), floor(y), floor(tonumber(z) or 0)
     local write = 0
     for i = 1, #list do
         local item = list[i]
@@ -165,9 +192,9 @@ function Resolver.BlacklistExit(record, x, y, z, now, ttlMs)
 end
 
 function Resolver.BlacklistCurrentExit(record, now, _reason)
-    local egress = record and record.runtime and record.runtime.indoorEgress or nil
-    if not egress or egress.outX == nil or egress.outY == nil then return false end
-    Resolver.BlacklistExit(record, egress.outX, egress.outY, egress.z or 0, now)
+    local eg = record and record.runtime and record.runtime.indoorEgress or nil
+    if not eg or eg.outX == nil or eg.outY == nil then return false end
+    Resolver.BlacklistExit(record, eg.outX, eg.outY, eg.z or 0, now)
     record.runtime.indoorEgress = nil
     return true
 end
@@ -176,7 +203,7 @@ function Resolver.IsExitBlacklisted(record, x, y, z, now)
     local list = record and record.runtime and record.runtime.egressBlacklist or nil
     if type(list) ~= "table" or #list == 0 then return false end
     now = tonumber(now) or 0
-    local ix, iy, iz = math.floor(x), math.floor(y), math.floor(tonumber(z) or 0)
+    local ix, iy, iz = floor(x), floor(y), floor(tonumber(z) or 0)
     for i = 1, #list do
         local item = list[i]
         if item and now < (tonumber(item.untilAt) or 0)

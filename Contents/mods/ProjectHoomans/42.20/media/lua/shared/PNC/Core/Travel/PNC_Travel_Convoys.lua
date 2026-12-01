@@ -212,6 +212,98 @@ function Convoys.GetLiveLeader(record)
     return leaderRec, leaderBody, convoy
 end
 
+local function clearJourneyConvoyLink(journey)
+    if type(journey) ~= "table" then return end
+    journey.convoyId = nil
+    journey.convoySlot = nil
+    journey.convoyLeaderId = nil
+end
+
+-- Sync a live convoy member's position forward into its shared convoy (or
+-- detach a solo/diverged off-corridor member on abstraction so callers can
+-- rebase its individual route instead of snapping back to convoy origin).
+function Convoys.SyncLivePosition(
+    record,
+    journey,
+    x,
+    y,
+    z,
+    nowHour,
+    projectedDist,
+    segIndex,
+    segProgress,
+    isAbstracting
+)
+    local npcId = record and record.id
+    if not npcId then return false, "record_required" end
+    local convoy = Convoys.GetForNPC(npcId)
+    if not convoy or convoy.state ~= "en_route" then
+        return false, "convoy_inactive"
+    end
+    x = tonumber(x)
+    y = tonumber(y)
+    if x == nil or y == nil then
+        return false, "invalid_position"
+    end
+    z = tonumber(z) or tonumber(convoy.z) or 0
+    local hour = tonumber(nowHour) or tonumber(convoy.lastAdvancedWorldHour) or 0
+    local currentTravelled = tonumber(convoy.distanceTravelled) or 0
+    local total = tonumber(convoy.distanceTotal) or 0
+    local dist = tonumber(projectedDist)
+        or (type(journey) == "table" and tonumber(journey.distanceTravelled))
+        or currentTravelled
+    local cx = tonumber(convoy.x) or x
+    local cy = tonumber(convoy.y) or y
+    local offSq = (x - cx) * (x - cx) + (y - cy) * (y - cy)
+    local memberCount = #convoy.memberOrder
+
+    if isAbstracting == true and memberCount > 1
+        and dist < currentTravelled - 16 and offSq > (64 * 64)
+    then
+        Convoys.Detach(npcId)
+        clearJourneyConvoyLink(journey)
+        return false, "detached_diverged"
+    end
+
+    if dist > currentTravelled + 0.001 then
+        convoy.distanceTravelled = total > 0 and math.min(total, dist) or dist
+        convoy.segmentIndex = tonumber(segIndex)
+            or (type(journey) == "table" and tonumber(journey.segmentIndex))
+            or convoy.segmentIndex
+        convoy.segmentProgress = tonumber(segProgress)
+            or (type(journey) == "table" and tonumber(journey.segmentProgress))
+            or convoy.segmentProgress
+        convoy.x = x
+        convoy.y = y
+        convoy.z = z
+        convoy.lastAdvancedWorldHour = hour
+        Projection.UpdateETA(convoy, hour)
+        return true, "synced"
+    end
+
+    if isAbstracting == true then
+        if memberCount == 1 then
+            convoy.lastAdvancedWorldHour = math.max(
+                tonumber(convoy.lastAdvancedWorldHour) or 0,
+                hour
+            )
+            if offSq > (8 * 8) then
+                Convoys.Detach(npcId)
+                clearJourneyConvoyLink(journey)
+                return false, "detached_single_detour"
+            end
+        elseif offSq > (64 * 64)
+            or (currentTravelled <= 0.001 and offSq > (16 * 16))
+        then
+            Convoys.Detach(npcId)
+            clearJourneyConvoyLink(journey)
+            return false, "detached_diverged"
+        end
+    end
+
+    return false, "unchanged"
+end
+
 -- Advance a convoy's canonical progress once and project all abstract members
 -- in unison with compact formation offsets. Returns count of members advanced.
 function Convoys.AdvanceAbstractConvoy(convoy, atWorldHour, service)
@@ -271,6 +363,9 @@ function Convoys.AdvanceAbstractConvoy(convoy, atWorldHour, service)
         rec.x = (convoy.x or rec.x) + ox
         rec.y = (convoy.y or rec.y) + oy
         rec.z = convoy.z or rec.z
+        journey.x = rec.x
+        journey.y = rec.y
+        journey.z = rec.z
 
         if changed and (
             math.floor(prevX) ~= math.floor(rec.x)
