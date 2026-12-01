@@ -9,7 +9,24 @@ local Internal = GroupNav.Internal
 
 local RECLUSTER_INTERVAL_MS = 250
 local GOAL_BUCKET_SIZE = 24
+local CACHE_PRUNE_THRESHOLD = 64
 local lastReclusterAt = {}
+local lastReclusterCount = 0
+
+local function pruneReclusterCache(coord)
+    if lastReclusterCount <= CACHE_PRUNE_THRESHOLD or not coord or not coord.Get then
+        return
+    end
+    local kept = 0
+    for k in pairs(lastReclusterAt) do
+        if coord.Get(k) == nil then
+            lastReclusterAt[k] = nil
+        else
+            kept = kept + 1
+        end
+    end
+    lastReclusterCount = kept
+end
 
 local function resolveOwnerUUID(record)
     local order = record and record.orderSpec or nil
@@ -113,9 +130,16 @@ function GroupNav.SyncMember(record, body, finalTarget, now)
     end
 
     record.runtime = record.runtime or {}
-    if record.runtime.groupNavKey and record.runtime.groupNavKey ~= key then
-        local oldGroup = coord.Get(record.runtime.groupNavKey)
-        if oldGroup then coord.RemoveMember(oldGroup, record.id) end
+    local prevKey = record.runtime.groupNavKey
+    if prevKey and prevKey ~= key then
+        local oldGroup = coord.Get(prevKey)
+        if oldGroup then
+            coord.RemoveMember(oldGroup, record.id)
+            if #oldGroup.memberOrder == 0 and lastReclusterAt[prevKey] ~= nil then
+                lastReclusterAt[prevKey] = nil
+                lastReclusterCount = math.max(0, lastReclusterCount - 1)
+            end
+        end
     end
     record.runtime.groupNavKey = key
 
@@ -143,17 +167,28 @@ function GroupNav.SyncMember(record, body, finalTarget, now)
                 end
             end
         end
+    elseif record.runtime.groupRejoinRoute ~= nil and member.subgroupId == "main" then
+        local mergeR = tonumber(coord.MERGE_THRESHOLD) or 16
+        local lx, ly = findRejoinReference(coord, group, tostring(record.id), member.subgroupId)
+        if lx == nil or ((lx - bx) * (lx - bx) + (ly - by) * (ly - by)) <= (mergeR * mergeR) then
+            record.runtime.groupRejoinRoute = nil
+        end
     end
 
     if (now - (tonumber(lastReclusterAt[key]) or 0)) >= RECLUSTER_INTERVAL_MS then
+        if lastReclusterAt[key] == nil then
+            lastReclusterCount = lastReclusterCount + 1
+        end
         lastReclusterAt[key] = now
         coord.Recluster(group, now)
+        pruneReclusterCache(coord)
     end
     return group, member, coord.GetPlanSnapshot(group, member.subgroupId)
 end
 
 function GroupNav.Reset()
     lastReclusterAt = {}
+    lastReclusterCount = 0
     Internal.ResetPortalState()
     Internal.ResetFormationTokens()
     local coord = Internal.GetCoordinator()

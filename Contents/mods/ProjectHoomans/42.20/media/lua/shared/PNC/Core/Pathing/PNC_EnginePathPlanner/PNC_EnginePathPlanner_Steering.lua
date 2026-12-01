@@ -55,9 +55,62 @@ function Planner.GetSteeringTarget(record, body, finalTarget, owner)
     navigation.activeSubGoalKind = nil
     navigation.activeSubGoalAtLoadedEdge = false
     local groupNav = PNC.GroupNavigationService
+    local skipGroupSteering = false
+    local queuedLane = record.runtime and record.runtime.pathing or nil
+    local hold = queuedLane and queuedLane.queuedPassageHold or nil
+    if type(hold) == "table" then
+        local collective = groupNav and groupNav.IsCollectiveAllowed
+            and groupNav.IsCollectiveAllowed(record, nil)
+        if now >= (tonumber(hold.expiresAt) or 0) or collective == false then
+            queuedLane.queuedPassageHold = nil
+        else
+            if now >= (tonumber(hold.nextProbeAt) or 0)
+                and groupNav and groupNav.AcquirePassageSlot and hold.passage
+            then
+                local granted, refreshed = groupNav.AcquirePassageSlot(
+                    record, body, hold.passage, now
+                )
+                if granted then
+                    queuedLane.queuedPassageHold = nil
+                    queuedLane.ownerMode = "engine_path_waiting"
+                    hold = nil
+                else
+                    hold.nextProbeAt = now + 250
+                    if type(refreshed) == "table" then
+                        hold.x = refreshed.x
+                        hold.y = refreshed.y
+                        hold.z = refreshed.z or hold.z
+                    end
+                end
+            end
+            if hold ~= nil then
+                queuedLane.lastProgressAt = now
+                queuedLane.lastGoalProgressAt = now
+                queuedLane.noProgressCount = 0
+                local hdx = (tonumber(hold.x) or 0) - (tonumber(body:getX()) or 0)
+                local hdy = (tonumber(hold.y) or 0) - (tonumber(body:getY()) or 0)
+                if ((hdx * hdx) + (hdy * hdy)) <= (0.85 * 0.85) then
+                    Internal.ClearEngineRequest(body, navigation)
+                    queuedLane.ownerMode = "passage_queued"
+                    navigation.lastPlanReason = "passage_queued"
+                    navigation.steeringKind = "passage_queued"
+                    return hold
+                end
+                effectiveTarget = {
+                    x = hold.x,
+                    y = hold.y,
+                    z = hold.z or 0,
+                    stopDistance = 0.75,
+                    mode = finalTarget.mode or "walk",
+                    steeringKind = "passage_queued",
+                }
+                skipGroupSteering = true
+            end
+        end
+    end
     local egressResolver = PNC.IndoorEgressResolver
     local egressTarget, egressReason = nil, nil
-    if egressResolver and type(egressResolver.Resolve) == "function" then
+    if not skipGroupSteering and egressResolver and type(egressResolver.Resolve) == "function" then
         egressTarget, egressReason = egressResolver.Resolve(
             record, body, effectiveTarget, now
         )
@@ -79,7 +132,7 @@ function Planner.GetSteeringTarget(record, body, finalTarget, owner)
             effectiveTarget = egressTarget
         end
     end
-    if egressTarget == nil then
+    if not skipGroupSteering and egressTarget == nil then
         local portalTarget, portalReason = nil, nil
         local usedGroupPortal = false
         if groupNav and groupNav.IsCollectiveAllowed

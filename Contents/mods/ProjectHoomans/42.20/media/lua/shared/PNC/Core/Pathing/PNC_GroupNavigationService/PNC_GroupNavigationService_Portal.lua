@@ -9,7 +9,23 @@ local Internal = GroupNav.Internal
 
 local PORTAL_REFRESH_MS = 500
 local ROAM_MIN_STEP_SQ = 16
+local ROAM_TTL_MS = 20000
+local ROAM_CACHE_PRUNE_THRESHOLD = 64
 local sharedRoamGoals = {}
+local sharedRoamCount = 0
+
+local function pruneSharedRoamGoals(now)
+    if sharedRoamCount <= ROAM_CACHE_PRUNE_THRESHOLD then return end
+    local kept = 0
+    for k, entry in pairs(sharedRoamGoals) do
+        if not entry or (now - (tonumber(entry.at) or 0)) > ROAM_TTL_MS then
+            sharedRoamGoals[k] = nil
+        else
+            kept = kept + 1
+        end
+    end
+    sharedRoamCount = kept
+end
 
 Internal.Stats = Internal.Stats or {
     leaderPortalSolves = 0,
@@ -120,15 +136,21 @@ function GroupNav.ResolveSharedRoamGoal(record, order, state, now, forceAdvance)
     local oz = tonumber(order.z) or tonumber(record.z) or 0
     local stepNow = entry and tonumber(entry.stepIndex) or 0
     local sameStep = state and tonumber(state.roamStepIndex) == stepNow
-    local expired = entry ~= nil and ((tonumber(now) or 0) - (tonumber(entry.at) or 0)) > 20000
+    local expired = entry ~= nil and ((tonumber(now) or 0) - (tonumber(entry.at) or 0)) > ROAM_TTL_MS
     if not entry or entry.rev ~= rev or expired or (forceAdvance == true and sameStep) then
         local nextStep = (entry and entry.rev == rev) and (stepNow + 1) or 0
         local gx, gy = pickSharedRoamPoint(order, ox, oy, nextStep)
+        local nowMs = tonumber(now) or 0
+        local isNew = entry == nil
         entry = {
             x = gx, y = gy, z = oz,
-            rev = rev, at = tonumber(now) or 0, stepIndex = nextStep,
+            rev = rev, at = nowMs, stepIndex = nextStep,
         }
         sharedRoamGoals[groupKey] = entry
+        if isNew then
+            sharedRoamCount = sharedRoamCount + 1
+            pruneSharedRoamGoals(nowMs)
+        end
     end
     if state then
         state.roamStepIndex = entry.stepIndex
@@ -165,6 +187,7 @@ end
 
 function Internal.ResetPortalState()
     sharedRoamGoals = {}
+    sharedRoamCount = 0
     Internal.Stats.leaderPortalSolves = 0
     Internal.Stats.followerPortalReuses = 0
     Internal.Stats.rejoinsMerged = 0

@@ -16,23 +16,37 @@ function Internal.HandoffUpcomingPassage(record, body, navigation)
         return false, nil
     end
     local groupNav = PNC.GroupNavigationService
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
     if groupNav and groupNav.AcquirePassageSlot and navigation.upcomingPassage then
         local granted, holdTarget = groupNav.AcquirePassageSlot(
             record,
             body,
             navigation.upcomingPassage,
-            PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+            now
         )
         if not granted and holdTarget then
+            Internal.ClearEngineRequest(body, navigation)
             local lane = record and record.runtime and record.runtime.pathing or nil
             if lane then
                 lane.blockedStepToX = nil
                 lane.blockedStepFromX = nil
+                lane.lastProgressAt = now
+                lane.lastGoalProgressAt = now
+                lane.noProgressCount = 0
                 lane.ownerMode = "passage_queued"
-                lane.queuedPassageHold = holdTarget
+                lane.queuedPassageHold = {
+                    x = holdTarget.x,
+                    y = holdTarget.y,
+                    z = holdTarget.z or 0,
+                    passage = navigation.upcomingPassage,
+                    queuedAt = now,
+                    nextProbeAt = now + 250,
+                    expiresAt = now + 3500,
+                }
             end
             navigation.lastPlanReason = "passage_queued"
-            return false, "passage_queued"
+            navigation.steeringKind = "passage_queued"
+            return true, "passage_queued"
         end
     end
     Internal.ClearEngineRequest(body, navigation)

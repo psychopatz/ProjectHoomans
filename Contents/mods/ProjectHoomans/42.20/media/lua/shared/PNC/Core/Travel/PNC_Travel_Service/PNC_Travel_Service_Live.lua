@@ -232,7 +232,10 @@ local function recoverLiveStall(record, body, journey, now)
         and projector.ShouldBlockWallGrindFallback(record, lane, navigation, body) == true
     if blockFallback then
         local subKind = navigation and navigation.activeSubGoalKind or nil
-        if (subKind == "indoor_egress_door" or subKind == "indoor_egress_window")
+        if (subKind == "indoor_egress_door"
+                or subKind == "indoor_egress_window"
+                or subKind == "indoor_entry_door"
+                or subKind == "indoor_entry_window")
             and egress and egress.BlacklistCurrentExit
         then
             egress.BlacklistCurrentExit(record, now, reason)
@@ -241,6 +244,11 @@ local function recoverLiveStall(record, body, journey, now)
                 record, navigation.requestX, navigation.requestY, navigation.requestZ, now
             )
         end
+    end
+    if PNC.GroupNavigationService
+        and type(PNC.GroupNavigationService.ReportLocalStall) == "function"
+    then
+        PNC.GroupNavigationService.ReportLocalStall(record, now)
     end
 
     -- Release the native provider first. The next behavior tick will publish

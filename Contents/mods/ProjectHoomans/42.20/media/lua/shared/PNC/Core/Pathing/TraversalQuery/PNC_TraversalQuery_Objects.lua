@@ -39,9 +39,6 @@ end
 local function isWindowFrameObject(object, properties)
     if not object then return false end
     if instanceof and instanceof(object, "IsoWindowFrame") then return true end
-    if Internal.CallFirst(object, { "getWindowFrameDirection" }) ~= nil then
-        return true
-    end
     return hasWindowFrameFlag(properties, "WindowN")
         or hasWindowFrameFlag(properties, "WindowW")
 end

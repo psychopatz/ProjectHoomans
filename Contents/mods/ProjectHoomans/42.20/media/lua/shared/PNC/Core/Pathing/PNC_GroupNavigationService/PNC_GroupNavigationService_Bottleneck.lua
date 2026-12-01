@@ -178,8 +178,16 @@ function GroupNav.CanSubmitNativePath(record, now)
     if not GroupNav.IsCollectiveAllowed(record, nil) then return true end
     local delay = GroupNav.GetNativeSubmitDelayMs(record)
     if delay <= 0 then return true end
+    local coord = Internal.GetCoordinator()
+    local key = record and record.runtime and record.runtime.groupNavKey or nil
+    local group = coord and key and coord.Get and coord.Get(key) or nil
+    local staggerKey = tostring(key or "") .. ":"
+        .. tostring(group and group.planRevision or 0)
     local runtime = record.runtime
-    if not runtime.collectiveStaggerStartAt then
+    if runtime.collectiveStaggerKey ~= staggerKey
+        or not runtime.collectiveStaggerStartAt
+    then
+        runtime.collectiveStaggerKey = staggerKey
         runtime.collectiveStaggerStartAt = tonumber(now) or 0
     end
     return (tonumber(now) or 0) >= (runtime.collectiveStaggerStartAt + delay)

@@ -58,6 +58,9 @@ function Projector.Resolve(record, body, finalTarget, now)
         and cell:getGridSquare(tix, tiy, tz) or nil
     if targetSq ~= nil and distSq <= (MAX_LOCAL_DIST * MAX_LOCAL_DIST) then
         Projector.Clear(record)
+        if record.runtime then
+            record.runtime.groupRejoinRoute = nil
+        end
         return nil, "local_target_loaded"
     end
 
@@ -66,6 +69,12 @@ function Projector.Resolve(record, body, finalTarget, now)
         return nil, "local_target_short"
     end
     record.runtime = record.runtime or {}
+    local rejoinRoute = type(record.runtime.groupRejoinRoute) == "table"
+        and type(record.runtime.groupRejoinRoute.points) == "table"
+        and #record.runtime.groupRejoinRoute.points >= 2
+        and record.runtime.groupRejoinRoute or nil
+    local usingRejoin = rejoinRoute ~= nil
+    local polylineSource = rejoinRoute and { route = rejoinRoute } or travel
     local routeRevision = travel and tonumber(travel.revision) or 0
     local anchorX = spBounds and spBounds.anchorX or bx
     local anchorY = spBounds and spBounds.anchorY or by
@@ -74,6 +83,7 @@ function Projector.Resolve(record, body, finalTarget, now)
     if type(cache) == "table" and not cache.failed
         and cache.x ~= nil and cache.y ~= nil
         and cache.routeRevision == routeRevision
+        and (cache.usingRejoin == true) == usingRejoin
     then
         local cix, ciy, ciz = math.floor(cache.x), math.floor(cache.y), math.floor(cache.z or bz)
         local cSq = Internal.IsInsideBounds(cix, ciy, spBounds)
@@ -94,7 +104,7 @@ function Projector.Resolve(record, body, finalTarget, now)
     end
 
     local lastLoadedDist, hitUnloaded = Internal.SampleAlongPolyline(
-        bx, by, bz, tx, ty, travel, cell, spBounds
+        bx, by, bz, tx, ty, polylineSource, cell, spBounds
     )
     local safeDist = hitUnloaded
         and (lastLoadedDist - EDGE_MARGIN_TILES)
@@ -112,7 +122,7 @@ function Projector.Resolve(record, body, finalTarget, now)
         local idx = ((startProbe + offset) % #Internal.PROBE_RADIANS) + 1
         local cx, cy
         if idx == 1 then
-            cx, cy = Internal.PointAtPolylineDist(bx, by, tx, ty, travel, safeDist)
+            cx, cy = Internal.PointAtPolylineDist(bx, by, tx, ty, polylineSource, safeDist)
         else
             local ang = baseAngle + Internal.PROBE_RADIANS[idx]
             cx = bx + math.cos(ang) * safeDist
@@ -134,6 +144,7 @@ function Projector.Resolve(record, body, finalTarget, now)
         y = py,
         z = bz,
         routeRevision = routeRevision,
+        usingRejoin = usingRejoin,
         anchorX = anchorX,
         anchorY = anchorY,
         atLoadedEdge = hitUnloaded == true,

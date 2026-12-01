@@ -68,6 +68,13 @@ function Projector.MarkPortalFailed(record, x, y, z, now)
     if type(cache) == "table" then
         nextProbe = ((tonumber(cache.probeIndex) or 0) + 1) % #Internal.PROBE_RADIANS
     end
+    if nextProbe == 0 and x ~= nil and y ~= nil then
+        local cg = PsychopatzCore and PsychopatzCore.SurvivorWorld
+            and PsychopatzCore.SurvivorWorld.CorridorGraph or nil
+        if cg and type(cg.StampBlockedArea) == "function" then
+            cg.StampBlockedArea(x, y, 20, 45000, 4.0, now)
+        end
+    end
     record.runtime.loadedPortal = {
         failed = true,
         probeIndex = nextProbe,
@@ -87,6 +94,8 @@ function Projector.ShouldBlockWallGrindFallback(record, lane, navigation, body)
     if subKind == "indoor_egress_door"
         or subKind == "indoor_egress_window"
         or subKind == "indoor_egress_stairs"
+        or subKind == "indoor_entry_door"
+        or subKind == "indoor_entry_window"
         or subKind == "loaded_portal"
     then
         return true, subKind

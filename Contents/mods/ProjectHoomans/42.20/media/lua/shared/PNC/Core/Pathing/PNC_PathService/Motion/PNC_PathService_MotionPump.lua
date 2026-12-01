@@ -211,6 +211,20 @@ local function updateActiveLane(record, zombie, lane, now, caller)
     if lane.navigationProvider == "engine_path"
         and navigation
         and navigation.nativeActive ~= true
+        and navigation.lastPlanReason == "passage_queued"
+    then
+        lane.ownerMode = "passage_queued"
+        lane.lastProgressAt = now
+        lane.lastGoalProgressAt = now
+        lane.noProgressCount = 0
+        if now >= (tonumber(lane.visualMovingUntil) or 0) then
+            Internal.applyHoldAnimation(zombie, record, lane)
+        end
+        return true, "passage_queued"
+    end
+    if lane.navigationProvider == "engine_path"
+        and navigation
+        and navigation.nativeActive ~= true
         and navigation.lastPlanReason == "at_loaded_boundary"
     then
         lane.ownerMode = "boundary_departure"
