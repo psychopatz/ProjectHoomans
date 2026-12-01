@@ -41,8 +41,22 @@ local function clearProvisionState(runtime, ruleID)
     if not runtime then return end
     if runtime.pending then runtime.pending[ruleID] = nil end
     if runtime.incoming then runtime.incoming[ruleID] = nil end
+    if runtime.failStreak then runtime.failStreak[ruleID] = nil end
     runtime.incomingProjection = runtime.incomingProjection or {}
     runtime.incomingProjection[ruleID] = nil
+end
+
+local function bumpFailRetryHour(record, ruleID, baseFloor)
+    local rt = record and record.runtime and record.runtime.provision or nil
+    local streak = 1
+    if rt then
+        rt.failStreak = rt.failStreak or {}
+        streak = math.min(4, (tonumber(rt.failStreak[ruleID]) or 0) + 1)
+        rt.failStreak[ruleID] = streak
+    end
+    local expDelay = math.min(2.0, 0.25 * (2 ^ (streak - 1)))
+    local floorHour = tonumber(baseFloor) or 0
+    return math.max(floorHour, H.WorldHour() + expDelay)
 end
 
 local function quarantineRule(runtime, ruleID, reason)
@@ -102,7 +116,7 @@ function H.Process(entry)
                 itemFullType = shareRes and shareRes.itemFullType or nil,
             }
         end
-        return false, H.WorldHour() + 0.25, {
+        return false, bumpFailRetryHour(record, entry.ruleID), {
             ruleId = definition.id, ok = false, attempted = false,
             reason = following and "provision_blocked_while_following" or "provision_waiting_for_home",
         }
@@ -243,6 +257,7 @@ function H.Process(entry)
     if ok then
         runtime.quarantined = runtime.quarantined or {}
         runtime.quarantined[entry.ruleID] = nil
+        if runtime.failStreak then runtime.failStreak[entry.ruleID] = nil end
     end
     runtime.lastRequestResult = reason
     if ok then
@@ -259,7 +274,7 @@ function H.Process(entry)
     local supply = record.runtime and record.runtime.supply
     local lane = supply and supply.byKind
         and supply.byKind[request.resourceKind] or nil
-    return false, lane and lane.nextRetry or (H.WorldHour() + 0.25), {
+    return false, bumpFailRetryHour(record, entry.ruleID, lane and lane.nextRetry), {
         ruleId = definition.id, ok = false, attempted = true,
         reason = reason or "acquisition_failed", onHand = evaluation.onHand,
     }
@@ -313,7 +328,10 @@ function Scheduler.RequestManual(recordOrID)
         end
     end
     local provision = record.runtime and record.runtime.provision
-    if provision then provision.quarantined = {} end
+    if provision then
+        provision.quarantined = {}
+        provision.failStreak = {}
+    end
     local _, results = Scheduler.ReconcileRecord(record)
     local failed = false
     local attempted = false

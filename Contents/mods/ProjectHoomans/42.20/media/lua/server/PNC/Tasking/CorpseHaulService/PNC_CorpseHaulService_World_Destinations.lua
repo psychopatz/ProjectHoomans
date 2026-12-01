@@ -48,15 +48,72 @@ local function findDropPoint(facilityId, preferredX, preferredY, preferredZ,
     return best
 end
 
-local function scanBaseCorpses(base)
+local function invalidateBaseScanCache(baseId)
+    if baseId == nil then return end
+    local key = tostring(baseId)
+    if Service.Runtime.scanCacheByBase then
+        Service.Runtime.scanCacheByBase[key] = nil
+    end
+    if Service.Runtime.countsByBase then
+        Service.Runtime.countsByBase[key] = nil
+    end
+end
+
+local function scanBaseCorpses(base, options)
+    options = type(options) == "table" and options or {}
     local configuration = Internal.configurationFor(base)
     local zone = base and base.baseZoneId and Zones.get(base.baseZoneId) or nil
     local sourceRegion = configuration and configuration.sourceRegion
         or zone and zone.geometry or nil
-    local found = {}
-    local seen = {}
-    if not sourceRegion then return found end
+    if not sourceRegion then return {} end
+
+    local baseId = tostring(base and base.id or "")
+    local rev = configuration and tonumber(configuration.revision) or 0
+    local now = Core and Core.Now and Core.Now() or 0
+    local scanCache = Service.Runtime.scanCacheByBase
+    if not scanCache then
+        scanCache = {}
+        Service.Runtime.scanCacheByBase = scanCache
+    end
+    local cached = scanCache[baseId]
+    if options.force ~= true and cached and cached.revision == rev
+        and now < (cached.updatedAt + (tonumber(Service.SCAN_INTERVAL_MS) or 8000))
+    then
+        return cached.corpses
+    end
+
+    local cursorMap = Service.Runtime.scanCursorByBase
+    if not cursorMap then
+        cursorMap = {}
+        Service.Runtime.scanCursorByBase = cursorMap
+    end
+    local partialMap = Service.Runtime.scanPartialByBase
+    if not partialMap then
+        partialMap = {}
+        Service.Runtime.scanPartialByBase = partialMap
+    end
+
+    local budget = math.max(64, tonumber(Service.MAX_SCAN_TILES_PER_SLICE) or 512)
+    local startCursor = math.max(0, tonumber(cursorMap[baseId]) or 0)
+    local partial = partialMap[baseId]
+    if startCursor == 0 or not partial or partial.revision ~= rev then
+        partial = { revision = rev, found = {}, seen = {} }
+        partialMap[baseId] = partial
+    end
+
+    local tileIndex = 0
+    local inspected = 0
+    local completedSweep = true
     forEachRegionTile(sourceRegion, function(x, y, z)
+        tileIndex = tileIndex + 1
+        if tileIndex <= startCursor then
+            return
+        end
+        if inspected >= budget then
+            completedSweep = false
+            return
+        end
+        inspected = inspected + 1
         local square = squareAt(x, y, z)
         if square and Lifecycle and Lifecycle.Corpses
             and Lifecycle.Corpses.ForEach
@@ -68,9 +125,9 @@ local function scanBaseCorpses(base)
                     token = Service.GetCorpseToken(corpse, false)
                     data = corpse and corpse.getModData
                         and corpse:getModData() or nil
-                    if not seen[corpse] then
-                        seen[corpse] = true
-                        found[#found + 1] = {
+                    if not partial.seen[corpse] then
+                        partial.seen[corpse] = true
+                        partial.found[#partial.found + 1] = {
                             corpse = corpse, token = token,
                             x = math.floor(corpse:getX()),
                             y = math.floor(corpse:getY()),
@@ -85,8 +142,23 @@ local function scanBaseCorpses(base)
             end)
         end
     end)
-    return found
+
+    if completedSweep then
+        cursorMap[baseId] = 0
+        partialMap[baseId] = nil
+        scanCache[baseId] = {
+            revision = rev,
+            updatedAt = now,
+            corpses = partial.found,
+        }
+        return partial.found
+    end
+
+    cursorMap[baseId] = startCursor + inspected
+    return cached and cached.corpses or partial.found
 end
+
+Internal.invalidateBaseScanCache = invalidateBaseScanCache
 
 local function stockpileFacilities(base)
     local output = {}

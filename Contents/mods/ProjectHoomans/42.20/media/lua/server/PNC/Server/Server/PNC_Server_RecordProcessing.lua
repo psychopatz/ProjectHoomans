@@ -36,9 +36,9 @@ function H.GetSyncInterval(record)
             or (runtime.pathing and (runtime.pathing.phase == "requested"
                 or runtime.pathing.phase == "active")))
         then
-            return 250
+            return 500
         end
-        return 600
+        return 1000
     end
     if runtime and runtime.attackAction then
         return 75

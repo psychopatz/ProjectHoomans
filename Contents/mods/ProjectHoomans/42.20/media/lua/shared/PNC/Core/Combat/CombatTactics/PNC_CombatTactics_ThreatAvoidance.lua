@@ -90,6 +90,11 @@ function Tactics.AvoidThreat(record, zombie, target, options)
             Internal.MarkHordeSurvivalPending(record, state)
         end
     end
+    if started then
+        record.runtime = record.runtime or {}
+        local rNow = Core.Now and Core.Now() or 0
+        record.runtime.backingOutUntil = rNow + 450
+    end
     return started, startReason
 end
 

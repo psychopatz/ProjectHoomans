@@ -96,6 +96,9 @@ function Travel.Tick(record, zombie, _, _)
         if tactics.action == "engage" and tactics.combatTarget
             and BehaviorCombat and BehaviorCombat.TickEngage
         then
+            if PNC.GroupNavigationService and PNC.GroupNavigationService.NotifyPreemption then
+                PNC.GroupNavigationService.NotifyPreemption(record, 1, "travel_engage", now)
+            end
             if Stealth and Stealth.SetTravelCombatActive then
                 Stealth.SetTravelCombatActive(record, zombie, true)
             end
@@ -106,6 +109,11 @@ function Travel.Tick(record, zombie, _, _)
         elseif (tactics.action == "flank" or tactics.action == "flee")
             and tactics.moveX and tactics.moveY
         then
+            if PNC.GroupNavigationService and PNC.GroupNavigationService.NotifyPreemption then
+                PNC.GroupNavigationService.NotifyPreemption(
+                    record, 1, "travel_" .. tostring(tactics.action), now
+                )
+            end
             record.activeBehavior = tactics.action == "flee" and "Travel:Flee" or "Travel:Flank"
             Common.MoveRecord(
                 record,
@@ -120,27 +128,20 @@ function Travel.Tick(record, zombie, _, _)
             )
             return true
         end
+        if PNC.GroupNavigationService and PNC.GroupNavigationService.NotifyPreemption then
+            PNC.GroupNavigationService.NotifyPreemption(record, 4, "travel_transit", now)
+        end
         travelStealth = Stealth
             and Stealth.UpdateTravelState
             and Stealth.UpdateTravelState(record, zombie, now)
             or false
         local moveX, moveY, moveZ = target.x, target.y, target.z
         local stopDist = target.stopDistance
-        local Convoys = PNC.Travel and PNC.Travel.Convoys
-        if Convoys and type(Convoys.GetLiveLeader) == "function" then
-            local _, leaderBody = Convoys.GetLiveLeader(record)
-            if leaderBody and leaderBody.getX and leaderBody.getY then
-                local lx, ly = leaderBody:getX(), leaderBody:getY()
-                local lz = leaderBody.getZ and leaderBody:getZ() or target.z
-                local bx = zombie.getX and zombie:getX() or record.x
-                local by = zombie.getY and zombie:getY() or record.y
-                local dSq = ((lx - bx) * (lx - bx)) + ((ly - by) * (ly - by))
-                if dSq <= 100 and dSq >= 4 then
-                    local ox, oy = Convoys.FormationOffset(journey.convoySlot or 2)
-                    moveX, moveY, moveZ = lx + ox, ly + oy, lz
-                    stopDist = 1.5
-                end
-            end
+        local groupNav = PNC.GroupNavigationService
+        if groupNav and type(groupNav.ResolveTravelTarget) == "function" then
+            moveX, moveY, moveZ, stopDist = groupNav.ResolveTravelTarget(
+                record, zombie, target, now
+            )
         end
         Common.MoveRecord(
             record,

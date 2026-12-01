@@ -223,10 +223,31 @@ local function recoverLiveStall(record, body, journey, now)
     journey.liveStallCount = (tonumber(journey.liveStallCount) or 0) + 1
     journey.liveLastProgressAt = now
 
+    local navigation = record and record.runtime
+        and record.runtime.localNavigation or nil
+    local lane = record and record.runtime and record.runtime.pathing or nil
+    local projector = PNC.LoadedPortalProjector
+    local egress = PNC.IndoorEgressResolver
+    local blockFallback = projector and projector.ShouldBlockWallGrindFallback
+        and projector.ShouldBlockWallGrindFallback(record, lane, navigation, body) == true
+    if blockFallback then
+        local subKind = navigation and navigation.activeSubGoalKind or nil
+        if (subKind == "indoor_egress_door" or subKind == "indoor_egress_window")
+            and egress and egress.BlacklistCurrentExit
+        then
+            egress.BlacklistCurrentExit(record, now, reason)
+        elseif subKind == "loaded_portal" and projector and projector.MarkPortalFailed then
+            projector.MarkPortalFailed(
+                record, navigation.requestX, navigation.requestY, navigation.requestZ, now
+            )
+        end
+    end
+
     -- Release the native provider first. The next behavior tick will publish
     -- the same travel target into the bounded scripted fallback lane, keeping
-    -- the durable journey and its task lease intact.
-    if router and router.ActivateFallback then
+    -- the durable journey and its task lease intact (except unloaded/egress
+    -- targets, which re-resolve via Tier 0/Tier 2 instead of wall-grinding).
+    if not blockFallback and router and router.ActivateFallback then
         fallback = router.ActivateFallback(
             record,
             reason,
@@ -435,6 +456,20 @@ function Service.TickLive(recordOrID, body, atWorldHour)
     end
 
     if journey.state == "en_route" then
+        local portal = record.runtime and record.runtime.loadedPortal or nil
+        if portal and portal.atLoadedEdge == true and portal.x and portal.y then
+            local bx, by = liveBodyPosition(record, body)
+            local pdx, pdy = portal.x - bx, portal.y - by
+            if ((pdx * pdx) + (pdy * pdy)) <= 36 then
+                local nowMs = Core and Core.Now and Core.Now() or 0
+                record.runtime.boundaryDepartureReady = true
+                record.runtime.boundaryDepartureAt = nowMs
+                record.runtime.forcePresenceCheck = true
+                if PNC.SimulationClock and PNC.SimulationClock.Wake then
+                    PNC.SimulationClock.Wake(record, "presence", nowMs)
+                end
+            end
+        end
         Service.CheckLiveProgress(record, body, Core and Core.Now
             and Core.Now() or 0)
     end
@@ -649,6 +684,10 @@ function Service.OnAbstracted(record, body)
     if record.runtime then
         record.runtime.travelTactics = nil
         record.runtime.fleeingFromThreat = nil
+        record.runtime.boundaryDepartureReady = nil
+        record.runtime.boundaryDepartureAt = nil
+        record.runtime.indoorEgress = nil
+        record.runtime.loadedPortal = nil
     end
     if wasFleeing and record.recruited == true
         and PNC.AbstractHazardResolver

@@ -20,6 +20,7 @@ local ScalingDiagnostics = PNC.PerformanceScalingDiagnostics
 Service.SCAN_INTERVAL_MS = 2000
 Service.INTERACTION_TIMEOUT_MS = 10000
 Service.CORPSE_COUNT_CACHE_MS = 2000
+Service.MAX_SCAN_TILES_PER_SLICE = 512
 -- Manual requests and live execution failures are intentionally diagnostic,
 -- but repeated executor ticks must not flood console.txt.
 Service.CORPSE_HAUL_DIAGNOSTIC_INTERVAL_MS = tonumber(
@@ -51,12 +52,16 @@ Service.CORPSE_HAUL_RECONCILE_INTERVAL_MS = tonumber(
 Service.Runtime = Service.Runtime or {
     byTask = {}, byToken = {}, byDrop = {}, countsByBase = {},
     destinationStatsByBase = {},
+    scanCacheByBase = {}, scanCursorByBase = {}, scanPartialByBase = {},
     nextScanAt = 0, nextReconcileAt = 0,
 }
 Service.Runtime.byTask = Service.Runtime.byTask or {}
 Service.Runtime.byToken = Service.Runtime.byToken or {}
 Service.Runtime.byDrop = Service.Runtime.byDrop or {}
 Service.Runtime.countsByBase = Service.Runtime.countsByBase or {}
+Service.Runtime.scanCacheByBase = Service.Runtime.scanCacheByBase or {}
+Service.Runtime.scanCursorByBase = Service.Runtime.scanCursorByBase or {}
+Service.Runtime.scanPartialByBase = Service.Runtime.scanPartialByBase or {}
 Service.Runtime.destinationStatsByBase =
     Service.Runtime.destinationStatsByBase or {}
 Service.Runtime.nextReconcileAt = Service.Runtime.nextReconcileAt or 0

@@ -90,6 +90,8 @@ function H.AmbientOrder(faction, mobile, site)
             roadBounds = target.bounds,
             ambientMobile = true,
             ambientObjective = Constants.MOBILE_AMBIENT_ROAD,
+            sharedGroupGoal = true,
+            factionID = faction.id,
             ambientSourceID = tostring(faction.id or "") .. ":"
                 .. tostring(ambient.revision or 0),
         }
@@ -110,6 +112,8 @@ function H.AmbientOrder(faction, mobile, site)
             shelterBounds = target.bounds,
             targetRadius = Const.ROAM_TARGET_RADIUS,
             reachedDistance = 3,
+            sharedGroupGoal = true,
+            factionID = faction.id,
             ambientMobile = true,
             ambientObjective = Constants.MOBILE_AMBIENT_SHELTER,
             ambientSourceID = tostring(faction.id or "") .. ":"
@@ -133,6 +137,8 @@ function H.AmbientOrder(faction, mobile, site)
             z = home.z,
             radius = home.radius,
             targetRadius = Const.ROAM_TARGET_RADIUS,
+            sharedGroupGoal = true,
+            factionID = faction.id,
         }
     end
     return {
@@ -143,6 +149,8 @@ function H.AmbientOrder(faction, mobile, site)
         y = home.y,
         z = home.z,
         radius = home.radius,
+        sharedGroupGoal = true,
+        factionID = faction.id,
     }
 end
 

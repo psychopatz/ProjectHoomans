@@ -266,6 +266,9 @@ local function abortSpawnedBody(zombie)
     end
     attached = Internal.isBodyAttached
         and Internal.isBodyAttached(zombie) or false
+    if not attached and Lifecycle.SanitizeZombieForReuse then
+        Lifecycle.SanitizeZombieForReuse(zombie)
+    end
     return not attached
 end
 

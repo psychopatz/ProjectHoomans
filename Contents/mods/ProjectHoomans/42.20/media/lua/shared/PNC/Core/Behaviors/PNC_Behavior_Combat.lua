@@ -133,6 +133,13 @@ function BehaviorCombat.TickCommittedAction(record, zombie)
             return false
         end
         if kited then
+            local reloadAnim = record.runtime.attackAction and record.runtime.attackAction.anim or nil
+            if Animation and Animation.SyncUpperAction and reloadAnim then
+                Animation.SyncUpperAction(zombie, reloadAnim, true)
+            end
+            if Animation and Animation.SyncLocomotion then
+                Animation.SyncLocomotion(zombie, record)
+            end
             Common.SetCombatDebug(
                 record,
                 kiteTarget,

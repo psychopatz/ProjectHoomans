@@ -92,6 +92,92 @@ end
 
 local activateNativeFallback
 
+local function handleSpecialNavigationBlock(
+    record,
+    zombie,
+    lane,
+    now,
+    reason,
+    enginePlanner
+)
+    local navigation = record and record.runtime
+        and record.runtime.localNavigation or nil
+    local subKind = navigation and navigation.activeSubGoalKind or nil
+    if subKind == "indoor_egress_door"
+        or subKind == "indoor_egress_window"
+    then
+        if PNC.IndoorEgressResolver
+            and PNC.IndoorEgressResolver.BlacklistCurrentExit
+        then
+            PNC.IndoorEgressResolver.BlacklistCurrentExit(record, now, reason)
+        end
+        if enginePlanner and enginePlanner.Invalidate then
+            enginePlanner.Invalidate(record, "egress_exit_blacklisted", zombie)
+        end
+        lane.noProgressCount = 0
+        lane.lastGoalProgressAt = now
+        lane.lastProgressAt = now
+        return true, "egress_exit_blacklisted"
+    end
+    if subKind == "loaded_portal" then
+        if PNC.LoadedPortalProjector
+            and PNC.LoadedPortalProjector.MarkPortalFailed
+        then
+            PNC.LoadedPortalProjector.MarkPortalFailed(
+                record,
+                navigation.requestX,
+                navigation.requestY,
+                navigation.requestZ,
+                now
+            )
+        end
+        if enginePlanner and enginePlanner.Invalidate then
+            enginePlanner.Invalidate(record, "portal_reprobe", zombie)
+        end
+        lane.noProgressCount = 0
+        lane.lastGoalProgressAt = now
+        lane.lastProgressAt = now
+        return true, "portal_reprobe"
+    end
+    if navigation and (
+        navigation.lastPlanReason == "trapped_indoor"
+        or navigation.lastPlanReason == "trapped_upper_floor"
+    ) then
+        lane.ownerMode = "trapped_indoor"
+        lane.noProgressCount = 0
+        lane.lastGoalProgressAt = now
+        if now >= (tonumber(lane.visualMovingUntil) or 0) then
+            Internal.applyHoldAnimation(zombie, record, lane)
+        end
+        return true, "trapped_indoor"
+    end
+    local projector = PNC.LoadedPortalProjector
+    if projector and projector.ShouldBlockWallGrindFallback
+        and projector.ShouldBlockWallGrindFallback(record, lane, navigation, zombie)
+    then
+        if enginePlanner and enginePlanner.Invalidate then
+            enginePlanner.Invalidate(record, reason or "unloaded_replan", zombie)
+        end
+        lane.noProgressCount = 0
+        lane.lastGoalProgressAt = now
+        if navigation and navigation.lastPlanReason == "at_loaded_boundary" then
+            record.runtime = record.runtime or {}
+            record.runtime.boundaryDepartureReady = true
+            record.runtime.boundaryDepartureAt = now
+            record.runtime.forcePresenceCheck = true
+            if PNC.SimulationClock and PNC.SimulationClock.Wake then
+                PNC.SimulationClock.Wake(record, "presence", now)
+            end
+            if not record.travel then
+                requestTraversalHandoff(record, zombie, lane, "at_loaded_boundary")
+            end
+            return true, "boundary_departure"
+        end
+        return true, "native_repath"
+    end
+    return false, nil
+end
+
 local function scheduleFollowNativeRepath(
     record,
     zombie,
@@ -241,6 +327,12 @@ local function handleNativeFailure(
     lane.lastStepAt = now
     lane.lastStepDistance = 0
     lane.lastStepLabel = nativeState
+    local specialHandled, specialState = handleSpecialNavigationBlock(
+        record, zombie, lane, now, nativeState, enginePlanner
+    )
+    if specialHandled then
+        return true, specialState
+    end
     if isFollowOwnerLane(lane) then
         -- A follow failure is a native-provider failure, not an order
         -- failure. Keep the engine_path provider and let its normal bounded
@@ -508,6 +600,12 @@ local function handleNativeTimeout(
         )
     end
     if lane.noProgressCount >= 2 then
+        local specialHandled, specialState = handleSpecialNavigationBlock(
+            record, zombie, lane, now, "native_progress_timeout", enginePlanner
+        )
+        if specialHandled then
+            return true, specialState
+        end
         lane.nativeStallRecoveryCount =
             (tonumber(lane.nativeStallRecoveryCount) or 0) + 1
         if lane.nativeStallRecoveryCount >= 3 then
@@ -596,6 +694,13 @@ function Internal.handleNativeTargetReadinessWait(
     )
     if not startedAt then
         return true, "target_readiness_waiting"
+    end
+    if navigation and navigation.lastPlanReason == "target_chunk_unloaded"
+        and PNC.LoadedPortalProjector
+    then
+        navigation.plannedAt = 0
+        navigation.targetReadinessWaitStartedAt = nil
+        return true, "portal_reprobe"
     end
     lane.ownerMode = "engine_path_waiting"
     lane.blockReason = navigation.lastPlanReason

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_extends="PNC_LocomotionBase.xml">
+	<m_Name>PNC_WalkAimRifle</m_Name>
+	<m_AnimName>Bob_WalkAimRifle</m_AnimName>
+	<m_Priority>8</m_Priority>
+	<m_ConditionPriority>25</m_ConditionPriority>
+	<m_Conditions>
+		<m_Name>PNCActor</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>true</m_BoolValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>bMoving</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>true</m_BoolValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>zombieWalkType</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>WalkAim</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>PNCPrimaryType</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>rifle</m_StringValue>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.15</m_TimePc>
+		<m_ParameterValue>walk</m_ParameterValue>
+	</m_Events>
+	<m_Events>
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.60</m_TimePc>
+		<m_ParameterValue>walk</m_ParameterValue>
+	</m_Events>
+</animNode>

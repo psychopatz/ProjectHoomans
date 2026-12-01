@@ -199,6 +199,29 @@ local function updateActiveLane(record, zombie, lane, now, caller)
     if lane.navigationProvider == "engine_path"
         and navigation
         and navigation.nativeActive ~= true
+        and (navigation.lastPlanReason == "trapped_indoor"
+            or navigation.lastPlanReason == "trapped_upper_floor")
+    then
+        lane.ownerMode = "trapped_indoor"
+        if now >= (tonumber(lane.visualMovingUntil) or 0) then
+            Internal.applyHoldAnimation(zombie, record, lane)
+        end
+        return true, "trapped_indoor"
+    end
+    if lane.navigationProvider == "engine_path"
+        and navigation
+        and navigation.nativeActive ~= true
+        and navigation.lastPlanReason == "at_loaded_boundary"
+    then
+        lane.ownerMode = "boundary_departure"
+        if now >= (tonumber(lane.visualMovingUntil) or 0) then
+            Internal.applyHoldAnimation(zombie, record, lane)
+        end
+        return true, "boundary_departure"
+    end
+    if lane.navigationProvider == "engine_path"
+        and navigation
+        and navigation.nativeActive ~= true
         and (navigation.lastPlanReason == "target_chunk_unloaded"
             or navigation.lastPlanReason == "fishing_water_chunk_unloaded")
         and Internal.handleNativeTargetReadinessWait

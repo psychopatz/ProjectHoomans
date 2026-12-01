@@ -133,10 +133,10 @@ end)
 Providers.RegisterRouteProvider("corridor", function(_, request, origin, destination)
     local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
     local planner = sw and sw.RoutePlanner or nil
-    if not planner or type(planner.PlanRoute) ~= "function" then
+    if not planner then
         return nil
     end
-    local planned, reason = planner.PlanRoute(origin, destination, {
+    local opts = {
         seed = request and request.seed or nil,
         maxWaypoints = request and request.maxWaypoints or nil,
         archetype = request and (request.archetype or request.groupType) or nil,
@@ -144,8 +144,17 @@ Providers.RegisterRouteProvider("corridor", function(_, request, origin, destina
         maxPitStops = request and request.maxPitStops or nil,
         pitStopWaitHours = request and request.pitStopWaitHours or nil,
         worldAgeHours = request and request.worldAgeHours or nil,
-    })
-    if type(planned) == "table" and reason == "corridor_planned" then
+        allowCacheMerge = true,
+    }
+    local planned, reason
+    if type(planner.PlanOrMergeRoute) == "function" then
+        planned, reason = planner.PlanOrMergeRoute(origin, destination, opts)
+    elseif type(planner.PlanRoute) == "function" then
+        planned, reason = planner.PlanRoute(origin, destination, opts)
+    end
+    if type(planned) == "table"
+        and (reason == "corridor_planned" or reason == "corridor_merged")
+    then
         return planned
     end
     return nil

@@ -49,6 +49,18 @@ local function chooseRoadGoal(record, order, state)
     state.phase = "moving"
 end
 
+local function selectRoadGoal(record, order, state, now, forceAdvance)
+    local groupNav = PNC.GroupNavigationService
+    if (order.sharedGroupGoal == true or record.factionID or record.factionId)
+        and groupNav and type(groupNav.ResolveSharedRoamGoal) == "function"
+    then
+        if groupNav.ResolveSharedRoamGoal(record, order, state, now, forceAdvance) ~= nil then
+            return
+        end
+    end
+    chooseRoadGoal(record, order, state)
+end
+
 function H.Run(record, zombie, order)
     record.runtime = record.runtime or {}
     local state = record.runtime.roaming or {}
@@ -94,7 +106,9 @@ function H.Run(record, zombie, order)
         end
         state.waitUntil = nil
     end
-    if not state.goalX then chooseRoadGoal(record, order, state) end
+    if not state.goalX then
+        selectRoadGoal(record, order, state, now, false)
+    end
     if state.goalX
         and Core.Distance(record.x, record.y, state.goalX, state.goalY)
             <= math.max(0.1, tonumber(order.reachedDistance)
@@ -103,7 +117,7 @@ function H.Run(record, zombie, order)
         if beginAreaPause(record, zombie, order, state, now) then
             return true
         end
-        chooseRoadGoal(record, order, state)
+        selectRoadGoal(record, order, state, now, true)
     end
     Common.ClearCombatTarget(record, "road_roaming", zombie)
     Common.MoveRecord(

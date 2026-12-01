@@ -20,17 +20,6 @@ Convoys.ByNPC = Convoys.ByNPC or {}         -- npcId -> convoyId
 local DEST_CELL = 16
 local ORIGIN_CELL = 32
 local JOIN_WINDOW_MS = 15000
-local FORMATION_OFFSETS = {
-    { dx = 0.0,  dy = 0.0  },
-    { dx = 1.4,  dy = 0.0  },
-    { dx = -1.4, dy = 0.0  },
-    { dx = 0.0,  dy = 1.4  },
-    { dx = 0.0,  dy = -1.4 },
-    { dx = 1.2,  dy = 1.2  },
-    { dx = -1.2, dy = 1.2  },
-    { dx = 1.2,  dy = -1.2 },
-    { dx = -1.2, dy = -1.2 },
-}
 
 local function nowMs()
     return Core and Core.Now and tonumber(Core.Now()) or 0
@@ -56,9 +45,17 @@ function Convoys.BuildBucketKey(origin, destination, speedProfile, ownerRef)
 end
 
 function Convoys.FormationOffset(slotIndex)
-    local idx = math.max(1, math.floor(tonumber(slotIndex) or 1))
-    local entry = FORMATION_OFFSETS[((idx - 1) % #FORMATION_OFFSETS) + 1]
-    return entry.dx, entry.dy
+    local raw = math.max(0, math.floor(tonumber(slotIndex) or 1) - 1)
+    if raw == 0 then return 0.0, 0.0 end
+    local idx = ((raw - 1) % 4) + 1
+    local gn = PNC.GroupNavigationService
+    local internal = gn and gn.Internal or nil
+    if internal and type(internal.ResolveFormationOffset) == "function" then
+        return internal.ResolveFormationOffset(0, 1, idx)
+    end
+    local pairIndex = math.floor((idx - 1) / 2)
+    local side = ((idx - 1) % 2 == 0) and 1 or -1
+    return side * (1.2 + pairIndex * 0.3), -(1.6 + pairIndex * 0.9)
 end
 
 function Convoys.Reset()
@@ -110,6 +107,9 @@ function Convoys.RegisterOrJoin(record, journey, origin, destination, speedProfi
         journey.convoyId = convoy.id
         journey.convoySlot = slot
         journey.convoyLeaderId = convoy.leaderId
+        if PNC.GroupNavigationService and PNC.GroupNavigationService.SyncMember then
+            PNC.GroupNavigationService.SyncMember(record, nil, destination, nowMs())
+        end
         return convoy, false
     end
 
@@ -147,6 +147,9 @@ function Convoys.RegisterOrJoin(record, journey, origin, destination, speedProfi
     journey.convoyId = cid
     journey.convoySlot = 1
     journey.convoyLeaderId = npcId
+    if PNC.GroupNavigationService and PNC.GroupNavigationService.SyncMember then
+        PNC.GroupNavigationService.SyncMember(record, nil, destination, nowMs())
+    end
     return convoy, true
 end
 
@@ -154,6 +157,18 @@ function Convoys.Detach(recordOrID)
     local npcId = type(recordOrID) == "table" and recordOrID.id or recordOrID
     if not npcId then return false end
     npcId = tostring(npcId)
+    local rec = type(recordOrID) == "table" and recordOrID
+        or (PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId))
+        or nil
+    if rec and rec.runtime and rec.runtime.groupNavKey then
+        local coord = PsychopatzCore and PsychopatzCore.Travel
+            and PsychopatzCore.Travel.GroupCorridorCoordinator or nil
+        local group = coord and coord.Get and coord.Get(rec.runtime.groupNavKey) or nil
+        if group and coord.RemoveMember then
+            coord.RemoveMember(group, npcId)
+        end
+        rec.runtime.groupNavKey = nil
+    end
     local cid = Convoys.ByNPC[npcId]
     if not cid then return false end
     Convoys.ByNPC[npcId] = nil

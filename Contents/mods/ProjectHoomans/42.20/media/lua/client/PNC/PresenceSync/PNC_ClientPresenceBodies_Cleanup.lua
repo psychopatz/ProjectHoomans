@@ -87,6 +87,11 @@ local function removeLocalBody(body)
     if body.removeFromSquare then
         body:removeFromSquare()
     end
+    if (not body.getCurrentSquare or body:getCurrentSquare() == nil)
+        and PNC.BodyLifecycle and PNC.BodyLifecycle.SanitizeZombieForReuse
+    then
+        PNC.BodyLifecycle.SanitizeZombieForReuse(body)
+    end
     return true
 end
 

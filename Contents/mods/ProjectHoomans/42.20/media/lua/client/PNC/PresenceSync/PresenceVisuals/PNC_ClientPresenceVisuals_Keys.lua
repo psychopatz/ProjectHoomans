@@ -120,6 +120,8 @@ local function buildMotionKey(snapshot)
         tostring(tonumber(visualState.animSpeed) or 1.0),
         tostring(visualState.isRunning == true),
         tostring(visualState.isCrawling == true),
+        tostring(visualState.backingOut == true),
+        tostring(visualState.upperAction or ""),
         tostring(visualState.profileKey or ""),
         tostring(visualState.specialActive == true),
         tostring(visualState.specialAnim or ""),

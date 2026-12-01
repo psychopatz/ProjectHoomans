@@ -177,6 +177,7 @@ function LiveBodyControl.EnforceManagedNativeIntent(zombie)
         zombie:setVariable("NoLungeTarget", true)
         zombie:setVariable("NoLungeAttack", true)
         zombie:setVariable("PNCLive", true)
+        zombie:setVariable("TurnAlertedValue", "")
     end
     -- Native combat must never target a managed shell. PNC's abstract bite
     -- lane uses BumpedChr and Health.ApplyDamage, so this does not disable

@@ -302,8 +302,17 @@ function Bridge.SyncMemberLivePosition(group, x, y, z, at)
     local route = type(journey.route) == "table" and journey.route or nil
     local points = route and route.points or nil
     local cumulative = route and route.cumulative or nil
-    if type(points) ~= "table" or #points < 2 or type(cumulative) ~= "table" then
+    if type(points) ~= "table" or #points < 2 then
         return false, "route_missing"
+    end
+    if type(cumulative) ~= "table" or #cumulative < #points then
+        cumulative = { 0 }
+        local acc = 0
+        for i = 1, #points - 1 do
+            acc = acc + distance(points[i], points[i + 1])
+            cumulative[i + 1] = acc
+        end
+        route.cumulative = cumulative
     end
     local bestDistSq = math.huge
     local bestTravelled = nil

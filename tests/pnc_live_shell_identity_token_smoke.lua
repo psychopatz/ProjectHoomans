@@ -158,4 +158,26 @@ T.equal(startupId, record.id,
 T.truthy(startupStrong,
     "live-shell token was not classified as strong startup identity")
 
+-- StripLiveShellIdentityTokens removes all lifecycle tokens while preserving
+-- ordinary inventory items.
+local bandage = {
+    id = "bandage",
+    getFullType = function() return "Base.Bandage" end,
+    getModData = function() return {} end,
+}
+items[#items + 1] = bandage
+local extraToken = makeItem("extra")
+local extraData = extraToken:getModData()
+extraData.PNC_LiveShellToken = true
+extraData.PNC_LiveShellTokenVersion = 1
+extraData.PNC_LiveShellTokenNPCId = record.id
+items[#items + 1] = extraToken
+
+local strippedCount = Lifecycle.StripLiveShellIdentityTokens(body)
+T.equal(strippedCount, 2, "StripLiveShellIdentityTokens did not remove all tokens")
+T.equal(#items, 1, "StripLiveShellIdentityTokens removed non-token inventory items")
+T.equal(items[1], bandage, "StripLiveShellIdentityTokens did not preserve bandage")
+T.equal(Lifecycle.GetLiveShellTokenNPCId(body), nil,
+    "stripped body still reports a live-shell token identity")
+
 return T.finish("pnc_live_shell_identity_token_smoke")

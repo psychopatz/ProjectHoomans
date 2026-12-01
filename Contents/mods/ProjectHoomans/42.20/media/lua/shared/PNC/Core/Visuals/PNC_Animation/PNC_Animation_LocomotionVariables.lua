@@ -151,6 +151,13 @@ function Internal.resolveContinuousRangedAim(zombie, record, engineWalkType, isC
     if zombie and zombie.setVariable then
         zombie:setVariable("PNCRangedAiming", aiming)
     end
+    local nowMs = Core and Core.Now and Core.Now() or 0
+    local backingOut = (tonumber(runtime and runtime.backingOutUntil) or 0) > nowMs
+        or (tonumber(runtime and runtime.reloadKiteActiveUntil) or 0) > nowMs
+        or (runtime and runtime.retreatMode == true)
+    if aiming and backingOut and isCrawling ~= true then
+        return "WalkBwdAim", true
+    end
     if aiming and (walk == "" or walk == "Walk" or walk == "SneakWalk" or walk == "Limp") then
         return "WalkAim", true
     end

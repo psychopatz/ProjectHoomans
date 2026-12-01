@@ -985,6 +985,148 @@ for i = 1, 3 do
 end
 print("  4-NPC obstacle-aware melee slots avoided walled quadrant and spread cleanly without stacking.")
 
+-- 9. 50-live / 450-abstract multi-faction collective navigation benchmark
+do
+    print("\n[Section 9] 50-live / 450-abstract multi-faction collective navigation benchmark")
+    require "PsychopatzCore/Travel/PsychopatzTravel"
+    require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_IndoorEgressResolver.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_LoadedPortalProjector.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_GroupNavigationService.lua")
+
+    local GroupNav = PNC.GroupNavigationService
+    local RoutePlanner = PsychopatzCore.SurvivorWorld.RoutePlanner
+    GroupNav.Reset()
+
+    -- Provide loaded 48x48 exterior cell grid around each faction's 10 live bodies
+    local prevGetCell = getCell
+    local benchSquares = {}
+    local function benchSqKey(x, y, z)
+        return tostring(math.floor(x)) .. ":" .. tostring(math.floor(y)) .. ":" .. tostring(math.floor(z or 0))
+    end
+    for fx = 0, 4 do
+        local ox = fx * 200
+        for x = ox, ox + 55 do
+            for y = 0, 40 do
+                benchSquares[benchSqKey(x, y, 0)] = {
+                    getX = function() return x end,
+                    getY = function() return y end,
+                    getZ = function() return 0 end,
+                    isInARoom = function() return false end,
+                    TreatAsSolidFloor = function() return true end,
+                    hasFloor = function() return true end,
+                    isSolid = function() return false end,
+                    isSolidTrans = function() return false end,
+                    isFree = function() return true end,
+                }
+            end
+        end
+    end
+    getCell = function()
+        return {
+            getGridSquare = function(_, x, y, z)
+                return benchSquares[benchSqKey(x, y, z)]
+            end,
+        }
+    end
+
+    local fallbackActivationsBench = 0
+    local liveCohorts = {}
+    local abstractCohorts = {}
+    local sharedRoutes = {}
+    for c = 1, 5 do
+        local ox = (c - 1) * 200
+        local origin = { x = ox + 10, y = 20, z = 0 }
+        local dest = { x = ox + 600, y = 20, z = 0, mode = "walk" }
+        sharedRoutes[c] = RoutePlanner.PlanRoute(origin, dest, { bypassBudget = true })
+        liveCohorts[c] = {}
+        for m = 1, 10 do
+            local rec = {
+                id = "bench_live_" .. c .. "_" .. m,
+                factionID = "bench_fac_" .. c,
+                x = ox + 10 + (m % 4),
+                y = 20 + math.floor(m / 4),
+                z = 0,
+                presenceState = "live",
+                travel = { route = sharedRoutes[c], speedProfile = "walk", revision = 1 },
+                runtime = { pathing = { phase = "active" } },
+            }
+            local body = {
+                x = rec.x, y = rec.y, z = 0,
+                getX = function(self) return self.x end,
+                getY = function(self) return self.y end,
+                getZ = function(self) return self.z end,
+                getSquare = function(self) return benchSquares[benchSqKey(self.x, self.y, 0)] end,
+            }
+            liveCohorts[c][m] = { rec = rec, body = body, dest = dest }
+        end
+        abstractCohorts[c] = {}
+        for a = 1, 90 do
+            abstractCohorts[c][a] = {
+                id = "bench_abs_" .. c .. "_" .. a,
+                factionID = "bench_fac_" .. c,
+                x = ox + 10,
+                y = 20,
+                z = 0,
+                presenceState = "abstract",
+                travel = {
+                    route = sharedRoutes[c],
+                    distanceTotal = sharedRoutes[c].totalDistance,
+                    distanceTravelled = 0,
+                    speedProfile = "walk",
+                },
+            }
+        end
+    end
+
+    local benchStart = os.clock()
+    local benchTicks = 100
+    for tick = 1, benchTicks do
+        local simNow = 100000 + tick * 50
+        for c = 1, 5 do
+            for m = 1, 10 do
+                local item = liveCohorts[c][m]
+                local portal, _ = GroupNav.ResolveSubgroupPortal(
+                    item.rec, item.body, item.dest, simNow
+                )
+                if portal == nil then
+                    fallbackActivationsBench = fallbackActivationsBench + 1
+                end
+            end
+            -- Advance 90 abstract members via shared cohort route projection
+            local prog = math.min(1, tick / 100)
+            local distT = sharedRoutes[c].totalDistance * prog
+            for a = 1, 90 do
+                local absRec = abstractCohorts[c][a]
+                absRec.travel.distanceTravelled = distT
+                absRec.x = (c - 1) * 200 + 10 + distT
+            end
+        end
+    end
+    local elapsedMs = msSince(benchStart)
+    local msPerTick = elapsedMs / benchTicks
+    local gStats = GroupNav.GetStats()
+    local totalLiveLookups = gStats.leaderPortalSolves + gStats.followerPortalReuses
+    local probeReduction = totalLiveLookups > 0
+        and (gStats.followerPortalReuses / totalLiveLookups) or 0
+
+    print(string.format(
+        "  50-live/450-abstract 100 ticks: %.3f ms/tick | solves=%d reuses=%d (%.1f%% reduction) | fallbacks=%d",
+        msPerTick,
+        gStats.leaderPortalSolves,
+        gStats.followerPortalReuses,
+        probeReduction * 100.0,
+        fallbackActivationsBench
+    ))
+    check(msPerTick < 1.5,
+        string.format("collective nav overhead %.3f ms/tick must be < 1.5 ms/tick", msPerTick))
+    check(probeReduction >= 0.75,
+        string.format("portal probe reduction %.1f%% must be >= 75%%", probeReduction * 100.0))
+    check(fallbackActivationsBench == 0,
+        string.format("expected 0 wall-grind fallbacks, got %d", fallbackActivationsBench))
+    getCell = prevGetCell
+end
+
 if #failures > 0 then
     print(string.format("\nSUMMARY: %d failures (BASELINE_MODE=%s)", #failures, tostring(BASELINE_MODE)))
     if not BASELINE_MODE then os.exit(1) end

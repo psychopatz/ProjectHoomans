@@ -347,6 +347,9 @@ local function abortMaterialization(record, zombie, reason)
         if zombie.removeFromSquare then zombie:removeFromSquare() end
         removed = not zombie.getCurrentSquare
             or zombie:getCurrentSquare() == nil
+        if removed and lifecycle and lifecycle.SanitizeZombieForReuse then
+            lifecycle.SanitizeZombieForReuse(zombie)
+        end
     end
     markLifecycleFailure(record, "materialize_failed", reason)
     scheduleMaterializationRetry(

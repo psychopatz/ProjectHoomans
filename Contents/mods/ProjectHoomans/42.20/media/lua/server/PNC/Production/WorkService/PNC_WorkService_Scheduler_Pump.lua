@@ -10,10 +10,30 @@ local Internal = Service.Internal
 local Repository = PNC.WorkRepository
 local Definitions = PNC.WorkDefinitions
 local Status = Definitions.STATUS
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 local now = Internal.now
 local terminal = Internal.terminal
 local ScalingDiagnostics = PNC.PerformanceScalingDiagnostics
 local processOrder = Internal.ProcessOrder
+
+Service.RECONCILE_HANDLER_INTERVAL_MS = tonumber(Service.RECONCILE_HANDLER_INTERVAL_MS) or 4000
+local cachedReconcileIds = nil
+local cachedReconcileCount = -1
+
+local function compareTerminalDesc(a, b)
+    return (tonumber(a.completedAt or a.cancelledAt) or 0)
+        > (tonumber(b.completedAt or b.cancelledAt) or 0)
+end
+
+local function compareStringAsc(left, right)
+    return tostring(left) < tostring(right)
+end
+
+local function compareOrderPriority(left, right)
+    local a, b = Repository.State.byId[left], Repository.State.byId[right]
+    if a.priority ~= b.priority then return a.priority > b.priority end
+    return a.createdAt < b.createdAt
+end
 
 local function pruneTerminalHistory()
     local terminalOrders = {}
@@ -22,10 +42,7 @@ local function pruneTerminalHistory()
             terminalOrders[#terminalOrders + 1] = order
         end
     end
-    table.sort(terminalOrders, function(a, b)
-        return (tonumber(a.completedAt or a.cancelledAt) or 0)
-            > (tonumber(b.completedAt or b.cancelledAt) or 0)
-    end)
+    PCUtil.sort(terminalOrders, compareTerminalDesc)
     for index = Service.MAX_TERMINAL_HISTORY + 1, #terminalOrders do
         local order = terminalOrders[index]
         local payload = order.payload or {}
@@ -70,6 +87,7 @@ end
 
 function Internal.Tick(at)
     at = tonumber(at) or now()
+    local forcedReset = (tonumber(Service.NextPassAt) or 0) <= 0
     if at < Service.NextPassAt then return 0 end
     Service.NextPassAt = at + Definitions.BALANCE.schedulerCadenceMs
     Repository.Load()
@@ -90,17 +108,29 @@ function Internal.Tick(at)
             ScalingDiagnostics.BeginTiming("WorkService.Reconcile", at)
     end
     Service.ReconcileWorkerState()
-    local reconcileIds = {}
-    for id, reconcile in pairs(Service.ReconcileHandlers) do
+    local handlerCount = 0
+    for _, reconcile in pairs(Service.ReconcileHandlers) do
         if type(reconcile) == "function" then
-            reconcileIds[#reconcileIds + 1] = id
+            handlerCount = handlerCount + 1
         end
     end
-    table.sort(reconcileIds, function(left, right)
-        return tostring(left) < tostring(right)
-    end)
-    for index = 1, #reconcileIds do
-        Service.ReconcileHandlers[reconcileIds[index]](at)
+    if not cachedReconcileIds or cachedReconcileCount ~= handlerCount then
+        cachedReconcileIds = {}
+        for id, reconcile in pairs(Service.ReconcileHandlers) do
+            if type(reconcile) == "function" then
+                cachedReconcileIds[#cachedReconcileIds + 1] = id
+            end
+        end
+        PCUtil.sort(cachedReconcileIds, compareStringAsc)
+        cachedReconcileCount = handlerCount
+    end
+    local nextHandlerAt = tonumber(Service.NextHandlerReconcileAt) or 0
+    if forcedReset or at >= nextHandlerAt or at < (nextHandlerAt - 60000) then
+        Service.NextHandlerReconcileAt = at + Service.RECONCILE_HANDLER_INTERVAL_MS
+        for index = 1, #cachedReconcileIds do
+            local fn = Service.ReconcileHandlers[cachedReconcileIds[index]]
+            if type(fn) == "function" then fn(at) end
+        end
     end
     if reconciliationTimerName then
         ScalingDiagnostics.EndTiming(
@@ -108,13 +138,15 @@ function Internal.Tick(at)
     end
     local ids = {}
     for id, order in pairs(Repository.State.byId) do
-        if not terminal(order) then ids[#ids + 1] = id end
+        if not terminal(order) then
+            local blockedWait = order.status == Status.BLOCKED
+                and tonumber(order.retryAt or order.nextAttemptAt or 0) > at
+            if not blockedWait then
+                ids[#ids + 1] = id
+            end
+        end
     end
-    table.sort(ids, function(left, right)
-        local a, b = Repository.State.byId[left], Repository.State.byId[right]
-        if a.priority ~= b.priority then return a.priority > b.priority end
-        return a.createdAt < b.createdAt
-    end)
+    PCUtil.sort(ids, compareOrderPriority)
     local processed = math.min(#ids, Definitions.BALANCE.maxOrdersPerPass)
     local orderTimerName
     local orderTimerStart

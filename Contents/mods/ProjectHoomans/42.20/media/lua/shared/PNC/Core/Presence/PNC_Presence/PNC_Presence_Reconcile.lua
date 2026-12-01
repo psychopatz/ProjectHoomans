@@ -5,6 +5,7 @@ local Const = PNC.Const
 local Spatial = PNC.SpatialIndex
 local Registry = PNC.Registry
 local Audit = Internal.PresenceDiagnostics
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 
 function Presence.Reconcile(record)
     local nearest
@@ -188,7 +189,7 @@ local function collectCandidates(radius, useRegistryFallback)
             end
         end)
     end
-    table.sort(ordered, compareCandidates)
+    PCUtil.sort(ordered, compareCandidates)
     return ordered, #players, indexedCount, players
 end
 
@@ -211,7 +212,7 @@ local function promoteNearbyCoreCandidates(
 
     local maxPerRefresh = math.max(
         1,
-        math.floor(tonumber(Const.CORE_PROMOTE_MAX_PER_REFRESH) or 2)
+        math.floor(tonumber(Const.CORE_PROMOTE_MAX_PER_REFRESH) or 1)
     )
     local globalMax = math.max(
         1,
@@ -297,7 +298,7 @@ local function promoteNearbyCoreCandidates(
     end
 
     if promoted > 0 then
-        table.sort(ordered, compareCandidates)
+        PCUtil.sort(ordered, compareCandidates)
     end
     return promoted
 end
@@ -395,7 +396,7 @@ function Presence.RefreshMaterializationCandidates(now, force)
     end
     useRegistryFallback = not indexWasReady
         or Spatial.NPCInitialized ~= true
-        or now - (tonumber(Internal.LastRegistryFallbackAt) or 0) >= (tonumber(Const.PRESENCE_REGISTRY_FALLBACK_MS) or 5000)
+        or now - (tonumber(Internal.LastRegistryFallbackAt) or 0) >= (tonumber(Const.PRESENCE_REGISTRY_FALLBACK_MS) or 15000)
     ordered, playerCount, indexedCount, players = collectCandidates(
         radius,
         useRegistryFallback

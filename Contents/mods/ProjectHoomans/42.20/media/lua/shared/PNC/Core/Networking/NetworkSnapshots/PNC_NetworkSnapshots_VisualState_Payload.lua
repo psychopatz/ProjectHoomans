@@ -37,6 +37,8 @@ function Parts.BuildVisualStatePayload(context)
     local animSpeed = context.animSpeed
     local isRunning = context.isRunning
     local isCrawling = context.isCrawling
+    local backingOut = context.backingOut == true
+    local upperAction = context.upperAction
     local profileKey = context.profileKey
     local motionHint = context.motionHint
     local travelDirX = context.travelDirX
@@ -64,6 +66,8 @@ function Parts.BuildVisualStatePayload(context)
         animSpeed = animSpeed,
         isRunning = isRunning,
         isCrawling = isCrawling,
+        backingOut = backingOut,
+        upperAction = upperAction,
         profileKey = profileKey,
         motionHint = motionHint,
         travelDirX = travelDirX,

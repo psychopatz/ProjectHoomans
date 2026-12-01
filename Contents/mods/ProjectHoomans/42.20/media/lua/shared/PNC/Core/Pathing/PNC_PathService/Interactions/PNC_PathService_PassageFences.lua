@@ -213,6 +213,21 @@ local function rejectFence(
         )
         return true
     end
+    local failedEdges = context.lane and context.lane.failedFenceEdgeUntil or nil
+    if failedEdges then
+        local edgeKey = tostring(math.floor(tonumber(context.fromX) or 0))
+            .. ":" .. tostring(math.floor(tonumber(context.fromY) or 0))
+            .. "->" .. tostring(math.floor(tonumber(landingX) or 0))
+            .. ":" .. tostring(math.floor(tonumber(landingY) or 0))
+        if (tonumber(failedEdges[edgeKey]) or 0) > (tonumber(context.now) or 0) then
+            Internal.logTraversalReject(
+                context.record, context.zombie, context.lane,
+                "traversal_rejected", "fence_edge_cooldown",
+                "edge=" .. edgeKey
+            )
+            return true
+        end
+    end
     return false
 end
 

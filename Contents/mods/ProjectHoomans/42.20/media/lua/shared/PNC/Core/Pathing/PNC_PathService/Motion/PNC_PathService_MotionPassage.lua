@@ -133,6 +133,12 @@ function Internal.updateScriptedSpecialMove(zombie, record, lane, now)
             Internal.releaseLanePassageReservation(record, zombie, lane)
         end
         if traversalState == "completed"
+            and PNC.GroupNavigationService
+            and PNC.GroupNavigationService.ReleasePassageSlot
+        then
+            PNC.GroupNavigationService.ReleasePassageSlot(record, nil)
+        end
+        if traversalState == "completed"
             and repairTimedOutTraversal(zombie, record, lane, now)
         then
             return true, "traversal_repaired"

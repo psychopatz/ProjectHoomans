@@ -145,6 +145,13 @@ function Internal.RouteNeed(record, body, finalTarget)
     if distanceSq <= (stopDistance * stopDistance) then
         return false, "within_stop_distance"
     end
+    local steeringKind = finalTarget and finalTarget.steeringKind or nil
+    if steeringKind == "indoor_egress_door"
+        or steeringKind == "indoor_egress_window"
+        or steeringKind == "loaded_portal"
+    then
+        return true, steeringKind
+    end
     if Internal.IsMultiplayerAuthority() then
         return true, "client_native_route"
     end

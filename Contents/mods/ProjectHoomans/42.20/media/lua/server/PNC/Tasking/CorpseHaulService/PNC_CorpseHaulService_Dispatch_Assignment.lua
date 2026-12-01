@@ -124,7 +124,12 @@ local function queuePendingOrders()
                             and configuration.revision or 0,
                     },
                 })
-                if order then queued = queued + 1 end
+                if order then
+                    queued = queued + 1
+                    if Internal.invalidateBaseScanCache then
+                        Internal.invalidateBaseScanCache(base.id)
+                    end
+                end
             end
         end
     end

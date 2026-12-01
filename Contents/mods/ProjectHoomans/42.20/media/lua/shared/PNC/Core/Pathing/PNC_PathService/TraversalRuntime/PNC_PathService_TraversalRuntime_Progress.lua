@@ -159,25 +159,44 @@ function Internal.updateTraversalAction(zombie, record, lane, now)
         and previousPhase == "up"
         and action.phase == "cross_pending"
         and tostring(observedPhase) ~= "transfer"
-        and Internal.logMoveWarning
     then
-        Internal.logMoveWarning(
-            record,
-            zombie,
-            lane,
-            "fence_transfer_signal_missing",
-            "timer_fallback",
-            "elapsedMs=" .. tostring(
-                now - (tonumber(action.startedAt) or now)
-            )
-                .. " action=" .. tostring(
-                    Runtime.getActionStateName(zombie)
+        if lane then
+            lane.fenceFallbackCount = (tonumber(lane.fenceFallbackCount) or 0) + 1
+            lane.failedFenceEdgeUntil = lane.failedFenceEdgeUntil or {}
+            local edgeCount = 0
+            for k, exp in pairs(lane.failedFenceEdgeUntil) do
+                if (tonumber(exp) or 0) <= now then
+                    lane.failedFenceEdgeUntil[k] = nil
+                else
+                    edgeCount = edgeCount + 1
+                end
+            end
+            if edgeCount >= 16 then lane.failedFenceEdgeUntil = {} end
+            local edgeKey = tostring(math.floor(tonumber(action.startX) or 0))
+                .. ":" .. tostring(math.floor(tonumber(action.startY) or 0))
+                .. "->" .. tostring(math.floor(tonumber(action.endX) or 0))
+                .. ":" .. tostring(math.floor(tonumber(action.endY) or 0))
+            lane.failedFenceEdgeUntil[edgeKey] = now + 30000
+        end
+        if Internal.logMoveWarning then
+            Internal.logMoveWarning(
+                record,
+                zombie,
+                lane,
+                "fence_transfer_signal_missing",
+                "timer_fallback",
+                "elapsedMs=" .. tostring(
+                    now - (tonumber(action.startedAt) or now)
                 )
-                .. " pos=" .. tostring(zombie:getX())
-                .. "," .. tostring(zombie:getY())
-                .. " target=" .. tostring(action.endX)
-                .. "," .. tostring(action.endY)
-        )
+                    .. " action=" .. tostring(
+                        Runtime.getActionStateName(zombie)
+                    )
+                    .. " pos=" .. tostring(zombie:getX())
+                    .. "," .. tostring(zombie:getY())
+                    .. " target=" .. tostring(action.endX)
+                    .. "," .. tostring(action.endY)
+            )
+        end
     end
     eased = easeInOut(progress)
     nextX = (tonumber(action.startX) or zombie:getX())

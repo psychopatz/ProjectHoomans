@@ -54,6 +54,14 @@ function Parts.BuildVisualStateMotionContext(
     local profileKey = path and tostring(path.profileKey or "") or ""
     local isRunning = path and path.isRunning == true or false
     local isCrawling = path and path.isCrawling == true or false
+    local rt = record and record.runtime or nil
+    local backingOut = (tonumber(rt and rt.backingOutUntil) or 0) > (tonumber(now) or 0)
+        or (tonumber(rt and rt.reloadKiteActiveUntil) or 0) > (tonumber(now) or 0)
+        or (rt and rt.retreatMode == true) or false
+    local upperAction = attackActive and attack and attack.anim
+        and PNC and PNC.Animation and PNC.Animation.Internal
+        and PNC.Animation.Internal.ResolveUpperActionValue
+        and PNC.Animation.Internal.ResolveUpperActionValue(attack.anim) or nil
     local motionHint = path and MotionHints
         and MotionHints.BuildNetworkHint
         and MotionHints.BuildNetworkHint(record, path, now) or nil
@@ -84,6 +92,8 @@ function Parts.BuildVisualStateMotionContext(
         animSpeed = animSpeed,
         isRunning = isRunning,
         isCrawling = isCrawling,
+        backingOut = backingOut,
+        upperAction = upperAction,
         profileKey = profileKey,
         motionHint = motionHint,
         travelDirX = travelDirX,

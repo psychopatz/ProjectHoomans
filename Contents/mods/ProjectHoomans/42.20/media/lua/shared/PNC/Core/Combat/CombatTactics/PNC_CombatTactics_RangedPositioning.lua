@@ -293,6 +293,11 @@ function Tactics.StepReloadKite(record, zombie, target, now)
             if type(zombie.setNextY) == "function" then zombie:setNextY(ny) end
             record.x = nx
             record.y = ny
+            record.runtime.reloadKiteActiveUntil = now + 260
+            record.runtime.backingOutUntil = now + 260
+            if type(zombie.faceLocationF) == "function" then
+                pcall(zombie.faceLocationF, zombie, threatX, threatY)
+            end
             return true, "reloading_kiting"
         end
     end

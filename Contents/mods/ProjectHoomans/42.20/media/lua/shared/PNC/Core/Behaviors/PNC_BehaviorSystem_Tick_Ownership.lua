@@ -55,6 +55,13 @@ local function holdForIncomingMedicalCare(record, zombie, now)
     return true
 end
 
+local function notifyGroupPreemption(record, priority, reason, now)
+    local groupNav = PNC.GroupNavigationService
+    if groupNav and groupNav.NotifyPreemption then
+        groupNav.NotifyPreemption(record, priority, reason, now)
+    end
+end
+
 function H.Run(record, zombie, now)
     -- If an NPC is in the fatal suicide ragdoll-settle phase, let BehaviorSuicide
     -- own the body until ragdoll physics finishes instead of letting grounded
@@ -64,30 +71,35 @@ function H.Run(record, zombie, now)
         and Suicide and Suicide.Tick
         and Suicide.Tick(record, zombie, now)
     then
+        notifyGroupPreemption(record, 0, "ragdoll_settle", now)
         return true
     end
 
     if LiveBodyControl and LiveBodyControl.TickGroundedRecovery
         and LiveBodyControl.TickGroundedRecovery(record, zombie, now)
     then
+        notifyGroupPreemption(record, 0, "grounded_recovery", now)
         return true
     end
 
     if FireSafety and FireSafety.Tick
         and FireSafety.Tick(record, zombie, now)
     then
+        notifyGroupPreemption(record, 0, "fire_safety", now)
         return true
     end
 
     if Combat and Combat.TickCommittedAction
         and Combat.TickCommittedAction(record, zombie)
     then
+        notifyGroupPreemption(record, 1, "combat_committed", now)
         return true
     end
 
     if ThreatGuard and ThreatGuard.Tick
         and ThreatGuard.Tick(record, zombie, now)
     then
+        notifyGroupPreemption(record, 1, "threat_guard", now)
         return true
     end
 
@@ -100,16 +112,19 @@ function H.Run(record, zombie, now)
     end
 
     if choreographyOwnsBehavior(record) then
+        notifyGroupPreemption(record, 0, "choreography_lease", now)
         return true
     end
 
     if holdForIncomingMedicalCare(record, zombie, now) then
+        notifyGroupPreemption(record, 2, "incoming_medical_care", now)
         return true
     end
 
     if Suicide and Suicide.Tick
         and Suicide.Tick(record, zombie, now)
     then
+        notifyGroupPreemption(record, 0, "suicide", now)
         return true
     end
 
@@ -148,14 +163,17 @@ function H.Run(record, zombie, now)
     if AnimationScenes and AnimationScenes.Tick
         and AnimationScenes.Tick(record, zombie, now)
     then
+        notifyGroupPreemption(record, 2, "animation_scene", now)
         return true
     end
 
     if runtime and runtime.medicalCare then
+        notifyGroupPreemption(record, 2, "medical_care", now)
         return true
     end
 
     if Treatment and Treatment.Tick and Treatment.Tick(record, zombie, now) then
+        notifyGroupPreemption(record, 2, "treatment", now)
         return true
     end
 
@@ -284,6 +302,9 @@ function H.Run(record, zombie, now)
         return true
     end
 
+    if runtime and runtime.groupPreemption ~= nil then
+        notifyGroupPreemption(record, 4, "preemption_cleared", now)
+    end
     return false
 end
 

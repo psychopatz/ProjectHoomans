@@ -53,6 +53,8 @@ function Parts.BuildVisualStateContext(record)
     local profileKey = motion.profileKey
     local isRunning = motion.isRunning
     local isCrawling = motion.isCrawling
+    local backingOut = motion.backingOut == true
+    local upperAction = motion.upperAction
     local motionHint = motion.motionHint
     local travelDirX = motion.travelDirX
     local travelDirY = motion.travelDirY
@@ -110,6 +112,8 @@ function Parts.BuildVisualStateContext(record)
         animSpeed = animSpeed,
         isRunning = isRunning,
         isCrawling = isCrawling,
+        backingOut = backingOut,
+        upperAction = upperAction,
         profileKey = profileKey,
         motionHint = motionHint,
         travelDirX = travelDirX,

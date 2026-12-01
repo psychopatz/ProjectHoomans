@@ -4,7 +4,17 @@ PNC = PNC or {}
 PNC.BodyLifecycle = PNC.BodyLifecycle or {}
 PNC.BodyLifecycle.Internal = PNC.BodyLifecycle.Internal or {}
 
+local Lifecycle = PNC.BodyLifecycle
 local Internal = PNC.BodyLifecycle.Internal
+
+local PNC_ANIM_VARS = {
+    "PNCActor",
+    "PNCLive",
+    "PNCUpperAction",
+    "PNCWalkType",
+    "PNCMoveAnim",
+    "PNCEngineWalkType",
+}
 
 local function invalidateCorpseRender(corpse)
     local dirtyLevel
@@ -250,8 +260,60 @@ function Internal.matchesRecordBody(record, zombie)
     return true
 end
 
+-- Scrubs PNC tokens, inventory, ModData, anim vars, and useless/noTeeth flags
+-- before PZ returns a detached IsoZombie to VirtualZombieManager.reusableZombies.
+function Internal.sanitizeZombieForReuse(zombie)
+    local container
+    local modData
+    local stripKeys
+    local i
+    if not zombie then
+        return false
+    end
+    if Lifecycle.StripLiveShellIdentityTokens then
+        Lifecycle.StripLiveShellIdentityTokens(zombie)
+    end
+    if Internal.removeManagedIdentityItems then
+        Internal.removeManagedIdentityItems(zombie)
+    end
+    container = zombie.getInventory and zombie:getInventory() or nil
+    if container and container.removeAllItems then
+        container:removeAllItems()
+    end
+    modData = zombie.getModData and zombie:getModData() or nil
+    if type(modData) == "table" then
+        stripKeys = {}
+        for k in pairs(modData) do
+            if type(k) == "string" and string.sub(k, 1, 4) == "PNC_" then
+                stripKeys[#stripKeys + 1] = k
+            end
+        end
+        for i = 1, #stripKeys do
+            modData[stripKeys[i]] = nil
+        end
+    end
+    for i = 1, #PNC_ANIM_VARS do
+        local var = PNC_ANIM_VARS[i]
+        if zombie.clearVariable then
+            zombie:clearVariable(var)
+        elseif (var == "PNCActor" or var == "PNCLive") and zombie.setVariable then
+            zombie:setVariable(var, false)
+        end
+    end
+    if zombie.setUseless then
+        zombie:setUseless(false)
+    end
+    if zombie.setNoTeeth then
+        zombie:setNoTeeth(false)
+    end
+    return true
+end
+
+Lifecycle.SanitizeZombieForReuse = Internal.sanitizeZombieForReuse
+
 function Internal.removeZombie(zombie)
     local pass
+    local detached
     if not zombie then
         return false
     end
@@ -262,6 +324,7 @@ function Internal.removeZombie(zombie)
     -- successful cleanup or skip the second operation.
     for pass = 1, 2 do
         if zombie.getCurrentSquare and Internal.isBodyDetached(zombie) then
+            Internal.sanitizeZombieForReuse(zombie)
             return true
         end
         if zombie.removeFromWorld then
@@ -274,7 +337,11 @@ function Internal.removeZombie(zombie)
     -- Verified result: callers use this to distinguish "removed" from "was
     -- already virtualized away", which is what orphaned the husk to begin
     -- with. Never report success for a body we did not actually detach.
-    return Internal.isBodyDetached(zombie)
+    detached = Internal.isBodyDetached(zombie)
+    if detached then
+        Internal.sanitizeZombieForReuse(zombie)
+    end
+    return detached
 end
 
 function Internal.removeCorpse(corpse)

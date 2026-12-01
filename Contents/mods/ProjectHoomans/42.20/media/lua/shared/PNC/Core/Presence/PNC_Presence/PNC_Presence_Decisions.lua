@@ -31,6 +31,23 @@ local function withinDistance(nearest, distance)
     return nearest.distSq <= (distance * distance)
 end
 
+local function isOutsidePlayerLOS(record, nearest)
+    local player = nearest and nearest.player or nil
+    local cell = type(getCell) == "function" and getCell() or nil
+    if not player or not cell or not LosUtil or type(LosUtil.lineClear) ~= "function" then
+        return false
+    end
+    local px = math.floor(tonumber(player.getX and player:getX() or player.x) or 0)
+    local py = math.floor(tonumber(player.getY and player:getY() or player.y) or 0)
+    local pz = math.floor(tonumber(player.getZ and player:getZ() or player.z) or 0)
+    local rx = math.floor(tonumber(record.x) or 0)
+    local ry = math.floor(tonumber(record.y) or 0)
+    local rz = math.floor(tonumber(record.z) or 0)
+    if math.abs(pz - rz) >= 1 then return true end
+    local result = LosUtil.lineClear(cell, px, py, pz, rx, ry, rz, false)
+    return string.lower(tostring(result or "")) == "blocked"
+end
+
 -- An abstract NPC actively executing a long-haul journey (> TRAVEL_LIVE_MAX_DISTANCE
 -- remaining) must not immediately bounce back to LIVE at the 28-tile handoff ring.
 -- Require a closer re-entry buffer so squads clearing the boundary stay abstract.
@@ -173,6 +190,17 @@ function Presence.ShouldAbstract(record, nearest)
             and Common.IsActiveFollowCombatTarget(record, Core.Now()))
     then
         return false
+    end
+    if record.runtime and record.runtime.boundaryDepartureReady == true
+        and record.runtime.attackAction == nil
+    then
+        local materializeDist = tonumber(Const.MATERIALIZE_DISTANCE) or 28
+        if (not nearest)
+            or nearest.distSq >= (materializeDist * materializeDist)
+            or isOutsidePlayerLOS(record, nearest)
+        then
+            return true
+        end
     end
     if handoff then
         -- Keep the body while a player is close enough to see it; hand the

@@ -55,6 +55,7 @@ local function buildRecordView(snapshot)
             -- reads this so a body that is fighting holds its weapon in hand
             -- even on a frame with no attack action in flight.
             combatStance = snapshot and snapshot.combatStance == true or false,
+            backingOutUntil = visualState.backingOut == true and (math.huge) or nil,
             workPresentation = workPresentation,
             debug = snapshot and snapshot.debugState and snapshot.debugState.debugEnabled == true or false,
             localNavigation = {

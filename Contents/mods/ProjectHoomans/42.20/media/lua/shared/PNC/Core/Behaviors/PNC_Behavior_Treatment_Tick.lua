@@ -153,36 +153,41 @@ function Behavior.Tick(record, zombie, now)
         end
         return false
     end
-    local nextPlan = partId and Treatment.ResolveNextAction
-        and Treatment.ResolveNextAction(record, record, partId) or nil
-    local hasNonBandageStep = nextPlan ~= nil and nextPlan.action ~= nil and nextPlan.action ~= "bandage"
-    local missingBandage = partId and not hasNonBandageStep
-        and requiresMedicalItem(Treatment, record)
-        and not Treatment.HasNPCBandage(record)
-        and not (Treatment.GetNPCSplintPlan and Treatment.GetNPCSplintPlan(record, partId))
-    local playerOwned = isPlayerOwnedRecord(Treatment, record)
-    if missingBandage and playerOwned then
-        local supplyRetryAt = tonumber(state.nextBandageSupplyCheckAt) or 0
-        if now >= supplyRetryAt or now < (supplyRetryAt - 30000) then
-            state.nextBandageSupplyCheckAt = now + (tonumber(Const.SELF_BANDAGE_RETRY_MS) or 5000)
-            if PNC.NeedSupplyBridge and PNC.NeedSupplyBridge.EnsureMedical then
-                PNC.NeedSupplyBridge.EnsureMedical(record, "BANDAGE", partId, false)
+    local activeTreatmentStep = state.phase == "bandaging" or state.phase == "ai_ripping"
+    local missingBandage = false
+    local playerOwned = false
+    if not activeTreatmentStep then
+        local nextPlan = partId and Treatment.ResolveNextAction
+            and Treatment.ResolveNextAction(record, record, partId) or nil
+        local hasNonBandageStep = nextPlan ~= nil and nextPlan.action ~= nil and nextPlan.action ~= "bandage"
+        missingBandage = partId and not hasNonBandageStep
+            and requiresMedicalItem(Treatment, record)
+            and not Treatment.HasNPCBandage(record)
+            and not (Treatment.GetNPCSplintPlan and Treatment.GetNPCSplintPlan(record, partId))
+        playerOwned = isPlayerOwnedRecord(Treatment, record)
+        if missingBandage and playerOwned then
+            local supplyRetryAt = tonumber(state.nextBandageSupplyCheckAt) or 0
+            if now >= supplyRetryAt or now < (supplyRetryAt - 30000) then
+                state.nextBandageSupplyCheckAt = now + (tonumber(Const.SELF_BANDAGE_RETRY_MS) or 5000)
+                if PNC.NeedSupplyBridge and PNC.NeedSupplyBridge.EnsureMedical then
+                    PNC.NeedSupplyBridge.EnsureMedical(record, "BANDAGE", partId, false)
+                end
+                if PNC.ProvisionScheduler and PNC.ProvisionScheduler.MarkDirty then
+                    PNC.ProvisionScheduler.MarkDirty(record, "bandage", 0)
+                end
+                if PNC.WorldItemService and PNC.WorldItemService.RequestBandageRip then
+                    PNC.WorldItemService.RequestBandageRip(record, {
+                        urgent = true,
+                        targetCount = 1,
+                        source = "wounded_no_bandage",
+                    })
+                end
             end
-            if PNC.ProvisionScheduler and PNC.ProvisionScheduler.MarkDirty then
-                PNC.ProvisionScheduler.MarkDirty(record, "bandage", 0)
+            if state.phase ~= "idle" then
+                clearAction(record, zombie, "missing_bandage")
             end
-            if PNC.WorldItemService and PNC.WorldItemService.RequestBandageRip then
-                PNC.WorldItemService.RequestBandageRip(record, {
-                    urgent = true,
-                    targetCount = 1,
-                    source = "wounded_no_bandage",
-                })
-            end
+            return false
         end
-        if state.phase ~= "idle" then
-            clearAction(record, zombie, "missing_bandage")
-        end
-        return false
     end
 
     safetyRadius = tonumber(Const.NPC_ZOMBIE_DEFENSE_RADIUS)

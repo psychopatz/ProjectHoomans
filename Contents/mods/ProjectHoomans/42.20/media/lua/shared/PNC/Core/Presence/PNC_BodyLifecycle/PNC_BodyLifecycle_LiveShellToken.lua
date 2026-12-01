@@ -152,6 +152,30 @@ function Lifecycle.EnsureLiveShellIdentityToken(record, body)
     return item, true, "created"
 end
 
+function Lifecycle.StripLiveShellIdentityTokens(body)
+    local container = inventoryOf(body)
+    local items = container and container.getItems and container:getItems() or nil
+    local size
+    local stale = {}
+    local index
+    if not container or not items or not items.size or not items.get
+        or not container.Remove
+    then
+        return 0
+    end
+    size = tonumber(items:size()) or 0
+    for index = 0, size - 1 do
+        local candidate = items:get(index)
+        if Lifecycle.IsLiveShellIdentityToken(candidate) then
+            stale[#stale + 1] = candidate
+        end
+    end
+    for index = 1, #stale do
+        container:Remove(stale[index])
+    end
+    return #stale
+end
+
 Lifecycle.LiveShellTokenVersion = TOKEN_VERSION
 
 return Lifecycle

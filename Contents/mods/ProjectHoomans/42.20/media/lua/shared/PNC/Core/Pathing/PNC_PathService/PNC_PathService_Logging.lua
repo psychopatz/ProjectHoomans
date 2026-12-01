@@ -121,10 +121,18 @@ function Internal.logMoveWarning(record, zombie, lane, event, reason, extra)
         .. tostring(lane and lane.phase or "nil")
         .. "|"
         .. tostring(lane and lane.ownerMode or "none")
-    if lane and lane.lastWarnKey == key and (now - (tonumber(lane.lastWarnAt) or 0)) < 5000 then
-        return
-    end
     if lane then
+        lane.lastWarnAtByKey = lane.lastWarnAtByKey or {}
+        local lastForKey = tonumber(lane.lastWarnAtByKey[key]) or 0
+        if lastForKey > 0 and (now - lastForKey) < 15000 then
+            return
+        end
+        local keyCount = 0
+        for _ in pairs(lane.lastWarnAtByKey) do keyCount = keyCount + 1 end
+        if keyCount >= 16 then
+            lane.lastWarnAtByKey = {}
+        end
+        lane.lastWarnAtByKey[key] = now
         lane.lastWarnKey = key
         lane.lastWarnAt = now
     end

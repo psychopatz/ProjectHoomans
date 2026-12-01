@@ -60,6 +60,31 @@ local function applyActionMotion(
         modData.PNC_ClientWasDowned = nil
     end
 
+    -- Walking-agnostic upper-body actions (e.g., reloads) layer onto the
+    -- sub-layer and fall through to locomotion so lower-body legs animate.
+    local isUpperReload = attackKey ~= nil
+        and Animation and Animation.IsUpperBodyActionAnim
+        and Animation.IsUpperBodyActionAnim(visualState.attackAnim) == true
+    local upperLayered = isUpperReload
+        and Animation and Animation.SyncUpperAction
+        and Animation.SyncUpperAction(zombie, visualState.attackAnim, true) == true
+        or false
+    if upperLayered then
+        if modData and modData.PNC_ClientAttackKey ~= nil then
+            if Animation and Animation.FinishBump then
+                Animation.FinishBump(zombie, true)
+            end
+            modData.PNC_ClientAttackKey = nil
+            modData.PNC_ClientAttackLocalStartedAt = nil
+            modData.PNC_ClientAttackRetries = nil
+            modData.PNC_ClientAttackRequestedAnim = nil
+            modData.PNC_ClientAttackResolvedAnim = nil
+        end
+        return false
+    elseif not isUpperReload and Animation and Animation.SyncUpperAction then
+        Animation.SyncUpperAction(zombie, nil, false)
+    end
+
     -- Combat presentation is client-owned in every topology. The server
     -- chooses the clip and hit timing; SP and MP clients both render the
     -- resulting attack snapshot. remoteReplica only gates replicated

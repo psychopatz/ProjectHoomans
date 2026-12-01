@@ -376,16 +376,51 @@ local function queueHuskReap(zombie, entry, reason)
     return true
 end
 
-function Lifecycle.OnZombieCreate(zombie)
+local function scrubRecycledPoolState(zombie)
+    local strippedTokens = Lifecycle.StripLiveShellIdentityTokens
+        and Lifecycle.StripLiveShellIdentityTokens(zombie) or 0
+    if strippedTokens <= 0 then
+        return
+    end
+    local container = zombie.getInventory and zombie:getInventory() or nil
+    if container and container.removeAllItems then
+        container:removeAllItems()
+    end
+    if zombie.clearVariable then
+        zombie:clearVariable("PNCActor")
+        zombie:clearVariable("PNCLive")
+    elseif zombie.setVariable then
+        zombie:setVariable("PNCActor", false)
+        zombie:setVariable("PNCLive", false)
+    end
+    if Internal.SpawnInProgress ~= true then
+        if zombie.setUseless then
+            zombie:setUseless(false)
+        end
+        if zombie.setNoTeeth then
+            zombie:setNoTeeth(false)
+        end
+    end
+end
+
+function Lifecycle.OnZombieCreate(zombie, source)
     local ledgerCount
+    if not zombie or isDeadBody(zombie) then
+        return
+    end
+    -- OnZombieCreate only fires from VirtualZombieManager.createRealZombieAlways
+    -- (never from save/chunk deserialization). Any live-shell token present on a
+    -- newly popped IsoZombie is stale pool garbage from VirtualZombieManager's
+    -- reusableZombies queue because IsoZombie.resetForReuse() leaves inventory
+    -- and useless untouched. Skip when called from OnHuskZombieUpdate fallback.
+    if source ~= "husk_zombie_update" then
+        scrubRecycledPoolState(zombie)
+    end
     if Internal.SpawnInProgress == true then
         -- Our own body: it is about to be stamped with PNC identity.
         return
     end
     if not isAuthority() then
-        return
-    end
-    if not zombie or isDeadBody(zombie) then
         return
     end
     if isMarkedBody(zombie) then
@@ -760,7 +795,7 @@ function Lifecycle.OnHuskZombieUpdate(zombie)
         return
     end
     if matchesOrphanedShell(zombie) then
-        Lifecycle.OnZombieCreate(zombie)
+        Lifecycle.OnZombieCreate(zombie, "husk_zombie_update")
         return
     end
     if clearedOrdinaryCount >= 2048 then

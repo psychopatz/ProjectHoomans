@@ -34,6 +34,12 @@ local function getClient()
             -- Called only for a currently bound, still-valid exact tuple.
             if body.removeFromWorld then body:removeFromWorld() end
             if body.removeFromSquare then body:removeFromSquare() end
+            if (not body.getCurrentSquare or body:getCurrentSquare() == nil)
+                and PNC.BodyLifecycle
+                and PNC.BodyLifecycle.SanitizeZombieForReuse
+            then
+                PNC.BodyLifecycle.SanitizeZombieForReuse(body)
+            end
         end,
         onBind = function(body, entry)
             local md = data(body)

@@ -49,6 +49,34 @@ function H.Run(record, zombie, order)
         state.reached = false
         state.haltedAtShelter = nil
         state.nextShelterAttemptAt = nil
+        state.shelterFailCount = 0
+        state.shelterCooldownUntil = nil
+    end
+    local cooldownUntil = tonumber(state.shelterCooldownUntil) or 0
+    if now < cooldownUntil then
+        record.activeBehavior = "Roam:shelter:hold"
+        if state.haltedAtShelter ~= true then
+            Common.HaltMovement(record, zombie, "shelter_unreachable_cooldown")
+            state.haltedAtShelter = true
+        end
+        return true
+    end
+    local pathLane = record.runtime and record.runtime.pathing or nil
+    if pathLane and (
+        pathLane.phase == "blocked"
+        or (tonumber(pathLane.recoveryCount) or 0) >= 3
+        or (tonumber(pathLane.fenceFallbackCount) or 0) >= 2
+    ) then
+        state.shelterFailCount = (tonumber(state.shelterFailCount) or 0) + 1
+        pathLane.fenceFallbackCount = 0
+        if state.shelterFailCount >= 2 then
+            state.shelterCooldownUntil = now + 20000
+            state.shelterFailCount = 0
+            state.haltedAtShelter = true
+            Common.HaltMovement(record, zombie, "shelter_unreachable_cooldown")
+            record.activeBehavior = "Roam:shelter:hold"
+            return true
+        end
     end
     if state.reached
         or Core.Distance(record.x, record.y, targetX, targetY)

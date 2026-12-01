@@ -83,7 +83,7 @@ function Flee.StartFlee(record, opts, at)
     return true, record.fleeState
 end
 
-function Flee.Step(record, at)
+function Flee.Step(record, at, zombie)
     if type(record) ~= "table" or type(record.fleeState) ~= "table" or record.fleeState.active ~= true then
         return false, "not_fleeing"
     end
@@ -115,9 +115,11 @@ function Flee.Step(record, at)
 
     local gx, gy = Flee.ComputeFleeGoal(record, st.threatX, st.threatY, DEFAULT_STEP_DISTANCE)
     st.goalX, st.goalY = gx, gy
+    local body = zombie or (PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function"
+        and PNC.Registry.GetLiveZombie(record.id)) or nil
     local common = PNC.BehaviorCommon
-    if common and type(common.MoveRecordTo) == "function" then
-        common.MoveRecordTo(record, gx, gy, tonumber(record.z) or 0, { run = true, reason = "flee" })
+    if common and type(common.MoveRecord) == "function" then
+        common.MoveRecord(record, body, gx, gy, tonumber(record.z) or 0, "run", 1.5, "flee")
     end
     return true, "fleeing"
 end

@@ -18,6 +18,18 @@ local AreaStateChanged = H.AreaStateChanged
 local HasActivePassage = H.HasActivePassage
 local BeginAreaPause = H.BeginAreaPause
 
+local function selectAreaGoal(record, order, state, now, forceAdvance)
+    local groupNav = PNC.GroupNavigationService
+    if (order.sharedGroupGoal == true or record.factionID or record.factionId)
+        and groupNav and type(groupNav.ResolveSharedRoamGoal) == "function"
+    then
+        if groupNav.ResolveSharedRoamGoal(record, order, state, now, forceAdvance) ~= nil then
+            return
+        end
+    end
+    ChooseAreaGoal(record, order, state)
+end
+
 function H.Run(record, zombie, order, state, now)
     local reachedDistance = math.max(
         0.1,
@@ -51,7 +63,7 @@ function H.Run(record, zombie, order, state, now)
         if BeginAreaPause(record, zombie, order, state, now) then
             return true
         end
-        ChooseAreaGoal(record, order, state)
+        selectAreaGoal(record, order, state, now, true)
     elseif state.waitUntil then
         if now < state.waitUntil then
             state.phase = "idle"
@@ -72,9 +84,9 @@ function H.Run(record, zombie, order, state, now)
             return true
         end
         state.waitUntil = nil
-        ChooseAreaGoal(record, order, state)
+        selectAreaGoal(record, order, state, now, true)
     elseif not state.goalX then
-        ChooseAreaGoal(record, order, state)
+        selectAreaGoal(record, order, state, now, false)
     elseif Core.Distance(record.x, record.y, state.goalX, state.goalY)
         <= reachedDistance
     then
@@ -100,7 +112,7 @@ function H.Run(record, zombie, order, state, now)
             )
             return true
         end
-        ChooseAreaGoal(record, order, state)
+        selectAreaGoal(record, order, state, now, true)
     end
 
     Common.ClearCombatTarget(record, "roaming")

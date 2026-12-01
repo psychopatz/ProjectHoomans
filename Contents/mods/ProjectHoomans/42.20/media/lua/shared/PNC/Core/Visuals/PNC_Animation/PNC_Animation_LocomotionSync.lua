@@ -66,18 +66,33 @@ function Animation.SyncLocomotion(zombie, record)
         Internal.applyBumpLeaseBodyMode(zombie)
         return
     end
-    -- The combat authority can clear attackAction before the rendering client
-    -- observes the inactive snapshot and calls FinishBump. Keep every
-    -- locomotion writer out until the body-local action lease has actually
-    -- exited, otherwise Apply/SyncLocomotion can replace the swing for one
-    -- frame in that handoff gap.
-    if Animation.IsBumpActionActive(zombie, now) then
-        Internal.applyBumpLeaseBodyMode(zombie)
-        return
-    end
-    if attackAction and now < (tonumber(attackAction.finishAt) or 0) then
+    local upperActive = attackAction ~= nil
+        and now < (tonumber(attackAction.finishAt) or 0)
+        and Animation.IsUpperBodyActionAnim
+        and Animation.IsUpperBodyActionAnim(attackAction.anim) == true
+    local upperLayered = upperActive
+        and Animation.SyncUpperAction
+        and Animation.SyncUpperAction(zombie, attackAction.anim, true) == true
+        or false
+    if upperLayered then
         Internal.setManagedUseless(zombie, false, true)
-        return
+    else
+        if not upperActive and Animation.SyncUpperAction then
+            Animation.SyncUpperAction(zombie, nil, false)
+        end
+        -- The combat authority can clear attackAction before the rendering client
+        -- observes the inactive snapshot and calls FinishBump. Keep every
+        -- locomotion writer out until the body-local action lease has actually
+        -- exited, otherwise Apply/SyncLocomotion can replace the swing for one
+        -- frame in that handoff gap.
+        if Animation.IsBumpActionActive(zombie, now) then
+            Internal.applyBumpLeaseBodyMode(zombie)
+            return
+        end
+        if attackAction and now < (tonumber(attackAction.finishAt) or 0) then
+            Internal.setManagedUseless(zombie, false, true)
+            return
+        end
     end
     if path and now < (tonumber(path.specialMoveUntil) or 0) and path.specialAnim then
         Internal.applyBumpLeaseBodyMode(zombie)

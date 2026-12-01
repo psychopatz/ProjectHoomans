@@ -173,6 +173,14 @@ function Router.Resolve(record, reason, options, body)
             state.fallbackReason = nil
         end
     end
+    if policyName == "combat"
+        and PNC.GroupNavigationService
+        and PNC.GroupNavigationService.NotifyPreemption
+    then
+        PNC.GroupNavigationService.NotifyPreemption(
+            record, 1, "combat_policy", nowMillis()
+        )
+    end
     local providerName = tostring(
         policy.provider or Router.DIRECT_PROVIDER
     )

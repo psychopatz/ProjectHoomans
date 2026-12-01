@@ -25,9 +25,18 @@ Service.RegisterHandler("travel", {
             record = PNC.Registry and PNC.Registry.Get
                 and PNC.Registry.Get(id) or nil
             if record and record.alive ~= false then
+                local requestedProvider = options.routeProvider
+                local provider = requestedProvider or "corridor"
+                if requestedProvider == "direct" and options.forceDirect ~= true then
+                    local dx = (tonumber(target and target.x) or 0) - (tonumber(record.x) or 0)
+                    local dy = (tonumber(target and target.y) or 0) - (tonumber(record.y) or 0)
+                    if ((dx * dx) + (dy * dy)) > (64 * 64) then
+                        provider = "corridor"
+                    end
+                end
                 journey, reason = PNC.Travel.Service.Start(record, {
                     destination = target,
-                    routeProvider = options.routeProvider or "direct",
+                    routeProvider = provider,
                     speedProfile = options.speedProfile or "walk",
                     ownerMod = "ProjectHoomans",
                     ownerRef = options.ownerRef or "debug_map_command",

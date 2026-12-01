@@ -228,6 +228,13 @@ function LiveBodyControl.SuppressZombieState(
         zombie:setVariable("ClimbWindowStarted", false)
         zombie:setVariable("ClimbWindowFinished", true)
         zombie:setVariable("ClimbWindowOutcome", "")
+    elseif actionState == "turnalerted" then
+        if zombie.setVariable then
+            zombie:setVariable("TurnAlertedValue", "")
+        end
+        if zombie.reportEvent then
+            zombie:reportEvent("ActiveAnimFinishing")
+        end
     elseif actionState == "bumped" then
         -- ActionContext exits bumped via zombie/bumped/to_idle.xml
         -- (<isTrue>BumpAnimFinished</isTrue>) and immediately re-enters bumped

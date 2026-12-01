@@ -52,6 +52,73 @@ function Planner.GetSteeringTarget(record, body, finalTarget, owner)
         return finalTarget
     end
     local effectiveTarget = finalTarget
+    navigation.activeSubGoalKind = nil
+    navigation.activeSubGoalAtLoadedEdge = false
+    local groupNav = PNC.GroupNavigationService
+    local egressResolver = PNC.IndoorEgressResolver
+    local egressTarget, egressReason = nil, nil
+    if egressResolver and type(egressResolver.Resolve) == "function" then
+        egressTarget, egressReason = egressResolver.Resolve(
+            record, body, effectiveTarget, now
+        )
+        if egressReason == "trapped_indoor"
+            or egressReason == "trapped_upper_floor"
+        then
+            Internal.ClearEngineRequest(body, navigation)
+            navigation.lastPlanReason = egressReason
+            navigation.steeringKind = "trapped_indoor"
+            return finalTarget
+        elseif egressReason == "egress_scan_deferred" then
+            navigation.lastPlanReason = egressReason
+            navigation.steeringKind = "final_native_deferred"
+            return finalTarget
+        elseif egressTarget ~= nil then
+            if groupNav and groupNav.NotifyPreemption then
+                groupNav.NotifyPreemption(record, 3, "indoor_egress", now)
+            end
+            effectiveTarget = egressTarget
+        end
+    end
+    if egressTarget == nil then
+        local portalTarget, portalReason = nil, nil
+        local usedGroupPortal = false
+        if groupNav and groupNav.IsCollectiveAllowed
+            and groupNav.IsCollectiveAllowed(record, nil)
+            and groupNav.ResolveSubgroupPortal
+        then
+            portalTarget, portalReason = groupNav.ResolveSubgroupPortal(
+                record, body, effectiveTarget, now
+            )
+            if portalTarget ~= nil or portalReason == "at_loaded_boundary" then
+                usedGroupPortal = true
+            end
+        end
+        if not usedGroupPortal then
+            local portalProjector = PNC.LoadedPortalProjector
+            if portalProjector and type(portalProjector.Resolve) == "function" then
+                portalTarget, portalReason = portalProjector.Resolve(
+                    record, body, effectiveTarget, now
+                )
+            end
+        end
+        if portalReason == "at_loaded_boundary" then
+            record.runtime = record.runtime or {}
+            record.runtime.boundaryDepartureReady = true
+            record.runtime.boundaryDepartureAt = now
+            record.runtime.forcePresenceCheck = true
+            if PNC.SimulationClock and PNC.SimulationClock.Wake then
+                PNC.SimulationClock.Wake(record, "presence", now)
+            end
+            Internal.ClearEngineRequest(body, navigation)
+            navigation.lastPlanReason = "at_loaded_boundary"
+            navigation.steeringKind = "boundary_departure"
+            return finalTarget
+        elseif portalTarget ~= nil then
+            effectiveTarget = portalTarget
+        end
+    end
+    navigation.activeSubGoalKind = effectiveTarget.steeringKind
+    navigation.activeSubGoalAtLoadedEdge = effectiveTarget.atLoadedEdge == true
     if type(Internal.SnapToStandableGoal) == "function" then
         local snapped, snapStatus = Internal.SnapToStandableGoal(effectiveTarget)
         if snapped == nil then
@@ -195,6 +262,13 @@ function Planner.GetSteeringTarget(record, body, finalTarget, owner)
         navigation.steeringKind = "final_native_deferred"
         navigation.deferredPlans =
             (tonumber(navigation.deferredPlans) or 0) + 1
+        return effectiveTarget
+    end
+    if groupNav and groupNav.CanSubmitNativePath
+        and not groupNav.CanSubmitNativePath(record, now)
+    then
+        navigation.lastPlanReason = "native_group_stagger_deferred"
+        navigation.steeringKind = "final_native_deferred"
         return effectiveTarget
     end
     if Diagnostics and (tonumber(navigation.planFailures) or 0) > 0 then
