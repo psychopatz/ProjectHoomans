@@ -57,6 +57,40 @@ local function resolveInvitationSite(record, player, baseContext, options)
         end
         if site then reason = "visitor_site_outside_base" end
     end
+    -- Fallback for open/painted player bases without a separate room/campfire match:
+    -- invite the visitor directly to a walkable point inside the Base Zone.
+    local px = player and player.getX and number(player:getX(), nil) or nil
+    local py = player and player.getY and number(player:getY(), nil) or nil
+    local pz = player and player.getZ and number(player:getZ(), 0) or 0
+    if px and py and pointInBase(baseContext, px, py) then
+        local ix, iy, iz = math.floor(px), math.floor(py), math.floor(pz)
+        return {
+            x = ix + 0.5, y = iy + 0.5, z = iz,
+            movementX = ix + 0.5, movementY = iy + 0.5, movementZ = iz,
+            radius = 5,
+            scope = "base_interior",
+            siteScope = "base_interior",
+            siteID = "player_base:" .. tostring(baseContext.base and baseContext.base.id or ""),
+            label = tostring(baseContext.base and baseContext.base.name or "Base"),
+        }, nil
+    end
+    local b = baseContext and baseContext.zone and baseContext.zone.cachedBounds or nil
+    if type(b) == "table" then
+        local cx = math.floor((number(b.minX, 0) + number(b.maxX, 0)) / 2)
+        local cy = math.floor((number(b.minY, 0) + number(b.maxY, 0)) / 2)
+        local cz = math.floor(number(b.minZ, 0))
+        if pointInBase(baseContext, cx, cy) then
+            return {
+                x = cx + 0.5, y = cy + 0.5, z = cz,
+                movementX = cx + 0.5, movementY = cy + 0.5, movementZ = cz,
+                radius = 5,
+                scope = "base_interior",
+                siteScope = "base_interior",
+                siteID = "player_base:" .. tostring(baseContext.base and baseContext.base.id or ""),
+                label = tostring(baseContext.base and baseContext.base.name or "Base"),
+            }, nil
+        end
+    end
     return nil, reason or "visitor_site_unavailable"
 end
 
@@ -92,8 +126,10 @@ function Service.Invite(recordOrID, player, relationship, options)
     if not site then return false, reason end
     started, reason, result = Service.Begin(record, site, {
         authorized = true,
+        allowGuard = true,
         accessClass = "player_visitor",
         purpose = "invited_visit",
+        baseID = tostring(base.id or ""),
         sourceID = "conversation_invite:" .. tostring(base.id or ""),
         durationHours = options.durationHours
             or Service.DEFAULT_DURATION_HOURS,

@@ -89,6 +89,52 @@ function Treatment.TryBandage(player, npcId, partId, options)
         if PNC.Network and PNC.Network.BroadcastRecord then PNC.Network.BroadcastRecord(record, why) end
         return true, why
     end
+    if options.surgicalAction ~= nil and tostring(options.surgicalAction) ~= "" then
+        local act = tostring(options.surgicalAction)
+        local toolMap = {
+            remove_bullet = "tweezers",
+            remove_glass = "tweezers",
+            stitch = "suture",
+            disinfect = "disinfectant",
+            splint = "splint",
+        }
+        local toolKind = toolMap[act]
+        if not toolKind then return false, "invalid_surgical_action" end
+        local toolItem, toolCont, reusable = nil, nil, true
+        if options.consumeItem ~= false then
+            toolItem, toolCont, reusable = Treatment.FindPlayerSurgicalTool
+                and Treatment.FindPlayerSurgicalTool(player, toolKind)
+            if not toolItem then
+                return false, "missing_" .. toolKind
+            end
+        end
+        local okSurg, surgReason = false, "surgical_unavailable"
+        if act == "remove_bullet" and PNC.NPCWounds.RemoveBullet then
+            okSurg, surgReason = PNC.NPCWounds.RemoveBullet(record, partId)
+        elseif act == "remove_glass" and PNC.NPCWounds.RemoveGlass then
+            okSurg, surgReason = PNC.NPCWounds.RemoveGlass(record, partId)
+        elseif act == "stitch" and PNC.NPCWounds.Stitch then
+            okSurg, surgReason = PNC.NPCWounds.Stitch(record, partId, Core.Now(), { removeGlass = false })
+        elseif act == "disinfect" and PNC.NPCWounds.Disinfect then
+            okSurg, surgReason = PNC.NPCWounds.Disinfect(record, partId, { alcoholStrength = 2.5 })
+        elseif act == "splint" and PNC.NPCWounds.Splint then
+            okSurg, surgReason = PNC.NPCWounds.Splint(record, partId, Core.Now(), {
+                firstAidLevel = Treatment.GetPlayerFirstAidLevel(player),
+                splintType = toolItem and toolItem.getFullType and toolItem:getFullType() or "Base.Splint",
+            })
+        end
+        if not okSurg then return false, surgReason end
+        if options.consumeItem ~= false and not reusable and toolItem and toolCont then
+            toolCont:Remove(toolItem)
+            if sendRemoveItemFromContainer then
+                sendRemoveItemFromContainer(toolCont, toolItem)
+            end
+        end
+        if PNC.Network and PNC.Network.BroadcastRecord then
+            PNC.Network.BroadcastRecord(record, surgReason or act)
+        end
+        return true, surgReason or act
+    end
     if options.consumeItem ~= false then
         item, container = Internal.FindBandage(player, options.bandageType)
         if not item then

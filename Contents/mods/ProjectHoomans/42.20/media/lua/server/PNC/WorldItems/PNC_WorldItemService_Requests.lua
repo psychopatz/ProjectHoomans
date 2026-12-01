@@ -93,12 +93,17 @@ function Service.RequestIntent(record, spec, options)
     if options.force ~= true and now < (tonumber(cdMap[cdKey]) or 0) then return false, "scan_cooldown" end
     cdMap[cdKey] = now + (tonumber(options.cooldownMs) or 3000)
 
-    local cand, findReason = Context.FindBestCandidate(record, {
-        cell = options.cell, x = options.x or record.x, y = options.y or record.y, z = options.z or record.z,
-        radius = spec.radius, filter = spec.filter, sourceTypes = spec.sourceTypes,
-        allowRestrictedZones = options.allowRestrictedZones == true, allowTheft = options.allowTheft == true,
-        hasScissors = hasScissors(record), earlyExit = options.earlyExit ~= false,
-    })
+    local cand, findReason
+    if type(options.preselectedCandidate) == "table" then
+        cand = options.preselectedCandidate
+    else
+        cand, findReason = Context.FindBestCandidate(record, {
+            cell = options.cell, x = options.x or record.x, y = options.y or record.y, z = options.z or record.z,
+            radius = spec.radius, filter = spec.filter, sourceTypes = spec.sourceTypes,
+            allowRestrictedZones = options.allowRestrictedZones == true, allowTheft = options.allowTheft == true,
+            hasScissors = hasScissors(record), earlyExit = options.earlyExit ~= false,
+        })
+    end
     if not cand then return false, findReason or "no_matching_item" end
     if spec.maxLeashDist and spec.ownerX and spec.ownerY then
         local dx, dy = cand.x + 0.5 - spec.ownerX, cand.y + 0.5 - spec.ownerY
@@ -127,15 +132,58 @@ function Service.RequestIntent(record, spec, options)
     return true, "queued", intent
 end
 
+local function isPlayerOwnedForWorldItem(record)
+    if type(record) ~= "table" then return false end
+    if PNC.Treatment and type(PNC.Treatment.IsPlayerOwnedNPC) == "function" then
+        return PNC.Treatment.IsPlayerOwnedNPC(record) == true
+    end
+    return record.recruited == true
+        or record.colonyOwned == true
+        or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
+        or record.ownerOnlineID ~= nil
+end
+
+local function isFollowingForWorldItem(record)
+    if PNC.HomeDutyService and type(PNC.HomeDutyService.IsFollowing) == "function" then
+        return PNC.HomeDutyService.IsFollowing(record) == true
+    end
+    return tostring(record and record.orderSpec and record.orderSpec.kind or "")
+        == tostring(PNC.Const and PNC.Const.ORDER_FOLLOW or "follow")
+end
+
 function Service.RequestBandageRip(record, options)
     options = type(options) == "table" and options or {}
     local urgent = options.urgent == true
+    local force = options.force == true
+    if not force and not isPlayerOwnedForWorldItem(record) then
+        return false, "ai_uses_fast_rip"
+    end
+    local corpseOnlySources = {
+        corpses = true,
+        containers = false,
+        floorItems = false,
+        curtains = false,
+    }
+    if not force and not isFollowingForWorldItem(record) then
+        local base = PNC.HomeDutyService and type(PNC.HomeDutyService.GetBase) == "function"
+            and PNC.HomeDutyService.GetBase(record) or nil
+        if base and PNC.CorpseDumpLoot and type(PNC.CorpseDumpLoot.RequestAction) == "function" then
+            return PNC.CorpseDumpLoot.RequestAction(record, base, {
+                action = "rip_bandage",
+                purpose = urgent and "wounded_no_bandage" or "bandage_provision",
+                precedence = urgent and "CRITICAL_NEED" or "NORMAL_NEED",
+                urgency = urgent and 0.92 or 0.72,
+                filter = { mode = "rip_bandage" },
+            }, options)
+        end
+        return false, "corpse_dump_unconfigured"
+    end
     return Service.RequestIntent(record, {
         action = "rip_bandage", purpose = urgent and "wounded_no_bandage" or "bandage_provision",
         precedence = urgent and "CRITICAL_NEED" or "NORMAL_NEED", urgency = urgent and 0.92 or 0.72,
-        radius = tonumber(options.radius) or (urgent and 12 or 10),
+        radius = tonumber(options.radius) or 8,
         filter = { mode = "rip_bandage" },
-        sourceTypes = options.sourceTypes or { corpses = true, containers = true, floorItems = true, curtains = true },
+        sourceTypes = force and options.sourceTypes or corpseOnlySources,
     }, options)
 end
 

@@ -70,6 +70,7 @@ local function buildOrder(record, site, lease, options)
         ambientNoNeeds = true,
         ambientNoItemEffects = true,
         ambientSourceID = text(options.sourceID, nil, 128),
+        ambientBaseID = lease.baseID,
         ambientRevision = lease.revision,
         visitorNPCID = recordID(record),
     }
@@ -129,6 +130,7 @@ function Service.Begin(record, site, options)
         npcID = id,
         accessClass = text(options.accessClass, "player_visitor", 32),
         purpose = text(options.purpose, "temporary_ambient_visit", 64),
+        baseID = text(options.baseID, nil, 128),
         startedAt = at,
         expiresAt = at + duration,
         revision = 1,

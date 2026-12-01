@@ -93,6 +93,14 @@ local function preflightMissingSupply(task, at)
     end
     requester = requesterForTask(task, doctors)
     if not requester then return nil end
+    local followSupportAllowed = task.patientKind == "player"
+        or (Internal.IsFollowingPlayer and (
+            Internal.IsFollowingPlayer(requester)
+            or (type(patient) == "table" and Internal.IsFollowingPlayer(patient))
+        ))
+    if not followSupportAllowed then
+        return nil
+    end
     changed = Service.SetPhase(task.id, Status.WAITING_FOR_SUPPLY, {
         clearActor = true,
         clearReservation = true,

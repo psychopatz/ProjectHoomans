@@ -53,6 +53,17 @@ function Service.TryStartMobileShelter(record, zombie, order, at)
         state.lastAttemptAt = current
         return false, state.reason
     end
+    if Service.FindBlockingPlayerBase then
+        local sx = number(site.movementX or site.x, nil)
+        local sy = number(site.movementY or site.y, nil)
+        local sz = number(site.movementZ or site.z, 0)
+        if sx and sy and Service.FindBlockingPlayerBase(record, sx, sy, sz) ~= nil then
+            state.reason = "mobile_shelter_inside_player_base"
+            state.retryAt = current + Service.MOBILE_SHELTER_RETRY_HOURS
+            state.lastAttemptAt = current
+            return false, state.reason
+        end
+    end
     started, reason = Service.Begin(record, site, {
         authorized = true,
         accessClass = "ai_faction_ambient",

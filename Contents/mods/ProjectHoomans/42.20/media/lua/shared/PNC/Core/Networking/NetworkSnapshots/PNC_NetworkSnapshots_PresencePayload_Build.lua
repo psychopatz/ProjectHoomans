@@ -108,6 +108,9 @@ function Network.BuildPresenceDelta(record)
         -- roster/detail payloads. A client may first learn an NPC through a
         -- mobile presence update, so conversation and map UI must not infer
         -- membership from the tactical class.
+        tacticalClass = record.tacticalClass,
+        hostility = Parts.BuildHostilitySummary
+            and Parts.BuildHostilitySummary(record) or nil,
         factionID = ownership.factionID,
         colonyOwned = ownership.colonyOwned,
         recruited = ownership.recruited,

@@ -107,7 +107,7 @@ function Tactics.MaintainRangedSpacing(record, zombie, target)
     attackRetreatTriggered = Tactics.IsHordeAttackRetreatTriggered(
         state, report, now
     )
-    pressure = target.kind == "zombie" and (
+    pressure = (target.kind == "zombie" and (
         report.pressureCount >= (tonumber(Const.RANGED_PRESSURE_COUNT) or 2)
         or (
             report.hordeCount >= (tonumber(Const.COMBAT_HORDE_COUNT) or 4)
@@ -117,7 +117,7 @@ function Tactics.MaintainRangedSpacing(record, zombie, target)
             dist < preferredMin
             and report.targetCrowdCount >= Const.COMBAT_TARGET_CROWD_COUNT
         )
-    )
+    )) or (target.kind ~= "zombie" and dist < math.min(3.5, preferredMin))
     if dist >= preferredMin and not pressure then
         Internal.ClearActiveRetreat(record, state)
         return false, nil
@@ -144,7 +144,67 @@ function Tactics.MaintainRangedSpacing(record, zombie, target)
     )
 end
 
-local RELOAD_KITE_ANGLES = { 0, 0.785398, -0.785398, 1.570796, -1.570796 }
+local RELOAD_KITE_ANGLES = { 0, 0.523599, -0.523599, 1.047198, -1.047198, 1.570796, -1.570796 }
+
+local function buildUnifiedReloadThreat(record, target, rx, ry, rz, radius)
+    local sumX, sumY, count = 0, 0, 0
+    local nearestDistSq = math.huge
+    local radiusSq = radius * radius
+
+    local function addPoint(px, py, weight)
+        if px == nil or py == nil then return end
+        local dx, dy = px - rx, py - ry
+        local dSq = (dx * dx) + (dy * dy)
+        if dSq <= radiusSq then
+            local w = weight or 1
+            sumX = sumX + px * w
+            sumY = sumY + py * w
+            count = count + w
+            if dSq < nearestDistSq then nearestDistSq = dSq end
+        end
+    end
+
+    if target and target.x ~= nil and target.y ~= nil then
+        local tz = tonumber(target.z) or rz
+        if math.abs(tz - rz) < 1 then
+            addPoint(tonumber(target.x), tonumber(target.y), 1.5)
+        end
+    end
+
+    if Internal.BuildZombieThreatCentroid then
+        local cx, cy, zCount = Internal.BuildZombieThreatCentroid(record, radius)
+        if cx ~= nil and cy ~= nil and (tonumber(zCount) or 0) > 0 then
+            addPoint(cx, cy, math.min(4, tonumber(zCount) or 1))
+        end
+    end
+
+    local spatial = PNC.SpatialIndex
+    local rels = PNC.Relationships
+    if spatial and type(spatial.QueryNPCs) == "function" then
+        local nearby = spatial.QueryNPCs(rx, ry, radius) or {}
+        for i = 1, #nearby do
+            local other = nearby[i]
+            if other and other ~= record and other.alive ~= false
+                and math.abs((tonumber(other.z) or rz) - rz) < 1
+            then
+                local isEnemy = false
+                if rels and type(rels.AreNPCsEnemies) == "function" then
+                    isEnemy = rels.AreNPCsEnemies(record, other) == true
+                elseif target and target.kind == "npc"
+                    and tostring(other.id or "") == tostring(target.id or "")
+                then
+                    isEnemy = true
+                end
+                if isEnemy then
+                    addPoint(tonumber(other.x), tonumber(other.y), 1.5)
+                end
+            end
+        end
+    end
+
+    if count <= 0 then return nil, nil, math.huge end
+    return sumX / count, sumY / count, nearestDistSq
+end
 
 local function canStepTo(zombie, nx, ny, nz)
     local cell = type(getCell) == "function" and getCell() or nil
@@ -174,9 +234,10 @@ end
 -- Moves the body away from nearby threats without switching Java action states
 -- into PathFindState, so the reload animation continues uninterrupted.
 function Tactics.StepReloadKite(record, zombie, target, now)
-    if not record or not zombie or not target then return false, nil end
+    if not record or not zombie then return false, nil end
     now = tonumber(now) or (Core and Core.Now and Core.Now()) or 0
     record.runtime = record.runtime or {}
+    record.runtime.reloadKiteBlocked = false
     if (tonumber(record.runtime.grappleHoldUntil) or 0) > now then
         return false, "grappled"
     end
@@ -185,23 +246,24 @@ function Tactics.StepReloadKite(record, zombie, target, now)
     local rz = type(zombie.getZ) == "function" and tonumber(zombie:getZ()) or tonumber(record.z) or 0
     if rx == nil or ry == nil then return false, nil end
 
-    local dist = math.sqrt(tonumber(target.distSq or 0) or 0)
-    local preferredMin = tonumber(Const and Const.RANGED_PREFERRED_MIN_DISTANCE) or 5.0
-    local report = Internal.AssessThreat and Internal.AssessThreat(record, target) or nil
+    local preferredMin = math.max(5.0, tonumber(Const and Const.RANGED_PREFERRED_MIN_DISTANCE) or 5.5)
+    local scanRadius = math.max(preferredMin + 1.5, tonumber(Const and Const.COMBAT_HORDE_RADIUS) or 6.5)
+    local threatX, threatY, nearestThreatSq = buildUnifiedReloadThreat(record, target, rx, ry, rz, scanRadius)
+
+    local targetDist = target and math.sqrt(tonumber(target.distSq) or (
+        (target.x ~= nil and target.y ~= nil) and (((target.x - rx) ^ 2) + ((target.y - ry) ^ 2)) or math.huge
+    )) or math.huge
+    local nearestDist = math.min(targetDist, math.sqrt(nearestThreatSq))
+    local report = (target and Internal.AssessThreat) and Internal.AssessThreat(record, target) or nil
     local pressure = report and (tonumber(report.pressureCount) or 0) >= 1
-    if dist >= preferredMin and not pressure then
+    if nearestDist >= preferredMin and not pressure then
         record.runtime.lastReloadKiteAt = now
         return false, nil
     end
 
-    local threatX, threatY = tonumber(target.x), tonumber(target.y)
-    if pressure and Internal.BuildZombieThreatCentroid then
-        local cx, cy = Internal.BuildZombieThreatCentroid(
-            record, tonumber(Const and Const.COMBAT_HORDE_RADIUS) or 6
-        )
-        if cx ~= nil and cy ~= nil then
-            threatX, threatY = cx, cy
-        end
+    if threatX == nil or threatY == nil then
+        threatX = target and tonumber(target.x) or nil
+        threatY = target and tonumber(target.y) or nil
     end
     if threatX == nil or threatY == nil then return false, nil end
 
@@ -214,9 +276,10 @@ function Tactics.StepReloadKite(record, zombie, target, now)
     end
 
     local lastAt = tonumber(record.runtime.lastReloadKiteAt) or (now - 100)
-    local dt = math.max(0.04, math.min(0.25, (now - lastAt) / 1000))
+    local dt = math.max(0.05, math.min(0.25, (now - lastAt) / 1000))
     record.runtime.lastReloadKiteAt = now
-    local step = math.min(0.34, 1.65 * dt)
+    -- Brisk backpedal/kite speed so shooters open space while reloading against both zombies & hostile NPCs.
+    local step = math.min(0.42, 2.25 * dt)
 
     local baseAngle = math.atan2(dy, dx)
     for i = 1, #RELOAD_KITE_ANGLES do
@@ -233,6 +296,7 @@ function Tactics.StepReloadKite(record, zombie, target, now)
             return true, "reloading_kiting"
         end
     end
+    record.runtime.reloadKiteBlocked = true
     return false, "reload_kite_blocked"
 end
 

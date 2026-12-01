@@ -424,44 +424,73 @@ do
     T.truthy(PNC.Treatment.RequiresNPCMedicalItem(neutral),
         "neutral NPC requires real medical items (no abstract unlimited bandages)")
 
+    -- AI-owned NPCs skip heavy world-item rip scans (they use fast-rip animation in BehaviorTreatment).
+    local aiRipOk, aiRipReason = Service.RequestBandageRip(neutral, { urgent = true })
+    T.equal(aiRipOk, false, "AI-owned NPC bypasses world-item rip scan")
+    T.equal(aiRipReason, "ai_uses_fast_rip")
+
+    -- Player-owned following companion rips cloth from nearby corpses.
+    local follower = makeNPC("follower-rip", 10, 10, "colonist")
+    follower.recruited = true
+    follower.orderSpec = { kind = "follow" }
+
     local corpseSq = makeSquare(13, 10, 0)
     local shirt = makeMockItem({
         fullType = "Base.Shirt_White", displayName = "Cotton Shirt",
         isClothing = true, fabricType = "Cotton",
     })
-    local corpseCont = addCorpseToSquare(corpseSq, { shirt })
+    local ring = makeMockItem({
+        fullType = "Base.Ring_Left_RingFinger_Gold", displayName = "Gold Ring",
+        category = "Clothing", displayCategory = "Accessory",
+    })
+    local corpseCont = addCorpseToSquare(corpseSq, { shirt, ring })
 
-    -- Bandage provision rule (refillBelow=1, target=3) evaluates neutral NPC with 0 bandages.
-    PNC.ProvisionScheduler.MarkDirty(neutral, "bandage", 0)
-    local processed = PNC.ProvisionScheduler.Pump(nowMs + 5000)
-    T.truthy(processed >= 1, "provision scheduler processes neutral bandage rule")
+    local okFolRip = Service.RequestBandageRip(follower, { urgent = true, now = nowMs + 5000 })
+    T.truthy(okFolRip, "following colonist schedules corpse-only rip task")
 
-    local cands = Executor.GetCandidates(neutral.id)
-    T.equal(#cands, 1, "bandage provision schedules world_item rip task for neutral NPC")
+    local cands = Executor.GetCandidates(follower.id)
+    T.equal(#cands, 1, "following colonist schedules world_item rip task")
     T.equal(cands[1].kind, "RIP_CLOTHING", "task intent is RIP_CLOTHING")
-    local lease = { leaseId = "lease-rip-1", npcId = neutral.id, sourceRef = cands[1].sourceRef }
-    leaseState[neutral.id] = lease
+    local lease = { leaseId = "lease-rip-1", npcId = follower.id, sourceRef = cands[1].sourceRef }
+    leaseState[follower.id] = lease
     T.truthy(Executor.Start(lease), "rip lease starts")
 
-    -- Step: NPC must walk towards corpse before ripping
     Executor.Tick(lease)
-    T.truthy(#moveCalls >= 1, "NPC moves toward corpse before ripping")
-    T.equal(#corpseCont._items, 1, "clothing stays in corpse while NPC is still walking")
+    T.truthy(#moveCalls >= 1, "colonist moves toward corpse before ripping")
+    T.equal(#corpseCont._items, 2, "clothing stays in corpse while colonist is still walking")
 
-    -- Advance movement to corpse and enter interaction animation
     for _ = 1, 5 do
         nowMs = nowMs + 100
         Executor.Tick(lease)
     end
     T.equal(animRequests[#animRequests].scene, "scavenge.rip",
-        "NPC plays scavenge.rip animation at corpse")
+        "colonist plays scavenge.rip animation at corpse")
 
-    -- Wait out rip duration and commit
     nowMs = nowMs + 1500
     Executor.Tick(lease)
-    T.equal(#corpseCont._items, 0, "ripped clothing removed from corpse container")
-    T.truthy(PNC.Treatment.HasNPCBandage(neutral),
-        "neutral NPC gained usable ripped sheets from corpse clothing")
+    T.equal(#corpseCont._items, 1, "ripped clothing removed from corpse container")
+    T.truthy(PNC.Treatment.HasNPCBandage(follower),
+        "following colonist gained usable ripped sheets from corpse clothing")
+
+    -- Modular CorpseDumpLoot finds tag-matched jewelry (e.g. Ring/Accessory) strictly inside dump zone.
+    local mockBase = { id = "base_dump_test" }
+    local origHaul = PNC.CorpseHaulService
+    PNC.CorpseHaulService = {
+        Internal = {
+            configurationFor = function()
+                return {
+                    facilityId = "fac_dump_1",
+                    destinationRegion = { levels = { [0] = { rows = { [10] = { 12, 14 } } } } },
+                }
+            end,
+        },
+    }
+    PNC.CorpseDumpLoot.InvalidateCache("base_dump_test")
+    local jewelCand = PNC.CorpseDumpLoot.FindBestItem(follower, mockBase, { tags = { "Ring", "Accessory" } }, { now = nowMs + 100 })
+    T.truthy(jewelCand ~= nil and jewelCand.fromCorpseDump == true,
+        "CorpseDumpLoot finds jewelry tag match inside Corpse Dump Zone")
+    T.equal(jewelCand.item, ring, "CorpseDumpLoot matched the Gold Ring on dump corpse")
+    PNC.CorpseHaulService = origHaul
 end
 
 -- 3. Autonomous food scavenging (skips rotten food, walks to container, grabs beans).

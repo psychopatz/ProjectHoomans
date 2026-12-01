@@ -49,6 +49,8 @@ function Network.BuildRosterSnapshot(record, includeTravelRoute, leanPortrait)
             and Identity.BuildPortraitSummary(record)
             or nil,
         tacticalClass = record.tacticalClass,
+        hostility = Parts.BuildHostilitySummary
+            and Parts.BuildHostilitySummary(record) or nil,
         organizationalFaction =
             Parts.BuildOrganizationalFactionSummary(record),
         worldDiscovery = Parts.BuildWorldDiscoverySummary(record),

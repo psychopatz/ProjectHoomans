@@ -322,17 +322,24 @@ function Tasking.Commands.Reevaluate(npcId, cause, event)
     end
     local causeStr = tostring(cause or "")
     local eventType = type(event) == "table" and tostring(event.type or "") or ""
+    local nowMs = diagnostics.generatedAt or 0
+    local isAmbientIdleWake = current == nil
+        and (causeStr == "AMBIENT_OPPORTUNITY" or eventType == "AMBIENT_OPPORTUNITY")
+        and (nowMs - (tonumber(rt._lastAmbientWakeAt) or -10000)) >= 2500
     local canSkipUnchanged = causeStr ~= "manual"
+        and not isAmbientIdleWake
         and not IMMEDIATE_INVALIDATE_CAUSES[causeStr]
         and not IMMEDIATE_INVALIDATE_CAUSES[eventType]
     local sig = decisionStateSignature(record, current)
-    local nowMs = diagnostics.generatedAt or 0
     if canSkipUnchanged
         and rt._lastTaskDecisionSig == sig
         and (nowMs - (tonumber(rt._lastTaskDecisionAt) or 0)) < 1500
     then
         diagnostics.lastReason = "UNCHANGED_STATE_SKIPPED"
         return current ~= nil, current
+    end
+    if isAmbientIdleWake then
+        rt._lastAmbientWakeAt = nowMs
     end
     rt._lastTaskDecisionSig = sig
     rt._lastTaskDecisionAt = nowMs

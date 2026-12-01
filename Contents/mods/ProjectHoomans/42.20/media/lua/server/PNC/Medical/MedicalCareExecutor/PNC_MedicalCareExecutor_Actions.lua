@@ -14,6 +14,9 @@ local PATIENT_DRIFT_CANCEL_SQ = 1.8 * 1.8
 local REQUEUE_BACKOFF_MS = {
     patient_moved_away = 4000,
     combat_active = 3000,
+    path_lane_inactive = 6000,
+    path_lane_missing = 5000,
+    medical_treatment_timeout = 6000,
 }
 
 local function releasePatientHold(state)
@@ -124,7 +127,7 @@ local function finishRequest(lease, task, record, body, reason)
     local patient = Internal.Patient(task)
     local remaining
     clearRuntime(record, body, reason)
-    if patient then remaining = Internal.Treatable(patient, task) end
+    if patient then remaining = Internal.Treatable(patient, task, record) end
     local current = Service.Get(task.id)
     if current and not Service.TERMINAL[current.status] then
         if remaining and #remaining > 0 then
@@ -171,7 +174,7 @@ end
 
 local function treatAbstract(lease, task, record)
     local patient = Internal.Patient(task)
-    local partId = Internal.CurrentPart(patient, task)
+    local partId = Internal.CurrentPart(patient, task, record)
     local applied, reason
     if not partId then
         Service.Complete(task.id, "patient_wound_resolved")
@@ -180,8 +183,17 @@ local function treatAbstract(lease, task, record)
     end
     setLeasePhase(lease, "WORKING")
     Service.SetPhase(task.id, Status.TREATING, { actorId = lease.npcId })
-    applied, reason = Treatment.TryNPCMedicalTreatment(
-        record, patient, partId, treatmentOptions(task))
+    local resolvedPlan = Treatment and Treatment.ResolveNextAction
+        and Treatment.ResolveNextAction(record, patient, partId, treatmentOptions(task)) or nil
+    if resolvedPlan and resolvedPlan.action and resolvedPlan.action ~= "bandage"
+        and Treatment.ExecuteResolvedAction
+    then
+        applied, reason = Treatment.ExecuteResolvedAction(
+            record, patient, partId, resolvedPlan, treatmentOptions(task))
+    else
+        applied, reason = Treatment.TryNPCMedicalTreatment(
+            record, patient, partId, treatmentOptions(task))
+    end
     if not applied then
         if reason == "missing_bandage" then
             return failForSupply(lease, task, record, nil)
@@ -195,14 +207,17 @@ local function treatAbstract(lease, task, record)
 end
 
 local function beginTreatment(lease, task, record, body, patient, patientBody, now)
-    local partId, entry = Internal.CurrentPart(patient, task)
-    local plan = Treatment and Treatment.GetNPCBandagePlan
-        and Treatment.GetNPCBandagePlan(record, treatmentOptions(task))
+    local partId, entry = Internal.CurrentPart(patient, task, record)
+    local resolvedPlan = task.patientKind == "npc" and partId and Treatment and Treatment.ResolveNextAction
+        and Treatment.ResolveNextAction(record, patient, partId, treatmentOptions(task)) or nil
+    local plan = resolvedPlan or (Treatment and Treatment.GetNPCBandagePlan
+        and Treatment.GetNPCBandagePlan(record, treatmentOptions(task)))
         or nil
     local lootPosition
     local state
     if not partId then return false, "patient_wound_resolved" end
-    if task.policy and task.policy.requireItem == true and not plan then
+    local isSurgical = resolvedPlan ~= nil and resolvedPlan.action ~= nil and resolvedPlan.action ~= "bandage"
+    if not isSurgical and task.policy and task.policy.requireItem == true and not plan then
         return false, "missing_bandage"
     end
     lootPosition = Internal.ResolveLootPosition(patient, partId, patientBody)
@@ -220,9 +235,11 @@ local function beginTreatment(lease, task, record, body, patient, patientBody, n
     state.playerPartInfo = task.patientKind == "player" and entry or nil
     state.lootPosition = lootPosition
     state.bump = Internal.ResolveLootBump(lootPosition)
+    state.treatmentAction = resolvedPlan and resolvedPlan.action or "bandage"
+    state.treatmentPlan = resolvedPlan
     state.bandageType = plan and plan.requiresItem == true
         and plan.fullType or nil
-    state.bandageName = plan and plan.requiresItem == true
+    state.bandageName = plan and (plan.requiresItem == true or isSurgical)
         and plan.displayName or nil
     state.startedAt = now
     state.finishAt = now + Treatment.GetNPCBandageDuration(record)
@@ -285,6 +302,11 @@ local function finishLiveTreatment(lease, task, record, body)
         else
             applied, reason = false, "player_treatment_unavailable"
         end
+    elseif state.treatmentAction and state.treatmentAction ~= "bandage"
+        and Treatment.ExecuteResolvedAction
+    then
+        applied, reason = Treatment.ExecuteResolvedAction(
+            record, patient, state.partId, state.treatmentPlan, treatmentOptions(task, state))
     else
         applied, reason = Treatment.TryNPCMedicalTreatment(
             record, patient, state.partId, treatmentOptions(task, state))
@@ -346,7 +368,7 @@ function Executor.Tick(lease)
     then
         hasTreatable = true
     else
-        hasTreatable = Internal.CurrentPart(patient, task) ~= nil
+        hasTreatable = Internal.CurrentPart(patient, task, record) ~= nil
     end
     if not hasTreatable then
         clearRuntime(record, body, "patient_wound_resolved")

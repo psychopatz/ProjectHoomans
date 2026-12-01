@@ -174,15 +174,25 @@ local function holdRangedAction(context, reason, mode)
     then
         return false
     end
+    if reason == "reload_started" or reason == "reloading" then
+        local kited, kiteReason = false, nil
+        if Tactics and type(Tactics.StepReloadKite) == "function" then
+            kited, kiteReason = Tactics.StepReloadKite(
+                context.record,
+                context.zombie,
+                context.target,
+                Core and Core.Now and Core.Now() or 0
+            )
+        end
+        if not kited then
+            holdRangedAim(context)
+        end
+        setDebug(context, kited and (kiteReason or "reloading_kiting") or "reloading", mode)
+        return true
+    end
     clearRetreatFor(context)
     holdRangedAim(context)
-    setDebug(
-        context,
-        reason == "aiming"
-            and "building_aim_confidence"
-            or "reloading",
-        mode
-    )
+    setDebug(context, "building_aim_confidence", mode)
     return true
 end
 

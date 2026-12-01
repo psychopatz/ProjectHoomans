@@ -58,11 +58,16 @@ function H.Run(record, zombie, order, state, now)
             record.activeBehavior = "Roam:area:idle"
             local tasking = PNC.Tasking
             if tasking and tasking.Events and type(tasking.Events.Emit) == "function" then
-                tasking.Events.Emit("AMBIENT_OPPORTUNITY", {
-                    record = record,
-                    source = "Behavior.RoamArea",
-                    cause = "roam_idle",
-                })
+                local nextAmbientAt = tonumber(state._nextRoamAmbientAt) or 0
+                if now >= nextAmbientAt or now < (nextAmbientAt - 30000) then
+                    local jitter = ((string.byte(tostring(record.id or "a"), 1) or 0) % 5) * 1000
+                    state._nextRoamAmbientAt = now + 6000 + jitter
+                    tasking.Events.Emit("AMBIENT_OPPORTUNITY", {
+                        record = record,
+                        source = "Behavior.RoamArea",
+                        cause = "roam_idle",
+                    })
+                end
             end
             return true
         end

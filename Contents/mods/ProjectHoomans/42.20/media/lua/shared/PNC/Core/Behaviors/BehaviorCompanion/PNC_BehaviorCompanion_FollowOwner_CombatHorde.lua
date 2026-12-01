@@ -46,9 +46,13 @@ function H.TryHandle(record, zombie, followState, hazard, retreatState, now)
             Const.COMBAT_HORDE_RADIUS
         )
         followState.combatHordeCount = combatHordeCount
-        followState.nextCombatHordeCountAt = now + (
-            tonumber(Const.FOLLOW_COMBAT_HORDE_CACHE_MS) or 350
-        )
+        local hordeCacheMs = tonumber(Const.FOLLOW_COMBAT_HORDE_CACHE_MS) or 350
+        if followState.ownerMoving ~= true
+            and not (record.runtime and record.runtime.target ~= nil)
+        then
+            hordeCacheMs = math.max(hordeCacheMs, 750)
+        end
+        followState.nextCombatHordeCountAt = now + hordeCacheMs
     end
     attackRetreatTriggered = CombatTactics
         and CombatTactics.IsHordeAttackRetreatTriggered

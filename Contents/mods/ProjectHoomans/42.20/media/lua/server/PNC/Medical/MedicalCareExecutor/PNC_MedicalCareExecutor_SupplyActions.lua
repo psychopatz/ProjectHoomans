@@ -153,6 +153,14 @@ function Executor.RequestBandageSupport(taskID)
     if #doctors == 0 then return false, "medical_doctor_unavailable" end
     requester = requesterForTask(task, doctors)
     if not requester then return false, "medical_doctor_unavailable" end
+    local followSupportAllowed = task.patientKind == "player"
+        or (Internal.IsFollowingPlayer and (
+            Internal.IsFollowingPlayer(requester)
+            or (type(patient) == "table" and Internal.IsFollowingPlayer(patient))
+        ))
+    if not followSupportAllowed then
+        return false, "follow_only_bandage_support"
+    end
     if tostring(task.supplyRequesterId or "")
         ~= tostring(requester.id)
     then
@@ -185,7 +193,9 @@ function Executor.RequestBandageSupport(taskID)
         -- No teammate has spare bandages: dispatch the rescuer to rip nearby
         -- corpses/clothing into rags so they can stabilize the patient themselves.
         local worldItems = PNC.WorldItemService
-        if worldItems and type(worldItems.RequestBandageRip) == "function"
+        local isPlayerOwned = Internal.IsCompanionOrColonist
+            and Internal.IsCompanionOrColonist(requester) == true
+        if isPlayerOwned and worldItems and type(worldItems.RequestBandageRip) == "function"
             and not combatActive(requester)
         then
             local ripOk, _, ripIntent = worldItems.RequestBandageRip(requester, {
@@ -194,8 +204,9 @@ function Executor.RequestBandageSupport(taskID)
                 targetCount = 2,
                 medicalTaskId = task.id,
                 source = "medical_rescue_no_bandage",
+                sourceTypes = { corpses = true, containers = false, floorItems = false, curtains = false },
                 now = at,
-                cooldownMs = 8000,
+                cooldownMs = 10000,
                 allowRestrictedZones = false,
             })
             if ripOk == true then

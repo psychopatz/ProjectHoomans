@@ -340,13 +340,69 @@ T.truthy(campfireOK, campfireReason)
 T.equal(campfireSummary.site.scope, "campfire",
     "invitation did not fall back to a campfire inside the base")
 
+-- Neutral visitors waiting outside a player base ARE eligible for invitation;
+-- hostile/enemy NPCs are still rejected.
+local hostile = newRecord("visitor_enemy")
+local enemyOK, enemyReason = Service.Invite(
+    hostile,
+    { id = "player_one" },
+    { state = "enemy" },
+    { authorized = true, requestID = "invite:enemy", at = 50 }
+)
+T.falsy(enemyOK, "enemy NPC was offered a temporary invitation")
+T.equal(enemyReason, "visitor_relationship_hostile",
+    "enemy invitation rejection used the wrong reason")
+
+-- Uninvited neutral visitors are blocked from entering a player-owned Base Zone
+-- and staged at the perimeter; inviting them grants base entry permission.
+Zones.register({
+    id = "zone:ai",
+    ownerType = "projecthoomans.base",
+    ownerId = "base:ai",
+    type = "base",
+    geometry = { levels = { [0] = { rows = { [305] = { 300, 310 } } } } },
+})
+PNC.SettlementRepository = {
+    State = {
+        bases = {
+            ["base:player"] = { id = "base:player", factionId = "faction_player", baseZoneId = "zone:player" },
+            ["base:ai"] = { id = "base:ai", factionId = "faction_ai", baseZoneId = "zone:ai" },
+        },
+    },
+}
+local origFactionsGet = PNC.Factions.Get
+PNC.Factions.Get = function(fid)
+    if fid == "faction_player" then
+        return { id = "faction_player", ownerPlayerKey = "player:one" }
+    end
+    if fid == "faction_ai" then
+        return { id = "faction_ai", archetypeID = "traders" }
+    end
+    return origFactionsGet and origFactionsGet(fid) or nil
+end
+local pZone = Zones.get("zone:player")
+local pb = pZone and pZone.cachedBounds or { minX = 100, maxX = 110, minY = 200, maxY = 210, minZ = 0 }
+local insideX = math.floor((pb.minX + pb.maxX) / 2)
+local insideY = math.floor((pb.minY + pb.maxY) / 2)
+
 local neutral = newRecord("visitor_neutral")
+local blockedBase = Service.FindBlockingPlayerBase(neutral, insideX, insideY, 0)
+T.truthy(blockedBase ~= nil and blockedBase.id == "base:player",
+    "uninvited neutral visitor is blocked from entering player-owned base zone")
+T.falsy(Service.FindBlockingPlayerBase(neutral, 305, 305, 0),
+    "AI-owned settlement zone is never blocked for neutral visitors")
+local perim = Service.ResolvePerimeterPoint(blockedBase, insideX, pb.maxY + 10, 4)
+T.truthy(perim ~= nil and Service.FindBlockingPlayerBase(neutral, perim.x, perim.y, perim.z) == nil,
+    "resolved perimeter staging point lies outside player base zone")
+
 local neutralOK, neutralReason = Service.Invite(
     neutral,
     { id = "player_one" },
     { state = "neutral" },
-    { authorized = true, requestID = "invite:2", at = 50 }
+    { authorized = true, requestID = "invite:neutral", at = 50 }
 )
-T.falsy(neutralOK, "neutral NPC was offered a temporary invitation")
-T.equal(neutralReason, "visitor_relationship_not_friendly",
-    "neutral invitation rejection used the wrong reason")
+T.truthy(neutralOK, neutralReason or "neutral visitor invitation should succeed")
+T.truthy(Service.HasBaseEntryPermission(neutral, blockedBase),
+    "invited neutral visitor gains base entry permission")
+T.falsy(Service.FindBlockingPlayerBase(neutral, insideX, insideY, 0),
+    "invited neutral visitor is no longer blocked from player base zone")

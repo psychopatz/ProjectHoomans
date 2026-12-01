@@ -53,7 +53,10 @@ function Service.IsEligible(record, options)
     if options.requireMaterialized ~= false and not liveBody(record) then
         return false, "visitor_not_materialized" end
     order = record.orderSpec or {}
-    if tostring(order.kind or "") ~= tostring(Const.ORDER_ROAM or "roam") then
+    local orderKind = tostring(order.kind or "")
+    local roamKind = tostring(Const.ORDER_ROAM or "roam")
+    local guardKind = tostring(Const.ORDER_GUARD or "guard")
+    if orderKind ~= roamKind and not (options.allowGuard == true and orderKind == guardKind) then
         return false, "visitor_order_not_roam" end
     mode = tostring(order.roamMode or "area")
     if options.roamModes and not options.roamModes[mode] then

@@ -162,6 +162,116 @@ function Treatment.CountBandages(player)
     return count
 end
 
+local SURGICAL_TOOL_TYPES = {
+    tweezers = { "Base.Tweezers", "Base.SutureNeedleHolder" },
+    disinfectant = { "Base.AlcoholWipes", "Base.AlcoholedCottonBalls", "Base.Disinfectant" },
+    suture_needle = { "Base.SutureNeedle" },
+    needle = { "Base.Needle" },
+    thread = { "Base.Thread" },
+    splint = { "Base.Splint" },
+}
+
+local function findNPCTypeFromList(record, types)
+    if not record or type(types) ~= "table" then return nil end
+    local inv = Inventory and Inventory.EnsureRecordInventory
+        and Inventory.EnsureRecordInventory(record) or record.inventory
+    local rankByType = {}
+    for i = 1, #types do rankByType[types[i]] = i end
+    local bestItem, bestRank = nil, nil
+    for _, item in pairs(inv and inv.items or {}) do
+        local rank = item and item.type and rankByType[item.type] or nil
+        if rank and (tonumber(item.stack) or 1) > 0 and (bestRank == nil or rank < bestRank) then
+            bestItem = item
+            bestRank = rank
+        end
+    end
+    if not bestItem then return nil end
+    return {
+        itemID = bestItem.id,
+        fullType = bestItem.type,
+        displayName = Internal.BandageDisplayName(bestItem.type),
+    }
+end
+
+function Treatment.FindNPCSurgicalTool(record, toolKind)
+    if not record then return nil end
+    toolKind = tostring(toolKind or "")
+    if toolKind == "tweezers" then
+        local tool = findNPCTypeFromList(record, SURGICAL_TOOL_TYPES.tweezers)
+        if tool then
+            tool.reusable = true
+            return tool
+        end
+        return nil
+    elseif toolKind == "disinfectant" then
+        local item = findNPCTypeFromList(record, SURGICAL_TOOL_TYPES.disinfectant)
+        if item then
+            item.reusable = false
+            return item
+        end
+        return nil
+    elseif toolKind == "suture" then
+        local sn = findNPCTypeFromList(record, SURGICAL_TOOL_TYPES.suture_needle)
+        if sn then
+            sn.reusable = false
+            return sn
+        end
+        local needle = findNPCTypeFromList(record, SURGICAL_TOOL_TYPES.needle)
+        local thread = needle and findNPCTypeFromList(record, SURGICAL_TOOL_TYPES.thread) or nil
+        if needle and thread then
+            return {
+                itemID = thread.itemID,
+                fullType = thread.fullType,
+                displayName = needle.displayName .. " + " .. thread.displayName,
+                reusable = false,
+            }
+        end
+        return nil
+    end
+    return nil
+end
+
+function Treatment.HasNPCSurgicalTool(record, toolKind)
+    return Treatment.FindNPCSurgicalTool(record, toolKind) ~= nil
+end
+
+local function findPlayerTypeFromList(player, types)
+    local inventory = player and player.getInventory and player:getInventory() or nil
+    if not inventory or not inventory.getAllTypeRecurse then return nil, nil end
+    for i = 1, #types do
+        local found = inventory:getAllTypeRecurse(types[i])
+        local item = found and found.size and found:size() > 0 and found:get(0) or nil
+        local container = item and item.getContainer and item:getContainer() or nil
+        if item and container then return item, container end
+    end
+    return nil, nil
+end
+
+function Treatment.FindPlayerSurgicalTool(player, toolKind)
+    if not player then return nil, nil, nil end
+    toolKind = tostring(toolKind or "")
+    if toolKind == "tweezers" then
+        local item, cont = findPlayerTypeFromList(player, SURGICAL_TOOL_TYPES.tweezers)
+        return item, cont, true
+    elseif toolKind == "disinfectant" then
+        local item, cont = findPlayerTypeFromList(player, SURGICAL_TOOL_TYPES.disinfectant)
+        return item, cont, false
+    elseif toolKind == "suture" then
+        local sn, snCont = findPlayerTypeFromList(player, SURGICAL_TOOL_TYPES.suture_needle)
+        if sn then return sn, snCont, false end
+        local needle = findPlayerTypeFromList(player, SURGICAL_TOOL_TYPES.needle)
+        if needle then
+            local thread, tCont = findPlayerTypeFromList(player, SURGICAL_TOOL_TYPES.thread)
+            if thread then return thread, tCont, false end
+        end
+        return nil, nil, false
+    elseif toolKind == "splint" then
+        local sp, spCont = findPlayerTypeFromList(player, SURGICAL_TOOL_TYPES.splint)
+        return sp, spCont, false
+    end
+    return nil, nil, false
+end
+
 function Treatment.ListBandages(player)
     return listBandages(player)
 end

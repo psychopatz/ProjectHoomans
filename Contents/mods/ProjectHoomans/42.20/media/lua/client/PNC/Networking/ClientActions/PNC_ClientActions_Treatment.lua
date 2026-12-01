@@ -42,6 +42,28 @@ function Client.CompleteBandage(npcId, partId, debugFree, bandageType)
         }) or false
 end
 
+function Client.PerformSurgicalTreatment(npcId, partId, surgicalAction, debugFree)
+    local player = getSpecificPlayer and getSpecificPlayer(0) or nil
+    if not player or not npcId or not partId or not surgicalAction then return false end
+    debugFree = debugFree == true and Client.CanUseDebug()
+    local request = {
+        id = npcId,
+        partId = tostring(partId),
+        surgicalAction = tostring(surgicalAction),
+        debugFree = debugFree,
+    }
+    if Core.IsClientOnly and Core.IsClientOnly() then
+        if not sendClientCommand then return false end
+        sendClientCommand(player, Const.MODULE, Const.CMD_BANDAGE, request)
+        return true
+    end
+    return PNC.Treatment and PNC.Treatment.TryBandage
+        and PNC.Treatment.TryBandage(player, npcId, partId, {
+            consumeItem = not debugFree,
+            surgicalAction = tostring(surgicalAction),
+        }) or false
+end
+
 function Client.RemoveBandage(npcId, partId, splint)
     local player = getSpecificPlayer and getSpecificPlayer(0)
     if not player or not npcId or not partId then return false end

@@ -58,6 +58,9 @@ local function isGuardOrder(record)
 end
 
 local function isSeatOrder(record, state)
+    if state and state.debugForce == true then
+        return true
+    end
     if isRoamOrder(record) then
         return state == nil
             or tostring(state.ownerKind or "") == ""
@@ -82,9 +85,13 @@ end
 
 local function isReserved(resource)
     local reservations = facilityReservations()
+    if not reservations then return false end
     local key = tostring(resource and resource.resourceKey or "")
-    return key ~= "" and reservations and reservations.ByResource
-        and reservations.ByResource[key] ~= nil
+    if key == "" then return false end
+    if type(reservations.IsResourceAvailable) == "function" then
+        return not reservations.IsResourceAvailable(resource)
+    end
+    return reservations.ByResource and reservations.ByResource[key] ~= nil
 end
 
 local function distanceTo(zombie, x, y)

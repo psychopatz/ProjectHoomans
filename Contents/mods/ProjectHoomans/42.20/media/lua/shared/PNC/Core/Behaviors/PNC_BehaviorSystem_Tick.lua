@@ -14,6 +14,18 @@ local Preflight = H.Preflight
 local Ownership = H.Ownership
 local Dispatch = H.Dispatch
 
+local function behWallMs()
+    if type(getTimeInMillis) == "function" then
+        local ok, v = pcall(getTimeInMillis)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    if type(getTimestampMs) == "function" then
+        local ok, v = pcall(getTimestampMs)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    return 0
+end
+
 function Behavior.Tick(record, zombie, now)
     local previousJob = record and record.activeJob or nil
 
@@ -31,32 +43,32 @@ function Behavior.Tick(record, zombie, now)
         ScalingDiagnostics.Increment("NPCDecisions.BehaviorTicks")
     end
 
+    local rt = record and record.runtime or nil
+    if rt then rt._behSub = nil end
+    local prof = ScalingDiagnostics and ScalingDiagnostics.Enabled == true
+    local t0 = prof and behWallMs() or 0
     if Preflight and Preflight.Run
         and Preflight.Run(record, zombie, now)
     then
+        if prof and rt then
+            local dt = behWallMs() - t0
+            if dt >= 40 then rt._behSub = "pre=" .. tostring(dt) .. "ms" end
+        end
         return
     end
-    -- Preflight.Run preserves the existing early ownership order:
-    -- OrderSystem.RecoverStalled(record, zombie, now)
-
-    -- Ownership.Run preserves the existing lease order:
-    -- Combat.TickCommittedAction(record, zombie)
-    -- ThreatGuard.Tick(record, zombie, now)
-    -- AnimationScenes.InterruptForSafety(
-    -- Treatment.Tick(record, zombie, now)
-    -- Ordered tactical, presentation, roaming, and treatment leases must
-    -- retain their original priority before ordinary job dispatch.
+    local t1 = prof and behWallMs() or 0
     if Ownership and Ownership.Run
         and Ownership.Run(record, zombie, now)
     then
+        if prof and rt then
+            local t2 = behWallMs()
+            if (t2 - t0) >= 40 then
+                rt._behSub = "pre=" .. tostring(t1 - t0) .. "ms,own=" .. tostring(t2 - t1) .. "ms"
+            end
+        end
         return
     end
-
-    -- Semantic action plans are an exclusive, resumable execution lease for
-    -- ordinary behavior. Safety/combat gates above retain priority; once they
-    -- yield, the plan provider owns the actor until its current step changes.
-    -- This prevents the normal job selector from overwriting a provider's
-    -- movement intent between the Tasking pump and PathService.Pump.
+    local t2 = prof and behWallMs() or 0
     local planOwner = ActionPlanOwnership
         and ActionPlanOwnership.Get
         and ActionPlanOwnership.Get(record) or nil
@@ -67,7 +79,16 @@ function Behavior.Tick(record, zombie, now)
         return
     end
 
-    return Dispatch.Run(record, zombie, now, previousJob)
+    local res = Dispatch.Run(record, zombie, now, previousJob)
+    if prof and rt then
+        local t3 = behWallMs()
+        if (t3 - t0) >= 40 then
+            rt._behSub = "pre=" .. tostring(t1 - t0)
+                .. "ms,own=" .. tostring(t2 - t1)
+                .. "ms,disp=" .. tostring(t3 - t2) .. "ms"
+        end
+    end
+    return res
 end
 
 return Behavior

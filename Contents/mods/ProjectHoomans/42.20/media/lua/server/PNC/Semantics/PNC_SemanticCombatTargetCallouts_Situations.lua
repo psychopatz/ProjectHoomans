@@ -283,6 +283,7 @@ function S.CheckSwarmHelpResolution(record, now)
 end
 
 local RELOAD_CALLOUT_COOLDOWN_MS = 6500
+local RELOAD_CALLOUT_FAIL_COOLDOWN_MS = 2500
 
 function S.TryEmitReloadCallout(record, target, now, ref)
     if type(record) ~= "table" or record.alive == false then return false end
@@ -292,6 +293,11 @@ function S.TryEmitReloadCallout(record, target, now, ref)
     if now >= lastAt and (now - lastAt) < RELOAD_CALLOUT_COOLDOWN_MS then
         return false
     end
+    local nextAttemptAt = tonumber(record.runtime.nextReloadCalloutAttemptAt) or 0
+    if now < nextAttemptAt and now >= (nextAttemptAt - RELOAD_CALLOUT_COOLDOWN_MS) then
+        return false
+    end
+    record.runtime.nextReloadCalloutAttemptAt = now + RELOAD_CALLOUT_FAIL_COOLDOWN_MS
     local threatCount = I.CountThreatsOnActor
         and I.CountThreatsOnActor(record, false, now) or 0
     local distSq = type(target) == "table" and tonumber(target.distSq) or nil

@@ -125,13 +125,7 @@ function Firearms.StartReload(record, zombie, target, weaponItem)
     if not Internal.buildAttackAction then
         return false, "action_service_unavailable"
     end
-    if Internal.prepareAttackMovement then
-        Internal.prepareAttackMovement(
-            record,
-            zombie,
-            "reload_windup"
-        )
-    end
+    -- Reloading allows moving/kiting away from enemies; do not hard-halt movement here.
     local startCount = math.max(0, tonumber(magazine.count) or 0)
     local capacity = math.max(1, tonumber(descriptor.capacity) or 1)
     local needed = math.max(1, capacity - startCount)

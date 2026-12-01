@@ -68,6 +68,12 @@ function Triggers.GetCandidates(npcId, npcContext)
         or recordFor(npcId)
     local candidates = {}
     if not record then return candidates end
+    if PNC.CompanionCommands
+        and type(PNC.CompanionCommands.IsCompanion) == "function"
+        and not PNC.CompanionCommands.IsCompanion(record)
+    then
+        return candidates
+    end
     local rt = record.runtime
     if rt and (rt.target ~= nil or rt.attackAction ~= nil) then
         return candidates

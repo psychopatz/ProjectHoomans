@@ -94,16 +94,33 @@ function H.IsHelicopterShelterActive(context)
     return active
 end
 
+local okZones, ZoneRegistryMod = pcall(require, "PsychopatzCore/World/PC_ZoneRegistry")
+local Zones = okZones and type(ZoneRegistryMod) == "table" and ZoneRegistryMod or nil
+
+local function resolveBaseBounds(base, BaseService)
+    if not base then return nil end
+    local zReg = Zones or (PsychopatzCore and PsychopatzCore.ZoneRegistry) or nil
+    if base.baseZoneId and zReg and type(zReg.get) == "function" then
+        local zone = zReg.get(base.baseZoneId)
+        if zone and type(zone.cachedBounds) == "table" then
+            return zone.cachedBounds
+        end
+    end
+    if BaseService and BaseService.BuildSnapshot then
+        local snapshot = BaseService.BuildSnapshot(base)
+        return snapshot and snapshot.geometry and snapshot.geometry.bounds or nil
+    end
+    return nil
+end
+
 function H.FindPlayerBaseTarget(faction)
     local mobile = faction and faction.mobile or nil
     local current = mobile and mobile.strategicTarget or nil
     local BaseService = PNC.BaseService
     if current and current.baseID and BaseService and BaseService.Get then
         local base = BaseService.Get(current.baseID)
-        if base and BaseService.BuildSnapshot then
-            local snapshot = BaseService.BuildSnapshot(base)
-            local bounds = snapshot and snapshot.geometry
-                and snapshot.geometry.bounds or nil
+        if base then
+            local bounds = resolveBaseBounds(base, BaseService)
             if bounds then
                 return {
                     kind = "player_base",
@@ -137,10 +154,8 @@ function H.FindPlayerBaseTarget(faction)
         local playerFaction = Factions.GetPlayerFaction(player)
         local base = playerFaction
             and BaseService.GetForFaction(playerFaction.id) or nil
-        if base and BaseService.BuildSnapshot then
-            local snapshot = BaseService.BuildSnapshot(base)
-            local bounds = snapshot and snapshot.geometry
-                and snapshot.geometry.bounds or nil
+        if base then
+            local bounds = resolveBaseBounds(base, BaseService)
             if bounds then
                 local targetX = (bounds.minX + bounds.maxX) / 2
                 local targetY = (bounds.minY + bounds.maxY) / 2

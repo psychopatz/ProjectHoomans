@@ -94,13 +94,17 @@ end
 
 local function clearAction(record, zombie, reason)
     local state = ensureState(record)
-    if state.phase == "bandaging" and zombie and Animation and Animation.FinishBump then
+    if (state.phase == "bandaging" or state.phase == "ai_ripping")
+        and zombie and Animation and Animation.FinishBump
+    then
         Animation.FinishBump(zombie, true)
     end
     state.phase = "idle"
     state.partId = nil
     state.bandageType = nil
     state.useSplint = nil
+    state.treatmentAction = nil
+    state.treatmentPlan = nil
     state.bandageName = nil
     state.startedAt = 0
     state.finishAt = 0
@@ -111,7 +115,7 @@ end
 
 local function yieldToCombat(record, zombie, threat, now)
     local state = ensureState(record)
-    if state.phase == "bandaging" then
+    if state.phase == "bandaging" or state.phase == "ai_ripping" then
         clearAction(record, zombie, "threat_nearby")
     else
         state.phase = "idle"
@@ -131,23 +135,33 @@ end
 
 local function startBandage(record, zombie, partId, now)
     local Treatment = PNC.Treatment
-    local splint = Treatment and Treatment.GetNPCSplintPlan and Treatment.GetNPCSplintPlan(record, partId)
-    local supply = splint or (Treatment and Treatment.GetNPCBandagePlan
-        and Treatment.GetNPCBandagePlan(record))
-    if not supply and Treatment and Treatment.FindNPCBandage then
-        supply = Treatment.FindNPCBandage(record)
+    local plan = Treatment and Treatment.ResolveNextAction
+        and Treatment.ResolveNextAction(record, record, partId) or nil
+    if not plan then
+        local splint = Treatment and Treatment.GetNPCSplintPlan and Treatment.GetNPCSplintPlan(record, partId)
+        plan = splint or (Treatment and Treatment.GetNPCBandagePlan
+            and Treatment.GetNPCBandagePlan(record))
+        if not plan and Treatment and Treatment.FindNPCBandage then
+            plan = Treatment.FindNPCBandage(record)
+        end
+        if plan then
+            plan.action = splint ~= nil and "splint" or "bandage"
+            plan.useSplint = splint ~= nil
+        end
     end
     local state = ensureState(record)
     local emitter
     local modData
     local soundKey
     local bandageAnim
-    if not supply then return false end
+    if not plan then return false end
     state.phase = "bandaging"
     state.partId = partId
-    state.useSplint = splint ~= nil
-    state.bandageType = supply.fullType
-    state.bandageName = supply.displayName
+    state.treatmentAction = plan.action or "bandage"
+    state.treatmentPlan = plan
+    state.useSplint = plan.action == "splint" or plan.useSplint == true
+    state.bandageType = plan.fullType
+    state.bandageName = plan.displayName
     state.startedAt = now
     state.finishAt = now + Treatment.GetNPCBandageDuration(record)
     state.interruptedReason = nil
@@ -206,18 +220,28 @@ local function tickAbstract(record, now, partId)
             + (tonumber(Const.ABSTRACT_SELF_BANDAGE_INTERVAL_MS) or 30000)
         return false
     end
-    if requiresMedicalItem(Treatment, record)
-        and (not Treatment or not Treatment.HasNPCBandage
-            or not Treatment.HasNPCBandage(record))
-    then
-        if PNC.NeedSupplyBridge and PNC.NeedSupplyBridge.EnsureMedical then
-            PNC.NeedSupplyBridge.EnsureMedical(record, "BANDAGE", partId, false)
+    local plan = Treatment and Treatment.ResolveNextAction
+        and Treatment.ResolveNextAction(record, record, partId) or nil
+    if not plan then
+        if requiresMedicalItem(Treatment, record)
+            and (not Treatment or not Treatment.HasNPCBandage
+                or not Treatment.HasNPCBandage(record))
+        then
+            if PNC.NeedSupplyBridge and PNC.NeedSupplyBridge.EnsureMedical then
+                PNC.NeedSupplyBridge.EnsureMedical(record, "BANDAGE", partId, false)
+            end
+            return false
         end
-        return false
     end
     state.nextAbstractAt = now
         + (tonumber(Const.ABSTRACT_SELF_BANDAGE_INTERVAL_MS) or 30000)
-    if Treatment.TryNPCBandage(record, partId) then
+    local applied = false
+    if plan and Treatment and Treatment.ExecuteResolvedAction then
+        applied = Treatment.ExecuteResolvedAction(record, record, partId, plan) == true
+    elseif Treatment and Treatment.TryNPCBandage then
+        applied = Treatment.TryNPCBandage(record, partId) == true
+    end
+    if applied then
         state.phase = "abstract"
         state.partId = partId
         state.bandageName = nil

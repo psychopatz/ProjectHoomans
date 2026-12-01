@@ -33,15 +33,48 @@ local function chooseAreaGoal(record, order, state)
     local centerY = tonumber(order.y) or record.anchorY or record.y
     local centerZ = tonumber(order.z) or record.anchorZ or record.z
     local radius = math.max(0.5, tonumber(order.radius) or Const.ROAM_DEFAULT_RADIUS)
-    local angle = randomFraction() * math.pi * 2
-    local distance = math.sqrt(randomFraction()) * radius
+    local visitSvc = PNC.AmbientVisitService
+    local checkBlocked = visitSvc and type(visitSvc.FindBlockingPlayerBase) == "function"
+    local goalX, goalY
+    local blockingBase = nil
+
+    for _ = 1, 6 do
+        local angle = randomFraction() * math.pi * 2
+        local distance = math.sqrt(randomFraction()) * radius
+        local candX = centerX + (math.cos(angle) * distance)
+        local candY = centerY + (math.sin(angle) * distance)
+        local blocked = checkBlocked and visitSvc.FindBlockingPlayerBase(record, candX, candY, centerZ) or nil
+        if not blocked then
+            goalX, goalY = candX, candY
+            blockingBase = nil
+            break
+        end
+        blockingBase = blocked
+    end
+
+    if (goalX == nil or goalY == nil) and blockingBase
+        and type(visitSvc.ResolvePerimeterPoint) == "function"
+    then
+        local perim = visitSvc.ResolvePerimeterPoint(
+            blockingBase, record.x or centerX, record.y or centerY, 4
+        )
+        if perim then
+            goalX, goalY, centerZ = perim.x, perim.y, perim.z
+        end
+    end
+    if goalX == nil or goalY == nil then
+        local angle = randomFraction() * math.pi * 2
+        local distance = math.sqrt(randomFraction()) * radius
+        goalX = centerX + (math.cos(angle) * distance)
+        goalY = centerY + (math.sin(angle) * distance)
+    end
 
     state.centerX = centerX
     state.centerY = centerY
     state.centerZ = centerZ
     state.radius = radius
-    state.goalX = centerX + (math.cos(angle) * distance)
-    state.goalY = centerY + (math.sin(angle) * distance)
+    state.goalX = goalX
+    state.goalY = goalY
     state.goalZ = centerZ
     state.phase = "moving"
 end

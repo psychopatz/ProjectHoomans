@@ -68,11 +68,14 @@ function H.Run(record, zombie, order)
             and PNC.AmbientVisitService
             and PNC.AmbientVisitService.TryStartMobileShelter
         then
+            local worldHoursAt = PNC.NeedsUtils
+                and type(PNC.NeedsUtils.WorldAgeHours) == "function"
+                and PNC.NeedsUtils.WorldAgeHours() or nil
             local started = PNC.AmbientVisitService.TryStartMobileShelter(
                 record,
                 zombie,
                 order,
-                now
+                worldHoursAt
             )
             if not started then
                 state.nextShelterAttemptAt = now + 2500

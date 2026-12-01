@@ -62,7 +62,9 @@ function H.BuildIdentityProjection(record, state, leanPortrait)
         -- Tactical class remains separate from factionID. Replicate explicit
         -- hostility flags so MP clients never infer player hostility from a
         -- coarse class value alone.
-        hostility = Core.DeepCopy(record.hostility or {}),
+        hostility = Parts.BuildHostilitySummary
+            and Parts.BuildHostilitySummary(record)
+            or Core.DeepCopy(record.hostility or {}),
         organizationalFaction = buildOrganizationalFactionSummary(record),
         worldDiscovery = Parts.BuildWorldDiscoverySummary(record),
         isFemale = identity.isFemale,

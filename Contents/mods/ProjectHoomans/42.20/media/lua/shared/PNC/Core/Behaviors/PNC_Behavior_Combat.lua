@@ -72,7 +72,10 @@ function BehaviorCombat.TickCommittedAction(record, zombie)
     if Equipment.ApplyCombatState and zombie then
         Equipment.ApplyCombatState(zombie, record, true)
     end
-    if Tactics
+    local isReloadAction = record.runtime.attackAction
+        and record.runtime.attackAction.attackType == "reload"
+    if not isReloadAction
+        and Tactics
         and Tactics.ShouldInterruptAttackForRetreat
         and Combat.CancelAttackAction
     then
@@ -95,28 +98,59 @@ function BehaviorCombat.TickCommittedAction(record, zombie)
             return false
         end
     end
-    if Tactics
-        and Tactics.ShouldInterruptReload
-        and Combat.CancelAttackAction
-    then
-        interrupt, reason =
-            Tactics.ShouldInterruptReload(record, target)
-        if interrupt then
-            Combat.CancelAttackAction(
-                record,
-                zombie,
-                "reload",
-                reason
-            )
+    if isReloadAction then
+        local nowMs = PNC.Core and type(PNC.Core.Now) == "function"
+            and tonumber(PNC.Core.Now()) or 0
+        local kiteTarget = target
+            or (record.runtime.attackAction and record.runtime.attackAction.target)
+            or nil
+        local hasKite = Tactics and type(Tactics.StepReloadKite) == "function"
+        local kited, kiteReason = false, nil
+        if hasKite then
+            kited, kiteReason = Tactics.StepReloadKite(record, zombie, kiteTarget, nowMs)
+        end
+        -- Only abort reload if kiting is unavailable or physically cornered AND threat is at point-blank range.
+        if (not hasKite or kiteReason == "reload_kite_blocked")
+            and Tactics and Tactics.ShouldInterruptReload
+            and Combat.CancelAttackAction
+        then
+            interrupt, reason = Tactics.ShouldInterruptReload(record, kiteTarget)
+            if interrupt then
+                record.runtime.reloadInterruptedUntil = nowMs + 450
+                Combat.CancelAttackAction(record, zombie, "reload", reason)
+                Common.SetCombatDebug(
+                    record,
+                    kiteTarget,
+                    reason or "reload_interrupted_by_pressure",
+                    equipmentInfo.combatModeResolved,
+                    equipmentInfo.weaponStatus
+                )
+                return false
+            end
+        end
+        actionActive, reason = Combat.PumpAttackAction(record, zombie)
+        if not actionActive then
+            return false
+        end
+        if kited then
             Common.SetCombatDebug(
                 record,
-                target,
-                reason or "reload_interrupted_by_pressure",
+                kiteTarget,
+                kiteReason or "reloading_kiting",
                 equipmentInfo.combatModeResolved,
                 equipmentInfo.weaponStatus
             )
-            return false
+            return true
         end
+        Common.HaltMovement(record, zombie, "committed_attack")
+        Common.SetCombatDebug(
+            record,
+            kiteTarget,
+            reason or "reloading",
+            equipmentInfo.combatModeResolved,
+            equipmentInfo.weaponStatus
+        )
+        return true
     end
     actionActive, reason = Combat.PumpAttackAction(record, zombie)
     if not actionActive then

@@ -140,8 +140,27 @@ end
 local function isBlockedByHigherPriority(record)
     local rt = type(record.runtime) == "table" and record.runtime or nil
     if not rt then return false end
-    if rt.inCombat == true or rt.suicideState ~= nil or rt.incapacitated == true then
+    if rt.inCombat == true or rt.target ~= nil or rt.attackAction ~= nil
+        or rt.suicideState ~= nil or rt.incapacitated == true
+        or rt.medicalCare ~= nil or rt.workOrderId ~= nil
+    then
         return true
+    end
+    local selfTreat = rt.selfTreatment
+    if type(selfTreat) == "table"
+        and (selfTreat.phase == "bandaging" or selfTreat.phase == "ai_ripping")
+    then
+        return true
+    end
+    if not rt.lootContainerOrder then
+        if rt.recentThreat ~= nil or rt.threatGuard ~= nil then
+            return true
+        end
+        local orderKind = record.orderSpec and tostring(record.orderSpec.kind or "") or ""
+        local roamMode = record.orderSpec and tostring(record.orderSpec.roamMode or "") or ""
+        if orderKind == "travel" or record.travel ~= nil or roamMode == "shelter" then
+            return true
+        end
     end
     return false
 end

@@ -8,11 +8,28 @@ local Const = PNC.Const
 local Dressing = require "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_Dressing"
 Wounds.GetBandageReturnType = Dressing.ReturnType
 
-local function isTreatable(wound)
+local function isTreatable(wound, options)
     if not wound or wound.dressingHealed then return false end
     if wound.bandageDirty == true then return true end
     if wound.type == "fracture" and wound.splinted == true then return false end
-    return wound.bandaged ~= true
+    if wound.bandaged ~= true then return true end
+    if type(options) == "table" and options.canExtractForeign == true
+        and (wound.haveBullet == true or wound.haveGlass == true)
+    then
+        return true
+    end
+    return false
+end
+
+local function treatableUrgency(wound)
+    if not wound then return 0 end
+    if wound.haveBullet == true then return 50 end
+    if wound.haveGlass == true then return 45 end
+    if wound.bandaged ~= true and (tonumber(wound.bleedingRate) or 0) > 0 then return 40 end
+    if wound.bandaged ~= true and (wound.deepWounded == true or wound.type == "deep_wound") then return 35 end
+    if wound.bandaged ~= true then return 25 end
+    if wound.bandageDirty == true then return 15 end
+    return 10
 end
 
 function Wounds.FindRemovableHealedDressing(record)
@@ -28,29 +45,48 @@ function Wounds.FindRemovableHealedDressing(record)
     return nil
 end
 
-function Wounds.GetTreatableWounds(record)
+function Wounds.GetTreatableWounds(record, options)
     local body = Wounds.Ensure(record)
     local output = {}
     for i = 1, #Wounds.PartOrder do
         local partId = Wounds.PartOrder[i]
         local wound = body.wounds[partId]
-        if isTreatable(wound) then output[#output + 1] = { partId = partId, wound = wound } end
+        if isTreatable(wound, options) then
+            output[#output + 1] = { partId = partId, wound = wound, _order = i, _urg = treatableUrgency(wound) }
+        end
+    end
+    if #output > 1 then
+        table.sort(output, function(a, b)
+            if a._urg ~= b._urg then return a._urg > b._urg end
+            return a._order < b._order
+        end)
     end
     return output
 end
 
-function Wounds.FindTreatableWound(record, preferredPart)
+function Wounds.FindTreatableWound(record, preferredPart, options)
     local body = Wounds.Ensure(record)
+    if type(preferredPart) == "table" and options == nil then
+        options = preferredPart
+        preferredPart = nil
+    end
     if preferredPart then
         local wound = body.wounds[preferredPart]
-        if isTreatable(wound) then return preferredPart, wound end
+        if isTreatable(wound, options) then return preferredPart, wound end
         return nil
     end
+    local bestPart, bestWound, bestUrg = nil, nil, -1
     for i = 1, #Wounds.PartOrder do
         local part = Wounds.PartOrder[i]
         local wound = body.wounds[part]
-        if isTreatable(wound) then return part, wound end
+        if isTreatable(wound, options) then
+            local urg = treatableUrgency(wound)
+            if urg > bestUrg then
+                bestPart, bestWound, bestUrg = part, wound, urg
+            end
+        end
     end
+    return bestPart, bestWound
 end
 
 function Wounds.Bandage(record, partId, now, options)

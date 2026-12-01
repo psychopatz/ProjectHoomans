@@ -20,6 +20,11 @@ local lastGlobalSupportAt = -2000
 local GLOBAL_SUPPORT_COOLDOWN_MS = 1500
 local lastPreflightSweepAt = -1
 local lastNoActionableRev = nil
+local cachedListAt = -1
+local cachedListRev = nil
+local cachedListTasks = nil
+local emptyCandByNpc = {}
+local EMPTY_CAND_CACHE_MS = 1000
 
 function Executor.GetCandidates(npcId)
     local actor = Registry and Registry.Get and Registry.Get(npcId) or nil
@@ -29,12 +34,32 @@ function Executor.GetCandidates(npcId)
     if svcRev ~= nil and lastNoActionableRev == svcRev then
         return candidates
     end
-    local tasks = Service.List(false)
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    local npcKey = tostring(npcId)
+    local emptyEntry = emptyCandByNpc[npcKey]
+    if svcRev ~= nil and emptyEntry
+        and emptyEntry.rev == svcRev
+        and emptyEntry.invRev == (tonumber(actor.inventory and actor.inventory.revision) or 0)
+        and now >= emptyEntry.at and (now - emptyEntry.at) < EMPTY_CAND_CACHE_MS
+    then
+        return candidates
+    end
+    local tasks
+    local cacheFresh = cachedListTasks ~= nil
+        and ((svcRev ~= nil and cachedListRev == svcRev and now >= cachedListAt and (now - cachedListAt) < 500)
+            or (svcRev == nil and cachedListAt == now))
+    if cacheFresh then
+        tasks = cachedListTasks
+    else
+        tasks = Service.List(false)
+        cachedListAt = now
+        cachedListRev = svcRev
+        cachedListTasks = tasks
+    end
     if #tasks == 0 then
         if svcRev ~= nil then lastNoActionableRev = svcRev end
         return candidates
     end
-    local npcKey = tostring(npcId)
     local anyActionable = false
     for i = 1, #tasks do
         local t = tasks[i]
@@ -106,6 +131,15 @@ function Executor.GetCandidates(npcId)
                 end
             end
         end
+    end
+    if #candidates == 0 and svcRev ~= nil then
+        emptyCandByNpc[npcKey] = {
+            rev = svcRev,
+            invRev = tonumber(actor.inventory and actor.inventory.revision) or 0,
+            at = at,
+        }
+    else
+        emptyCandByNpc[npcKey] = nil
     end
     return candidates
 end

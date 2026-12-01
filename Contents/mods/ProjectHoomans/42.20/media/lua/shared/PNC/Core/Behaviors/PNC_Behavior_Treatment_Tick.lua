@@ -47,6 +47,35 @@ local function returnRecoveredItems(record, zombie, itemsToAdd)
     end
 end
 
+local AI_FAST_RIP_DURATION_MS = 1600
+local AI_FAST_RIP_COOLDOWN_MS = 15000
+
+local function isPlayerOwnedRecord(Treatment, record)
+    if type(record) ~= "table" then return false end
+    if Treatment and type(Treatment.IsPlayerOwnedNPC) == "function" then
+        return Treatment.IsPlayerOwnedNPC(record) == true
+    end
+    return record.recruited == true
+        or record.colonyOwned == true
+        or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
+        or record.ownerOnlineID ~= nil
+end
+
+local function synthesizeAiRippedSheets(record, zombie)
+    local inv = PNC.Inventory
+    if not inv then return false end
+    local specs = { { type = "Base.RippedSheets", stack = 2 } }
+    if type(inv.AddItemsAndSync) == "function" then
+        local ok = inv.AddItemsAndSync(record, zombie, specs, "root", "ai_fast_rip_bandage")
+        return ok == true
+    end
+    if type(inv.AddItems) == "function" then
+        local ok = inv.AddItems(record, specs, "root", "ai_fast_rip_bandage")
+        return ok == true
+    end
+    return false
+end
+
 local function removeHealedDressing(Wounds, Treatment, record, zombie, healedPart, healedKind, now, state)
     local removeFn = healedKind == "splint" and Wounds.RemoveSplint or Wounds.RemoveBandage
     if type(removeFn) ~= "function" then return false end
@@ -78,7 +107,9 @@ function Behavior.Tick(record, zombie, now)
     then
         return false
     end
-    partId = Wounds.FindTreatableWound(record)
+    local canExtract = Treatment.CanNPCExtractForeignBody
+        and Treatment.CanNPCExtractForeignBody(record) == true
+    partId = Wounds.FindTreatableWound(record, { canExtractForeign = canExtract })
     state = ensureState(record)
     now = tonumber(now) or Core.Now()
     -- Yield cleanly if another medic is already actively treating this NPC so
@@ -86,7 +117,7 @@ function Behavior.Tick(record, zombie, now)
     if record.runtime and record.runtime.receivingMedicalCareBy ~= nil then
         local untilAt = tonumber(record.runtime.receivingMedicalCareUntil) or 0
         if untilAt == 0 or now <= untilAt then
-            if state.phase == "bandaging" then
+            if state.phase == "bandaging" or state.phase == "ai_ripping" then
                 clearAction(record, zombie, "receiving_medical_care")
             end
             return false
@@ -122,22 +153,31 @@ function Behavior.Tick(record, zombie, now)
         end
         return false
     end
-    if partId and requiresMedicalItem(Treatment, record)
+    local nextPlan = partId and Treatment.ResolveNextAction
+        and Treatment.ResolveNextAction(record, record, partId) or nil
+    local hasNonBandageStep = nextPlan ~= nil and nextPlan.action ~= nil and nextPlan.action ~= "bandage"
+    local missingBandage = partId and not hasNonBandageStep
+        and requiresMedicalItem(Treatment, record)
         and not Treatment.HasNPCBandage(record)
         and not (Treatment.GetNPCSplintPlan and Treatment.GetNPCSplintPlan(record, partId))
-    then
-        if PNC.NeedSupplyBridge and PNC.NeedSupplyBridge.EnsureMedical then
-            PNC.NeedSupplyBridge.EnsureMedical(record, "BANDAGE", partId, false)
-        end
-        if PNC.ProvisionScheduler and PNC.ProvisionScheduler.MarkDirty then
-            PNC.ProvisionScheduler.MarkDirty(record, "bandage", 0)
-        end
-        if PNC.WorldItemService and PNC.WorldItemService.RequestBandageRip then
-            PNC.WorldItemService.RequestBandageRip(record, {
-                urgent = true,
-                targetCount = 1,
-                source = "wounded_no_bandage",
-            })
+    local playerOwned = isPlayerOwnedRecord(Treatment, record)
+    if missingBandage and playerOwned then
+        local supplyRetryAt = tonumber(state.nextBandageSupplyCheckAt) or 0
+        if now >= supplyRetryAt or now < (supplyRetryAt - 30000) then
+            state.nextBandageSupplyCheckAt = now + (tonumber(Const.SELF_BANDAGE_RETRY_MS) or 5000)
+            if PNC.NeedSupplyBridge and PNC.NeedSupplyBridge.EnsureMedical then
+                PNC.NeedSupplyBridge.EnsureMedical(record, "BANDAGE", partId, false)
+            end
+            if PNC.ProvisionScheduler and PNC.ProvisionScheduler.MarkDirty then
+                PNC.ProvisionScheduler.MarkDirty(record, "bandage", 0)
+            end
+            if PNC.WorldItemService and PNC.WorldItemService.RequestBandageRip then
+                PNC.WorldItemService.RequestBandageRip(record, {
+                    urgent = true,
+                    targetCount = 1,
+                    source = "wounded_no_bandage",
+                })
+            end
         end
         if state.phase ~= "idle" then
             clearAction(record, zombie, "missing_bandage")
@@ -181,6 +221,68 @@ function Behavior.Tick(record, zombie, now)
     if not threat then
         threat = groupAlert
     end
+    if state.phase == "ai_ripping" then
+        if insideSafetyRadius(threat, safetyRadius) then
+            if record.health and record.health.state == "incapacitated" then
+                clearAction(record, zombie, "threat_nearby")
+                return false
+            end
+            return yieldToCombat(record, zombie, threat, now)
+        end
+        record.activeBehavior = "RipBandage"
+        if MoveIntent and MoveIntent.Hold then
+            MoveIntent.Hold(record, "self_bandage")
+        end
+        if Animation and Animation.MaintainBump then
+            Animation.MaintainBump(zombie, record, "RipSheets", state.finishAt)
+        end
+        if now < (tonumber(state.finishAt) or 0) then return true end
+        if zombie and Animation and Animation.FinishBump then
+            Animation.FinishBump(zombie, true)
+        end
+        local crafted = synthesizeAiRippedSheets(record, zombie)
+        state.phase = "idle"
+        state.partId = nil
+        state.finishAt = 0
+        state.nextAiRipAt = now + AI_FAST_RIP_COOLDOWN_MS
+        state.retryAt = now + 250
+        state.lastResult = crafted and "ai_fast_ripped" or "ai_fast_rip_failed"
+        record.runtime.tacticalState = nil
+        if crafted then
+            record.runtime.forceSyncEvent = "world_item_ripped"
+        end
+        return true
+    end
+
+    if missingBandage and not playerOwned then
+        if insideSafetyRadius(threat, safetyRadius) then
+            if record.health and record.health.state == "incapacitated" then
+                return false
+            end
+            return yieldToCombat(record, zombie, threat, now)
+        end
+        if now < (tonumber(state.nextAiRipAt) or 0) then
+            return false
+        end
+        state.phase = "ai_ripping"
+        state.partId = partId
+        state.startedAt = now
+        state.finishAt = now + AI_FAST_RIP_DURATION_MS
+        state.interruptedReason = nil
+        record.activeBehavior = "RipBandage"
+        record.runtime.tacticalState = "self_bandage"
+        record.runtime.inCombatUntil = 0
+        if MoveIntent and MoveIntent.Hold then
+            MoveIntent.Hold(record, "self_bandage")
+        end
+        if zombie and Animation and Animation.PlayBump then
+            Animation.PlayBump(zombie, record, "RipSheets", {
+                leaseUntil = state.finishAt,
+            })
+        end
+        return true
+    end
+
     if state.phase == "bandaging" then
         if insideSafetyRadius(threat, safetyRadius) then
             if record.health and record.health.state == "incapacitated" then
@@ -203,7 +305,10 @@ function Behavior.Tick(record, zombie, now)
         end
         if now < (tonumber(state.finishAt) or 0) then return true end
         local usingSplint = state.useSplint
-        if usingSplint then
+        local actKind = tostring(state.treatmentAction or (usingSplint and "splint" or "bandage"))
+        if actKind ~= "bandage" and Treatment.ExecuteResolvedAction then
+            applied, label = Treatment.ExecuteResolvedAction(record, record, state.partId, state.treatmentPlan)
+        elseif usingSplint then
             applied, label = Treatment.TryNPCSplint(record, state.partId)
         else
             applied, label = Treatment.TryNPCBandage(record, state.partId, { bandageType = state.bandageType })
@@ -215,14 +320,17 @@ function Behavior.Tick(record, zombie, now)
         state.partId = nil
         state.bandageType = nil
         state.useSplint = nil
+        state.treatmentAction = nil
+        state.treatmentPlan = nil
         state.bandageName = nil
         state.finishAt = 0
-        state.retryAt = now + (applied and 750
+        -- Continue promptly to the next step (e.g. extract bullet -> stitch -> bandage).
+        state.retryAt = now + (applied and 350
             or (tonumber(Const.SELF_BANDAGE_RETRY_MS) or 5000))
-        state.lastResult = applied and (usingSplint and "splinted" or "bandaged") or tostring(label or "failed")
+        state.lastResult = applied and tostring(label or (usingSplint and "splinted" or "bandaged")) or tostring(label or "failed")
         record.runtime.tacticalState = nil
         if applied then
-            record.runtime.forceSyncEvent = usingSplint and "splinted" or "self_bandaged"
+            record.runtime.forceSyncEvent = actKind == "bandage" and "self_bandaged" or tostring(label or actKind)
         end
         return true
     end

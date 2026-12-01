@@ -13,6 +13,12 @@ local Core = PNC.Core
 
 Service.STATUS = Status
 Service.TERMINAL = Repository.TERMINAL
+Service.Revision = tonumber(Service.Revision) or 0
+
+local function bumpRevision()
+    Service.Revision = (tonumber(Service.Revision) or 0) + 1
+    return Service.Revision
+end
 
 local function copy(value)
     return Core and Core.DeepCopy and Core.DeepCopy(value) or value
@@ -156,6 +162,7 @@ function Service.CreateRequest(spec)
     if existing then
         updateExisting(existing, spec, at)
         Repository.Put(existing)
+        bumpRevision()
         emit("MEDICAL_CARE_REQUEST_CHANGED", existing, "coalesced")
         return copy(existing), "coalesced"
     end
@@ -189,6 +196,7 @@ function Service.CreateRequest(spec)
     }
     task = Repository.Put(task)
     if not task then return nil, "MEDICAL_TASK_PERSIST_FAILED" end
+    bumpRevision()
     emit("MEDICAL_CARE_REQUESTED", task, "created")
     return copy(task), "created"
 end
@@ -342,6 +350,7 @@ function Service.SetPhase(id, phase, options)
     task.lastProgressAt = at
     task.revision = task.revision + 1
     Repository.Put(task)
+    bumpRevision()
     emit("MEDICAL_CARE_PHASE_CHANGED", task, "phase_changed")
     if previousSupplyRequest and phase ~= Status.WAITING_FOR_SUPPLY then
         supplyResolution = options.supplyResolution
@@ -389,6 +398,7 @@ function Service.Complete(id, reason)
     task.completionReason = reason and tostring(reason) or nil
     task.revision = task.revision + 1
     Repository.Put(task)
+    bumpRevision()
     emit("MEDICAL_CARE_COMPLETED", task, reason or "completed")
     notifySupplyRequest(supplyRequest, "resolved")
     return true, copy(task)
@@ -411,6 +421,7 @@ function Service.Cancel(id, reason)
     task.lastProgressAt = task.updatedAt
     task.revision = task.revision + 1
     Repository.Put(task)
+    bumpRevision()
     emit("MEDICAL_CARE_CANCELLED", task, task.cancellationReason)
     notifySupplyRequest(supplyRequest, "resolved")
     return true, copy(task)
@@ -439,6 +450,7 @@ function Service.Requeue(id, reason, retryDelayMs)
     task.lastProgressAt = nowAt
     task.revision = task.revision + 1
     Repository.Put(task)
+    bumpRevision()
     emit("MEDICAL_CARE_REQUEST_CHANGED", task, "requeued")
     notifySupplyRequest(supplyRequest, "resolved")
     return true, copy(task)

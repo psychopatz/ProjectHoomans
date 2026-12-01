@@ -25,6 +25,7 @@ Router.Register(Const.CMD_BANDAGE, function(player, args)
             bandageType = args.bandageType,
             remove = args.remove == true,
             removeSplint = args.removeSplint == true,
+            surgicalAction = args.surgicalAction,
         })
     end
 end)

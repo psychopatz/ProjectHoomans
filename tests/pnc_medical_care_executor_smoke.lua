@@ -346,8 +346,12 @@ local supplyTask = {
     policy = { requireItem = true },
 }
 tasks[supplyTask.id] = supplyTask
+local nonFollowOk, nonFollowReason = Executor.RequestBandageSupport(supplyTask.id)
+T.equal(nonFollowOk, false, "base/non-following colonist does not spam RequestBandageSupport")
+T.equal(nonFollowReason, "follow_only_bandage_support")
+doctor.orderSpec = { kind = "follow" }
 local waiting, supplyReason = Executor.RequestBandageSupport(supplyTask.id)
-T.truthy(waiting, "missing bandage starts support without an exception")
+T.truthy(waiting, "missing bandage starts support for following companion without an exception")
 T.equal(supplyReason, "waiting_for_supply")
 local firstSearches = donorSearches
 T.truthy(Executor.RequestBandageSupport(supplyTask.id))

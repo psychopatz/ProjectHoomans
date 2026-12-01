@@ -303,6 +303,68 @@ local function handleTriggerSuicide(record, npcId, command, args)
     return true, ok == true, res
 end
 
+local function handleForceSit(record, npcId, command)
+    if command ~= "force_sit" then return false end
+    local zombie = Registry.GetLiveZombie and Registry.GetLiveZombie(npcId) or nil
+    local now = Core and Core.Now and Core.Now() or 0
+    local execs = PNC.AutonomyExecutors or {}
+    local facilitySeat = execs.FacilitySeat
+    local roamingSeat = execs.RoamingSeat
+    record.runtime = record.runtime or {}
+
+    -- Release any existing conflicting seat/activity cleanly first
+    if record.runtime.roamingSeat and roamingSeat and type(roamingSeat.Stop) == "function" then
+        roamingSeat.Stop(record, zombie, "debug_force_sit_restart")
+    end
+    if record.runtime.facilityActivity and PNC.FacilityJobs and type(PNC.FacilityJobs.Stop) == "function" then
+        PNC.FacilityJobs.Stop(record, "debug_force_sit_restart")
+    end
+    if PNC.BehaviorCommon and type(PNC.BehaviorCommon.ClearCombatTarget) == "function" then
+        PNC.BehaviorCommon.ClearCombatTarget(record, "debug_force_sit", zombie)
+    end
+
+    local ok = false
+    local lane = "none"
+    local detail = "no_seat_found"
+
+    -- 1. Colonists at home or camp use the canonical FacilitySeat pipeline
+    if facilitySeat and type(facilitySeat.IsEligible) == "function"
+        and type(facilitySeat.AcquireSeat) == "function"
+        and type(facilitySeat.StartSeat) == "function"
+    then
+        local allowed, camp, base = facilitySeat.IsEligible(record)
+        if allowed then
+            local acquired = facilitySeat.AcquireSeat(record, zombie, camp, base)
+            if acquired and acquired.target then
+                ok = facilitySeat.StartSeat(record, acquired, camp, zombie) == true
+                lane = camp and "camp_facility_seat" or "home_facility_seat"
+                detail = ok and tostring(acquired.resourceKey or "started") or "facility_seat_start_failed"
+            end
+        end
+    end
+
+    -- 2. AI-owned NPCs (or any NPC outside a home/camp seat) use canonical RoamingSeat
+    if not ok and zombie and roamingSeat
+        and type(roamingSeat.FindCandidate) == "function"
+        and type(roamingSeat.StartCandidate) == "function"
+    then
+        local candidate = roamingSeat.FindCandidate(record, zombie)
+        if candidate and candidate.resource and candidate.target then
+            ok = roamingSeat.StartCandidate(record, zombie, candidate, now, "roam", { debugForce = true }) == true
+            lane = "roaming_seat"
+            detail = ok and tostring(candidate.resource.resourceKey or "started") or "roaming_seat_start_failed"
+        end
+    end
+
+    if Core and Core.LogInfo then
+        Core.LogInfo("debug_force_sit npc=" .. tostring(record.id)
+            .. " ok=" .. tostring(ok == true)
+            .. " lane=" .. tostring(lane)
+            .. " detail=" .. tostring(detail))
+    end
+    return true, ok == true, detail
+end
+
 local HANDLERS = {
     handlePresence,
     handleHealth,
@@ -312,6 +374,7 @@ local HANDLERS = {
     handleDebugToggle,
     handleForceShareItem,
     handleForceRipClothing,
+    handleForceSit,
     handleTriggerSuicide,
 }
 

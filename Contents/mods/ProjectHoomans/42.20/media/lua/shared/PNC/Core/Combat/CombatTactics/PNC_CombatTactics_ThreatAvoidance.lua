@@ -128,13 +128,14 @@ function Tactics.TryReposition(record, zombie, target, effectiveMode, reason, eq
     if effectiveMode == "ranged" or effectiveMode == "mixed" then
         aiming = Skills and Skills.GetLevel
             and Skills.GetLevel(record, "Aiming") or 0
-        if target.kind == "zombie"
-            and dist < (tonumber(Const.RANGED_MIN_STANDOFF) or 2.2)
+        local standoff = tonumber(Const.RANGED_MIN_STANDOFF) or 2.2
+        if (target.kind == "zombie" or target.kind == "npc" or target.kind == "player")
+            and dist < standoff
         then
             return Internal.StartRetreat(
                 record, zombie, target,
-                1.4 + math.min(aiming, 6) * 0.12,
-                report.pressureCount >= 2 and "run" or "walk",
+                1.8 + math.min(aiming, 6) * 0.12,
+                (report.pressureCount >= 2 or dist < 1.8) and "run" or "walk",
                 0.25, Const.COMBAT_KITE_RETREAT_LOCK_MS,
                 "maintaining_range", nil
             )

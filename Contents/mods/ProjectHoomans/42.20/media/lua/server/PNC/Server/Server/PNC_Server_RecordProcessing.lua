@@ -339,7 +339,9 @@ function H.ProcessRecord(record, now)
                 .. " path=" .. tostring(tPathMs) .. "ms"
                 .. " sync=" .. tostring(tSyncMs) .. "ms"
                 .. " job=" .. tostring(record.activeJob or "")
-                .. " act=" .. tostring(record.activeBehavior or ""))
+                .. " act=" .. tostring(record.activeBehavior or "")
+                .. (record.runtime and record.runtime._behSub
+                    and (" sub=" .. tostring(record.runtime._behSub)) or ""))
         end
     end
     if timerName then

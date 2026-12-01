@@ -126,6 +126,12 @@ local function resolveHoomansContext(entry)
         then
             enriched.tacticalClass = snapshot.tacticalClass
         end
+        if type(snapshot.hostility) == "table" then
+            enriched.hostility = snapshot.hostility
+        end
+        if snapshot.hostileToPlayer == true then
+            enriched.hostileToPlayer = true
+        end
         if snapshot.recruited == true or enriched.recruited == nil then
             enriched.recruited = snapshot.recruited
         end
@@ -163,6 +169,9 @@ local function resolveHoomansContext(entry)
             and (enriched.tacticalClass == nil or tostring(enriched.tacticalClass) == "" or tostring(enriched.tacticalClass) == "neutral")
         then
             enriched.tacticalClass = record.tacticalClass
+        end
+        if enriched.hostility == nil and type(record.hostility) == "table" then
+            enriched.hostility = record.hostility
         end
         if record.recruited == true or enriched.recruited == nil then
             enriched.recruited = record.recruited

@@ -48,6 +48,21 @@ local function workTargetProvider(order, worker, live)
     corpse = Service.GetCorpseAt(assignment.sourceX, assignment.sourceY,
         assignment.sourceZ, assignment.haulToken,
         assignment.deathMarkerId)
+    if not corpse and (assignment.haulToken ~= nil or assignment.deathMarkerId ~= nil) then
+        local sx = math.floor(tonumber(assignment.sourceX) or 0)
+        local sy = math.floor(tonumber(assignment.sourceY) or 0)
+        local sz = math.floor(tonumber(assignment.sourceZ) or 0)
+        for dx = -1, 1 do
+            if corpse then break end
+            for dy = -1, 1 do
+                if dx ~= 0 or dy ~= 0 then
+                    corpse = Service.GetCorpseAt(sx + dx, sy + dy, sz,
+                        assignment.haulToken, assignment.deathMarkerId)
+                    if corpse then break end
+                end
+            end
+        end
+    end
     if not corpse and tostring(order.phase or "") == "CARRYING"
         and Internal.resolveCorpseForCarry
     then

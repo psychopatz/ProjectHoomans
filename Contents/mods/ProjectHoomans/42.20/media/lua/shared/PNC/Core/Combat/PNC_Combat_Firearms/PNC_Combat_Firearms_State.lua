@@ -5,17 +5,29 @@ local Settings = PNC.Sandbox
 function Firearms.IsPlayerOwned(record)
     if type(record) ~= "table" then return false end
     return record.recruited == true
+        or record.colonyOwned == true
         or record.ownerOnlineID ~= nil
         or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
 end
 
+-- Unified ammo reserve policy:
+--   * AI-owned NPCs: always unlimited reserve (still track magazine & reload).
+--   * Player-owned NPCs: respect Sandbox NPCAmmoConsumption (when false / unlimited
+--     ammo, they still track magazine & reload without requiring ammo items).
 function Firearms.UsesInventoryAmmo(record)
-    local enabled = Settings and Settings.CompanionAmmoRealismEnabled
-        and Settings.CompanionAmmoRealismEnabled()
-        or (Settings and Settings.GetBoolean
-            and Settings.GetBoolean("NPCAmmoConsumption", false)
-            or false)
-    return enabled == true and Firearms.IsPlayerOwned(record)
+    if not Firearms.IsPlayerOwned(record) then
+        return false
+    end
+    local settings = PNC.Sandbox or Settings
+    local enabled = false
+    if settings and type(settings.CompanionAmmoRealismEnabled) == "function" then
+        enabled = settings.CompanionAmmoRealismEnabled() == true
+    elseif settings and type(settings.NPCAmmoConsumptionEnabled) == "function" then
+        enabled = settings.NPCAmmoConsumptionEnabled() == true
+    elseif settings and type(settings.GetBoolean) == "function" then
+        enabled = settings.GetBoolean("NPCAmmoConsumption", false) == true
+    end
+    return enabled == true
 end
 
 function Firearms.HasUnlimitedReserve(record)

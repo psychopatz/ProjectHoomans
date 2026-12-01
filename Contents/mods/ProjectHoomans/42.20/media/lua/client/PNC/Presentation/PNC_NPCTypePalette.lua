@@ -84,17 +84,66 @@ local function entryFacts(entry)
             or snapshot.presenceState == corpseState
             or record.presenceState == corpseState
         )
+    local function localPlayerMatchesKeys(keys)
+        if type(keys) ~= "table" then return false end
+        if keys["*"] == true then return true end
+        local localPlayer = type(getPlayer) == "function" and getPlayer() or nil
+        if not localPlayer then
+            if type(getSpecificPlayer) == "function" then
+                local okP, p = pcall(getSpecificPlayer, 0)
+                if okP then localPlayer = p end
+            end
+        end
+        if not localPlayer then return false end
+        if PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" then
+            local pKey = PNC.PlayerCharacters.GetEntityKey(localPlayer)
+            if pKey and keys[tostring(pKey)] == true then return true end
+        end
+        if type(localPlayer.getUsername) == "function" then
+            local okU, uname = pcall(localPlayer.getUsername, localPlayer)
+            if okU and uname and tostring(uname) ~= "" then
+                local u = tostring(uname)
+                if keys[u] == true or keys["user:" .. u] == true then return true end
+            end
+        end
+        if type(localPlayer.getOnlineID) == "function" then
+            local okO, oid = pcall(localPlayer.getOnlineID, localPlayer)
+            if okO and oid ~= nil and keys["oid:" .. tostring(oid)] == true then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function hostilityTableMatches(h)
+        if type(h) ~= "table" then return false end
+        if h.attackPlayers == true then return true end
+        local mode = string.lower(tostring(h.mode or ""))
+        if mode == "hostile" or mode == "faction_war" then return true end
+        if type(h.hostilePlayerKeys) == "table" and localPlayerMatchesKeys(h.hostilePlayerKeys) then
+            return true
+        end
+        return false
+    end
+
+    local hostileToViewer = entry.hostileToPlayer == true
+        or snapshot.hostileToPlayer == true
+        or tacticalClass == "hostile"
+        or hostilityTableMatches(entry.hostility)
+        or hostilityTableMatches(snapshot.hostility)
+        or hostilityTableMatches(record.hostility)
+
     local orderKind = string.lower(tostring(firstValue(
         entry.orderKind,
         snapshot.orderKind,
         orderSpec.kind,
         ""
     )))
-    return tacticalClass, colonist, deathMarker, orderKind
+    return tacticalClass, colonist, deathMarker, orderKind, hostileToViewer
 end
 
 function Palette.ResolveType(entry)
-    local tacticalClass, colonist, deathMarker, orderKind = entryFacts(entry)
+    local tacticalClass, colonist, deathMarker, orderKind, hostileToViewer = entryFacts(entry)
     if deathMarker then
         return colonist and "deadColonist" or "dead"
     end
@@ -107,6 +156,7 @@ function Palette.ResolveType(entry)
         return "follower"
     end
     if colonist then return "colonist" end
+    if hostileToViewer then return "hostile" end
     if Palette.COLORS[tacticalClass] then return tacticalClass end
     return "neutral"
 end

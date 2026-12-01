@@ -25,8 +25,17 @@ local LOW_PARTS = {
 }
 
 local HIGH_PARTS = { Head = true, Neck = true }
-local SUPPLY_RETRY_MS = 1500
-local SUPPLY_PREFLIGHT_MS = 2000
+local SUPPLY_RETRY_MS = 10000
+local SUPPLY_PREFLIGHT_MS = 8000
+
+local function isFollowingPlayer(record)
+    if type(record) ~= "table" then return false end
+    if PNC.HomeDutyService and type(PNC.HomeDutyService.IsFollowing) == "function" then
+        return PNC.HomeDutyService.IsFollowing(record) == true
+    end
+    return tostring(record.orderSpec and record.orderSpec.kind or "")
+        == tostring(Const and Const.ORDER_FOLLOW or "follow")
+end
 local SUPPLY_NOTICE_RADIUS = 24
 local SUPPLY_NOTICE_REPEAT_MS = 30 * 60 * 1000
 local lastSupplyAttemptAt = {}
@@ -205,7 +214,7 @@ function Internal.IsPatientAvailable(patient, task)
     return type(patient) == "table" and patient.alive ~= false
 end
 
-function Internal.Treatable(patient, task)
+function Internal.Treatable(patient, task, actor)
     if (task and task.patientKind == "player")
         or (patient and type(patient) ~= "table" and patient.getBodyDamage)
     then
@@ -217,17 +226,19 @@ function Internal.Treatable(patient, task)
     then
         return {}
     end
-    return Wounds.GetTreatableWounds(patient)
+    local canExtract = actor ~= nil and Treatment and Treatment.CanNPCExtractForeignBody
+        and Treatment.CanNPCExtractForeignBody(actor) == true
+    return Wounds.GetTreatableWounds(patient, canExtract and { canExtractForeign = true } or nil)
 end
 
-function Executor.CurrentPart(patient, task)
+function Executor.CurrentPart(patient, task, actor)
     if (task and task.patientKind == "player")
         or (patient and type(patient) ~= "table" and patient.getBodyDamage)
     then
         local info = Internal.FindTreatablePlayerPart and Internal.FindTreatablePlayerPart(patient) or nil
         return info and info.partId or nil, info
     end
-    local entries = Internal.Treatable(patient, task)
+    local entries = Internal.Treatable(patient, task, actor)
     return entries[1] and tostring(entries[1].partId) or nil, entries[1]
 end
 Internal.CurrentPart = Executor.CurrentPart
@@ -306,10 +317,16 @@ function Internal.CanTreat(actor, task, cachedActiveTasks)
     end
     local busy, busyReason = isPatientAlreadyBeingTreated(actor, patient, pKind, cachedActiveTasks)
     if busy then return false, busyReason end
-    if not Internal.CurrentPart(patient, task) then
+    local partId = Internal.CurrentPart(patient, task, actor)
+    if not partId then
         return false, "patient_has_no_treatable_wound"
     end
-    if not Internal.hasTaskBandage(actor, task) then
+    local surgicalReady = pKind == "npc" and Treatment and Treatment.ResolveNextAction
+        and (function()
+            local p = Treatment.ResolveNextAction(actor, patient, partId)
+            return p ~= nil and p.action ~= nil and p.action ~= "bandage"
+        end)()
+    if not surgicalReady and not Internal.hasTaskBandage(actor, task) then
         return false, "missing_bandage"
     end
     return true, patient
@@ -533,5 +550,7 @@ Internal.SUPPLY_RETRY_MS = SUPPLY_RETRY_MS
 Internal.SUPPLY_PREFLIGHT_MS = SUPPLY_PREFLIGHT_MS
 Internal.SUPPLY_NOTICE_RADIUS = SUPPLY_NOTICE_RADIUS
 Internal.SUPPLY_NOTICE_REPEAT_MS = SUPPLY_NOTICE_REPEAT_MS
+Internal.IsFollowingPlayer = isFollowingPlayer
+Internal.IsCompanionOrColonist = isCompanionOrColonist
 
 return Executor

@@ -231,6 +231,12 @@ local function reconcileOrder(order, baseCandidates, now)
         Internal.indexPendingWorldEffect(order)
         return "WORLD_EFFECT_PENDING"
     end
+    if tostring(order.phase or "") == "CARRYING"
+        and order.workerId ~= nil
+        and task ~= nil and task.corpse ~= nil
+    then
+        return "BOUND"
+    end
     if type(payload) ~= "table" or not tonumber(payload.sourceX)
         or not tonumber(payload.sourceY) or not tonumber(payload.sourceZ)
     then
@@ -329,8 +335,13 @@ function Internal.reconcileActiveOrders(now, force, baseFilter)
             and payload.sourceZ
             and Internal.squareAt(payload.sourceX, payload.sourceY,
                 payload.sourceZ) ~= nil
+        local activeTask = Service.Runtime.byTask[tostring(order and order.id or "")]
+        local activelyCarrying = tostring(order.phase or "") == "CARRYING"
+            and order.workerId ~= nil
+            and activeTask ~= nil and activeTask.corpse ~= nil
         local baseCandidates
-        if pendingEffect(order) or order.status == Status.WAITING_FOR_WORLD
+        if activelyCarrying or pendingEffect(order)
+            or order.status == Status.WAITING_FOR_WORLD
             or not sourceLoaded
         then
             -- Active world waits only need their identity points checked. A

@@ -274,6 +274,63 @@ assertColor(byID3.npc_hostile_in_dt.color, Palette.COLORS.hostile,
 assertColor(byID3.npc_dead_in_dt.color, Palette.COLORS.dead,
     "DT trader decoration must never override dead gray")
 
+-- Relative hostility (neutral tacticalClass + hostilePlayerKeys) flips red for targeted player,
+-- even when DynamicTrading decorates the actor as a trader, while staying yellow for other players.
+local origGetPlayer = getPlayer
+getPlayer = function()
+    return {
+        getUsername = function() return "alice" end,
+        getOnlineID = function() return 11 end,
+    }
+end
+coreActors[#coreActors + 1] = {
+    actorID = "npc_betrayed_dt",
+    position = { x = 130, y = 230, z = 0 },
+}
+PNC.ClientState.snapshots["npc_betrayed_dt"] = {
+    id = "npc_betrayed_dt",
+    tacticalClass = "neutral",
+    alive = true,
+    hostility = {
+        attackPlayers = false,
+        hostilePlayerKeys = { ["user:alice"] = true },
+    },
+}
+CoreActorMap.RegisterDecorator("DynamicTrading:Trader", {
+    priority = 100,
+    decorate = function(entry, style)
+        if entry.actorID == "npc_trader"
+            or entry.actorID == "npc_hostile_in_dt"
+            or entry.actorID == "npc_dead_in_dt"
+            or entry.actorID == "npc_betrayed_dt"
+        then
+            style.color = TRADER_COLOR
+            style.hoverMetadata = { traderID = "trader:settlement_1", tradeAvailable = true }
+        end
+        return style
+    end,
+})
+CoreActorMap.InvalidateCache()
+local markersRel = CoreActorMap.BuildMarkers()
+local byIDRel = {}
+for _, m in ipairs(markersRel) do byIDRel[m.actorID] = m end
+assertColor(byIDRel.npc_betrayed_dt.color, Palette.COLORS.hostile,
+    "neutral NPC hostile to local player alice renders red even with DT trader decorator")
+
+getPlayer = function()
+    return {
+        getUsername = function() return "bob" end,
+        getOnlineID = function() return 22 end,
+    }
+end
+CoreActorMap.InvalidateCache()
+local markersBob = CoreActorMap.BuildMarkers()
+local byIDBob = {}
+for _, m in ipairs(markersBob) do byIDBob[m.actorID] = m end
+assertColor(byIDBob.npc_betrayed_dt.color, TRADER_COLOR,
+    "same NPC stays non-hostile for unaffected MP player bob")
+getPlayer = origGetPlayer
+
 -- Server visibility filter check (PNC_CoreSurvivorWorldPresentationAdapter)
 PNC.Registry = {
     Get = function(id)

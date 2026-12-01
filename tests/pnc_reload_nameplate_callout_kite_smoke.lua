@@ -231,4 +231,60 @@ assertEq(done3, true, "Exhausted failsafe should end reload early once rounds ar
 assertEq(r3, "reload_partial_exhausted", "Reason should be reload_partial_exhausted")
 assertEq(loadedShells, 2, "2 shells should remain loaded and ready to fire immediately")
 
+-- 6) StepReloadKite moves away from close hostile NPCs as well as zombies (unified pipeline).
+do
+    local hostileNpc = { id = "npc_raider", alive = true, x = 12, y = 10, z = 0 }
+    PNC.SpatialIndex = {
+        QueryNPCs = function() return { hostileNpc } end,
+    }
+    PNC.Relationships = {
+        AreNPCsEnemies = function(_, other) return other == hostileNpc end,
+    }
+    local shooter = { id = "npc_shooter", x = 10, y = 10, z = 0, runtime = {} }
+    local sx, sy = 10, 10
+    local body = {
+        getX = function() return sx end,
+        getY = function() return sy end,
+        getZ = function() return 0 end,
+        setX = function(_, v) sx = v end,
+        setY = function(_, v) sy = v end,
+        setNextX = function() end,
+        setNextY = function() end,
+    }
+    local npcTarget = { kind = "npc", id = "npc_raider", x = 12, y = 10, z = 0, distSq = 4 }
+    local kited, reason = Tactics.StepReloadKite(shooter, body, npcTarget, nowMs + 100)
+    assertTruthy(kited, "StepReloadKite should backpedal away from close hostile NPC")
+    assertEq(reason, "reloading_kiting", "Reload kite reason against hostile NPC")
+    assertTruthy(sx < 10, "Shooter should move away (-X) from hostile NPC at +X")
+end
+
+-- 7) Unified Sandbox unlimited-ammo policy:
+--    * AI-owned NPCs always have unlimited reserve (still reload).
+--    * Player-owned colonists respect Sandbox NPCAmmoConsumption (false = unlimited reserve).
+do
+    local ammoRealism = false
+    PNC.Sandbox = {
+        CompanionAmmoRealismEnabled = function() return ammoRealism end,
+        NPCAmmoConsumptionEnabled = function() return ammoRealism end,
+        GetBoolean = function(_, key) return key == "NPCAmmoConsumption" and ammoRealism or false end,
+    }
+    PNC.Firearms = PNC.Firearms or {}
+    PNC.Combat = PNC.Combat or { Internal = {} }
+    require "PNC/Core/Combat/PNC_Combat_Firearms/PNC_Combat_Firearms_State"
+    local colonist = { id = "col_1", recruited = true, colonyOwned = true }
+    local aiNpc = { id = "ai_1", recruited = false, colonyOwned = false }
+
+    ammoRealism = false
+    assertEq(PNC.Firearms.HasUnlimitedReserve(colonist), true,
+        "Player-owned colonist has unlimited reserve when NPCAmmoConsumption is false")
+    assertEq(PNC.Firearms.HasUnlimitedReserve(aiNpc), true,
+        "AI-owned NPC always has unlimited reserve")
+
+    ammoRealism = true
+    assertEq(PNC.Firearms.HasUnlimitedReserve(colonist), false,
+        "Player-owned colonist uses inventory ammo when NPCAmmoConsumption is true")
+    assertEq(PNC.Firearms.HasUnlimitedReserve(aiNpc), true,
+        "AI-owned NPC still has unlimited reserve when NPCAmmoConsumption is true")
+end
+
 print("PASS: pnc_reload_nameplate_callout_kite_smoke")

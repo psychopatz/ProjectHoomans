@@ -157,6 +157,11 @@ function Combat.TryRanged(record, zombie, target)
         if magazine.ammoNotRequired ~= true
             and (tonumber(magazine.count) or 0) <= 0
         then
+            if record.runtime
+                and now < (tonumber(record.runtime.reloadInterruptedUntil) or 0)
+            then
+                return false, "reload_interrupted_backoff"
+            end
             if magazine.unlimitedReserve == true
                 or (tonumber(magazine.looseAmmo) or 0) > 0
             then

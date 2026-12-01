@@ -226,7 +226,7 @@ function Internal.ShouldScanFollowThreat(record, now, active)
     local state
     local interval = active
         and (tonumber(Const.FOLLOW_THREAT_ACTIVE_SCAN_MS) or 150)
-        or (tonumber(Const.FOLLOW_THREAT_IDLE_SCAN_MS) or 500)
+        or math.max(900, tonumber(Const.FOLLOW_THREAT_IDLE_SCAN_MS) or 900)
     record.runtime = runtime
     state = Internal.GetFollowState(record)
     if runtime.target ~= nil then return true end

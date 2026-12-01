@@ -104,6 +104,19 @@ function AtHome.Tick(record, zombie)
     if zombie and rt and not rt.facilityActivity and not rt.workOrderId
         and not rt.taskLeaseId and not rt.animationScene
     then
+        local tasking = PNC.Tasking
+        if tasking and tasking.Events and type(tasking.Events.Emit) == "function" then
+            local nextAmbientAt = tonumber(rt._nextHomeAmbientAt) or 0
+            if now >= nextAmbientAt then
+                local ambJitter = ((string.byte(tostring(record.id or "a"), 1) or 0) % 5) * 1000
+                rt._nextHomeAmbientAt = now + 6000 + ambJitter
+                tasking.Events.Emit("AMBIENT_OPPORTUNITY", {
+                    npcId = record.id,
+                    source = "BehaviorAtHome",
+                    cause = "AMBIENT_OPPORTUNITY",
+                })
+            end
+        end
         local nextStroll = tonumber(rt._nextHomeStrollAt) or 0
         if nextStroll == 0 then
             local jitter = ((string.byte(tostring(record.id or "a"), 1) or 0) % 15) * 1000

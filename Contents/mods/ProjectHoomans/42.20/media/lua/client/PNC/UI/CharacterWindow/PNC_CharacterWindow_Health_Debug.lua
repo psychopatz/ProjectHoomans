@@ -247,7 +247,15 @@ function Debug.ShowHealthMenu(view, partId, x, y)
     local canApply = wound and not wound.dressingHealed
         and (not wound.bandaged or wound.bandageDirty)
     local canRemove = wound and (wound.bandaged or wound.splinted)
-    if not canDebug and (not player or not (canApply or canRemove)) then return false end
+    local canSurgical = wound and not wound.dressingHealed and (
+        wound.haveBullet == true
+        or wound.haveGlass == true
+        or ((wound.deepWounded == true or wound.type == "deep_wound") and wound.stitched ~= true and wound.haveBullet ~= true and wound.haveGlass ~= true)
+        or (wound.infectedWound == true or (tonumber(wound.woundInfectionLevel) or 0) >= 0.5)
+        or ((wound.type == "fracture" or wound.fractured == true) and wound.splinted ~= true
+            and partId ~= "Head" and partId ~= "Torso_Upper" and partId ~= "Torso_Lower")
+    )
+    if not canDebug and (not player or not (canApply or canRemove or canSurgical)) then return false end
 
     local context = ISContextMenu.get(0, x + view:getAbsoluteX(), y + view:getAbsoluteY())
     if player and canRemove and PNC.Client and PNC.Client.RemoveBandage then
@@ -263,6 +271,42 @@ function Debug.ShowHealthMenu(view, partId, x, y)
             local remove = context:addOption(Shared.Text("ContextMenu_Remove_Splint", "Remove Splint"),
                 nil, function() PNC.Client.RemoveBandage(view.npcId, partId, true) end)
             remove.notAvailable = not (inRange or clientOnly)
+        end
+    end
+    if player and canSurgical and PNC.Client and PNC.Client.PerformSurgicalTreatment then
+        local inRange = PNC.Treatment and PNC.Treatment.IsPlayerInBandageRange
+            and PNC.Treatment.IsPlayerInBandageRange(player, view.npcId)
+        local clientOnly = PNC.Core and PNC.Core.IsClientOnly and PNC.Core.IsClientOnly()
+        local hasTool = function(kind)
+            return PNC.Treatment and PNC.Treatment.FindPlayerSurgicalTool
+                and PNC.Treatment.FindPlayerSurgicalTool(player, kind) ~= nil
+        end
+        local function addSurgOption(labelKey, fallback, actionId, toolKind)
+            local opt = context:addOption(Shared.Text(labelKey, fallback), nil, function()
+                PNC.Client.PerformSurgicalTreatment(view.npcId, partId, actionId, false)
+            end)
+            opt.notAvailable = not ((inRange or clientOnly) and hasTool(toolKind))
+        end
+        if wound.haveBullet == true then
+            addSurgOption("ContextMenu_Remove_Bullet", "Remove Bullet", "remove_bullet", "tweezers")
+        end
+        if wound.haveGlass == true then
+            addSurgOption("ContextMenu_Remove_Glass", "Remove Glass", "remove_glass", "tweezers")
+        end
+        if (wound.deepWounded == true or wound.type == "deep_wound")
+            and wound.stitched ~= true and wound.haveBullet ~= true and wound.haveGlass ~= true
+        then
+            addSurgOption("ContextMenu_Stitch", "Stitch Wound", "stitch", "suture")
+        end
+        if (wound.infectedWound == true or (tonumber(wound.woundInfectionLevel) or 0) >= 0.5)
+            and (tonumber(wound.alcoholLevel) or 0) < 0.5
+        then
+            addSurgOption("ContextMenu_Disinfect", "Disinfect Wound", "disinfect", "disinfectant")
+        end
+        if (wound.type == "fracture" or wound.fractured == true) and wound.splinted ~= true
+            and partId ~= "Head" and partId ~= "Torso_Upper" and partId ~= "Torso_Lower"
+        then
+            addSurgOption("ContextMenu_Splint", "Apply Splint", "splint", "splint")
         end
     end
     if player and canApply then

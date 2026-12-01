@@ -156,35 +156,68 @@ local function addCommunityTargets(output, faction, options)
     end
 end
 
+local okZones, ZoneRegistryMod = pcall(require, "PsychopatzCore/World/PC_ZoneRegistry")
+local ZoneRegistry = okZones and type(ZoneRegistryMod) == "table" and ZoneRegistryMod or nil
+
+local function resolveBaseBoundsFast(base, baseService)
+    local zReg = ZoneRegistry or (PsychopatzCore and PsychopatzCore.ZoneRegistry) or nil
+    if base and base.baseZoneId and zReg and type(zReg.get) == "function" then
+        local zone = zReg.get(base.baseZoneId)
+        if zone and type(zone.cachedBounds) == "table" then
+            return zone.cachedBounds
+        end
+    end
+    if baseService and type(baseService.BuildSnapshot) == "function" then
+        local snapshot = baseService.BuildSnapshot(base)
+        return snapshot and snapshot.geometry and snapshot.geometry.bounds or nil
+    end
+    return nil
+end
+
 local function addPlayerBaseTargets(output, faction, options)
     local repository = PNC.SettlementRepository
     local baseService = PNC.BaseService
     local locations = PNC.AbstractLocations
     if not repository or not repository.State
-        or not baseService or not baseService.BuildSnapshot
         or not faction or not faction.mobile
     then
         return
     end
+    local origin = originPoint(faction, options)
+    local hostile = faction.archetypeID == "looter"
+        or (Factions and type(Factions.IsFactionAtWar) == "function"
+            and Factions.IsFactionAtWar(faction.id) == true)
     for _, base in pairs(repository.State.bases or {}) do
         local ownerFaction = base.factionId and Factions.Get
             and Factions.Get(base.factionId) or nil
         if ownerFaction and ownerFaction.id ~= faction.id
             and isPlayerOwnedFaction(ownerFaction)
         then
-            local snapshot = baseService.BuildSnapshot(base)
-            local bounds = snapshot and snapshot.geometry
-                and snapshot.geometry.bounds or nil
+            local bounds = resolveBaseBoundsFast(base, baseService)
             if bounds then
                 local targetX = (bounds.minX + bounds.maxX) / 2
                 local targetY = (bounds.minY + bounds.maxY) / 2
+                local targetZ = bounds.minZ or 0
+                local perimeterStaging = false
+                if not hostile and PNC.AmbientVisitService
+                    and type(PNC.AmbientVisitService.ResolvePerimeterPoint) == "function"
+                then
+                    local perim = PNC.AmbientVisitService.ResolvePerimeterPoint(
+                        base, origin.x, origin.y, 4
+                    )
+                    if perim then
+                        targetX, targetY, targetZ = perim.x, perim.y, perim.z
+                        perimeterStaging = true
+                    end
+                end
+                local locPrefix = perimeterStaging and "aloc_mobile_player_base_perim_"
+                    or "aloc_mobile_player_base_"
                 local location = locations and locations.Register
                     and locations.Register({
-                        id = "aloc_mobile_player_base_"
-                            .. tostring(base.id),
+                        id = locPrefix .. tostring(base.id),
                         type = "SETTLEMENT",
                         x = targetX, y = targetY,
-                        z = bounds.minZ or 0,
+                        z = targetZ,
                         tags = { SETTLEMENT = true, FRIENDLY = true,
                             SAFE = true },
                     }) or nil
@@ -195,11 +228,11 @@ local function addPlayerBaseTargets(output, faction, options)
                         zoneID = base.baseZoneId,
                     })
                 if target then
-                    target.radius = math.max(8, math.min(32,
+                    target.perimeterStaging = perimeterStaging
+                    target.radius = perimeterStaging and 5 or math.max(8, math.min(32,
                         math.sqrt(((bounds.maxX - bounds.minX) / 2) ^ 2
                             + ((bounds.maxY - bounds.minY) / 2) ^ 2)))
-                    target.distanceSq = distanceSq(
-                        originPoint(faction, options), target)
+                    target.distanceSq = distanceSq(origin, target)
                     output[#output + 1] = target
                 end
             end

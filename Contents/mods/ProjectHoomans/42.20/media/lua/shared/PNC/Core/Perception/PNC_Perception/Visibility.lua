@@ -31,7 +31,7 @@ function Perception.CanSeeWorldObject(record, targetObject)
     end
     record.runtime = record.runtime or {}
     runtime = record.runtime
-    bucket = math.floor(Core.Now() / 100)
+    bucket = math.floor(Core.Now() / 250)
     cache = runtime.perceptionVisibilityCache
     if not cache or cache.bucket ~= bucket then
         cache = { bucket = bucket, values = {} }

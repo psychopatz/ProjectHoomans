@@ -13,12 +13,25 @@ PNC.WorldLoot = PNC.WorldLoot or {}
 local WorldLoot = PNC.WorldLoot
 
 local DEFAULT_SCAN_RADIUS = 5
-local DEFAULT_SCAN_COOLDOWN_MS = 6000
+local DEFAULT_SCAN_COOLDOWN_MS = 15000
 local DEFAULT_CLAIM_TTL_MS = 12000
 local EMPTY_CONTAINER_TTL_MS = 60000
 local MAX_SCANS_PER_TICK = 1
-local MAX_CONTAINER_FILLS_PER_SCAN = 1
-local MAX_TILES_PER_SCAN = 64
+local MAX_CONTAINER_FILLS_PER_SCAN = 0
+local MAX_TILES_PER_SCAN = 16
+local MAX_SCAN_TIME_MS = 2
+
+local function wallClockMs()
+    if type(getTimeInMillis) == "function" then
+        local ok, v = pcall(getTimeInMillis)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    if type(getTimestampMs) == "function" then
+        local ok, v = pcall(getTimestampMs)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    return 0
+end
 local DEFAULT_ROOT_CAPACITY = 10.0
 local MAX_AI_LOOT_ITEMS = 12
 
@@ -342,7 +355,11 @@ function WorldLoot.ScanNearbyTarget(record, nowMs, opts)
 
     local radius = math.max(1, math.min(10, math.floor(tonumber(opts.radius) or DEFAULT_SCAN_RADIUS)))
     local prefs = policy.preferences or {}
-    local fillBudget = { count = 0, max = MAX_CONTAINER_FILLS_PER_SCAN }
+    local maxFills = opts.allowContainerFill == true and 1
+        or (opts.bypassBudget and 1 or MAX_CONTAINER_FILLS_PER_SCAN)
+    local fillBudget = { count = 0, max = maxFills }
+    local scanStartMs = (not opts.bypassBudget) and wallClockMs() or 0
+    local timeExceeded = false
 
     local best = nil
     local bestDistSq = math.huge
@@ -359,7 +376,14 @@ function WorldLoot.ScanNearbyTarget(record, nowMs, opts)
 
     local tilesChecked = 0
     local function scanSquare(sx, sy)
+        if timeExceeded then return end
         tilesChecked = tilesChecked + 1
+        if scanStartMs > 0 and (tilesChecked % 4 == 0) then
+            if (wallClockMs() - scanStartMs) >= MAX_SCAN_TIME_MS then
+                timeExceeded = true
+                return
+            end
+        end
         local sq = cell:getGridSquare(sx, sy, rz)
         if not sq then return end
 
@@ -481,18 +505,18 @@ function WorldLoot.ScanNearbyTarget(record, nowMs, opts)
     scanSquare(rx, ry)
     if not best then
         for r = 1, radius do
-            if tilesChecked >= tileLimit then break end
+            if tilesChecked >= tileLimit or timeExceeded then break end
             for dx = -r, r do
-                if tilesChecked >= tileLimit then break end
+                if tilesChecked >= tileLimit or timeExceeded then break end
                 scanSquare(rx + dx, ry - r)
-                if tilesChecked < tileLimit then
+                if tilesChecked < tileLimit and not timeExceeded then
                     scanSquare(rx + dx, ry + r)
                 end
             end
             for dy = -r + 1, r - 1 do
-                if tilesChecked >= tileLimit then break end
+                if tilesChecked >= tileLimit or timeExceeded then break end
                 scanSquare(rx - r, ry + dy)
-                if tilesChecked < tileLimit then
+                if tilesChecked < tileLimit and not timeExceeded then
                     scanSquare(rx + r, ry + dy)
                 end
             end

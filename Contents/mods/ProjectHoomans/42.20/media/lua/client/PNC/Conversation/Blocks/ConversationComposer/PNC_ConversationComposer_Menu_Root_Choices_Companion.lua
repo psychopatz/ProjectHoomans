@@ -45,7 +45,6 @@ local function appendUnrecruitedChoices(choices, context)
                 Composer.RequestSettlementAdmission(context.npcID)
             end,
         }
-        return
     end
 
     if context.ambientVisitPreview

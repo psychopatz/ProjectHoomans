@@ -3,6 +3,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
 require "PNC/WorldItems/PNC_WorldItemService_Requests"
+require "PNC/WorldItems/PNC_CorpseDumpLootService"
 
 PNC = PNC or {}
 PNC.WorldItemService = PNC.WorldItemService or {}
@@ -163,9 +164,15 @@ function Service.TickAutonomous(record, now, options)
     cdMap.autoTick = now + DEFAULT_AUTONOMOUS_COOLDOWN_MS
 
     local Treatment = PNC.Treatment
-    local needMed = not Treatment or not Treatment.RequiresNPCMedicalItem
-        or Treatment.RequiresNPCMedicalItem(record) == true
-    local wounds = PNC.NPCWounds and PNC.NPCWounds.FindTreatableWound
+    local isPlayerOwned = (Treatment and type(Treatment.IsPlayerOwnedNPC) == "function"
+        and Treatment.IsPlayerOwnedNPC(record) == true)
+        or record.recruited == true
+        or record.colonyOwned == true
+        or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
+        or record.ownerOnlineID ~= nil
+    local needMed = isPlayerOwned and (not Treatment or not Treatment.RequiresNPCMedicalItem
+        or Treatment.RequiresNPCMedicalItem(record) == true)
+    local wounds = needMed and PNC.NPCWounds and PNC.NPCWounds.FindTreatableWound
         and PNC.NPCWounds.FindTreatableWound(record) or nil
     local bandages = needMed and bandageCount(record) or 1
     if needMed and wounds and bandages < 1 then
@@ -179,15 +186,12 @@ function Service.TickAutonomous(record, now, options)
         end
         return okWoundRip, wReason, wIntent
     end
-    -- Proactive rag replenishment from corpses, curtains, drawers, and floor items
-    -- outside restricted base/safehouse zones (strictly throttled & bucket-cached).
     if needMed and bandages < 1 and now >= (tonumber(cdMap.provisionRip) or 0) then
-        cdMap.provisionRip = now + 15000
+        cdMap.provisionRip = now + 20000
         local okRip, ripReason, ripIntent = Service.RequestBandageRip(record, {
-            urgent = false, targetCount = 2, now = now, cooldownMs = 15000,
-            sourceTypes = { corpses = true, containers = true, floorItems = true, curtains = true },
+            urgent = false, targetCount = 2, now = now, cooldownMs = 20000,
             cell = options and options.cell or nil,
-            allowRestrictedZones = false,
+            allowRestrictedZones = true,
         })
         if okRip then
             emitNoRagsBeat(record, now, ripIntent and ripIntent.candidate and ripIntent.candidate.sourceType)

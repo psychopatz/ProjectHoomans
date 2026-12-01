@@ -15,7 +15,7 @@ local AMBIENT_FACILITY_ID = Internal.AMBIENT_FACILITY_ID
 local RESERVATION_PURPOSE = Internal.RESERVATION_PURPOSE
 local GUARD_RESERVATION_PURPOSE = Internal.GUARD_RESERVATION_PURPOSE
 
-local function startCandidate(record, zombie, candidate, at, ownerKind)
+local function startCandidate(record, zombie, candidate, at, ownerKind, options)
     local resourcesService = facilityResources()
     local reservationsService = facilityReservations()
     local id = tostring(record and record.id or "")
@@ -53,6 +53,7 @@ local function startCandidate(record, zombie, candidate, at, ownerKind)
         seating = true,
         floorSeating = floorSeating,
         ownerKind = ownerKind,
+        debugForce = type(options) == "table" and options.debugForce == true or nil,
         phase = "TRAVELLING",
         sceneId = sceneId,
         startedAt = at,
