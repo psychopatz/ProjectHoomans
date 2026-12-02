@@ -455,10 +455,12 @@ Work.ReconcileHandlers.CORPSE_HAUL = function()
     corpseRuns = corpseRuns + 1
     return 0
 end
+PNC.SettlementRepository.State.bases["base-u6"] = { id = "base-u6" }
 Work.NextPassAt = 0
 Work.Tick(clock + 1000)
 local runsAfterFirst = corpseRuns
 Work.Tick(clock + 1010) -- same cadence window -> skipped (0 work)
+PNC.SettlementRepository.State.bases["base-u6"] = nil
 T.equal(runsAfterFirst, 1, "WorkService runs dirty pass once")
 T.equal(corpseRuns, 1, "WorkService skips unscheduled clean-frame chore polls")
 

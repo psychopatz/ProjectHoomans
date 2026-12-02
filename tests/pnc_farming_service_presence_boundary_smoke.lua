@@ -45,9 +45,11 @@ for name in pairs(publicFunctions) do
     T.equal(type(PNC.FarmingService[name]), "function",
         "entry point preserves FarmingService." .. name)
 end
-T.equal(publicCount, 16, "farming-service function declaration count")
+T.equal(publicCount, 17, "farming-service function declaration count")
 T.equal(type(PNC.FarmingService.CreateZone), "function",
     "entry point exposes FarmingService.CreateZone")
+T.equal(type(PNC.FarmingService.ApplyDeferredFarmPlow), "function",
+    "entry point exposes FarmingService.ApplyDeferredFarmPlow")
 T.equal(type(PNC.FarmingService.HasActionableWork), "function",
     "entry point exposes FarmingService.HasActionableWork")
 T.equal(type(PNC.FarmingService.Internal.Provider), "table",

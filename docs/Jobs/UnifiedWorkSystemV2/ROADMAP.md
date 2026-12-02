@@ -1,5 +1,7 @@
 # UnifiedWorkSystemV2 — Complete Roadmap & Acceptance Gates
 
+> **Status:** `READY FOR USER LIVE TEST` — Phases W0–W5 complete and `TEST_VERIFIED` on `main`. Only user-owned native SP/MP in-game verification remains.
+
 ## Parent Goal (Completion Boundary)
 Replace the fragile push-based work queue and fragmented chore executors in **ProjectHoomans** with the unified, pull-based, Kahlua2-safe, SP/MP server-authoritative **Unified Work System V2** defined in `ARCHITECTURE.md`—unblocking deadlocked corpse hauling immediately, enforcing RimWorld `P1..P4` work priorities, unifying Farming/Lumber/Fishing/CorpseHaul onto `WorkGiver` + `WorkBlackboard` + `WorkToilRunner` + `WorkZoneService`, and delivering high-fidelity, chunk-indexed `WorldEffectJournal` abstract/live parity across SP and MP.
 

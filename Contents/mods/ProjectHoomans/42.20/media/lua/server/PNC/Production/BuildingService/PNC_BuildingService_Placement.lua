@@ -79,9 +79,11 @@ function H.SquareAt(x, y, z)
     if not cell and IsoWorld and IsoWorld.instance then
         cell = IsoWorld.instance.currentCell
     end
-    if not cell or type(cell.getGridSquare) ~= "function" then return nil end
+    if not cell or type(cell.getGridSquare) ~= "function" then
+        return nil, false
+    end
     return cell:getGridSquare(math.floor(tonumber(x) or 0),
-        math.floor(tonumber(y) or 0), math.floor(tonumber(z) or 0))
+        math.floor(tonumber(y) or 0), math.floor(tonumber(z) or 0)), true
 end
 
 function H.HasPlacementConflict(square, blueprint)
@@ -145,11 +147,11 @@ function H.Place(order)
     if base and H.TargetValid and not H.TargetValid(base, blueprint, descriptor) then
         return false, "BUILD_TARGET_OUTSIDE_BASE"
     end
-    local square = H.SquareAt(blueprint.x, blueprint.y, blueprint.z)
-    if not square then
+    local square, hasCell = H.SquareAt(blueprint.x, blueprint.y, blueprint.z)
+    if hasCell and not square then
         return false, "BUILD_CHUNK_LOADING"
     end
-    if H.HasPlacementConflict(square, blueprint) then
+    if square and H.HasPlacementConflict(square, blueprint) then
         return false, "BUILD_TILE_CONFLICT"
     end
     local info = descriptor and descriptor.nativeObjectInfo or nil

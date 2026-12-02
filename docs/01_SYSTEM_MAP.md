@@ -224,11 +224,29 @@
   memory recording and deduplicated 1-hop hearsay propagation
 - `PNC_SocialEventDebug`: opt-in read-only processed-event diagnostics
 - `PNC.Tasking` (`PNC_TaskPriority`, `PNC_TaskLeaseService`, `PNC_Tasking_Claims`):
-  unified 8-band priority arbiter (`SAME_BAND_MARGIN = 0.08`, cap `64`), dirty
-  reevaluation queue, and atomic lease-bound resource claims
-- `PNC_WorkService` & `PNC_WorkToilRunner`: `O(dirty)` colony work reconciler
-  and 5-step dual executor unifying `FARMING`, `FISHING`, `LUMBER`, and
-  `CORPSE_HAUL` adapters with `AbortOrder` claim/input/tool cleanup
+  unified 8-band priority arbiter (`SAME_BAND_MARGIN = 0.08`, cap `64`, strict
+  `P1 > P2 > P3 > P4` precedence inside autonomous colony work bands while
+  preserving `FORCED_ORDER`), dirty reevaluation queue (including immediate
+  `WORK_POLICY_CHANGED` invalidation across Work, MedicalCare, and Scavenge),
+  and atomic lease-bound resource claims
+- `PNC_WorkService`, `PNC_WorkRepository`, `PNC_WorkBlackboard`,
+  `PNC_WorkGivers`, `PNC_WorkZoneService`, `PNC_WorkToilRunner`, and
+  `PNC_WorldEffectService` (Unified Work System V2): single authoritative colony
+  labor stack (`"work"` Tasking provider only; legacy duplicate `"farming"`,
+  `"lumber"`, and `"fishing"` Tasking providers retired). Features O(1) idle
+  tick fast-path, monotonic `WorkRepository.Revision`, ONI-style event-driven
+  `WorkBlackboard` (`<= 64` tiles/slice scans, 128-entry Known-Corpse ledger),
+  RimWorld-style pull-based `WorkGivers` (`P1 -> P4` early short-circuit),
+  compiled `WorkScenario/Defs/Colony.lua` (`workDefs`)-driven `WorkToilRunner`
+  with Live/Abstract step parity and `GameTime:getWorldAgeHours()` clocks,
+  8x8 chunk-indexed 3-state `WorldEffectJournal` (`APPLIED | RETRY_WAIT |
+  TERMINAL_DROP`, O(1) `LoadGridsquare` -> `dirtyChunks`, `<= 4`/tick drain,
+  immediate ModData pruning + 20-entry debug ring buffer), direct unloaded
+  `SFarmingSystem` (`SPlantGlobalObject`) mutation + `FARM_PLOW` (`gos_farming.bin`
+  caps & dead-plot cleanup), `CORPSE_TRANSFER` (`MOVE` with dump auto-retarget &
+  decay expiry + opt-in `DISPOSE` hard-protecting `PNC_DeathMarkerID` and player
+  corpses), `TREE_REMOVE`, and dedicated-MP server-authoritative `BUILD_OBJECT_SPAWN`
+  with conflict material refunds
 - `PNC_AutonomyScorer`, `PNC_AutonomyTaskProvider`, `PNC.AutonomyExecutors`
   (`server/PNC/Tasking/Autonomy/Executors/`, 16 modular files folding retired
   `Settlement/FacilityJobs` ambient/seat loops into `PNC.Tasking` with zero
@@ -266,7 +284,11 @@
   fixed-community inspection, service-backed controls, NPC diagnostics,
   hideout map shapes, and vacant-site claim dispatch
 - `PNC_ColonistWindow`: normal player-facing roster, Needs, Activities, and
-  Task pages, plus the gated storage/provision `DEBUG` tab
+  Task pages (including on-demand "Why Not Working?" diagnostics in
+  `PNC_ColonistTask`), plus the gated storage/provision `DEBUG` tab
+- `PNC_WorldEffectDebugWindow`: admin/debug-only 8x8 chunk-grouped
+  `WorldEffectJournal` inspector with "Force Reconcile Loaded" server action
+  (zero allocations when closed)
 - `PNC_ColonyManagementWindow`: normal player-facing overview, people, and
   colony-management pages opened from the in-game radio UI; its migrated
   debug tab is no longer exposed

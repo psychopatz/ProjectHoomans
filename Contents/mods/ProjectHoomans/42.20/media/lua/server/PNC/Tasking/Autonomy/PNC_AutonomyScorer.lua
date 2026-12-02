@@ -47,6 +47,13 @@ local function registry()
     return AutonomyAdRegistry
 end
 
+local okUtil, PCUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
+PCUtil = okUtil and PCUtil or nil
+
+local function compareStringAsc(a, b)
+    return tostring(a or "") < tostring(b or "")
+end
+
 local function sortedAdIds(reg)
     local ids = {}
     local ads = reg and reg.ads or nil
@@ -54,7 +61,11 @@ local function sortedAdIds(reg)
     for adId in pairs(ads) do
         ids[#ids + 1] = adId
     end
-    table.sort(ids)
+    if PCUtil and type(PCUtil.sort) == "function" then
+        PCUtil.sort(ids, compareStringAsc)
+    else
+        table.sort(ids, compareStringAsc)
+    end
     return ids
 end
 

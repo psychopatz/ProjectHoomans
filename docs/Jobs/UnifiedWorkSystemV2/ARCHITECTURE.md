@@ -1,5 +1,7 @@
 # UnifiedWorkSystemV2 — Architecture Contract
 
+> **Status:** `READY FOR USER LIVE TEST` — All developer-verifiable phases (W0–W5) are implemented, `TEST_VERIFIED`, lint-clean (`pz-kahlua-lint --severity=ERROR` = 0 errors), and adversarially audited. Native Project Zomboid SP/MP live playtesting remains user-owned.
+
 ## 1. Purpose & Authority Boundary
 Deliver a single-authority, pull-based, Kahlua2-friendly, SP/MP server-authoritative colony work architecture in **ProjectHoomans** that bridges **Live** and **Abstract** simulation—including world-mutating chores (Corpse Hauling, Farming, Lumber, Fishing, Construction)—without split task providers, stale pre-queued chore deadlocks, or unbounded world scans.
 

@@ -149,6 +149,13 @@ local function buildSelectedDetail(record, now)
     }
 end
 
+local okUtil, PCUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
+PCUtil = okUtil and PCUtil or nil
+
+local function compareStringAsc(a, b)
+    return tostring(a or "") < tostring(b or "")
+end
+
 local function listWorkReconcilers()
     local work = PNC.WorkService
     if not work or type(work.ReconcileHandlers) ~= "table" then
@@ -158,7 +165,11 @@ local function listWorkReconcilers()
     for op in pairs(work.ReconcileHandlers) do
         names[#names + 1] = tostring(op)
     end
-    table.sort(names)
+    if PCUtil and type(PCUtil.sort) == "function" then
+        PCUtil.sort(names, compareStringAsc)
+    else
+        table.sort(names, compareStringAsc)
+    end
     return #names > 0 and table.concat(names, ", ") or "none"
 end
 

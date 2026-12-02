@@ -161,12 +161,27 @@ local function matchesSituationContext(record, sitId, opts)
     return true
 end
 
+local okUtil, PCUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
+PCUtil = okUtil and PCUtil or nil
+
+local function compareStringAsc(a, b)
+    return tostring(a or "") < tostring(b or "")
+end
+
+local function sortStrings(list)
+    if PCUtil and type(PCUtil.sort) == "function" then
+        PCUtil.sort(list, compareStringAsc)
+    else
+        table.sort(list, compareStringAsc)
+    end
+end
+
 local function pairKey(sitId, participantIds)
     local sorted = {}
     for i = 1, #participantIds do
         sorted[i] = participantIds[i]
     end
-    table.sort(sorted)
+    sortStrings(sorted)
     return sitId .. ":" .. table.concat(sorted, ",")
 end
 
@@ -206,7 +221,7 @@ function Service.TryTriggerForNPC(record, at, opts)
     for sitId in pairs(situations) do
         sitIds[#sitIds + 1] = sitId
     end
-    table.sort(sitIds)
+    sortStrings(sitIds)
 
     local lastReason = "NO_MATCHING_SITUATION"
     for i = 1, #sitIds do

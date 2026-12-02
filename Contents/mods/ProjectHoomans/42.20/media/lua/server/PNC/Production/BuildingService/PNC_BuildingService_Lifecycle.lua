@@ -220,12 +220,6 @@ function H.Complete(order)
     local xpOk, xpReason = H.AwardBuildXP(order, descriptor)
     if not xpOk then return false, xpReason end
 
-    local square = blueprint and H.SquareAt
-        and H.SquareAt(blueprint.x, blueprint.y, blueprint.z) or nil
-    if blueprint and not square then
-        H.EnqueueBuildSpawnEffect(order, blueprint)
-        return true, "WORLD_EFFECT_PENDING"
-    end
     local placed, reason = H.Place(order)
     if not placed then
         if reason == "BUILD_CHUNK_LOADING" and blueprint then
