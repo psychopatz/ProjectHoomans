@@ -60,7 +60,7 @@ local function normalizeRequirements(recipe)
             end
         end
         if #types > 0 then
-            table.sort(types)
+            table.sort(types, function(a, b) return tostring(a) < tostring(b) end)
             local itemCount = call(input, "isItemCount") == true
             local amount = itemCount and call(input, "getIntAmount")
                 or call(input, "getAmount")

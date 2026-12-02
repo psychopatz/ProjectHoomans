@@ -101,41 +101,74 @@ local function returnHomeDefenseContext(record)
     local order = record and record.orderSpec or nil
     local travel = record and record.travel or nil
     local metadata = travel and travel.metadata or nil
+    local runtime = record and record.runtime or nil
     local travelKind = tostring(Const.ORDER_TRAVEL or "travel")
     if tostring(order and order.kind or "") ~= travelKind
-        or type(metadata) ~= "table"
-        or tostring(metadata.purpose or "") ~= "return_home"
+        or type(travel) ~= "table"
     then
         return nil
     end
-    local baseId = metadata.baseId
-    local homeSvc = PNC.HomeDutyService
-    local nearBase = false
-    if baseId and homeSvc and type(homeSvc.IsWithinHome) == "function"
-        and homeSvc.IsWithinHome(record, record.x, record.y, record.z, baseId)
+    -- Yield to horde retreat/flank when TravelTactics is actively evading.
+    if runtime and runtime.fleeingFromThreat == true then
+        return nil
+    end
+    if type(metadata) == "table"
+        and tostring(metadata.purpose or "") == "return_home"
     then
-        nearBase = true
-    else
-        local dest = travel.destination or travel.arrivalAction or nil
-        if type(dest) == "table" and tonumber(dest.x) and tonumber(dest.y) then
-            local dx = (tonumber(record.x) or 0) - tonumber(dest.x)
-            local dy = (tonumber(record.y) or 0) - tonumber(dest.y)
-            local nearRad = math.max(14, colonyHomeEngageRadius(order))
-            nearBase = (dx * dx + dy * dy) <= (nearRad * nearRad)
+        local baseId = metadata.baseId
+        local homeSvc = PNC.HomeDutyService
+        local nearBase = false
+        if baseId and homeSvc and type(homeSvc.IsWithinHome) == "function"
+            and homeSvc.IsWithinHome(record, record.x, record.y, record.z, baseId)
+        then
+            nearBase = true
+        else
+            local dest = travel.destination or travel.arrivalAction or nil
+            if type(dest) == "table" and tonumber(dest.x) and tonumber(dest.y) then
+                local dx = (tonumber(record.x) or 0) - tonumber(dest.x)
+                local dy = (tonumber(record.y) or 0) - tonumber(dest.y)
+                local nearRad = math.max(14, colonyHomeEngageRadius(order))
+                nearBase = (dx * dx + dy * dy) <= (nearRad * nearRad)
+            end
+        end
+        if nearBase then
+            local ctx = context(
+                "return_home",
+                "return_home",
+                firstNumber(record.x, travel.destination and travel.destination.x),
+                firstNumber(record.y, travel.destination and travel.destination.y),
+                firstNumber(record.z, travel.destination and travel.destination.z),
+                colonyHomeEngageRadius(order),
+                nil,
+                ownerToken(record, "return_home", "return_home")
+            )
+            ctx.baseId = baseId
+            ctx.record = record
+            return ctx
         end
     end
-    if not nearBase then return nil end
+    -- Unified long-distance travel defense: admit en_route travelers into
+    -- ThreatGuard for close threats and hostile NPCs (respecting attackType)
+    -- while TravelTactics handles horde flank/flee steering.
+    if tostring(travel.state or "") ~= "en_route" then
+        return nil
+    end
+    if tostring(record.attackType or Const.ATTACK_TYPE_AUTO or "auto")
+        == tostring(Const.ATTACK_TYPE_NONE or "none")
+    then
+        return nil
+    end
+    local travelRadius = tonumber(Const.TRAVEL_IMMEDIATE_ENGAGE_RADIUS) or 5.5
     local ctx = context(
-        "return_home",
-        "return_home",
+        "travel",
+        "travel",
         firstNumber(record.x, travel.destination and travel.destination.x),
         firstNumber(record.y, travel.destination and travel.destination.y),
         firstNumber(record.z, travel.destination and travel.destination.z),
-        colonyHomeEngageRadius(order),
+        travelRadius,
         nil,
-        ownerToken(record, "return_home", "return_home")
+        ownerToken(record, "travel", "travel")
     )
-    ctx.baseId = baseId
     ctx.record = record
     return ctx
 end

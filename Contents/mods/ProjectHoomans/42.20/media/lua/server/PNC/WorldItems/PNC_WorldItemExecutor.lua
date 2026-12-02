@@ -25,7 +25,11 @@ local function clearRuntime(record, body, reason, intent)
     if Common and Common.HaltMovement then
         Common.HaltMovement(record, body, reason or "world_item_end")
     end
-    if PNC.AnimationScenes and record and body then
+    if PNC.TaskAnimation and type(PNC.TaskAnimation.StopForWorker) == "function"
+        and record
+    then
+        PNC.TaskAnimation.StopForWorker(record, body, reason or "world_item_end")
+    elseif PNC.AnimationScenes and record and body then
         if type(PNC.AnimationScenes.Stop) == "function" then
             PNC.AnimationScenes.Stop(record, body, reason or "world_item_end")
         elseif type(PNC.AnimationScenes.Interrupt) == "function" then

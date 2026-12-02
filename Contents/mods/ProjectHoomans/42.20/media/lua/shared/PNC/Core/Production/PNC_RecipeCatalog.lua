@@ -85,7 +85,7 @@ local function normalizeResource(script, output)
         end
     end
     if #types == 0 then return nil, "NON_ITEM_OR_EMPTY_RESOURCE" end
-    table.sort(types)
+    table.sort(types, function(a, b) return tostring(a) < tostring(b) end)
     local amount = call(script, "getIntAmount")
         or call(script, "getAmount") or 1
     return {
@@ -163,7 +163,7 @@ local function normalizeTags(recipe)
             output[#output + 1] = tag
         end
     end
-    table.sort(output)
+    table.sort(output, function(a, b) return tostring(a) < tostring(b) end)
     return output
 end
 
@@ -280,7 +280,7 @@ function Catalog.Commands.Rebuild(recipes)
             }
         end
     end
-    table.sort(order)
+    table.sort(order, function(a, b) return tostring(a) < tostring(b) end)
     Catalog.ByKey, Catalog.ByResult, Catalog.ByIngredient = byKey, byResult, byIngredient
     Catalog.Unsupported, Catalog.Order = unsupported, order
     Catalog.Generation = Catalog.Generation + 1

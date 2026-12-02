@@ -10,6 +10,77 @@ local publishZombieGroupAlert = Internal.PublishZombieGroupAlert
 local auditDecision = Internal.AuditDecision
 local retainableTarget = Internal.RetainableTarget
 
+ThreatGuard.BaseAlerts = ThreatGuard.BaseAlerts or {}
+local BASE_THREAT_TTL_MS = 2500
+
+function Internal.PublishBaseThreat(baseId, target, now)
+    if not baseId or type(target) ~= "table" or target.alertOnly == true then
+        return nil
+    end
+    if PNC.WorkBlackboard
+        and type(PNC.WorkBlackboard.PublishBaseThreat) == "function"
+    then
+        return PNC.WorkBlackboard.PublishBaseThreat(baseId, target, now)
+    end
+    local key = tostring(baseId)
+    local at = tonumber(now) or 0
+    local alert = {
+        kind = target.kind,
+        zombieId = target.zombieId,
+        id = target.id,
+        npcId = target.npcId,
+        onlineID = target.onlineID,
+        target = target.target,
+        body = target.body,
+        x = tonumber(target.x) or 0,
+        y = tonumber(target.y) or 0,
+        z = tonumber(target.z) or 0,
+        visible = target.visible ~= false,
+        threatening = target.threatening == true or target.kind == "zombie",
+        groupAlert = true,
+        observedAt = at,
+        expiresAt = at + BASE_THREAT_TTL_MS,
+    }
+    ThreatGuard.BaseAlerts[key] = alert
+    return alert
+end
+
+function Internal.GetBaseThreat(baseId, now)
+    if not baseId then return nil end
+    if PNC.WorkBlackboard
+        and type(PNC.WorkBlackboard.GetBaseThreat) == "function"
+    then
+        return PNC.WorkBlackboard.GetBaseThreat(baseId, now)
+    end
+    local key = tostring(baseId)
+    local alert = ThreatGuard.BaseAlerts[key]
+    if type(alert) ~= "table" then return nil end
+    if (tonumber(now) or 0) >= (tonumber(alert.expiresAt) or 0) then
+        ThreatGuard.BaseAlerts[key] = nil
+        return nil
+    end
+    return alert
+end
+
+function Internal.ClearBaseThreat(baseId)
+    if not baseId then return end
+    if PNC.WorkBlackboard
+        and type(PNC.WorkBlackboard.ClearBaseThreat) == "function"
+    then
+        PNC.WorkBlackboard.ClearBaseThreat(baseId)
+    end
+    ThreatGuard.BaseAlerts[tostring(baseId)] = nil
+end
+
+local function publishIfBase(threatContext, target, now)
+    if threatContext and threatContext.baseId and target
+        and target.alertOnly ~= true
+    then
+        Internal.PublishBaseThreat(threatContext.baseId, target, now)
+    end
+    return target
+end
+
 function Internal.LogTransition(eventName, record, zombie, state, target, reason)
     local runtime = record and record.runtime or {}
     local modData = zombie and zombie.getModData and zombie:getModData() or nil
@@ -102,6 +173,25 @@ function Internal.RefreshTarget(record, state, threatContext, now)
     state.target = nil
     if now < (tonumber(state.nextScanAt) or 0) then return nil end
     state.nextScanAt = now + SCAN_MS
+    -- O(1) Base-Wide Shared Threat Alert fast-path: if another defender on this
+    -- base already located a live threat, validate & engage it without running
+    -- duplicate spatial/LOS sweeps per defender.
+    if threatContext and threatContext.baseId then
+        local sharedAlert = Internal.GetBaseThreat(threatContext.baseId, now)
+        if sharedAlert then
+            local validated = sharedAlert
+            if Targeting and Targeting.UpdateTargetFromWorld then
+                validated = Targeting.UpdateTargetFromWorld(record, sharedAlert)
+            end
+            if validated and Internal.IsThreat(validated, threatContext) then
+                auditDecision("target_acquired", record, nil, validated,
+                    "base_shared_alert")
+                return validated
+            elseif not validated then
+                Internal.ClearBaseThreat(threatContext.baseId)
+            end
+        end
+    end
     -- Fast spatial pre-check: when SpatialIndex reports 0 zombies within scan
     -- range and no urgent zombie attacker/alert is recorded, skip redundant
     -- zombie LOS sweeps cleanly while still checking hostile NPCs & group alerts.
@@ -129,7 +219,7 @@ function Internal.RefreshTarget(record, state, threatContext, now)
         if Internal.IsThreat(candidate, threatContext) then
             auditDecision("target_acquired", record, nil, candidate,
                 "immediate_npc")
-            return candidate
+            return publishIfBase(threatContext, candidate, now)
         end
     end
     if zombiesPresent and Targeting and Targeting.ResolveImmediateZombieThreat then
@@ -138,7 +228,7 @@ function Internal.RefreshTarget(record, state, threatContext, now)
             publishZombieGroupAlert(record, candidate, now)
             auditDecision("target_acquired", record, nil, candidate,
                 "immediate_zombie")
-            return candidate
+            return publishIfBase(threatContext, candidate, now)
         end
     end
     if zombiesPresent and PNC.Perception and PNC.Perception.FindProximityZombieAlert then
@@ -149,7 +239,7 @@ function Internal.RefreshTarget(record, state, threatContext, now)
         if Internal.IsThreat(candidate, threatContext) then
             auditDecision("target_acquired", record, nil, candidate,
                 candidate.alertOnly and "group_alert" or "proximity")
-            return candidate
+            return publishIfBase(threatContext, candidate, now)
         end
     end
     if PNC.Perception and PNC.Perception.FindNPCGroupAlert then
@@ -211,7 +301,7 @@ function Internal.RefreshTarget(record, state, threatContext, now)
     if Internal.IsThreat(candidate, threatContext) then
         auditDecision("target_acquired", record, nil, candidate,
             "resolver")
-        return candidate
+        return publishIfBase(threatContext, candidate, now)
     end
     auditDecision("target_rejected", record, nil, candidate, "no_eligible_threat")
     return nil

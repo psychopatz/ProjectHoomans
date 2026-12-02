@@ -87,6 +87,12 @@ local function clearRuntime(record, body, reason)
     local runtime = record and record.runtime or nil
     local state = runtime and runtime.medicalCare or nil
     releasePatientHold(state)
+    if record and PNC.TaskAnimation
+        and type(PNC.TaskAnimation.StopForWorker) == "function"
+    then
+        PNC.TaskAnimation.StopForWorker(record, body,
+            reason or "medical_care_end")
+    end
     if body then
         if Animation and Animation.FinishBump then
             Animation.FinishBump(body, true)

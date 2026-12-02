@@ -74,14 +74,6 @@ function Travel.Tick(record, zombie, _, _)
         and Stealth.IsTravelCombatActive
         and Stealth.IsTravelCombatActive(record)
         or false
-    if Stealth and Stealth.SetTravelCombatActive and wasInTravelCombat then
-        Stealth.SetTravelCombatActive(record, zombie, false)
-    end
-    Common.ClearCombatTarget(
-        record,
-        wasInTravelCombat and "travel_combat_clear" or "travel",
-        zombie
-    )
 
     target, state = Service.TickLive(
         record,
@@ -106,7 +98,20 @@ function Travel.Tick(record, zombie, _, _)
             record.activeBehavior = "Travel:Combat:Proactive"
             BehaviorCombat.TickEngage(record, zombie, tactics.combatTarget)
             return true
-        elseif (tactics.action == "flank" or tactics.action == "flee")
+        end
+        if Stealth and Stealth.SetTravelCombatActive and wasInTravelCombat then
+            Stealth.SetTravelCombatActive(record, zombie, false)
+        end
+        if not (record.runtime and record.runtime.threatGuard
+            and record.runtime.threatGuard.active == true)
+        then
+            Common.ClearCombatTarget(
+                record,
+                wasInTravelCombat and "travel_combat_clear" or "travel",
+                zombie
+            )
+        end
+        if (tactics.action == "flank" or tactics.action == "flee")
             and tactics.moveX and tactics.moveY
         then
             if PNC.GroupNavigationService and PNC.GroupNavigationService.NotifyPreemption then
@@ -155,6 +160,18 @@ function Travel.Tick(record, zombie, _, _)
             TRAVEL_NAVIGATION
         )
     else
+        if Stealth and Stealth.SetTravelCombatActive and wasInTravelCombat then
+            Stealth.SetTravelCombatActive(record, zombie, false)
+        end
+        if not (record.runtime and record.runtime.threatGuard
+            and record.runtime.threatGuard.active == true)
+        then
+            Common.ClearCombatTarget(
+                record,
+                wasInTravelCombat and "travel_combat_clear" or "travel",
+                zombie
+            )
+        end
         if Stealth and Stealth.ClearTravel then
             Stealth.ClearTravel(
                 record,

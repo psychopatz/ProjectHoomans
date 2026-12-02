@@ -1,5 +1,6 @@
 PNC = PNC or {}
 PNC.WorkAnimation = PNC.WorkAnimation or {}
+PNC.TaskAnimation = PNC.WorkAnimation
 
 local WorkAnimation = PNC.WorkAnimation
 local Scenes = PNC.AnimationScenes
@@ -8,6 +9,8 @@ WorkAnimation.WORK_CATEGORIES = {
     production = true,
     lumber = true,
     fishing = true,
+    scavenge = true,
+    medical = true,
 }
 
 local WORK_PREFIXES = {
@@ -15,6 +18,8 @@ local WORK_PREFIXES = {
     "work.",
     "lumber.",
     "fishing.",
+    "scavenge.",
+    "medical.",
 }
 
 ---Returns true when `scene` is a work-owned animation scene across any colony
@@ -38,7 +43,7 @@ function WorkAnimation.IsWorkScene(scene)
         and WorkAnimation.WORK_CATEGORIES[tostring(def.category or "")] == true
 end
 
----Clears all work-owned AnimSet variables on a live body.
+---Clears all task/work-owned AnimSet variables on a live body.
 function WorkAnimation.ClearVariables(zombie, opts)
     if not zombie or type(zombie.setVariable) ~= "function" then return end
     zombie:setVariable("PNCWorkOperation", "")
@@ -47,10 +52,11 @@ function WorkAnimation.ClearVariables(zombie, opts)
         zombie:setVariable("PNCCorpseCarrying", false)
     end
     zombie:setVariable("PNCZombieBitingNPC", false)
+    zombie:setVariable("LootPosition", "")
 end
 
----Single authoritative work-animation teardown for completion, cancel, abort,
----lease end, and stale-state recovery.
+---Single authoritative task/work-animation teardown for completion, cancel,
+---abort, lease end, and stale-state recovery across Work, Medical, and Scavenge.
 function WorkAnimation.StopForWorker(record, zombie, reason, opts)
     if type(record) ~= "table" then return false end
     opts = type(opts) == "table" and opts or {}
@@ -69,6 +75,9 @@ function WorkAnimation.StopForWorker(record, zombie, reason, opts)
             runtime.animationScene = nil
             stopped = true
         end
+    end
+    if runtime and opts.preserveActionProps ~= true then
+        runtime.sceneActionProps = nil
     end
     if opts.preserveSequence ~= true and PNC.WorkSequence
         and type(PNC.WorkSequence.Reset) == "function"

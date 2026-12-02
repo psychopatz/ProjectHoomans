@@ -30,7 +30,7 @@ local function cleanList(source, limit, maxLength)
             if #output >= limit then break end
         end
     end
-    table.sort(output)
+    table.sort(output, function(a, b) return tostring(a) < tostring(b) end)
     return output
 end
 
@@ -94,7 +94,7 @@ local function appendUnique(list, value, limit, maxLength)
     end
     if #list >= limit then return false end
     list[#list + 1] = value
-    table.sort(list)
+    table.sort(list, function(a, b) return tostring(a) < tostring(b) end)
     return true
 end
 

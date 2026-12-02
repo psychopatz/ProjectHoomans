@@ -24,7 +24,7 @@ local function scanJitterMs(record)
     return sum % 120
 end
 
-local function hasUrgentThreatSignal(runtime, now)
+local function hasUrgentThreatSignal(record, runtime, now)
     if runtime.target ~= nil then return true end
     local attacker = runtime.zombieAttacker
     if type(attacker) == "table" and (tonumber(attacker.observedAt) or 0) > 0 then
@@ -36,6 +36,13 @@ local function hasUrgentThreatSignal(runtime, now)
     end
     local recent = runtime.recentAttacker
     if type(recent) == "table" and now < (tonumber(recent.expiresAt) or 0) then
+        return true
+    end
+    local baseId = (record and record.orderSpec and record.orderSpec.baseId)
+        or runtime.homeBaseId
+    if baseId and baseId ~= "" and type(Internal.GetBaseThreat) == "function"
+        and Internal.GetBaseThreat(baseId, now) ~= nil
+    then
         return true
     end
     return false
@@ -57,7 +64,8 @@ function ThreatGuard.Tick(record, zombie, now)
     -- Zero-allocation O(1) idle gate: skip context & probe allocations while
     -- inside the per-NPC scan throttle unless an urgent threat signal is active.
     local nextScanAt = tonumber(runtime.threatGuardNextScanAt) or 0
-    if now < nextScanAt and not hasUrgentThreatSignal(runtime, now) then
+    local urgent = hasUrgentThreatSignal(record, runtime, now)
+    if now < nextScanAt and not urgent then
         return false
     end
     threatContext = Internal.ResolveContext(record)
@@ -68,7 +76,7 @@ function ThreatGuard.Tick(record, zombie, now)
         runtime._threatProbe = probe
     end
     probe.target = nil
-    probe.nextScanAt = hasUrgentThreatSignal(runtime, now) and 0 or nextScanAt
+    probe.nextScanAt = urgent and 0 or nextScanAt
     target = Internal.RefreshTarget(record, probe, threatContext, now)
     if not target then
         local baseNext = tonumber(probe.nextScanAt) or (now + SCAN_MS)

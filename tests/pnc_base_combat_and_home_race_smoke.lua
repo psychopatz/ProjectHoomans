@@ -118,7 +118,7 @@ PNC = {
         end,
     },
     BehaviorTargeting = {
-        UpdateTargetFromWorld = function(_, cur) return activeTarget or cur end,
+        UpdateTargetFromWorld = function(_, cur) return activeTarget end,
         ResolveImmediateZombieThreat = function()
             immediateZombieScans = immediateZombieScans + 1
             return activeTarget

@@ -13,6 +13,7 @@ local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 
 Blackboard.MAX_SCAN_TILES_PER_SLICE = 64
 Blackboard.MAX_KNOWN_CORPSES_PER_BASE = 128
+Blackboard.BASE_THREAT_TTL_MS = 2500
 Blackboard.DOMAINS = { "CORPSE_HAUL", "FARMING", "LUMBER", "FISHING" }
 
 Blackboard.Boards = Blackboard.Boards or {}
@@ -559,6 +560,55 @@ function Blackboard.GetSnapshot(baseId)
             dirtyMarks = board.stats.dirtyMarks,
         },
     }
+end
+
+---Publishes an ephemeral base-wide threat alert so nearby defenders share one
+---spatial discovery in O(1) instead of running N duplicate perception scans.
+function Blackboard.PublishBaseThreat(baseId, threat, at)
+    if not baseId or type(threat) ~= "table" then return nil end
+    local board = Blackboard.GetOrCreate(baseId)
+    if not board then return nil end
+    local now = tonumber(at) or nowMs()
+    local ttl = tonumber(threat.ttlMs) or Blackboard.BASE_THREAT_TTL_MS
+    board.activeThreat = {
+        kind = threat.kind,
+        zombieId = threat.zombieId,
+        id = threat.id,
+        npcId = threat.npcId,
+        onlineID = threat.onlineID,
+        target = threat.target,
+        body = threat.body,
+        x = tonumber(threat.x) or 0,
+        y = tonumber(threat.y) or 0,
+        z = tonumber(threat.z) or 0,
+        visible = threat.visible ~= false,
+        threatening = threat.threatening == true or threat.kind == "zombie",
+        groupAlert = true,
+        alertRadius = tonumber(threat.alertRadius),
+        observedAt = now,
+        expiresAt = now + math.max(250, ttl),
+    }
+    return board.activeThreat
+end
+
+---Returns the active non-expired ephemeral threat alert for a base (O(1)).
+function Blackboard.GetBaseThreat(baseId, at)
+    if not baseId then return nil end
+    local board = Blackboard.Boards[tostring(baseId)]
+    local alert = board and board.activeThreat or nil
+    if type(alert) ~= "table" then return nil end
+    local now = tonumber(at) or nowMs()
+    if now >= (tonumber(alert.expiresAt) or 0) then
+        board.activeThreat = nil
+        return nil
+    end
+    return alert
+end
+
+function Blackboard.ClearBaseThreat(baseId)
+    if not baseId then return end
+    local board = Blackboard.Boards[tostring(baseId)]
+    if board then board.activeThreat = nil end
 end
 
 return Blackboard

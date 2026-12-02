@@ -122,7 +122,7 @@ function Scenes.ListPools()
     for poolName in pairs(Scenes.Pools) do
         names[#names + 1] = poolName
     end
-    table.sort(names)
+    table.sort(names, function(a, b) return tostring(a) < tostring(b) end)
     return names
 end
 
