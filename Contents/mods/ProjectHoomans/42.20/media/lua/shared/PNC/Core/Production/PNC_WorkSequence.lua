@@ -101,6 +101,40 @@ function Sequence.Tick(record, zombie, order)
     end
 
     if state.failed or state.completed then return true end
+    if PNC.WorkAnimation and type(PNC.WorkAnimation.RunOneShot) == "function" then
+        local status, res = PNC.WorkAnimation.RunOneShot(
+            state, record, zombie, state.sceneId,
+            action.reason or "work_sequence",
+            {
+                slot = "_animRequested",
+                sceneRevision = state.startedAt > 0 and state.sceneRevision or nil,
+                durationMs = tonumber(action.durationMs),
+                now = now,
+                requireLiveBody = true,
+                ownerLeaseId = runtime.taskLeaseId,
+            }
+        )
+        if status == "completed" then
+            state.completed = true
+            runtime.forceSyncEvent = "work_sequence_complete"
+            return true
+        end
+        if status == "started" then
+            state.startedAt = now
+            state.sceneRevision = type(res) == "table" and res.revision or nil
+            return true
+        end
+        if status == "running" then
+            if state.startedAt == 0 then state.startedAt = now end
+            if state.sceneRevision == nil and type(res) == "table" then
+                state.sceneRevision = res.revision
+            end
+            return true
+        end
+        state.failed = tostring(res or "WORK_SCENE_REQUEST_FAILED")
+        state.startedAt = now
+        return true
+    end
     scene = runtime.animationScene
     if scene and scene.id == state.sceneId then return true end
     last = runtime.lastAnimationScene
@@ -126,6 +160,7 @@ function Sequence.Tick(record, zombie, order)
         repeatMode = "once",
         durationMs = tonumber(action.durationMs),
         now = now,
+        ownerLeaseId = runtime.taskLeaseId,
     })
     if not ok then
         state.failed = tostring(result or "WORK_SCENE_REQUEST_FAILED")

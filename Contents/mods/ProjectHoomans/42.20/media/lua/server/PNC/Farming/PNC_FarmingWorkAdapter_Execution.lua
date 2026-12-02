@@ -46,9 +46,12 @@ local function runLiveStep(order, worker, body, lease)
     if order.pendingOutput and order.pendingOutput.delivering == true
         and PNC.WorkOutputService and PNC.WorkOutputService.TickLiveDelivery
     then
+        local depositSceneId = (PNC.WorkDefinitions
+            and type(PNC.WorkDefinitions.DepositSceneForOperation) == "function"
+            and PNC.WorkDefinitions.DepositSceneForOperation("FARMING")) or "work.deposit"
         local ok, complete, reason = PNC.WorkOutputService.TickLiveDelivery(
             order, worker, body, order.pendingOutput, now, {
-                moveReason = "farming_stockpile", depositSceneId = "work.deposit",
+                moveReason = "farming_stockpile", depositSceneId = depositSceneId,
             })
         if not complete then return ok ~= false, reason end
         order.pendingOutput = nil

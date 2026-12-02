@@ -107,7 +107,10 @@ function Internal.CollectStockpileInputs(order, worker, body, target, reqs, tag,
         if status == "stalled" then return false, "STOCKPILE_UNREACHABLE" end
         if status ~= "arrived" then return "traveling", nil end
     end
-    local anim = oneShotFarmAnimation(order, worker, body, "work.grab", "farm_input_grab")
+    local grabSceneId = (PNC.WorkDefinitions
+        and type(PNC.WorkDefinitions.GrabSceneForOperation) == "function"
+        and PNC.WorkDefinitions.GrabSceneForOperation("FARMING")) or "work.grab"
+    local anim = oneShotFarmAnimation(order, worker, body, grabSceneId, "farm_input_grab")
     if anim ~= "completed" then return "animating", nil end
     local ok, reason = inputService.Collect(order, worker)
     if not ok then return false, reason or "INPUT_COLLECT_FAILED" end
@@ -130,8 +133,11 @@ local function awardFarmingXP(worker, action)
 end
 
 function Internal.PerformTileAction(order, worker, body, target, tile, action)
+    local farmSceneId = (PNC.WorkDefinitions
+        and type(PNC.WorkDefinitions.SceneForOperation) == "function"
+        and PNC.WorkDefinitions.SceneForOperation("FARMING")) or "facility.farm.work"
     local anim = oneShotFarmAnimation(
-        order, worker, body, "facility.farm.work", "farm_" .. string.lower(action))
+        order, worker, body, farmSceneId, "farm_" .. string.lower(action))
     if anim ~= "completed" then return "animating", nil end
     if action == "PLOW" then
         local ok, reason = FarmingAdapter.Plow(worker, body, tile)

@@ -94,12 +94,16 @@ function Lumber.TickWork(record, zombie, order)
     end
     if phase == "CHOPPING" then
         record.runtime = record.runtime or {}
+        local chopSceneId = (PNC.WorkDefinitions
+            and type(PNC.WorkDefinitions.SceneForOperation) == "function"
+            and PNC.WorkDefinitions.SceneForOperation("LUMBER"))
+            or "lumber.chop"
         local scene = record.runtime.animationScene
         if zombie and PNC.AnimationScenes
             and PNC.AnimationScenes.Request
-            and (not scene or scene.id ~= "lumber.chop")
+            and (not scene or scene.id ~= chopSceneId)
         then
-            PNC.AnimationScenes.Request(record, zombie, "lumber.chop", {
+            PNC.AnimationScenes.Request(record, zombie, chopSceneId, {
                 reason = "lumber_chop", repeatMode = "loop",
                 ownerLeaseId = record.runtime.taskLeaseId,
             })

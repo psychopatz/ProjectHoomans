@@ -80,7 +80,7 @@ function WorkAnimation.StopForWorker(record, zombie, reason, opts)
 end
 
 ---Shared one-shot work animation state machine used by Farming, Lumber,
----Fishing, and WorkOutputService without duplicated boilerplate.
+---Fishing, WorkOutputService, and WorkSequence without duplicated boilerplate.
 function WorkAnimation.RunOneShot(context, record, body, sceneId, reason, opts)
     opts = type(opts) == "table" and opts or {}
     local slot = tostring(opts.slot or "_animRequested")
@@ -89,14 +89,20 @@ function WorkAnimation.RunOneShot(context, record, body, sceneId, reason, opts)
     local scene = runtime and runtime.animationScene or nil
     if scene and tostring(scene.id or "") == tostring(sceneId) then
         if context then context[slot] = sceneId end
-        return "running"
+        return "running", scene
     end
     local last = runtime and runtime.lastAnimationScene or nil
+    local revMatches = opts.sceneRevision == nil
+        or (last and tonumber(last.revision) == tonumber(opts.sceneRevision))
     if requested and last and tostring(last.id or "") == tostring(sceneId)
+        and revMatches
         and tostring(last.reason or "") == "completed"
     then
         context[slot] = nil
-        return "completed"
+        return "completed", last
+    end
+    if not body and opts.requireLiveBody == true then
+        return "failed", "LIVE_BODY_REQUIRED"
     end
     if not PNC.AnimationScenes or type(PNC.AnimationScenes.Request) ~= "function" then
         if opts.completeIfUnavailable == true then
@@ -104,15 +110,46 @@ function WorkAnimation.RunOneShot(context, record, body, sceneId, reason, opts)
         end
         return "failed", "WORK_ANIMATION_UNAVAILABLE"
     end
-    local started = PNC.AnimationScenes.Request(record, body, sceneId, {
-        reason = reason, repeatMode = "once",
+    local reqOpts = {
+        reason = reason,
+        repeatMode = "once",
         ownerLeaseId = opts.ownerLeaseId or (runtime and runtime.taskLeaseId),
-    })
+    }
+    if opts.durationMs ~= nil then
+        reqOpts.durationMs = tonumber(opts.durationMs)
+    end
+    if opts.now ~= nil then
+        reqOpts.now = opts.now
+    end
+    local started, result = PNC.AnimationScenes.Request(record, body, sceneId, reqOpts)
     if started == false then
-        return "failed", "WORK_ANIMATION_FAILED"
+        return "failed", tostring(result or "WORK_ANIMATION_FAILED")
     end
     if context then context[slot] = sceneId end
-    return "started"
+    return "started", result
+end
+
+---Shared helper to register standardized one-shot work pickup/deposit aliases
+---without duplicating scene definitions across chore modules.
+function WorkAnimation.RegisterTransferAlias(sceneId, label, description, category)
+    local scenes = PNC.AnimationScenes
+    if not scenes or type(scenes.Register) ~= "function" then return false end
+    return scenes.Register(sceneId, {
+        label = label,
+        description = description,
+        category = tostring(category or "production"),
+        priority = 45,
+        repeatMode = "once",
+        blocking = false,
+        bump = "Loot",
+        durationMs = 900,
+        interrupts = {
+            movement = true,
+            combat = true,
+            externalBump = true,
+            abstract = true,
+        },
+    })
 end
 
 local function isProductionLoopStillValid(record, _zombie, scene)

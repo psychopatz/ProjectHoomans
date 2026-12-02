@@ -117,13 +117,18 @@ local function faceTree(body, tree)
 end
 
 local function beginChopAnimation(record, body)
+    local chopSceneId = (PNC.WorkDefinitions
+        and type(PNC.WorkDefinitions.SceneForOperation) == "function"
+        and PNC.WorkDefinitions.SceneForOperation("LUMBER"))
+        or "lumber.chop"
     if PNC.AnimationScenes and type(PNC.AnimationScenes.Request) == "function"
         and body
     then
         local scene = record.runtime and record.runtime.animationScene
-        if not scene or scene.id ~= "lumber.chop" then
-            PNC.AnimationScenes.Request(record, body, "lumber.chop", {
+        if not scene or scene.id ~= chopSceneId then
+            PNC.AnimationScenes.Request(record, body, chopSceneId, {
                 reason = "lumber_chop", repeatMode = "loop",
+                ownerLeaseId = record.runtime and record.runtime.taskLeaseId,
             })
         end
     end

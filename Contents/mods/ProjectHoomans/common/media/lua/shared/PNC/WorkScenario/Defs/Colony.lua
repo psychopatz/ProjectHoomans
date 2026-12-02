@@ -50,11 +50,13 @@ local DomainData = {
     ["workDefs"] = {
         ["work.corpse_haul"] = {
             ["animVar"] = "PNCMoveAnim",
+            ["depositSceneId"] = "production.corpse_drop",
             ["domain"] = "Colony",
             ["executionPolicy"] = "HYBRID",
             ["forbiddenCapabilityTags"] = {
                 "pacifist_corpse_refusal",
             },
+            ["grabSceneId"] = "production.corpse_grab",
             ["id"] = "work.corpse_haul",
             ["job"] = "CorpseHaul",
             ["operation"] = "CORPSE_HAUL",
@@ -73,10 +75,12 @@ local DomainData = {
         },
         ["work.farming"] = {
             ["animVar"] = "PNCMoveAnim",
+            ["depositSceneId"] = "work.deposit",
             ["domain"] = "Colony",
             ["executionPolicy"] = "HYBRID",
             ["forbiddenCapabilityTags"] = {
             },
+            ["grabSceneId"] = "work.grab",
             ["id"] = "work.farming",
             ["job"] = "Farmer",
             ["operation"] = "FARMING",
@@ -93,13 +97,16 @@ local DomainData = {
             },
             ["toolTag"] = "farming_tool",
             ["usesFatigueGate"] = true,
+            ["workSceneId"] = "facility.farm.work",
         },
         ["work.fishing"] = {
             ["animVar"] = "PNCMoveAnim",
+            ["depositSceneId"] = "work.deposit",
             ["domain"] = "Colony",
             ["executionPolicy"] = "HYBRID",
             ["forbiddenCapabilityTags"] = {
             },
+            ["grabSceneId"] = "work.grab",
             ["id"] = "work.fishing",
             ["job"] = "Fishing",
             ["operation"] = "FISHING",
@@ -107,6 +114,7 @@ local DomainData = {
             ["requiredCapabilityTags"] = {
                 "fishing",
             },
+            ["strikeSceneId"] = "fishing.strike",
             ["toilSteps"] = {
                 "ENSURE_TOOLS",
                 "COLLECT_INPUTS",
@@ -116,13 +124,16 @@ local DomainData = {
             },
             ["toolTag"] = "fishing_rod",
             ["usesFatigueGate"] = true,
+            ["workSceneId"] = "fishing.cast",
         },
         ["work.lumber"] = {
             ["animVar"] = "PNCMoveAnim",
+            ["depositSceneId"] = "work.deposit",
             ["domain"] = "Colony",
             ["executionPolicy"] = "HYBRID",
             ["forbiddenCapabilityTags"] = {
             },
+            ["grabSceneId"] = "work.grab",
             ["id"] = "work.lumber",
             ["job"] = "Lumber",
             ["operation"] = "LUMBER",
@@ -139,6 +150,7 @@ local DomainData = {
             },
             ["toolTag"] = "lumber_axe",
             ["usesFatigueGate"] = true,
+            ["workSceneId"] = "lumber.chop",
         },
     },
 }

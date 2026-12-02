@@ -8,6 +8,7 @@
 
 local T = require "tests/support/test"
 T.addPackagePaths()
+T.addPackagePaths({ { "ProjectHoomans", "common_lua" }, { "ProjectHoomans", "shared" } })
 
 local now = 5000
 local activeLeases = {}
@@ -40,19 +41,41 @@ PNC = {
     TaskLeaseService = {
         Get = function(id) return activeLeases[tostring(id or "")] end,
     },
-    WorkSequence = {
-        Register = function() end,
-        Reset = function() end,
+    BehaviorCommon = {
+        ClearCombatTarget = function() end,
+        HaltMovement = function() end,
     },
 }
 
 T.load("ProjectHoomans", "shared", "PNC/Core/Visuals/PNC_AnimationScenes.lua")
 T.load("ProjectHoomans", "shared", "PNC/Core/Visuals/PNC_AnimationSceneDefinitions.lua")
+T.load("ProjectHoomans", "shared", "PNC/Core/Production/PNC_WorkSequence.lua")
 T.load("ProjectHoomans", "shared", "PNC/Core/Production/PNC_WorkAnimationScenes.lua")
 T.load("ProjectHoomans", "shared", "PNC/Core/Lumber/PNC_LumberAnimationScenes.lua")
 T.load("ProjectHoomans", "shared", "PNC/Core/Fishing/PNC_FishingAnimationScenes.lua")
 T.load("ProjectHoomans", "shared", "PNC/Core/Scavenge/PNC_ScavengeAnimationScenes.lua")
 T.load("ProjectHoomans", "shared", "PNC/Core/Production/WorkDefinition/PNC_WorkDefinitions.lua")
+
+-- Verify Colony.lua workDefs scene metadata flows into WorkDefinitions
+local colonyData = T.load("ProjectHoomans", "common_lua", "PNC/WorkScenario/Defs/Colony.lua")
+T.truthy(type(colonyData) == "table" and type(colonyData.workDefs) == "table",
+    "WorkScenario/Defs/Colony.lua loads workDefs")
+PNC.WorkDefinitions.RegisterWorkDefs(colonyData.workDefs)
+T.equal(PNC.WorkDefinitions.SceneForOperation("LUMBER"), "lumber.chop",
+    "LUMBER workSceneId driven by Colony workDefs")
+T.equal(PNC.WorkDefinitions.GrabSceneForOperation("LUMBER"), "work.grab",
+    "LUMBER grabSceneId unified onto work.grab via Colony workDefs")
+T.equal(PNC.WorkDefinitions.DepositSceneForOperation("LUMBER"), "work.deposit",
+    "LUMBER depositSceneId unified onto work.deposit via Colony workDefs")
+T.equal(PNC.WorkDefinitions.SceneForOperation("FISHING"), "fishing.cast",
+    "FISHING workSceneId driven by Colony workDefs")
+T.equal(PNC.WorkDefinitions.StrikeSceneForOperation("FISHING"), "fishing.strike",
+    "FISHING strikeSceneId driven by Colony workDefs")
+T.equal(PNC.WorkDefinitions.SceneForOperation("FARMING"), "facility.farm.work",
+    "FARMING workSceneId driven by Colony workDefs")
+T.truthy(PNC.AnimationScenes.Get("lumber.grab") ~= nil
+    and PNC.AnimationScenes.Get("lumber.deposit") ~= nil,
+    "backward-compatible lumber.grab / lumber.deposit aliases remain registered")
 
 -- ---------------------------------------------------------------------------
 -- 1. Verify WorkDefinitions scene metadata resolves to registered scenes
@@ -78,10 +101,10 @@ end
 -- ---------------------------------------------------------------------------
 -- 2. Static scan of all mod Lua files: every referenced literal scene ID must be registered
 -- ---------------------------------------------------------------------------
-local luaRoot = T.path("ProjectHoomans", "shared", ""):gsub("/shared/?$", "")
+local modRoot = T.path("ProjectHoomans", "shared", ""):gsub("/42%.20/media/lua/shared/?$", "")
 local pipe = assert(io.popen(
-    'grep -rlE "(AnimationScenes\\.Request|[Ss]cene[Ii][Dd]|OneShot|oneShotFarmAnimation)" "'
-        .. luaRoot .. '" --include="*.lua" | sort',
+    'grep -rlE "(AnimationScenes\\.Request|[Ss]cene[Ii][Dd]|OneShot|oneShotFarmAnimation|ACTION_SCENE)" "'
+        .. modRoot .. '/42.20/media/lua" "' .. modRoot .. '/common/media/lua" --include="*.lua" | sort',
     "r"
 ))
 local missing = {}
@@ -127,8 +150,12 @@ for filePath in pipe:lines() do
         for sid in src:gmatch('AnimationScenes%.Request%s*%([^,]+,[^,]+,%s*["\']([%w_%.-]+)["\']') do
             checkLiteral(filePath, sid)
         end
-        -- Check sceneId / grabSceneId / depositSceneId assignments
-        for sid in src:gmatch('[%w_]*[Ss]cene[Ii][Dd]%s*=%s*["\']([%w_%.-]+)["\']') do
+        -- Check sceneId / grabSceneId / depositSceneId / workSceneId / strikeSceneId assignments (including ["key"] = "val")
+        for sid in src:gmatch('[%w_]*[Ss]cene[Ii][Dd]["\']?%]?%s*=%s*["\']([%w_%.-]+)["\']') do
+            checkLiteral(filePath, sid)
+        end
+        -- Check ACTION_SCENE style { id = "scavenge.rip", ... }
+        for sid in src:gmatch('id%s*=%s*["\']([%w_%.-]+)["\']') do
             checkLiteral(filePath, sid)
         end
         -- Check oneShotFarmAnimation / OneShotAnimation / RunOneShot literal scene IDs
@@ -181,5 +208,34 @@ T.equal(record.runtime.animationScene, nil,
 T.equal(record.runtime.lastAnimationScene.reason, "owner_lease_ended",
     "stop reason recorded as owner_lease_ended")
 T.equal(finishBumps, bumpsBefore + 1, "FinishBump called on owner lease expiry")
+
+-- ---------------------------------------------------------------------------
+-- 4. WorkSequence delegates through WorkAnimation.RunOneShot with ownerLeaseId
+-- ---------------------------------------------------------------------------
+local seqRec = {
+    id = "npc-seq-1",
+    alive = true,
+    presenceState = "live",
+    health = { state = "normal" },
+    runtime = { taskLeaseId = "lease:corpse:9" },
+}
+activeLeases["lease:corpse:9"] = { leaseId = "lease:corpse:9", npcId = seqRec.id }
+local seqOrder = { operation = "CORPSE_HAUL", phase = "GRAB_PENDING", x = 10, y = 10, z = 0 }
+PNC.WorkSequence.Tick(seqRec, body, seqOrder)
+T.equal(PNC.WorkSequence.Status(seqRec, seqOrder), "running",
+    "WorkSequence enters running via WorkAnimation.RunOneShot")
+T.equal(seqRec.runtime.animationScene.id, "production.corpse_grab",
+    "WorkSequence starts registered production.corpse_grab scene")
+T.equal(seqRec.runtime.animationScene.ownerLeaseId, "lease:corpse:9",
+    "WorkSequence forwards ownerLeaseId via WorkAnimation.RunOneShot")
+-- Finish scene and re-tick -> completed!
+local rev = seqRec.runtime.animationScene.revision
+seqRec.runtime.animationScene = nil
+seqRec.runtime.lastAnimationScene = {
+    id = "production.corpse_grab", revision = rev, reason = "completed",
+}
+PNC.WorkSequence.Tick(seqRec, body, seqOrder)
+T.equal(PNC.WorkSequence.Status(seqRec, seqOrder), "completed",
+    "WorkSequence completes cleanly via WorkAnimation.RunOneShot")
 
 T.finish("pnc_animation_scene_id_integrity_smoke")

@@ -48,24 +48,29 @@ Scenes.Register("lumber.chop", {
     end,
 })
 
-Scenes.Register("lumber.grab", {
-    label = tr("UI_PNC_LumberScene_Grab"),
-    description = tr("UI_PNC_LumberScene_GrabDescription"),
-    category = "lumber", priority = 45, repeatMode = "once",
-    blocking = false, bump = "Loot", durationMs = 900,
-    interrupts = {
-        movement = true, combat = true, externalBump = true, abstract = true,
-    },
-})
+local function registerTransferAlias(sceneId, labelKey, descKey)
+    if PNC.WorkAnimation
+        and type(PNC.WorkAnimation.RegisterTransferAlias) == "function"
+    then
+        return PNC.WorkAnimation.RegisterTransferAlias(
+            sceneId, tr(labelKey), tr(descKey), "lumber")
+    end
+    return Scenes.Register(sceneId, {
+        label = tr(labelKey),
+        description = tr(descKey),
+        category = "lumber", priority = 45, repeatMode = "once",
+        blocking = false, bump = "Loot", durationMs = 900,
+        interrupts = {
+            movement = true, combat = true, externalBump = true, abstract = true,
+        },
+    })
+end
 
-Scenes.Register("lumber.deposit", {
-    label = tr("UI_PNC_LumberScene_Deposit"),
-    description = tr("UI_PNC_LumberScene_DepositDescription"),
-    category = "lumber", priority = 45, repeatMode = "once",
-    blocking = false, bump = "Loot", durationMs = 900,
-    interrupts = {
-        movement = true, combat = true, externalBump = true, abstract = true,
-    },
-})
+-- Backward-compatible aliases unified onto the shared work.grab / work.deposit
+-- transfer contract (new lumber delivery uses WorkDefinitions -> work.grab/work.deposit).
+registerTransferAlias("lumber.grab",
+    "UI_PNC_LumberScene_Grab", "UI_PNC_LumberScene_GrabDescription")
+registerTransferAlias("lumber.deposit",
+    "UI_PNC_LumberScene_Deposit", "UI_PNC_LumberScene_DepositDescription")
 
 return true

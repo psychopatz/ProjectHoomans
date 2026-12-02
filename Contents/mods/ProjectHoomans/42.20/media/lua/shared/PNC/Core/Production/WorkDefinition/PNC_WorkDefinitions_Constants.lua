@@ -252,13 +252,17 @@ Definitions.SCENE_BY_OPERATION = {
 }
 
 Definitions.GRAB_SCENE_BY_OPERATION = {
-    LUMBER = "lumber.grab",
+    LUMBER = "work.grab",
     CORPSE_HAUL = "production.corpse_grab",
 }
 
 Definitions.DEPOSIT_SCENE_BY_OPERATION = {
-    LUMBER = "lumber.deposit",
+    LUMBER = "work.deposit",
     CORPSE_HAUL = "production.corpse_drop",
+}
+
+Definitions.STRIKE_SCENE_BY_OPERATION = {
+    FISHING = "fishing.strike",
 }
 
 function Definitions.SceneForOperation(operation)
@@ -270,6 +274,17 @@ function Definitions.SceneForOperation(operation)
         return def.workSceneId
     end
     return Definitions.SCENE_BY_OPERATION[op]
+end
+
+function Definitions.StrikeSceneForOperation(operation)
+    local op = tostring(operation or "")
+    local def = Definitions.GetWorkDef and Definitions.GetWorkDef(op) or nil
+    if type(def) == "table" and type(def.strikeSceneId) == "string"
+        and def.strikeSceneId ~= ""
+    then
+        return def.strikeSceneId
+    end
+    return Definitions.STRIKE_SCENE_BY_OPERATION[op]
 end
 
 function Definitions.GrabSceneForOperation(operation)

@@ -58,11 +58,14 @@ function H.TickPendingOutputDelivery(live, job, zone, record, body, at, finish, 
         job.lastReason = "fishing_output_haul"
     end
     if job.pendingOutput.delivering ~= true then return nil end
+    local depositSceneId = (PNC.WorkDefinitions
+        and type(PNC.WorkDefinitions.DepositSceneForOperation) == "function"
+        and PNC.WorkDefinitions.DepositSceneForOperation("FISHING")) or "work.deposit"
     local ok, complete, reason = PNC.WorkOutputService.TickLiveDelivery(
         job, record, body, job.pendingOutput, at, {
             markDirty = H.MarkDirty,
             moveReason = "fishing_stockpile",
-            depositSceneId = "work.deposit",
+            depositSceneId = depositSceneId,
             fallbackToInventory = false,
         })
     if complete then

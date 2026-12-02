@@ -32,13 +32,18 @@ Internal.TickLiveOutput = function(job, record, body, at)
         effect.updatedAt = at
         markDirty()
     end
+    local defs = PNC.WorkDefinitions
+    local grabSceneId = (defs and type(defs.GrabSceneForOperation) == "function"
+        and defs.GrabSceneForOperation("LUMBER")) or "work.grab"
+    local depositSceneId = (defs and type(defs.DepositSceneForOperation) == "function"
+        and defs.DepositSceneForOperation("LUMBER")) or "work.deposit"
     local ok, complete, reason = OutputService.TickLiveDelivery(
         job, record, body, effect, at, {
             markerKey = "PNC_LumberOutputEffectID",
             markerVersionKey = "PNC_LumberOutputEffectVersion",
             markerVersion = Internal.LumberOutputMarkerVersion,
-            grabSceneId = "lumber.grab",
-            depositSceneId = "lumber.deposit",
+            grabSceneId = grabSceneId,
+            depositSceneId = depositSceneId,
             activityTag = "lumber",
             reservationPrefix = "lumber-output",
             storedReason = "LUMBER_OUTPUT_STORED",

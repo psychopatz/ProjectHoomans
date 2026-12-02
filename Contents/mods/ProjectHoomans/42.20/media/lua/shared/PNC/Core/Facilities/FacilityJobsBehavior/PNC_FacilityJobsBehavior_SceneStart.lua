@@ -159,6 +159,8 @@ function Internal.StartScene(record, zombie, runtime, order, definition, sceneId
         reason = "facility_" .. tostring(order.capability),
         repeatMode = definition.completeWithScene == true
             and "once" or "loop",
+        ownerLeaseId = (runtime and runtime.taskLeaseId)
+            or (record and record.runtime and record.runtime.taskLeaseId) or nil,
     })
     if tostring(runtime.capability or "") == "sleep"
         and Diagnostics and Diagnostics.SleepAuditEnabled == true

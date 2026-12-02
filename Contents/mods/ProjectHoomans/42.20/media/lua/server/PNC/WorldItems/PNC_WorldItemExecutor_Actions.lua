@@ -151,7 +151,11 @@ function Internal.BeginInteract(intent, record, body, now)
     end
     local spec = intent.action == "rip_bandage" and ACTION_SCENE.rip_bandage
         or ACTION_SCENE[cand.sourceType] or ACTION_SCENE.container
-    local requestOptions = { reason = "world_item_" .. intent.action }
+    local requestOptions = {
+        reason = "world_item_" .. intent.action,
+        ownerLeaseId = intent.leaseId
+            or (record and record.runtime and record.runtime.taskLeaseId) or nil,
+    }
     if intent.action == "rip_bandage" then
         local propType = resolveRipPropFullType(cand)
         intent._ripPropFullType = propType

@@ -165,35 +165,43 @@ function Fishing.Tick(record, zombie)
     if zombie and PNC.AnimationScenes
         and type(PNC.AnimationScenes.Request) == "function"
     then
+        local defs = PNC.WorkDefinitions
+        local castSceneId = (defs and type(defs.SceneForOperation) == "function"
+            and defs.SceneForOperation("FISHING")) or "fishing.cast"
+        local strikeSceneId = (defs and type(defs.StrikeSceneForOperation) == "function"
+            and defs.StrikeSceneForOperation("FISHING")) or "fishing.strike"
+        local leaseId = record.runtime and record.runtime.taskLeaseId or nil
         local scene = record.runtime and record.runtime.animationScene
         local lastAttemptAt = fishingRuntime
             and fishingRuntime.lastAttemptAt or nil
         local lastAnimatedAttemptAt = record.runtime
             and record.runtime.fishingAnimationAttemptAt or nil
-        if scene and scene.id == "fishing.strike" then
+        if scene and scene.id == strikeSceneId then
             return true
         end
         if lastAttemptAt and lastAttemptAt ~= lastAnimatedAttemptAt then
             local started, requestReason = PNC.AnimationScenes.Request(
-                record, zombie, "fishing.strike", {
+                record, zombie, strikeSceneId, {
                     reason = "fishing_attempt", repeatMode = "once",
+                    ownerLeaseId = leaseId,
                 })
             recordAnimationRequest(
-                record, "fishing.strike", started, requestReason
+                record, strikeSceneId, started, requestReason
             )
             if started then
                 record.runtime.fishingAnimationAttemptAt = lastAttemptAt
                 return true
             end
         end
-        if not scene or scene.id ~= "fishing.cast" then
+        if not scene or scene.id ~= castSceneId then
             local started, requestReason = PNC.AnimationScenes.Request(
-                record, zombie, "fishing.cast", {
+                record, zombie, castSceneId, {
                     reason = "fishing", repeatMode = "loop",
+                    ownerLeaseId = leaseId,
                 }
             )
             recordAnimationRequest(
-                record, "fishing.cast", started, requestReason
+                record, castSceneId, started, requestReason
             )
         end
     end

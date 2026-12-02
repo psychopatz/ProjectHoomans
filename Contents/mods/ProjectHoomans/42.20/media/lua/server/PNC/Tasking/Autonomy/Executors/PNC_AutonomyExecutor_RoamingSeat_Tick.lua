@@ -136,6 +136,8 @@ function Service.Tick(record, zombie, at)
         and PNC.AnimationScenes.Request(record, zombie, state.sceneId, {
             reason = "roaming_ambient_seat",
             repeatMode = "loop",
+            ownerLeaseId = (state and state.taskLeaseId)
+                or (record and record.runtime and record.runtime.taskLeaseId) or nil,
         })
     if started ~= true then
         stop(record, zombie, "roaming_seat_scene_failed")
