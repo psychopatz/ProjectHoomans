@@ -294,13 +294,26 @@ function Tactics.Evaluate(record, zombie, target, now)
             }
         elseif threats.nearestBody and threats.nearestDist and threats.nearestDist <= Tactics.PROACTIVE_ENGAGE_DIST then
             record.runtime.fleeingFromThreat = nil
+            local nb = threats.nearestBody
+            local nx = type(nb.getX) == "function" and tonumber(nb:getX()) or bx
+            local ny = type(nb.getY) == "function" and tonumber(nb:getY()) or by
+            local nz = type(nb.getZ) == "function" and tonumber(nb:getZ()) or bz
+            local nid = type(nb.getOnlineID) == "function" and nb:getOnlineID()
+                or (type(nb.getID) == "function" and nb:getID()) or nil
             decision = {
                 action = "engage",
                 threatCount = threats.count,
                 combatTarget = {
                     kind = "zombie",
-                    target = threats.nearestBody,
-                    body = threats.nearestBody,
+                    zombieId = nid,
+                    target = nb,
+                    body = nb,
+                    x = nx,
+                    y = ny,
+                    z = nz,
+                    distSq = threats.nearestDist * threats.nearestDist,
+                    visible = true,
+                    threatening = true,
                 },
             }
         else

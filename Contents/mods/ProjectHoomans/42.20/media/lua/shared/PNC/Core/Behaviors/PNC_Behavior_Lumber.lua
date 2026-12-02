@@ -101,6 +101,7 @@ function Lumber.TickWork(record, zombie, order)
         then
             PNC.AnimationScenes.Request(record, zombie, "lumber.chop", {
                 reason = "lumber_chop", repeatMode = "loop",
+                ownerLeaseId = record.runtime.taskLeaseId,
             })
         end
         if zombie and zombie.setVariable then

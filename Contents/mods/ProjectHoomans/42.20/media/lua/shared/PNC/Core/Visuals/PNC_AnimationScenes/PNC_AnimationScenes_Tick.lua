@@ -272,6 +272,18 @@ local function applyBlocking(record, definition)
     return true
 end
 
+local function validateOwnerLease(record, zombie, scene)
+    local leaseId = scene and scene.ownerLeaseId or nil
+    if not leaseId or leaseId == "" then return true end
+    local runtime = record and record.runtime or nil
+    if runtime and runtime.animationSceneDebug then return true end
+    local leaseSvc = PNC.TaskLeaseService
+    if not leaseSvc or type(leaseSvc.Get) ~= "function" then return true end
+    if leaseSvc.Get(leaseId) ~= nil then return true end
+    Internal.ClearScene(record, zombie, "owner_lease_ended", true)
+    return false
+end
+
 function Scenes.Tick(record, zombie, now)
     local scene
     local definition
@@ -295,6 +307,9 @@ function Scenes.Tick(record, zombie, now)
         return false
     end
     if not validateLiveScene(record, zombie, scene, definition) then
+        return false
+    end
+    if not validateOwnerLease(record, zombie, scene) then
         return false
     end
     local movementOwner = semanticMovementOwner(record, definition)

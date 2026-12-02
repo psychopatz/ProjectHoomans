@@ -27,6 +27,19 @@ function Internal.IsThreat(target, threatContext)
     then
         return false
     end
+    if threatContext.baseId and threatContext.record
+        and PNC.HomeDutyService
+        and type(PNC.HomeDutyService.IsWithinHome) == "function"
+        and PNC.HomeDutyService.IsWithinHome(
+            threatContext.record,
+            target.x,
+            target.y,
+            target.z or threatContext.z,
+            threatContext.baseId
+        )
+    then
+        return true
+    end
     dx = (tonumber(target.x) or 0) - threatContext.x
     dy = (tonumber(target.y) or 0) - threatContext.y
     radius = threatContext.radius

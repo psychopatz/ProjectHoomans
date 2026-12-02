@@ -444,6 +444,14 @@ function Service.EnsureHomeAnchor(record, baseId, reason)
     if not record or record.alive == false then
         return false, "NPC_MISSING"
     end
+    local runtime = record.runtime
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    if runtime and (
+        (type(runtime.threatGuard) == "table" and runtime.threatGuard.active == true)
+        or (tonumber(runtime.inCombatUntil) or 0) > now
+    ) then
+        return false, "COMBAT_ACTIVE"
+    end
     local base = H.BaseFor(record, baseId)
     if not base then return false, "BASE_NOT_FOUND" end
     -- The durable return journey remains authoritative until its arrival
@@ -495,6 +503,7 @@ function H.SetAtHome(record, base, point)
         x = point.x, y = point.y, z = point.z,
         radius = point.radius,
         hasSlot = point.hasSlot == true and true or nil,
+        homeZoneId = point.homeZoneId or base.baseZoneId,
         stockpileNodeId = point.stockpileNodeId,
     }
     if PNC.OrderSystem and PNC.OrderSystem.SetOrder then

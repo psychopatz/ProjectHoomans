@@ -15,6 +15,32 @@ local SCAN_MS = H.SCAN_MS
 local nowValue = H.nowValue
 local ActiveTick = Internal.ActiveTick
 
+local function scanJitterMs(record)
+    local id = tostring(record and record.id or "")
+    local sum = 0
+    for i = 1, math.min(#id, 8) do
+        sum = sum + (string.byte(id, i) or 0)
+    end
+    return sum % 120
+end
+
+local function hasUrgentThreatSignal(runtime, now)
+    if runtime.target ~= nil then return true end
+    local attacker = runtime.zombieAttacker
+    if type(attacker) == "table" and (tonumber(attacker.observedAt) or 0) > 0 then
+        return true
+    end
+    local alert = runtime.zombieAlert
+    if type(alert) == "table" and now < (tonumber(alert.expiresAt) or 0) then
+        return true
+    end
+    local recent = runtime.recentAttacker
+    if type(recent) == "table" and now < (tonumber(recent.expiresAt) or 0) then
+        return true
+    end
+    return false
+end
+
 function ThreatGuard.Tick(record, zombie, now)
     local runtime = record and record.runtime or nil
     local state = runtime and runtime.threatGuard or nil
@@ -28,16 +54,25 @@ function ThreatGuard.Tick(record, zombie, now)
     if state and state.active == true then
         return ActiveTick.Run(record, zombie, state, now)
     end
+    -- Zero-allocation O(1) idle gate: skip context & probe allocations while
+    -- inside the per-NPC scan throttle unless an urgent threat signal is active.
+    local nextScanAt = tonumber(runtime.threatGuardNextScanAt) or 0
+    if now < nextScanAt and not hasUrgentThreatSignal(runtime, now) then
+        return false
+    end
     threatContext = Internal.ResolveContext(record)
     if not threatContext then return false end
-    probe = {
-        target = nil,
-        nextScanAt = runtime.threatGuardNextScanAt or 0,
-    }
+    probe = runtime._threatProbe
+    if type(probe) ~= "table" then
+        probe = {}
+        runtime._threatProbe = probe
+    end
+    probe.target = nil
+    probe.nextScanAt = hasUrgentThreatSignal(runtime, now) and 0 or nextScanAt
     target = Internal.RefreshTarget(record, probe, threatContext, now)
     if not target then
-        runtime.threatGuardNextScanAt = probe.nextScanAt
-            or (now + SCAN_MS)
+        local baseNext = tonumber(probe.nextScanAt) or (now + SCAN_MS)
+        runtime.threatGuardNextScanAt = baseNext + scanJitterMs(record)
         return false
     end
     runtime.threatGuardNextScanAt = nil

@@ -238,6 +238,62 @@ function Definitions.LocationPolicy(operation)
     return Definitions.LOCATION_POLICY_BY_OPERATION[tostring(operation or "")]
 end
 
+Definitions.SCENE_BY_OPERATION = {
+    RESEARCH = "production.research",
+    CRAFT = "production.craft",
+    DISASSEMBLE = "production.disassemble",
+    CONSTRUCT = "production.construct",
+    RECONSTRUCT = "production.construct",
+    DECONSTRUCT = "production.construct",
+    BUILD_OBJECT = "production.construct",
+    LUMBER = "lumber.chop",
+    FISHING = "fishing.cast",
+    FARMING = "facility.farm.work",
+}
+
+Definitions.GRAB_SCENE_BY_OPERATION = {
+    LUMBER = "lumber.grab",
+    CORPSE_HAUL = "production.corpse_grab",
+}
+
+Definitions.DEPOSIT_SCENE_BY_OPERATION = {
+    LUMBER = "lumber.deposit",
+    CORPSE_HAUL = "production.corpse_drop",
+}
+
+function Definitions.SceneForOperation(operation)
+    local op = tostring(operation or "")
+    local def = Definitions.GetWorkDef and Definitions.GetWorkDef(op) or nil
+    if type(def) == "table" and type(def.workSceneId) == "string"
+        and def.workSceneId ~= ""
+    then
+        return def.workSceneId
+    end
+    return Definitions.SCENE_BY_OPERATION[op]
+end
+
+function Definitions.GrabSceneForOperation(operation)
+    local op = tostring(operation or "")
+    local def = Definitions.GetWorkDef and Definitions.GetWorkDef(op) or nil
+    if type(def) == "table" and type(def.grabSceneId) == "string"
+        and def.grabSceneId ~= ""
+    then
+        return def.grabSceneId
+    end
+    return Definitions.GRAB_SCENE_BY_OPERATION[op] or "work.grab"
+end
+
+function Definitions.DepositSceneForOperation(operation)
+    local op = tostring(operation or "")
+    local def = Definitions.GetWorkDef and Definitions.GetWorkDef(op) or nil
+    if type(def) == "table" and type(def.depositSceneId) == "string"
+        and def.depositSceneId ~= ""
+    then
+        return def.depositSceneId
+    end
+    return Definitions.DEPOSIT_SCENE_BY_OPERATION[op] or "work.deposit"
+end
+
 function Definitions.ExecutionPolicy(operation)
     operation = tostring(operation or "")
     local explicit = Definitions.EXECUTION_POLICY[operation]

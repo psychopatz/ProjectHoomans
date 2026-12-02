@@ -102,6 +102,28 @@ function Internal.RefreshTarget(record, state, threatContext, now)
     state.target = nil
     if now < (tonumber(state.nextScanAt) or 0) then return nil end
     state.nextScanAt = now + SCAN_MS
+    -- Fast spatial pre-check: when SpatialIndex reports 0 zombies within scan
+    -- range and no urgent zombie attacker/alert is recorded, skip redundant
+    -- zombie LOS sweeps cleanly while still checking hostile NPCs & group alerts.
+    local zombiesPresent = true
+    if PNC.SpatialIndex and type(PNC.SpatialIndex.QueryZombies) == "function"
+        and runtime.zombieAttacker == nil
+        and runtime.zombieAlert == nil
+        and runtime.recentAttacker == nil
+    then
+        local scanRad = math.max(
+            tonumber(threatContext.radius) or 0,
+            tonumber(Const.TARGET_IMMEDIATE_THREAT_RADIUS) or 6
+        )
+        local nearZ = PNC.SpatialIndex.QueryZombies(
+            tonumber(record.x) or threatContext.x,
+            tonumber(record.y) or threatContext.y,
+            scanRad
+        )
+        if type(nearZ) == "table" and #nearZ == 0 then
+            zombiesPresent = false
+        end
+    end
     if Targeting and Targeting.ResolveImmediateNPCThreat then
         candidate = Targeting.ResolveImmediateNPCThreat(record)
         if Internal.IsThreat(candidate, threatContext) then
@@ -110,7 +132,7 @@ function Internal.RefreshTarget(record, state, threatContext, now)
             return candidate
         end
     end
-    if Targeting and Targeting.ResolveImmediateZombieThreat then
+    if zombiesPresent and Targeting and Targeting.ResolveImmediateZombieThreat then
         candidate = Targeting.ResolveImmediateZombieThreat(record)
         if Internal.IsThreat(candidate, threatContext) then
             publishZombieGroupAlert(record, candidate, now)
@@ -119,7 +141,7 @@ function Internal.RefreshTarget(record, state, threatContext, now)
             return candidate
         end
     end
-    if PNC.Perception and PNC.Perception.FindProximityZombieAlert then
+    if zombiesPresent and PNC.Perception and PNC.Perception.FindProximityZombieAlert then
         candidate = PNC.Perception.FindProximityZombieAlert(
             record,
             threatContext.radius

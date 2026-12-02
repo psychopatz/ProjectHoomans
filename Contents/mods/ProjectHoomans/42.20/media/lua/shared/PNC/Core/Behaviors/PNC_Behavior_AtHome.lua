@@ -18,6 +18,9 @@ local function normalize(_, spec)
         z = tonumber(spec.z) or 0,
         radius = math.max(1, tonumber(spec.radius) or 3),
         hasSlot = spec.hasSlot == true and true or nil,
+        homeZoneId = spec.homeZoneId ~= nil and tostring(spec.homeZoneId) or nil,
+        stockpileNodeId = spec.stockpileNodeId ~= nil
+            and tostring(spec.stockpileNodeId) or nil,
         stopDistance = math.max(0.35, tonumber(spec.stopDistance) or 0.75),
     }
 end

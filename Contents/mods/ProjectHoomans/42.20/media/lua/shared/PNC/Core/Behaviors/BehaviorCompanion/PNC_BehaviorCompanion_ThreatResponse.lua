@@ -18,6 +18,19 @@ local function targetWithinConstraint(target, constraint)
     if target and target.immediateSelfDefense == true then return true end
     if type(constraint) ~= "table" then return true end
     if not target or target.x == nil or target.y == nil then return false end
+    if constraint.baseId and constraint.record
+        and PNC.HomeDutyService
+        and type(PNC.HomeDutyService.IsWithinHome) == "function"
+        and PNC.HomeDutyService.IsWithinHome(
+            constraint.record,
+            target.x,
+            target.y,
+            target.z or constraint.z or 0,
+            constraint.baseId
+        )
+    then
+        return true
+    end
     radius = math.max(0, tonumber(constraint.radius) or 0)
     if target.groupAlert == true then
         radius = math.max(

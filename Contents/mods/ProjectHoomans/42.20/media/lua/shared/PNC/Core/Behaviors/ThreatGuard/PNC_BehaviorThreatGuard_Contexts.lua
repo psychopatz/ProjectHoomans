@@ -65,6 +65,14 @@ local function ownerToken(record, source, ownerKind)
     return token
 end
 
+local function colonyHomeEngageRadius(order)
+    return math.max(
+        tonumber(order and order.threatRadius) or 0,
+        tonumber(Const.COLONY_HOME_ENGAGE_RADIUS) or 12,
+        tonumber(Const.GUARD_ENGAGE_RADIUS) or 4
+    )
+end
+
 local function context(
     source,
     ownerKind,
@@ -87,6 +95,49 @@ local function context(
         token = token,
         targetPolicy = tostring(targetPolicy or "area"),
     }
+end
+
+local function returnHomeDefenseContext(record)
+    local order = record and record.orderSpec or nil
+    local travel = record and record.travel or nil
+    local metadata = travel and travel.metadata or nil
+    local travelKind = tostring(Const.ORDER_TRAVEL or "travel")
+    if tostring(order and order.kind or "") ~= travelKind
+        or type(metadata) ~= "table"
+        or tostring(metadata.purpose or "") ~= "return_home"
+    then
+        return nil
+    end
+    local baseId = metadata.baseId
+    local homeSvc = PNC.HomeDutyService
+    local nearBase = false
+    if baseId and homeSvc and type(homeSvc.IsWithinHome) == "function"
+        and homeSvc.IsWithinHome(record, record.x, record.y, record.z, baseId)
+    then
+        nearBase = true
+    else
+        local dest = travel.destination or travel.arrivalAction or nil
+        if type(dest) == "table" and tonumber(dest.x) and tonumber(dest.y) then
+            local dx = (tonumber(record.x) or 0) - tonumber(dest.x)
+            local dy = (tonumber(record.y) or 0) - tonumber(dest.y)
+            local nearRad = math.max(14, colonyHomeEngageRadius(order))
+            nearBase = (dx * dx + dy * dy) <= (nearRad * nearRad)
+        end
+    end
+    if not nearBase then return nil end
+    local ctx = context(
+        "return_home",
+        "return_home",
+        firstNumber(record.x, travel.destination and travel.destination.x),
+        firstNumber(record.y, travel.destination and travel.destination.y),
+        firstNumber(record.z, travel.destination and travel.destination.z),
+        colonyHomeEngageRadius(order),
+        nil,
+        ownerToken(record, "return_home", "return_home")
+    )
+    ctx.baseId = baseId
+    ctx.record = record
+    return ctx
 end
 
 local function facilityContext(record, activity, order)
@@ -129,6 +180,12 @@ local function facilityContext(record, activity, order)
             Const.CAMP_ENGAGE_RADIUS,
             Const.CAMP_RADIUS
         )
+    elseif ownerKind == "colony_home" then
+        radius = math.max(
+            tonumber(activity.threatRadius) or 0,
+            tonumber(order.threatRadius) or 0,
+            colonyHomeEngageRadius(previous)
+        )
     else
         radius = firstNumber(
             previous.radius,
@@ -138,7 +195,7 @@ local function facilityContext(record, activity, order)
             Const.TARGET_IMMEDIATE_THREAT_RADIUS
         )
     end
-    return context(
+    local ctx = context(
         "facility_activity",
         ownerKind,
         x,
@@ -150,6 +207,11 @@ local function facilityContext(record, activity, order)
             or activity.seating == true and "seat" or nil,
         ownerToken(record, "facility_activity", ownerKind)
     )
+    if ownerKind == "colony_home" then
+        ctx.baseId = previous.baseId or (record.runtime and record.runtime.homeBaseId)
+        ctx.record = record
+    end
+    return ctx
 end
 
 local function workContext(record, order, kind)
@@ -309,6 +371,8 @@ function Internal.ResolveContext(record)
     end
     point = travelConversationContext(record)
     if point then return point end
+    point = returnHomeDefenseContext(record)
+    if point then return point end
     if roamingSeat and kind == tostring(Const.ORDER_ROAM or "roam") then
         return context(
             "roaming_seat",
@@ -348,9 +412,23 @@ function Internal.ResolveContext(record)
             ownerToken(record, kind, kind)
         )
     end
-    if kind == "colony_home"
-        or kind == tostring(Const.ORDER_GUARD or "guard")
-    then
+    if kind == "colony_home" then
+        local ctx = context(
+            kind,
+            kind,
+            firstNumber(record.x, order.x, record.anchorX),
+            firstNumber(record.y, order.y, record.anchorY),
+            firstNumber(record.z, order.z, record.anchorZ),
+            colonyHomeEngageRadius(order),
+            nil,
+            ownerToken(record, kind, kind)
+        )
+        ctx.baseId = (order.baseId and order.baseId ~= "") and order.baseId
+            or (runtime and runtime.homeBaseId) or nil
+        ctx.record = record
+        return ctx
+    end
+    if kind == tostring(Const.ORDER_GUARD or "guard") then
         return context(
             kind,
             kind,

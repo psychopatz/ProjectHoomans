@@ -4,7 +4,7 @@ local KIND = "production_work"
 local JOB = "ProductionWork"
 local WorkSequence = PNC.WorkSequence
 local WorkDefinitions = PNC.WorkDefinitions
-local SCENE_BY_OPERATION = {
+local FALLBACK_SCENE_BY_OPERATION = {
     RESEARCH = "production.research",
     CRAFT = "production.craft",
     DISASSEMBLE = "production.disassemble",
@@ -13,6 +13,14 @@ local SCENE_BY_OPERATION = {
     DECONSTRUCT = "production.construct",
     BUILD_OBJECT = "production.construct",
 }
+
+local function sceneForOperation(operation)
+    local defs = PNC.WorkDefinitions or WorkDefinitions
+    if defs and type(defs.SceneForOperation) == "function" then
+        return defs.SceneForOperation(operation)
+    end
+    return FALLBACK_SCENE_BY_OPERATION[tostring(operation or "")]
+end
 
 local function normalize(_, spec)
     return { kind = KIND, workOrderId = tostring(spec.workOrderId or ""),
@@ -126,7 +134,7 @@ local function tick(record, zombie)
         end
     end
     record.runtime = record.runtime or {}
-    local sceneId = SCENE_BY_OPERATION[order.operation]
+    local sceneId = sceneForOperation(order.operation)
     local scene = record.runtime.animationScene
     if sceneId and PNC.AnimationScenes and PNC.AnimationScenes.Request
         and (not scene or scene.id ~= sceneId)
@@ -134,6 +142,7 @@ local function tick(record, zombie)
         PNC.AnimationScenes.Request(record, zombie, sceneId, {
             reason = "production_" .. string.lower(order.operation),
             repeatMode = "loop",
+            ownerLeaseId = record.runtime.taskLeaseId,
         })
     end
     local at = PNC.Core.Now()

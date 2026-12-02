@@ -106,6 +106,7 @@ function WorkAnimation.RunOneShot(context, record, body, sceneId, reason, opts)
     end
     local started = PNC.AnimationScenes.Request(record, body, sceneId, {
         reason = reason, repeatMode = "once",
+        ownerLeaseId = opts.ownerLeaseId or (runtime and runtime.taskLeaseId),
     })
     if started == false then
         return "failed", "WORK_ANIMATION_FAILED"

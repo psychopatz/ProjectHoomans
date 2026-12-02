@@ -43,6 +43,8 @@ local function buildScene(runtime, definition, options, now)
         sequenceIteration = 1,
         sequenceLength = #definition.steps,
         repeatMode = requestedRepeatMode(options, definition),
+        ownerLeaseId = options.ownerLeaseId ~= nil
+            and tostring(options.ownerLeaseId) or nil,
         durationOverride = options.durationMs
             and math.max(0, tonumber(options.durationMs) or 0)
             or nil,
