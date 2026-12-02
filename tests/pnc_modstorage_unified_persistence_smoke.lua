@@ -162,11 +162,27 @@ do
         Save = function() return false, "not_dirty" end,
     }
     local Coordinator = require "PNC/Server/PNC_PersistenceCoordinator"
+    Test.truthy(Coordinator.ServerCheckpointRegistered, "PersistenceCoordinator registered dedicated server checkpoint callback")
     local okCommit, reason, summary = Coordinator.FlushNow("world_save")
     Test.truthy(okCommit, "PersistenceCoordinator.FlushNow failed: " .. tostring(reason))
     Test.truthy(summary and summary.results and summary.results.quests and summary.results.quests.changed == true,
         "quests saved via PersistenceCoordinator")
     Test.falsy(QuestRepo.Dirty, "quest repo dirty cleared")
+
+    -- Dedicated Server checkpoint drains pending dirty domain without OnSave
+    local qid2 = QuestRepo.NextId()
+    local put2 = QuestRepo.Put({
+        id = qid2,
+        questID = "q_ds_checkpoint",
+        ownerCharacterUUID = "char_alice_1",
+        giverNPCID = "npc_giver_1",
+        status = QuestRepo.STATUS.ACTIVE,
+        objective = { id = "obj2", required = 2, delivered = 2, itemFullType = "Base.Bandage" },
+    })
+    Test.truthy(put2, "second quest put succeeded")
+    Test.truthy(QuestRepo.Dirty, "quest dirty before dedicated server checkpoint")
+    StoreManager.checkpoint("server_every_ten_minutes")
+    Test.falsy(QuestRepo.Dirty, "dedicated server checkpoint drained dirty Hoomans quests without OnSave")
 
     -- Reload from fresh memory state
     QuestRepo.Loaded = false

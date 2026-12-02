@@ -587,6 +587,7 @@ end
 function Coordinator.Commit(reason, options)
     options = type(options) == "table" and options or {}
     local immediate = reason == "world_save"
+        or reason == "server_checkpoint"
         or reason == "server_shutdown"
         or options.immediate == true
         or options.flushGlobal == true
@@ -664,11 +665,11 @@ local function onSave()
     end
 end
 
-local function onShutdown()
+local function onServerCheckpoint()
     if not Coordinator.HasPendingWork() then return end
-    local ok, reason = Coordinator.Commit("server_shutdown")
+    local ok, reason = Coordinator.Commit("server_checkpoint", { immediate = true })
     if not ok and Core and Core.LogWarn then
-        Core.LogWarn("PNC shutdown drain failed reason="
+        Core.LogWarn("PNC server checkpoint commit failed reason="
             .. tostring(reason or "unknown"))
     end
 end
@@ -678,18 +679,11 @@ if Events and Events.OnSave and not Coordinator.SaveHookRegistered then
     Coordinator.SaveHookRegistered = true
 end
 
-if Events and not Coordinator.ShutdownHookRegistered then
-    local registered = false
-    if Events.OnServerShutdown and Events.OnServerShutdown.Add then
-        Events.OnServerShutdown.Add(onShutdown)
-        registered = true
-    end
-    if Events.OnGameEnd and Events.OnGameEnd.Add then
-        Events.OnGameEnd.Add(onShutdown)
-        registered = true
-    end
-    if registered then
-        Coordinator.ShutdownHookRegistered = true
+if not Coordinator.ServerCheckpointRegistered then
+    local sm = PsychopatzCore and PsychopatzCore.Storage and PsychopatzCore.Storage.StoreManager
+    if sm and type(sm.registerSaveCallback) == "function" then
+        sm.registerSaveCallback("hoomans.persistence", onServerCheckpoint)
+        Coordinator.ServerCheckpointRegistered = true
     end
 end
 
