@@ -193,6 +193,33 @@ T.equal(immediateZombieScans, 1,
 T.equal(Blackboard.GetBaseThreat("base-1", now + 3000), nil,
     "ephemeral base threat alert expires after TTL")
 
+-- Opt-in perimeter early-warning hook: disabled by default, publishes when enabled
+local mockZ = { getID = function() return 901 end, getX = function() return 105 end, getY = function() return 105 end, getZ = function() return 0 end }
+T.equal(Blackboard.ObserveBasePerimeterThreat("base-1", mockZ, 105, 105, 0, now + 3100), nil,
+    "perimeter early warning is opt-in (no-op by default)")
+Blackboard.PERIMETER_EARLY_WARNING_ENABLED = true
+local perimAlert = Blackboard.ObserveBasePerimeterThreat("base-1", mockZ, 105, 105, 0, now + 3100)
+T.truthy(perimAlert ~= nil and perimAlert.zombieId == 901,
+    "perimeter early warning publishes base threat when enabled")
+Blackboard.PERIMETER_EARLY_WARNING_ENABLED = false
+Blackboard.ClearBaseThreat("base-1")
+
+-- Durable StandingOrder survives transient work order even when previousOrder is nil
+T.load("ProjectHoomans", "shared", "PNC/Core/Orders/PNC_OrderSystem_Base.lua")
+T.load("ProjectHoomans", "shared", "PNC/Core/Orders/PNC_OrderSystem_Transition.lua")
+PNC.OrderSystem.RegisterNormalizer("colony_home", function(_, s) return s end)
+PNC.OrderSystem.RegisterNormalizer("production_work", function(_, s) return s end)
+local standingRec = { id = "col-stand-1", anchorX = 110, anchorY = 110, anchorZ = 0, runtime = {} }
+PNC.OrderSystem.SetOrder(standingRec, { kind = "colony_home", baseId = "base-1", x = 110, y = 110, z = 0, homeZoneId = "zone:base-1" })
+PNC.OrderSystem.SetOrder(standingRec, { kind = "production_work", workOrderId = "w1", operation = "CONSTRUCT" })
+T.equal(standingRec.standingOrder.kind, "colony_home",
+    "durable standingOrder preserved across transient production_work")
+PNC.OrderSystem.RestoreStandingOrder(standingRec, nil)
+T.equal(standingRec.orderSpec.kind, "colony_home",
+    "RestoreStandingOrder recovers colony_home even when previousOrder is nil")
+T.equal(standingRec.orderSpec.homeZoneId, "zone:base-1",
+    "RestoreStandingOrder preserves homeZoneId")
+
 -- ---------------------------------------------------------------------------
 -- 2. Unified Long-Distance Travel Combat in ThreatGuard + Flee Yield
 -- ---------------------------------------------------------------------------

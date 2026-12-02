@@ -96,6 +96,12 @@ function OrderSystem.SetOrder(record, orderSpec)
     end
 
     record.orderSpec = OrderSystem.Normalize(record, orderSpec)
+    if OrderSystem.IsStandingOrderKind
+        and OrderSystem.IsStandingOrderKind(record.orderSpec and record.orderSpec.kind)
+    then
+        record.standingOrder = Core and type(Core.DeepCopy) == "function"
+            and Core.DeepCopy(record.orderSpec) or record.orderSpec
+    end
     if tostring(record.orderSpec.kind or "")
         == tostring(Const.ORDER_FOLLOW or "follow")
     then

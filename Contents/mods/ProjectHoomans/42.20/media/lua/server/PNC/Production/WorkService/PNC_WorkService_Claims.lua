@@ -99,7 +99,9 @@ local function releaseClaim(order, reason, cancelInputs, cleanupOperation)
             if Internal.clearWorkLocation then
                 Internal.clearWorkLocation(record, order.id)
             end
-            if PNC.OrderSystem and PNC.OrderSystem.SetOrder then
+            if PNC.OrderSystem and type(PNC.OrderSystem.RestoreStandingOrder) == "function" then
+                PNC.OrderSystem.RestoreStandingOrder(record, order.previousOrder)
+            elseif PNC.OrderSystem and PNC.OrderSystem.SetOrder then
                 PNC.OrderSystem.SetOrder(record, order.previousOrder)
             end
         elseif record.runtime.workOrderId == nil then

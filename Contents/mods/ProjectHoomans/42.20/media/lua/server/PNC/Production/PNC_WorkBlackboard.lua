@@ -14,6 +14,9 @@ local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 Blackboard.MAX_SCAN_TILES_PER_SLICE = 64
 Blackboard.MAX_KNOWN_CORPSES_PER_BASE = 128
 Blackboard.BASE_THREAT_TTL_MS = 2500
+-- Opt-in perimeter early-warning hook (disabled by default to preserve realistic
+-- line-of-sight stealth; enable for instant base-wide perimeter scramble).
+Blackboard.PERIMETER_EARLY_WARNING_ENABLED = false
 Blackboard.DOMAINS = { "CORPSE_HAUL", "FARMING", "LUMBER", "FISHING" }
 
 Blackboard.Boards = Blackboard.Boards or {}
@@ -609,6 +612,29 @@ function Blackboard.ClearBaseThreat(baseId)
     if not baseId then return end
     local board = Blackboard.Boards[tostring(baseId)]
     if board then board.activeThreat = nil end
+end
+
+---Opt-in O(1) base perimeter early-warning hook for WorldCensus / external
+---base watchers. No-op unless Blackboard.PERIMETER_EARLY_WARNING_ENABLED == true.
+function Blackboard.ObserveBasePerimeterThreat(baseId, zombie, x, y, z, at)
+    if Blackboard.PERIMETER_EARLY_WARNING_ENABLED ~= true then return nil end
+    if not baseId or not zombie then return nil end
+    local px = tonumber(x) or (type(zombie.getX) == "function" and tonumber(zombie:getX())) or 0
+    local py = tonumber(y) or (type(zombie.getY) == "function" and tonumber(zombie:getY())) or 0
+    local pz = tonumber(z) or (type(zombie.getZ) == "function" and tonumber(zombie:getZ())) or 0
+    local zid = type(zombie.getOnlineID) == "function" and zombie:getOnlineID()
+        or (type(zombie.getID) == "function" and zombie:getID()) or nil
+    return Blackboard.PublishBaseThreat(baseId, {
+        kind = "zombie",
+        zombieId = zid,
+        target = zombie,
+        body = zombie,
+        x = px,
+        y = py,
+        z = pz,
+        visible = true,
+        threatening = true,
+    }, at)
 end
 
 return Blackboard

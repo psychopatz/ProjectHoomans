@@ -226,6 +226,60 @@ local function movementOrderKind(kind)
 end
 
 
+OrderSystem.STANDING_ORDER_KINDS = OrderSystem.STANDING_ORDER_KINDS or {
+    colony_home = true,
+    follow = true,
+    guard = true,
+    camp = true,
+    patrol = true,
+    roam = true,
+}
+
+local function copyOrderSpec(spec)
+    if type(spec) ~= "table" then return nil end
+    if Core and type(Core.DeepCopy) == "function" then
+        return Core.DeepCopy(spec)
+    end
+    local out = {}
+    for k, v in pairs(spec) do out[k] = v end
+    return out
+end
+
+function OrderSystem.IsStandingOrderKind(kind)
+    return OrderSystem.STANDING_ORDER_KINDS[tostring(kind or "")] == true
+end
+
+function OrderSystem.GetStandingOrder(record)
+    if type(record) ~= "table" then return nil end
+    if type(record.standingOrder) == "table"
+        and OrderSystem.IsStandingOrderKind(record.standingOrder.kind)
+    then
+        return copyOrderSpec(record.standingOrder)
+    end
+    if type(record.orderSpec) == "table"
+        and OrderSystem.IsStandingOrderKind(record.orderSpec.kind)
+    then
+        return copyOrderSpec(record.orderSpec)
+    end
+    return nil
+end
+
+function OrderSystem.RestoreStandingOrder(record, preferredPrevious)
+    if type(record) ~= "table" then return nil end
+    local target = preferredPrevious
+    if type(target) ~= "table"
+        or not OrderSystem.IsStandingOrderKind(target.kind)
+    then
+        local standing = OrderSystem.GetStandingOrder(record)
+        if standing then target = standing end
+    end
+    if type(OrderSystem.SetOrder) == "function" then
+        return OrderSystem.SetOrder(record, target)
+    end
+    record.orderSpec = target
+    return target
+end
+
 OrderSystem.Internal = OrderSystem.Internal or {}
 OrderSystem.Internal.wakeRecord = wakeRecord
 OrderSystem.Internal.releaseCampBlockedTask = releaseCampBlockedTask
