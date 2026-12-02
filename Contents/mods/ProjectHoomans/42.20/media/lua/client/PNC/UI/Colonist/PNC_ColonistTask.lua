@@ -134,7 +134,7 @@ local function addProviderDiagnosticRows(rows, brain)
     for providerID in pairs(reports) do
         providerIDs[#providerIDs + 1] = tostring(providerID)
     end
-    table.sort(providerIDs)
+    table.sort(providerIDs, function(a, b) return tostring(a) < tostring(b) end)
     for _, providerID in ipairs(providerIDs) do
         local report = reports[providerID] or {}
         local total = tonumber(report.totalOrders) or 0
@@ -158,6 +158,31 @@ local function addProviderDiagnosticRows(rows, brain)
             detail = detail,
             colorName = eligible > 0 and "success" or "warning",
         }
+        local why = report.whyNotWorking
+        if type(why) == "table" and tostring(why.summary or "") ~= "" then
+            local parts = { display(why.summary, "OK") }
+            if type(why.skippedDisabledJobs) == "table"
+                and #why.skippedDisabledJobs > 0
+            then
+                parts[#parts + 1] = "DISABLED "
+                    .. table.concat(why.skippedDisabledJobs, ", ")
+            end
+            if type(why.noWorkJobs) == "table" and #why.noWorkJobs > 0 then
+                parts[#parts + 1] = "IDLE "
+                    .. table.concat(why.noWorkJobs, ", ")
+            end
+            if type(why.blackboard) == "table" then
+                parts[#parts + 1] = "CORPSES "
+                    .. tostring(why.blackboard.knownCorpseCount or 0)
+            end
+            rows[#rows + 1] = {
+                key = "task_brain_why_not_working:" .. providerID,
+                label = Shared.Tr("UI_PNC_TaskBrain_WhyNotWorking",
+                    "WHY NOT WORKING") .. "  " .. domain(providerID),
+                detail = table.concat(parts, " | "),
+                colorName = why.summary == "OK" and "success" or "warning",
+            }
+        end
         local rejections = sortedCountEntries(report.rejectionCounts)
         for index, entry in ipairs(rejections) do
             if index > 4 then break end

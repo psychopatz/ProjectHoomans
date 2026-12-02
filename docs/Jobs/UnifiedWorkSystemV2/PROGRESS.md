@@ -1,7 +1,7 @@
 # Progress: UnifiedWorkSystemV2
 
-- **Parent Goal:** IN PROGRESS (Phases W0–W3 ACCEPTED — Proceeding to Phase W4)
-- **Current Phase:** Phase W4 — Medical/Scavenge Policy Alignment & Zero-Cost Debug Observability
+- **Parent Goal:** IN PROGRESS (Phases W0–W4 ACCEPTED — Proceeding to Phase W5)
+- **Current Phase:** Phase W5 — Scale Proof, Adversarial Self-Audit & Final Closure
 - **Primary Repo:** `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` (`main`)
 
 ## Accepted Phases
@@ -10,15 +10,15 @@
 - **Phase W1 — Chunk-Indexed `WorldEffectJournal` & `WorldAgeHours` Clocks (`TEST_VERIFIED`, commit `492b62f22`):**
   - 8x8 chunk index, O(1) `LoadGridsquare` -> `dirtyChunks`, 4/tick drain, 3-state `TREE_REMOVE`, immediate ModData pruning + 20-entry debug ring buffer, `WorldClock.GetWorldAgeHours()` clocks.
 - **Phase W2 — Pull-Based `WorkGiver` Registry, `WorkBlackboard` & Unified `WorkZoneService` (`TEST_VERIFIED`, commit `9c8b5c361`):**
-  - Fixed `WorkZoneService_Dispatch` + unified 4-chore zone sync, implemented `PNC.WorkBlackboard` (`<= 64` tiles/slice, 128-entry Known-Corpse ledger), implemented `PNC.WorkGivers` (`P1..P4` pull short-circuit + atomic `Tasking.Claims`), O(1) idle `WorkService.Tick`.
-- **Phase W3 — Unified `WorkToilRunner` VM & High-Fidelity Abstract/Live Domains (`TEST_VERIFIED`):**
-  - Wired compiled `WorkScenario/Defs/Colony.lua` (`workDefs`) into `PNC_WorkDefinitions_Constants.lua` (`GetWorkDef`, `ToilSteps`) and `PNC_WorkToilRunner.lua` (`ResolveWorkDef`, `AdvanceAbstractClock`, `COMMIT_MUTATION`, shared Live/Abstract `toilIndex`/`stepProgress`/`targetCoords`).
-  - Routed `FARMING`, `LUMBER`, `FISHING`, and `CORPSE_HAUL` execution and cancellation through `WorkToilRunner.RunToilStep` & `AbortOrder` (plus `PNC_WorkTaskProvider_Lease.lua` and `PNC_WorkOutputService_LiveTick.lua` phase entry alignment).
-  - **Farming:** Retired shadow `EnsureAbstractTiles`/`advanceAbstractGrowth`; mutated real `SFarmingSystem` (`SPlantGlobalObject`) directly for unloaded `SEED`/`WATER`/`CURE`/`HARVEST` (vanilla `getVegetablesNumber` + `seedPerVeg` + `WorkOutputService.FlushAbstractDelivery`) + dead-plot cleanup (`system:removePlant`); added 3-state `FARM_PLOW` WorldEffect (with bundled seed/water + elapsed `WorldAgeHours` catch-up and conflict seed refund) and `gos_farming.bin` caps (`144` tiles/zone, `512` tiles/base).
-  - **CorpseHaul:** Added dump auto-retarget when occupied/blocked, `HoursForCorpseRemoval` decay expiry (`TERMINAL_DROP`), and opt-in `DISPOSE` performance mode (`source:removeCorpse(corpse, false)`) with hard protection (`IsProtectedCorpse`) for `PNC_DeathMarkerID` (named NPCs/colonists) and player corpses.
-  - **Construction:** Decoupled `BUILD_OBJECT_SPAWN` from `requesterOnlineID`/`getSpecificPlayer(0)` via server-authoritative `ServerSpawnDirect` (`IsoThumpable`), enqueued `BUILD_OBJECT_SPAWN` on unloaded/abstract completion (committing materials + XP immediately), and refunded 100% materials on player-conflict `TERMINAL_DROP`.
-  - Retired legacy duplicate Tasking providers (`"farming"`, `"lumber"`, standalone `"fishing"` in `PNC_FishingExecutor.lua`).
-  - Added `tests/pnc_w3_unified_work_fidelity_smoke.lua`; verified 20/20 focused smokes, `pz-kahlua-lint --severity=ERROR` = 0 errors, and `git diff --check` clean.
+  - Fixed `WorkZoneService_Dispatch` + unified 4-chore zone sync, `PNC.WorkBlackboard` (`<= 64` tiles/slice, 128-entry Known-Corpse ledger), `PNC.WorkGivers` (`P1..P4` pull short-circuit + atomic `Tasking.Claims`), O(1) idle `WorkService.Tick`.
+- **Phase W3 — Unified `WorkToilRunner` VM & High-Fidelity Abstract/Live Domains (`TEST_VERIFIED`, commit `3b82306b1`):**
+  - Compiled `WorkScenario/Defs/Colony.lua` (`workDefs`), `WorkToilRunner.RunToilStep`/`AbortOrder` across all 4 chores, direct `SFarmingSystem` unloaded mutation + `FARM_PLOW` + `gos_farming.bin` caps/dead-plot cleanup, `CORPSE_TRANSFER` dump auto-retarget + decay expiry + opt-in `DISPOSE` (hard-protecting `PNC_DeathMarkerID` & player corpses), dedicated-MP `BUILD_OBJECT_SPAWN` (+ conflict refund), legacy duplicate Tasking providers retired.
+- **Phase W4 — Medical/Scavenge Policy Alignment & Zero-Cost Debug Observability (`TEST_VERIFIED`):**
+  - Subscribed `MedicalCareExecutor_Lifecycle` to `WORK_POLICY_CHANGED` (clearing empty candidate caches immediately) while keeping critical medical emergencies in `CRITICAL_NEED` and urgent care in `HIGH_WORK`.
+  - Aligned `WorldItemExecutor_Lifecycle` (`Scavenge`) with `WorkPolicy` + `WORK_POLICY_CHANGED` while never blocking urgent `rip_bandage` medical self-aid.
+  - Wired on-demand "Why Not Working?" summary (`WorkTaskProvider.GetDiagnostics` + `WorkGivers` + `WorkBlackboard`, zero allocations on hot path) into `PNC_ColonistTask.lua` (also replacing bare `table.sort(providerIDs)`).
+  - Added 8x8 `chunkGroups` to `PNC_WorldEffectService_Snapshot.lua`, `ForceReconcileLoaded` to `PNC_WorldEffectService_Reconciliation.lua`, server/client debug command routing (`PNC_ServerAuthorityDiagnosticCommandHandler.lua`, `PNC_ClientRequests_DebugServices.lua`), and chunk-grouped view + `"FORCE RECONCILE"` action in `PNC_WorldEffectDebugWindow.lua` (zero cost when closed).
+  - Added `tests/pnc_w4_policy_debug_observability_smoke.lua`; verified 9/9 focused smokes, `pz-kahlua-lint --severity=ERROR` = 0 errors, and `git diff --check` clean.
 
 ## Next Chunk (Single Active Target)
-- **Phase W4 — Medical/Scavenge Policy Alignment & Zero-Cost Debug Observability:** Align `MedicalCare` and `Scavenge` with `WORK_POLICY_CHANGED` wakeups while keeping critical medical emergencies in `CRITICAL_NEED`/`HIGH_WORK`; wire "Why Not Working?" rejection summary into Colonist/Work Debug UI and chunk-grouped `WorldEffectJournal` inspector + "Force Reconcile Loaded" debug action in `PNC_WorldEffectDebugWindow.lua` with zero allocations when Debug/UI is closed.
+- **Phase W5 — Scale Proof, Adversarial Self-Audit & Final Closure:** Add `tests/pnc_unified_work_v2_scale_smoke.lua` (50 abstract + 10 live colonists, 27+ corpses, split-chunk load/unload, `WorldAgeHours` time leaps, player-conflict resolution across burned corpse / chopped tree / built-over tile / plowed plot, `P1..P4` preemption, `DISPOSE` vs `MOVE`, `mp_server_file_guard`), run `pz-kahlua-lint --severity=ERROR`, run full `python3 tests/run_tests.py`, execute strict 6-point final audit, reconcile `docs/01_SYSTEM_MAP.md` and `docs/Jobs/UnifiedWorkSystemV2/*` to `READY FOR USER LIVE TEST`, and commit locally.

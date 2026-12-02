@@ -67,12 +67,14 @@ end
 
 -- The task arbiter only needs GetCandidates during normal evaluation. The
 -- diagnostic path is intentionally separate so inspecting one NPC does not
--- add a full repository explanation pass to every tasking pump.
+-- add a full repository explanation pass to every tasking pump (zero cost when
+-- Debug/UI is closed).
 function Provider.GetDiagnostics(npcId)
+    local report
     if not Work or not Work.Queries
         or not Work.Queries.BuildAssignmentDiagnostics
     then
-        return {
+        report = {
             totalOrders = 0,
             statusCounts = {},
             assignableOrders = 0,
@@ -82,8 +84,47 @@ function Provider.GetDiagnostics(npcId)
             samples = {},
             unavailable = "WORK_DIAGNOSTICS_UNAVAILABLE",
         }
+    else
+        report = Work.Queries.BuildAssignmentDiagnostics(npcId)
     end
-    return Work.Queries.BuildAssignmentDiagnostics(npcId)
+    local why = {
+        skippedDisabledJobs = {},
+        noWorkJobs = {},
+        blackboard = nil,
+        summary = "OK",
+    }
+    if PNC.WorkGivers and type(PNC.WorkGivers.PullBestCandidates) == "function" then
+        local cands, giverDiag = PNC.WorkGivers.PullBestCandidates(npcId, {
+            assignableFn = assignable,
+            shortCircuit = false,
+            collectDiagnostics = true,
+        })
+        if type(giverDiag) == "table" then
+            why.baseId = giverDiag.baseId
+            why.skippedDisabledJobs = giverDiag.skippedDisabledJobs or {}
+            why.noWorkJobs = giverDiag.noWorkJobs or {}
+            why.candidateCount = #(cands or {})
+            if PNC.WorkBlackboard
+                and type(PNC.WorkBlackboard.GetSnapshot) == "function"
+                and giverDiag.baseId
+            then
+                why.blackboard = PNC.WorkBlackboard.GetSnapshot(giverDiag.baseId)
+            end
+        end
+        if #(cands or {}) == 0 then
+            if report.assignableOrders and report.assignableOrders > 0
+                and (report.eligibleOrders or 0) == 0
+            then
+                why.summary = "ORDERS_REJECTED_BY_GATES"
+            elseif #why.skippedDisabledJobs > 0 and #why.noWorkJobs == 0 then
+                why.summary = "ALL_JOBS_DISABLED"
+            else
+                why.summary = "NO_ACTIONABLE_WORK_FOR_ENABLED_JOBS"
+            end
+        end
+    end
+    report.whyNotWorking = why
+    return report
 end
 
 function Provider.Assign(intent)

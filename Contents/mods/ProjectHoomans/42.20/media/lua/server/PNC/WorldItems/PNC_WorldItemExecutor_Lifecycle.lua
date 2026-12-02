@@ -10,6 +10,42 @@ local Executor = PNC.WorldItemExecutor
 local Internal = Executor.Internal
 local Service = PNC.WorldItemService
 local Common = PNC.BehaviorCommon
+local WorkPolicy = PNC.WorkPolicy
+    or require "PNC/Core/Production/WorkDefinition/PNC_WorkPolicy"
+
+local function isAutonomousScavenge(intent)
+    if not intent then return false end
+    return intent.action ~= "rip_bandage"
+        and tostring(intent.purpose or "") ~= "medical_self_aid"
+end
+
+function Executor.OnWorkPolicyChanged(event)
+    local job = event and (event.entityId
+        or (event.payload and event.payload.job)) or nil
+    if job ~= nil and tostring(job) ~= "Scavenge" then return end
+    local npcId = event and event.npcId and tostring(event.npcId) or ""
+    if npcId == "" then return end
+    local prio = event.payload and tonumber(event.payload.priority)
+    if prio ~= nil and prio <= 0 then
+        local active = Service and Service.GetActiveIntent
+            and Service.GetActiveIntent(npcId) or nil
+        if active and isAutonomousScavenge(active)
+            and PNC.Tasking and PNC.Tasking.Commands
+            and PNC.Tasking.Commands.CancelForNPC
+        then
+            PNC.Tasking.Commands.CancelForNPC(npcId, "scavenge_policy_disabled")
+        end
+    end
+end
+
+if PNC.Tasking and PNC.Tasking.Events
+    and type(PNC.Tasking.Events.Subscribe) == "function"
+    and not Executor._policySubscribed
+then
+    PNC.Tasking.Events.Subscribe("WORK_POLICY_CHANGED",
+        Executor.OnWorkPolicyChanged, "world_item_scavenge_policy")
+    Executor._policySubscribed = true
+end
 
 local function nowMs()
     return PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
@@ -28,6 +64,12 @@ function Executor.GetCandidates(npcId)
     local intent = Service.GetActiveIntent(npcId)
     local record = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId) or nil
     if not intent or not record or record.alive == false then return {} end
+    local scavengeJob = isAutonomousScavenge(intent)
+    if scavengeJob and WorkPolicy and type(WorkPolicy.IsEnabled) == "function"
+        and not WorkPolicy.IsEnabled(record, "Scavenge")
+    then
+        return {}
+    end
     return {
         {
             taskId = "world_item:" .. tostring(intent.id) .. ":" .. tostring(npcId),
@@ -37,6 +79,8 @@ function Executor.GetCandidates(npcId)
             sourceRef = intent.id,
             precedence = intent.precedence or "NORMAL_NEED",
             urgency = tonumber(intent.urgency) or 0.72,
+            workPriority = scavengeJob and WorkPolicy
+                and WorkPolicy.GetPriority(record, "Scavenge") or nil,
             capability = "WORLD_ITEM",
             interruptPolicy = "NORMAL",
             revision = intent.revision or 1,

@@ -203,9 +203,44 @@ function Service.BuildSnapshot(options)
         })
         if ok then husks = snapshot end
     end
+    local chunkMap = {}
+    local dirtyChunks = Service.Runtime and Service.Runtime.dirtyChunks or {}
+    for cKey, bucket in pairs(Service.Runtime and Service.Runtime.byChunk or {}) do
+        local count = 0
+        local kindsSet = {}
+        local kinds = {}
+        for entryKey in pairs(bucket or {}) do
+            local entry = Service.Runtime.entries
+                and Service.Runtime.entries[entryKey] or nil
+            if entry then
+                count = count + 1
+                local k = tostring(entry.effect and entry.effect.kind or "UNKNOWN")
+                if not kindsSet[k] then
+                    kindsSet[k] = true
+                    kinds[#kinds + 1] = k
+                end
+            end
+        end
+        if count > 0 then
+            PCUtil.sort(kinds, function(a, b) return a < b end)
+            chunkMap[#chunkMap + 1] = {
+                chunkKey = tostring(cKey),
+                pendingCount = count,
+                dirty = dirtyChunks[cKey] == true,
+                kinds = kinds,
+            }
+        end
+    end
+    PCUtil.sort(chunkMap, function(a, b)
+        if a.pendingCount ~= b.pendingCount then
+            return a.pendingCount > b.pendingCount
+        end
+        return a.chunkKey < b.chunkKey
+    end)
     return {
         schemaVersion = Service.SCHEMA_VERSION, serverTime = now(),
-        summary = summary, rows = rows, truncated = matched > #rows,
+        summary = summary, rows = rows, chunkGroups = chunkMap,
+        truncated = matched > #rows,
         filter = { state = requestedState or "PENDING", kind = requestedKind },
         husks = husks,
     }

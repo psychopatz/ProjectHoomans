@@ -380,6 +380,50 @@ function Service.GetRecentHistory()
     return Service.Runtime.recentHistory or {}
 end
 
+---Debug action: immediately reconciles all currently loaded pending effects,
+---bypassing retry backoff. Only invoked on explicit debug action.
+function Service.ForceReconcileLoaded(at, limit)
+    at = tonumber(at) or now()
+    limit = math.max(1, math.min(64, math.floor(tonumber(limit) or 32)))
+    if not Service.Runtime.indexed then Service.RebuildIndex() end
+    local keys = {}
+    for key, entry in pairs(Service.Runtime.entries or {}) do
+        if entry and pending(entry.effect, Service.Providers[entry.providerID],
+            entry.owner)
+        then
+            local anyLoaded = false
+            for _, point in ipairs(entry.points or {}) do
+                local loaded = Service.IsPointLoaded(point.x, point.y, point.z)
+                if loaded then anyLoaded = true; break end
+            end
+            if anyLoaded then
+                keys[#keys + 1] = key
+            end
+        end
+    end
+    PCUtil.sort(keys, compareKeysAsc)
+    local applied, visited = 0, 0
+    for i = 1, math.min(#keys, limit) do
+        local entry = Service.Runtime.entries[keys[i]]
+        if entry and pending(entry.effect, Service.Providers[entry.providerID],
+            entry.owner)
+        then
+            visited = visited + 1
+            if applyEntry(entry, at) then applied = applied + 1 end
+            indexOwner(entry.providerID, entry.owner, false)
+        end
+    end
+    local remaining = 0
+    for _ in pairs(Service.Runtime.entries or {}) do
+        remaining = remaining + 1
+    end
+    return {
+        applied = applied,
+        visited = visited,
+        remainingPending = remaining,
+    }
+end
+
 function Service.IsPointLoaded(x, y, z)
     local square, reason = squareAt(x, y, z)
     return square ~= nil, reason

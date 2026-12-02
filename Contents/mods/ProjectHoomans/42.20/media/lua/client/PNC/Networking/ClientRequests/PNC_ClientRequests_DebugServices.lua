@@ -214,7 +214,61 @@ function Client.RequestWorldEffectDebug(state, kind, limit)
         return false
     end
     ClientState.worldEffectDebugAuthorized = true
-    ClientState.worldEffectDebug = PNC.WorldEffectService.BuildSnapshot(args)
+    local reconcileResult
+    if args.action == "force_reconcile_loaded"
+        and type(PNC.WorldEffectService.ForceReconcileLoaded) == "function"
+    then
+        reconcileResult = PNC.WorldEffectService.ForceReconcileLoaded(nil, args.limit)
+    end
+    local snapshot = PNC.WorldEffectService.BuildSnapshot(args)
+    if reconcileResult and type(snapshot) == "table" then
+        snapshot.reconcileResult = reconcileResult
+    end
+    ClientState.worldEffectDebug = snapshot
+    ClientState.worldEffectDebugReason = nil
+    ClientState.lastWorldEffectDebugReceiveAt = Core.Now()
+    return true
+end
+
+function Client.ForceReconcileLoadedWorldEffects(state, kind, limit)
+    local player = Internal.GetPlayer()
+    local args = {
+        action = "force_reconcile_loaded",
+        state = state or "PENDING",
+        kind = kind,
+        limit = tonumber(limit) or 100,
+        includeHusks = true,
+    }
+    if not Client.CanUseDebug() then
+        ClientState.worldEffectDebugAuthorized = false
+        ClientState.worldEffectDebug = nil
+        ClientState.worldEffectDebugReason = "not_authorized"
+        return false
+    end
+    ClientState.lastWorldEffectDebugRequestAt = Core.Now()
+    if Core.IsClientOnly and Core.IsClientOnly() then
+        if player and sendClientCommand then
+            sendClientCommand(player, Const.MODULE,
+                Const.CMD_WORLD_EFFECT_DEBUG_REQUEST, args)
+            return true
+        end
+        return false
+    end
+    if not PNC.WorldEffectService
+        or not PNC.WorldEffectService.BuildSnapshot
+    then
+        return false
+    end
+    local reconcileResult
+    if type(PNC.WorldEffectService.ForceReconcileLoaded) == "function" then
+        reconcileResult = PNC.WorldEffectService.ForceReconcileLoaded(nil, args.limit)
+    end
+    local snapshot = PNC.WorldEffectService.BuildSnapshot(args)
+    if reconcileResult and type(snapshot) == "table" then
+        snapshot.reconcileResult = reconcileResult
+    end
+    ClientState.worldEffectDebugAuthorized = true
+    ClientState.worldEffectDebug = snapshot
     ClientState.worldEffectDebugReason = nil
     ClientState.lastWorldEffectDebugReceiveAt = Core.Now()
     return true

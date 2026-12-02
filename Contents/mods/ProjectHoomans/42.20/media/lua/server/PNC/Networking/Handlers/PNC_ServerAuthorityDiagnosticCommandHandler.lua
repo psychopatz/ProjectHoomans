@@ -160,11 +160,21 @@ Router.Register(Const.CMD_WORLD_EFFECT_DEBUG_REQUEST,
                 "world_effect_service_unavailable")
             return
         end
-        Network.SendWorldEffectDebug(player, service.BuildSnapshot({
+        local reconcileResult
+        if rawArgs and rawArgs.action == "force_reconcile_loaded"
+            and type(service.ForceReconcileLoaded) == "function"
+        then
+            reconcileResult = service.ForceReconcileLoaded(nil, rawArgs.limit)
+        end
+        local snapshot = service.BuildSnapshot({
             state = rawArgs and rawArgs.state,
             kind = rawArgs and rawArgs.kind,
             limit = rawArgs and rawArgs.limit,
             includeHusks = true,
-        }), true, nil)
+        })
+        if reconcileResult then
+            snapshot.reconcileResult = reconcileResult
+        end
+        Network.SendWorldEffectDebug(player, snapshot, true, nil)
     end
 )

@@ -92,6 +92,7 @@ function ISPNCWorldEffectDebugWindow:createChildren()
     self.controls = {}
     for _, definition in ipairs({
         { "refresh", "REFRESH", "quiet" },
+        { "force_reconcile", "FORCE RECONCILE", "accent" },
         { "pending", "PENDING", "success" },
         { "all", "ALL", "quiet" },
         { "conflict", "CONFLICT", "danger" },
@@ -158,9 +159,35 @@ function ISPNCWorldEffectDebugWindow:refreshSnapshot()
     self.details:clear()
     local summary = snapshot.summary or {}
     for _, key in ipairs({ "total", "pending", "applied", "conflict",
-        "failed", "cancelled" }) do
+        "failed", "cancelled", "terminal_drop", "dirtyChunks" }) do
         self.details:addItem("summary_" .. key, {
             label = key:upper(), value = text(summary[key] or 0),
+        })
+    end
+    local chunks = snapshot.chunkGroups
+    if type(chunks) == "table" and #chunks > 0 then
+        self.details:addItem("chunks_header", {
+            label = "CHUNKS (8x8)", value = tostring(#chunks) .. " active",
+        })
+        for index = 1, math.min(#chunks, 12) do
+            local cg = chunks[index]
+            local kinds = type(cg.kinds) == "table"
+                and table.concat(cg.kinds, ",") or ""
+            self.details:addItem("chunk_" .. tostring(index), {
+                label = "Chunk " .. text(cg.chunkKey),
+                value = string.format("pending=%s%s [%s]",
+                    text(cg.pendingCount),
+                    cg.dirty and " DIRTY" or "",
+                    kinds),
+            })
+        end
+    end
+    if type(snapshot.reconcileResult) == "table" then
+        local r = snapshot.reconcileResult
+        self.details:addItem("reconcile_result", {
+            label = "Last Force Reconcile",
+            value = string.format("applied=%s visited=%s remaining=%s",
+                text(r.applied), text(r.visited), text(r.remainingPending)),
         })
     end
     local husks = snapshot.husks
@@ -264,6 +291,15 @@ function ISPNCWorldEffectDebugWindow:onAction(button)
     local id = button.internal
     if id == "refresh" then
         self:requestSnapshot()
+        return
+    end
+    if id == "force_reconcile" then
+        if PNC.Client and type(PNC.Client.ForceReconcileLoadedWorldEffects) == "function" then
+            PNC.Client.ForceReconcileLoadedWorldEffects(
+                self.filterState, self.filterKind, 100)
+            self.lastRequestAt = PNC.Core.Now()
+            self:refreshSnapshot()
+        end
         return
     end
     if id == "pending" then

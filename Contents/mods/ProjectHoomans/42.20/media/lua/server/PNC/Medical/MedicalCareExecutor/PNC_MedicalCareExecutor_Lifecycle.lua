@@ -26,6 +26,28 @@ local cachedListTasks = nil
 local emptyCandByNpc = {}
 local EMPTY_CAND_CACHE_MS = 1000
 
+function Executor.OnWorkPolicyChanged(event)
+    local job = event and (event.entityId
+        or (event.payload and event.payload.job)) or nil
+    if job ~= nil and tostring(job) ~= "MedicalCare" then return end
+    lastNoActionableRev = nil
+    local npcId = event and event.npcId and tostring(event.npcId) or nil
+    if npcId and npcId ~= "" then
+        emptyCandByNpc[npcId] = nil
+    else
+        emptyCandByNpc = {}
+    end
+end
+
+if PNC.Tasking and PNC.Tasking.Events
+    and type(PNC.Tasking.Events.Subscribe) == "function"
+    and not Executor._policySubscribed
+then
+    PNC.Tasking.Events.Subscribe("WORK_POLICY_CHANGED",
+        Executor.OnWorkPolicyChanged, "medical_care_policy")
+    Executor._policySubscribed = true
+end
+
 function Executor.GetCandidates(npcId)
     local actor = Registry and Registry.Get and Registry.Get(npcId) or nil
     local candidates = {}
@@ -119,7 +141,9 @@ function Executor.GetCandidates(npcId)
                         sourceDomain = "medical",
                         sourceRef = task.id,
                         precedence = (tonumber(task.priority) or 0) >= 100
-                            and "CRITICAL_NEED" or "NORMAL_NEED",
+                            and "CRITICAL_NEED"
+                            or ((tonumber(task.priority) or 0) >= 60
+                                and "HIGH_WORK" or "NORMAL_NEED"),
                         urgency = math.max(0, math.min(1,
                             (tonumber(task.priority) or 0) / 100)),
                         workPriority = WorkPolicy.GetPriority(actor, "MedicalCare"),
