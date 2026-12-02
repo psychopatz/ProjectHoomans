@@ -667,7 +667,7 @@ end
 
 local function onServerCheckpoint()
     if not Coordinator.HasPendingWork() then return end
-    local ok, reason = Coordinator.Commit("server_checkpoint", { immediate = true })
+    local ok, reason = Coordinator.Commit("server_checkpoint", { immediate = true, flushGlobal = false })
     if not ok and Core and Core.LogWarn then
         Core.LogWarn("PNC server checkpoint commit failed reason="
             .. tostring(reason or "unknown"))
