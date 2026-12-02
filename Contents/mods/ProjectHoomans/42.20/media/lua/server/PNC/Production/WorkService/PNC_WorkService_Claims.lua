@@ -18,37 +18,24 @@ local terminal = Internal.terminal
 local copy = Internal.copy
 local markAssignmentDirty = Internal.markAssignmentDirty
 
-local function isProductionScene(scene)
-    if type(scene) ~= "table" then return false end
-    local id = tostring(scene.id or "")
-    if string.sub(id, 1, 11) == "production." then return true end
-    local scenes = PNC.AnimationScenes
-    local def = scenes and type(scenes.Get) == "function"
-        and scenes.Get(id) or nil
-    return def ~= nil and tostring(def.category or "") == "production"
-end
-
-local function stopProductionAnimation(record, reason)
+local function stopWorkAnimation(record, reason, opts)
     if type(record) ~= "table" then return false end
-    local runtime = record.runtime
+    if PNC.WorkAnimation and type(PNC.WorkAnimation.StopForWorker) == "function" then
+        return PNC.WorkAnimation.StopForWorker(record, nil,
+            reason or "work_released", opts)
+    end
     local zombie = PNC.Registry and PNC.Registry.GetLiveZombie
         and PNC.Registry.GetLiveZombie(record.id) or nil
-    local stopped = false
-    if runtime and isProductionScene(runtime.animationScene)
-        and not runtime.animationSceneDebug
+    if record.runtime and record.runtime.animationScene
+        and not record.runtime.animationSceneDebug
+        and PNC.AnimationScenes and type(PNC.AnimationScenes.Stop) == "function"
     then
-        if PNC.AnimationScenes and type(PNC.AnimationScenes.Stop) == "function" then
-            stopped = PNC.AnimationScenes.Stop(record, zombie,
-                reason or "work_released") == true
-        else
-            runtime.animationScene = nil
-            stopped = true
-        end
+        PNC.AnimationScenes.Stop(record, zombie, reason or "work_released")
     end
     if zombie and zombie.setVariable then
         zombie:setVariable("PNCWorkOperation", "")
     end
-    return stopped
+    return true
 end
 
 local function releaseClaim(order, reason, cancelInputs, cleanupOperation)
@@ -108,7 +95,7 @@ local function releaseClaim(order, reason, cancelInputs, cleanupOperation)
         if record.runtime.workOrderId == order.id then
             record.runtime.workOrderId = nil
             record.runtime.lastProductionWorkAt = nil
-            stopProductionAnimation(record, reason or "work_released")
+            stopWorkAnimation(record, reason or "work_released")
             if Internal.clearWorkLocation then
                 Internal.clearWorkLocation(record, order.id)
             end
@@ -116,7 +103,7 @@ local function releaseClaim(order, reason, cancelInputs, cleanupOperation)
                 PNC.OrderSystem.SetOrder(record, order.previousOrder)
             end
         elseif record.runtime.workOrderId == nil then
-            stopProductionAnimation(record, reason or "work_released")
+            stopWorkAnimation(record, reason or "work_released")
         end
     end
     if order.autoAssignedWorker == true then

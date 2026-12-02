@@ -21,7 +21,9 @@ local function clearStaleWorkerState(record, workOrder, reason)
     local previous = workOrder and workOrder.previousOrder or nil
     local restored = false
     record.runtime = runtime
-    if PNC.AnimationScenes and PNC.AnimationScenes.Stop
+    if PNC.WorkAnimation and type(PNC.WorkAnimation.StopForWorker) == "function" then
+        PNC.WorkAnimation.StopForWorker(record, zombie, reason or "stale_work_order")
+    elseif PNC.AnimationScenes and PNC.AnimationScenes.Stop
         and runtime.animationScene
     then
         PNC.AnimationScenes.Stop(record, zombie, reason or "stale_work_order")

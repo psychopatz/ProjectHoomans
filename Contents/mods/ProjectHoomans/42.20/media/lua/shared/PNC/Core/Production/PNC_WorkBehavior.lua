@@ -38,17 +38,20 @@ local function normalize(_, spec)
         z = tonumber(spec.z) or 0 }
 end
 
-local function stopStaleProductionScene(record, zombie, reason)
+local function stopStaleWorkScene(record, zombie, reason)
+    if PNC.WorkAnimation and type(PNC.WorkAnimation.StopForWorker) == "function" then
+        PNC.WorkAnimation.StopForWorker(record, zombie,
+            reason or "production_order_inactive")
+        return
+    end
     local runtime = record and record.runtime or nil
     local scene = runtime and runtime.animationScene or nil
     if type(scene) == "table" and not (runtime and runtime.animationSceneDebug) then
-        local sid = tostring(scene.id or "")
-        if string.sub(sid, 1, 11) == "production." then
-            if PNC.AnimationScenes and type(PNC.AnimationScenes.Stop) == "function" then
-                PNC.AnimationScenes.Stop(record, zombie, reason or "production_order_inactive")
-            else
-                runtime.animationScene = nil
-            end
+        if PNC.AnimationScenes and type(PNC.AnimationScenes.Stop) == "function" then
+            PNC.AnimationScenes.Stop(record, zombie,
+                reason or "production_order_inactive")
+        else
+            runtime.animationScene = nil
         end
     end
     if zombie and zombie.setVariable then
@@ -79,7 +82,7 @@ local function tick(record, zombie)
     local order = record.orderSpec or {}
     if order.kind ~= KIND or not PNC.WorkService then return false end
     if not isOrderActiveForWorker(order.workOrderId, record.id) then
-        stopStaleProductionScene(record, zombie, "production_order_inactive")
+        stopStaleWorkScene(record, zombie, "production_order_inactive")
         return false
     end
     if order.operation == "LUMBER"

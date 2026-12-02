@@ -185,17 +185,28 @@ local function clearStaleFacilityState(record, zombie)
             AnimationScenes.Stop(record, zombie, "stale_facility_scene")
             return true
         end
-        if definition and definition.category == "production"
-            and orderKind ~= "production_work"
+        local isWorkOrder = orderKind == "production_work"
+            or orderKind == "lumber" or orderKind == "fishing"
+        if not isWorkOrder
             and not (runtime and runtime.workOrderId)
             and not (runtime and runtime.animationSceneDebug)
-            and AnimationScenes.Stop
         then
-            AnimationScenes.Stop(record, zombie, "stale_production_scene")
-            if zombie and zombie.setVariable then
-                zombie:setVariable("PNCWorkOperation", "")
+            if PNC.WorkAnimation
+                and type(PNC.WorkAnimation.IsWorkScene) == "function"
+                and PNC.WorkAnimation.IsWorkScene(scene)
+            then
+                PNC.WorkAnimation.StopForWorker(record, zombie,
+                    "stale_work_scene")
+                return true
+            elseif definition and definition.category == "production"
+                and AnimationScenes.Stop
+            then
+                AnimationScenes.Stop(record, zombie, "stale_production_scene")
+                if zombie and zombie.setVariable then
+                    zombie:setVariable("PNCWorkOperation", "")
+                end
+                return true
             end
-            return true
         end
     end
     return false

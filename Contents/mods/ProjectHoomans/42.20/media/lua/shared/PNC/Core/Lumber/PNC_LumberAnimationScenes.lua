@@ -22,6 +22,30 @@ Scenes.Register("lumber.chop", {
         externalBump = true,
         abstract = true,
     },
+    onTick = function(record, _zombie, scene)
+        if type(record) ~= "table" or type(scene) ~= "table" then return true end
+        local runtime = record.runtime
+        if runtime and runtime.animationSceneDebug then return true end
+        if tostring(scene.reason or "") ~= "lumber_chop" then return true end
+        local spec = record.orderSpec
+        if type(spec) ~= "table" then return false end
+        local kind = tostring(spec.kind or "")
+        if kind == "production_work" and tostring(spec.operation or "") == "LUMBER" then
+            local lumber = runtime and runtime.lumber or nil
+            if lumber and tostring(lumber.phase or "") ~= ""
+                and tostring(lumber.phase) ~= "CHOPPING"
+            then
+                return false
+            end
+            return true
+        end
+        return kind == "lumber"
+    end,
+    onStop = function(_record, zombie)
+        if zombie and type(zombie.setVariable) == "function" then
+            zombie:setVariable("PNCLumbering", false)
+        end
+    end,
 })
 
 Scenes.Register("lumber.grab", {

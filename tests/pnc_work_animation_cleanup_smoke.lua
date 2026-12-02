@@ -280,5 +280,96 @@ builderRecord.runtime.animationScene = { id = "production.construct", reason = "
 PNC.WorkTaskProvider.Complete({ npcId = builderRecord.id, sourceRef = "work:stockpile-1" })
 T.truthy(builderRecord.runtime.animationScene ~= nil,
     "manual animationSceneDebug preview is not stopped by lease cleanup")
+builderRecord.runtime.animationSceneDebug = nil
+builderRecord.runtime.animationScene = nil
+
+-- ---------------------------------------------------------------------------
+-- 5. Unified PNC.WorkAnimation module: work.grab/work.deposit registration,
+--    multi-domain StopForWorker (lumber, fishing, farming), RunOneShot, & onTick self-guard
+-- ---------------------------------------------------------------------------
+local registeredScenes = {}
+PNC.Translation = { GetKey = function(k) return tostring(k) end }
+PNC.AnimationScenes.Register = function(id, def)
+    registeredScenes[id] = def
+end
+PNC.AnimationScenes.Get = function(id)
+    return registeredScenes[id]
+end
+local seqResets = 0
+PNC.WorkSequence = {
+    Register = function() end,
+    Reset = function(rec)
+        seqResets = seqResets + 1
+        if rec and rec.runtime then rec.runtime.workSequence = nil end
+    end,
+}
+T.load("ProjectHoomans", "shared", "PNC/Core/Production/PNC_WorkAnimationScenes.lua")
+T.load("ProjectHoomans", "shared", "PNC/Core/Lumber/PNC_LumberAnimationScenes.lua")
+
+T.truthy(type(PNC.WorkAnimation) == "table", "PNC.WorkAnimation facade created")
+T.truthy(registeredScenes["work.grab"] ~= nil,
+    "work.grab scene registered for live farming/output pickup")
+T.truthy(registeredScenes["work.deposit"] ~= nil,
+    "work.deposit scene registered for live farming/fishing/output deposit")
+T.equal(registeredScenes["work.grab"].repeatMode, "once", "work.grab is one-shot")
+T.equal(registeredScenes["work.deposit"].repeatMode, "once", "work.deposit is one-shot")
+
+-- StopForWorker cleans lumber.chop + PNCLumbering + PNCCorpseCarrying + WorkSequence
+builderRecord.runtime.workSequence = { phase = "GRAB_PENDING" }
+builderRecord.runtime.animationScene = { id = "lumber.chop", reason = "lumber_chop" }
+vars.PNCLumbering = true
+vars.PNCCorpseCarrying = true
+vars.PNCWorkOperation = "LUMBER"
+vars.PNCZombieBitingNPC = true
+PNC.WorkAnimation.StopForWorker(builderRecord, mockZombie, "lumber_done")
+T.equal(builderRecord.runtime.animationScene, nil, "StopForWorker stops lumber.chop")
+T.equal(vars.PNCLumbering, false, "StopForWorker clears PNCLumbering")
+T.equal(vars.PNCCorpseCarrying, false, "StopForWorker clears PNCCorpseCarrying")
+T.equal(vars.PNCWorkOperation, "", "StopForWorker clears PNCWorkOperation")
+T.equal(vars.PNCZombieBitingNPC, false, "StopForWorker clears PNCZombieBitingNPC")
+T.equal(builderRecord.runtime.workSequence, nil, "StopForWorker resets WorkSequence")
+T.truthy(seqResets >= 1, "WorkSequence.Reset invoked")
+
+-- StopForWorker stops fishing.cast and facility.farm.work
+builderRecord.runtime.animationScene = { id = "fishing.cast", reason = "fishing_cast" }
+PNC.WorkAnimation.StopForWorker(builderRecord, mockZombie, "fishing_done")
+T.equal(builderRecord.runtime.animationScene, nil, "StopForWorker stops fishing.cast")
+
+builderRecord.runtime.animationScene = { id = "facility.farm.work", reason = "farm_plow" }
+PNC.WorkAnimation.StopForWorker(builderRecord, mockZombie, "farm_done")
+T.equal(builderRecord.runtime.animationScene, nil, "StopForWorker stops facility.farm.work")
+
+-- Unified RunOneShot state machine: started -> running -> completed
+local shotCtx = {}
+local st1 = PNC.WorkAnimation.RunOneShot(shotCtx, builderRecord, mockZombie,
+    "work.grab", "test_grab")
+T.equal(st1, "started", "RunOneShot starts scene")
+local st2 = PNC.WorkAnimation.RunOneShot(shotCtx, builderRecord, mockZombie,
+    "work.grab", "test_grab")
+T.equal(st2, "running", "RunOneShot reports running while active")
+builderRecord.runtime.animationScene = nil
+builderRecord.runtime.lastAnimationScene = { id = "work.grab", reason = "completed" }
+local st3 = PNC.WorkAnimation.RunOneShot(shotCtx, builderRecord, mockZombie,
+    "work.grab", "test_grab")
+T.equal(st3, "completed", "RunOneShot completes cleanly once finished")
+T.equal(shotCtx._animRequested, nil, "RunOneShot clears request slot on completion")
+
+-- Looping scene onTick self-guards: stop when production/lumber order is gone,
+-- but stay valid for standalone/debug requests
+local constructDef = registeredScenes["production.construct"]
+T.truthy(type(constructDef.onTick) == "function", "production.construct exposes onTick self-guard")
+builderRecord.orderSpec = { kind = "colony_home" }
+T.equal(constructDef.onTick(builderRecord, mockZombie, {
+    id = "production.construct", reason = "production_construct",
+}), false, "production.construct onTick self-stops when order is no longer production_work")
+T.equal(constructDef.onTick(builderRecord, mockZombie, {
+    id = "production.construct", reason = "",
+}), true, "standalone production.construct scene remains valid")
+
+local chopDef = registeredScenes["lumber.chop"]
+T.truthy(type(chopDef.onTick) == "function", "lumber.chop exposes onTick self-guard")
+T.equal(chopDef.onTick(builderRecord, mockZombie, {
+    id = "lumber.chop", reason = "lumber_chop",
+}), false, "lumber.chop onTick self-stops when order is no longer lumber")
 
 T.finish("pnc_work_animation_cleanup_smoke")

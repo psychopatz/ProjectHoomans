@@ -45,6 +45,12 @@ local function diffHarvestItems(before, after)
 end
 
 local function oneShotFarmAnimation(order, record, body, sceneId, reason)
+    if PNC.WorkAnimation and type(PNC.WorkAnimation.RunOneShot) == "function" then
+        return PNC.WorkAnimation.RunOneShot(order, record, body, sceneId, reason, {
+            slot = "_farmAnimRequested",
+            completeIfUnavailable = true,
+        })
+    end
     if not PNC.AnimationScenes or type(PNC.AnimationScenes.Request) ~= "function" then
         return "completed"
     end

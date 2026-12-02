@@ -116,7 +116,11 @@ function Service.CancelJob(npcId, reason)
     local record = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId) or nil
     local body = PNC.Registry and PNC.Registry.GetLiveZombie
         and PNC.Registry.GetLiveZombie(npcId) or nil
-    if record and body and record.runtime and record.runtime.animationScene
+    if record and PNC.WorkAnimation
+        and type(PNC.WorkAnimation.StopForWorker) == "function"
+    then
+        PNC.WorkAnimation.StopForWorker(record, body, reason or "fishing_stopped")
+    elseif record and body and record.runtime and record.runtime.animationScene
         and record.runtime.animationScene.id == "fishing.cast"
         and PNC.AnimationScenes and PNC.AnimationScenes.Stop
     then PNC.AnimationScenes.Stop(record, body, reason or "fishing_stopped") end

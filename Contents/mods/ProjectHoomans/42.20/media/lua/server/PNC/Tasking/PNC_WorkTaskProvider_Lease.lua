@@ -84,29 +84,21 @@ function Provider.Complete(lease)
             and (runtime.workOrderId == nil
                 or tostring(runtime.workOrderId) == tostring(lease.sourceRef or ""))
         then
-            local zombie = PNC.Registry.GetLiveZombie
-                and PNC.Registry.GetLiveZombie(lease.npcId) or nil
-            local scene = runtime.animationScene
-            if type(scene) == "table" and not runtime.animationSceneDebug then
-                local sid = tostring(scene.id or "")
-                local def = PNC.AnimationScenes
-                    and type(PNC.AnimationScenes.Get) == "function"
-                    and PNC.AnimationScenes.Get(sid) or nil
-                if string.sub(sid, 1, 11) == "production."
-                    or (def and tostring(def.category or "") == "production")
-                then
-                    if PNC.AnimationScenes
-                        and type(PNC.AnimationScenes.Stop) == "function"
-                    then
-                        PNC.AnimationScenes.Stop(record, zombie,
-                            "work_lease_complete")
-                    else
-                        runtime.animationScene = nil
-                    end
+            if PNC.WorkAnimation
+                and type(PNC.WorkAnimation.StopForWorker) == "function"
+            then
+                PNC.WorkAnimation.StopForWorker(record, nil,
+                    "work_lease_complete")
+            elseif runtime.animationScene and not runtime.animationSceneDebug
+                and PNC.AnimationScenes
+                and type(PNC.AnimationScenes.Stop) == "function"
+            then
+                local zombie = PNC.Registry.GetLiveZombie
+                    and PNC.Registry.GetLiveZombie(lease.npcId) or nil
+                PNC.AnimationScenes.Stop(record, zombie, "work_lease_complete")
+                if zombie and zombie.setVariable then
+                    zombie:setVariable("PNCWorkOperation", "")
                 end
-            end
-            if zombie and zombie.setVariable then
-                zombie:setVariable("PNCWorkOperation", "")
             end
         end
     end

@@ -133,6 +133,12 @@ local function beginChopAnimation(record, body)
 end
 
 local function stopChopAnimation(record, body)
+    if PNC.WorkAnimation and type(PNC.WorkAnimation.StopForWorker) == "function" then
+        PNC.WorkAnimation.StopForWorker(record, body, "lumber_stopped", {
+            preserveSequence = true,
+        })
+        return
+    end
     local scene = record and record.runtime and record.runtime.animationScene
     if scene and scene.id == "lumber.chop"
         and PNC.AnimationScenes and PNC.AnimationScenes.Stop

@@ -34,6 +34,12 @@ end
 
 ---Advances a per-context one-shot scene animation without stale completion reuse.
 function Internal.OneShotAnimation(context, record, body, sceneID, reason)
+    if PNC.WorkAnimation and type(PNC.WorkAnimation.RunOneShot) == "function" then
+        return PNC.WorkAnimation.RunOneShot(context, record, body, sceneID, reason, {
+            slot = "_animRequested",
+            completeIfUnavailable = false,
+        })
+    end
     local runtime = record and record.runtime or nil
     local requested = context and context._animRequested == sceneID
     local scene = runtime and runtime.animationScene or nil
