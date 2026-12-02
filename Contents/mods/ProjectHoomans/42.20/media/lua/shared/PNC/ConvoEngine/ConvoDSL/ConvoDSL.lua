@@ -22,11 +22,11 @@ local function resolveFlowRegistry()
     return nil
 end
 
-local function resolveResponseCatalog()
+local function resolveResponseCatalog(allowRequire)
     if type(PNC.ConvoEngine.ResponseCatalog) == "table" then
         return PNC.ConvoEngine.ResponseCatalog
     end
-    if type(require) == "function" then
+    if allowRequire == true and type(require) == "function" then
         local ok, loaded = pcall(require, "PNC/ConvoEngine/Dialogue/ResponseCatalog")
         if ok and type(loaded) == "table" then
             PNC.ConvoEngine.ResponseCatalog = loaded
@@ -39,8 +39,8 @@ local function resolveResponseCatalog()
     return nil
 end
 
-local function bindHoomansTargets()
-    local catalog = resolveResponseCatalog()
+local function bindHoomansTargets(allowRequireCatalog)
+    local catalog = resolveResponseCatalog(allowRequireCatalog ~= false)
     local targets = CoreDSL.Loader and CoreDSL.Loader._targets or nil
     if type(targets) == "table"
         and targets.Catalog == catalog
@@ -73,7 +73,10 @@ local function bindHoomansTargets()
     })
 end
 
-bindHoomansTargets()
+-- Do not require ResponseCatalog at module-load time: ResponseCatalog loads
+-- ConvoDSL, so requiring it before this chunk returns causes a Kahlua2
+-- recursive require() cycle. Runtime entry points bind lazily after load.
+bindHoomansTargets(false)
 if CoreDSL.StoryCompiler and type(CoreDSL.StoryCompiler.RegisterCapabilities) == "function" then
     CoreDSL.StoryCompiler.RegisterCapabilities({
         ["deposit_storage"] = { kind = "action", action = "DEPOSIT_STORAGE" },

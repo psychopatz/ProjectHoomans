@@ -25,8 +25,11 @@ installSelection(Catalog, Core)
 
 -- Runtime .convo language packs in media/translation/ConvoBlocks/<LANG>/
 -- are the single authored response authority (no offline codebuilder needed).
-local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-ConvoDSL.EnsureActiveLanguage()
+local ConvoDSL = PNC.ConvoEngine.ConvoDSL
+    or require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
+if type(ConvoDSL) == "table" and type(ConvoDSL.EnsureActiveLanguage) == "function" then
+    ConvoDSL.EnsureActiveLanguage()
+end
 
 registerConversationPools(
     Catalog,
