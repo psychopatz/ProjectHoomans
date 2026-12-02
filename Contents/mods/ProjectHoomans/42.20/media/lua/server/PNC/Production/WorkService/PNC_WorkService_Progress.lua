@@ -26,8 +26,8 @@ function Service.Commands.AddProgress(orderId, workerId, amount)
     return Internal.AddProgress(orderId, workerId, amount)
 end
 
-function Service.Commands.AddElapsed(orderId, workerId, elapsedSeconds)
-    return Internal.AddElapsed(orderId, workerId, elapsedSeconds)
+function Service.Commands.AddElapsed(orderId, workerId, elapsedSeconds, maxElapsed)
+    return Internal.AddElapsed(orderId, workerId, elapsedSeconds, maxElapsed)
 end
 
 function Service.Commands.CompleteDeferred(orderId, reason)

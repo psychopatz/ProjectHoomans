@@ -101,7 +101,9 @@ square = { getX = function() return 10 end,
 clock = 1500
 T.truthy(loadSquare, "generic load-square hook registered")
 loadSquare(square)
-T.equal(applied, 1, "loaded-square retry applies the effect")
+T.equal(applied, 0, "LoadGridsquare only marks dirty chunk without synchronous apply")
+Effects.Pump(clock)
+T.equal(applied, 1, "server finish Pump drains dirty chunk and applies the effect")
 T.equal(owner.worldEffect.state, "APPLIED",
     "effect reaches the applied state")
 T.truthy(owner.applied, "effect adapter receives its owner")

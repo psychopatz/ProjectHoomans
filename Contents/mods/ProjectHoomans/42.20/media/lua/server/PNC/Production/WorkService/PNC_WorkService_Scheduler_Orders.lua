@@ -27,6 +27,25 @@ local returnsHome = Internal.returnsHome
 local observeWorkLocation = Internal.observeWorkLocation
 local isFollowing = Internal.isFollowing
 local ScalingDiagnostics = PNC.PerformanceScalingDiagnostics
+local WorldClock = PNC.WorldClock
+    or require "PNC/Core/Base/PNC_WorldClock"
+
+local function currentWorldAgeHours(at)
+    if WorldClock and type(WorldClock.GetWorldAgeHours) == "function" then
+        local hours, available = WorldClock.GetWorldAgeHours(at, true)
+        if available == true and tonumber(hours) ~= nil then
+            return tonumber(hours)
+        end
+    end
+    if type(_G and _G.getGameTime) == "function" then
+        local gt = _G.getGameTime()
+        if gt and type(gt.getWorldAgeHours) == "function" then
+            local val = tonumber(gt:getWorldAgeHours())
+            if val ~= nil then return val end
+        end
+    end
+    return nil
+end
 
 local function releaseAssignment(order, reason)
     if not order then return false, "WORK_ORDER_UNAVAILABLE" end
@@ -226,6 +245,7 @@ local function processOrder(order, at)
     end
     if order.executionMode ~= mode then
         order.executionMode, order.lastAbstractAt = mode, at
+        order.lastAbstractHours = currentWorldAgeHours(at)
         if mode == "ABSTRACT" then order.status = Status.WORKING end
         order.revision = order.revision + 1
         Repository.MarkDirty()
@@ -261,10 +281,25 @@ local function processOrder(order, at)
         and not (Definitions.MANUAL_PROGRESS
             and Definitions.MANUAL_PROGRESS[order.operation])
     then
+        local currentHours = currentWorldAgeHours(at)
         local previous = tonumber(order.lastAbstractAt) or at
+        local elapsedSeconds, newHours, usedWorldClock
+        if WorldClock and type(WorldClock.ElapsedWorkSeconds) == "function" then
+            elapsedSeconds, newHours, usedWorldClock =
+                WorldClock.ElapsedWorkSeconds(order.lastAbstractHours,
+                    currentHours, previous, at,
+                    Definitions.BALANCE.maxElapsedSeconds)
+        else
+            elapsedSeconds = math.max(0, (at - previous) / 1000)
+            usedWorldClock = false
+        end
         order.lastAbstractAt = at
-        Service.Commands.AddElapsed(order.id, worker.id,
-            math.max(0, (at - previous) / 1000))
+        if newHours ~= nil then order.lastAbstractHours = newHours end
+        local maxCap = usedWorldClock
+            and ((tonumber(WorldClock.MAX_ABSTRACT_CATCHUP_HOURS) or 24)
+                * (tonumber(WorldClock.WORK_SECONDS_PER_GAME_HOUR) or 150))
+            or Definitions.BALANCE.maxElapsedSeconds
+        Service.Commands.AddElapsed(order.id, worker.id, elapsedSeconds, maxCap)
     end
 end
 

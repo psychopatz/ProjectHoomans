@@ -66,7 +66,7 @@ local function addProgress(orderId, workerId, amount)
     return true, copy(order)
 end
 
-local function addElapsed(orderId, workerId, elapsedSeconds)
+local function addElapsed(orderId, workerId, elapsedSeconds, maxElapsed)
     local order = Repository.Get(orderId)
     local worker = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(workerId)
     if not order or not worker then return false, "WORKER_UNAVAILABLE" end
@@ -77,7 +77,8 @@ local function addElapsed(orderId, workerId, elapsedSeconds)
     end
     local rate, reason = Definitions.WorkRate(worker, order.requiredSkills, 1, 1)
     if rate <= 0 then return false, reason end
-    local elapsed = math.max(0, math.min(Definitions.BALANCE.maxElapsedSeconds,
+    local cap = tonumber(maxElapsed) or Definitions.BALANCE.maxElapsedSeconds
+    local elapsed = math.max(0, math.min(cap,
         tonumber(elapsedSeconds) or 0))
     return Service.Commands.AddProgress(orderId, workerId, rate * elapsed)
 end

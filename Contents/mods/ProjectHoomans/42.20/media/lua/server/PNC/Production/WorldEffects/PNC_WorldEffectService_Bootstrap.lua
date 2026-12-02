@@ -47,6 +47,31 @@ Service.RegisterProvider("WORK_ORDER", {
             and state ~= "CONFLICT" and state ~= "FAILED"
             and state ~= "TERMINAL_DROP"
     end,
+    PruneEffect = function(order, effect)
+        if type(order) ~= "table" or type(effect) ~= "table" then
+            return false
+        end
+        local removed = false
+        if order.worldEffect == effect then
+            order.worldEffect = nil
+            removed = true
+        end
+        if type(order.worldEffects) == "table" then
+            for index = #order.worldEffects, 1, -1 do
+                if order.worldEffects[index] == effect then
+                    table.remove(order.worldEffects, index)
+                    removed = true
+                end
+            end
+            if #order.worldEffects == 0 then
+                order.worldEffects = nil
+            end
+        end
+        if removed and Repository and type(Repository.MarkDirty) == "function" then
+            Repository.MarkDirty()
+        end
+        return removed
+    end,
 })
 
 if Events and Events.LoadGridsquare and not Service.LoadSquareHookRegistered then
@@ -54,12 +79,11 @@ if Events and Events.LoadGridsquare and not Service.LoadSquareHookRegistered the
         if not square then return end
         local x = square.getX and square:getX() or square.x
         local y = square.getY and square:getY() or square.y
-        local z = square.getZ and square:getZ() or square.z or 0
-        local key = pointKey(x, y, z)
-        if key then
-            -- A load event is the exact transition the effect was waiting for;
-            -- do not make it wait out an older exponential backoff window.
-            Service.Reconcile(now(), key, Service.MAX_APPLIES_PER_LOAD, true)
+        if x ~= nil and y ~= nil then
+            -- O(1) dirty-chunk marking: coalesces up to 64 LoadGridsquare
+            -- events per 8x8 chunk and drains bounded at <= 4 effects/tick on
+            -- the server finish phase.
+            Service.MarkChunkDirty(x, y)
         end
     end)
     Service.LoadSquareHookRegistered = true

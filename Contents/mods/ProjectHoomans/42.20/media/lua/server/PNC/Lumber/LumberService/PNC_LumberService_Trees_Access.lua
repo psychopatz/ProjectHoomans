@@ -66,14 +66,26 @@ end
 
 function Service.ApplyDeferredTreeRemoval(tree, effect)
     if not tree or type(effect) ~= "table" then
-        return false, "TREE_EFFECT_INVALID"
+        return {
+            status = "TERMINAL_DROP",
+            state = "FAILED",
+            reason = "TREE_EFFECT_INVALID",
+        }
     end
     if tostring(effect.state or "") == "APPLIED" then
-        return true, "TREE_ALREADY_APPLIED"
+        return {
+            status = "APPLIED",
+            reason = "TREE_ALREADY_APPLIED",
+        }
     end
     local actual, square = Service.GetTreeAt(effect.x or tree.x,
         effect.y or tree.y, effect.z or tree.z)
-    if not square then return false, "TREE_CHUNK_LOADING" end
+    if not square then
+        return {
+            status = "RETRY_WAIT",
+            reason = "TREE_CHUNK_LOADING",
+        }
+    end
     if not actual then
         -- The expected tree was removed by another authoritative action. The
         -- abstract reward has already crossed its work boundary, so this is
@@ -84,7 +96,10 @@ function Service.ApplyDeferredTreeRemoval(tree, effect)
         effect.lastReason = "TREE_ALREADY_REMOVED"
         tree.worldReconciledAt = effect.appliedAt
         markDirty()
-        return true, "TREE_ALREADY_REMOVED"
+        return {
+            status = "APPLIED",
+            reason = "TREE_ALREADY_REMOVED",
+        }
     end
     local expected = effect.signature or effect.identity
         and effect.identity.signature or tree.signature
@@ -96,20 +111,35 @@ function Service.ApplyDeferredTreeRemoval(tree, effect)
         tree.status = "INVALID"
         tree.invalidReason = "abstract_tree_replaced"
         markDirty()
-        return false, "TREE_REPLACED"
+        return {
+            status = "TERMINAL_DROP",
+            state = "CONFLICT",
+            reason = "TREE_REPLACED",
+        }
     end
     if type(square.transmitRemoveItemFromSquare) ~= "function" then
-        return false, "TREE_REMOVE_UNAVAILABLE"
+        return {
+            status = "RETRY_WAIT",
+            reason = "TREE_REMOVE_UNAVAILABLE",
+        }
     end
     local result = square:transmitRemoveItemFromSquare(actual)
-    if result == -1 then return false, "TREE_REMOVE_REJECTED" end
+    if result == -1 then
+        return {
+            status = "RETRY_WAIT",
+            reason = "TREE_REMOVE_REJECTED",
+        }
+    end
     effect.state = "APPLIED"
     effect.appliedAt = now()
     effect.updatedAt = effect.appliedAt
     effect.lastReason = "TREE_REMOVED"
     tree.worldReconciledAt = effect.appliedAt
     markDirty()
-    return true, "TREE_REMOVED"
+    return {
+        status = "APPLIED",
+        reason = "TREE_REMOVED",
+    }
 end
 
 local function reconcileAbstractTree(tree, actual, square)
@@ -117,7 +147,11 @@ local function reconcileAbstractTree(tree, actual, square)
         or tree.completedMode ~= "abstract" or not square
     then return false end
     if tree.worldEffect then
-        return Service.ApplyDeferredTreeRemoval(tree, tree.worldEffect)
+        local res = Service.ApplyDeferredTreeRemoval(tree, tree.worldEffect)
+        if type(res) == "table" then
+            return res.status == "APPLIED", res.reason
+        end
+        return res
     end
     if not actual then return false end
     if tree.signature ~= treeSignature(actual) then

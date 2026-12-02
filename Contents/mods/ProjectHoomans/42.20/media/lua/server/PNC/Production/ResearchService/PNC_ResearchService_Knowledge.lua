@@ -6,6 +6,11 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
 PNC = PNC or {}
 PNC.ResearchService = PNC.ResearchService or {}
 local Service = PNC.ResearchService
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
+
+local function compareValuesAsc(left, right)
+    return left < right
+end
 local Internal = Service.Internal
 local Repository = PNC.ResearchRepository
 local Registry = PNC.RecipeKnowledgeRegistry
@@ -33,7 +38,7 @@ function Service.Commands.UnlockRecipe(colonyId, recipeId, factionId)
     end
     if index.learnedRecipeSet[recipeId] then return true, "ALREADY_KNOWN" end
     state.learnedRecipeIds[#state.learnedRecipeIds + 1] = recipeId
-    table.sort(state.learnedRecipeIds)
+    PCUtil.sort(state.learnedRecipeIds, compareValuesAsc)
     index.learnedRecipeSet[recipeId] = true
     state.knowledgeRevision = state.knowledgeRevision + 1
     Repository.MarkDirty()
@@ -54,7 +59,7 @@ function Service.Commands.UnlockTechnology(colonyId, technologyId, factionId)
     end
     if index.learnedTechnologySet[technologyId] then return true, "ALREADY_KNOWN" end
     state.learnedTechnologyIds[#state.learnedTechnologyIds + 1] = technologyId
-    table.sort(state.learnedTechnologyIds)
+    PCUtil.sort(state.learnedTechnologyIds, compareValuesAsc)
     index.learnedTechnologySet[technologyId] = true
     state.knowledgeRevision = state.knowledgeRevision + 1
     Repository.MarkDirty()

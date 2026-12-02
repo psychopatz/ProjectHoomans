@@ -5,17 +5,27 @@ then return end
 
 local Service = PNC.WorldEffectService
 local Internal = Service.Internal
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 local now = Internal.Now
 local copy = Internal.Copy
+local chunkKey = Internal.ChunkKey
 local effectsFor = Internal.EffectsFor
 local ownerIDFor = Internal.OwnerIDFor
 local pointsFor = Internal.PointsFor
 local listProviderOwners = Internal.ListProviderOwners
 
+local function compareRows(left, right)
+    local leftPending = left.state == "PENDING" and 0 or 1
+    local rightPending = right.state == "PENDING" and 0 or 1
+    if leftPending ~= rightPending then return leftPending < rightPending end
+    return tostring(left.effectId) < tostring(right.effectId)
+end
+
 local function endpointSnapshot(point)
     local loaded, reason = Service.IsPointLoaded(point.x, point.y, point.z)
     return {
         role = point.role, x = point.x, y = point.y, z = point.z,
+        chunkKey = point.chunkKey or (chunkKey and chunkKey(point.x, point.y)),
         loaded = loaded, loadReason = reason,
     }
 end
@@ -117,13 +127,17 @@ function Service.BuildSnapshot(options)
         math.floor(tonumber(options.limit) or 100)))
     local rows, matched, summary = {}, 0, {
         total = 0, pending = 0, applied = 0, conflict = 0, failed = 0,
-        cancelled = 0,
+        cancelled = 0, terminal_drop = 0,
+        dirtyChunks = tonumber(Service.Runtime and Service.Runtime.dirtyChunkCount) or 0,
     }
+    local seenEffectIds = {}
     for providerID, provider in pairs(Service.Providers) do
         for _, owner in ipairs(listProviderOwners(provider)) do
             for _, effect in ipairs(effectsFor(provider, owner)) do
                 if type(effect) == "table" then
                     local state = tostring(effect.state or "PENDING")
+                    local eid = tostring(effect.id or effect.effectId or "")
+                    if eid ~= "" then seenEffectIds[eid] = true end
                     summary.total = summary.total + 1
                     summary[string.lower(state)] =
                         (summary[string.lower(state)] or 0) + 1
@@ -144,12 +158,32 @@ function Service.BuildSnapshot(options)
             end
         end
     end
-    table.sort(rows, function(left, right)
-        local leftPending = left.state == "PENDING" and 0 or 1
-        local rightPending = right.state == "PENDING" and 0 or 1
-        if leftPending ~= rightPending then return leftPending < rightPending end
-        return tostring(left.effectId) < tostring(right.effectId)
-    end)
+    for _, historic in ipairs(Service.Runtime and Service.Runtime.recentHistory or {}) do
+        if type(historic) == "table" then
+            local eid = tostring(historic.effectId or "")
+            if eid == "" or not seenEffectIds[eid] then
+                local state = tostring(historic.state or "APPLIED")
+                summary.total = summary.total + 1
+                summary[string.lower(state)] =
+                    (summary[string.lower(state)] or 0) + 1
+                local kindMatches = not requestedKind
+                    or requestedKind == tostring(historic.kind or "")
+                if requestedKind == "LUMBER" then
+                    kindMatches = tostring(historic.providerID) == "LUMBER"
+                end
+                if (not requestedState or requestedState == "ALL"
+                    or requestedState == state)
+                    and kindMatches
+                then
+                    matched = matched + 1
+                    local row = copy(historic)
+                    row.pruned = true
+                    rows[#rows + 1] = row
+                end
+            end
+        end
+    end
+    PCUtil.sort(rows, compareRows)
     while #rows > limit do rows[#rows] = nil end
     -- Husk lifecycle diagnostics ride the same on-demand snapshot, so the debug
     -- window shows them in singleplayer (host builds it directly) and in

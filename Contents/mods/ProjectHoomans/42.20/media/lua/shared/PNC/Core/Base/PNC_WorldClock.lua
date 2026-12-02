@@ -12,6 +12,8 @@ PNC.WorldClock = PNC.WorldClock or {}
 local Clock = PNC.WorldClock
 
 Clock.CACHE_TTL_MS = 250
+Clock.WORK_SECONDS_PER_GAME_HOUR = 150
+Clock.MAX_ABSTRACT_CATCHUP_HOURS = 24
 Clock.CAMP_START_HOUR = 19
 Clock.SLEEP_CURFEW_HOUR = 23
 Clock.NIGHT_END_HOUR = 6
@@ -22,6 +24,7 @@ Clock.NIGHT_START_HOUR = 21
 
 local cachedSnapshot = nil
 local cachedAtMs = -1
+local testWorldAgeHours = nil
 
 local function nowMs(override)
     if override ~= nil then
@@ -127,6 +130,16 @@ local function sampleFromEngine(now)
     return snap
 end
 
+function Clock.SetTestWorldAgeHours(hours)
+    if hours == nil then
+        testWorldAgeHours = nil
+    else
+        testWorldAgeHours = tonumber(hours)
+    end
+    cachedSnapshot = nil
+    cachedAtMs = -1
+end
+
 function Clock.Invalidate()
     cachedSnapshot = nil
     cachedAtMs = -1
@@ -135,6 +148,24 @@ end
 Clock.Reset = Clock.Invalidate
 
 function Clock.Snapshot(now, force)
+    if testWorldAgeHours ~= nil then
+        local tod = normalizeHour(testWorldAgeHours)
+        local wholeHour = math.floor(tod)
+        local minute = math.max(0, math.min(59,
+            math.floor((tod - wholeHour) * 60 + 0.5)))
+        return {
+            available = true,
+            sampledAtMs = nowMs(now),
+            worldAgeHours = testWorldAgeHours,
+            timeOfDay = tod,
+            hour = wholeHour,
+            minute = minute,
+            band = computeBand(tod),
+            isNightCamp = isNightCamp(tod),
+            isSleepCurfew = isSleepCurfew(tod),
+            isNight = (tod >= Clock.NIGHT_START_HOUR or tod < Clock.DAWN_START_HOUR),
+        }
+    end
     local t = nowMs(now)
     if not force
         and cachedSnapshot ~= nil
@@ -148,7 +179,29 @@ function Clock.Snapshot(now, force)
 end
 
 function Clock.GetWorldAgeHours(now, force)
-    return Clock.Snapshot(now, force).worldAgeHours
+    if testWorldAgeHours ~= nil then
+        return testWorldAgeHours, true
+    end
+    local snap = Clock.Snapshot(now, force)
+    return snap.worldAgeHours, snap.available == true
+end
+
+function Clock.ElapsedWorkSeconds(previousHours, currentHours, previousMs,
+    currentMs, maxFallbackSeconds)
+    if currentHours ~= nil then
+        if previousHours == nil then
+            return 0, currentHours, true
+        end
+        local maxHours = tonumber(Clock.MAX_ABSTRACT_CATCHUP_HOURS) or 24
+        local deltaHours = math.max(0, math.min(maxHours,
+            (tonumber(currentHours) or 0) - (tonumber(previousHours) or 0)))
+        local rate = tonumber(Clock.WORK_SECONDS_PER_GAME_HOUR) or 150
+        return deltaHours * rate, currentHours, true
+    end
+    local cap = tonumber(maxFallbackSeconds) or 10
+    local prev = tonumber(previousMs) or tonumber(currentMs) or 0
+    local curr = tonumber(currentMs) or prev
+    return math.max(0, math.min(cap, (curr - prev) / 1000)), nil, false
 end
 
 function Clock.GetTimeOfDay(now, force)

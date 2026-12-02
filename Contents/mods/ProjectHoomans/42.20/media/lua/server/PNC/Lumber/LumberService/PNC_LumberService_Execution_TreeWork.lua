@@ -20,6 +20,25 @@ local persistLiveToolCondition = Internal.PersistLiveToolCondition
 local skillRate = Internal.SkillRate
 local WorldEffects = Internal.WorldEffects
 local FatigueGate = Internal.FatigueGate
+local WorldClock = PNC.WorldClock
+    or require "PNC/Core/Base/PNC_WorldClock"
+
+local function currentWorldAgeHours(at)
+    if WorldClock and type(WorldClock.GetWorldAgeHours) == "function" then
+        local hours, available = WorldClock.GetWorldAgeHours(at, true)
+        if available == true and tonumber(hours) ~= nil then
+            return tonumber(hours)
+        end
+    end
+    if type(_G and _G.getGameTime) == "function" then
+        local gt = _G.getGameTime()
+        if gt and type(gt.getWorldAgeHours) == "function" then
+            local val = tonumber(gt:getWorldAgeHours())
+            if val ~= nil then return val end
+        end
+    end
+    return nil
+end
 
 local LIVE_APPROACH_STOP_DISTANCE = tonumber(
     Service.LIVE_APPROACH_STOP_DISTANCE) or 0.25
@@ -342,6 +361,7 @@ local function ensureDeferredTreeEffect(tree, workerID)
         workerID = workerID,
         signature = tree.signature,
         identity = { treeKey = tree.key, signature = tree.signature },
+        createdWorldHours = currentWorldAgeHours(now()),
         createdAt = now(), updatedAt = now(), nextRetryAt = 0,
     }
     tree.worldEffect = effect
@@ -400,11 +420,21 @@ local function tickAbstract(job, record, tree, at)
     end
     job.activityItemFullType = tool.fullType
     local previous = tonumber(job.lastProgressAt) or at
-    local elapsed = math.max(0, math.min(Service.ABSTRACT_MAX_ELAPSED_MS,
-        at - previous))
+    local currentHours = currentWorldAgeHours(at)
+    local elapsedSeconds, newHours
+    if WorldClock and type(WorldClock.ElapsedWorkSeconds) == "function" then
+        elapsedSeconds, newHours = WorldClock.ElapsedWorkSeconds(
+            job.lastProgressHours, currentHours, previous, at,
+            (tonumber(Service.ABSTRACT_MAX_ELAPSED_MS) or 10000) / 1000)
+    else
+        elapsedSeconds = math.max(0, math.min(
+            tonumber(Service.ABSTRACT_MAX_ELAPSED_MS) or 10000,
+            at - previous)) / 1000
+    end
     job.lastProgressAt = at
+    if newHours ~= nil then job.lastProgressHours = newHours end
     local damage = (tool.treeDamage / (Service.HIT_INTERVAL_MS / 1000))
-        * (elapsed / 1000) * skillRate(record)
+        * elapsedSeconds * skillRate(record)
     tree.remainingWork = math.max(0,
         (tonumber(tree.remainingWork) or tree.maxWork) - damage)
     job.state, job.phase = "WORKING", "CHOPPING"

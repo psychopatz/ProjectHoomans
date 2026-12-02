@@ -189,6 +189,9 @@ local function deferredEffectFor(order, assignment)
     local sourceX = tonumber(payload.carryX) or assignment.sourceX
     local sourceY = tonumber(payload.carryY) or assignment.sourceY
     local sourceZ = tonumber(payload.carryZ) or assignment.sourceZ
+    local createdWorldHours = WorldEffects
+        and type(WorldEffects.NowWorldAgeHours) == "function"
+        and WorldEffects.NowWorldAgeHours() or nil
     return {
         kind = "CORPSE_TRANSFER", state = "PENDING",
         sourceX = sourceX, sourceY = sourceY, sourceZ = sourceZ,
@@ -196,6 +199,7 @@ local function deferredEffectFor(order, assignment)
         destinationZ = assignment.dropZ,
         haulToken = assignment.haulToken,
         deathMarkerId = assignment.deathMarkerId,
+        createdWorldHours = createdWorldHours,
         createdAt = Core.Now(), updatedAt = Core.Now(),
     }
 end

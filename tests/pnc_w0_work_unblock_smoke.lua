@@ -354,8 +354,8 @@ clock = clock + 5000
 local appliedRepaired = WorldEffects.Reconcile(clock, nil, 8, true)
 T.equal(appliedRepaired, 1, "repaired work:12 applies once squares are loaded")
 T.equal(zombieOrder.status, "COMPLETED", "repaired work:12 completes")
-T.equal(zombieOrder.worldEffect.state, "APPLIED",
-    "completed work:12 marks effect APPLIED")
+T.equal(zombieOrder.worldEffect, nil,
+    "completed work:12 prunes APPLIED effect from ModData")
 T.equal(#movedCorpses, 1, "corpse physically moved to destination")
 T.equal(movedCorpses[1].x, 70, "corpse destination X matches")
 

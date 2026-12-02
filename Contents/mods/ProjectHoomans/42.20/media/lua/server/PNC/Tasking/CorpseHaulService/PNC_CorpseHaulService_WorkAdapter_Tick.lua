@@ -14,6 +14,25 @@ local Work = PNC.WorkService
 local WorkRepository = PNC.WorkRepository
 local Status = PNC.WorkDefinitions and PNC.WorkDefinitions.STATUS or {}
 local Definitions = PNC.WorkDefinitions
+local WorldClock = PNC.WorldClock
+    or require "PNC/Core/Base/PNC_WorldClock"
+
+local function currentWorldAgeHours(at)
+    if WorldClock and type(WorldClock.GetWorldAgeHours) == "function" then
+        local hours, available = WorldClock.GetWorldAgeHours(at, true)
+        if available == true and tonumber(hours) ~= nil then
+            return tonumber(hours)
+        end
+    end
+    if type(_G and _G.getGameTime) == "function" then
+        local gt = _G.getGameTime()
+        if gt and type(gt.getWorldAgeHours) == "function" then
+            local val = tonumber(gt:getWorldAgeHours())
+            if val ~= nil then return val end
+        end
+    end
+    return nil
+end
 
 local operationFailure = Internal.operationFailure
 local assignmentForWorkOrder = Internal.assignmentForWorkOrder
@@ -82,14 +101,23 @@ local function tickAbstractWorkOrder(order)
             "ABSTRACT_WORKER_UNAVAILABLE")
     end
     local current = Core.Now()
+    local currentHours = currentWorldAgeHours(current)
     local previous = tonumber(order.lastAbstractAt)
         or tonumber(order.lastProgressAt) or current
-    local elapsed = math.max(0, math.min(
-        tonumber(Definitions.BALANCE.maxElapsedSeconds) or 10,
-        (current - previous) / 1000))
+    local elapsed, newHours
+    if WorldClock and type(WorldClock.ElapsedWorkSeconds) == "function" then
+        elapsed, newHours = WorldClock.ElapsedWorkSeconds(
+            order.lastAbstractHours, currentHours, previous, current,
+            tonumber(Definitions.BALANCE.maxElapsedSeconds) or 10)
+    else
+        elapsed = math.max(0, math.min(
+            tonumber(Definitions.BALANCE.maxElapsedSeconds) or 10,
+            (current - previous) / 1000))
+    end
     local rate, rateReason = Definitions.WorkRate(record,
         order.requiredSkills, 1, 1)
     order.lastAbstractAt = current
+    if newHours ~= nil then order.lastAbstractHours = newHours end
     if rate <= 0 then
         return operationFailure(order, nil, record, "ABSTRACT",
             rateReason or "ABSTRACT_WORK_RATE_UNAVAILABLE")

@@ -12,6 +12,37 @@ local function now()
     return Core and type(Core.Now) == "function" and Core.Now() or 0
 end
 
+local function worldAgeHours()
+    if type(Service.ClockOverride) == "function" then
+        local override = tonumber(Service.ClockOverride())
+        if override ~= nil then return override end
+    elseif type(Service.ClockOverride) == "number" then
+        return Service.ClockOverride
+    end
+    local worldClock = PNC and PNC.WorldClock or nil
+    if worldClock and type(worldClock.GetWorldAgeHours) == "function" then
+        local hours, available = worldClock.GetWorldAgeHours(now(), true)
+        if available == true and tonumber(hours) ~= nil then
+            return tonumber(hours)
+        end
+    end
+    if type(_G and _G.getGameTime) == "function" then
+        local gt = _G.getGameTime()
+        if gt and type(gt.getWorldAgeHours) == "function" then
+            local val = tonumber(gt:getWorldAgeHours())
+            if val ~= nil then return val end
+        end
+    end
+    return nil
+end
+
+local function chunkKey(x, y)
+    x, y = tonumber(x), tonumber(y)
+    if not x or not y then return nil end
+    local size = math.max(1, math.floor(tonumber(Service.CHUNK_SIZE) or 8))
+    return tostring(math.floor(x / size)) .. ":" .. tostring(math.floor(y / size))
+end
+
 local function copy(value)
     if Core and type(Core.DeepCopy) == "function" then
         return Core.DeepCopy(value)
@@ -152,9 +183,11 @@ local function entryKey(providerID, ownerID, effect)
 end
 
 Internal.Now = now
+Internal.WorldAgeHours = worldAgeHours
 Internal.Copy = copy
 Internal.MarkDirty = markDirty
 Internal.PointKey = pointKey
+Internal.ChunkKey = chunkKey
 Internal.SquareAt = squareAt
 Internal.EffectID = effectID
 Internal.EffectsFor = effectsFor
@@ -162,3 +195,6 @@ Internal.OwnerIDFor = ownerIDFor
 Internal.Pending = pending
 Internal.PointsFor = pointsFor
 Internal.EntryKey = entryKey
+
+Service.ChunkKey = chunkKey
+Service.NowWorldAgeHours = worldAgeHours

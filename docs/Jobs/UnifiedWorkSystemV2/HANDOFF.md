@@ -1,22 +1,21 @@
 # Handoff: UnifiedWorkSystemV2
 
 ## Session Snapshot
-- **Updated At:** 2026-12-02T03:15:00Z
+- **Updated At:** 2026-12-02T03:25:00Z
 - **Mode:** `committed_handoff` (`phase_commit: self`)
 - **State:** `CLEAN_CHECKPOINT`
-- **Parent Goal:** IN PROGRESS — Phase W0 complete, continuing automatically to Phase W1
+- **Parent Goal:** IN PROGRESS — Phases W0–W1 complete, continuing automatically to Phase W2
 - **Repo:** `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` (`main`)
 - **Participant Repo Note:** `/home/psychopatz/Zomboid/Workshop/psychopatzCore` untouched (4 unrelated dirty Travel/SurvivorWorld files preserved).
 
-## What Became True (Phase W0 — `TEST_VERIFIED`)
-1. `PNC_WorldEffectService_Reconciliation.lua` enforces strict 3-state `{ status = "APPLIED" | "RETRY_WAIT" | "TERMINAL_DROP" }` handling and self-repairs legacy zombified `work:12` orders (`status == "WORLD_EFFECT_PENDING"` with `effect.state == "APPLIED"`).
-2. `PNC_CorpseHaulService_WorkAdapter_Transfer.lua` + `_Tick.lua` use 3-state returns; `pendingCorpseOrderCount` excludes `WORLD_EFFECT_PENDING`; `MAX_PENDING_CORPSE_ORDERS_PER_BASE = 4`.
-3. `setJobPermission` emits `WORK_POLICY_CHANGED` (in `IMMEDIATE_INVALIDATE_CAUSES`), `WorkRepository.Revision` increments monotonically on `Put`/`Remove`/`MarkDirty`/`Import`, and autonomous colony work prioritizes `P1 > P2 > P3 > P4` ahead of arbitrary `order.priority` differences while keeping `FORCED_ORDER`.
-4. Bare `table.sort` removed from `candidateKeys` and `numericKeys` via `PCUtil.sort`.
-5. Validation: 14/14 focused smokes pass (`pnc_w0_work_unblock_smoke`, `pnc_mp_server_file_guard_smoke`, `pnc_u1_work_foundation_unification_smoke`, etc.); `pz-kahlua-lint --severity=ERROR` = 0 errors; `git diff --check` clean.
+## What Became True (Phase W1 — `TEST_VERIFIED`)
+1. `PNC.WorldEffectService` indexes pending effects by 8x8 chunk key (`cx:cy`), converts `Events.LoadGridsquare` to O(1) `dirtyChunks[cx:cy] = true`, and drains dirty chunks on server `finish` at `MAX_EFFECTS_PER_TICK = 4`.
+2. Both `CORPSE_TRANSFER` and `TREE_REMOVE` use the strict 3-state contract; `APPLIED` and `TERMINAL_DROP` prune immediately from `GlobalModData` via provider `PruneEffect` while keeping a 20-entry in-memory debug ring buffer (`recentHistory`).
+3. `PNC.WorldClock` provides `GetWorldAgeHours()`, `SetTestWorldAgeHours()`, and `ElapsedWorkSeconds()` driving abstract work duration, retry backoff, and time-leap convergence deterministically from `GameTime:getWorldAgeHours()`.
+4. Validation: 16/16 focused smokes PASS (`pnc_w1_world_effect_journal_clock_smoke`, `pnc_w0_work_unblock_smoke`, `pnc_world_effect_service_smoke`, lumber/corpse/mp guard smokes); `pz-kahlua-lint --severity=ERROR` = 0 errors; `git diff --check` clean.
 
-## Exact Resume Action (Phase W1)
-1. Add 8x8 chunk indexing (`byChunk[cx:cy]`) + O(1) `dirtyChunks[cx:cy] = true` in `LoadGridsquare` + 4/tick drain in server `finish` (`PNC_WorldEffectService_*`).
-2. Standardize `CORPSE_TRANSFER` and `TREE_REMOVE` onto 3-state contract, prune `APPLIED`/`TERMINAL_DROP` from ModData, and retain a 20-entry in-memory debug ring buffer.
-3. Introduce `WorldAgeHours` clock helper (`GameTime:getWorldAgeHours()` with test seam) and migrate abstract work duration, decay expiry, and retry clocks.
-4. Add W1 smoke tests, lint, update docs, commit locally, and continue to W2.
+## Exact Resume Action (Phase W2)
+1. Fix `PNC_WorkZoneService_Dispatch.lua` (`WorkPolicy.WorkServicePriority`, `Definitions.PRIORITY`) and unify Farming, Lumber, Fishing, CorpseHaul zones onto `WorkZoneService`.
+2. Implement `PNC.WorkBlackboard` (`dirty` flags, <= 64 tiles/slice incremental cursor scan, bounded 128-entry Known-Corpse ledger per base).
+3. Implement `PNC.WorkGivers` (`OrderQueue`, `CorpseHaul`, `Farming`, `Lumber`, `Fishing`) and update `PNC_WorkTaskProvider.GetCandidates(npcId)` for strict `P1 -> P2 -> P3 -> P4` evaluation with early short-circuit.
+4. Keep idle `WorkService.Tick` O(1), update `pnc_mp_server_file_guard_smoke.lua` for any new server files, add W2 smoke tests, lint, update docs, commit locally, and continue to W3.

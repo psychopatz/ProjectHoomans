@@ -95,6 +95,18 @@ then
             local state = tostring(effect and effect.state or "PENDING")
             return state ~= "APPLIED" and state ~= "CANCELLED"
                 and state ~= "CONFLICT" and state ~= "FAILED"
+                and state ~= "TERMINAL_DROP"
+        end,
+        PruneEffect = function(tree, effect)
+            if type(tree) ~= "table" or type(effect) ~= "table" then
+                return false
+            end
+            if tree.worldEffect == effect then
+                tree.worldEffect = nil
+                Service.Dirty = true
+                return true
+            end
+            return false
         end,
         MarkDirty = function() Service.Dirty = true end,
     })
