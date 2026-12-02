@@ -26,12 +26,17 @@ L("ProjectHoomans", "shared", "PNC/Core/Pathing/TraversalQuery/PNC_TraversalQuer
 L("ProjectHoomans", "shared", "PNC/Core/Pathing/TraversalQuery/PNC_TraversalQuery_Fences.lua")
 L("ProjectHoomans", "shared", "PNC/Core/Pathing/TraversalQuery/PNC_TraversalQuery_Passages.lua")
 
-local wf1 = { getWindowFrameDirection = function() return "NS" end, isWindowFrame = function(_, d) assert(d ~= nil, "1 arg") return true end, isHoppable = TF }
+local wf1 = { _type = "IsoWindowFrame", getWindowFrameDirection = function() return "NS" end, isWindowFrame = function(_, d) assert(d ~= nil, "1 arg") return true end, isHoppable = TF }
 local wf2 = { isHoppable = TF, getProperties = function() return props({ WindowN = true, HoppableN = true }) end }
 local realF = { isHoppable = TF, getProperties = function() return props({ FenceTypeLow = "Wood" }) end }
+local origInstanceof = _G.instanceof
+_G.instanceof = function(obj, className)
+    return type(obj) == "table" and obj._type == className
+end
 T.falsy(PNC.TraversalQuery.IsFence(wf1), "isWindowFrame")
 T.falsy(PNC.TraversalQuery.IsFence(wf2), "WindowN")
 T.truthy(PNC.TraversalQuery.IsFence(realF), "real fence")
+_G.instanceof = origInstanceof
 
 local rm = { getID = function() return 9 end }
 local wObj = { isHoppable = TF }

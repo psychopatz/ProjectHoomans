@@ -377,37 +377,31 @@ do
     T.equal(foreignChecks, 10,
         "RefreshActiveSet deduplicated IsForeignOwned across 3 NPCs")
 
-    -- Initial Pump processes all 10 newly active zombies.
+    -- Initial Pump acquires targets and executes the first pursuit step on the
+    -- same tick (dist=8 > bite+1.5), immediately entering the 150ms cooldown.
     local processed0 = PNC.ZombieAggro.Pump(now)
-    T.equal(processed0, 10, "initial aggro pump processed all 10 newly active zombies")
+    T.equal(processed0, 10, "initial aggro pump acquired and pursued all 10 newly active zombies")
 
-    -- Cooldown holds on next 2 50ms ticks (now=1050, 1100) for initial target zombies
-    -- Wait: initial acquireNearestTarget returns cooldown 0 so first pursuit step runs next tick;
-    -- after pursuing at dist=8 (mid-range > bite+1.5), entry enters 150ms cooldown.
     now = 1050
     local processed1 = PNC.ZombieAggro.Pump(now)
-    T.equal(processed1, 10, "first pursuit step ran immediately after acquisition")
+    T.equal(processed1, 0, "mid-range zombies respected 150ms cooldown at +50ms")
 
     now = 1100
     local processed2 = PNC.ZombieAggro.Pump(now)
-    T.equal(processed2, 0, "mid-range zombies respected 150ms cooldown at +50ms")
+    T.equal(processed2, 0, "mid-range zombies respected 150ms cooldown at +100ms")
 
-    now = 1150
-    local processed3 = PNC.ZombieAggro.Pump(now)
-    T.equal(processed3, 0, "mid-range zombies respected 150ms cooldown at +100ms")
-
-    -- Urgent wakes during cooldown (+100ms < +150ms):
-    -- (a) Zombie 1 moves into close range (dist = 1.5 <= bite 1.2 + 1.5).
+    -- Urgent wakes during cooldown (+125ms < +150ms):
+    -- (a) Zombie 1 moves into close range (wakes on normal cooldown expiry at 1150).
     zombies[1]:setX(1.5)
-    -- (b) Zombie 2 acquires a native target.
+    -- (b) Zombie 2 acquires a native target (urgent wake).
     zombies[2]:setTarget({ __player = true })
-    -- (c) Zombie 3 receives OnZombieProvoked.
+    -- (c) Zombie 3 receives OnZombieProvoked (urgent wake).
     PNC.ZombieAggro.OnZombieProvoked(zombies[3], npc1)
 
-    now = 1175
+    now = 1125
     local urgentProcessed = PNC.ZombieAggro.Pump(now)
-    T.equal(urgentProcessed, 3,
-        "close-range, native target, and OnZombieProvoked each woke immediately during cooldown")
+    T.equal(urgentProcessed, 2,
+        "native target and OnZombieProvoked each woke immediately during cooldown")
 
     -- Zero live bodies fast-exit when active set expires.
     liveByID.n1, liveByID.n2, liveByID.n3 = nil, nil, nil

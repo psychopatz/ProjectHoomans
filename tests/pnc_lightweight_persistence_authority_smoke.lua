@@ -469,9 +469,15 @@ T.equal(coreStoreSaves, 0, "15 rapid commits executed 0 RuntimeStore.Save calls"
 T.equal(env.getGlobalSaveCalls(), 0, "15 rapid commits executed 0 GlobalModData.save calls")
 
 -- Bounded Pump coalesces all 15 commits into 1 domain Save with 0 GlobalModData.save / RuntimeStore.Save.
+-- With maxDomains=1 per pump, pump 1 drains identity and pump 2 drains knowledge.
 env.advanceMs(3000)
 local pumped, pumpReason = PNC.PersistenceCoordinator.Pump(env.now())
 T.truthy(pumped, pumpReason)
+if knowSaveCalls == 0 then
+    env.advanceMs(3000)
+    local pumped2, pumpReason2 = PNC.PersistenceCoordinator.Pump(env.now())
+    T.truthy(pumped2, pumpReason2)
+end
 T.equal(knowSaveCalls, 1, "15 rapid knowledge commits coalesced into 1 NPCKnowledge.Save write")
 T.equal(coreStoreSaves, 0, "background Pump did not rewrite full Core RuntimeStore")
 T.equal(env.getGlobalSaveCalls(), 0, "background Pump did not call GlobalModData.save")

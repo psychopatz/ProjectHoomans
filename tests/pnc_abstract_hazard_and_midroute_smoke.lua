@@ -25,7 +25,7 @@ _G.getWorld = function()
                 getChunkData = function(_, cx, cy)
                     return {
                         getZombieIntensity = function()
-                            if cx == 100 and cy == 100 then return 120 end
+                            if cx == 125 and cy == 125 then return 120 end
                             return 10
                         end,
                     }

@@ -251,7 +251,7 @@ end
 local orderSystem = T.read(T.path("ProjectHoomans", "shared", "")
     .. "PNC/Core/Orders/PNC_OrderSystem.lua")
 local behaviorSystem = T.read(T.path("ProjectHoomans", "shared", "")
-    .. "PNC/Core/Behaviors/PNC_BehaviorSystem_Tick.lua")
+    .. "PNC/Core/Behaviors/PNC_BehaviorSystem_Tick_Preflight.lua")
 local lumberExecutor = T.read(ROOT .. "PNC/Lumber/PNC_LumberExecutor.lua")
 T.contains(orderSystem, "function OrderSystem.RecoverStalled",
     "direct orders share the bounded recovery boundary")
@@ -261,8 +261,7 @@ T.contains(behaviorSystem, "OrderSystem.RecoverStalled",
     "behavior tick runs direct order recovery")
 T.contains(lumberExecutor, "LUMBER_WORK_AUTHORITY",
     "legacy lumber assignment is fenced from WorkService")
-T.contains(lumberExecutor,
-    "not (PNC.LumberWorkAdapter and PNC.WorkService)",
-    "direct lumber provider is not registered beside WorkService")
+T.falsy(lumberExecutor:find('RegisterProvider("lumber"', 1, true),
+    "direct lumber provider is retired in favor of WorkService")
 
 T.finish("pnc_tasking_recovery_smoke")

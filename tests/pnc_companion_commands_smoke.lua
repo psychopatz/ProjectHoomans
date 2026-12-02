@@ -420,7 +420,7 @@ T.equal(manualRefillReason, "WATER_CONTAINER_FULL",
     "manual refill preserves the facility rejection reason")
 PNC.FacilityJobs = nil
 
-T.equal(#PNC.CompanionCommands.List(), 19, "registered command count")
+T.equal(#PNC.CompanionCommands.List(), 21, "registered command count")
 T.equal(PNC.CompanionCommands.Get("scavenge_nearby").clientOnly, true,
     "scavenge command opens its client setup UI")
 T.equal(#PNC.CompanionCommands.ListGroups(), 3,
@@ -1028,20 +1028,23 @@ registeredProvider.addOptions(
 )
 T.equal(context.options[1].name, "Companion Commands",
     "context command root")
-T.equal(#context.options[1].submenu.options, 5,
-    "movement commands and nested attack root (semantic camp is chat-only)")
+T.equal(#context.options[1].submenu.options, 7,
+    "movement/storage commands and nested attack root (semantic camp is chat-only)")
 T.equal(context.options[1].submenu.options[3].name, "Go Home",
     "context go-home command")
-T.equal(context.options[1].submenu.options[4].name, "Scavenge Nearby",
-    "context scavenge command")
-T.equal(context.options[1].submenu.options[5].name, "Attack Type",
-    "nested attack type root")
-local attackOptions = context.options[1].submenu.options[5].submenu.options
+local scavengeOpt, attackOpt
+for _, opt in ipairs(context.options[1].submenu.options) do
+    if opt.name == "Scavenge Nearby" then scavengeOpt = opt end
+    if opt.name == "Attack Type" then attackOpt = opt end
+end
+T.truthy(scavengeOpt, "context scavenge command")
+T.truthy(attackOpt, "nested attack type root")
+local attackOptions = attackOpt.submenu.options
 T.equal(#attackOptions, 4, "attack type definitions")
 T.equal(attackOptions[4].notAvailable, true,
     "current attack type is disabled and red")
 T.equal(
-    context.options[1].submenu.options[5].iconTexture,
+    attackOpt.iconTexture,
     "media/ui/Emotes/PNC_EmoteAttackNone.png",
     "context attack type icon did not reflect current setting"
 )

@@ -202,17 +202,17 @@ T.equal(silentHurtSound, "NotAZombieHurt",
     "native hurt channel was not replaced with the silent prefix")
 
 actionState = "turnalerted"
-T.falsy(
+T.truthy(
     PNC.LiveBodyControl.SuppressZombieState(
         managedBody,
         nil,
         1000,
         true
     ),
-    "removed turn-alerted state is still suppressed"
+    "turn-alerted zombie state must be suppressed"
 )
-T.equal(actionState, "turnalerted",
-    "body safety changed the removed vanilla turn-alerted state")
+T.equal(variables.TurnAlertedValue, "",
+    "body safety cleared TurnAlertedValue when suppressing turnalerted")
 
 modData.PNC_BumpActionLease = true
 modData.PNC_BumpActionLeaseUntil = 2000

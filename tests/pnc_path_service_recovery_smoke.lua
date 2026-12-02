@@ -73,6 +73,10 @@ record.runtime.localNavigation.nativeTraversalStartedAt = 0
 lane.traversalAction = { kind = "fence_climb", hardFinishAt = 1700 }
 now = 1800
 snapshot = PathService.GetMovementRecoveryState(record, nil, now)
+T.falsy(snapshot.watchable,
+    "passage inside post-deadline watchdog grace remained protected")
+now = 3300
+snapshot = PathService.GetMovementRecoveryState(record, nil, now)
 T.truthy(snapshot.forceRecovery,
     "an expired passage deadline did not expose forced recovery")
 T.truthy(snapshot.watchable,

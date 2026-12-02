@@ -207,7 +207,12 @@ T.truthy(
     "indoor doorway approach collapsed into the player's body"
 )
 
-now = 1601
+now = 2150
+PNC.BehaviorCompanion.Tick(records[1], {}, "FollowOwner")
+T.truthy(targetScans == 6,
+    "stationary follower threat cache expired too early")
+
+now = 2151
 PNC.BehaviorCompanion.Tick(records[1], {}, "FollowOwner")
 T.truthy(targetScans == 7,
     "stationary follower safety scan did not refresh on schedule")

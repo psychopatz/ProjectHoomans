@@ -8,6 +8,7 @@ function isServer() return true end
 -- 1. Doorway/hazard O(1) anchor nudge in AmbientVisitService_MobileSites
 local squares = {
     ["10:10:0"] = {
+        getIsoDoor = function() return { id = "door_1" } end,
         getDoor = function(_, north) return north and { id = "door_1" } or nil end,
         isOutside = function() return false end,
     },

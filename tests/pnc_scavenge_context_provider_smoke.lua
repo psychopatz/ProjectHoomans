@@ -94,8 +94,8 @@ local menu = newMenu()
 provider.addOptions(menu, follower, player)
 T.equal(#menu.options, 1, "scavenging uses a single submenu")
 local submenu = menu.options[1].submenu
--- 1 toggle + 8 categories + 1 Sources submenu + 1 Allow Stealing toggle + 1 Clear = 12 options
-T.equal(#submenu.options, 12, "submenu provides auto toggle, 8 categories, sources, allow stealing, and clear")
+-- 1 global auto toggle + 13 categories + 1 Sources submenu + 1 Allow Stealing toggle + 1 Clear = 17 options
+T.equal(#submenu.options, 17, "submenu provides auto toggle, 13 categories, sources, allow stealing, and clear")
 
 submenu.options[1].callback()
 T.equal(policyState.enabled, false, "first option toggles auto-scavenge enabled flag")
@@ -106,18 +106,18 @@ submenu.options[4].callback()
 T.equal(policyState.categories.food, true, "toggled food category on")
 T.equal(policyState.categories.medical, true, "toggled medical category on")
 
--- Sources submenu (option 10)
-local sourcesSub = submenu.options[10].submenu
+-- Sources submenu (third from last)
+local sourcesSub = submenu.options[#submenu.options - 2].submenu
 T.equal(#sourcesSub.options, 3, "sources submenu exposes containers, floor, corpses")
 sourcesSub.options[1].callback()
 T.equal(policyState.preferences.containers, false, "containers source preference toggled off")
 
--- Allow Stealing in Settlements toggle (option 11)
-submenu.options[11].callback()
+-- Allow Stealing in Settlements toggle
+submenu.options[#submenu.options - 1].callback()
 T.equal(policyState.preferences.allowStealing, true, "allow stealing checkbox toggles settlement stealing on")
 
--- Clear Categories (option 12)
-submenu.options[12].callback()
+-- Clear Categories (last option)
+submenu.options[#submenu.options].callback()
 T.equal(policyState.categories.food, false, "clear resets food category")
 T.equal(policyState.categories.medical, false, "clear resets medical category")
 

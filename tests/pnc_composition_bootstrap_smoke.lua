@@ -406,6 +406,9 @@ local expectedSettlement = {
     "PNC/Settlement/PNC_InteractionTargetResolver",
     "PNC/Settlement/PNC_FacilityReservations",
     "PNC/Settlement/PNC_StockpileAccessService",
+    "PNC/Settlement/PNC_RoomZoneService",
+    "PNC/Settlement/PNC_ObjectDesignationService",
+    "PNC/Settlement/PNC_BaseZoneActivityService",
     "PNC/Settlement/PNC_SettlementDebug",
 }
 for index = 1, #expectedSettlement do
@@ -436,6 +439,10 @@ local expectedDirector = {
     "PNC/Director/PNC_AbstractRetreatResolver",
     "PNC/Director/PNC_AbstractCombatResolver",
     "PNC/Director/PNC_AbstractEncounterResolver",
+    "PNC/Director/PNC_AbstractAftermathService",
+    "PNC/Director/PNC_AbstractAftermathMaterializer",
+    "PNC/Director/PNC_AbstractHazardResolver",
+    "PNC/Director/PNC_AbstractCombatContinuity",
     "PNC/Director/PNC_AbstractEncounterDetector",
     "PNC/Director/PNC_AbstractTraversal",
     "PNC/Director/Population/PNC_PopulationSandbox",
@@ -443,6 +450,8 @@ local expectedDirector = {
     "PNC/Director/Population/PNC_PopulationHoomansPolicy",
     "PNC/Director/Population/PNC_PopulationSectorManager",
     "PNC/Director/Population/PNC_PopulationBudget",
+    "PNC/Director/Population/PNC_CommunitySustainabilityService",
+    "PNC/Director/Population/PNC_SettlementInteractionService",
     "PNC/Director/Population/PNC_GenerationQueue",
     "PNC/Director/Population/PNC_SettlementCandidateManager",
     "PNC/Director/Population/PNC_StarterPopulation",
@@ -471,6 +480,7 @@ local expectedTravel = {
     "PNC/Core/Travel/PNC_Travel_Arrivals",
     "PNC/Core/Travel/PNC_Travel_Model",
     "PNC/Core/Travel/PNC_Travel_Projection",
+    "PNC/Core/Travel/PNC_Travel_Convoys",
     "PNC/Core/Travel/PNC_Travel_Service",
 }
 for index = 1, #expectedTravel do

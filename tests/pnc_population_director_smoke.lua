@@ -526,12 +526,24 @@ PNC.GenerationQueue.Clear()
 
 local oldLooter = PNC.DirectorConfig.Population.GROUP_ARCHETYPE_WEIGHTS.LOOTER
 local oldScavenger = PNC.DirectorConfig.Population.GROUP_ARCHETYPE_WEIGHTS.SCAVENGER
+local oldShareLooters = SandboxVars.ProjectHoomans.WorldNPCShareLooters
+local oldShareScavengers = SandboxVars.ProjectHoomans.WorldNPCShareScavengers
+local oldShareRefugees = SandboxVars.ProjectHoomans.WorldNPCShareRefugees
+local oldShareTraders = SandboxVars.ProjectHoomans.WorldNPCShareTraders
 PNC.DirectorConfig.Population.GROUP_ARCHETYPE_WEIGHTS.LOOTER = 0.80
 PNC.DirectorConfig.Population.GROUP_ARCHETYPE_WEIGHTS.SCAVENGER = 0.20
+SandboxVars.ProjectHoomans.WorldNPCShareLooters = 0.90
+SandboxVars.ProjectHoomans.WorldNPCShareScavengers = 0.05
+SandboxVars.ProjectHoomans.WorldNPCShareRefugees = 0.05
+SandboxVars.ProjectHoomans.WorldNPCShareTraders = 0.0
 T.equal(PNC.GroupGenerator.ChooseArchetype(sectorID, worldHour, 123), "LOOTER",
     "underrepresented weighted archetype wins")
 PNC.DirectorConfig.Population.GROUP_ARCHETYPE_WEIGHTS.LOOTER = oldLooter
 PNC.DirectorConfig.Population.GROUP_ARCHETYPE_WEIGHTS.SCAVENGER = oldScavenger
+SandboxVars.ProjectHoomans.WorldNPCShareLooters = oldShareLooters
+SandboxVars.ProjectHoomans.WorldNPCShareScavengers = oldShareScavengers
+SandboxVars.ProjectHoomans.WorldNPCShareRefugees = oldShareRefugees
+SandboxVars.ProjectHoomans.WorldNPCShareTraders = oldShareTraders
 
 local groupPlan = T.truthy(PNC.GroupGenerator.BuildPlan({ sectorId = sectorID }, onePlayer))
 T.truthy(PNC.GroupGenerator.Validate(groupPlan, onePlayer), "group plan validates")

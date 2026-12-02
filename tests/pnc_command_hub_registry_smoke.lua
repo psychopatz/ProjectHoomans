@@ -74,11 +74,13 @@ for _, id in ipairs({
 }) do
     T.falsy(Registry.Get(id), "placeholder category survived: " .. id)
 end
-T.equal(#zone.actions, 4, "zone action count changed")
+T.equal(#zone.actions, 6, "zone action count changed")
 T.equal(zone.actions[1].id, "base_zone", "base zone is not first")
 T.equal(zone.actions[2].id, "lumber", "chop wood is not second")
-T.equal(zone.actions[3].id, "corpse_haul", "grab corpse is not third")
-T.equal(zone.actions[4].id, "fishing", "fishing is not fourth")
+T.equal(zone.actions[3].id, "living_room", "living room is not third")
+T.equal(zone.actions[4].id, "dining_room", "dining room is not fourth")
+T.equal(zone.actions[5].id, "corpse_haul", "grab corpse is not fifth")
+T.equal(zone.actions[6].id, "fishing", "fishing is not sixth")
 T.falsy(Registry.Get("settings"),
     "settings remains registered as a root category")
 local colony = Registry.Get("colony")
@@ -386,15 +388,19 @@ zone.actions[1].onClick()
 zone.actions[2].onClick()
 zone.actions[3].onClick()
 zone.actions[4].onClick()
+zone.actions[5].onClick()
+zone.actions[6].onClick()
 T.equal(openedZones[1], "base_zone", "base zone workflow is not wired")
 T.equal(openedZones[2], "lumber", "chop wood workflow is not wired")
-T.equal(openedZones[3], "corpse_haul", "grab corpse workflow is not wired")
-T.equal(openedZones[4], "fishing", "fishing workflow is not wired")
+T.equal(openedZones[3], "living_room", "living room workflow is not wired")
+T.equal(openedZones[4], "dining_room", "dining room workflow is not wired")
+T.equal(openedZones[5], "corpse_haul", "grab corpse workflow is not wired")
+T.equal(openedZones[6], "fishing", "fishing workflow is not wired")
 PNC.CommandHub.ZoneUI.activeDefinitionID = "fishing"
 PNC.CommandHub.ZoneUI.instances = {
     fishing = { getIsVisible = function() return true end },
 }
-T.truthy(Registry.IsSelected(zone.actions[4]),
+T.truthy(Registry.IsSelected(zone.actions[6]),
     "active fishing zone action is not selected")
 T.falsy(Registry.IsSelected(zone.actions[1]),
     "inactive zone action is selected")

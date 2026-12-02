@@ -39,7 +39,7 @@ for name in pairs(publicFunctions) do
     T.equal(type(PNC.SettlementCandidates[name]), "function",
         "entry point preserves SettlementCandidates." .. name)
 end
-T.equal(publicCount, 13, "settlement-candidate public function count")
+T.equal(publicCount, 14, "settlement-candidate public function count")
 T.equal(type(PNC.SettlementCandidates.Pools), "table",
     "candidate pools remain initialized")
 T.equal(type(PNC.SettlementCandidates.Reservations), "table",

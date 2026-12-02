@@ -92,6 +92,10 @@ local optionAccessors = {
     NPCCarryCapacityMultiplier = "NPCCarryCapacityMultiplier",
     OffCameraColonistSOSChance = "OffCameraColonistSOSChance",
     OffCameraColonistSOSItemLossPercent = "OffCameraColonistSOSItemLossPercent",
+    WorldNPCShareLooters = "WorldNPCShareLooters",
+    WorldNPCShareScavengers = "WorldNPCShareScavengers",
+    WorldNPCShareRefugees = "WorldNPCShareRefugees",
+    WorldNPCShareTraders = "WorldNPCShareTraders",
 }
 
 for i = 1, #knownOptions do
