@@ -148,6 +148,16 @@ local function setJobPermission(player, args)
         end
     end
     if PNC.Registry.MarkDirty then PNC.Registry.MarkDirty(record, "allowed_jobs") end
+    if PNC.Tasking and PNC.Tasking.Events and PNC.Tasking.Events.Emit then
+        PNC.Tasking.Events.Emit("WORK_POLICY_CHANGED", {
+            npcId = record.id,
+            source = "ColonyManagement",
+            entityId = job,
+            cause = "WORK_POLICY_CHANGED",
+            revision = tonumber(record.recordRevision) or 0,
+            payload = { job = job, priority = priority },
+        })
+    end
     return true, priority > WorkPolicy.MIN_PRIORITY
         and "JOB_ENABLED" or "JOB_DISABLED", {
         npcID = record.id, job = job,

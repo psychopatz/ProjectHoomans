@@ -95,6 +95,7 @@ local function pending(effect, provider, owner)
     local state = tostring(effect.state or "PENDING")
     return state ~= "APPLIED" and state ~= "CANCELLED"
         and state ~= "CONFLICT" and state ~= "FAILED"
+        and state ~= "TERMINAL_DROP"
 end
 
 local function pointsFor(providerID, provider, owner, effect)

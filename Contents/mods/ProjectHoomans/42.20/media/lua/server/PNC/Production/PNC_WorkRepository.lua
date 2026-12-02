@@ -9,9 +9,21 @@ local Reset = PNC.ModDataStore
     or require "PNC/Core/Persistence/PNC_ModDataStore"
 Repository.SCHEMA_VERSION = 1
 Repository.MODDATA_KEY = "PNC_WorkOrders_V1"
-Repository.State = Repository.State or { schemaVersion = 1, nextId = 1, byId = {} }
+Repository.State = Repository.State or {
+    schemaVersion = 1, nextId = 1, revision = 0, byId = {},
+}
+Repository.Revision = tonumber(Repository.Revision)
+    or tonumber(Repository.State and Repository.State.revision) or 0
 Repository.Loaded = Repository.Loaded == true
 Repository.Dirty = Repository.Dirty == true
+
+local function bumpRevision()
+    Repository.Revision = (tonumber(Repository.Revision) or 0) + 1
+    if type(Repository.State) == "table" then
+        Repository.State.revision = Repository.Revision
+    end
+    return Repository.Revision
+end
 
 local function copy(value)
     return PNC.Core and PNC.Core.DeepCopy and PNC.Core.DeepCopy(value) or value
@@ -98,7 +110,13 @@ local function recover(order)
 end
 
 function Repository.Import(raw)
-    local state = { schemaVersion = Repository.SCHEMA_VERSION, nextId = 1, byId = {} }
+    local state = {
+        schemaVersion = Repository.SCHEMA_VERSION,
+        nextId = 1,
+        revision = math.max(tonumber(Repository.Revision) or 0,
+            type(raw) == "table" and tonumber(raw.revision) or 0) + 1,
+        byId = {},
+    }
     if type(raw) == "table"
         and tonumber(raw.schemaVersion) == Repository.SCHEMA_VERSION
     then
@@ -113,6 +131,7 @@ function Repository.Import(raw)
         end
     end
     Repository.State, Repository.Loaded, Repository.Dirty = state, true, false
+    Repository.Revision = state.revision
     return state
 end
 
@@ -140,7 +159,9 @@ end
 function Repository.Get(id) Repository.Load(); return Repository.State.byId[tostring(id or "")] end
 function Repository.Put(order)
     Repository.Load(); Repository.State.byId[order.id] = order
-    Repository.Dirty = true; return order
+    Repository.Dirty = true
+    bumpRevision()
+    return order
 end
 function Repository.Remove(id)
     Repository.Load()
@@ -148,9 +169,13 @@ function Repository.Remove(id)
     if not Repository.State.byId[id] then return false end
     Repository.State.byId[id] = nil
     Repository.Dirty = true
+    bumpRevision()
     return true
 end
-function Repository.MarkDirty() Repository.Dirty = true end
+function Repository.MarkDirty()
+    Repository.Dirty = true
+    bumpRevision()
+end
 
 local function checkpointConstructionInputs()
     for _, order in pairs(Repository.State.byId or {}) do

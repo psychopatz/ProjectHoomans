@@ -343,10 +343,12 @@ CorpseService.Pump = function(at)
     return originalCorpsePump(at)
 end
 Work.ReconcileHandlers.CORPSE_HAUL = function(at) return CorpseService.Pump(at) end
+PNC.SettlementRepository.State.bases["base-1"] = { id = "base-1" }
 Work.NextPassAt = 0
 Work.Tick(20000)
 T.equal(corpsePumpCalls, 1,
     "WorkService.Tick drives CORPSE_HAUL reconciler deterministically")
+PNC.SettlementRepository.State.bases["base-1"] = nil
 
 -- 6. WorkToilRunner.AbortOrder & Live/Abstract parity
 Claims.Reset()

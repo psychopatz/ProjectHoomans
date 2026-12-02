@@ -15,9 +15,14 @@ for index, band in ipairs(Priority.ORDER) do
 end
 Priority.SAME_BAND_MARGIN = 0.08
 Priority.NON_INTERRUPTIBLE = { ATOMIC_COMMIT = true, COMPLETING = true }
+Priority.COLONY_WORK_BANDS = { HIGH_WORK = true, NORMAL_WORK = true }
 
 local function band(value)
     return Priority.RANK[tostring(value or "")] or 0
+end
+
+local function isColonyWorkBand(value)
+    return Priority.COLONY_WORK_BANDS[tostring(value or "")] == true
 end
 
 local function score(value)
@@ -30,11 +35,17 @@ local function workPriority(value)
 end
 
 function Priority.Compare(first, second)
-    local firstBand, secondBand = band(first and first.precedence),
-        band(second and second.precedence)
-    if firstBand ~= secondBand then return firstBand > secondBand and 1 or -1 end
+    local firstPrec = tostring(first and first.precedence or "")
+    local secondPrec = tostring(second and second.precedence or "")
     local firstWork, secondWork = workPriority(first and first.workPriority),
         workPriority(second and second.workPriority)
+    if isColonyWorkBand(firstPrec) and isColonyWorkBand(secondPrec)
+        and firstWork ~= nil and secondWork ~= nil and firstWork ~= secondWork
+    then
+        return firstWork < secondWork and 1 or -1
+    end
+    local firstBand, secondBand = band(firstPrec), band(secondPrec)
+    if firstBand ~= secondBand then return firstBand > secondBand and 1 or -1 end
     if firstWork ~= nil and secondWork ~= nil and firstWork ~= secondWork then
         return firstWork < secondWork and 1 or -1
     end
@@ -55,12 +66,21 @@ function Priority.CanPreempt(current, challenger)
     if Priority.NON_INTERRUPTIBLE[tostring(current.phase or "")] then
         return false, "CURRENT_TASK_ATOMIC"
     end
-    local currentBand = band(current.precedence)
-    local challengerBand = band(challenger and challenger.precedence)
-    if challengerBand > currentBand then return true, "HIGHER_PRECEDENCE" end
-    if challengerBand < currentBand then return false, "LOWER_PRECEDENCE" end
+    local currentPrec = tostring(current.precedence or "")
+    local challengerPrec = tostring(challenger and challenger.precedence or "")
     local currentWork = workPriority(current.workPriority)
     local challengerWork = workPriority(challenger and challenger.workPriority)
+    if isColonyWorkBand(currentPrec) and isColonyWorkBand(challengerPrec)
+        and currentWork ~= nil and challengerWork ~= nil
+        and challengerWork ~= currentWork
+    then
+        return challengerWork < currentWork, challengerWork < currentWork
+            and "HIGHER_WORK_PRIORITY" or "LOWER_WORK_PRIORITY"
+    end
+    local currentBand = band(currentPrec)
+    local challengerBand = band(challengerPrec)
+    if challengerBand > currentBand then return true, "HIGHER_PRECEDENCE" end
+    if challengerBand < currentBand then return false, "LOWER_PRECEDENCE" end
     if currentWork ~= nil and challengerWork ~= nil
         and challengerWork ~= currentWork
     then

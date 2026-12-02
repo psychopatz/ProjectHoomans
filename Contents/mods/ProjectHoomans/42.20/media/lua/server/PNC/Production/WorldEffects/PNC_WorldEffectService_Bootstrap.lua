@@ -45,6 +45,7 @@ Service.RegisterProvider("WORK_ORDER", {
         local state = tostring(effect and effect.state or "PENDING")
         return state ~= "APPLIED" and state ~= "CANCELLED"
             and state ~= "CONFLICT" and state ~= "FAILED"
+            and state ~= "TERMINAL_DROP"
     end,
 })
 

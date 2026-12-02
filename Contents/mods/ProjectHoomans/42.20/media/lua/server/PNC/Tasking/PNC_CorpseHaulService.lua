@@ -27,7 +27,7 @@ Service.CORPSE_HAUL_DIAGNOSTIC_INTERVAL_MS = tonumber(
     Service.CORPSE_HAUL_DIAGNOSTIC_INTERVAL_MS) or 2000
 Service.CORPSE_HAUL_WORLD_WAIT_DIAGNOSTIC_INTERVAL_MS = tonumber(
     Service.CORPSE_HAUL_WORLD_WAIT_DIAGNOSTIC_INTERVAL_MS) or 30000
-Service.MAX_PENDING_CORPSE_ORDERS_PER_BASE = 1
+Service.MAX_PENDING_CORPSE_ORDERS_PER_BASE = 4
 -- Visible carry is simulated with the real IsoDeadBody object. Keep the
 -- cadence deliberately coarse: movement remains owned by PathService while
 -- this presentation layer only follows the worker's position.

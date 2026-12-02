@@ -223,7 +223,7 @@ local function deferredWait(order, effect, reason)
         Internal.indexPendingWorldEffect(order)
     end
     if not sameState and WorkRepository then WorkRepository.MarkDirty() end
-    return true, "WORLD_EFFECT_PENDING"
+    return { status = "RETRY_WAIT", reason = effect.waitReason }
 end
 
 local function anyCorpseInSquare(square)
@@ -266,7 +266,10 @@ local function finishDeferredTransfer(order, effect, corpse)
             Internal.indexPendingWorldEffect(order)
         end
         if WorkRepository then WorkRepository.MarkDirty() end
-        return false, completionResult or "WORLD_COMPLETION_RETRY"
+        return {
+            status = "RETRY_WAIT",
+            reason = tostring(completionResult or "WORLD_COMPLETION_RETRY"),
+        }
     end
     -- Runtime cleanup is safe only after the same corpse object has been
     -- verified at the destination and the durable order is terminal. It also
@@ -276,7 +279,10 @@ local function finishDeferredTransfer(order, effect, corpse)
         Internal.indexPendingWorldEffect(order)
     end
     if WorkRepository then WorkRepository.MarkDirty() end
-    return true, completionResult
+    return {
+        status = "APPLIED",
+        reason = tostring(completionResult or "CORPSE_TRANSFER_APPLIED"),
+    }
 end
 
 local function applyDeferredTransfer(order)
@@ -286,7 +292,10 @@ local function applyDeferredTransfer(order)
     local destinationSquare
     local corpse
     if not order or not assignment or type(effect) ~= "table" then
-        return false, "WORLD_EFFECT_PAYLOAD_INVALID"
+        return {
+            status = "TERMINAL_DROP",
+            reason = "WORLD_EFFECT_PAYLOAD_INVALID",
+        }
     end
     if effect.state == "APPLIED" then
         return finishDeferredTransfer(order, effect)

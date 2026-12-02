@@ -6,12 +6,44 @@ then return end
 local Service = PNC.WorldEffectService
 local Internal = Service.Internal
 local Repository = Internal.Repository or PNC.WorkRepository
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 local now = Internal.Now
 local markDirty = Internal.MarkDirty
 local pending = Internal.Pending
+local effectsFor = Internal.EffectsFor
 local indexOwner = Internal.IndexOwner
 local listProviderOwners = Internal.ListProviderOwners
 local squareAt = Internal.SquareAt
+
+local function compareKeysAsc(left, right)
+    return tostring(left) < tostring(right)
+end
+
+local function repairLegacyZombifiedEffects(providerID, provider, owner, at)
+    if tostring(providerID or "") ~= "WORK_ORDER"
+        or type(owner) ~= "table"
+        or tostring(owner.status or "") ~= "WORLD_EFFECT_PENDING"
+    then
+        return 0
+    end
+    local repaired = 0
+    for _, effect in ipairs(effectsFor(provider, owner)) do
+        if type(effect) == "table"
+            and tostring(effect.state or "") == "APPLIED"
+        then
+            effect.state = "PENDING"
+            effect.nextRetryAt = 0
+            effect.waitReason = "LEGACY_ZOMBIE_EFFECT_REPAIRED"
+            effect.lastReason = "LEGACY_ZOMBIE_EFFECT_REPAIRED"
+            effect.updatedAt = at
+            repaired = repaired + 1
+        end
+    end
+    if repaired > 0 then
+        markDirty(provider, owner)
+    end
+    return repaired
+end
 
 local function scheduleRetry(entry, reason, at)
     local effect = entry.effect
@@ -38,21 +70,67 @@ local function applyEntry(entry, at)
         return false
     end
     effect.lastAttemptAt = at
-    local ok, result, detail = handler.Apply(entry.owner, effect, {
+    local first, second, third = handler.Apply(entry.owner, effect, {
         providerID = entry.providerID, ownerID = entry.ownerID,
         service = Service,
     })
-    if type(result) == "string" then detail = result end
-    if type(result) == "table" then
-        detail = result.reason or result.detail or detail
-        if result.state then effect.state = tostring(result.state) end
-        ok = result.ok == true or result.status == "APPLIED"
+    local resultTable = type(first) == "table" and first
+        or (type(second) == "table" and second or nil)
+    local detail = type(second) == "string" and second
+        or (type(third) == "string" and third or nil)
+    local status
+    if resultTable then
+        detail = resultTable.reason or resultTable.detail or detail
+        status = tostring(resultTable.status or "")
+        if status == "" then
+            if resultTable.ok == true then
+                status = "APPLIED"
+            elseif resultTable.state == "CONFLICT"
+                or resultTable.state == "FAILED"
+                or resultTable.state == "CANCELLED"
+                or resultTable.state == "TERMINAL_DROP"
+            then
+                status = "TERMINAL_DROP"
+            else
+                status = "RETRY_WAIT"
+            end
+        end
+        if status == "APPLIED" then
+            if tostring(effect.state or "") ~= "APPLIED" then
+                effect.state = "APPLIED"
+                effect.appliedAt = at
+            end
+            effect.waitReason = nil
+            effect.lastReason = tostring(detail or "APPLIED")
+            effect.updatedAt = at
+            markDirty(Service.Providers[entry.providerID], entry.owner)
+            return true
+        end
+        if status == "TERMINAL_DROP" then
+            effect.state = tostring(resultTable.state or "TERMINAL_DROP")
+            effect.waitReason = nil
+            effect.lastReason = tostring(detail or effect.state)
+            effect.updatedAt = at
+            markDirty(Service.Providers[entry.providerID], entry.owner)
+            return false
+        end
+        -- Strict RETRY_WAIT: never overwrite effect.state to APPLIED.
+        effect.state = "PENDING"
+        scheduleRetry(entry, detail or "WORLD_EFFECT_RETRY", at)
+        return false
     end
-    if ok == true then
+    -- Backward-safe handling for legacy (ok, detail) handlers.
+    if first == true then
+        if tostring(detail or "") == "WORLD_EFFECT_PENDING" then
+            effect.state = "PENDING"
+            scheduleRetry(entry, detail, at)
+            return false
+        end
         if tostring(effect.state or "") ~= "APPLIED" then
             effect.state = "APPLIED"
             effect.appliedAt = at
         end
+        effect.waitReason = nil
         effect.lastReason = tostring(detail or "APPLIED")
         effect.updatedAt = at
         markDirty(Service.Providers[entry.providerID], entry.owner)
@@ -60,13 +138,14 @@ local function applyEntry(entry, at)
     end
     local state = tostring(effect.state or "PENDING")
     if state == "CONFLICT" or state == "FAILED"
-        or state == "CANCELLED"
+        or state == "CANCELLED" or state == "TERMINAL_DROP"
     then
         effect.lastReason = tostring(detail or state)
         effect.updatedAt = at
         markDirty(Service.Providers[entry.providerID], entry.owner)
         return false
     end
+    effect.state = "PENDING"
     scheduleRetry(entry, detail or "WORLD_EFFECT_RETRY", at)
     return false
 end
@@ -86,7 +165,7 @@ local function candidateKeys(point, at)
             if due(entry, at) then keys[#keys + 1] = key end
         end
     end
-    table.sort(keys)
+    PCUtil.sort(keys, compareKeysAsc)
     return keys
 end
 
@@ -97,8 +176,10 @@ function Service.RebuildIndex()
     if Repository and type(Repository.Load) == "function" then
         Repository.Load()
     end
+    local at = now()
     for providerID, provider in pairs(Service.Providers) do
         for _, owner in ipairs(listProviderOwners(provider)) do
+            repairLegacyZombifiedEffects(providerID, provider, owner, at)
             indexOwner(providerID, owner, false)
         end
     end

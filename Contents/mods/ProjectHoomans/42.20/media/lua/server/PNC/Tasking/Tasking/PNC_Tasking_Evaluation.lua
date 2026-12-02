@@ -69,6 +69,7 @@ local IMMEDIATE_INVALIDATE_CAUSES = {
     MEDICAL_CARE_CANCELLED = true,
     NEED_STATE_CHANGED = true,
     ORDER_CHANGED = true,
+    WORK_POLICY_CHANGED = true,
 }
 
 local function decisionStateSignature(record, current)

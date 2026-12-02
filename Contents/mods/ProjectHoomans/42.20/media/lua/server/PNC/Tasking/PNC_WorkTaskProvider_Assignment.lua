@@ -25,14 +25,14 @@ function Provider.GetCandidates(npcId)
                 or Work.Queries.CanAssign(order.id, npcId))
         if eligible == true then
             local priority = tonumber(order.priority) or 0
+            local forced = order.manual == true or priority >= 90
             local job = PNC.WorkDefinitions.JOB_BY_OPERATION
                 and PNC.WorkDefinitions.JOB_BY_OPERATION[order.operation]
             output[#output + 1] = {
                 taskId = order.id, npcId = tostring(npcId),
                 kind = order.operation, sourceDomain = "work",
                 sourceRef = order.id,
-                precedence = priority >= 90 and "FORCED_ORDER"
-                    or priority >= 50 and "HIGH_WORK" or "NORMAL_WORK",
+                precedence = forced and "FORCED_ORDER" or "NORMAL_WORK",
                 urgency = math.max(0, math.min(1, (priority + 100) / 200)),
                 workPriority = job and WorkPolicy.GetPriority(record, job)
                     or nil,

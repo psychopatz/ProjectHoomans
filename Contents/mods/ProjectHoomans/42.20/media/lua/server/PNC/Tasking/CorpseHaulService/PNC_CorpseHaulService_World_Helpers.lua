@@ -12,7 +12,12 @@ local Lifecycle = PNC.BodyLifecycle
 
 local Zones = require "PsychopatzCore/World/PC_ZoneRegistry"
 local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 local WorkRepository = PNC.WorkRepository
+
+local function compareNumbersAsc(left, right)
+    return left < right
+end
 
 local function pointKey(x, y, z)
     return tostring(math.floor(tonumber(x) or 0)) .. ":"
@@ -47,7 +52,7 @@ local function numericKeys(source)
         local value = tonumber(key)
         if value then keys[#keys + 1] = value end
     end
-    table.sort(keys)
+    PCUtil.sort(keys, compareNumbersAsc)
     return keys
 end
 
@@ -123,6 +128,7 @@ local function pendingCorpseOrderCount(baseId)
     for _, order in pairs(WorkRepository.State.byId or {}) do
         if order and order.operation == "CORPSE_HAUL"
             and not terminalWorkOrder(order)
+            and tostring(order.status or "") ~= "WORLD_EFFECT_PENDING"
             and tostring(order.baseId or "") == tostring(baseId or "")
         then
             count = count + 1

@@ -67,6 +67,29 @@ local function pendingEffect(order)
         and order.worldEffect or nil
 end
 
+local function repairLegacyZombieEffect(order, now)
+    if not order or order.status ~= Status.WORLD_EFFECT_PENDING
+        or type(order.worldEffect) ~= "table"
+        or tostring(order.worldEffect.state or "") ~= "APPLIED"
+    then
+        return false
+    end
+    order.worldEffect.state = "PENDING"
+    order.worldEffect.nextRetryAt = 0
+    order.worldEffect.waitReason = "LEGACY_ZOMBIE_EFFECT_REPAIRED"
+    order.worldEffect.lastReason = "LEGACY_ZOMBIE_EFFECT_REPAIRED"
+    order.worldEffect.updatedAt = now
+    order.blockedReason = "LEGACY_ZOMBIE_EFFECT_REPAIRED"
+    order.updatedAt = now
+    order.revision = (tonumber(order.revision) or 0) + 1
+    if WorkRepository and WorkRepository.MarkDirty then
+        WorkRepository.MarkDirty()
+    end
+    Internal.indexPendingWorldEffect(order)
+    reconcileDiagnostic(order, "REPAIR", "LEGACY_ZOMBIE_EFFECT_REPAIRED", nil)
+    return true
+end
+
 -- Compatibility seams remain for older callers and tests, but the pending
 -- world-effect index and retry loop now belong to WorldEffectService.
 function Internal.indexPendingWorldEffect(order)
@@ -227,6 +250,7 @@ local function reconcileOrder(order, baseCandidates, now)
     if not order or terminal(order)
         or tostring(order.status or "") == "CANCELLING"
     then return "SKIP" end
+    repairLegacyZombieEffect(order, now)
     if pendingEffect(order) then
         Internal.indexPendingWorldEffect(order)
         return "WORLD_EFFECT_PENDING"
@@ -340,6 +364,7 @@ function Internal.reconcileActiveOrders(now, force, baseFilter)
             and order.workerId ~= nil
             and activeTask ~= nil and activeTask.corpse ~= nil
         local baseCandidates
+        repairLegacyZombieEffect(order, now)
         if activelyCarrying or pendingEffect(order)
             or order.status == Status.WAITING_FOR_WORLD
             or not sourceLoaded

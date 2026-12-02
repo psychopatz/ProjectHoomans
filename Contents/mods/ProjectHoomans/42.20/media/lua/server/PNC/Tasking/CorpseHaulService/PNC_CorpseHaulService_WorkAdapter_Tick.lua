@@ -61,7 +61,14 @@ local function tickAbstractWorkOrder(order)
     order = WorkRepository and WorkRepository.Get(order and order.id) or order
     if not order then return false, "WORK_ORDER_UNAVAILABLE" end
     if order.status == Status.WORLD_EFFECT_PENDING then
-        return applyDeferredTransfer(order)
+        local result = applyDeferredTransfer(order)
+        if type(result) == "table" then
+            if result.status == "TERMINAL_DROP" then
+                return false, result.reason or "WORLD_EFFECT_PAYLOAD_INVALID"
+            end
+            return true, result.reason
+        end
+        return result
     end
     local assignment = assignmentForWorkOrder(order)
     local record = order.workerId and Registry and Registry.Get
@@ -100,11 +107,20 @@ local function tickAbstractWorkOrder(order)
     order.progress = order.requiredWork
     order.worldEffect = order.worldEffect or deferredEffectFor(order, assignment)
     order.worldEffect.kind = "CORPSE_TRANSFER"
-    local waited, waitReason = deferredWait(order, order.worldEffect,
+    local waitResult = deferredWait(order, order.worldEffect,
         "WORLD_EFFECT_READY")
-    if waited ~= true then return false, waitReason end
-    local applied, applyReason = applyDeferredTransfer(order)
-    if applied == true and order.status == Status.COMPLETED then return true end
+    local waited = waitResult == true
+        or (type(waitResult) == "table" and waitResult.status == "RETRY_WAIT")
+    if not waited then
+        return false, type(waitResult) == "table" and waitResult.reason
+            or "WORLD_EFFECT_WAIT_FAILED"
+    end
+    local applyResult = applyDeferredTransfer(order)
+    local applied = applyResult == true
+        or (type(applyResult) == "table" and applyResult.status == "APPLIED")
+    local applyReason = type(applyResult) == "table" and applyResult.reason
+        or nil
+    if applied and order.status == Status.COMPLETED then return true end
     local released, releaseReason = releaseAbstractWorker(order)
     if released ~= true then
         return operationFailure(order, nil, record, "ABSTRACT",
