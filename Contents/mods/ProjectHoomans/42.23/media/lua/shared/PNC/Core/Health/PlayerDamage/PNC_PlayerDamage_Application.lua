@@ -8,6 +8,7 @@ local PlayerDamage = PNC.PlayerDamage
 local Internal = PlayerDamage.Internal
 local Runtime = Internal.Runtime
 local Core = PNC.Core
+local Const = PNC.Const
 local Health = PNC.Health
 local Network = PNC.Network
 
@@ -64,6 +65,9 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
     if amount <= 0 then
         Runtime.RestoreEngineBuffer(zombie, record)
         if isShove == true and attacker and record.alive ~= false then
+            if Runtime.GrantHitReactionLease then
+                Runtime.GrantHitReactionLease(zombie, true)
+            end
             local hostileClass = Const and Const.TACTICAL_CLASS_HOSTILE or "hostile"
             local method = record.tacticalClass == hostileClass
                 and "OnHostileAttackedByPlayer"
@@ -75,6 +79,7 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
                 damage = tonumber(reportedDamage) or 0,
                 source = source,
             })
+            return true, "shoved"
         end
         return false, "invalid_damage"
     end
@@ -112,6 +117,9 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
         }) == true
     end
     Runtime.RestoreEngineBuffer(zombie, record)
+    if applied and record.alive ~= false and Runtime.GrantHitReactionLease then
+        Runtime.GrantHitReactionLease(zombie, isShove)
+    end
     if applied and record.alive ~= false then
         local nowMs = Core and Core.Now and Core.Now() or 0
         local selfDefenseUntil = nowMs + 60000

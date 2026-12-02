@@ -36,11 +36,24 @@ function Runtime.IsRangedWeapon(weapon)
         and tostring(weapon:getSubCategory() or "") == "Firearm"
 end
 
+function Runtime.IsBareHandsFullType(fullType)
+    fullType = tostring(fullType or "")
+    return fullType == "" or fullType == "Base.BareHands"
+end
+
 function Runtime.IsShove(attacker, weapon, damage)
     if attacker and attacker.isDoShove then
         local ok
         local result
         ok, result = pcall(attacker.isDoShove, attacker)
+        if ok and result == true then
+            return true
+        end
+    end
+    if attacker and attacker.isPerformingShoveAnimation then
+        local ok
+        local result
+        ok, result = pcall(attacker.isPerformingShoveAnimation, attacker)
         if ok and result == true then
             return true
         end
@@ -53,7 +66,24 @@ function Runtime.IsShove(attacker, weapon, damage)
             return true
         end
     end
-    return weapon == nil and (tonumber(damage) or 0) <= 0
+    return (weapon == nil or Runtime.IsBareHandsFullType(Runtime.GetFullType(weapon)))
+        and (tonumber(damage) or 0) <= 0
+end
+
+function Runtime.GrantHitReactionLease(zombie, isShove)
+    local modData = Runtime.GetModData(zombie)
+    if not modData then return false end
+    local now = PNC.Core and PNC.Core.Now and tonumber(PNC.Core.Now())
+        or (getTimestampMs and tonumber(getTimestampMs())) or 0
+    local durationMs = isShove == true and 600 or 450
+    local untilMs = now + durationMs
+    if untilMs > (tonumber(modData.PNC_PlayerHitReactionUntil) or 0) then
+        modData.PNC_PlayerHitReactionUntil = untilMs
+    end
+    if zombie.setUseless then
+        pcall(zombie.setUseless, zombie, false)
+    end
+    return true
 end
 
 function Runtime.RestoreEngineBuffer(zombie, record)

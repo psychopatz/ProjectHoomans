@@ -120,8 +120,15 @@ function LiveBodyControl.EnforceManagedSafety(zombie, source, verifiedManaged)
         and (pathLane.traversalAction ~= nil
             or pathLane.vanillaFenceAction ~= nil)
         or false
+    local hitReactionLeaseActive = modData
+        and modData.PNC_PlayerHitReactionUntil ~= nil
+        and now <= (tonumber(modData.PNC_PlayerHitReactionUntil) or 0)
+        and not Internal.intentionallyGrounded(record)
+        and Internal.isDamageReactionState(actionState)
+        or false
     actionLeaseActive = Internal.hasBumpActionLease(zombie, now)
         or Internal.hasNativeGetUpLease(zombie, now)
+        or hitReactionLeaseActive
         or managedTraversalOwner
         or keepEngineMovementActive
             and (Internal.GROUNDED_STATES[actionState] == true

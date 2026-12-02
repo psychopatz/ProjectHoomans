@@ -35,7 +35,9 @@ function Internal.PhysicalSelectionSource(items)
             local item = self.items[index]
             local container = item and item.getContainer and item:getContainer() or nil
             local adapter
-            adapter, reason = CoreInventory.wrapPhysicalInventory(container)
+            adapter, reason = CoreInventory.wrapPhysicalInventory(container, {
+                syncOnMutation = true,
+            })
             if not adapter then self:restoreRemoved(removed); return false, reason end
             if not adapter:_nativeRemove(item) then
                 self:restoreRemoved(removed)

@@ -213,6 +213,16 @@ Internal.RegisterServerCommand(Const.CMD_SETTLEMENT_DELTA, function(args)
             (tonumber(ClientState.colonyManagementRevision) or 0) + 1
         ClientState.lastColonyManagementReceiveAt = Core.Now()
     end
+    if args.actionResult
+        and (args.actionResult.action == "storage_player_deposit"
+            or args.actionResult.action == "storage_player_withdraw"
+            or args.actionResult.action == "storage_npc_deposit"
+            or args.actionResult.action == "storage_npc_deposit_all")
+        and PNC.InventoryWindow
+        and PNC.InventoryWindow.OnColonyStorageResult
+    then
+        PNC.InventoryWindow.OnColonyStorageResult(args.actionResult)
+    end
 end)
 
 Internal.RegisterServerCommand(Const.CMD_COLONY_KNOWLEDGE_DELTA, function(args)

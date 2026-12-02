@@ -617,6 +617,37 @@ T.equal(latestProductionActivity[Journal.FIELD.QUANTITY], 2,
     "production collection journal quantity")
 T.equal(latestProductionActivity[Journal.FIELD.REASON], "construction",
     "production collection journal reason")
+
+-- MP replication regression: player deposit/withdrawal MUST sync native containers
+local removedSyncCalls, addedSyncCalls = 0, 0
+local prevIsServer = isServer
+local prevSendRemove = sendRemoveItemFromContainer
+local prevSendAdd = sendAddItemToContainer
+isServer = function() return true end
+sendRemoveItemFromContainer = function() removedSyncCalls = removedSyncCalls + 1 end
+sendAddItemToContainer = function() addedSyncCalls = addedSyncCalls + 1 end
+local mpOats = item("Base.OatsRaw", 0.5)
+mpOats.getContainer = function(self) return self.owner end
+playerA:getInventory():AddItem(mpOats)
+local mpDepOK, mpDepReason = Service.RequestPlayerDeposit(playerA, {
+    requestId = "mp:deposit:1",
+    storageId = loaded.id,
+    itemIDs = { mpOats:getID() },
+})
+T.equal(mpDepOK, true, "MP player deposit succeeds: " .. tostring(mpDepReason))
+T.equal(removedSyncCalls, 1, "MP player deposit emits sendRemoveItemFromContainer")
+local mpWdOK, mpWdReason = Service.RequestPlayerWithdrawal(playerA, {
+    requestId = "mp:withdraw:1",
+    storageId = loaded.id,
+    inventoryRevision = loaded.inventory.revision,
+    records = { { recordIndex = #loaded.inventory.records, quantity = 1 } },
+})
+T.equal(mpWdOK, true, "MP player withdrawal succeeds: " .. tostring(mpWdReason))
+T.equal(addedSyncCalls, 1, "MP player withdrawal emits sendAddItemToContainer")
+isServer = prevIsServer
+sendRemoveItemFromContainer = prevSendRemove
+sendAddItemToContainer = prevSendAdd
+
 T.finish("pnc_colony_storage_smoke")
 
 T.finish("pnc_colony_storage_smoke")

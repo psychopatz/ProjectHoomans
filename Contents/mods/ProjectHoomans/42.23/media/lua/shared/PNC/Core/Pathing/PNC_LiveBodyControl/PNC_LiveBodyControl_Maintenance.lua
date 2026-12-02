@@ -93,6 +93,14 @@ function LiveBodyControl.ShouldKeepEngineMovementActive(record, zombie)
         return false
     end
     if Internal.hasNativeGetUpLease(zombie, now) then return true end
+    if modData and modData.PNC_PlayerHitReactionUntil ~= nil then
+        if now <= (tonumber(modData.PNC_PlayerHitReactionUntil) or 0)
+            and not Internal.intentionallyGrounded(record)
+        then
+            return true
+        end
+        modData.PNC_PlayerHitReactionUntil = nil
+    end
     if Core and Core.IsAuthority and not Core.IsAuthority() then
         local actionState = LiveBodyControl.GetActionStateName(zombie)
         if not Internal.intentionallyGrounded(record)

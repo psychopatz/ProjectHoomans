@@ -266,6 +266,95 @@ T.equal(records.neutral_1.health.current, healthBeforeClientRequest,
     "missing authority leaves HP unchanged")
 PNC.Core.IsAuthority = previousAuthority
 
-T.finish("pnc_player_damage_smoke")
+-- MP shove & unarmed BareHands + Z-float/range latency regressions
+do
+    local prevServer = isServer
+    isServer = function() return true end
+    local bareHands = {
+        getFullType = function() return "Base.BareHands" end,
+        getMaxDamage = function() return 0.2 end,
+        isRanged = function() return false end,
+    }
+    local unarmedPlayer = {
+        getOnlineID = function() return 12 end,
+        getUsername = function() return "tester" end,
+        getPrimaryHandItem = function() return nil end,
+        getSecondaryHandItem = function() return nil end,
+        getUseHandWeapon = function() return bareHands end,
+        getX = function() return 0 end,
+        getY = function() return 0 end,
+        getZ = function() return 0 end,
+    }
+    records.neutral_1.runtime.bodyLease = "lease_1"
+    bodyModData.PNC_UUID = "neutral_1"
+    bodyModData.PNC_BodyLease = "lease_1"
+
+    -- 1. Unarmed standing shove (Base.BareHands, damage=0, isShove=true) must NOT fail weapon_mismatch
+    now = 3000
+    local shoveOK, shoveReason = PNC.PlayerDamage.HandleClientReport(unarmedPlayer, {
+        id = "neutral_1",
+        attackerOnlineID = 12,
+        bodyOnlineID = 77,
+        bodyInstanceID = 991,
+        bodyLease = "lease_1",
+        weaponFullType = "Base.BareHands",
+        damage = 0,
+        isShove = true,
+    })
+    T.equal(shoveOK, true, "MP unarmed shove admitted: " .. tostring(shoveReason))
+    T.equal(shoveReason, "shoved", "MP unarmed shove returns shoved reason")
+    T.truthy((tonumber(bodyModData.PNC_PlayerHitReactionUntil) or 0) > now,
+        "MP shove grants bounded hit-reaction grace lease")
+
+    -- 2. Unarmed stomp (Base.BareHands, damage > 0) applies damage cleanly
+    now = 3200
+    local hpBeforeStomp = records.neutral_1.health.current
+    local stompOK, stompReason = PNC.PlayerDamage.HandleClientReport(unarmedPlayer, {
+        id = "neutral_1",
+        attackerOnlineID = 12,
+        bodyOnlineID = 77,
+        bodyInstanceID = 991,
+        bodyLease = "lease_1",
+        weaponFullType = "Base.BareHands",
+        damage = 1.0,
+        isShove = true,
+    })
+    T.equal(stompOK, true, "MP unarmed stomp admitted: " .. tostring(stompReason))
+    T.truthy(records.neutral_1.health.current < hpBeforeStomp, "MP unarmed stomp deals damage")
+
+    -- 3. Slight MP Z float offset (0.25) and melee interpolation lag (3.5 tiles) are tolerated,
+    --    while cross-floor (1.0) and excessive distance (5.0) remain rejected.
+    local savedBodyX, savedBodyZ = body.getX, body.getZ
+    body.getX = function() return 3.5 end
+    body.getZ = function() return 0.25 end
+    now = 3400
+    local lagOK, lagReason = PNC.PlayerDamage.HandleClientReport(player, {
+        id = "neutral_1",
+        attackerOnlineID = 12,
+        bodyOnlineID = 77,
+        bodyInstanceID = 991,
+        bodyLease = "lease_1",
+        weaponFullType = "Base.Axe",
+        damage = 1.0,
+    })
+    T.equal(lagOK, true, "MP melee lag tolerance admits 3.5-tile / 0.25-Z hit: " .. tostring(lagReason))
+
+    body.getZ = function() return 1.0 end
+    now = 3600
+    local zReject, zRejectReason = PNC.PlayerDamage.HandleClientReport(player, {
+        id = "neutral_1",
+        attackerOnlineID = 12,
+        bodyOnlineID = 77,
+        bodyInstanceID = 991,
+        bodyLease = "lease_1",
+        weaponFullType = "Base.Axe",
+        damage = 1.0,
+    })
+    T.equal(zReject, false, "cross-floor attack rejected")
+    T.equal(zRejectReason, "out_of_range", "cross-floor reason is out_of_range")
+
+    body.getX, body.getZ = savedBodyX, savedBodyZ
+    isServer = prevServer
+end
 
 T.finish("pnc_player_damage_smoke")

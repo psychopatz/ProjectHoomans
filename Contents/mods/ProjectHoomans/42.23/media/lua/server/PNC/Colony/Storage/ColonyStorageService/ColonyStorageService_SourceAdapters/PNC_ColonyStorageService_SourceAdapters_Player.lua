@@ -67,7 +67,9 @@ end
 function Internal.PlayerDestination(player, containerItemID)
     local container = Internal.ResolvePlayerContainer(player, containerItemID)
     if not container then return nil, "player_container_not_found" end
-    return CoreInventory.wrapPhysicalInventory(container)
+    return CoreInventory.wrapPhysicalInventory(container, {
+        syncOnMutation = true,
+    })
 end
 
 return Internal

@@ -181,6 +181,16 @@ function InventoryWindow.OnColonyStorageResult(result)
     end
     window.contextSignature = nil
     window.playerRowsDirty = true
+    if result.ok == true then
+        -- In MP the storage action snapshot and native container replication
+        -- (sendRemoveItemFromContainer / sendAddItemToContainer) can arrive on
+        -- adjacent ticks. Reconcile player rows across a bounded retry window.
+        window.playerRowsReconcileRetries = 3
+        window.playerRowsReconcileNextAt = Helpers.inventoryNow()
+    else
+        window.playerRowsReconcileRetries = 0
+        window.playerRowsReconcileNextAt = nil
+    end
 end
 
 function InventoryWindow.Close()

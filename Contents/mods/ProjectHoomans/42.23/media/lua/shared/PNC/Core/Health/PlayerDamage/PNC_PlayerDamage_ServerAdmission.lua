@@ -14,22 +14,28 @@ local Registry = PNC.Registry
 local Network = PNC.Network
 local Report = PlayerDamage.Report
 
-local function resolveHeldWeapon(player, reportedFullType)
+local function resolveHeldWeapon(player, reportedFullType, isShove)
     local primary = player and player.getPrimaryHandItem
         and player:getPrimaryHandItem() or nil
     local secondary = player and player.getSecondaryHandItem
         and player:getSecondaryHandItem() or nil
     reportedFullType = tostring(reportedFullType or "")
-    if reportedFullType == "" then
-        return primary or secondary
+    if Runtime.IsBareHandsFullType and Runtime.IsBareHandsFullType(reportedFullType) then
+        if reportedFullType == "Base.BareHands" then
+            return player and player.getUseHandWeapon and player:getUseHandWeapon() or nil, true
+        end
+        return primary or secondary, true
     end
     if Runtime.GetFullType(primary) == reportedFullType then
-        return primary
+        return primary, true
     end
     if Runtime.GetFullType(secondary) == reportedFullType then
-        return secondary
+        return secondary, true
     end
-    return nil
+    if isShove == true then
+        return primary or secondary, true
+    end
+    return nil, false
 end
 
 local function playerKey(player)
@@ -120,16 +126,22 @@ function PlayerDamage.HandleClientReport(player, args)
             return reject(record, player, report, "online_id_mismatch")
         end
     end
-    weapon = resolveHeldWeapon(player, report.weaponFullType)
-    if report.weaponFullType ~= "" and not weapon then
+    local weaponAllowed
+    weapon, weaponAllowed = resolveHeldWeapon(player, report.weaponFullType, report.isShove == true)
+    if not weaponAllowed then
         return reject(record, player, report, "weapon_mismatch")
     end
     distance = Core.Distance(
         player:getX(), player:getY(), zombie:getX(), zombie:getY())
-    maxRange = Runtime.IsRangedWeapon(weapon)
+    local isRanged = Runtime.IsRangedWeapon(weapon)
+    maxRange = isRanged
         and (tonumber(Const.PLAYER_HIT_RANGED_RANGE) or 20)
         or (tonumber(Const.PLAYER_HIT_MELEE_RANGE) or 3)
-    if distance > maxRange or player:getZ() ~= zombie:getZ() then
+    if isServer and isServer() == true then
+        maxRange = maxRange + (isRanged and 2.0 or 1.0)
+    end
+    local dz = math.abs((tonumber(player:getZ()) or 0) - (tonumber(zombie:getZ()) or 0))
+    if distance > maxRange or dz > 0.75 then
         return reject(record, player, report, "out_of_range")
     end
     now = Core.Now()

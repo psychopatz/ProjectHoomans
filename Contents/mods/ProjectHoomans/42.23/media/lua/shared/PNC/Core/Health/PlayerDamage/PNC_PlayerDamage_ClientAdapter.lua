@@ -161,6 +161,9 @@ local function onWeaponHitCharacter(attacker, target, weapon, damage)
                     Runtime.GetFullType(weapon), damage)
                 return
             end
+            if Runtime.GrantHitReactionLease then
+                Runtime.GrantHitReactionLease(target, isShove)
+            end
             reportClientHit(attacker, target, weapon, damage, record, nil, isShove)
             Runtime.RestoreEngineBuffer(target, nil)
         end
