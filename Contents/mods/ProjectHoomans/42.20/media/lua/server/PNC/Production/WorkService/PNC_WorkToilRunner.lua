@@ -9,9 +9,46 @@ require "PNC/Production/WorkToilRunner/PNC_WorkToilRunner_Steps"
 require "PNC/Production/WorkToilRunner/PNC_WorkToilRunner_Approach"
 
 local Runner = PNC.WorkToilRunner
+local WorldClock = PNC.WorldClock
+    or require "PNC/Core/Base/PNC_WorldClock"
 
 local function nowMs()
     return PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+end
+
+local function currentWorldAgeHours(at)
+    if WorldClock and type(WorldClock.GetWorldAgeHours) == "function" then
+        local hours, avail = WorldClock.GetWorldAgeHours(at, true)
+        if avail and tonumber(hours) ~= nil then return tonumber(hours) end
+    end
+    return nil
+end
+
+function Runner.ResolveWorkDef(operation)
+    local defs = PNC.WorkDefinitions
+    if defs and type(defs.GetWorkDef) == "function" then
+        return defs.GetWorkDef(operation)
+    end
+    return nil
+end
+
+function Runner.AdvanceAbstractClock(order, maxFallbackSeconds)
+    local at = nowMs()
+    local curHours = currentWorldAgeHours(at)
+    local prevMs = tonumber(order.lastAbstractAt) or at
+    local elapsedSeconds, newHours, usedWorldClock
+    if WorldClock and type(WorldClock.ElapsedWorkSeconds) == "function" then
+        elapsedSeconds, newHours, usedWorldClock =
+            WorldClock.ElapsedWorkSeconds(order.lastAbstractHours, curHours,
+                prevMs, at, maxFallbackSeconds or 10)
+    else
+        elapsedSeconds = math.max(0, math.min(maxFallbackSeconds or 10,
+            (at - prevMs) / 1000))
+        usedWorldClock = false
+    end
+    order.lastAbstractAt = at
+    if newHours ~= nil then order.lastAbstractHours = newHours end
+    return elapsedSeconds, usedWorldClock, newHours
 end
 
 local function resolveDeliveryTarget(order, record, body, lease, adapter, opts)
@@ -19,7 +56,7 @@ local function resolveDeliveryTarget(order, record, body, lease, adapter, opts)
         return adapter.deliverOutputs(order, record, body, lease)
     end
     local outputService = PNC.WorkOutputService
-    local effect = order.outputEffect
+    local effect = order.outputEffect or order.pendingOutput
     if not outputService or not effect then
         Runner.SetOrderPhase(order, Runner.PHASES.COMPLETED, { record = record })
         return true, "COMPLETED"
@@ -45,7 +82,9 @@ local function resolveDeliveryTarget(order, record, body, lease, adapter, opts)
 end
 
 ---Advances a durable work order through ENSURE_TOOLS -> COLLECT_INPUTS ->
----APPROACH_TARGET -> WORK_TARGET -> DELIVER_OUTPUTS.
+---APPROACH_TARGET -> WORK_TARGET -> COMMIT_MUTATION -> DELIVER_OUTPUTS
+---with shared Live/Abstract state parity (toilIndex, stepProgress, targetCoords,
+---WorldAgeHours, WorkFatigueGate, tool wear, and WorkOutputService).
 function Runner.RunToilStep(order, lease, adapter, opts)
     if type(order) ~= "table" then return false, "WORK_ORDER_UNAVAILABLE" end
     opts, adapter = opts or {}, adapter or {}
@@ -54,12 +93,44 @@ function Runner.RunToilStep(order, lease, adapter, opts)
         and PNC.Registry.Get(workerId) or nil
     if not record then return false, "WORKER_UNAVAILABLE" end
 
+    local workDef = Runner.ResolveWorkDef(order.operation)
+    if workDef then
+        order.workDefId = workDef.id
+    end
+    local usesFatigue = (workDef and workDef.usesFatigueGate == true)
+        or (PNC.WorkDefinitions and PNC.WorkDefinitions.UsesFatigueGate
+            and PNC.WorkDefinitions.UsesFatigueGate(order.operation) == true)
+    if usesFatigue and opts.skipFatigueGate ~= true
+        and PNC.WorkFatigueGate and type(PNC.WorkFatigueGate.Check) == "function"
+    then
+        local fatigueOK, fatigueReason = PNC.WorkFatigueGate.Check(record)
+        if not fatigueOK then
+            return false, fatigueReason or "WORKER_NEEDS_REST"
+        end
+    end
+
     local mode = tostring(order.executionMode or (lease and lease.executionMode) or "LIVE")
     local body = mode == "LIVE" and PNC.Registry and PNC.Registry.GetLiveZombie
         and PNC.Registry.GetLiveZombie(workerId) or nil
     local phase = tostring(order.phase or Runner.PHASES.ENSURE_TOOLS)
     if phase == "" or phase == "WORK_AT_STATION" then
         phase = Runner.PHASES.ENSURE_TOOLS
+    elseif opts.delegateDeliveryToWorkTarget == true
+        and phase ~= Runner.PHASES.ENSURE_TOOLS
+        and phase ~= Runner.PHASES.COLLECT_INPUTS
+        and phase ~= Runner.PHASES.APPROACH_TARGET
+        and phase ~= Runner.PHASES.COMPLETED
+    then
+        phase = Runner.PHASES.WORK_TARGET
+    end
+    order.toilIndex = tonumber(order.toilIndex)
+        or (Runner.PHASE_INDEX and Runner.PHASE_INDEX[phase]) or 1
+    order.stepProgress = tonumber(order.stepProgress) or 0
+    if not order.targetCoords and type(adapter.getTargetPos) == "function" then
+        local pos = adapter.getTargetPos(order, record, body)
+        if type(pos) == "table" and pos.x and pos.y then
+            order.targetCoords = { x = pos.x, y = pos.y, z = pos.z or 0 }
+        end
     end
 
     if phase == Runner.PHASES.ENSURE_TOOLS then
@@ -92,11 +163,24 @@ function Runner.RunToilStep(order, lease, adapter, opts)
         if adapter.approachTarget then
             approachState, reason = adapter.approachTarget(order, record, body, lease)
         elseif mode ~= "LIVE" or not body then
-            approachState = "arrived"
+            -- Abstract travel parity: optional travel duration via WorldAgeHours
+            local travelSec = tonumber(opts.abstractTravelSeconds) or 0
+            if travelSec > 0 then
+                local dt = Runner.AdvanceAbstractClock(order, 10)
+                order.stepProgress = math.min(1,
+                    (tonumber(order.stepProgress) or 0) + dt / travelSec)
+                approachState = order.stepProgress >= 1 and "arrived" or "moving"
+            else
+                approachState = "arrived"
+            end
         else
             local targetPos = adapter.getTargetPos
                 and adapter.getTargetPos(order, record, body)
+                or order.targetCoords
                 or { x = order.x, y = order.y, z = order.z }
+            if type(targetPos) == "table" and targetPos.x and targetPos.y then
+                order.targetCoords = { x = targetPos.x, y = targetPos.y, z = targetPos.z or 0 }
+            end
             approachState = Runner.ObserveLiveApproach(record, body,
                 order.targetKey or order.id, targetPos, nowMs(), opts.approachOpts)
         end
@@ -110,7 +194,7 @@ function Runner.RunToilStep(order, lease, adapter, opts)
             return true, reason or tostring(approachState)
         end
         phase = Runner.PHASES.WORK_TARGET
-        Runner.SetOrderPhase(order, phase, { record = record })
+        Runner.SetOrderPhase(order, phase, { record = record, stepProgress = 0 })
     end
 
     if phase == Runner.PHASES.WORK_TARGET then
@@ -119,17 +203,46 @@ function Runner.RunToilStep(order, lease, adapter, opts)
         end
         local state, reason = adapter.workTarget(order, record, body, lease)
         if state == false then return false, reason end
-        if state == "output_ready" or state == "deliver"
+        if type(adapter.applyToolWear) == "function" then
+            adapter.applyToolWear(order, record, body, lease)
+        end
+        if state == "commit" or state == Runner.PHASES.COMMIT_MUTATION then
+            phase = Runner.PHASES.COMMIT_MUTATION
+            Runner.SetOrderPhase(order, phase, { record = record })
+        elseif state == "output_ready" or state == "deliver"
             or state == Runner.PHASES.DELIVER_OUTPUTS
         then
             Runner.SetOrderPhase(order, Runner.PHASES.DELIVER_OUTPUTS, { record = record })
             return resolveDeliveryTarget(order, record, body, lease, adapter, opts)
-        end
-        if state == "completed" or state == Runner.PHASES.COMPLETED then
+        elseif state == "completed" or state == Runner.PHASES.COMPLETED then
             Runner.SetOrderPhase(order, Runner.PHASES.COMPLETED, { record = record })
             return true, reason or "COMPLETED"
+        else
+            return true, reason or "WORKING"
         end
-        return true, reason or "WORKING"
+    end
+
+    if phase == Runner.PHASES.COMMIT_MUTATION then
+        if type(adapter.commitMutation) == "function" then
+            local commitState, commitReason = adapter.commitMutation(
+                order, record, body, lease)
+            if commitState == false then return false, commitReason end
+            if commitState == "output_ready" or commitState == "deliver"
+                or commitState == Runner.PHASES.DELIVER_OUTPUTS
+            then
+                Runner.SetOrderPhase(order, Runner.PHASES.DELIVER_OUTPUTS, { record = record })
+                return resolveDeliveryTarget(order, record, body, lease, adapter, opts)
+            end
+            if commitState == "world_effect_pending"
+                or commitState == "WORLD_EFFECT_PENDING"
+            then
+                return true, commitReason or "WORLD_EFFECT_PENDING"
+            end
+            Runner.SetOrderPhase(order, Runner.PHASES.COMPLETED, { record = record })
+            return true, commitReason or "COMPLETED"
+        end
+        Runner.SetOrderPhase(order, Runner.PHASES.DELIVER_OUTPUTS, { record = record })
+        return resolveDeliveryTarget(order, record, body, lease, adapter, opts)
     end
 
     if phase == Runner.PHASES.DELIVER_OUTPUTS

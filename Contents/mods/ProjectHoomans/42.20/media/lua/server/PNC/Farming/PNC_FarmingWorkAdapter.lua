@@ -37,8 +37,13 @@ function Adapter.Complete(order)
     return true
 end
 
----Cancels a FARMING work order and cleans up reservations and tools.
+---Cancels a FARMING work order and cleans up reservations and tools via WorkToilRunner.
 function Adapter.Cancel(order)
+    if order and PNC.WorkToilRunner
+        and type(PNC.WorkToilRunner.AbortOrder) == "function"
+    then
+        PNC.WorkToilRunner.AbortOrder(order, nil, "farming_work_cancelled")
+    end
     return Adapter.Complete(order)
 end
 

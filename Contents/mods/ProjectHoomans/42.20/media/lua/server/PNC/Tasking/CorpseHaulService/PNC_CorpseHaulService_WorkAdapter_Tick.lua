@@ -324,9 +324,40 @@ local function tickWorkOrder(order, lease)
     return operationFailure(order, task, record, "EXECUTE",
         "UNKNOWN_HAUL_PHASE")
 end
+local function runCorpseLiveOrAbstract(order, lease, fn)
+    if PNC.WorkToilRunner and type(PNC.WorkToilRunner.RunToilStep) == "function" then
+        -- Preserve CorpseHaul's domain phase string across WorkToilRunner VM step.
+        local savedPhase = order.phase
+        local ok, reason = PNC.WorkToilRunner.RunToilStep(order, lease, {
+            ensureTools = function() return true end,
+            approachTarget = function() return "arrived" end,
+            workTarget = function(ord, _, _, lse)
+                if savedPhase then ord.phase = savedPhase end
+                local res, resReason = fn(ord, lse)
+                if res == false then return false, resReason end
+                if ord.status == Status.COMPLETED then return "completed", resReason end
+                return true, resReason
+            end,
+        }, { skipFatigueGate = true })
+        return ok ~= false, reason
+    end
+    return fn(order, lease)
+end
+
 Internal.releaseAbstractWorker = releaseAbstractWorker
-Internal.tickAbstractWorkOrder = tickAbstractWorkOrder
-Internal.tickWorkOrder = tickWorkOrder
+Internal.tickAbstractWorkOrder = function(order, lease)
+    order = WorkRepository and WorkRepository.Get(order and order.id) or order
+    if not order then return false, "WORK_ORDER_UNAVAILABLE" end
+    if order.status == Status.WORLD_EFFECT_PENDING then
+        return tickAbstractWorkOrder(order, lease)
+    end
+    return runCorpseLiveOrAbstract(order, lease, tickAbstractWorkOrder)
+end
+Internal.tickWorkOrder = function(order, lease)
+    order = WorkRepository and WorkRepository.Get(order and order.id) or order
+    if not order then return false, "WORK_ORDER_UNAVAILABLE" end
+    return runCorpseLiveOrAbstract(order, lease, tickWorkOrder)
+end
 
 return Service
 

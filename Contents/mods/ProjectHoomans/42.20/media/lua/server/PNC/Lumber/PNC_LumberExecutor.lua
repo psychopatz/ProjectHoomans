@@ -149,11 +149,10 @@ function Executor.Complete(lease)
     return true
 end
 
-if not (PNC.LumberWorkAdapter and PNC.WorkService)
-    and PNC.Tasking and PNC.Tasking.Commands
-    and PNC.Tasking.Commands.RegisterProvider
-then
-    PNC.Tasking.Commands.RegisterProvider("lumber", Executor)
+-- Legacy duplicate Tasking provider "lumber" is retired in UnifiedWorkSystemV2:
+-- 100% of lumber labor flows through PNC.WorkService + PNC.Tasking ("work").
+if PNC.Tasking and PNC.Tasking.Providers then
+    PNC.Tasking.Providers.lumber = nil
 end
 
 return Executor

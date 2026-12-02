@@ -22,4 +22,8 @@ require "PNC/Lumber/PNC_LumberWorkAdapter_Lifecycle"
 require "PNC/Lumber/PNC_LumberWorkAdapter_OrderBridge"
 require "PNC/Lumber/PNC_LumberWorkAdapter_WorldEffects"
 
+if PNC.Tasking and PNC.Tasking.Providers then
+    PNC.Tasking.Providers.lumber = nil
+end
+
 return Adapter

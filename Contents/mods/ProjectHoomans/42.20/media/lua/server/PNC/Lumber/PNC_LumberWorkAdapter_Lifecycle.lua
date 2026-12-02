@@ -233,7 +233,7 @@ function Adapter.Target(order, worker)
     }
 end
 
-function Adapter.Execute(order, lease)
+local function runLumberStep(order, lease)
     local job = jobForOrder(order)
     if (not job or job.active ~= true) and order and order.workerId
         and order.payload and order.payload.zoneId
@@ -260,8 +260,24 @@ function Adapter.Execute(order, lease)
         if progressed ~= true then
             return false, progressReason or "LUMBER_COMPLETION_FAILED"
         end
+        return "completed", "COMPLETED"
     end
-    return true
+    return true, reason or "WORKING"
+end
+
+function Adapter.Execute(order, lease)
+    if PNC.WorkToilRunner and type(PNC.WorkToilRunner.RunToilStep) == "function" then
+        local ok, reason = PNC.WorkToilRunner.RunToilStep(order, lease, {
+            ensureTools = function() return true end,
+            approachTarget = function() return "arrived" end,
+            workTarget = function(ord, _, _, lse)
+                return runLumberStep(ord, lse)
+            end,
+        }, { skipFatigueGate = true })
+        return ok ~= false, reason
+    end
+    local state, reason = runLumberStep(order, lease)
+    return state ~= false, reason
 end
 
 function Adapter.Complete(order)
@@ -300,6 +316,11 @@ function Adapter.Complete(order)
 end
 
 function Adapter.Cancel(order)
+    if order and PNC.WorkToilRunner
+        and type(PNC.WorkToilRunner.AbortOrder) == "function"
+    then
+        PNC.WorkToilRunner.AbortOrder(order, nil, "lumber_work_cancelled")
+    end
     local job = jobForOrder(order)
     if not job then return true end
     if Service.Internal and Service.Internal.ReleaseOutputCapacity then

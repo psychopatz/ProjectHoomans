@@ -177,11 +177,119 @@ local function recoverCompletionFailure(order, reason)
 end
 
 local function cancelWorkOrder(order)
+    if order and PNC.WorkToilRunner
+        and type(PNC.WorkToilRunner.AbortOrder) == "function"
+    then
+        PNC.WorkToilRunner.AbortOrder(order, nil,
+            order.cancellationReason or "corpse_haul_cancelled")
+    end
     clearWorkRuntime(
         order,
         order and order.cancellationReason or "corpse_haul_cancelled"
     )
     return true
+end
+
+---Hard safety rule: never auto-dispose corpses with PNC_DeathMarkerID
+---(named NPCs/colonists) or player corpses. They always use MOVE mode.
+function Service.IsProtectedCorpse(corpse, effect)
+    if type(effect) == "table" then
+        if effect.isPlayer == true then return true end
+        if effect.deathMarkerId ~= nil and tostring(effect.deathMarkerId) ~= "" then
+            return true
+        end
+    end
+    if corpse then
+        if type(corpse.isPlayer) == "function" and corpse:isPlayer() == true then
+            return true
+        end
+        local data = corpse.getModData and corpse:getModData() or nil
+        if type(data) == "table" and data.PNC_DeathMarkerID ~= nil
+            and tostring(data.PNC_DeathMarkerID) ~= ""
+        then
+            return true
+        end
+    end
+    return false
+end
+
+local function currentWorldAgeHours()
+    if WorldEffects and type(WorldEffects.NowWorldAgeHours) == "function" then
+        return WorldEffects.NowWorldAgeHours()
+    end
+    if PNC.WorldClock and type(PNC.WorldClock.GetWorldAgeHours) == "function" then
+        local h, avail = PNC.WorldClock.GetWorldAgeHours(Core.Now(), true)
+        if avail then return h end
+    end
+    return nil
+end
+
+local function corpseDecayHours()
+    local sb = _G and _G.SandboxVars or nil
+    if type(sb) == "table" and sb.HoursForCorpseRemoval ~= nil then
+        return tonumber(sb.HoursForCorpseRemoval) or 0
+    end
+    return 216.0
+end
+
+local function terminateDeferredOrder(order, reason)
+    clearWorkRuntime(order, reason)
+    if Work and Work.Commands and Work.Commands.Cancel then
+        Work.Commands.Cancel(order.id, reason)
+    else
+        order.status = Status.CANCELLED or "CANCELLED"
+        order.cancellationReason = reason
+        order.updatedAt = Core.Now()
+        order.revision = (tonumber(order.revision) or 0) + 1
+        if WorkRepository and WorkRepository.MarkDirty then
+            WorkRepository.MarkDirty()
+        end
+    end
+    if PNC.WorkBlackboard and type(PNC.WorkBlackboard.RemoveKnownCorpse) == "function"
+        and order and order.baseId and order.payload
+    then
+        local key = order.payload.haulToken and ("tok:" .. tostring(order.payload.haulToken))
+            or Internal.pointKey(order.payload.sourceX, order.payload.sourceY, order.payload.sourceZ)
+        PNC.WorkBlackboard.RemoveKnownCorpse(order.baseId, key)
+    end
+end
+
+local function findAlternateDropPoint(order, assignment, effect)
+    local region = assignment and assignment.destinationRegion or nil
+    if not region and order and order.baseId and Internal.configurationFor then
+        local base = PNC.BaseService and PNC.BaseService.Get
+            and PNC.BaseService.Get(order.baseId)
+            or (PNC.SettlementRepository and PNC.SettlementRepository.State
+                and PNC.SettlementRepository.State.bases
+                and PNC.SettlementRepository.State.bases[tostring(order.baseId)])
+            or nil
+        local cfg = base and Internal.configurationFor(base) or nil
+        region = cfg and cfg.destinationRegion or nil
+    end
+    if not region or not Internal.forEachRegionTile then return nil end
+    local best = nil
+    local bestDistSq = math.huge
+    local origX = tonumber(effect.destinationX) or 0
+    local origY = tonumber(effect.destinationY) or 0
+    Internal.forEachRegionTile(region, function(x, y, z)
+        if x == origX and y == origY and z == (tonumber(effect.destinationZ) or 0) then
+            return
+        end
+        local sq = Internal.squareAt(x, y, z)
+        if not sq then return end
+        if Internal.squareState and Internal.squareState(x, y, z) ~= "walkable" then
+            return
+        end
+        if Internal.hasCorpse and Internal.hasCorpse(sq) then return end
+        if Internal.dropReserved and Internal.dropReserved(x, y, z) then return end
+        local dx, dy = x - origX, y - origY
+        local dSq = dx * dx + dy * dy
+        if dSq < bestDistSq then
+            bestDistSq = dSq
+            best = { x = x, y = y, z = z, square = sq }
+        end
+    end)
+    return best
 end
 
 local function deferredEffectFor(order, assignment)
@@ -304,26 +412,97 @@ local function applyDeferredTransfer(order)
     if effect.state == "APPLIED" then
         return finishDeferredTransfer(order, effect)
     end
+
+    -- HoursForCorpseRemoval decay expiry -> TERMINAL_DROP (CORPSE_DECAYED)
+    local decayHours = corpseDecayHours()
+    local nowHours = currentWorldAgeHours()
+    local createdHours = tonumber(effect.createdWorldHours)
+    if decayHours > 0 and nowHours ~= nil and createdHours ~= nil
+        and (nowHours - createdHours) >= decayHours
+    then
+        terminateDeferredOrder(order, "CORPSE_DECAYED")
+        return {
+            status = "TERMINAL_DROP",
+            state = "TERMINAL_DROP",
+            reason = "CORPSE_DECAYED",
+        }
+    end
+
     sourceSquare = Internal.squareAt(effect.sourceX, effect.sourceY,
         effect.sourceZ)
-    destinationSquare = Internal.squareAt(effect.destinationX,
-        effect.destinationY, effect.destinationZ)
     if not sourceSquare then
         return deferredWait(order, effect, "SOURCE_CHUNK_LOADING")
     end
+
+    -- Check opt-in DISPOSE performance mode (strictly never for protected corpses).
+    local haulMode = Service.GetHaulMode and Service.GetHaulMode(order.baseId)
+        or "MOVE"
+    corpse = Service.GetCorpseAt(effect.sourceX, effect.sourceY,
+        effect.sourceZ, effect.haulToken, effect.deathMarkerId)
+    if haulMode == "DISPOSE" then
+        if not corpse then
+            local alreadyAtDest = Service.GetCorpseAt(effect.destinationX,
+                effect.destinationY, effect.destinationZ,
+                effect.haulToken, effect.deathMarkerId)
+            if alreadyAtDest then
+                return finishDeferredTransfer(order, effect, alreadyAtDest)
+            end
+            terminateDeferredOrder(order, "SOURCE_CORPSE_MISSING")
+            return {
+                status = "TERMINAL_DROP",
+                state = "CONFLICT",
+                reason = "SOURCE_CORPSE_MISSING",
+            }
+        end
+        if not Service.IsProtectedCorpse(corpse, effect) then
+            if type(sourceSquare.removeCorpse) == "function" then
+                -- Build 42 verified: removeCorpse(body, false) broadcasts
+                -- RemoveCorpseFromMap on dedicated servers (IsoGridSquare.java:3035).
+                sourceSquare:removeCorpse(corpse, false)
+                local done = finishDeferredTransfer(order, effect, nil)
+                if type(done) == "table" and done.status == "APPLIED" then
+                    done.reason = "CORPSE_DISPOSED"
+                end
+                return done
+            end
+            return deferredWait(order, effect, "CORPSE_DISPOSE_UNAVAILABLE")
+        end
+        -- Protected corpse (PNC_DeathMarkerID or player): force MOVE mode below!
+    end
+
+    destinationSquare = Internal.squareAt(effect.destinationX,
+        effect.destinationY, effect.destinationZ)
     if not destinationSquare then
         return deferredWait(order, effect, "DESTINATION_CHUNK_LOADING")
     end
-    corpse = Service.GetCorpseAt(effect.destinationX, effect.destinationY,
+    local destCorpse = Service.GetCorpseAt(effect.destinationX, effect.destinationY,
         effect.destinationZ, effect.haulToken, effect.deathMarkerId)
-    if corpse then
-        return finishDeferredTransfer(order, effect, corpse)
+    if destCorpse then
+        return finishDeferredTransfer(order, effect, destCorpse)
     end
-    if anyCorpseInSquare(destinationSquare) then
-        return deferredWait(order, effect, "DESTINATION_OCCUPIED")
+    local destBlocked = (Internal.squareState
+        and Internal.squareState(effect.destinationX, effect.destinationY,
+            effect.destinationZ) ~= "walkable")
+        or anyCorpseInSquare(destinationSquare)
+    if destBlocked then
+        local alternate = findAlternateDropPoint(order, assignment, effect)
+        if alternate then
+            effect.destinationX = alternate.x
+            effect.destinationY = alternate.y
+            effect.destinationZ = alternate.z
+            if order.payload then
+                order.payload.dropX = alternate.x
+                order.payload.dropY = alternate.y
+                order.payload.dropZ = alternate.z
+            end
+            destinationSquare = alternate.square
+            if WorkRepository and WorkRepository.MarkDirty then
+                WorkRepository.MarkDirty()
+            end
+        else
+            return deferredWait(order, effect, "DESTINATION_OCCUPIED")
+        end
     end
-    corpse = Service.GetCorpseAt(effect.sourceX, effect.sourceY,
-        effect.sourceZ, effect.haulToken, effect.deathMarkerId)
     if not corpse then
         return deferredWait(order, effect, "SOURCE_CORPSE_MISSING")
     end

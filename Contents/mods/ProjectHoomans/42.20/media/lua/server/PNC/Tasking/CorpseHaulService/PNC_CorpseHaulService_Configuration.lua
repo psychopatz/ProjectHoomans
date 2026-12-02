@@ -6,6 +6,14 @@ local Internal = Service.Internal
 local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
 local CORPSE_HAUL_ZONES_OVERLAP = "CORPSE_HAUL_ZONES_OVERLAP"
 
+Service.DEFAULT_MODE = "MOVE"
+
+local function normalizeMode(mode)
+    local upper = string.upper(tostring(mode or ""))
+    if upper == "DISPOSE" then return "DISPOSE" end
+    return "MOVE"
+end
+
 local function configuredRegion(region)
     if type(region) ~= "table" or not GridRegion.normalize
         or not GridRegion.countTiles
@@ -20,8 +28,47 @@ local function configurationFor(base)
     return {
         sourceRegion = configuredRegion(raw.sourceRegion),
         destinationRegion = configuredRegion(raw.destinationRegion),
+        mode = normalizeMode(raw.mode),
         revision = tonumber(raw.revision) or 0,
     }
+end
+
+function Service.GetHaulMode(baseOrId)
+    local base = type(baseOrId) == "table" and baseOrId
+        or (PNC.BaseService and PNC.BaseService.Get
+            and PNC.BaseService.Get(baseOrId))
+        or (PNC.SettlementRepository and PNC.SettlementRepository.State
+            and PNC.SettlementRepository.State.bases
+            and PNC.SettlementRepository.State.bases[tostring(baseOrId or "")])
+        or nil
+    if base and type(base.corpseHaul) == "table" and base.corpseHaul.mode ~= nil then
+        return normalizeMode(base.corpseHaul.mode)
+    end
+    local sb = _G and _G.SandboxVars or nil
+    if type(sb) == "table" and type(sb.ProjectHoomans) == "table"
+        and sb.ProjectHoomans.CorpseHaulMode ~= nil
+    then
+        return normalizeMode(sb.ProjectHoomans.CorpseHaulMode)
+    end
+    return normalizeMode(Service.DEFAULT_MODE)
+end
+
+function Service.SetHaulMode(baseOrId, mode)
+    local base = type(baseOrId) == "table" and baseOrId
+        or (PNC.BaseService and PNC.BaseService.Get
+            and PNC.BaseService.Get(baseOrId))
+        or (PNC.SettlementRepository and PNC.SettlementRepository.State
+            and PNC.SettlementRepository.State.bases
+            and PNC.SettlementRepository.State.bases[tostring(baseOrId or "")])
+        or nil
+    if not base then return false, "BASE_NOT_FOUND" end
+    base.corpseHaul = base.corpseHaul or { schemaVersion = 1, revision = 0 }
+    base.corpseHaul.mode = normalizeMode(mode)
+    base.corpseHaul.revision = (tonumber(base.corpseHaul.revision) or 0) + 1
+    if PNC.SettlementRepository and PNC.SettlementRepository.MarkDirty then
+        PNC.SettlementRepository.MarkDirty()
+    end
+    return true, base.corpseHaul.mode
 end
 
 function Service.GetConfiguration(baseOrId)

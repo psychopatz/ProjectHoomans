@@ -111,7 +111,85 @@ Definitions.EXECUTION_POLICY = {
 
 Definitions.WORLD_EFFECT_BY_OPERATION = {
     CORPSE_HAUL = "CORPSE_TRANSFER",
+    LUMBER = "TREE_REMOVE",
+    FARMING = "FARM_PLOW",
+    BUILD_OBJECT = "BUILD_OBJECT_SPAWN",
 }
+
+Definitions.WORK_DEFS_BY_ID = Definitions.WORK_DEFS_BY_ID or {}
+Definitions.WORK_DEFS_BY_OPERATION = Definitions.WORK_DEFS_BY_OPERATION or {}
+Definitions.TOIL_STEPS_BY_OPERATION = Definitions.TOIL_STEPS_BY_OPERATION or {}
+Definitions.TOOL_TAG_BY_OPERATION = Definitions.TOOL_TAG_BY_OPERATION or {}
+Definitions.REQUIRED_CAPABILITY_TAGS_BY_OPERATION =
+    Definitions.REQUIRED_CAPABILITY_TAGS_BY_OPERATION or {}
+Definitions.FORBIDDEN_CAPABILITY_TAGS_BY_OPERATION =
+    Definitions.FORBIDDEN_CAPABILITY_TAGS_BY_OPERATION or {}
+
+local DEFAULT_TOIL_STEPS = {
+    "ENSURE_TOOLS",
+    "COLLECT_INPUTS",
+    "APPROACH_TARGET",
+    "WORK_TARGET",
+    "COMMIT_MUTATION",
+    "DELIVER_OUTPUTS",
+}
+
+function Definitions.RegisterWorkDefs(workDefs)
+    if type(workDefs) ~= "table" then return 0 end
+    local count = 0
+    for id, def in pairs(workDefs) do
+        if type(def) == "table" and tostring(def.operation or "") ~= "" then
+            local op = tostring(def.operation)
+            Definitions.WORK_DEFS_BY_ID[tostring(id)] = def
+            Definitions.WORK_DEFS_BY_OPERATION[op] = def
+            if def.job and tostring(def.job) ~= "" then
+                Definitions.JOB_BY_OPERATION[op] = tostring(def.job)
+            end
+            if def.executionPolicy and tostring(def.executionPolicy) ~= "" then
+                Definitions.EXECUTION_POLICY[op] = tostring(def.executionPolicy)
+            end
+            if def.usesFatigueGate ~= nil then
+                Definitions.USES_FATIGUE_GATE[op] = def.usesFatigueGate == true
+            end
+            if type(def.toilSteps) == "table" and #def.toilSteps > 0 then
+                Definitions.TOIL_STEPS_BY_OPERATION[op] = def.toilSteps
+            end
+            if def.toolTag and tostring(def.toolTag) ~= "" then
+                Definitions.TOOL_TAG_BY_OPERATION[op] = tostring(def.toolTag)
+            end
+            if type(def.requiredCapabilityTags) == "table" then
+                Definitions.REQUIRED_CAPABILITY_TAGS_BY_OPERATION[op] =
+                    def.requiredCapabilityTags
+            end
+            if type(def.forbiddenCapabilityTags) == "table" then
+                Definitions.FORBIDDEN_CAPABILITY_TAGS_BY_OPERATION[op] =
+                    def.forbiddenCapabilityTags
+            end
+            count = count + 1
+        end
+    end
+    return count
+end
+
+-- Load compiled CodeBuilder WorkScenario Colony workDefs as the single
+-- metadata source when available on the shared Lua path.
+do
+    -- Optional common/shared compiled definition boundary for isolated unit tests.
+    local ok, colonyData = pcall(require, "PNC/WorkScenario/Defs/Colony")
+    if ok and type(colonyData) == "table" and type(colonyData.workDefs) == "table" then
+        Definitions.RegisterWorkDefs(colonyData.workDefs)
+    end
+end
+
+function Definitions.GetWorkDef(operation)
+    return Definitions.WORK_DEFS_BY_OPERATION[tostring(operation or "")]
+end
+
+function Definitions.ToilSteps(operation)
+    local steps = Definitions.TOIL_STEPS_BY_OPERATION[tostring(operation or "")]
+    if type(steps) == "table" and #steps > 0 then return steps end
+    return DEFAULT_TOIL_STEPS
+end
 
 --[[
     Default work-location policy per operation.

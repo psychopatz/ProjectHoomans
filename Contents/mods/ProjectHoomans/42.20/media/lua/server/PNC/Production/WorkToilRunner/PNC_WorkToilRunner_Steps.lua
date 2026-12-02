@@ -12,8 +12,19 @@ Runner.PHASES = {
     COLLECT_INPUTS = "COLLECT_INPUTS",
     APPROACH_TARGET = "APPROACH_TARGET",
     WORK_TARGET = "WORK_TARGET",
+    COMMIT_MUTATION = "COMMIT_MUTATION",
     DELIVER_OUTPUTS = "DELIVER_OUTPUTS",
     COMPLETED = "COMPLETED",
+}
+
+Runner.PHASE_INDEX = {
+    ENSURE_TOOLS = 1,
+    COLLECT_INPUTS = 2,
+    APPROACH_TARGET = 3,
+    WORK_TARGET = 4,
+    COMMIT_MUTATION = 5,
+    DELIVER_OUTPUTS = 6,
+    COMPLETED = 7,
 }
 
 local function nowMs()
@@ -27,6 +38,14 @@ function Runner.SetOrderPhase(order, phase, opts)
     local normalized = tostring(phase or Runner.PHASES.APPROACH_TARGET)
     if order.phase ~= normalized or (opts.status and order.status ~= opts.status) then
         order.phase = normalized
+        if Runner.PHASE_INDEX[normalized] then
+            order.toilIndex = Runner.PHASE_INDEX[normalized]
+        end
+        if opts.stepProgress ~= nil then
+            order.stepProgress = tonumber(opts.stepProgress) or 0
+        elseif normalized ~= "WORK_TARGET" then
+            order.stepProgress = 0
+        end
         if opts.status then order.status = opts.status end
         order.updatedAt = nowMs()
         order.revision = (tonumber(order.revision) or 0) + 1

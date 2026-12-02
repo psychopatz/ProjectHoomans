@@ -11,6 +11,30 @@ local Farming = PNC.Farming
 local Catalog = PNC.FarmingCatalog
 
 Service.Data = Service.Data or { zones = {}, zoneOrder = {} }
+-- Build 42.22 gos_farming.bin 10 MiB SliceBuffer safety ceilings.
+Service.MAX_TILES_PER_ZONE = tonumber(Service.MAX_TILES_PER_ZONE) or 144
+Service.MAX_TILES_PER_BASE = tonumber(Service.MAX_TILES_PER_BASE) or 512
+
+local function countZoneTiles(info)
+    if type(info) ~= "table" then return 0 end
+    local w = math.max(0, (tonumber(info.maxX) or 0) - (tonumber(info.minX) or 0) + 1)
+    local h = math.max(0, (tonumber(info.maxY) or 0) - (tonumber(info.minY) or 0) + 1)
+    return w * h
+end
+
+local function baseTileTotal(baseId)
+    local total = 0
+    local targetBase = tostring(baseId or "")
+    for _, zone in pairs(Service.Data and Service.Data.zones or {}) do
+        if type(zone) == "table" and zone.enabled ~= false
+            and tostring(zone.baseId or "") == targetBase
+        then
+            local b = zone.bounds
+            if b then total = total + countZoneTiles(b) end
+        end
+    end
+    return total
+end
 
 local function makeId(prefix)
     if PNC.Core and type(PNC.Core.GenerateID) == "function" then
@@ -28,6 +52,16 @@ function Service.CreateZone(args)
     end
     local ok, reason, info = Farming.ZoneInfo(args)
     if not ok or not info then return nil, reason or "FARM_ZONE_INVALID" end
+    local tileCount = countZoneTiles(info)
+    local maxPerZone = tonumber(Service.MAX_TILES_PER_ZONE) or 144
+    if tileCount > maxPerZone then
+        return nil, "FARM_ZONE_TILE_CAP_EXCEEDED"
+    end
+    local baseKey = tostring(args.baseId or "")
+    local maxPerBase = tonumber(Service.MAX_TILES_PER_BASE) or 512
+    if baseKey ~= "" and (baseTileTotal(baseKey) + tileCount) > maxPerBase then
+        return nil, "FARM_BASE_TILE_CAP_EXCEEDED"
+    end
     local id = tostring(args.id or makeId("farm_zone"))
     if Service.Data.zones[id] then return nil, "FARM_ZONE_EXISTS" end
     local zone = {
@@ -37,21 +71,22 @@ function Service.CreateZone(args)
         ownerId = tostring(args.ownerId or args.colonyId or ""),
         colonyId = tostring(args.colonyId or args.ownerId or ""),
         factionId = tostring(args.factionId or ""),
-        baseId = tostring(args.baseId or ""),
+        baseId = baseKey,
         geometry = info.region or args.geometry or args.region,
         bounds = {
             minX = info.minX, maxX = info.maxX,
             minY = info.minY, maxY = info.maxY,
             minZ = info.z, maxZ = info.z,
         },
+        tileCount = tileCount,
         desiredCrop = Farming.NormalizeCrop(args.desiredCrop or args.crop),
         policy = Farming.NormalizePolicy(args.policy),
         enabled = args.enabled ~= false,
         revision = 1,
         workers = {},
+        worldEffects = {},
         createdAt = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0,
     }
-    Internal.EnsureAbstractTiles(zone)
     if PNC.WorkZoneService and type(PNC.WorkZoneService.CreateZone) == "function" then
         PNC.WorkZoneService.CreateZone({
             id = zone.id, operation = "FARMING", zoneType = "FARMING",

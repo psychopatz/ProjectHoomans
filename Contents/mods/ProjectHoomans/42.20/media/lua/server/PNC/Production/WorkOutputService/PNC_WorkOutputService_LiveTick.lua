@@ -95,7 +95,10 @@ function Service.TickLiveDelivery(context, record, body, effect, at, opts)
         updateContext(opts, record, context, nil)
         return true, true, "work_output_already_delivered"
     end
-    if context.phase == "WAITING_FOR_WORKER" or not context.phase then
+    if context.phase == "WAITING_FOR_WORKER" or not context.phase
+        or context.phase == "WORK_TARGET"
+        or context.phase == "DELIVER_OUTPUTS"
+    then
         context.state = "TRAVELING"
         context.phase = effect.pickupState == "NPC_INVENTORY"
             and "OUTPUT_DESTINATION_APPROACH" or "OUTPUT_APPROACH"

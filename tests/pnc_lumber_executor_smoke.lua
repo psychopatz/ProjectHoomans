@@ -64,8 +64,8 @@ end
 
 local Executor = T.load("ProjectHoomans", "server",
     "PNC/Lumber/PNC_LumberExecutor.lua")
-T.equal(PNC.LumberExecutorRegisteredDomain, "lumber",
-    "lumber provider registration")
+T.equal(PNC.LumberExecutorRegisteredDomain, nil,
+    "legacy duplicate lumber Tasking provider is retired under UnifiedWorkSystemV2")
 local candidates = Executor.GetCandidates("worker")
 T.equal(#candidates, 1, "one lumber candidate")
 T.equal(candidates[1].sourceRef, "job:worker", "candidate job reference")

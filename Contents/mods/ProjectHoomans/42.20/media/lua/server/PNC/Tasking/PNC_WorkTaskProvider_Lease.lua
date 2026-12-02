@@ -48,6 +48,10 @@ function Provider.Cancel(lease, reason)
         end
         recoveryState = recordedState
     end
+    if PNC.WorkToilRunner and type(PNC.WorkToilRunner.AbortOrder) == "function" then
+        PNC.WorkToilRunner.AbortOrder(order, lease,
+            reason or "task_lease_released")
+    end
     local ok, result = Work.Commands.ReleaseWorker(lease.npcId,
         reason or "task_lease_released")
     local record = PNC.Registry and PNC.Registry.Get

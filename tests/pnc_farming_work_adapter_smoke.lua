@@ -314,22 +314,73 @@ T.truthy(reg.ExecutionHandler(hOrder, { npcId = worker.id }) == true) -- starts 
 T.truthy(reg.ExecutionHandler(hOrder, { npcId = worker.id }) == true) -- completes deposit
 T.truthy((storageStock["Base.Cabbage"] or 0) >= 3, "Harvested crops deposited into ColonyStorageRepository")
 
--- 5. Abstract progression: unplowed -> plow -> seed -> water -> grow -> harvest to storage
+-- 5. Real SFarmingSystem unloaded progression (zero shadow abstractTiles):
+-- unplowed -> FARM_PLOW WorldEffect -> SPlantGlobalObject seed -> water -> harvest to storage
+local sfPlants = {}
+SFarmingSystem = {
+    instance = {
+        getLuaObjectAt = function(_, x, y, z)
+            return sfPlants[tostring(x) .. ":" .. tostring(y) .. ":" .. tostring(z or 0)]
+        end,
+        plow = function(_, sq)
+            local k = tostring(sq:getX()) .. ":" .. tostring(sq:getY()) .. ":" .. tostring(sq:getZ())
+            local p = {
+                state = "plow", waterLvl = 0, nbOfGrow = 0, hasVegetable = false, hasSeed = false,
+                seed = function(self, cropType)
+                    self.state = "seeded"
+                    self.typeOfSeed = cropType
+                    self.nbOfGrow = 0
+                end,
+                water = function(self) self.waterLvl = 100 end,
+                canHarvest = function(self) return self.hasVegetable == true end,
+                saveData = function() end,
+            }
+            sfPlants[k] = p
+            return p
+        end,
+        removePlant = function(_, plant)
+            for k, v in pairs(sfPlants) do
+                if v == plant then sfPlants[k] = nil end
+            end
+        end,
+    },
+}
 local azone = PNC.FarmingService.CreateZone({
     id = "farm-az", ownerId = "col-1", colonyId = "col-1", factionId = "fac-1", baseId = "base:1",
     minX = 30, maxX = 30, minY = 30, maxY = 30, z = 0, desiredCrop = "cabbages",
 })
-azone.abstractGrowthStepMs = 100
+T.equal(azone.abstractTiles, nil, "Shadow abstractTiles retired in UnifiedWorkSystemV2")
 local aorder = orders["farming-zone:farm-az"]
 aorder.workerId = worker.id
-T.truthy(reg.AbstractExecutionHandler(aorder, { npcId = worker.id }) == true) -- PLOWED
-T.equal(azone.abstractTiles[1].state, "plow", "Abstract plow advances tile to plow")
 storageStock["Base.CabbageSeed"] = 5
-T.truthy(reg.AbstractExecutionHandler(aorder, { npcId = worker.id }) == true) -- PLANTED
-T.equal(azone.abstractTiles[1].state, "seeded", "Abstract plant advances tile to seeded")
-azone.abstractTiles[1].waterLvl = 100
-nowMs = nowMs + 500
-T.truthy(reg.AbstractExecutionHandler(aorder, { npcId = worker.id }) == true) -- GREW + HARVESTED
+T.truthy(reg.AbstractExecutionHandler(aorder, { npcId = worker.id }) == true) -- emits FARM_PLOW WorldEffect
+T.equal(#(azone.worldEffects or {}), 1, "Unloaded dirt tile emits durable FARM_PLOW WorldEffect")
+T.equal(azone.worldEffects[1].kind, "FARM_PLOW", "WorldEffect kind is FARM_PLOW")
+
+-- Simulate SPlantGlobalObject plowed in SFarmingSystem (unloaded): direct SEED -> WATER -> HARVEST
+sfPlants["30:30:0"] = {
+    state = "plow", waterLvl = 0, nbOfGrow = 0, hasVegetable = false, hasSeed = false,
+    seed = function(self, cropType)
+        self.state = "seeded"
+        self.typeOfSeed = cropType
+        self.nbOfGrow = 0
+    end,
+    water = function(self) self.waterLvl = 100 end,
+    canHarvest = function(self) return self.hasVegetable == true end,
+    saveData = function() end,
+}
+azone.worldEffects = {}
+aorder.phase, aorder.status = nil, "WORKING"
+T.truthy(reg.AbstractExecutionHandler(aorder, { npcId = worker.id }) == true) -- direct SEED
+T.equal(sfPlants["30:30:0"].state, "seeded", "Abstract seed directly mutates SPlantGlobalObject")
+sfPlants["30:30:0"].waterLvl = 40
+PNC.PZFarmingAdapter.FindWater = function() return { item = {} } end
+aorder.phase, aorder.status = nil, "WORKING"
+T.truthy(reg.AbstractExecutionHandler(aorder, { npcId = worker.id }) == true) -- direct WATER
+T.equal(sfPlants["30:30:0"].waterLvl, 100, "Abstract water directly mutates SPlantGlobalObject")
+sfPlants["30:30:0"].hasVegetable = true
+aorder.phase, aorder.status = nil, "WORKING"
+T.truthy(reg.AbstractExecutionHandler(aorder, { npcId = worker.id }) == true) -- direct HARVEST
 T.truthy((storageStock["Base.Cabbage"] or 0) >= 5, "Abstract farming deposits harvest into ColonyStorage")
 
 T.finish("pnc_farming_work_adapter_smoke")

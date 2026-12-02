@@ -92,8 +92,7 @@ function Adapter.Target(order, worker)
     }
 end
 
----Executes live or abstract fishing work under WorkService lease ownership.
-function Adapter.Execute(order, lease)
+local function runFishingStep(order, lease)
     local job = jobForOrder(order)
     if (not job or job.active ~= true) and order and order.workerId
         and order.payload and order.payload.zoneId
@@ -116,6 +115,7 @@ function Adapter.Execute(order, lease)
     local spot = job.spot
     if spot and order and Repository then
         order.target = { x = spot.standX, y = spot.standY, z = spot.standZ or 0 }
+        order.targetCoords = order.target
         local record = recordFor(order.workerId)
         if record and type(record.orderSpec) == "table" then
             record.orderSpec.x, record.orderSpec.y, record.orderSpec.z =
@@ -129,8 +129,25 @@ function Adapter.Execute(order, lease)
         if progressed ~= true then
             return false, progressReason or "FISHING_COMPLETION_FAILED"
         end
+        return "completed", "COMPLETED"
     end
-    return true
+    return true, reason or "WORKING"
+end
+
+---Executes live or abstract fishing work under WorkToilRunner + WorkService lease ownership.
+function Adapter.Execute(order, lease)
+    if PNC.WorkToilRunner and type(PNC.WorkToilRunner.RunToilStep) == "function" then
+        local ok, reason = PNC.WorkToilRunner.RunToilStep(order, lease, {
+            ensureTools = function() return true end,
+            approachTarget = function() return "arrived" end,
+            workTarget = function(ord, _, _, lse)
+                return runFishingStep(ord, lse)
+            end,
+        }, { skipFatigueGate = true })
+        return ok ~= false, reason
+    end
+    local state, reason = runFishingStep(order, lease)
+    return state ~= false, reason
 end
 
 ---Releases storage reservations, held fishing tools, and job state on finish.
@@ -151,8 +168,13 @@ function Adapter.Complete(order)
     return true
 end
 
----Cancels a FISHING work order using the shared cleanup handler.
+---Cancels a FISHING work order using WorkToilRunner.AbortOrder + shared cleanup.
 function Adapter.Cancel(order)
+    if order and PNC.WorkToilRunner
+        and type(PNC.WorkToilRunner.AbortOrder) == "function"
+    then
+        PNC.WorkToilRunner.AbortOrder(order, nil, "fishing_work_cancelled")
+    end
     return Adapter.Complete(order)
 end
 
@@ -170,6 +192,9 @@ if Work and Work.RegisterOperation then
 end
 if Work and Work.RegisterReconciler then
     Work.RegisterReconciler("FISHING", Adapter.Reconcile)
+    if PNC.Tasking and PNC.Tasking.Providers then
+        PNC.Tasking.Providers.fishing = nil
+    end
 end
 
 return Adapter

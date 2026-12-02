@@ -182,8 +182,10 @@ function Provider.Complete(lease)
     return Provider.Cancel(lease)
 end
 
-if PNC.Tasking and PNC.Tasking.Commands and not managedByWorkService() then
-    PNC.Tasking.Commands.RegisterProvider("farming", Provider)
+-- Legacy duplicate Tasking provider "farming" is retired in UnifiedWorkSystemV2:
+-- 100% of farming labor flows through PNC.WorkService + PNC.Tasking ("work").
+if PNC.Tasking and PNC.Tasking.Providers then
+    PNC.Tasking.Providers.farming = nil
 end
 
 Internal.Provider = Provider

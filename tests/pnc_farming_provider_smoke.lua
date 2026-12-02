@@ -57,8 +57,10 @@ PNC = {
 
 local loaded = T.load("ProjectHoomans", "server",
     "PNC/Farming/FarmingService/PNC_FarmingService_Provider.lua")
-T.equal(provider, PNC.FarmingService.Internal.Provider,
-    "farming provider registration")
+T.equal(provider, nil,
+    "legacy duplicate farming Tasking provider is retired under UnifiedWorkSystemV2")
+provider = PNC.FarmingService.Internal.Provider
+T.truthy(provider, "internal farming provider table retained for compatibility checks")
 T.equal(#provider.GetCandidates(record.id), 0,
     "camped NPC has no farming candidate")
 T.falsy(provider.Validate({ npcId = record.id, sourceRef = facility.id }),

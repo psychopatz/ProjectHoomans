@@ -57,53 +57,178 @@ function Service.HasConfiguredWork(facility)
     return false
 end
 
----Ensures deterministic abstract tile entries for unloaded zone or plot progression.
-function Internal.EnsureAbstractTiles(target)
-    if type(target) ~= "table" then return {} end
-    if type(target.abstractTiles) == "table" and #target.abstractTiles > 0 then
-        return target.abstractTiles
+local function getFarmingSystem()
+    if SFarmingSystem and SFarmingSystem.instance then
+        return SFarmingSystem.instance
     end
+    return nil
+end
+
+local function targetTileCoords(target)
+    local coords = {}
+    if type(target) ~= "table" then return coords end
     local ok, _, info = false, nil, nil
-    if Farming and Farming.ZoneInfo then
+    if Farming and type(Farming.ZoneInfo) == "function" then
         ok, _, info = Farming.ZoneInfo(target)
-    elseif Farming and Farming.RectangleInfo and target.region then
+    elseif Farming and type(Farming.RectangleInfo) == "function" and target.region then
         ok, _, info = Farming.RectangleInfo(target.region)
+    elseif type(target.bounds) == "table" then
+        ok, info = true, {
+            minX = tonumber(target.bounds.minX) or 0,
+            maxX = tonumber(target.bounds.maxX) or 0,
+            minY = tonumber(target.bounds.minY) or 0,
+            maxY = tonumber(target.bounds.maxY) or 0,
+            z = tonumber(target.bounds.minZ or target.bounds.z) or 0,
+        }
     end
-    local tiles = {}
     if ok and info then
+        local cap = tonumber(Service.MAX_TILES_PER_ZONE) or 144
         for y = info.minY, info.maxY do
             for x = info.minX, info.maxX do
-                tiles[#tiles + 1] = {
-                    x = x, y = y, z = info.z,
-                    state = "unplowed", waterLvl = 0, nbOfGrow = 0, plantedAt = 0,
-                }
+                if #coords >= cap then return coords end
+                coords[#coords + 1] = { x = x, y = y, z = info.z or 0 }
             end
         end
     end
-    target.abstractTiles = tiles
-    return tiles
+    return coords
 end
 
----Returns true when abstract tile state contains at least one actionable crop step.
-function Internal.HasActionableAbstractTiles(target)
-    if not target then return false end
-    local entry = target.desiredCrop and Catalog and Catalog.Get
-        and Catalog.Get(target.desiredCrop) or nil
-    if not entry then return false end
-    local policy = Farming.NormalizePolicy(target.policy)
-    for _, tile in ipairs(Internal.EnsureAbstractTiles(target)) do
-        local st = tostring(tile.state or "unplowed")
-        if st == "unplowed" and policy.autoPlow then return true end
-        if st == "plow" and policy.autoPlant then return true end
-        if st == "seeded" then
-            if tile.canHarvest == true and policy.autoHarvest then return true end
-            if (tonumber(tile.waterLvl) or 0) < 100 and policy.autoWater then return true end
+local function isPlantDead(plant)
+    if not plant then return false end
+    local st = tostring(plant.state or "")
+    if st == "destroy" or st == "destroyed" or st == "rotten" or st == "dead" then
+        return true
+    end
+    if plant.health ~= nil and tonumber(plant.health) ~= nil
+        and tonumber(plant.health) <= 0
+    then
+        return true
+    end
+    return false
+end
+
+local function isPlantDiseased(plant)
+    if not plant then return false end
+    return (tonumber(plant.mildewLvl) or 0) > 0
+        or (tonumber(plant.aphidLvl) or 0) > 0
+        or (tonumber(plant.fliesLvl) or 0) > 0
+end
+
+local function plantCanHarvest(plant)
+    if not plant then return false end
+    if type(plant.canHarvest) == "function" then
+        return plant:canHarvest() == true
+    end
+    return plant.canHarvest == true
+end
+
+local function hasPendingPlowEffect(target, x, y, z)
+    for _, effect in ipairs(type(target and target.worldEffects) == "table"
+        and target.worldEffects or {}) do
+        if type(effect) == "table"
+            and effect.kind == "FARM_PLOW"
+            and tostring(effect.state or "PENDING") == "PENDING"
+            and tonumber(effect.x) == x
+            and tonumber(effect.y) == y
+            and (tonumber(effect.z) or 0) == (tonumber(z) or 0)
+        then
+            return true
         end
     end
     return false
 end
 
----Inspects a farming zone, returning world inspection when loaded or abstract state otherwise.
+---Inspects real SFarmingSystem SPlantGlobalObjects across zone coordinates
+---(works identically for loaded and unloaded chunks; zero shadow tile array).
+local function inspectRealFarmingSystem(target)
+    local system = getFarmingSystem()
+    local policy = Farming and Farming.NormalizePolicy
+        and Farming.NormalizePolicy(target and target.policy)
+        or { autoPlow = true, autoPlant = true, autoWater = true, autoHarvest = true }
+    local coords = targetTileCoords(target)
+    local result = {
+        available = system ~= nil,
+        abstract = true,
+        status = "WAITING_FOR_CROP_STATE",
+        tileCount = #coords,
+        furrows = 0, empty = 0, needsSeed = 0, needsPlow = 0,
+        planted = 0, harvestable = 0, needsWater = 0, needsCure = 0,
+        deadPlots = 0, blocked = 0, tiles = {},
+        hasActionable = false,
+    }
+    for i = 1, #coords do
+        local c = coords[i]
+        local plant = system and type(system.getLuaObjectAt) == "function"
+            and system:getLuaObjectAt(c.x, c.y, c.z) or nil
+        if plant then
+            local dead = isPlantDead(plant)
+            local st = tostring(plant.state or "plow")
+            local canHarv = not dead and plantCanHarvest(plant)
+            local diseased = not dead and isPlantDiseased(plant)
+            local water = tonumber(plant.waterLvl) or 0
+            local tile = {
+                x = c.x, y = c.y, z = c.z,
+                state = dead and "dead" or st,
+                typeOfSeed = plant.typeOfSeed,
+                waterLvl = water,
+                nbOfGrow = tonumber(plant.nbOfGrow) or 0,
+                canHarvest = canHarv,
+                diseased = diseased,
+                dead = dead,
+                plant = plant,
+            }
+            if dead then
+                result.deadPlots = result.deadPlots + 1
+                result.hasActionable = true
+            elseif st == "plow" then
+                result.furrows = result.furrows + 1
+                result.empty = result.empty + 1
+                result.needsSeed = result.needsSeed + 1
+                if policy.autoPlant then result.hasActionable = true end
+            elseif st == "seeded" then
+                result.planted = result.planted + 1
+                if canHarv then
+                    result.harvestable = result.harvestable + 1
+                    if policy.autoHarvest then result.hasActionable = true end
+                end
+                if diseased then
+                    result.needsCure = result.needsCure + 1
+                    result.hasActionable = true
+                end
+                if water < 100 then
+                    result.needsWater = result.needsWater + 1
+                    if policy.autoWater then result.hasActionable = true end
+                end
+            end
+            result.tiles[#result.tiles + 1] = tile
+        else
+            local pendingPlow = hasPendingPlowEffect(target, c.x, c.y, c.z)
+            local tile = {
+                x = c.x, y = c.y, z = c.z,
+                state = pendingPlow and "plow_pending" or "unplowed",
+                waterLvl = 0,
+                nbOfGrow = 0,
+                canHarvest = false,
+                pendingPlow = pendingPlow,
+            }
+            if not pendingPlow then
+                result.needsPlow = result.needsPlow + 1
+                if policy.autoPlow then result.hasActionable = true end
+            end
+            result.tiles[#result.tiles + 1] = tile
+        end
+    end
+    return result
+end
+
+Internal.TargetTileCoords = targetTileCoords
+Internal.IsPlantDead = isPlantDead
+Internal.IsPlantDiseased = isPlantDiseased
+Internal.PlantCanHarvest = plantCanHarvest
+Internal.HasPendingPlowEffect = hasPendingPlowEffect
+Internal.InspectRealFarmingSystem = inspectRealFarmingSystem
+
+---Inspects a farming zone via live adapter when loaded or direct SFarmingSystem otherwise.
 function Service.InspectZone(zone)
     zone = type(zone) == "table" and zone or (Service.GetZone and Service.GetZone(zone))
     if not zone then return nil, "FARM_ZONE_NOT_FOUND" end
@@ -112,29 +237,8 @@ function Service.InspectZone(zone)
         if live and live.available == true then return live end
     end
     local entry = zone.desiredCrop and Catalog and Catalog.Get and Catalog.Get(zone.desiredCrop)
-    local result = {
-        available = false, abstract = true, status = "WAITING_FOR_CROP_STATE",
-        tileCount = 0, furrows = 0, empty = 0, needsSeed = 0, needsPlow = 0,
-        planted = 0, harvestable = 0, needsWater = 0, blocked = 0, tiles = {},
-        hasActionable = false,
-    }
-    for _, tile in ipairs(Internal.EnsureAbstractTiles(zone)) do
-        result.tileCount = result.tileCount + 1
-        local st = tostring(tile.state or "unplowed")
-        if st == "unplowed" then result.needsPlow = result.needsPlow + 1
-        elseif st == "plow" then
-            result.furrows, result.empty, result.needsSeed =
-                result.furrows + 1, result.empty + 1, result.needsSeed + 1
-        elseif st == "seeded" then
-            result.planted = result.planted + 1
-            if tile.canHarvest == true then result.harvestable = result.harvestable + 1
-            elseif (tonumber(tile.waterLvl) or 0) < 100 then
-                result.needsWater = result.needsWater + 1
-            end
-        end
-        result.tiles[#result.tiles + 1] = tile
-    end
-    result.hasActionable = entry ~= nil and Internal.HasActionableAbstractTiles(zone)
+    local result = inspectRealFarmingSystem(zone)
+    result.hasActionable = entry ~= nil and result.hasActionable == true
     return result
 end
 
@@ -151,7 +255,8 @@ function Service.HasActionableWork(target)
     if inspection and inspection.available == true then
         return inspection.hasActionable == true, inspection
     end
-    return Internal.HasActionableAbstractTiles(target), Service.InspectZone(target)
+    local realInspection = inspectRealFarmingSystem(target)
+    return realInspection.hasActionable == true, realInspection
 end
 
 return Service

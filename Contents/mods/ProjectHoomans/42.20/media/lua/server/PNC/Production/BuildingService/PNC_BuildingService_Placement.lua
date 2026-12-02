@@ -74,49 +74,126 @@ function H.FakeRecipeData(builder, descriptor)
     }
 end
 
+function H.SquareAt(x, y, z)
+    local cell = type(_G and _G.getCell) == "function" and _G.getCell() or nil
+    if not cell and IsoWorld and IsoWorld.instance then
+        cell = IsoWorld.instance.currentCell
+    end
+    if not cell or type(cell.getGridSquare) ~= "function" then return nil end
+    return cell:getGridSquare(math.floor(tonumber(x) or 0),
+        math.floor(tonumber(y) or 0), math.floor(tonumber(z) or 0))
+end
+
+function H.HasPlacementConflict(square, blueprint)
+    if not square then return false end
+    if type(H.ConflictCheckOverride) == "function" then
+        return H.ConflictCheckOverride(square, blueprint) == true
+    end
+    if type(square.isSolid) == "function" and square:isSolid() == true then
+        return true
+    end
+    if type(square.isSolidTrans) == "function" and square:isSolidTrans() == true then
+        return true
+    end
+    return false
+end
+
+---Dedicated-MP-safe server-authoritative spawn that does NOT require
+---requesterOnlineID or getSpecificPlayer(0).
+function H.ServerSpawnDirect(square, blueprint, descriptor)
+    if not square or type(blueprint) ~= "table" then
+        return false, "BUILD_CHUNK_LOADING"
+    end
+    if type(H.ServerSpawnOverride) == "function" then
+        local ok, reason = H.ServerSpawnOverride(square, blueprint, descriptor)
+        return ok == true, reason
+    end
+    local sprite = tostring(blueprint.sprite or (descriptor and descriptor.sprite) or "")
+    local cell = type(_G and _G.getCell) == "function" and _G.getCell() or nil
+    if IsoThumpable and type(IsoThumpable.new) == "function" and sprite ~= "" then
+        local ok, obj = pcall(IsoThumpable.new, cell, square, sprite,
+            blueprint.north == true, {})
+        if ok and obj then
+            if type(obj.setName) == "function" and blueprint.objectInfoName then
+                obj:setName(tostring(blueprint.objectInfoName))
+            end
+            if type(square.AddSpecialObject) == "function" then
+                square:AddSpecialObject(obj)
+            elseif type(square.AddTileObject) == "function" then
+                square:AddTileObject(obj)
+            end
+            if type(obj.transmitCompleteItemToClients) == "function" then
+                obj:transmitCompleteItemToClients()
+            end
+            if type(square.RecalcProperties) == "function" then
+                square:RecalcProperties()
+            end
+            return true, "BUILD_OBJECT_SPAWNED"
+        end
+    end
+    return false, "BUILD_ENGINE_UNAVAILABLE"
+end
+
 function H.Place(order)
     local payload = order.payload or {}
     local blueprint = payload.blueprint or {}
     if payload.placed == true then return true end
-    local descriptor = Catalog.Get(blueprint.objectInfoName)
-    local base = PNC.BaseService.Get(order.baseId)
-    if not H.TargetValid(base, blueprint, descriptor) then
+    local descriptor = Catalog and Catalog.Get
+        and Catalog.Get(blueprint.objectInfoName) or nil
+    local base = PNC.BaseService and PNC.BaseService.Get
+        and PNC.BaseService.Get(order.baseId) or nil
+    if base and H.TargetValid and not H.TargetValid(base, blueprint, descriptor) then
         return false, "BUILD_TARGET_OUTSIDE_BASE"
+    end
+    local square = H.SquareAt(blueprint.x, blueprint.y, blueprint.z)
+    if not square then
+        return false, "BUILD_CHUNK_LOADING"
+    end
+    if H.HasPlacementConflict(square, blueprint) then
+        return false, "BUILD_TILE_CONFLICT"
     end
     local info = descriptor and descriptor.nativeObjectInfo or nil
     local builder = H.BuilderFor(order)
-    if not info or not builder then return false, "BUILD_REQUIRES_LIVE_BUILDER" end
-    if not ISBuildIsoEntity then
-        pcall(require, "BuildingObjects/ISBuildIsoEntity")
+    if info and builder then
+        if not ISBuildIsoEntity then
+            pcall(require, "BuildingObjects/ISBuildIsoEntity")
+        end
+        if ISBuildIsoEntity then
+            local data = H.FakeRecipeData(builder, descriptor)
+            local logic = {
+                startCraftAction = function() end,
+                performCurrentRecipe = function() return true end,
+                getRecipeDataInProgress = function() return data end,
+                getRecipeData = function() return data end,
+                getAllConsumedItems = function() return nil end,
+            }
+            local ok, cursor = pcall(ISBuildIsoEntity.new, ISBuildIsoEntity,
+                builder, info, blueprint.nSprite or 1, nil, logic)
+            if ok and cursor then
+                cursor.character = builder
+                if cursor.player == nil or cursor.player == false then
+                    cursor.player = H.PlayerNumberFor(builder)
+                end
+                cursor.modData = {}
+                cursor.updateModData = function() end
+                cursor.blockBuild = false
+                cursor.nSprite = blueprint.nSprite or 1
+                cursor:getSprite()
+                local created, result = pcall(cursor.create, cursor, blueprint.x,
+                    blueprint.y, blueprint.z, blueprint.north == true, blueprint.sprite)
+                if created and result ~= false then
+                    payload.placed = true
+                    Repository.MarkDirty()
+                    return true
+                end
+            end
+        end
     end
-    if not ISBuildIsoEntity then return false, "BUILD_ENGINE_UNAVAILABLE" end
-    local data = H.FakeRecipeData(builder, descriptor)
-    local logic = {
-        startCraftAction = function() end,
-        performCurrentRecipe = function() return true end,
-        getRecipeDataInProgress = function() return data end,
-        getRecipeData = function() return data end,
-        getAllConsumedItems = function() return nil end,
-    }
-    local ok, cursor = pcall(ISBuildIsoEntity.new, ISBuildIsoEntity,
-        builder, info, blueprint.nSprite or 1, nil, logic)
-    if not ok or not cursor then return false, "BUILD_CURSOR_CREATE_FAILED" end
-    -- ISBuildIsoEntity uses character on the server and player on the client
-    -- when calculating the completed object's health. Keep both contexts
-    -- valid because this completion path can cross the vanilla boundary.
-    cursor.character = builder
-    if cursor.player == nil or cursor.player == false then
-        cursor.player = H.PlayerNumberFor(builder)
-    end
-    cursor.modData = {}
-    cursor.updateModData = function() end
-    cursor.blockBuild = false
-    cursor.nSprite = blueprint.nSprite or 1
-    cursor:getSprite()
-    local created, result = pcall(cursor.create, cursor, blueprint.x,
-        blueprint.y, blueprint.z, blueprint.north == true, blueprint.sprite)
-    if not created or result == false then
-        return false, "BUILD_PLACEMENT_FAILED"
+    -- Dedicated MP / headless server fallback: spawn directly on loaded square
+    -- without requiring requesterOnlineID or getSpecificPlayer(0).
+    local spawned, spawnReason = H.ServerSpawnDirect(square, blueprint, descriptor)
+    if not spawned then
+        return false, spawnReason or "BUILD_PLACEMENT_FAILED"
     end
     payload.placed = true
     Repository.MarkDirty()

@@ -38,10 +38,7 @@ function Adapter.Target(order, worker)
 end
 
 ---Executes live zone/plot farming: collect stockpile inputs -> walk to tile -> act -> haul harvest.
-function Adapter.ExecuteLive(order, lease)
-    local worker = Internal.RecordFor(order and order.workerId)
-    local body = worker and PNC.Registry and PNC.Registry.GetLiveZombie
-        and PNC.Registry.GetLiveZombie(worker.id) or nil
+local function runLiveStep(order, worker, body, lease)
     local target = Internal.ResolveTarget(order)
     if not worker or not target then return false, "FARM_TARGET_MISSING" end
     if not body then return Adapter.ExecuteAbstract(order, lease) end
@@ -61,12 +58,12 @@ function Adapter.ExecuteLive(order, lease)
     local actionable, inspection = Service.HasActionableWork(target)
     if not actionable then
         Work.Commands.AddProgress(order.id, order.workerId, order.requiredWork)
-        return true
+        return "completed", "COMPLETED"
     end
     local tile, action = Internal.SelectNextTile(target, inspection)
     if not tile then
         Work.Commands.AddProgress(order.id, order.workerId, order.requiredWork)
-        return true
+        return "completed", "COMPLETED"
     end
     if action == "PLOW" and PNC.WorkToilRunner and PNC.WorkToilRunner.EnsureToolsStep then
         local toolOk, toolReason = PNC.WorkToilRunner.EnsureToolsStep(
@@ -77,38 +74,74 @@ function Adapter.ExecuteLive(order, lease)
     if reqs then
         local inState, inReason = Internal.CollectStockpileInputs(
             order, worker, body, target, reqs, tag, now)
-        if inState == "traveling" or inState == "animating" then return true end
+        if inState == "traveling" or inState == "animating" then return true, inState end
         if inState ~= true then return false, inReason end
     end
     local dest = { x = tile.x + 0.5, y = tile.y + 0.5, z = tile.z or 0 }
+    order.targetCoords = dest
     Internal.SyncOrderTarget(order, worker, dest)
     if PNC.WorkToilRunner and PNC.WorkToilRunner.ObserveLiveApproach then
         local status = PNC.WorkToilRunner.ObserveLiveApproach(
             worker, body, "farm_tile:" .. tostring(tile.x) .. ":" .. tostring(tile.y),
             dest, now, { watchSlot = "farming", moveReason = "farming_tile", arriveDistance = 1.3 })
         if status == "stalled" then return false, "FARM_TILE_UNREACHABLE" end
-        if status ~= "arrived" then return true end
+        if status ~= "arrived" then return true, status end
     end
     local actOk, actReason = Internal.PerformTileAction(order, worker, body, target, tile, action)
-    if actOk == "animating" then return true end
+    if actOk == "animating" then return true, "animating" end
     if actOk ~= true then return false, actReason or "FARM_ACTION_FAILED" end
     if not order.pendingOutput and not Service.HasActionableWork(target) then
         Work.Commands.AddProgress(order.id, order.workerId, order.requiredWork)
+        return "completed", "COMPLETED"
     end
-    return true
+    return true, actReason
 end
 
----Executes abstract farming progression via FarmingService.TickAbstract.
+function Adapter.ExecuteLive(order, lease)
+    local worker = Internal.RecordFor(order and order.workerId)
+    local body = worker and PNC.Registry and PNC.Registry.GetLiveZombie
+        and PNC.Registry.GetLiveZombie(worker.id) or nil
+    local target = Internal.ResolveTarget(order)
+    if not worker or not target then return false, "FARM_TARGET_MISSING" end
+    if not body then return Adapter.ExecuteAbstract(order, lease) end
+    if PNC.WorkToilRunner and type(PNC.WorkToilRunner.RunToilStep) == "function" then
+        local ok, reason = PNC.WorkToilRunner.RunToilStep(order, lease, {
+            ensureTools = function() return true end,
+            approachTarget = function() return "arrived" end,
+            workTarget = function(ord, rec, bdy, lse)
+                return runLiveStep(ord, rec, bdy, lse)
+            end,
+        }, { skipFatigueGate = true, delegateDeliveryToWorkTarget = true })
+        return ok ~= false, reason
+    end
+    local state, reason = runLiveStep(order, worker, body, lease)
+    return state ~= false, reason
+end
+
+---Executes abstract farming progression via WorkToilRunner + FarmingService.TickAbstract.
 function Adapter.ExecuteAbstract(order, lease)
     local worker = Internal.RecordFor(order and order.workerId)
     local target = Internal.ResolveTarget(order)
     if not worker or not target then return false, "FARM_TARGET_MISSING" end
-    local ok, complete, reason = Service.TickAbstract(worker, lease, target)
-    if not ok then return false, reason or "FARM_ABSTRACT_FAILED" end
-    if complete then
-        Work.Commands.AddProgress(order.id, order.workerId, order.requiredWork)
+    local function runAbstract(ord, rec, _, lse)
+        local ok, complete, reason = Service.TickAbstract(rec, lse, target)
+        if not ok then return false, reason or "FARM_ABSTRACT_FAILED" end
+        if complete then
+            Work.Commands.AddProgress(ord.id, ord.workerId, ord.requiredWork)
+            return "completed", reason or "COMPLETED"
+        end
+        return true, reason or "WORKING"
     end
-    return true
+    if PNC.WorkToilRunner and type(PNC.WorkToilRunner.RunToilStep) == "function" then
+        local ok, reason = PNC.WorkToilRunner.RunToilStep(order, lease, {
+            ensureTools = function() return true end,
+            approachTarget = function() return "arrived" end,
+            workTarget = runAbstract,
+        }, { skipFatigueGate = true })
+        return ok ~= false, reason
+    end
+    local state, reason = runAbstract(order, worker, nil, lease)
+    return state ~= false, reason
 end
 
 return Adapter

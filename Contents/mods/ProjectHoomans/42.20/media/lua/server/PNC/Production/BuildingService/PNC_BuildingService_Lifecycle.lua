@@ -60,25 +60,186 @@ function H.AwardBuildXP(order, descriptor)
     return true
 end
 
-function H.Complete(order)
-    local placed, reason = H.Place(order)
-    if not placed then return false, reason end
-    local committed
-    committed, reason = PNC.WorkInputService.Commit(order,
-        "building_material_consumption")
-    if not committed then return false, reason end
-    local blueprint = H.BlueprintFor(order)
-    local descriptor = Catalog.Get(blueprint and blueprint.objectInfoName)
-    local payload = order.payload or {}
+function H.RefundCommittedMaterials(order, reason)
+    local payload = order and order.payload or {}
+    local input = payload.input or {}
+    local products = {}
+    for _, requirement in ipairs(payload.materialRequirements or {}) do
+        if requirement.consumed ~= false then
+            local fullType = requirement.fullType
+                or (requirement.itemTypes and requirement.itemTypes[1])
+            local quantity = math.floor(tonumber(requirement.amount) or 0)
+            if fullType and quantity > 0 then
+                products[#products + 1] = {
+                    fullType = fullType,
+                    quantity = quantity,
+                }
+            end
+        end
+    end
+    if #products == 0 then return true end
+    local storageId = payload.storageId or input.storageId
+    if PNC.ColonyStorageService
+        and type(PNC.ColonyStorageService.DepositProductionItems) == "function"
+    then
+        return PNC.ColonyStorageService.DepositProductionItems(
+            storageId, products, nil, order.id,
+            reason or "building_conflict_refund")
+    end
+    return true
+end
+
+local function finalizeBuiltFacility(order, blueprint)
+    local payload = order and order.payload or {}
     if payload.facilityId and PNC.FacilityService
         and PNC.FacilityService.FinalizeNativeWorkstationBuild
     then
-        local finalized, finalizeReason =
-            PNC.FacilityService.FinalizeNativeWorkstationBuild(
-                payload.facilityId, order.id, blueprint)
-        if not finalized then return false, finalizeReason end
+        return PNC.FacilityService.FinalizeNativeWorkstationBuild(
+            payload.facilityId, order.id, blueprint)
     end
-    return H.AwardBuildXP(order, descriptor)
+    return true
+end
+
+function H.EnqueueBuildSpawnEffect(order, blueprint)
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    local worldEffects = PNC.WorldEffectService
+    local createdHours = worldEffects
+        and type(worldEffects.NowWorldAgeHours) == "function"
+        and worldEffects.NowWorldAgeHours() or nil
+    local effId = PNC.Core and PNC.Core.GenerateID
+        and PNC.Core.GenerateID("build_spawn")
+        or ("build_spawn:" .. tostring(order.id))
+    order.worldEffect = {
+        id = tostring(effId),
+        kind = "BUILD_OBJECT_SPAWN",
+        state = "PENDING",
+        x = blueprint.x,
+        y = blueprint.y,
+        z = blueprint.z or 0,
+        objectInfoName = blueprint.objectInfoName,
+        sprite = blueprint.sprite,
+        north = blueprint.north == true,
+        createdWorldHours = createdHours,
+        createdAt = now,
+        updatedAt = now,
+        nextRetryAt = 0,
+    }
+    order.status = "WORLD_EFFECT_PENDING"
+    order.phase = "WORLD_EFFECT_PENDING"
+    order.blockedReason = "BUILD_CHUNK_LOADING"
+    order.updatedAt = now
+    order.revision = (tonumber(order.revision) or 0) + 1
+    Repository.MarkDirty()
+    if worldEffects and type(worldEffects.MarkPending) == "function" then
+        worldEffects.MarkPending("WORK_ORDER", order, order.worldEffect,
+            "BUILD_CHUNK_LOADING")
+    end
+    return order.worldEffect
+end
+
+---Strict 3-state WorldEffect handler for deferred BUILD_OBJECT_SPAWN.
+function H.ApplyDeferredBuildSpawn(order, effect)
+    if not order or type(effect) ~= "table" then
+        return {
+            status = "TERMINAL_DROP",
+            state = "FAILED",
+            reason = "BUILD_SPAWN_INVALID",
+        }
+    end
+    local blueprint = H.BlueprintFor(order)
+    if not blueprint then
+        return {
+            status = "TERMINAL_DROP",
+            state = "FAILED",
+            reason = "BUILD_BLUEPRINT_MISSING",
+        }
+    end
+    local placed, reason = H.Place(order)
+    if not placed then
+        if reason == "BUILD_CHUNK_LOADING" then
+            return {
+                status = "RETRY_WAIT",
+                reason = "BUILD_CHUNK_LOADING",
+            }
+        end
+        if reason == "BUILD_TILE_CONFLICT"
+            or reason == "BUILD_TARGET_OUTSIDE_BASE"
+        then
+            H.RefundCommittedMaterials(order, "building_tile_conflict_refund")
+            if PNC.WorkService and PNC.WorkService.Commands
+                and PNC.WorkService.Commands.Cancel
+            then
+                PNC.WorkService.Commands.Cancel(order.id, reason)
+            else
+                order.status = "CANCELLED"
+                order.cancellationReason = reason
+                Repository.MarkDirty()
+            end
+            return {
+                status = "TERMINAL_DROP",
+                state = "CONFLICT",
+                reason = reason,
+            }
+        end
+        return {
+            status = "RETRY_WAIT",
+            reason = reason or "BUILD_SPAWN_RETRY",
+        }
+    end
+    local finalized, finalizeReason = finalizeBuiltFacility(order, blueprint)
+    if not finalized then
+        return {
+            status = "RETRY_WAIT",
+            reason = finalizeReason or "BUILD_FINALIZE_RETRY",
+        }
+    end
+    if PNC.WorkService and PNC.WorkService.Commands
+        and PNC.WorkService.Commands.CompleteDeferred
+    then
+        PNC.WorkService.Commands.CompleteDeferred(order.id,
+            "build_object_spawned")
+    else
+        order.status = "COMPLETED"
+        Repository.MarkDirty()
+    end
+    return {
+        status = "APPLIED",
+        reason = "BUILD_OBJECT_SPAWNED",
+    }
+end
+
+function H.Complete(order)
+    local blueprint = H.BlueprintFor(order)
+    local descriptor = Catalog and Catalog.Get
+        and Catalog.Get(blueprint and blueprint.objectInfoName) or nil
+    -- Commit materials and award XP immediately at work completion so abstract
+    -- workers can release immediately even when the target chunk is unloaded.
+    local committed, commitReason = PNC.WorkInputService.Commit(order,
+        "building_material_consumption")
+    if not committed then return false, commitReason end
+    local xpOk, xpReason = H.AwardBuildXP(order, descriptor)
+    if not xpOk then return false, xpReason end
+
+    local square = blueprint and H.SquareAt
+        and H.SquareAt(blueprint.x, blueprint.y, blueprint.z) or nil
+    if blueprint and not square then
+        H.EnqueueBuildSpawnEffect(order, blueprint)
+        return true, "WORLD_EFFECT_PENDING"
+    end
+    local placed, reason = H.Place(order)
+    if not placed then
+        if reason == "BUILD_CHUNK_LOADING" and blueprint then
+            H.EnqueueBuildSpawnEffect(order, blueprint)
+            return true, "WORLD_EFFECT_PENDING"
+        end
+        if reason == "BUILD_TILE_CONFLICT" then
+            H.RefundCommittedMaterials(order, "building_tile_conflict_refund")
+        end
+        return false, reason
+    end
+    local finalized, finalizeReason = finalizeBuiltFacility(order, blueprint)
+    if not finalized then return false, finalizeReason end
+    return true
 end
 
 function H.Refund(order)
@@ -130,5 +291,22 @@ PNC.WorkService.CancellationHandlers.BUILD_OBJECT = H.Cancel
 PNC.WorkService.RegisterTargetProvider("BUILD_OBJECT", H.ResolveTarget)
 PNC.WorkService.RegisterPreparation("BUILD_OBJECT", H.Prepare)
 PNC.WorkService.RegisterCompletion("BUILD_OBJECT", H.Complete)
+
+if PNC.WorldEffectService and type(PNC.WorldEffectService.Register) == "function" then
+    PNC.WorldEffectService.Register("BUILD_OBJECT_SPAWN", {
+        Apply = function(order, effect)
+            return H.ApplyDeferredBuildSpawn(order, effect)
+        end,
+        GetPoints = function(order, effect)
+            local bp = H.BlueprintFor(order)
+            return { {
+                role = "target",
+                x = effect.x or (bp and bp.x),
+                y = effect.y or (bp and bp.y),
+                z = effect.z or (bp and bp.z) or 0,
+            } }
+        end,
+    })
+end
 
 return Service

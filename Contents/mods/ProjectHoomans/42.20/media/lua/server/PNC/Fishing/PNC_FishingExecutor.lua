@@ -228,11 +228,10 @@ function Executor.Complete(lease)
     return Executor.Cancel(lease, "fishing_complete")
 end
 
-if not (PNC.FishingWorkAdapter and PNC.WorkService)
-    and PNC.Tasking and PNC.Tasking.Commands
-    and PNC.Tasking.Commands.RegisterProvider
-then
-    PNC.Tasking.Commands.RegisterProvider("fishing", Executor)
+-- Legacy duplicate Tasking provider "fishing" is retired in UnifiedWorkSystemV2:
+-- 100% of fishing labor flows through PNC.WorkService + PNC.Tasking ("work").
+if PNC.Tasking and PNC.Tasking.Providers then
+    PNC.Tasking.Providers.fishing = nil
 end
 
 return Executor

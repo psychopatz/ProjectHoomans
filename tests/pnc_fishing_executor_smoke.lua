@@ -48,7 +48,8 @@ PNC = {
 
 local Executor = T.load("ProjectHoomans", "server",
     "PNC/Fishing/PNC_FishingExecutor.lua")
-T.equal(PNC.FishingRegisteredDomain, "fishing", "provider registration")
+T.equal(PNC.FishingRegisteredDomain, nil,
+    "legacy duplicate fishing Tasking provider is retired under UnifiedWorkSystemV2")
 local candidates = Executor.GetCandidates("npc")
 T.equal(#candidates, 1, "nearby fishing candidate")
 T.truthy(Executor.Validate(candidates[1]), "fishing candidate validates")
