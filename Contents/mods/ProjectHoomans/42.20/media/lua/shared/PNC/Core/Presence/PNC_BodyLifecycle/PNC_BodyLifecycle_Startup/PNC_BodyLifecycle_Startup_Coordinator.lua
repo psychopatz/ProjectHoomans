@@ -122,15 +122,20 @@ end
 
 local function hasPendingMaintenanceWork(now)
     local reg = Internal.registry and Internal.registry() or nil
-    if reg and reg.Data then
-        for _, record in pairs(reg.Data) do
-            if record ~= nil then return true end
+    local function hasRehydrateClaim(tbl)
+        if type(tbl) ~= "table" then return false end
+        for _, record in pairs(tbl) do
+            local rt = type(record) == "table" and record.runtime or nil
+            if rt and (rt.startupRehydrateExpected == true
+                or rt.lateStreamRehydrateExpected == true)
+            then
+                return true
+            end
         end
+        return false
     end
-    if reg and reg.RuntimeViews then
-        for _, record in pairs(reg.RuntimeViews) do
-            if record ~= nil then return true end
-        end
+    if reg and (hasRehydrateClaim(reg.Data) or hasRehydrateClaim(reg.RuntimeViews)) then
+        return true
     end
     if Lifecycle.HuskLedgerCount and (tonumber(Lifecycle.HuskLedgerCount()) or 0) > 0 then
         return true
@@ -140,7 +145,26 @@ local function hasPendingMaintenanceWork(now)
         return true
     end
     local candidates = census.GetLifecycleCandidates(now, false)
-    return type(candidates) == "table" and #candidates > 0
+    if type(candidates) ~= "table" or #candidates == 0 then
+        return false
+    end
+    -- Skip full startup maintenance sweeps when every loaded lifecycle
+    -- candidate is already bound as the canonical live body for its record.
+    if reg and type(reg.Get) == "function"
+        and type(Internal.IsCanonicalStartupBody) == "function"
+    then
+        for i = 1, #candidates do
+            local body = candidates[i]
+            local md = body and body.getModData and body:getModData() or nil
+            local npcId = md and md.PNC_UUID or nil
+            local rec = npcId and reg.Get(npcId) or nil
+            if not rec or not Internal.IsCanonicalStartupBody(rec, body) then
+                return true
+            end
+        end
+        return false
+    end
+    return true
 end
 
 function Lifecycle.PumpStartupBodyCleanup(now, force)

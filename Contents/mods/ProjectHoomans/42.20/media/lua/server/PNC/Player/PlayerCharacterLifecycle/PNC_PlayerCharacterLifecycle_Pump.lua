@@ -59,12 +59,14 @@ function Lifecycle.Pump(now, force)
         end
     end
     staleCount = identity.SweepBindings(seen, at)
+    local membershipDirty = (tonumber(staleCount) or 0) > 0
     for index = 1, #players do
         local player = players[index]
         if player.isDead and player:isDead() then
             Lifecycle.ValidatedUUIDByPlayer[player] = nil
             Lifecycle.LastValidationAtByPlayer[player] = nil
             identity.MarkDead(player, at, "authoritative_sweep")
+            membershipDirty = true
         else
             local boundUUID = identity.RuntimeByPlayer
                 and identity.RuntimeByPlayer[player] or nil
@@ -74,19 +76,38 @@ function Lifecycle.Pump(now, force)
             local refreshMs = math.max(
                 tonumber(Constants.LIFECYCLE_PUMP_MS) or 1000,
                 tonumber(Constants.LIFECYCLE_VALIDATION_REFRESH_MS) or 30000)
-            if not boundUUID or validatedUUID ~= boundUUID
-                or now - lastValidatedAt >= refreshMs
-            then
+            local identityChanged = (not boundUUID) or (validatedUUID ~= boundUUID)
+            if identityChanged or now - lastValidatedAt >= refreshMs then
                 local ensuredUUID = H.EnsureIdentityAndProfile(
-                    player, "authoritative_sweep", at)
+                    player,
+                    "authoritative_sweep",
+                    at,
+                    {
+                        heartbeatRefresh = not identityChanged,
+                        previousUUID = validatedUUID,
+                    }
+                )
                 if ensuredUUID then
+                    if ensuredUUID ~= validatedUUID then
+                        membershipDirty = true
+                    end
                     Lifecycle.ValidatedUUIDByPlayer[player] = ensuredUUID
                     Lifecycle.LastValidationAtByPlayer[player] = now
                 end
             end
         end
     end
-    if PNC.Factions and PNC.Factions.ReconcilePlayerMemberships then
+    local reconcileIntervalMs = math.max(
+        tonumber(Constants.LIFECYCLE_VALIDATION_REFRESH_MS) or 30000,
+        5000
+    )
+    local lastReconcileAt = tonumber(Lifecycle.LastMembershipReconcileAt) or 0
+    if (membershipDirty or force == true
+            or lastReconcileAt == 0
+            or now - lastReconcileAt >= reconcileIntervalMs)
+        and PNC.Factions and PNC.Factions.ReconcilePlayerMemberships
+    then
+        Lifecycle.LastMembershipReconcileAt = now
         PNC.Factions.ReconcilePlayerMemberships(at)
     end
     return staleCount, "pumped"

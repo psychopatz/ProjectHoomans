@@ -660,6 +660,34 @@ local function processPending(now)
     return removed
 end
 
+-- Cache verified ordinary zombies keyed by (ledger, carrier) epoch so ordinary
+-- hordes do not pay 4x pcall + Java reflection calls on every tick or sweep.
+local clearedOrdinaryZombies = {}
+local clearedOrdinaryCount = 0
+
+local function ordinaryCacheEpoch(ledgerCount, carrierCount)
+    if ledgerCount == nil then
+        ledgerCount = Lifecycle.HuskLedgerCount
+            and Lifecycle.HuskLedgerCount() or 0
+    end
+    if carrierCount == nil then
+        carrierCount = Lifecycle.ShellCarrierCount
+            and Lifecycle.ShellCarrierCount() or 0
+    end
+    return ledgerCount * 65536 + carrierCount
+end
+
+local function markOrdinaryZombieCleared(zombie, epoch)
+    if clearedOrdinaryCount >= 2048 then
+        clearedOrdinaryZombies = {}
+        clearedOrdinaryCount = 0
+    end
+    if clearedOrdinaryZombies[zombie] == nil then
+        clearedOrdinaryCount = clearedOrdinaryCount + 1
+    end
+    clearedOrdinaryZombies[zombie] = epoch
+end
+
 local function sweepLoadedHusks(now)
     local census = PNC.WorldCensus
     local bodies
@@ -670,8 +698,9 @@ local function sweepLoadedHusks(now)
     end
     local ledgerCount = Lifecycle.HuskLedgerCount
         and Lifecycle.HuskLedgerCount() or 0
-    local carrierRule = Lifecycle.ShellCarrierCount
-        and Lifecycle.ShellCarrierCount() > 0
+    local carrierCount = Lifecycle.ShellCarrierCount
+        and Lifecycle.ShellCarrierCount() or 0
+    local carrierRule = carrierCount > 0
     if ledgerCount <= 0 and not carrierRule then
         return 0
     end
@@ -679,9 +708,11 @@ local function sweepLoadedHusks(now)
     if type(bodies) ~= "table" then
         return 0
     end
+    local epoch = ordinaryCacheEpoch(ledgerCount, carrierCount)
     for i = 1, #bodies do
         local zombie = bodies[i]
-        if zombie and not isDeadBody(zombie)
+        if zombie and clearedOrdinaryZombies[zombie] ~= epoch
+            and not isDeadBody(zombie)
             and not isMarkedBody(zombie)
             and not pendingContains(zombie)
         then
@@ -695,6 +726,8 @@ local function sweepLoadedHusks(now)
                 and queueHuskReap(zombie, nil, "orphaned_shell_sweep")
             then
                 found = found + 1
+            else
+                markOrdinaryZombieCleared(zombie, epoch)
             end
         end
     end
@@ -711,7 +744,7 @@ end
 function Lifecycle.PumpHuskReaper(now, force)
     local reaper = Lifecycle.HuskReaper
     local interval = tonumber(Const.HUSK_REAP_PUMP_INTERVAL_MS) or 250
-    local sweepInterval = tonumber(Const.HUSK_REAP_SWEEP_INTERVAL_MS) or 1000
+    local sweepInterval = tonumber(Const.HUSK_REAP_SWEEP_INTERVAL_MS) or 5000
     local removed
     now = tonumber(now) or (Core and Core.Now and Core.Now()) or 0
     if force ~= true and now < ((tonumber(reaper.lastPumpAt) or 0) + interval) then
@@ -775,20 +808,14 @@ end
 -- Save/chunk loads can miss OnZombieCreate, and creation can precede outfit
 -- initialization. Recognize durable carriers at the update boundary too;
 -- removal still waits for the existing authority-owned, revalidated pump.
--- Cache verified ordinary zombies keyed by carrier count so ordinary hordes do
--- not pay pcall(getModData) + IsOrphanedShell on every frame (60Hz * Z).
-local clearedOrdinaryZombies = {}
-local clearedOrdinaryCount = 0
-
 function Lifecycle.OnHuskZombieUpdate(zombie)
     if Internal.SpawnInProgress == true or not isAuthority()
         or not zombie
     then
         return
     end
-    local carrierEpoch = Lifecycle.ShellCarrierCount
-        and Lifecycle.ShellCarrierCount() or 0
-    if clearedOrdinaryZombies[zombie] == carrierEpoch then
+    local epoch = ordinaryCacheEpoch()
+    if clearedOrdinaryZombies[zombie] == epoch then
         return
     end
     if isMarkedBody(zombie) or isDeadBody(zombie) then
@@ -798,14 +825,7 @@ function Lifecycle.OnHuskZombieUpdate(zombie)
         Lifecycle.OnZombieCreate(zombie, "husk_zombie_update")
         return
     end
-    if clearedOrdinaryCount >= 2048 then
-        clearedOrdinaryZombies = {}
-        clearedOrdinaryCount = 0
-    end
-    if clearedOrdinaryZombies[zombie] == nil then
-        clearedOrdinaryCount = clearedOrdinaryCount + 1
-    end
-    clearedOrdinaryZombies[zombie] = carrierEpoch
+    markOrdinaryZombieCleared(zombie, epoch)
 end
 
 if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then

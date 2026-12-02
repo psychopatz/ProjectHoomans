@@ -217,7 +217,8 @@ local function commit(record, social, targetKey, relationship,
             PNC.Persistence.CoreSocial.SyncToCore,
             record,
             PsychopatzCore,
-            changeSpec
+            changeSpec,
+            targetKey
         )
         if not ok or not success then
             if print then

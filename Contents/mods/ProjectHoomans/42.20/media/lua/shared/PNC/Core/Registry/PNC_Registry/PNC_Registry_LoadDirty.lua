@@ -347,9 +347,17 @@ function Registry.FlushDirty(options)
     table.sort(dirtyIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
     local attempted = 0
+    local pumpBudgetMs = isPump and math.max(1, tonumber(options.budgetMs) or 5) or 0
+    local flushStartedAt = (isPump and Core and Core.Now and Core.Now()) or now
     for index = 1, #dirtyIDs do
         if maxRecords and attempted >= maxRecords then
             break
+        end
+        if attempted > 0 and pumpBudgetMs > 0 and Core and Core.Now then
+            local elapsed = (tonumber(Core.Now()) or flushStartedAt) - flushStartedAt
+            if elapsed >= pumpBudgetMs then
+                break
+            end
         end
         local id = dirtyIDs[index]
         local retryEntry = Registry.RetryState[id]

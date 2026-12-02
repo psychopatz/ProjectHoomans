@@ -162,16 +162,34 @@ local function clamp(value, low, high)
     return math.max(low, math.min(high, value))
 end
 
-local function applyExchangeDeltas(record, targetKey, deltas, at)
+local function applyExchangeDeltas(record, targetKey, deltas, at, opts)
     local Types = PNC.RelationshipTypes
     local Relationships = PNC.Relationships
     local Internal = Relationships and Relationships.Internal or nil
     if not Types or type(Types.NormalizeSocialState) ~= "function" then return nil end
-    local social = Types.NormalizeSocialState(
-        record.social, record.identitySeed, record.archetypeID
-    )
+    -- Keep Core as the unified social authority before mutating (picks up any
+    -- external writes from DynamicTrading or other PsychopatzCore adopters).
+    if PNC.Persistence and PNC.Persistence.CoreSocial
+        and type(PNC.Persistence.CoreSocial.EnsureRuntimeView) == "function"
+    then
+        PNC.Persistence.CoreSocial.EnsureRuntimeView(record, PsychopatzCore)
+    end
+    local social = record.social
+    local expectedSchema = PNC.RelationshipConstants
+        and PNC.RelationshipConstants.SOCIAL_SCHEMA_VERSION or 4
+    if type(social) ~= "table"
+        or type(social.relationships) ~= "table"
+        or tonumber(social.schemaVersion) ~= expectedSchema
+    then
+        social = Types.NormalizeSocialState(
+            record.social, record.identitySeed, record.archetypeID
+        )
+    end
     local rel = Types.NormalizeRelationship(social.relationships[targetKey], targetKey)
     if not rel then return nil end
+    if type(opts) == "table" and opts.markKnownName == true then
+        rel.knowsName = true
+    end
     rel.approval = clamp((tonumber(rel.approval) or 0) + (deltas.approval or 0), -100, 100)
     rel.respect = clamp((tonumber(rel.respect) or 0) + (deltas.respect or 0), -100, 100)
     rel.familiarity = clamp((tonumber(rel.familiarity) or 0) + (deltas.familiarity or 0), 0, 100)
@@ -187,7 +205,8 @@ local function applyExchangeDeltas(record, targetKey, deltas, at)
     end
     if Internal and type(Internal.commit) == "function" then
         Internal.commit(record, social, targetKey, rel, true, at, {
-            kind = "npc_social_exchange",
+            kind = (type(opts) == "table" and opts.kind) or "npc_social_exchange",
+            targetKey = targetKey,
         })
     else
         record.social = social
@@ -296,23 +315,19 @@ function Service.TryExchange(recA, recB, opts)
     local exchangeTokens = {}
     local hearsayPropagated = false
 
-    -- Stage 1: Exchange names / introductions
+    -- Stage 1: Exchange names / introductions (single coalesced Core commit per NPC)
     if not knowsA or not knowsB then
         stage = "intro"
-        if Relationships and type(Relationships.MarkKnownName) == "function" then
-            Relationships.MarkKnownName(recA.id, keyB, worldAge)
-            Relationships.MarkKnownName(recB.id, keyA, worldAge)
-        end
         applyExchangeDeltas(recA, keyB, {
             approval = math.max(1, approvalGain),
             respect = respectGain,
             familiarity = 5,
-        }, worldAge)
+        }, worldAge, { markKnownName = true, kind = "npc_social_intro" })
         applyExchangeDeltas(recB, keyA, {
             approval = math.max(1, approvalGain),
             respect = respectGain,
             familiarity = 5,
-        }, worldAge)
+        }, worldAge, { markKnownName = true, kind = "npc_social_intro" })
     else
         -- Stage 3 check: Organic lover promotion for mature friends
         local bondAB = edgeAB and edgeAB.bond and edgeAB.bond.class or "none"
@@ -342,7 +357,13 @@ function Service.TryExchange(recA, recB, opts)
                 familiarity = 4,
             }, worldAge)
 
-            local newFriend = false
+            local postAB = edgeFor(recA, keyB)
+            local postBA = edgeFor(recB, keyA)
+            local newFriend = (bondAB ~= "friend"
+                    and postAB and postAB.bond and postAB.bond.class == "friend")
+                or (bondBA ~= "friend"
+                    and postBA and postBA.bond and postBA.bond.class == "friend")
+                or false
             local evalBond = Relationships and Relationships.Internal
                 and Relationships.Internal.EvaluateDurableBond or nil
             if type(evalBond) == "function" then
@@ -419,6 +440,11 @@ end
 function Service.Update(explicitNowMs, explicitWorldAge)
     local now = nowMs(explicitNowMs)
     local st = Service.State
+    -- Stagger first runtime scan off frame 1 so it never stacks onto startup load.
+    if explicitNowMs == nil and (tonumber(st.nextScanAtMs) or 0) == 0 and now > 0 then
+        st.nextScanAtMs = now + 4700
+        return false, "startup_stagger"
+    end
     if now < (tonumber(st.nextScanAtMs) or 0) then return false, "scan_throttled" end
     st.nextScanAtMs = now + Service.SCAN_INTERVAL_MS
     if now < (tonumber(st.nextGlobalExchangeAtMs) or 0) then
@@ -483,6 +509,7 @@ if not Service.State.tickHookInstalled then
         TickRegistry.Register("social_exchange", {
             phase = "finish",
             priority = 80,
+            deferrable = true,
             pump = function() Service.Update() end,
         })
     elseif Events and Events.OnTick and type(Events.OnTick.Add) == "function" then

@@ -15,7 +15,7 @@ function H.Service()
     return PNC.PlayerCharacters
 end
 
-function H.EnsureIdentityAndProfile(player, callback, at)
+function H.EnsureIdentityAndProfile(player, callback, at, options)
     local identity = H.Service()
     local uuid
     local reason
@@ -33,6 +33,16 @@ function H.EnsureIdentityAndProfile(player, callback, at)
     then
         PNC.Factions.EnsurePlayerDiplomacyFaction(
             player, { worldAgeHours = at })
+    end
+    local isUnchangedHeartbeat = type(options) == "table"
+        and options.heartbeatRefresh == true
+        and uuid ~= nil
+        and options.previousUUID ~= nil
+        and tostring(options.previousUUID) == tostring(uuid)
+    -- Skip full faction/ownership/starting-companion reconciliation on routine
+    -- 30s heartbeat refreshes when the player's resolved UUID did not change.
+    if isUnchangedHeartbeat then
+        return uuid, reason
     end
     if uuid and PNC.Factions and PNC.Factions.GetPlayerDiplomacyFaction
         and PNC.FactionBehavior and PNC.FactionBehavior.ReconcileFaction

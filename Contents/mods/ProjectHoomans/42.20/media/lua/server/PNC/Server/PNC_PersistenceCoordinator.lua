@@ -183,14 +183,22 @@ local DOMAINS = {
     },
 }
 
-local function validate()
+local function validate(forceRevalidate)
     local characters = PNC.PlayerCharacters
     if not characters or not characters.Registry then
         return false, "identity_registry_unavailable"
     end
-    local normalized = PNC.PlayerCharacterTypes.NormalizeRegistry(
-        characters.Registry
-    )
+    local reg = characters.Registry
+    local regRev = tonumber(reg.revision)
+    if forceRevalidate ~= true
+        and regRev ~= nil
+        and Coordinator._validatedIdentityRef == reg
+        and Coordinator._validatedIdentityRev == regRev
+        and type(reg.byUUID) == "table"
+    then
+        return true
+    end
+    local normalized = PNC.PlayerCharacterTypes.NormalizeRegistry(reg)
     if not normalized or type(normalized.byUUID) ~= "table" then
         return false, "identity_registry_invalid"
     end
@@ -201,6 +209,8 @@ local function validate()
             return false, "identity_alias_invalid"
         end
     end
+    Coordinator._validatedIdentityRef = reg
+    Coordinator._validatedIdentityRev = regRev
     return true
 end
 
@@ -447,7 +457,7 @@ function Coordinator.Pump(now, options)
         return false, "throttled"
     end
 
-    local valid, validationReason = validate()
+    local valid, validationReason = validate(options.force == true)
     if not valid then
         Coordinator.LastFailure = {
             reason = tostring(validationReason or "validation_failed"),
@@ -457,6 +467,7 @@ function Coordinator.Pump(now, options)
         return false, Coordinator.LastFailure.reason
     end
 
+    local pumpStartMs = nowMs()
     local results = {}
     local maxDomains = options.force == true and nil or (tonumber(options.maxDomains) or 1)
     local ok, why = runDirtyDomainSaves(results, "persistence_pump", true, maxDomains)
@@ -469,18 +480,23 @@ function Coordinator.Pump(now, options)
         return false, Coordinator.LastFailure.reason
     end
 
-    if PNC.Registry
+    local domainBudgetSpent = options.force ~= true
+        and hasEntries(results)
+        and (nowMs() - pumpStartMs) >= (tonumber(options.budgetMs) or 4)
+    if not domainBudgetSpent
+        and PNC.Registry
         and PNC.Registry.FlushDirty
         and (hasEntries(PNC.Registry.DirtyByID)
             or PNC.Registry.DirectoryDirty == true)
     then
         local maxRecords = tonumber(options.maxRecords)
             or (PNC.Const and PNC.Const.PERSISTENCE_PUMP_MAX_RECORDS)
-            or 4
+            or 2
         local flushed, flushCount = pcall(PNC.Registry.FlushDirty, {
             mode = "pump",
             now = now,
             maxRecords = maxRecords,
+            budgetMs = tonumber(options.budgetMs) or 5,
             includeSnapshotScan = false,
             flushCoreStore = false,
         })

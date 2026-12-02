@@ -356,8 +356,22 @@ function Tasking.Commands.Reevaluate(npcId, cause, event)
     Tasking.Diagnostics.counters.candidates =
         Tasking.Diagnostics.counters.candidates + #candidates
     diagnostics.providerFailures = providerFailures
-    for _, intent in ipairs(candidates) do
-        diagnostics.candidates[#diagnostics.candidates + 1] = H.Copy(intent)
+    if Tasking.Diagnostics.CaptureFullCandidates == true then
+        for _, intent in ipairs(candidates) do
+            diagnostics.candidates[#diagnostics.candidates + 1] = H.Copy(intent)
+        end
+    else
+        for i = 1, #candidates do
+            local intent = candidates[i]
+            diagnostics.candidates[i] = {
+                taskId = intent.taskId,
+                kind = intent.kind,
+                sourceDomain = intent.sourceDomain,
+                sourceRef = intent.sourceRef,
+                precedence = intent.precedence,
+                urgency = intent.urgency,
+            }
+        end
     end
     local winner = candidates[1]
     if not winner then diagnostics.lastReason = current and "CURRENT_ONLY" or "NO_CANDIDATE"; return current ~= nil end

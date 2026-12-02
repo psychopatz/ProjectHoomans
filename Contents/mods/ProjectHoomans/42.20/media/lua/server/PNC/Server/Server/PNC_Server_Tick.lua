@@ -25,6 +25,7 @@ function Server.OnTick()
     end
 
     H.InTick = true
+    H.TickStartedAt = now
     local prepareOK, due = H.SafePhase("server_tick.prepare", H.PrepareTick,
         nil, now)
     if not prepareOK or type(due) ~= "table" then due = {} end
@@ -63,6 +64,7 @@ function Server.OnTick()
         end
     end
     H.SafePhase("server_tick.finish", H.FinishTick, nil, now)
+    H.TickStartedAt = nil
     H.InTick = false
     if PNC.StartingCompanionCustomizationService
         and PNC.StartingCompanionCustomizationService.Pump

@@ -48,6 +48,65 @@ then
     Executor._policySubscribed = true
 end
 
+local function runBandageSupportSweep(tasks, at)
+    local globalReady = (at - lastGlobalSupportAt >= GLOBAL_SUPPORT_COOLDOWN_MS)
+        or (at < lastGlobalSupportAt)
+    if not globalReady then return 0 end
+    local dispatched = 0
+    for i = 1, #tasks do
+        local task = tasks[i]
+        local supplyTask = (task.status == Status.QUEUED or task.status == Status.WAITING_FOR_DOCTOR)
+            and preflightMissingSupply(task, at) or nil
+        local supportTaskId = supplyTask and supplyTask.id
+            or (task.status == Status.WAITING_FOR_SUPPLY and task.id or nil)
+        if supportTaskId then
+            local lastAt = tonumber(lastCandidateSupportAt[supportTaskId]) or -CANDIDATE_SUPPORT_COOLDOWN_MS
+            if at - lastAt >= CANDIDATE_SUPPORT_COOLDOWN_MS or at < lastAt then
+                lastCandidateSupportAt[supportTaskId] = at
+                lastGlobalSupportAt = at
+                Executor.RequestBandageSupport(supportTaskId)
+                dispatched = dispatched + 1
+                break
+            end
+        end
+    end
+    return dispatched
+end
+
+function Executor.PumpSupplySupport(now)
+    local svcRev = Service.Revision
+    if svcRev ~= nil and lastNoActionableRev == svcRev then
+        return 0
+    end
+    local at = tonumber(now) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
+    local tasks = Service.List(false)
+    if type(tasks) ~= "table" or #tasks == 0 then
+        if svcRev ~= nil then lastNoActionableRev = svcRev end
+        return 0
+    end
+    return runBandageSupportSweep(tasks, at)
+end
+
+if not Executor._supplyPumpRegistered then
+    local TickRegistry = PNC.Server and PNC.Server.TickRegistry or nil
+    if TickRegistry and type(TickRegistry.Register) == "function" then
+        Executor._supplyPumpRegistered = true
+        TickRegistry.Register("medical_supply_support", {
+            phase = "finish",
+            priority = 85,
+            intervalMs = 2500,
+            deferrable = true,
+            isIdle = function()
+                local svcRev = Service and Service.Revision or nil
+                return svcRev ~= nil and lastNoActionableRev == svcRev
+            end,
+            pump = function(at)
+                Executor.PumpSupplySupport(at)
+            end,
+        })
+    end
+end
+
 function Executor.GetCandidates(npcId)
     local actor = Registry and Registry.Get and Registry.Get(npcId) or nil
     local candidates = {}
@@ -101,29 +160,19 @@ function Executor.GetCandidates(npcId)
     end
     lastNoActionableRev = nil
     local at = PNC.Core.Now()
-    local actorInCombat = actor.runtime
-        and (actor.runtime.target ~= nil or actor.runtime.attackAction ~= nil)
-    local runSupportSweep = (not actorInCombat) and (at ~= lastPreflightSweepAt)
-    if runSupportSweep then
-        lastPreflightSweepAt = at
+    -- In live server runs, bandage support preflight runs in the throttled
+    -- finish-phase TickRegistry pump so GetCandidates stays pure/read-only.
+    -- Keep a throttled fallback only when TickRegistry is absent (unit tests).
+    if not Executor._supplyPumpRegistered then
+        local actorInCombat = actor.runtime
+            and (actor.runtime.target ~= nil or actor.runtime.attackAction ~= nil)
+        if not actorInCombat and (at ~= lastPreflightSweepAt) then
+            lastPreflightSweepAt = at
+            runBandageSupportSweep(tasks, at)
+        end
     end
     for i = 1, #tasks do
         local task = tasks[i]
-        if runSupportSweep then
-            local supplyTask = (task.status == Status.QUEUED or task.status == Status.WAITING_FOR_DOCTOR)
-                and preflightMissingSupply(task, at) or nil
-            local supportTaskId = supplyTask and supplyTask.id
-                or (task.status == Status.WAITING_FOR_SUPPLY and task.id or nil)
-            if supportTaskId then
-                local lastAt = tonumber(lastCandidateSupportAt[supportTaskId]) or -CANDIDATE_SUPPORT_COOLDOWN_MS
-                local globalReady = (at - lastGlobalSupportAt >= GLOBAL_SUPPORT_COOLDOWN_MS) or (at < lastGlobalSupportAt)
-                if globalReady and (at - lastAt >= CANDIDATE_SUPPORT_COOLDOWN_MS or at < lastAt) then
-                    lastCandidateSupportAt[supportTaskId] = at
-                    lastGlobalSupportAt = at
-                    Executor.RequestBandageSupport(supportTaskId)
-                end
-            end
-        end
         if #candidates == 0 then
             local ready = (tonumber(task.retryAt) or 0) <= at
             local supplyReady = task.status == Status.WAITING_FOR_SUPPLY

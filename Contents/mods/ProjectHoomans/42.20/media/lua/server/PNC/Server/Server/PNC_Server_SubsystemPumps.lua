@@ -19,6 +19,28 @@ local NecroaExposure = PNC.Compatibility
 H.LastLivePositionSafetyRefreshAt =
     tonumber(H.LastLivePositionSafetyRefreshAt) or 0
 H.NextThreatPruneAt = tonumber(H.NextThreatPruneAt) or 0
+H.DeferredStageCounts = H.DeferredStageCounts or {}
+
+local BACKGROUND_TICK_BUDGET_MS = 8
+local MAX_CONSECUTIVE_DEFERRALS = 4
+
+local function tickBudgetExceeded(budgetMs)
+    if H.InTick ~= true or H.TickStartedAt == nil then return false end
+    local core = PNC.Core
+    if not core or type(core.Now) ~= "function" then return false end
+    local elapsed = (tonumber(core.Now()) or H.TickStartedAt) - H.TickStartedAt
+    return elapsed >= (tonumber(budgetMs) or BACKGROUND_TICK_BUDGET_MS)
+end
+
+local function canRunBackgroundStage(stage, budgetMs)
+    local deferred = tonumber(H.DeferredStageCounts[stage]) or 0
+    if deferred < MAX_CONSECUTIVE_DEFERRALS and tickBudgetExceeded(budgetMs) then
+        H.DeferredStageCounts[stage] = deferred + 1
+        return false
+    end
+    H.DeferredStageCounts[stage] = 0
+    return true
+end
 
 local function pumpSocialEncounters()
     local worldAge = PNC.SocialEventHooks.WorldAgeHours()
@@ -158,8 +180,13 @@ function H.PrepareTick(now)
     -- passenger shell before the vehicle audit restores its bodyless state.
     safeOptional("server_prepare.vehicle_reservations", PNC.CompanionVehicle,
         "AuditLoadedReservations", nil, now, false)
-    safeOptional("server_prepare.body_startup_cleanup", BodyLifecycle,
-        "PumpStartupBodyCleanup", nil, now, false)
+    local startupCleanupActive = BodyLifecycle
+        and BodyLifecycle.StartupCleanup
+        and BodyLifecycle.StartupCleanup.active == true
+    if startupCleanupActive or canRunBackgroundStage("server_prepare.body_startup_cleanup") then
+        safeOptional("server_prepare.body_startup_cleanup", BodyLifecycle,
+            "PumpStartupBodyCleanup", nil, now, false)
+    end
     safeOptional("server_prepare.body_audit", BodyLifecycle,
         "AuditLoadedBodies", nil, now, false)
     -- Hard carrier fence runs independently from per-record AI/presence cadence.
@@ -171,8 +198,14 @@ function H.PrepareTick(now)
     -- Deletes husks the engine virtualized out of the loaded world and handed
     -- back as anonymous population bodies. Must run after the body audit so a
     -- lease that just went missing is already in the ledger.
-    safeOptional("server_prepare.husk_reaper", BodyLifecycle,
-        "PumpHuskReaper", nil, now, false)
+    local huskPending = BodyLifecycle
+        and BodyLifecycle.HuskReaper
+        and type(BodyLifecycle.HuskReaper.pending) == "table"
+        and #BodyLifecycle.HuskReaper.pending > 0
+    if huskPending or canRunBackgroundStage("server_prepare.husk_reaper") then
+        safeOptional("server_prepare.husk_reaper", BodyLifecycle,
+            "PumpHuskReaper", nil, now, false)
+    end
     if now - H.LastLivePositionSafetyRefreshAt
         >= (tonumber(Const.LIVE_POSITION_SAFETY_REFRESH_MS) or 1000)
     then
@@ -194,14 +227,16 @@ function H.PrepareTick(now)
         nil, now)
     -- Player buckets must be current before the Director evaluates abstract
     -- arrivals or encounter observation safety.
-    if PNC.WorldDirector and type(PNC.WorldDirector.Pump) == "function" then
-        safeOptional("server_prepare.world_director", PNC.WorldDirector,
-            "Pump")
-    elseif PNC.MobileGroupDirector
-        and type(PNC.MobileGroupDirector.Pump) == "function"
-    then
-        safeOptional("server_prepare.mobile_group_director",
-            PNC.MobileGroupDirector, "Pump", nil, now)
+    if canRunBackgroundStage("server_prepare.world_director") then
+        if PNC.WorldDirector and type(PNC.WorldDirector.Pump) == "function" then
+            safeOptional("server_prepare.world_director", PNC.WorldDirector,
+                "Pump")
+        elseif PNC.MobileGroupDirector
+            and type(PNC.MobileGroupDirector.Pump) == "function"
+        then
+            safeOptional("server_prepare.mobile_group_director",
+                PNC.MobileGroupDirector, "Pump", nil, now)
+        end
     end
     safeOptional("server_prepare.presence_candidates", Presence,
         "RefreshMaterializationCandidates", nil, now, false)
@@ -239,11 +274,15 @@ function H.FinishTick(now)
         PNC.CombatResolution, "FlushPendingPlayerSync")
     safeOptional("server_finish.network_flush", Network, "FlushRosterDeltas",
         nil, now, false)
-    safeOptional("server_finish.core_demotions",
-        PNC.Persistence and PNC.Persistence.CoreProvider,
-        "PumpDemotions", nil, now, PsychopatzCore)
-    safeOptional("server_finish.persistence_pump",
-        PNC.PersistenceCoordinator, "Pump", nil, now)
+    if canRunBackgroundStage("server_finish.core_demotions") then
+        safeOptional("server_finish.core_demotions",
+            PNC.Persistence and PNC.Persistence.CoreProvider,
+            "PumpDemotions", nil, now, PsychopatzCore)
+    end
+    if canRunBackgroundStage("server_finish.persistence_pump") then
+        safeOptional("server_finish.persistence_pump",
+            PNC.PersistenceCoordinator, "Pump", nil, now)
+    end
     safeOptional("server_finish.zombie_aggro", ZombieAggro, "Pump", nil, now)
     if PNC.PerceptionService
         and type(PNC.PerceptionService.HasPendingLOS) == "function"
@@ -265,7 +304,9 @@ function H.FinishTick(now)
         ((tonumber(beats.PendingCount) or 0) > 0
             and (beats.NextDueAt == nil or now >= (tonumber(beats.NextDueAt) or 0)))
         or now >= (tonumber(beats.NextEnvCheckAt) or 0)
-    ) and type(beats.Pump) == "function" then
+    ) and type(beats.Pump) == "function"
+        and canRunBackgroundStage("server_finish.dialogue_beats")
+    then
         safeOptional("server_finish.dialogue_beats", beats, "Pump", nil, now)
     end
     safeOptional("server_finish.dialogue_timeouts", PNC.DialogueMicroBeatDirector,
@@ -282,6 +323,7 @@ function H.FinishTick(now)
     if PNC.SocialEncounterTracker
         and PNC.SocialEncounterTracker.Pump
         and PNC.SocialEventHooks
+        and canRunBackgroundStage("server_finish.social_encounters")
     then
         local tName, tStart
         if H.TimingSample == true and ScalingDiagnostics then
@@ -291,7 +333,9 @@ function H.FinishTick(now)
         H.SafePhase("server_finish.social_encounters", pumpSocialEncounters)
         if tName then ScalingDiagnostics.EndTiming(tName, tStart) end
     end
-    if PNC.SocialGreeting and PNC.SocialGreeting.Pump then
+    if PNC.SocialGreeting and PNC.SocialGreeting.Pump
+        and canRunBackgroundStage("server_finish.social_greeting")
+    then
         local tName, tStart
         if H.TimingSample == true and ScalingDiagnostics then
             tName, tStart = ScalingDiagnostics.BeginTiming(
@@ -308,7 +352,7 @@ function H.FinishTick(now)
             end
             fn(at)
             if tName then ScalingDiagnostics.EndTiming(tName, tStart) end
-        end)
+        end, tickBudgetExceeded)
     end
     if timerName then
         ScalingDiagnostics.EndTiming(timerName, timerStart)

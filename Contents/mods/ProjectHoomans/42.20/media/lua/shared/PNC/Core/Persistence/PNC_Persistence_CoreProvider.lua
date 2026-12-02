@@ -1587,7 +1587,7 @@ function Adapter.SyncPromotedCoreActorToCore(record, core, options)
                     captureErr or "core_inventory_capture_failed",
                     OUTCOME_RETRYABLE
             end
-            if Json.Encode(captured) ~= Json.Encode(actor.personalInventory) then
+            if not tablesEqual(captured, actor.personalInventory) then
                 patch.personalInventory = captured
                 hasPatch = true
             end
@@ -2038,7 +2038,14 @@ function Adapter.QueryPromotionCandidates(players, radius, now, core)
                                             end
                                             promotedRec.runtime = promotedRec.runtime or {}
                                             promotedRec.runtime.forcePresenceCheck = true
-                                            if PNC.Presence
+                                            -- Schedule on the budgeted server scheduler instead of calling
+                                            -- synchronous Presence.Reconcile (which triggers heavy Materialize
+                                            -- directly inside server_prepare.presence_candidates).
+                                            if PNC.Scheduler
+                                                and type(PNC.Scheduler.Schedule) == "function"
+                                            then
+                                                PNC.Scheduler.Schedule(promotedRec, curMs, true)
+                                            elseif PNC.Presence
                                                 and type(PNC.Presence.Reconcile) == "function"
                                             then
                                                 pcall(PNC.Presence.Reconcile, promotedRec)
@@ -2114,8 +2121,11 @@ function Adapter.PumpDemotions(now, core, options)
     Adapter.Metrics.demotePumps = (tonumber(Adapter.Metrics.demotePumps) or 0) + 1
 
     local maxPerPump = math.max(1, math.floor(tonumber(
-        options.max or (PNC.Const and PNC.Const.CORE_DEMOTE_MAX_PER_PUMP) or 8
+        options.max or (PNC.Const and PNC.Const.CORE_DEMOTE_MAX_PER_PUMP) or 2
     )))
+    local budgetMs = options.force == true and 0
+        or math.max(1, tonumber(options.budgetMs) or 5)
+    local pumpStartedAt = (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or now
     local ids = {}
     for id, record in pairs(PNC.Registry.Data) do
         if type(record) == "table" and record.coreBacked == true then
@@ -2128,6 +2138,10 @@ function Adapter.PumpDemotions(now, core, options)
     local demoted = 0
     for i = 1, #ids do
         if demoted >= maxPerPump then break end
+        if demoted > 0 and budgetMs > 0 and PNC.Core and PNC.Core.Now then
+            local elapsed = (tonumber(PNC.Core.Now()) or pumpStartedAt) - pumpStartedAt
+            if elapsed >= budgetMs then break end
+        end
         local record = PNC.Registry.Data[ids[i]]
         if record and not Adapter.HasActiveHoomansResponsibility(record, now, options) then
             local ok = Adapter.DemoteCoreActor(record, core, {

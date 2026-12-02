@@ -57,8 +57,10 @@ function Registry.Register(id, spec)
         priority = tonumber(spec.priority) or 100,
         intervalMs = math.max(0, tonumber(spec.intervalMs) or 0),
         isIdle = type(spec.isIdle) == "function" and spec.isIdle or nil,
+        deferrable = spec.deferrable == true,
         pump = spec.pump,
         lastRunAt = nil,
+        deferredTicks = 0,
     }
     Registry.Pumps[id] = entry
     Registry._dirty[phase] = true
@@ -89,13 +91,14 @@ function Registry.List(phase)
     return out
 end
 
-function Registry.PumpPhase(phase, now, runner)
+function Registry.PumpPhase(phase, now, runner, budgetExhaustedFn)
     phase = normalizePhase(phase)
     if Registry._dirty[phase] then rebuildOrder(phase) end
     local list = Registry.Order[phase]
     if not list or #list == 0 then return 0 end
     now = tonumber(now) or 0
     local executed = 0
+    local checkBudget = type(budgetExhaustedFn) == "function" and budgetExhaustedFn or nil
     for index = 1, #list do
         local entry = list[index]
         local skip = false
@@ -108,7 +111,14 @@ function Registry.PumpPhase(phase, now, runner)
         then
             skip = true
         end
+        if not skip and entry.deferrable == true and checkBudget then
+            if (tonumber(entry.deferredTicks) or 0) < 4 and checkBudget() == true then
+                entry.deferredTicks = (tonumber(entry.deferredTicks) or 0) + 1
+                skip = true
+            end
+        end
         if not skip then
+            entry.deferredTicks = 0
             entry.lastRunAt = now
             if type(runner) == "function" then
                 runner("tick_registry." .. entry.id, entry.pump, now)

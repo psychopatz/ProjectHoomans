@@ -99,7 +99,7 @@ Const.HUSK_LEDGER_TTL_HOURS = 168
 Const.HUSK_LEDGER_MATCH_RADIUS = 2.0
 Const.HUSK_REAP_MAX_ATTEMPTS = 4
 Const.HUSK_REAP_PUMP_INTERVAL_MS = 250
-Const.HUSK_REAP_SWEEP_INTERVAL_MS = 1000
+Const.HUSK_REAP_SWEEP_INTERVAL_MS = 5000
 Const.HUSK_REAP_PENDING_MAX = 32
 -- Expiry/eviction and persistence run at most this often; the removal pump
 -- keeps its own faster cadence.
