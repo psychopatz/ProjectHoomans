@@ -75,7 +75,7 @@ PNC = {
     },
 }
 
-package.preload["PNC/Core/Persistence/PNC_ModDataStore"] = function()
+package.preload["PNC/Core/Persistence/PNC_Storage"] = function()
     return {
         Read = function() return nil end,
         Check = function() return "empty_state" end,

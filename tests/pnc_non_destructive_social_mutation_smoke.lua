@@ -75,8 +75,8 @@ T.equal(staleHoomansRecord.social.relationships[playerKey].approval, 20)
 T.equal(staleHoomansRecord.social.relationships[playerKey].revision, 1)
 
 -- 2. Dynamic Trading executes a trade in Core while Hoomans is dormant
-package.path = "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/?.lua;" .. package.path
-T.load("../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua")
+package.path = "../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/?.lua;" .. package.path
+T.load("../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua")
 local DTPolicy = DTCommon.CoreActorPolicy
 
 local playerObj = {

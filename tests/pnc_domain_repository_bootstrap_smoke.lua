@@ -14,11 +14,9 @@ end
 
 PNC = { Core = { DeepCopy = copy }, Const = { PERSISTENCE_VERSION = 6 } }
 PNC.ConvoEngine = PNC.ConvoEngine or {}
-local Store = require "PNC/Core/Persistence/PNC_ModDataStore"
-local legacy = require "PNC/Core/Persistence/PNC_Persistence/PNC_Persistence_Reset"
-T.equal(Store, legacy, "legacy storage import keeps the same canonical object")
-T.equal(Store, PNC.Persistence.Reset, "legacy namespace has no duplicate store")
-T.equal(Store, PNC.ModDataStore, "public storage mechanism is canonical")
+local Store = require "PNC/Core/Persistence/PNC_Storage"
+T.equal(Store, PNC.Persistence.Storage, "persistence namespace shares the canonical storage object")
+T.equal(Store, PNC.Storage, "public storage mechanism is canonical")
 T.falsy(PNC.Persistence.SerializeRecord, "storage cannot load record policy")
 T.falsy(PNC.Conversation, "storage cannot load conversation")
 

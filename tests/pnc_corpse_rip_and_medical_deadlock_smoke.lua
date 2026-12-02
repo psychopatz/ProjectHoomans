@@ -180,7 +180,7 @@ ISBaseTimedAction = {
 package.loaded["PNC/Core/Visuals/PNC_ActionProps"] = nil
 package.loaded["PNC/ActionProps/PNC_ClientActionProps"] = nil
 require "PNC/Core/Visuals/PNC_ActionProps"
-local ClientActionProps = dofile("Contents/mods/ProjectHoomans/42.20/media/lua/client/PNC/ActionProps/PNC_ClientActionProps.lua")
+local ClientActionProps = dofile("Contents/mods/ProjectHoomans/42.23/media/lua/client/PNC/ActionProps/PNC_ClientActionProps.lua")
 PNC.Equipment = {
     CreateItem = function() return createdClothingItem end,
 }

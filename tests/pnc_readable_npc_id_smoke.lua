@@ -35,15 +35,13 @@ T.load(
     "shared",
     "PNC/Core/Registry/PNC_Registry/PNC_Registry_StorageCore.lua"
 )
-T.equal(
-    PNC.Registry.StorageKeyForID("npcThurmanHawk_7K4Q"),
-    "PNC_npcThurmanHawk_7K4Q",
-    "readable NPC ModData key"
+T.truthy(
+    string.match(PNC.Registry.StorageKeyForID("npcThurmanHawk_7K4Q"), "^hoomans%.npc_ext:b%d%d:npcThurmanHawk_7K4Q$"),
+    "readable NPC shard key"
 )
-T.equal(
-    PNC.Registry.StorageKeyForID("custom"),
-    "PNC_npc_custom",
-    "explicit NPC IDs remain in the NPC namespace"
+T.truthy(
+    string.match(PNC.Registry.StorageKeyForID("custom"), "^hoomans%.npc_ext:b%d%d:custom$"),
+    "explicit NPC IDs remain in the NPC shard namespace"
 )
 
 T.finish("pnc_readable_npc_id_smoke")

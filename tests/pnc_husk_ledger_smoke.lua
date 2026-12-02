@@ -79,19 +79,19 @@ T.equal(entry.outfitId, "42", "recorded outfit identity hint")
 T.equal(entry.populationId, "901", "recorded population identity hint")
 T.equal(entry.npcId, "npc_a", "recorded npc id")
 T.equal(#Ledger.entries, 1, "ledger entry count")
--- Persistence is a compact positional payload, not the live entry tables, so
--- the global ModData does not repeat a key name per field per entry.
-T.equal(#store.entries, 1, "persisted husk row count")
-T.near(store.entries[1][1], 100.4, 0.001, "packed husk x")
-T.equal(store.entries[1][4], "42", "packed outfit identity hint")
-T.equal(store.entries[1][7], "npc_a", "packed npc id")
-T.equal(store.entries[1][10], "901", "packed population identity hint")
-T.falsy(store.entries[1].x, "packed rows must not repeat field names")
+-- Persistence is a compact positional payload in ModStorage binary shards.
+T.truthy(Lifecycle.SaveHuskLedger(), "husk ledger failed to save")
+local persisted = PNC.Storage.Read(PNC.Const.HUSK_LEDGER_MODDATA_KEY)
+T.equal(#persisted.entries, 1, "persisted husk row count")
+T.near(persisted.entries[1][1], 100.4, 0.001, "packed husk x")
+T.equal(persisted.entries[1][4], "42", "packed outfit identity hint")
+T.equal(persisted.entries[1][7], "npc_a", "packed npc id")
+T.equal(persisted.entries[1][10], "901", "packed population identity hint")
+T.falsy(persisted.entries[1].x, "packed rows must not repeat field names")
 T.equal(Ledger.writes, 1, "ledger write count")
 
--- Round trip: reloading from ModData reconstructs the same losses.
+-- Round trip: reloading from ModStorage reconstructs the same losses.
 Ledger.loaded = false
-Ledger.store = nil
 Ledger.entries = {}
 Ledger.index = {}
 T.equal(Lifecycle.HuskLedgerCount(), 1, "packed ledger did not reload")
@@ -109,7 +109,9 @@ Lifecycle.NoteLostBody(record, makeZombie(101.2, 201.1, 0, 42), "removal_unverif
 T.equal(#Ledger.entries, 1, "same-chunk loss duplicated the ledger entry")
 T.near(Ledger.entries[1].x, 101.2, 0.001, "refreshed husk x")
 T.equal(Ledger.writes, 1, "refresh counted as a new write")
-T.near(store.entries[1][1], 101.2, 0.001, "refresh was not re-persisted")
+T.truthy(Lifecycle.SaveHuskLedger(), "refreshed husk ledger failed to save")
+persisted = PNC.Storage.Read(PNC.Const.HUSK_LEDGER_MODDATA_KEY)
+T.near(persisted.entries[1][1], 101.2, 0.001, "refresh was not re-persisted")
 
 -- Without an engine identity hint a husk cannot be told apart from an ordinary
 -- zombie, so no reap may be armed.
@@ -249,6 +251,7 @@ T.truthy(Lifecycle.ShellOutfitCount() <= 32,
 
 T.truthy(Lifecycle.ClearHuskLedger(), "ledger clear failed")
 T.equal(Lifecycle.HuskLedgerCount(), 0, "ledger clear left entries behind")
-T.equal(#store.entries, 0, "ledger clear was not persisted")
+T.truthy(Lifecycle.SaveHuskLedger(), "ledger clear save failed")
+T.equal(#(PNC.Storage.Read(PNC.Const.HUSK_LEDGER_MODDATA_KEY).entries), 0, "ledger clear was not persisted")
 
 return T.finish("pnc_husk_ledger_smoke")

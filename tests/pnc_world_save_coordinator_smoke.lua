@@ -31,6 +31,9 @@ local function service(name)
 end
 
 PNC = {
+    Storage = {
+        FlushAll = function() globalSaves = globalSaves + 1 end,
+    },
     Core = {
         DeepCopy = function(value) return value end,
         Now = function() return 1000 end,

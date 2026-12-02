@@ -191,7 +191,7 @@ local conversationMemoryIndex = indexOf(
 )
 local persistenceResetIndex = indexOf(
     serverCalls,
-    "PNC/Core/Persistence/PNC_ModDataStore"
+    "PNC/Core/Persistence/PNC_Storage"
 )
 local relationshipServiceIndex = indexOf(
     serverCalls,

@@ -83,8 +83,8 @@ T.truthy(applied and applied.persisted,
 T.truthy(Persistence.Dirty, "meaningful lifecycle state marks ModData dirty")
 
 local saved = Persistence.Save(false)
-T.truthy(saved, "lifecycle persistence writes its ModData root")
-T.equal(modData[Persistence.MODDATA_KEY].schema,
+T.truthy(saved, "lifecycle persistence writes its ModStorage shard")
+T.equal(PNC.Storage.Read(Persistence.MODDATA_KEY).schema,
     Lifecycle.SCHEMA,
     "saved lifecycle root carries the lifecycle schema")
 

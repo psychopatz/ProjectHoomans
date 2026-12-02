@@ -227,6 +227,17 @@ local function makeEnv()
             transmit = function() end,
         }
         GlobalModData = { save = function() end }
+        do
+            local Backend = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
+            local MemoryBackend = require "PsychopatzCore/Storage/PsychopatzStorageMemoryBackend"
+            local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+            local WorldAnchor = require "PsychopatzCore/Storage/PsychopatzWorldAnchor"
+            stores.__memoryBackend = stores.__memoryBackend or MemoryBackend.new()
+            StoreManager.reset()
+            WorldAnchor._activeUuid = nil
+            WorldAnchor._clientUuid = nil
+            Backend.setOverride(stores.__memoryBackend)
+        end
         SandboxVars = { ProjectHoomans = {} }
         isServer = function() return true end
         isClient = function() return false end

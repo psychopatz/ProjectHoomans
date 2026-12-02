@@ -1,6 +1,6 @@
 -- Companion mirror-sitting, leader moodle detection + follow-through acknowledgment,
 -- and actor-agnostic follower-to-leader need requests with Yes/No branching smoke test.
-package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/server/?.lua;" .. package.path
+package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/server/?.lua;" .. package.path
 
 local T = require "support.test"
 

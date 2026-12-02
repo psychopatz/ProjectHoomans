@@ -49,7 +49,7 @@ T.truthy(ok, name)
 T.equal(name, "social.kiss_player_npc.txt")
 T.equal(entries[name].definitionType, "opera")
 T.equal(entries[name].definitionId, definition.id)
-local Json = require "PsychopatzCore/Bridge/PsychopatzBridgeJson"
+local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
 local envelope = Json.Decode(files[name])
 T.equal(envelope.schemaVersion, 1)
 T.equal(envelope.kind, "ProjectHoomans.OperaDefinition")

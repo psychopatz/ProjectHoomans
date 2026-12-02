@@ -24,7 +24,7 @@ Events = {
 
 PNC = {}
 require "PNC/Core/Base/PNC_Core"
-require "PNC/Core/Persistence/PNC_ModDataStore"
+require "PNC/Core/Persistence/PNC_Storage"
 require "PNC/Core/Factions/PNC_FactionConstants"
 require "PNC/Core/Factions/PNC_FactionArchetypes"
 require "PNC/Core/Factions/PNC_FactionEmblems"
@@ -92,7 +92,7 @@ PNC.HoomansWorldView = {
 
 -- This is the post-cutover save shape: Core and the Hoomans extension root
 -- remain, while the retired compatibility roots are empty.
-roots["PNC_SurvivorWorldExtensions_v1"] = {
+PNC.Storage.Write("PNC_SurvivorWorldExtensions_v1", {
     schemaVersion = 1,
     revision = 1,
     factions = {},
@@ -106,7 +106,7 @@ roots["PNC_SurvivorWorldExtensions_v1"] = {
         nextEncounterSerial = 1,
         uniqueNPCsByID = {},
     },
-}
+})
 roots["PNC_Factions"] = {}
 roots["PNC_Communities"] = {}
 

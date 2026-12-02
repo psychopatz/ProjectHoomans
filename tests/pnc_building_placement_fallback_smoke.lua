@@ -8,7 +8,7 @@ local function event()
     return value
 end
 
-Events = { OnDoTileBuilding2 = event(), OnGameStart = event() }
+Events = { OnDoTileBuilding_Keyboard = event(), OnDoTileBuilding_Joypad = event(), OnGameStart = event() }
 ISBaseObject, ISBuildingObject, ISBuildIsoEntity = nil, nil, nil
 ISPNCBuildPlacementCursor = nil
 
@@ -73,7 +73,7 @@ T.truthy(window.buildPlacement, "fallback cursor is retained by the window")
 T.equal(cell:getDrag(), window.buildPlacement,
     "fallback cursor is registered with IsoCell")
 
-Events.OnDoTileBuilding2.callback(window.buildPlacement, false,
+Events.OnDoTileBuilding_Keyboard.callback(window.buildPlacement, false,
     10, 20, 0, square)
 T.equal(queued.action, "building_queue",
     "fallback cursor uses the normal building queue request")

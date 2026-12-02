@@ -65,7 +65,8 @@ T.truthy(PNC.BodyLifecycle.IsShellOutfitID(777),
     "persistent outfit id was not added to the shell ledger")
 T.truthy(PNC.BodyLifecycle.IsShellCarrierID(777),
     "persistent outfit id was not added to the carrier ledger")
-T.truthy(store.shellCarrierIds["777"],
+T.truthy(PNC.BodyLifecycle.SaveHuskLedger(), "carrier save failed")
+T.truthy(PNC.Storage.Read("PNC_HuskLedger").shellCarrierIds["777"],
     "carrier id was not persisted")
 T.equal(dirtyReasons[1], "live_body_hint",
     "carrier binding did not dirty the registry")
@@ -103,7 +104,7 @@ T.falsy(strongLegacy, "unlearned outfit id was treated as a PNC shell")
 T.falsy(weakLegacy, "unlearned outfit unexpectedly became weak identity")
 
 for index = 1, 30 do
-    store.shellOutfitIds["legacy_" .. tostring(index)] = true
+    PNC.BodyLifecycle.HuskLedger.shellOutfitIds["legacy_" .. tostring(index)] = true
 end
 T.truthy(PNC.BodyLifecycle.NoteShellCarrierID(779),
     "full legacy shell-outfit set blocked a new carrier id")
@@ -120,8 +121,8 @@ T.truthy(PNC.BodyLifecycle.IsShellCarrierID(female), "fallen hat lost female car
 T.falsy(PNC.BodyLifecycle.IsShellCarrierID(male + 1), "different seed became owned")
 T.falsy(PNC.BodyLifecycle.IsShellCarrierID(male + 65536), "ordinary outfit became owned")
 -- Simulate a pre-fix saved ledger containing only the hat-on-ground form.
-store.shellCarrierIds[tostring(male)] = nil
-store.shellCarrierIds[tostring(male + 32768)] = true
+PNC.BodyLifecycle.HuskLedger.shellCarrierIds[tostring(male)] = nil
+PNC.BodyLifecycle.HuskLedger.shellCarrierIds[tostring(male + 32768)] = true
 T.truthy(PNC.BodyLifecycle.IsShellCarrierID(male), "legacy hat key was not recognized")
 -- Production capacity must hold all 500 variants for both sexes across restarts.
 T.load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Constants/ReplicationBodies.lua")
@@ -131,6 +132,7 @@ for variant = 1, 500 do
 end
 T.truthy(PNC.BodyLifecycle.IsShellCarrierID(100 * 65536 + 500), "male carrier capacity exhausted")
 T.truthy(PNC.BodyLifecycle.IsShellCarrierID(100 * 65536 + 500 - 2147483648), "female carrier capacity exhausted")
+T.truthy(PNC.BodyLifecycle.SaveHuskLedger(), "carrier reload save failed")
 PNC.BodyLifecycle.HuskLedger.loaded = false
 T.truthy(PNC.BodyLifecycle.IsShellCarrierID(male + 32768), "reloaded carrier lost hat normalization")
 

@@ -1,5 +1,6 @@
 local T = require "tests/support/test"
-T.addPackagePaths({ { "PsychopatzCore", "shared" } })
+T.addPackagePaths({ { "PsychopatzCore", "common" }, { "PsychopatzCore", "shared" } })
+local _, StoreManager = T.installMemoryStorage()
 
 local BOOTSTRAP = "PsychopatzCore/Bridge/PsychopatzBridgeBootstrap"
 local RUNTIME = "PsychopatzCore/Profiler/PsychopatzProfilerBootstrap"
@@ -20,18 +21,10 @@ local cases = {
 }
 
 local function installConfigReader()
-    getFileReader = function(name)
-        if name ~= "PsychopatzCore_Bridge.txt" then return nil end
-        local lines = { "config_version=1", "bridge_enabled=true" }
-        local index = 0
-        return {
-            readLine = function()
-                index = index + 1
-                return lines[index]
-            end,
-            close = function() end,
-        }
-    end
+    StoreManager.saveLocalJson("core", "bridge_config.json", {
+        schemaVersion = 1,
+        bridge_enabled = true,
+    })
 end
 
 local function runCase(case)

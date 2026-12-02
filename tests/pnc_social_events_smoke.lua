@@ -160,6 +160,8 @@ function PNC.Registry.MarkDirty(record, domain)
     return true
 end
 
+local PNCStorage = require "PNC/Core/Persistence/PNC_Storage"
+PNCStorage.Write("PNC_PlayerCharacters", identityGlobalData.PNC_PlayerCharacters)
 T.load(SERVER_ROOT .. "Player/PNC_PlayerCharacterDebug.lua")
 T.load(SERVER_ROOT .. "Player/PNC_PlayerCharacterService.lua")
 PNC.PlayerCharacters.Load()

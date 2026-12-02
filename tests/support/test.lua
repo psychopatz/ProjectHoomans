@@ -1,4 +1,5 @@
 local Test = {}
+local origRequire = require
 
 local repository = os.getenv("PZ_TEST_REPOSITORY") or "."
 local config = dofile(repository .. "/tests/test_config.lua")
@@ -269,7 +270,37 @@ function Test.addPackagePaths(specifications)
     if usingDefaults then
         defaultPackagePathsAdded = true
     end
+    Test.ensureMemoryStorage()
     return package.path
+end
+
+function Test.installMemoryStorage(options)
+    options = type(options) == "table" and options or {}
+    local Backend = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
+    local MemoryBackend = require "PsychopatzCore/Storage/PsychopatzStorageMemoryBackend"
+    local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+    local WorldAnchor = require "PsychopatzCore/Storage/PsychopatzWorldAnchor"
+    local mem = MemoryBackend.new()
+    StoreManager.reset()
+    WorldAnchor._activeUuid = nil
+    WorldAnchor._clientUuid = nil
+    Backend.setOverride(mem)
+    local worldUuid = tostring(options.worldUuid or "11111111-1111-4111-8111-111111111111")
+    StoreManager.mountWorld(worldUuid, { saveName = options.saveName or "test_save" })
+    if PNC and PNC.Persistence and PNC.Persistence.NPCShards
+        and PNC.Persistence.NPCShards.ResetCache
+    then
+        PNC.Persistence.NPCShards.ResetCache()
+    end
+    return mem, StoreManager, Backend
+end
+
+function Test.ensureMemoryStorage()
+    if rawget(_G, "require") ~= origRequire then return nil end
+    local ok, Backend = pcall(origRequire, "PsychopatzCore/Storage/PsychopatzStorageBackend")
+    if not ok or type(Backend) ~= "table" then return nil end
+    if Backend.isAvailable() then return nil end
+    return Test.installMemoryStorage()
 end
 
 -- Some client integration tests exercise request/payload logic without a

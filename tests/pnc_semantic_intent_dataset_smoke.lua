@@ -1,5 +1,5 @@
 -- End-to-end Tier-3 IntentClassifier + ProjectHoomans compiled intent dataset smoke test.
-package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/shared/?.lua;/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
+package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/shared/?.lua;/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
 
 local T = require "support.test"
 

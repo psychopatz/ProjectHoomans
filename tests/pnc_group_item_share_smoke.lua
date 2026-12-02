@@ -3,7 +3,7 @@
 -- canonical inventory transfer, AnimationScenes + ActionProps hand visuals,
 -- kinship terms of address (Father -> "son"/"sweetheart", Child -> "Dad"),
 -- multi-turn convo beats, and bidirectional relationship improvement.
-package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/server/?.lua;" .. package.path
+package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/server/?.lua;" .. package.path
 
 local T = require "support.test"
 

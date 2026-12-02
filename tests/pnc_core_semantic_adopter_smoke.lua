@@ -12,10 +12,10 @@ T.addPackagePaths()
 local CORE_ROOT = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/"
 package.path = CORE_ROOT .. "?.lua;" .. package.path
 
-local DT_ROOT = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/"
+local DT_ROOT = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/"
 package.path = DT_ROOT .. "?.lua;" .. package.path
 
-local HOOMANS_ROOT = "/home/psychopatz/Zomboid/Workshop/ProjectHoomans/Contents/mods/ProjectHoomans/42.20/media/lua/shared/"
+local HOOMANS_ROOT = "/home/psychopatz/Zomboid/Workshop/ProjectHoomans/Contents/mods/ProjectHoomans/42.23/media/lua/shared/"
 package.path = HOOMANS_ROOT .. "?.lua;" .. package.path
 
 -- Load Core Semantics

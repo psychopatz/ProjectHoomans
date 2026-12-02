@@ -79,8 +79,8 @@ T.equal(hoomansRel.familiarity, 10, "Hoomans reads Core familiarity")
 T.equal(hoomansRel.bond.class, "friend", "Hoomans reads bond from extension")
 
 -- 5. Dynamic Trading executes a trade with this trader
-package.path = "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/?.lua;" .. package.path
-T.load("../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua")
+package.path = "../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/?.lua;" .. package.path
+T.load("../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua")
 local DTPolicy = DTCommon.CoreActorPolicy
 
 local playerObj = {

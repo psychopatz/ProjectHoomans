@@ -1,6 +1,6 @@
 local T = require "tests/support/test"
 T.addPackagePaths()
-package.path = "../psychopatzCore/Contents/mods/PsychopatzCore/42.20/media/lua/shared/?.lua;"
+package.path = "../psychopatzCore/Contents/mods/PsychopatzCore/42.23/media/lua/shared/?.lua;"
     .. "../psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
     .. package.path
 

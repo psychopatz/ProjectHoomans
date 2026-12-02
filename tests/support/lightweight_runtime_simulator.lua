@@ -275,6 +275,16 @@ function Simulator:Run()
             metrics.globalSaveCalls = metrics.globalSaveCalls + 1
         end,
     }
+    do
+        local Backend = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
+        local MemoryBackend = require "PsychopatzCore/Storage/PsychopatzStorageMemoryBackend"
+        local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+        local WorldAnchor = require "PsychopatzCore/Storage/PsychopatzWorldAnchor"
+        StoreManager.reset()
+        WorldAnchor._activeUuid = nil
+        WorldAnchor._clientUuid = nil
+        Backend.setOverride(MemoryBackend.new())
+    end
     SandboxVars = { ProjectHoomans = {} }
     isServer = function() return true end
     isClient = function() return false end
@@ -1010,7 +1020,12 @@ function Simulator:Run()
         CoalescedCommits = tonumber(finalCoordMetrics.coalescedCommits) or 0,
         SerializationAttempts = serAttempts,
         PhysicalWrites = metrics.physicalWrites,
-        GlobalSaveCalls = metrics.globalSaveCalls,
+        GlobalSaveCalls = math.max(
+            metrics.globalSaveCalls,
+            PNC.PersistenceCoordinator
+                and PNC.PersistenceCoordinator.Metrics
+                and tonumber(PNC.PersistenceCoordinator.Metrics.globalSaveCalls) or 0
+        ),
         CoreRuntimeStoreSaves = metrics.coreRuntimeStoreSaves,
         CheckpointScans = tonumber(finalRegMetrics.checkpointScans) or 0,
         RetryablePersistenceFailures = tonumber(finalRegMetrics.retryable) or 0,

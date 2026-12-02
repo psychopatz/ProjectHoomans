@@ -17,7 +17,8 @@ ModData = {
     get = function(name) return stores[name] end,
 }
 
-PsychopatzCore = nil
+local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+PsychopatzCore = { Storage = { StoreManager = StoreManager } }
 local Bootstrap = require "PsychopatzCore/Profiler/PsychopatzProfilerBootstrap"
 Bootstrap.mode = "DETAILED"
 local Profiler = require "PsychopatzCore/Profiler/PsychopatzProfiler"
@@ -47,11 +48,21 @@ PNC = {
     },
 }
 
+local NPCShards = require "PNC/Core/Persistence/PNC_NPCShardStore"
+NPCShards.ResetCache()
+NPCShards.PutRecord("npc_one", {
+    id = "npc_one",
+    identity = { name = "redacted value" },
+    inventory = { items = { item_123 = { fullType = "Base.Axe", modData = { custom = "large" } } } },
+})
+NPCShards.Flush({ layoutVersion = 1, schemaVersion = 1, directoryRevision = 1, records = {}, deathMarkers = {}, repairVersions = {} })
+
 local Analyzer = require "PNC/Integrations/PNC_PsychopatzModDataProfiler"
 local report = Analyzer.Scan(true)
 local Content = require "PNC/Integrations/PNC_PsychopatzModDataContent"
 local npcReport = Content.Scan()
-T.equal(report.persisted.modDataTables, 2, "only PNC ModData stores counted")
+T.equal(report.persisted.npcShardRecords, 1, "Hoomans NPC shard records counted")
+T.truthy(report.persisted.modStorageCommits > 0, "ModStorage commits counted")
 T.equal(report.runtimeRecords.recordCount, 1, "runtime record count")
 T.equal(report.inventories.itemCount, 1, "inventory item count")
 T.equal(report.inventories.operationLogEntries, 1, "inventory op-log count")

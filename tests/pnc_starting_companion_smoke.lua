@@ -229,8 +229,8 @@ for _, npcID in ipairs(result.npcIDs) do
         "trait companion uses readable collision-safe ID")
     T.truthy(string.match(npcID, "^npcCasey"),
         "trait companion ID uses generated identity name")
-    T.equal(PNC.Registry.StorageKeyForID(npcID), "PNC_" .. npcID,
-        "trait companion uses canonical ModData key")
+    T.truthy(string.match(PNC.Registry.StorageKeyForID(npcID), "^hoomans%.npc_ext:b%d%d:" .. npcID .. "$"),
+        "trait companion uses canonical shard key")
 end
 
 local brother = npcs[record.startingCompanions.grants.PNC_HasBrother.npcID]

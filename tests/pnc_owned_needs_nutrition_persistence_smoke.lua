@@ -146,7 +146,7 @@ for _, population in ipairs({ 100, 500, 1000 }) do
 end
 
 T.equal(PNC.NeedsRepository.Save(), true, "dirty compact state saves")
-local persisted = ModData.values[PNC.NeedsRepository.MODDATA_KEY]
+local persisted = PNC.Storage.Read(PNC.NeedsRepository.MODDATA_KEY)
 T.equal(persisted.v, 3, "repository writes v3")
 T.equal(persisted.at, age, "repository writes one timestamp")
 T.equal(persisted.n.owned[4], 168, "repository persists V3 fuelHours")
@@ -185,9 +185,10 @@ PNC.IndividualNeeds.Update(npc, 168, "lethal_catchup")
 T.truthy(npc.health.current < PNC.NeedsDefinitions.CONSEQUENCES.nonlethalHealthFloor,
     "mortality ON permits eventual lethal damage")
 
-local persistedBeforeReset = ModData.values[PNC.NeedsRepository.MODDATA_KEY]
+local persistedBeforeReset = PNC.Storage.Read(PNC.NeedsRepository.MODDATA_KEY)
 for _, unsupportedVersion in ipairs({ 1, PNC.NeedsStateCodec.VERSION + 1 }) do
     persistedBeforeReset.v = unsupportedVersion
+    PNC.Storage.Write(PNC.NeedsRepository.MODDATA_KEY, persistedBeforeReset)
     PNC.NeedsRepository.Loaded = false
     PNC.NeedsRepository.Load(true)
     local resetCount = 0
@@ -201,11 +202,12 @@ for _, unsupportedVersion in ipairs({ 1, PNC.NeedsStateCodec.VERSION + 1 }) do
         "repository schedules the reset payload for save")
     T.equal(PNC.NeedsRepository.Save(), true,
         "repository saves a clean payload after reset")
-    T.equal(ModData.values[PNC.NeedsRepository.MODDATA_KEY].v,
+    local afterReset = PNC.Storage.Read(PNC.NeedsRepository.MODDATA_KEY)
+    T.equal(afterReset.v,
         PNC.NeedsStateCodec.VERSION,
         "repository rewrites the current version after reset")
     local resetPayloadCount = 0
-    for _, _ in pairs(ModData.values[PNC.NeedsRepository.MODDATA_KEY].n) do
+    for _, _ in pairs(afterReset.n) do
         resetPayloadCount = resetPayloadCount + 1
     end
     T.equal(resetPayloadCount, 0, "reset payload contains no stale records")

@@ -2,7 +2,7 @@
 -- The Python runner discovers the newest packaged runtime and overrides these
 -- values through the environment, so normal version upgrades need no test edits.
 return {
-    projectHoomansRuntime = "42.20",
-    psychopatzCoreRuntime = "42.20",
+    projectHoomansRuntime = "42.23",
+    psychopatzCoreRuntime = "42.23",
     psychopatzCoreRepository = "../psychopatzCore",
 }

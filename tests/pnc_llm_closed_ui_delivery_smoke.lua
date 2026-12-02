@@ -14,7 +14,11 @@ local releases = {}
 local identityRequests = {}
 local companionOrders = {}
 local socialReactionAccepted = true
+local _, StoreManager = T.installMemoryStorage()
 PsychopatzCore = {
+    Bridge = {
+        GetRuntimeInfo = function() return { runtime_id = "test-runtime-1" } end,
+    },
     DebugTrace = {
         IsEnabled = function() return true end,
         Record = function(event) traceEvents[#traceEvents + 1] = event end,
@@ -98,6 +102,9 @@ PNC = {
 }
 getCurrentSaveName = function() return "Save One" end
 getTimeInMillis = function() return 1000 end
+StoreManager.saveLocalText("core", "bridge/state/provider_state.json",
+    '{"runtime_id":"test-runtime-1","status":"ready","ready":true,"heartbeat_ms":1000}')
+StoreManager.saveLocalText("core", "bridge/state/provider_state.ready.txt", "test-runtime-1")
 getGameTime = function()
     return { getWorldAgeHours = function() return 49 end }
 end

@@ -5,7 +5,7 @@
 -- 4) StoryRecall continuity weaving (post_chopper / post_alarm)
 -- 5) Actor-agnostic NPC suggestion picker (positive, friction, 3rd-party defuse)
 -- 6) Autonomous NPC-to-NPC relationship delta + hourly pair cap
-package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/server/?.lua;" .. package.path
+package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/server/?.lua;" .. package.path
 
 local T = require "support.test"
 

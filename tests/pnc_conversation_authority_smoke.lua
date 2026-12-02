@@ -112,7 +112,7 @@ T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationRules.lua")
 T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
 T.load(SHARED .. "PNC/Conversation/Memory/PNC_ConversationMemory.lua")
 T.load(COMMON .. "PNC/Conversation/Composition/PNC_ConversationAdopterDefinitions.lua")
-T.load(SHARED .. "PNC/Core/Persistence/PNC_Persistence/PNC_Persistence_Reset.lua")
+T.load(SHARED .. "PNC/Core/Persistence/PNC_Storage.lua")
 T.load(SERVER .. "PNC/Conversation/PNC_ConversationHistory.lua")
 T.load(SERVER .. "PNC/Conversation/PNC_ConversationAuthority.lua")
 
@@ -146,8 +146,8 @@ local scopes = {
 }
 T.truthy(scopes.pair ~= scopes.character and scopes.character ~= scopes.npc
     and scopes.npc ~= scopes.world, "history scopes have distinct keys")
-T.truthy(History.Save(false), "history persists through ModData")
-T.equal(globalData.PNC_ConversationHistory.version, 1, "history schema version")
+T.truthy(History.Save(false), "history persists through ModStorage")
+T.equal(PNC.Storage.Read(History.MODDATA_KEY).version, 1, "history schema version")
 
 local fingerprint = Registry.GetFingerprint()
 T.truthy(Authority.HandleCategory(player, {

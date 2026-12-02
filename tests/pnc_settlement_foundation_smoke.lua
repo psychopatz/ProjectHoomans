@@ -499,9 +499,9 @@ T.equal(persisted.facilities[barracks.id].cachedState, nil,
 T.equal(persisted.components[farmComponentId].tileCount, nil,
     "derived tile count is not persisted")
 T.equal(persisted.reservations, nil, "reservations are runtime only")
-T.truthy(PNC.SettlementRepository.Save(), "settlement state saves to ModData")
-T.truthy(persistedModData[PNC.SettlementRepository.MODDATA_KEY]
-    .bases[base.id], "saved ModData contains base")
+T.truthy(PNC.SettlementRepository.Save(), "settlement state saves to ModStorage")
+T.truthy(PNC.Storage.Read(PNC.SettlementRepository.MODDATA_KEY)
+    .bases[base.id], "saved ModStorage contains base")
 PNC.SettlementRepository.State = {
     schemaVersion = 1, bases = {}, facilities = {}, components = {},
     stockpileNodes = {}, zones = {},

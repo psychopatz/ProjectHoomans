@@ -16,14 +16,14 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LINTER = "/home/psychopatz/Desktop/Projects/Zomboid-devSkills/skills/pz-kahlua-lint/scripts/pz_kahlua_lint.py"
 
 WATCH_DIRS = [
-    "Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Production",
-    "Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Tasking",
-    "Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Farming",
-    "Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Lumber",
-    "Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Fishing",
-    "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Core/Production",
-    "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Core/Behaviors/ThreatGuard",
-    "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Core/Visuals/PNC_AnimationScenes",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/server/PNC/Production",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/server/PNC/Tasking",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/server/PNC/Farming",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/server/PNC/Lumber",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/server/PNC/Fishing",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/Core/Production",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/Core/Behaviors/ThreatGuard",
+    "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/Core/Visuals/PNC_AnimationScenes",
 ]
 
 CORE_SMOKES = [
@@ -40,7 +40,7 @@ CORE_SMOKES = [
     "pnc_w4_policy_debug_observability_smoke",
 ]
 
-ALL_MOD_LUA_ROOT = "Contents/mods/ProjectHoomans/42.20/media/lua"
+ALL_MOD_LUA_ROOT = "Contents/mods/ProjectHoomans/42.23/media/lua"
 BARE_SORT_RE = re.compile(r"table\.sort\s*\(\s*[A-Za-z_][A-Za-z0-9_.\[\]\"']*\s*\)")
 
 

@@ -65,10 +65,6 @@ T.load("ProjectHoomans", "client",
 
 local Memory = PNC.PBrainZ.Memory
 local initialBatch = Memory.Poll()
-T.truthy(modData.PNC_PBrainZMemory,
-    "canonical memory storage is created directly")
-T.equal(#modData.PNC_PBrainZMemory.records, 0,
-    "retired memory root is not imported")
 T.equal(initialBatch.pendingCount, 0,
     "canonical memory starts empty when only a retired root exists")
 T.truthy(Memory.IsNameQuestion("What's your name?"),

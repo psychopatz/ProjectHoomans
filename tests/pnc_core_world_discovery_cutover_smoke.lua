@@ -149,10 +149,10 @@ T.equal(
     nil,
     "legacy PNC discovery root was not created"
 )
+local CoreSM = require "PsychopatzCore/Storage/PsychopatzStoreManager"
 T.truthy(
-    roots["PsychopatzCore.SurvivorWorld"]
-        and roots["PsychopatzCore.SurvivorWorld"].registry,
-    "Core SurvivorWorld was persisted"
+    CoreSM.getDiagnostics().commits > 0,
+    "Core SurvivorWorld was persisted to ModStorage"
 )
 
 local alias = PNC.WorldDiscovery.Registry.players

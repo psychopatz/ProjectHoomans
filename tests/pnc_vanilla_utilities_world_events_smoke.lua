@@ -5,7 +5,7 @@ T.addPackagePaths({
     { "ProjectHoomans", "server" },
     { "PsychopatzCore", "common" },
 })
-package.path = "../psychopatzCore/Contents/mods/PsychopatzCore/42.20/media/lua/shared/?.lua;" .. package.path
+package.path = "../psychopatzCore/Contents/mods/PsychopatzCore/42.23/media/lua/shared/?.lua;" .. package.path
 
 local mockPowerOn = true
 local mockWorldDays = 10

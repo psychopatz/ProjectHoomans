@@ -1,6 +1,6 @@
 -- Static Scene-ID Integrity Smoke + Lease-Bound Animation Ownership + WorkDefinitions Scene Metadata.
 -- 1. Loads every AnimationScene definition file and scans all Lua files under
---    Contents/mods/ProjectHoomans/42.20/media/lua/ to ensure every literal sceneId
+--    Contents/mods/ProjectHoomans/42.23/media/lua/ to ensure every literal sceneId
 --    passed to AnimationScenes.Request / grabSceneId / depositSceneId / SCENE_BY_OPERATION
 --    is actually registered in PNC.AnimationScenes.
 -- 2. Verifies ownerLeaseId auto-stops a looping scene the instant its Tasking lease ends.
@@ -101,10 +101,10 @@ end
 -- ---------------------------------------------------------------------------
 -- 2. Static scan of all mod Lua files: every referenced literal scene ID must be registered
 -- ---------------------------------------------------------------------------
-local modRoot = T.path("ProjectHoomans", "shared", ""):gsub("/42%.20/media/lua/shared/?$", "")
+local modRoot = T.path("ProjectHoomans", "shared", ""):gsub("/42%.23/media/lua/shared/?$", "")
 local pipe = assert(io.popen(
     'grep -rlE "(AnimationScenes\\.Request|[Ss]cene[Ii][Dd]|OneShot|oneShotFarmAnimation|ACTION_SCENE)" "'
-        .. modRoot .. '/42.20/media/lua" "' .. modRoot .. '/common/media/lua" --include="*.lua" | sort',
+        .. modRoot .. '/42.23/media/lua" "' .. modRoot .. '/common/media/lua" --include="*.lua" | sort',
     "r"
 ))
 local missing = {}

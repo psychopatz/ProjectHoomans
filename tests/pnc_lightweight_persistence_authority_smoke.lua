@@ -149,6 +149,17 @@ local function makeEnv()
         GlobalModData = {
             save = function() globalSaveCalls = globalSaveCalls + 1 end,
         }
+        do
+            local Backend = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
+            local MemoryBackend = require "PsychopatzCore/Storage/PsychopatzStorageMemoryBackend"
+            local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+            local WorldAnchor = require "PsychopatzCore/Storage/PsychopatzWorldAnchor"
+            stores.__memoryBackend = stores.__memoryBackend or MemoryBackend.new()
+            StoreManager.reset()
+            WorldAnchor._activeUuid = nil
+            WorldAnchor._clientUuid = nil
+            Backend.setOverride(stores.__memoryBackend)
+        end
         SandboxVars = { ProjectHoomans = {} }
         isServer = function() return true end
         isClient = function() return false end
@@ -538,8 +549,10 @@ PNC.Inventory.AddItems(mutRec, { { type = "Base.Hammer", count = 1 } }, "root", 
 PNC.Registry.MarkDirty(mutRec, "l2_roundtrip_edit")
 
 env.resetGlobalSaveCalls()
+local flushBefore = tonumber(PNC.PersistenceCoordinator.Metrics.globalSaveCalls) or 0
 for _, fn in ipairs(env.getEvents().OnSave or {}) do fn() end
-T.equal(env.getGlobalSaveCalls(), 1, "world save triggers exactly one GlobalModData.save")
+T.equal((tonumber(PNC.PersistenceCoordinator.Metrics.globalSaveCalls) or 0) - flushBefore, 1,
+    "world save triggers exactly one Storage.FlushAll")
 T.equal(countMap(PNC.Registry.DirtyByID), 0, "world save drains all DirtyByID records")
 
 -- Boot completely fresh state from saved stores.
@@ -718,7 +731,7 @@ local localKey = PNC.Registry.Internal.StorageKeyForID(localRecord.id)
 
 for _, onSave in ipairs(env.getEvents().OnSave or {}) do onSave() end
 local recruitedStores = env.getStores()
-T.truthy(recruitedStores[localKey], "local record saves under its own key")
+T.truthy(PNC.Persistence.NPCShards.GetCachedRecord(localRecord.id), "local record saves under its ModStorage shard")
 env.resetModuleCache()
 env.installGlobals(recruitedStores)
 require "PsychopatzCore/Profiler/PsychopatzProfilerBootstrap"
@@ -797,7 +810,7 @@ T.equal(dismissedRecord.ownerCharacterUUID, nil)
 T.falsy(dismissedRecord.orderSpec.kind == "follow")
 T.equal(rosterContains(recruitedID), false, "dismissal survives roster reconstruction")
 T.falsy(finalActors.Get(localRecord.id), "restart does not migrate local records")
-T.truthy(dismissedStores[localKey], "local record remains owned by local persistence")
+T.truthy(PNC.Persistence.NPCShards.GetCachedRecord(localRecord.id), "local record remains owned by local persistence")
 
 
 T.finish("pnc_lightweight_persistence_authority_smoke")

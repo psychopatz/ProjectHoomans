@@ -4,7 +4,7 @@
 -- 3) AEBS Air Activity & Power Grid high-urgency admission even in Quiet ChatterDensity
 -- 4) Grounded multi-NPC (open/reply/chime/wrap) broadcast reactions with episode/channel/topic tokens
 -- 5) StoryRecall follow-up banter carrying grounded broadcast metadata
-package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/server/?.lua;" .. package.path
+package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/server/?.lua;" .. package.path
 
 local T = require "support.test"
 

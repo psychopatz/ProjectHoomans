@@ -284,7 +284,7 @@ local ok, fileName, stored = Storage.Save(loaded, true)
 T.truthy(ok, fileName)
 T.equal(fileName, "LoadedPerson.txt")
 T.equal(stored.id, "unique:loaded")
-local Json = require "PsychopatzCore/Bridge/PsychopatzBridgeJson"
+local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
 local payload = Json.Decode(files[fileName])
 T.equal(payload.schemaVersion, 2)
 T.equal(payload.kind, "ProjectHoomans.UniqueNPC")

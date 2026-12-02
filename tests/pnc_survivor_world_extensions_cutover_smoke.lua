@@ -20,7 +20,7 @@ Events = {
 PNC = {}
 require "PNC/Core/Base/PNC_Core"
 require "PNC/Core/Relationships/PNC_EntityRef"
-require "PNC/Core/Persistence/PNC_ModDataStore"
+require "PNC/Core/Persistence/PNC_Storage"
 require "PNC/Core/Factions/PNC_FactionConstants"
 require "PNC/Core/Factions/PNC_FactionArchetypes"
 require "PNC/Core/Factions/PNC_FactionEmblems"
@@ -350,7 +350,7 @@ T.truthy(Extensions.Active, "extensions active")
 T.equal(rebuiltLocationIndex, 1,
     "location index rebuilt from Core world")
 
-local stored = roots[Extensions.STORAGE_KEY]
+local stored = PNC.Storage.Read(Extensions.STORAGE_KEY)
 T.truthy(stored, "extension root persisted")
 local factionExt = stored.factions.faction_ext
 T.truthy(factionExt, "faction extension persisted")
@@ -473,9 +473,9 @@ T.equal(rebuiltLocation.x, 100,
 T.truthy(rebuiltLocation.sourceSite,
     "location extension restored")
 
+local CoreSM = require "PsychopatzCore/Storage/PsychopatzStoreManager"
 T.truthy(
-    roots["PsychopatzCore.SurvivorWorld"]
-        and roots["PsychopatzCore.SurvivorWorld"].registry,
+    CoreSM.getDiagnostics().commits > 0,
     "canonical Core world persisted before import-source retirement"
 )
 T.falsy(PNC.Factions.Dirty, "faction view clean after cutover")

@@ -3,7 +3,7 @@
 -- 2) Range (<=5 tiles, same z), guid dedupe, SandboxVars.LevelForMediaXPCutoff
 -- 3) Companion still earns XP when broadcast dialogue is on cooldown
 -- 4) Level-up beats adapt to earning method (tv_broadcast, combat, building, exercise, cooking, medical, survival)
-package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.20/media/lua/server/?.lua;" .. package.path
+package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/42.23/media/lua/server/?.lua;" .. package.path
 
 local T = require "support.test"
 

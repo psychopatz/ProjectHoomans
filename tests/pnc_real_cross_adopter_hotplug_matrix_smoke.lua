@@ -24,10 +24,10 @@ T.load("tests/pnc_npc_foundation_parity_baseline_smoke.lua")
 local CORE_ROOT = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/"
 package.path = CORE_ROOT .. "?.lua;" .. package.path
 
-local DT_ROOT = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/"
+local DT_ROOT = "/home/psychopatz/Zomboid/Workshop/DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/"
 package.path = DT_ROOT .. "?.lua;" .. package.path
 
-local HOOMANS_ROOT = "/home/psychopatz/Zomboid/Workshop/ProjectHoomans/Contents/mods/ProjectHoomans/42.20/media/lua/shared/"
+local HOOMANS_ROOT = "/home/psychopatz/Zomboid/Workshop/ProjectHoomans/Contents/mods/ProjectHoomans/42.23/media/lua/shared/"
 package.path = HOOMANS_ROOT .. "?.lua;" .. package.path
 
 local SHARED_ROOT = T.path("ProjectHoomans", "shared", "PNC/Core/")
@@ -124,11 +124,11 @@ DTCommon.Storage = DTCommon.Storage or {
 }
 
 -- Load DT Modules
-T.load("../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua")
-T.load("../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_TraderService.lua")
-T.load("../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_SemanticPack.lua")
-T.load("../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_WorldKnowledge.lua")
-T.load("../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_PlacePresentation.lua")
+T.load("../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua")
+T.load("../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_TraderService.lua")
+T.load("../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_SemanticPack.lua")
+T.load("../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_WorldKnowledge.lua")
+T.load("../DynamicTrading/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_PlacePresentation.lua")
 local DTPolicy = DTCommon.CoreActorPolicy
 
 -- Load Hoomans Modules
@@ -606,7 +606,7 @@ DTHoomans.Settlement.ActiveCommunityForFaction = function(factionID)
 end
 
 T.load(
-    "../DynamicTrading/Contents/mods/DTHoomans/42.20/media/lua/server/"
+    "../DynamicTrading/Contents/mods/DTHoomans/42.23/media/lua/server/"
         .. "DTHoomans/DTHoomans_ResidentExcursion.lua"
 )
 

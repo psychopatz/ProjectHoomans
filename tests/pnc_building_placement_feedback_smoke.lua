@@ -9,7 +9,7 @@ local function event()
 end
 
 Events = {
-    OnDoTileBuilding2 = event(), OnPreUIDraw = event(), OnGameStart = event(),
+    OnDoTileBuilding_Keyboard = event(), OnDoTileBuilding_Joypad = event(), OnPreUIDraw = event(), OnGameStart = event(),
 }
 ISBaseObject, ISBuildingObject, ISBuildIsoEntity = nil, nil, nil
 ISPNCBuildPlacementCursor = nil
@@ -93,7 +93,7 @@ T.truthy(Placement.Begin(window, {
 Events.OnPreUIDraw.callback()
 T.truthy(highlights > 0, "placement did not render the transient base guide")
 
-Events.OnDoTileBuilding2.callback(window.buildPlacement, false,
+Events.OnDoTileBuilding_Keyboard.callback(window.buildPlacement, false,
     30, 20, 0, outsideSquare)
 T.falsy(queued, "outside-base placement sent a queue request")
 T.equal(window.buildPlacement.pncPlacementError,
@@ -103,7 +103,7 @@ T.equal(toolTip.title, "INVALID PLACEMENT",
 T.contains(toolTip.description, "Outside home base",
     "outside-base tooltip did not explain the boundary")
 
-Events.OnDoTileBuilding2.callback(window.buildPlacement, false,
+Events.OnDoTileBuilding_Keyboard.callback(window.buildPlacement, false,
     10, 20, 0, insideSquare)
 T.equal(queued.action, "building_queue",
     "valid placement did not use the normal queue request")

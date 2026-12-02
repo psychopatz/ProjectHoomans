@@ -102,6 +102,20 @@ T.load(ROOT .. "Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_Startup.lua")
 
 local Lifecycle = PNC.BodyLifecycle
 
+local function seedPersistedEntries(rows)
+    Lifecycle.HuskLedger.loaded = false
+    Lifecycle.HuskLedger.entries = {}
+    Lifecycle.HuskLedger.index = {}
+    PNC.Storage.Write(PNC.Const.HUSK_LEDGER_MODDATA_KEY, {
+        schemaVersion = 2,
+        layoutVersion = 2,
+        shellCarrierPolicyVersion = 1,
+        entries = rows,
+        shellOutfitIds = {},
+        shellCarrierIds = {},
+    })
+end
+
 -- Legacy row: the old implementation persisted outfit id 0. It must still be
 -- recoverable when the NPC is abstract and the restored body arrives late,
 -- even after the startup coordinator has already gone quiet.
@@ -114,10 +128,10 @@ records.legacy = {
     z = 0,
     runtime = {},
 }
-store.entries = {
+seedPersistedEntries({
     { 100.4, 200.6, 0, "0", 100, 0, "legacy",
         "audit_after_virtualization" },
-}
+})
 local legacyBody = makeBody({
     x = 100.4, y = 200.6, z = 0, clothed = true, outfitID = 0,
 })
@@ -134,12 +148,9 @@ T.equal(Lifecycle.HuskLedgerCount(), 1,
 -- Some older startup seeds contain the historical nonzero outfit id even
 -- though the body restored by PZ now reports zero. That mixed row is also a
 -- migration case, not a new identity proof.
-Lifecycle.HuskLedger.loaded = false
-Lifecycle.HuskLedger.entries = {}
-Lifecycle.HuskLedger.index = {}
-store.entries = {
+seedPersistedEntries({
     { 150.4, 250.6, 0, "777", 100, 0, "legacy_seed", "startup_seed" },
-}
+})
 records.legacy_seed = {
     id = "legacy_seed",
     alive = true,
@@ -159,13 +170,10 @@ T.equal(legacySeedBody.wasRemoved(), false,
 -- companion may already be canonical when the old zero-ID startup shell later
 -- enters the server census. That old shell is still a duplicate, but only the
 -- narrow owned/following startup_seed lane may reclaim it.
-Lifecycle.HuskLedger.loaded = false
-Lifecycle.HuskLedger.entries = {}
-Lifecycle.HuskLedger.index = {}
-store.entries = {
+seedPersistedEntries({
     { 175.25, 275.25, 0, "888", 100, 0, "mp_late_companion",
         "startup_seed" },
-}
+})
 records.mp_late_companion = {
     id = "mp_late_companion",
     alive = true,
@@ -200,13 +208,10 @@ T.equal(mpLateHusk.wasRemoved(), false,
     "unidentified zombie near companion was deleted")
 
 -- The same positional evidence is not sufficient for an unowned neutral.
-Lifecycle.HuskLedger.loaded = false
-Lifecycle.HuskLedger.entries = {}
-Lifecycle.HuskLedger.index = {}
-store.entries = {
+seedPersistedEntries({
     { 190.25, 290.25, 0, "777", 100, 0, "mp_neutral",
         "startup_seed" },
-}
+})
 records.mp_neutral = {
     id = "mp_neutral",
     alive = true,
@@ -237,13 +242,10 @@ T.equal(ordinaryNearOldNeutral.wasRemoved(), false,
 
 -- Vehicle reservation: an anonymous stale shell may be removed, but a marked
 -- canonical passenger body must remain owned by the vehicle lane.
-Lifecycle.HuskLedger.loaded = false
-Lifecycle.HuskLedger.entries = {}
-Lifecycle.HuskLedger.index = {}
-store.entries = {
+seedPersistedEntries({
     { 300.4, 400.6, 0, "0", 100, 0, "passenger",
         "audit_after_virtualization" },
-}
+})
 records.passenger = {
     id = "passenger",
     alive = true,
@@ -259,13 +261,10 @@ T.falsy(Lifecycle.InterceptLoadedShell(passengerShell, "vehicle_shell"),
 T.equal(passengerShell.wasRemoved(), false,
     "vehicle reservation deleted an anonymous zombie")
 
-Lifecycle.HuskLedger.loaded = false
-Lifecycle.HuskLedger.entries = {}
-Lifecycle.HuskLedger.index = {}
-store.entries = {
+seedPersistedEntries({
     { 500.4, 600.6, 0, "0", 100, 0, "canonical_passenger",
         "audit_after_virtualization" },
-}
+})
 records.canonical_passenger = {
     id = "canonical_passenger",
     alive = true,

@@ -88,7 +88,7 @@ PNC.SocialMeeting = {
     end,
 }
 
-local Hooks = dofile("Contents/mods/ProjectHoomans/42.20/media/lua/server/"
+local Hooks = dofile("Contents/mods/ProjectHoomans/42.23/media/lua/server/"
     .. "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_LeaderLoss.lua")
 
 local function semanticResult(eventID, context)
@@ -384,12 +384,12 @@ PNC.Semantics.SocialContext = nil
 PNC.Semantics.SocialContextConstants = nil
 
 local loadedEarly = pcall(dofile,
-    "Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Social/"
+    "Contents/mods/ProjectHoomans/42.23/media/lua/server/PNC/Social/"
         .. "SocialEventHooks/PNC_SocialEventHooks_LeaderLoss.lua")
 T.truthy(loadedEarly, "the leader-loss module loads without the flavor layer")
 
 local loadedDownedEarly = pcall(dofile,
-    "Contents/mods/ProjectHoomans/42.20/media/lua/server/PNC/Social/"
+    "Contents/mods/ProjectHoomans/42.23/media/lua/server/PNC/Social/"
         .. "SocialEventHooks/PNC_SocialEventHooks_DownedDistress.lua")
 T.truthy(loadedDownedEarly, "the downed module loads without the flavor layer")
 

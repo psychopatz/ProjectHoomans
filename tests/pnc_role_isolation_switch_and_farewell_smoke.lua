@@ -9,8 +9,8 @@ local repoRoot = os.getenv("PZ_TEST_REPOSITORY") or "."
 local dtRoot = repoRoot .. "/../DynamicTrading"
 
 package.path = table.concat({
-    dtRoot .. "/Contents/mods/DTCommon/42.20/media/lua/shared/?.lua",
-    dtRoot .. "/Contents/mods/DTCommon/42.20/media/lua/client/?.lua",
+    dtRoot .. "/Contents/mods/DTCommon/42.23/media/lua/shared/?.lua",
+    dtRoot .. "/Contents/mods/DTCommon/42.23/media/lua/client/?.lua",
     package.path,
 }, ";")
 
@@ -52,12 +52,12 @@ _G.DynamicTrading = {
 }
 
 -- Verify DTCommon_TraderConversation.CanOpenNPC rejects colonists/companions/looters/player-faction
-local dtConvSrc = assert(io.open(dtRoot .. "/Contents/mods/DTCommon/42.20/media/lua/client/DTCommon/DTCommon_TraderConversation.lua", "r")):read("*a")
+local dtConvSrc = assert(io.open(dtRoot .. "/Contents/mods/DTCommon/42.23/media/lua/client/DTCommon/DTCommon_TraderConversation.lua", "r")):read("*a")
 assertTrue(dtConvSrc:find("isNonTraderEntry", 1, true) ~= nil, "DTCommon_TraderConversation must guard against non-trader entries")
 assertTrue(dtConvSrc:find("next_person", 1, true) == nil, "DTCommon_TraderConversation must not emit next_person in RESPONSE CHANNEL")
 assertTrue(dtConvSrc:find('semanticRole = "farewell"', 1, true) ~= nil, "DTCommon_TraderConversation goodbye must carry semanticRole=farewell")
 
-local dtPackSrc = assert(io.open(dtRoot .. "/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_SemanticPack.lua", "r")):read("*a")
+local dtPackSrc = assert(io.open(dtRoot .. "/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/DTCommon_SemanticPack.lua", "r")):read("*a")
 local dtBlockCount = 0
 local dtGatedCount = 0
 for _ in dtPackSrc:gmatch('blockID = "dt_block_') do dtBlockCount = dtBlockCount + 1 end

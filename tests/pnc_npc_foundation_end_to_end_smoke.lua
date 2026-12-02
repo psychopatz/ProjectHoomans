@@ -9,11 +9,11 @@ local dtRepository = os.getenv("PZ_TEST_DT_REPOSITORY")
 
 DTHoomans = {}
 local DTProvider = dofile(dtRepository
-    .. "/Contents/mods/DTHoomans/42.20/media/lua/shared/DTHoomans/"
+    .. "/Contents/mods/DTHoomans/42.23/media/lua/shared/DTHoomans/"
     .. "DTHoomans_CoreProvider.lua")
 DTAbstract = {}
 local AbstractProvider = dofile(dtRepository
-    .. "/Contents/mods/DTAbstract/42.20/media/lua/shared/DTAbstract/"
+    .. "/Contents/mods/DTAbstract/42.23/media/lua/shared/DTAbstract/"
     .. "DTAbstract_CoreProvider.lua")
 
 DTCommon = {
@@ -25,7 +25,7 @@ DTCommon = {
     DEFAULT_STOCK = {},
 }
 local Policy = dofile(dtRepository
-    .. "/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/"
+    .. "/Contents/mods/DTCommon/42.23/media/lua/shared/DTCommon/"
     .. "DTCommon_CoreActorPolicy.lua")
 
 local function truthy(value, label)

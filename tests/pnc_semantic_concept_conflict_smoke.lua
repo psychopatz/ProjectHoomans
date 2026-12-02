@@ -8,7 +8,7 @@ local coreRoot = "/home/psychopatz/Zomboid/Workshop/psychopatzCore"
 local dtRoot = "/home/psychopatz/Zomboid/Workshop/DynamicTrading"
 
 package.path = table.concat({
-    repoRoot .. "/Contents/mods/ProjectHoomans/42.20/media/lua/shared/?.lua",
+    repoRoot .. "/Contents/mods/ProjectHoomans/42.23/media/lua/shared/?.lua",
     repoRoot .. "/Contents/mods/ProjectHoomans/common/media/lua/shared/?.lua",
     coreRoot .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua",
     dtRoot .. "/Contents/mods/DTCommon/42.20/media/lua/shared/?.lua",

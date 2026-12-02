@@ -137,7 +137,7 @@ PNC.NPCWounds = {
     end,
 }
 
-local Hooks = dofile("Contents/mods/ProjectHoomans/42.20/media/lua/server/"
+local Hooks = dofile("Contents/mods/ProjectHoomans/42.23/media/lua/server/"
     .. "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_DownedDistress.lua")
 
 local function semanticText(eventType, eventID, context)
