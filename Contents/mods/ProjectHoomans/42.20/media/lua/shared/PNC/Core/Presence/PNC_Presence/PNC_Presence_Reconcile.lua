@@ -396,6 +396,7 @@ function Presence.RefreshMaterializationCandidates(now, force)
     end
     useRegistryFallback = not indexWasReady
         or Spatial.NPCInitialized ~= true
+        or Internal.LastRegistryFallbackAt == nil
         or now - (tonumber(Internal.LastRegistryFallbackAt) or 0) >= (tonumber(Const.PRESENCE_REGISTRY_FALLBACK_MS) or 15000)
     ordered, playerCount, indexedCount, players = collectCandidates(
         radius,

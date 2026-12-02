@@ -4,6 +4,13 @@ namespace hoomans
 
 story combat.injury.triage_exchange
   trigger intent=QUESTION, subject=HEALTH
+  trigger intent=QUESTION, subject=COMBAT_INJURY
+  trigger intent=CHECK, subject=COMBAT_INJURY
+  trigger intent=OFFER, subject=COMBAT_INJURY
+  trigger intent=ACCEPT, subject=COMBAT_INJURY
+  trigger intent=CLARIFY, subject=COMBAT_INJURY
+  trigger intent=WARN, subject=COMBAT_INJURY
+  trigger intent=INFORM, subject=COMBAT_INJURY
   say [default]:
     "Still holding my ground, {addressee.name}, caught a hit and keeping eyes forward."
 

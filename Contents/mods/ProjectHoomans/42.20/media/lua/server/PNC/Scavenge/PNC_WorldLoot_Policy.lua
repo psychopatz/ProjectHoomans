@@ -253,6 +253,7 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
             preferences = prefs,
             categories = (activeSnap and activeSnap.categories) or {},
             autoGrab = (activeSnap and activeSnap.autoGrab) or {},
+            hasConfiguredPolicy = activeSnap ~= nil,
             allowProtectedZoneTheft = theftAllowed or (prefs.allowStealing == true),
             actorKind = "colonist",
         }
@@ -304,11 +305,14 @@ function WorldLoot.ResolveEffectiveOrderPolicy(record, ownerPlayer, basePolicy)
         and policy.categories or {}
     local prefs = type(policy) == "table" and type(policy.preferences) == "table"
         and policy.preferences or { containers = true, floorItems = true, corpses = true }
+    local hasConfiguredPolicy = type(basePolicy) == "table"
+        or (PNC.ScavengePolicy ~= nil and type(policy) == "table" and policy.hasConfiguredPolicy ~= false)
     return {
         enabled = true,
         explicitPlayerOrder = true,
         categories = cats,
         autoGrab = (type(policy) == "table" and type(policy.autoGrab) == "table") and policy.autoGrab or {},
+        hasConfiguredPolicy = hasConfiguredPolicy,
         preferences = prefs,
         allowProtectedZoneTheft = (type(policy) == "table" and policy.allowProtectedZoneTheft == true) or false,
         actorKind = (type(policy) == "table" and policy.actorKind) or "colonist",
@@ -329,8 +333,23 @@ end
 function WorldLoot.ClassifyItem(item)
     if not item then return nil end
     local wic = PNC.WorldItemCategories
+    if not wic and type(require) == "function" then
+        local ok, loaded = pcall(require, "PNC/Core/WorldItems/PNC_WorldItemCategories")
+        if ok and type(loaded) == "table" then
+            wic = loaded
+        else
+            wic = PNC.WorldItemCategories
+        end
+    end
     if wic and type(wic.ClassifyItem) == "function" then
         return wic.ClassifyItem(item)
+    end
+    if readMethod(item, "IsFood") == true then
+        return "food"
+    end
+    local cat = readMethod(item, "getCategory")
+    if type(cat) == "string" and cat ~= "" then
+        return string.lower(cat)
     end
     if type(item) == "table" and type(item.category) == "string" then
         return string.lower(item.category)
@@ -438,6 +457,9 @@ function WorldLoot.MatchesFilterOrPolicy(item, explicitFilter, policy)
         return WorldLoot.MatchesExplicitFilter(item, explicitFilter)
     end
     if type(policy) == "table" then
+        if policy.explicitPlayerOrder == true and policy.hasConfiguredPolicy == false then
+            return true, WorldLoot.ClassifyItem(item) or "all"
+        end
         local effectivePolicy = policy
         if effectivePolicy.enabled ~= true then
             effectivePolicy = {

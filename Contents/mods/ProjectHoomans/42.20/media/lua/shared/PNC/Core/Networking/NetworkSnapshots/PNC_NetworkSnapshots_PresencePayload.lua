@@ -51,6 +51,7 @@ PresencePayload.BuildCombatDebugState = buildCombatDebugState
 PresencePayload.BuildCampResourceDebugState = buildCampResourceDebugState
 PresencePayload.BuildSeatingDebugState = buildSeatingDebugState
 PresencePayload.BuildIdentityOwnershipSummary = buildIdentityOwnershipSummary
+PresencePayload.BuildHostilitySummary = Parts and Parts.BuildHostilitySummary or nil
 
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_PresencePayload_CombatDebug"
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_PresencePayload_Build"

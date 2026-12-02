@@ -70,6 +70,7 @@ local IMMEDIATE_INVALIDATE_CAUSES = {
     NEED_STATE_CHANGED = true,
     ORDER_CHANGED = true,
     WORK_POLICY_CHANGED = true,
+    SHOCKING_EVENT = true,
 }
 
 local function decisionStateSignature(record, current)
@@ -89,6 +90,12 @@ local function decisionStateSignature(record, current)
     end
     local workRepo = PNC.WorkRepository
     local workRev = workRepo and tonumber(workRepo.Revision or workRepo.State and workRepo.State.revision) or 0
+    local reactProvider = (Tasking.Providers and Tasking.Providers.reaction)
+        or PNC.ShockingReactionTaskProvider
+        or Tasking.ShockingReaction
+    local reactOffers = reactProvider and reactProvider.OffersByNPC or nil
+    local reactOffer = reactOffers and record and record.id ~= nil and reactOffers[tostring(record.id)] or nil
+    local reactId = reactOffer and reactOffer.reaction and tostring(reactOffer.reaction.id or "") or ""
     local cellX = math.floor((tonumber(record and record.x) or 0) / 16)
     local cellY = math.floor((tonumber(record and record.y) or 0) / 16)
     return tostring(current and current.leaseId or "")
@@ -102,6 +109,7 @@ local function decisionStateSignature(record, current)
         .. "|" .. tostring(cellX) .. ":" .. tostring(cellY)
         .. "|" .. tostring(medRev)
         .. "|" .. tostring(workRev)
+        .. "|" .. reactId
 end
 
 local cachedDomainList = nil

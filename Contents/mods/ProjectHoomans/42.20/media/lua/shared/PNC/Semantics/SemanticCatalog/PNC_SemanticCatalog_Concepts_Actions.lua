@@ -51,10 +51,10 @@ function Internal.RegisterActionConcepts()
         "loot", "your loot", "the loot", "all your loot", "all loot", "all the loot",
         "scavenged loot", "your scavenged loot", "scavenged items", "your scavenged items",
         "what you looted", "what you scavenged", "what you found",
-        "haul", "your haul", "your stuff", "all your stuff",
+        "your haul", "the haul", "your stuff", "all your stuff",
         "gear", "your gear", "your items", "all your items",
         "supplies", "your supplies", "bags", "your bags",
-        "everything", "it", "this", "that",
+        "everything",
     })
     -- Keep non-overlapping with CAMP_PREP ("at", "in", "inside", "by", "near")
     registerConcept("STORAGE_PREP", {

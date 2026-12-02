@@ -247,15 +247,31 @@ function Settings.OffCameraColonistSOSItemLossPercent()
     return Settings.GetNumber("OffCameraColonistSOSItemLossPercent", 50.0, 0.0, 100.0)
 end
 
+function Settings.WorldNPCShareLooters()
+    return Settings.GetNumber("WorldNPCShareLooters", 0.35, 0.0, 1.0)
+end
+
+function Settings.WorldNPCShareScavengers()
+    return Settings.GetNumber("WorldNPCShareScavengers", 0.25, 0.0, 1.0)
+end
+
+function Settings.WorldNPCShareRefugees()
+    return Settings.GetNumber("WorldNPCShareRefugees", 0.20, 0.0, 1.0)
+end
+
+function Settings.WorldNPCShareTraders()
+    return Settings.GetNumber("WorldNPCShareTraders", 0.20, 0.0, 1.0)
+end
+
 -- Auto-normalized world NPC share weights slicing the total wild NPC cap.
 -- Player-owned NPCs (including former player colonists who turn into refugees)
 -- are strictly excluded from these spawner quotas.
 function Settings.WorldNPCShareWeights()
     local raw = {
-        LOOTER = Settings.GetNumber("WorldNPCShareLooters", 0.35, 0.0, 1.0),
-        SCAVENGER = Settings.GetNumber("WorldNPCShareScavengers", 0.25, 0.0, 1.0),
-        REFUGEE = Settings.GetNumber("WorldNPCShareRefugees", 0.20, 0.0, 1.0),
-        TRADER = Settings.GetNumber("WorldNPCShareTraders", 0.20, 0.0, 1.0),
+        LOOTER = Settings.WorldNPCShareLooters(),
+        SCAVENGER = Settings.WorldNPCShareScavengers(),
+        REFUGEE = Settings.WorldNPCShareRefugees(),
+        TRADER = Settings.WorldNPCShareTraders(),
     }
     local sum = raw.LOOTER + raw.SCAVENGER + raw.REFUGEE + raw.TRADER
     if sum <= 0.0001 then

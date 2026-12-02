@@ -20,6 +20,9 @@ local buildPathDebugState = H.BuildPathDebugState
 local buildCampResourceDebugState = H.BuildCampResourceDebugState
 local buildSeatingDebugState = H.BuildSeatingDebugState
 local buildIdentityOwnershipSummary = H.BuildIdentityOwnershipSummary
+local buildHostilitySummary = H.BuildHostilitySummary
+    or (Network.Internal.SnapshotParts
+        and Network.Internal.SnapshotParts.BuildHostilitySummary)
 if not H.BuildCombatDebugDelta then
     require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_PresencePayload_CombatDebug"
 end
@@ -67,8 +70,16 @@ function Network.BuildPresenceDelta(record)
     end
     local staminaInfo = memo.staminaInfo
     local bucket500 = math.floor(now / 500)
-    if memo.bucket500 ~= bucket500 then
+    local seatingRef = record.runtime and record.runtime.seating or nil
+    if memo.bucket500 ~= bucket500
+        or memo.campStateRef ~= record.campState
+        or memo.orderSpecRef ~= record.orderSpec
+        or memo.seatingRef ~= seatingRef
+    then
         memo.bucket500 = bucket500
+        memo.campStateRef = record.campState
+        memo.orderSpecRef = record.orderSpec
+        memo.seatingRef = seatingRef
         memo.campResourceDebug = buildCampResourceDebugState(record)
         memo.seatingDebug = buildSeatingDebugState(record)
     end
@@ -109,8 +120,8 @@ function Network.BuildPresenceDelta(record)
         -- mobile presence update, so conversation and map UI must not infer
         -- membership from the tactical class.
         tacticalClass = record.tacticalClass,
-        hostility = Parts.BuildHostilitySummary
-            and Parts.BuildHostilitySummary(record) or nil,
+        hostility = buildHostilitySummary
+            and buildHostilitySummary(record) or nil,
         factionID = ownership.factionID,
         colonyOwned = ownership.colonyOwned,
         recruited = ownership.recruited,

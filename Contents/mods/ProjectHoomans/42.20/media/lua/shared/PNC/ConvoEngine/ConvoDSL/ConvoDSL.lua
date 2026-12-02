@@ -22,10 +22,28 @@ local function resolveFlowRegistry()
     return nil
 end
 
+local function resolveResponseCatalog()
+    if type(PNC.ConvoEngine.ResponseCatalog) == "table" then
+        return PNC.ConvoEngine.ResponseCatalog
+    end
+    if type(require) == "function" then
+        local ok, loaded = pcall(require, "PNC/ConvoEngine/Dialogue/ResponseCatalog")
+        if ok and type(loaded) == "table" then
+            PNC.ConvoEngine.ResponseCatalog = loaded
+            return loaded
+        end
+        if type(PNC.ConvoEngine.ResponseCatalog) == "table" then
+            return PNC.ConvoEngine.ResponseCatalog
+        end
+    end
+    return nil
+end
+
 local function bindHoomansTargets()
+    local catalog = resolveResponseCatalog()
     local targets = CoreDSL.Loader and CoreDSL.Loader._targets or nil
     if type(targets) == "table"
-        and targets.Catalog == PNC.ConvoEngine.ResponseCatalog
+        and targets.Catalog == catalog
         and targets.Catalog ~= nil
         and targets.FlowRegistry ~= nil
         and targets.Lexicon == Lexicon
@@ -37,7 +55,7 @@ local function bindHoomansTargets()
         return
     end
     local prevCatalog = type(targets) == "table" and targets.Catalog or nil
-    if PNC.ConvoEngine.ResponseCatalog ~= nil and prevCatalog ~= PNC.ConvoEngine.ResponseCatalog then
+    if catalog ~= nil and prevCatalog ~= catalog then
         CoreDSL.Loader._loaded = false
     end
     PNC.ConvoEngine.OfferBlueprints = PNC.ConvoEngine.OfferBlueprints or {}
@@ -46,7 +64,7 @@ local function bindHoomansTargets()
     CoreDSL.Loader.PRIMARY_MOD_ID = "ProjectHoomans"
     CoreDSL.Loader.BASE_MOD_ID = "ProjectHoomans"
     CoreDSL.BindTargets({
-        Catalog = PNC.ConvoEngine.ResponseCatalog,
+        Catalog = catalog,
         FlowRegistry = resolveFlowRegistry(),
         Lexicon = Lexicon,
         OfferBlueprints = PNC.ConvoEngine.OfferBlueprints,

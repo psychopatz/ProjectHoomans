@@ -362,9 +362,23 @@ end
 
 local function installFromResponseCatalog(registry, planID, installAs, options, language)
     local catalog = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+    if type(catalog) ~= "table" and type(require) == "function" then
+        local ok, loaded = pcall(require, "PNC/ConvoEngine/Dialogue/ResponseCatalog")
+        if ok and type(loaded) == "table" then
+            catalog = loaded
+        elseif PNC and PNC.ConvoEngine and type(PNC.ConvoEngine.ResponseCatalog) == "table" then
+            catalog = PNC.ConvoEngine.ResponseCatalog
+        end
+    end
     if type(catalog) ~= "table" then return nil end
 
     local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+    if type(dsl) ~= "table" and type(require) == "function" then
+        local okDsl, loadedDsl = pcall(require, "PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+        if okDsl and type(loadedDsl) == "table" then
+            dsl = loadedDsl
+        end
+    end
     if type(dsl) == "table" then
         local loader = dsl.Loader
         local inStep = type(loader) == "table" and loader._inStep == true

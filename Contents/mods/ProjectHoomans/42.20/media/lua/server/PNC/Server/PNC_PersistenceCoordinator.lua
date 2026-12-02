@@ -506,6 +506,12 @@ function Coordinator.Pump(now, options)
     Coordinator.PendingCommits = 0
 
     local remainingPending = {}
+    for i = 1, #DOMAINS do
+        local spec = DOMAINS[i]
+        if results[spec.name] == nil and isDomainDirty(spec) then
+            remainingPending[spec.name] = true
+        end
+    end
     if PNC.Registry
         and (hasEntries(PNC.Registry.DirtyByID)
             or PNC.Registry.DirectoryDirty == true

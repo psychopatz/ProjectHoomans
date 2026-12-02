@@ -1011,6 +1011,8 @@ function Adapter.HasActiveHoomansResponsibility(record, now, options)
     if activeJob ~= ""
         and activeJob ~= "Idle"
         and activeJob ~= "None"
+        and activeJob ~= "RoamArea"
+        and activeJob ~= "Roam"
         and activeJob ~= "GuardAnchor"
         and activeJob ~= "HuntNearestPlayer"
     then
