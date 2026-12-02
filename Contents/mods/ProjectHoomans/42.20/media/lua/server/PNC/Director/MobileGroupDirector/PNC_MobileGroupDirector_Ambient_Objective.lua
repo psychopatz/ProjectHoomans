@@ -141,52 +141,100 @@ function H.FindPlayerBaseTarget(faction)
             end
         end
     end
-    if not Core or not Core.ForEachPlayer
-        or not Factions or not Factions.GetPlayerFaction
-        or not BaseService or not BaseService.GetForFaction
-    then
-        return nil
-    end
     local best
     local bestDistance = math.huge
     local origin = mobile and mobile.site and mobile.site.home or {}
-    Core.ForEachPlayer(function(player)
-        local playerFaction = Factions.GetPlayerFaction(player)
-        local base = playerFaction
-            and BaseService.GetForFaction(playerFaction.id) or nil
-        if base then
-            local bounds = resolveBaseBounds(base, BaseService)
-            if bounds then
-                local targetX = (bounds.minX + bounds.maxX) / 2
-                local targetY = (bounds.minY + bounds.maxY) / 2
-                local distance = Core.DistanceSq(
-                    origin.x or 0,
-                    origin.y or 0,
-                    targetX,
-                    targetY
-                )
-                if distance < bestDistance then
-                    bestDistance = distance
-                    best = {
-                        kind = "player_base",
-                        baseID = base.id,
-                        factionID = base.factionId,
-                        zoneID = base.baseZoneId,
-                        x = targetX,
-                        y = targetY,
-                        z = bounds.minZ,
-                        radius = math.max(8, math.min(
-                            32,
-                            math.sqrt(
-                                ((bounds.maxX - bounds.minX) / 2) ^ 2
-                                    + ((bounds.maxY - bounds.minY) / 2) ^ 2
-                            )
-                        )),
-                    }
+    local function considerBase(base)
+        if not base or not BaseService then return end
+        local bounds = resolveBaseBounds(base, BaseService)
+        if not bounds then return end
+        local targetX = (bounds.minX + bounds.maxX) / 2
+        local targetY = (bounds.minY + bounds.maxY) / 2
+        local distance = Core.DistanceSq(
+            origin.x or 0,
+            origin.y or 0,
+            targetX,
+            targetY
+        )
+        if distance < bestDistance then
+            bestDistance = distance
+            best = {
+                kind = "player_base",
+                baseID = base.id,
+                factionID = base.factionId,
+                zoneID = base.baseZoneId,
+                x = targetX,
+                y = targetY,
+                z = bounds.minZ,
+                radius = math.max(8, math.min(
+                    32,
+                    math.sqrt(
+                        ((bounds.maxX - bounds.minX) / 2) ^ 2
+                            + ((bounds.maxY - bounds.minY) / 2) ^ 2
+                    )
+                )),
+            }
+        end
+    end
+
+    local nearestPlayerPos = nil
+    local nearestPlayerDist = math.huge
+    if Core and Core.ForEachPlayer then
+        Core.ForEachPlayer(function(player)
+            if BaseService and BaseService.GetForFaction and Factions then
+                local playerFaction = Factions.GetPlayerFaction
+                    and Factions.GetPlayerFaction(player) or nil
+                local base = playerFaction
+                    and BaseService.GetForFaction(playerFaction.id) or nil
+                if not base and Factions.GetPlayerDiplomacyFaction then
+                    local dipFaction = Factions.GetPlayerDiplomacyFaction(player)
+                    base = dipFaction
+                        and BaseService.GetForFaction(dipFaction.id) or nil
+                end
+                considerBase(base)
+            end
+            if player and type(player.getX) == "function"
+                and type(player.getY) == "function"
+                and not (player.isDead and player:isDead())
+            then
+                local px = tonumber(player:getX())
+                local py = tonumber(player:getY())
+                local pz = tonumber(player.getZ and player:getZ()) or 0
+                if px and py then
+                    local d = Core.DistanceSq(origin.x or 0, origin.y or 0, px, py)
+                    if d < nearestPlayerDist then
+                        nearestPlayerDist = d
+                        nearestPlayerPos = {
+                            kind = "player",
+                            x = px,
+                            y = py,
+                            z = pz,
+                            radius = 12,
+                        }
+                    end
                 end
             end
+        end)
+    end
+    -- Also scan SettlementRepository bases when player only has a colony base
+    -- without a formal non-provisional diplomacy faction binding.
+    if not best and BaseService and PNC.SettlementRepository
+        and type(PNC.SettlementRepository.State) == "table"
+        and type(PNC.SettlementRepository.State.bases) == "table"
+    then
+        for _, base in pairs(PNC.SettlementRepository.State.bases) do
+            considerBase(base)
         end
-    end)
+    end
+    -- If no player BaseZone exists yet, strategic player-hunting groups fall
+    -- back to hunting the nearest live player's position.
+    if not best and nearestPlayerPos
+        and mobile
+        and mobile.controlMode == Constants.MOBILE_CONTROL_STRATEGIC
+        and mobile.pathMode == Constants.MOBILE_PATH_PLAYER
+    then
+        return nearestPlayerPos
+    end
     return best
 end
 

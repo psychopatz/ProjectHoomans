@@ -290,11 +290,13 @@ function Director.GenerateForFaction(factionID, spec)
             Factions.Get(faction.id),
             { groupID = spec.groupID }
         )
-        -- Put debug-spawned (and newly generated) mobile groups onto the same
-        -- unified SurvivorWorld corridor travel pipeline so looters, traders,
-        -- scavengers, and refugees share one road mesh and can cross paths.
+        -- Put debug-spawned ambient mobile groups onto the unified SurvivorWorld
+        -- corridor travel pipeline, but never hijack strategic player-hunting
+        -- raids away from their player-base hunt objective.
         if type(importedGroup) == "table"
             and spec.debug == true
+            and controlMode ~= Constants.MOBILE_CONTROL_STRATEGIC
+            and mode ~= Constants.MOBILE_PATH_PLAYER
             and importedGroup.state ~= "TRAVELING"
             and PNC.AbstractTraversal
             and type(PNC.AbstractTraversal.ChooseDestination) == "function"

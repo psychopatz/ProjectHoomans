@@ -114,6 +114,11 @@ function Relationships.SetTacticalClass(record, tacticalClass, reason)
     record.runtime.lastPathY = nil
     record.runtime.tacticalClassChangedReason = tostring(reason or "relationship")
     record.runtime.tacticalClassChangedAt = Core.Now()
+    if normalized == Const.TACTICAL_CLASS_HOSTILE
+        and tostring(reason or "") == "attacked_by_player"
+    then
+        record.runtime.factionSelfDefenseUntil = Core.Now() + 60000
+    end
     record.nextThinkAt = Core.Now()
     record.activeJob = nil
     record.activeBehavior = nil
@@ -149,6 +154,9 @@ function Relationships.SetTacticalClass(record, tacticalClass, reason)
     if Registry and Registry.MarkDirty then
         Registry.MarkDirty(record, "tacticalClass")
         Registry.MarkDirty(record, "hostility")
+    end
+    if PNC.Network and type(PNC.Network.BroadcastRecord) == "function" then
+        PNC.Network.BroadcastRecord(record, tostring(reason or "tactical_class"))
     end
     if Core and Core.LogInfo then
         Core.LogInfo("PNC tactical class transition id=" .. tostring(record.id)

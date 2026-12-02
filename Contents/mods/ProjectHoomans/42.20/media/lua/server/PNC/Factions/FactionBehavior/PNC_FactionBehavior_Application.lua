@@ -118,6 +118,18 @@ local function apply(record, mode, owner, reason, faction)
     return true, "applied"
 end
 
+local PACIFICATION_REASONS = {
+    peace_made = true,
+    diplomacy_peace_made = true,
+    truce_started = true,
+    diplomacy_truce_started = true,
+    player_pacified = true,
+    faction_pacified = true,
+    alliance_formed = true,
+    diplomacy_alliance_formed = true,
+    treaty_peace = true,
+}
+
 function Behavior.ApplyNPC(record, reason)
     local factionID = Factions.GetFactionID(record)
     local faction = factionID
@@ -157,6 +169,24 @@ function Behavior.ApplyNPC(record, reason)
             faction.archetypeID
         )
         or Factions.IsFactionAtWar(factionID)
+    local isPacification = PACIFICATION_REASONS[tostring(reason or "")] == true
+    -- Do not strip active player-provoked retaliation / self-defense back to
+    -- neutral when a pre-war faction incident reconciles relation state.
+    if not aggressive and type(record) == "table" then
+        if isPacification then
+            if type(record.runtime) == "table" then
+                record.runtime.factionSelfDefenseUntil = nil
+            end
+        else
+            local provoked = type(record.hostility) == "table"
+                and record.hostility.provokedByPlayer == true
+            local selfDefenseActive = type(record.runtime) == "table"
+                and (tonumber(record.runtime.factionSelfDefenseUntil) or 0) > Core.Now()
+            if provoked or selfDefenseActive then
+                return false, "provoked_retaliation_preserved"
+            end
+        end
+    end
     return apply(
         record,
         aggressive and "aggressive" or "neutral",

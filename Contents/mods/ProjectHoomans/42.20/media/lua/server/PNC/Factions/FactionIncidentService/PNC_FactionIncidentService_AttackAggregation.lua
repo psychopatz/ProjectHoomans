@@ -73,28 +73,52 @@ function Service.RecordAttack(
                 episode.maximumDamage or 0, damage
             )
             episode.expiresAt = at + aggregationHours
-            episode.state = "duplicate"
-            if PNC.FactionTelemetry then
-                PNC.FactionTelemetry.RecordAggregation({
-                    operation = "record_attack",
-                    worldAgeHours = at,
-                    actorKey = spec.actorKey,
-                    subjectKey = spec.subjectKey,
-                    sourceFactionID = actorFactionID,
-                    targetFactionID = victimFactionID,
-                    encounterKey = key,
-                    result = "duplicate",
-                    reason = "incident_already_finalized",
-                    incidentID = episode.incidentID,
-                    firstHitAt = episode.firstAt,
-                    lastHitAt = episode.lastAt,
-                    hitCount = episode.hitCount,
-                    accumulatedDamage = episode.totalDamage,
-                    maximumDamage = episode.maximumDamage,
-                    expiryTime = episode.expiresAt,
-                })
+            -- Sustained assault past initial severe upgrade continues to
+            -- accumulate faction grievance so repeated attacks reliably
+            -- escalate to faction war instead of stalling forever in aggregation.
+            local sustainedEscalation = false
+            if incidentType == "member_attacked_severe"
+                and not Factions.AreAtWar(actorFactionID, victimFactionID)
+            then
+                episode.sustainedHits = (episode.sustainedHits or 0) + 1
+                episode.sustainedDamage = (episode.sustainedDamage or 0) + damage
+                local hitStride = math.max(2, tuning("repeatedAttackCount", 2))
+                local dmgStride = math.max(15, tuning("severeAttackDamageThreshold", 25))
+                if episode.sustainedHits >= hitStride
+                    or episode.sustainedDamage >= dmgStride
+                then
+                    episode.sustainedCount = (episode.sustainedCount or 0) + 1
+                    episode.sustainedHits = 0
+                    episode.sustainedDamage = 0
+                    externalID = tostring(episode.incidentID)
+                        .. ":sustained:" .. tostring(episode.sustainedCount)
+                    sustainedEscalation = true
+                end
             end
-            return false, "attack_aggregated"
+            if not sustainedEscalation then
+                episode.state = "duplicate"
+                if PNC.FactionTelemetry then
+                    PNC.FactionTelemetry.RecordAggregation({
+                        operation = "record_attack",
+                        worldAgeHours = at,
+                        actorKey = spec.actorKey,
+                        subjectKey = spec.subjectKey,
+                        sourceFactionID = actorFactionID,
+                        targetFactionID = victimFactionID,
+                        encounterKey = key,
+                        result = "duplicate",
+                        reason = "incident_already_finalized",
+                        incidentID = episode.incidentID,
+                        firstHitAt = episode.firstAt,
+                        lastHitAt = episode.lastAt,
+                        hitCount = episode.hitCount,
+                        accumulatedDamage = episode.totalDamage,
+                        maximumDamage = episode.maximumDamage,
+                        expiryTime = episode.expiresAt,
+                    })
+                end
+                return false, "attack_aggregated"
+            end
         end
     else
         externalID = table.concat({

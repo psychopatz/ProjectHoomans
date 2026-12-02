@@ -226,11 +226,14 @@ function Handler.SpawnMobileGroup(player, args)
     local worldAgeHours = gameTime and gameTime.getWorldAgeHours
         and tonumber(gameTime:getWorldAgeHours()) or 0
 
-    -- Unified Core-first pipeline: create debug groups through PsychopatzCore
-    -- SurvivorWorld (identical to Starter Bootstrap & Population Director), then
-    -- promote immediately at the cursor so there is no split creation system.
+    -- Unified Core-first pipeline for ambient/roaming debug groups. Strategic
+    -- player-base raids (controlMode=="strategic" or pathMode=="player") route
+    -- through the MobileGroupDirector strategic objective pipeline below so
+    -- they lock onto the player's base with ORDER_HOSTILE_HUNT.
+    local isStrategicRaid = controlMode == "strategic" or pathMode == "player"
     local CoreAdapter = PNC.CoreSurvivorWorldAdapter
-    if CoreAdapter and type(CoreAdapter.CreateUnifiedGroup) == "function"
+    if not isStrategicRaid
+        and CoreAdapter and type(CoreAdapter.CreateUnifiedGroup) == "function"
         and CoreAdapter.CanCommitGeneratedPlans and CoreAdapter.CanCommitGeneratedPlans()
     then
         local gType = archetypeID == "looter" and "LOOTER"
