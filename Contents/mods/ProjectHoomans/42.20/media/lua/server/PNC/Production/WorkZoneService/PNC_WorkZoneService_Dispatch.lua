@@ -55,17 +55,23 @@ function Service.ResolveDispatchMode(zone, record)
     end
 
     local job = Definitions and Definitions.JobForOperation
-        and Definitions.JobForOperation(zone.operation) or zone.job
+        and Definitions.JobForOperation(zone.operation)
+        or (Definitions and Definitions.JOB_BY_OPERATION
+            and Definitions.JOB_BY_OPERATION[zone.operation])
+        or zone.job
     local Policy = PNC.WorkPolicy
     if job and Policy then
         if type(Policy.IsEnabled) == "function" and not Policy.IsEnabled(record, job) then
             return nil, "JOB_DISABLED"
         end
+        local workTier = type(Policy.GetPriority) == "function"
+            and Policy.GetPriority(record, job) or nil
         if type(Policy.WorkServicePriority) == "function" then
-            return "NORMAL_WORK", Policy.WorkServicePriority(record, job)
+            return "NORMAL_WORK", Policy.WorkServicePriority(record, job), workTier
         end
+        return "NORMAL_WORK", tonumber(Priority.NORMAL_WORK) or 40, workTier
     end
-    return "NORMAL_WORK", tonumber(Priority.NORMAL_WORK) or 40
+    return "NORMAL_WORK", tonumber(Priority.NORMAL_WORK) or 40, nil
 end
 
 return Service

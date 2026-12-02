@@ -79,11 +79,17 @@ if Events and Events.LoadGridsquare and not Service.LoadSquareHookRegistered the
         if not square then return end
         local x = square.getX and square:getX() or square.x
         local y = square.getY and square:getY() or square.y
+        local z = square.getZ and square:getZ() or square.z or 0
         if x ~= nil and y ~= nil then
             -- O(1) dirty-chunk marking: coalesces up to 64 LoadGridsquare
             -- events per 8x8 chunk and drains bounded at <= 4 effects/tick on
             -- the server finish phase.
             Service.MarkChunkDirty(x, y)
+            if PNC.WorkBlackboard
+                and type(PNC.WorkBlackboard.MarkChunkLoaded) == "function"
+            then
+                PNC.WorkBlackboard.MarkChunkLoaded(x, y, z)
+            end
         end
     end)
     Service.LoadSquareHookRegistered = true

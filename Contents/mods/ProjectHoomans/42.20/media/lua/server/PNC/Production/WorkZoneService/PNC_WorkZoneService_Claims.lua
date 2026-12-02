@@ -12,7 +12,19 @@ PNC.WorkZoneService.Internal = PNC.WorkZoneService.Internal or {}
 local Service = PNC.WorkZoneService
 local Internal = Service.Internal
 local DEFAULT_CLAIM_TTL = 10
-local DEFAULT_SCAN_BUDGET = 32
+local DEFAULT_SCAN_BUDGET = 64
+local MAX_SCAN_BUDGET = 64
+
+local function notifyClaimReleased(zone)
+    if not zone or not PNC.WorkBlackboard
+        or type(PNC.WorkBlackboard.OnClaimReleased) ~= "function"
+    then return end
+    local baseKey = zone.baseId ~= "" and zone.baseId
+        or (zone.colonyId ~= "" and zone.colonyId)
+        or (zone.ownerId ~= "" and zone.ownerId)
+        or "default"
+    PNC.WorkBlackboard.OnClaimReleased(baseKey, zone.operation)
+end
 
 local function pruneExpired(zone, at)
     local claims = zone and zone.claims or nil
@@ -121,6 +133,7 @@ function Service.ReleaseTarget(zoneId, targetKey, workerId)
             claims.Release("zone:" .. tostring(zoneId) .. ":" .. key,
                 workerId or claim.workerId, "work_zone_released")
         end
+        notifyClaimReleased(zone)
         return true
     end
     local released = 0
@@ -141,6 +154,7 @@ function Service.ReleaseTarget(zoneId, targetKey, workerId)
         end
         released = released + 1
     end
+    if released > 0 then notifyClaimReleased(zone) end
     return released > 0, released
 end
 
@@ -153,7 +167,8 @@ function Service.ScanStep(zoneId, visitor, opts)
     if not bounds then return true, 0 end
 
     opts = type(opts) == "table" and opts or {}
-    local budget = math.max(1, math.floor(tonumber(opts.budget) or DEFAULT_SCAN_BUDGET))
+    local budget = math.max(1, math.min(MAX_SCAN_BUDGET,
+        math.floor(tonumber(opts.budget) or DEFAULT_SCAN_BUDGET)))
     local width = math.max(1, bounds.maxX - bounds.minX + 1)
     local height = math.max(1, bounds.maxY - bounds.minY + 1)
     local total = width * height

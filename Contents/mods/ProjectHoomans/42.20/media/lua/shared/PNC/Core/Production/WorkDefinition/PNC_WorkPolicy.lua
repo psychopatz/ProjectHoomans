@@ -6,6 +6,12 @@ local Policy = PNC.WorkPolicy
 Policy.MIN_PRIORITY = 0
 Policy.MAX_PRIORITY = 4
 Policy.DEFAULT_PRIORITY = 3
+Policy.WORK_SERVICE_PRIORITY_BY_TIER = {
+    [1] = 70,
+    [2] = 60,
+    [3] = 45,
+    [4] = 30,
+}
 
 local function clamp(value)
     return math.max(Policy.MIN_PRIORITY,
@@ -47,6 +53,12 @@ end
 
 function Policy.CanAutoClaim(record, job)
     return Policy.IsEnabled(record, job)
+end
+
+function Policy.WorkServicePriority(record, job)
+    local tier = Policy.GetPriority(record, job)
+    if tier <= Policy.MIN_PRIORITY then return 0 end
+    return Policy.WORK_SERVICE_PRIORITY_BY_TIER[tier] or 45
 end
 
 function Policy.SetPriority(record, job, value)

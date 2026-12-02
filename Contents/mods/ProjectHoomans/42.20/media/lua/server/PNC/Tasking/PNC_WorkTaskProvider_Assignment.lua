@@ -13,7 +13,14 @@ local assignable = Internal.Assignable
 
 function Provider.GetCandidates(npcId)
     local record = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId)
-    if not record or record.alive == false or not Work then return {} end
+    if not record or record.alive == false then return {} end
+    if PNC.WorkGivers and type(PNC.WorkGivers.PullBestCandidates) == "function" then
+        return PNC.WorkGivers.PullBestCandidates(npcId, {
+            assignableFn = assignable,
+            shortCircuit = true,
+        })
+    end
+    if not Work then return {} end
     local output = {}
     local indexed = Work.Queries.ListAssignableForWorker ~= nil
     local orders = indexed
@@ -47,6 +54,12 @@ function Provider.GetCandidates(npcId)
 end
 
 function Provider.Validate(intent)
+    if type(intent) == "table" and intent.pullTicket == true then
+        if PNC.WorkGivers and type(PNC.WorkGivers.ValidateTicket) == "function" then
+            return PNC.WorkGivers.ValidateTicket(intent) == true
+        end
+        return false
+    end
     local order = Work and Work.Queries.Get(intent.sourceRef)
     return assignable(order) and Work.Queries.CanAssign(
         intent.sourceRef, intent.npcId) == true
@@ -74,6 +87,12 @@ function Provider.GetDiagnostics(npcId)
 end
 
 function Provider.Assign(intent)
+    if type(intent) == "table" and intent.pullTicket == true then
+        if PNC.WorkGivers and type(PNC.WorkGivers.ClaimTicket) == "function" then
+            return PNC.WorkGivers.ClaimTicket(intent)
+        end
+        return nil, "WORK_GIVERS_UNAVAILABLE"
+    end
     local assigned, reason = Work.Commands.Assign(intent.sourceRef, intent.npcId)
     if assigned ~= true then return nil, reason end
     local order = Work.Queries.Get(intent.sourceRef)
@@ -87,6 +106,13 @@ end
 function Provider.Start() return true end
 
 function Provider.RollbackAssignment(intent, _, reason)
+    if type(intent) == "table" and intent.pullTicket == true then
+        if PNC.WorkGivers and type(PNC.WorkGivers.ReleaseTicket) == "function" then
+            return PNC.WorkGivers.ReleaseTicket(intent,
+                reason or "assignment_rolled_back")
+        end
+        return true
+    end
     local order = Work and Work.Queries.Get(intent.sourceRef)
     if not order or tostring(order.workerId or "") ~= intent.npcId then
         return true

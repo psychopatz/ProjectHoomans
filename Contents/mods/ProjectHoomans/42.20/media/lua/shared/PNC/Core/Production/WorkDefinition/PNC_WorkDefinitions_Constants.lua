@@ -26,6 +26,12 @@ Definitions.STATUS = {
     FAILED = "FAILED",
 }
 
+Definitions.PRIORITY = {
+    NORMAL_WORK = 40,
+    HIGH_WORK = 60,
+    FORCED_ORDER = 90,
+}
+
 Definitions.BALANCE = {
     baseRatePerSecond = 1,
     minSkillFactor = 1,
@@ -141,6 +147,10 @@ Definitions.LOCATION_POLICY_BY_OPERATION = {
     FARMING = { start = "ANYWHERE", execution = "REMOTE",
         returnHome = "HOME" },
 }
+
+function Definitions.JobForOperation(operation)
+    return Definitions.JOB_BY_OPERATION[tostring(operation or "")]
+end
 
 function Definitions.UsesFatigueGate(operation)
     return Definitions.USES_FATIGUE_GATE[tostring(operation or "")] == true

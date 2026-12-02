@@ -77,6 +77,22 @@ function Service.SetConfiguration(player, args)
         destinationRegion = destination,
         revision = (tonumber(base.corpseHaul and base.corpseHaul.revision) or 0) + 1,
     }
+    if PNC.WorkZoneService and type(PNC.WorkZoneService.UpsertZone) == "function" then
+        PNC.WorkZoneService.UpsertZone({
+            id = "corpse_haul:" .. tostring(base.id),
+            operation = "CORPSE_HAUL",
+            zoneType = "CORPSE_HAUL",
+            ownerType = "colony",
+            ownerId = tostring(base.colonyId or base.id),
+            colonyId = tostring(base.colonyId or base.id),
+            baseId = tostring(base.id),
+            geometry = source,
+            enabled = true,
+            metadata = { destinationRegion = destination },
+        })
+    elseif PNC.WorkBlackboard and type(PNC.WorkBlackboard.OnZoneChanged) == "function" then
+        PNC.WorkBlackboard.OnZoneChanged(tostring(base.id), "CORPSE_HAUL", "corpse_zones_saved")
+    end
     Service.Runtime.countsByBase[tostring(base.id)] = nil
     Service.Runtime.destinationStatsByBase[tostring(base.id)] = nil
     base.revision = (tonumber(base.revision) or 0) + 1
@@ -105,6 +121,11 @@ function Service.ClearConfiguration(player, args)
         return false, "CORPSE_HAUL_NOT_CONFIGURED"
     end
     base.corpseHaul = nil
+    if PNC.WorkZoneService and type(PNC.WorkZoneService.DeleteZone) == "function" then
+        PNC.WorkZoneService.DeleteZone("corpse_haul:" .. tostring(base.id))
+    elseif PNC.WorkBlackboard and type(PNC.WorkBlackboard.OnZoneChanged) == "function" then
+        PNC.WorkBlackboard.OnZoneChanged(tostring(base.id), "CORPSE_HAUL", "corpse_zones_cleared")
+    end
     Service.Runtime.countsByBase[tostring(base.id)] = nil
     Service.Runtime.destinationStatsByBase[tostring(base.id)] = nil
     base.revision = (tonumber(base.revision) or 0) + 1

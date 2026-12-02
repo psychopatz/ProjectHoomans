@@ -85,6 +85,15 @@ local function hasAnyWorkContext()
     return false
 end
 
+local function hasAnyActiveOrder()
+    for _, order in pairs(Repository.State and Repository.State.byId or {}) do
+        if order and not terminal(order) then
+            return true
+        end
+    end
+    return false
+end
+
 function Internal.Tick(at)
     at = tonumber(at) or now()
     local forcedReset = (tonumber(Service.NextPassAt) or 0) <= 0
@@ -93,6 +102,19 @@ function Internal.Tick(at)
     Repository.Load()
     if not hasAnyWorkContext() then
         return 0
+    end
+    local blackboard = PNC.WorkBlackboard
+    local activeOrdersPresent = hasAnyActiveOrder()
+    if blackboard and type(blackboard.HasAnyDirty) == "function" then
+        if blackboard.HasAnyDirty() then
+            blackboard.PumpDirtySlices(1)
+        elseif not forcedReset and not activeOrdersPresent then
+            -- O(1) idle fast-path: zero active orders and zero dirty boards.
+            if ScalingDiagnostics then
+                ScalingDiagnostics.Increment("WorkService.IdleSkips")
+            end
+            return 0
+        end
     end
     local timerName
     local timerStart

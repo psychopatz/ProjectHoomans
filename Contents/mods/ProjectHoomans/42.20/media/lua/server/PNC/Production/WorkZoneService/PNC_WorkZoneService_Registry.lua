@@ -79,6 +79,17 @@ local function syncCoreZone(zone)
     })
 end
 
+local function notifyBlackboard(zone, reason)
+    if not zone or not PNC.WorkBlackboard
+        or type(PNC.WorkBlackboard.OnZoneChanged) ~= "function"
+    then return end
+    local baseKey = zone.baseId ~= "" and zone.baseId
+        or (zone.colonyId ~= "" and zone.colonyId)
+        or (zone.ownerId ~= "" and zone.ownerId)
+        or "default"
+    PNC.WorkBlackboard.OnZoneChanged(baseKey, zone.operation, reason)
+end
+
 ---Creates or registers a work zone with normalized PC_GridRegion geometry.
 function Service.CreateZone(args)
     args = type(args) == "table" and args or {}
@@ -116,7 +127,32 @@ function Service.CreateZone(args)
             Service.AssignWorker(id, npcId)
         end
     end
+    notifyBlackboard(zone, "zone_created")
     return zone
+end
+
+---Creates or updates an existing work zone in-place (preserving claims if unchanged).
+function Service.UpsertZone(args)
+    args = type(args) == "table" and args or {}
+    local id = args.id and tostring(args.id) or nil
+    local existing = id and Service.Data.zones[id] or nil
+    if not existing then
+        return Service.CreateZone(args)
+    end
+    local geometry, bounds, geomReason = Internal.resolveGeometry(args)
+    if not geometry then return nil, geomReason end
+    existing.geometry = geometry
+    existing.bounds = bounds
+    if args.enabled ~= nil then existing.enabled = args.enabled ~= false end
+    if args.baseId ~= nil then existing.baseId = tostring(args.baseId) end
+    if args.colonyId ~= nil then existing.colonyId = tostring(args.colonyId) end
+    if args.ownerId ~= nil then existing.ownerId = tostring(args.ownerId) end
+    if type(args.metadata) == "table" then existing.metadata = args.metadata end
+    existing.cursor = 1
+    existing.revision = (tonumber(existing.revision) or 1) + 1
+    syncCoreZone(existing)
+    notifyBlackboard(existing, "zone_updated")
+    return existing
 end
 
 ---Looks up a registered work zone by id.
@@ -149,6 +185,7 @@ function Service.DisableZone(zoneId)
     if not zone then return false, "WORK_ZONE_NOT_FOUND" end
     zone.enabled = false
     zone.revision = (tonumber(zone.revision) or 1) + 1
+    notifyBlackboard(zone, "zone_disabled")
     return true, zone
 end
 
@@ -157,6 +194,7 @@ function Service.DeleteZone(zoneId)
     local id = tostring(zoneId or "")
     local zone = Service.GetZone(id)
     if not zone then return false, "WORK_ZONE_NOT_FOUND" end
+    notifyBlackboard(zone, "zone_deleted")
     zone.claims = {}
     zone.workers = {}
     Service.Data.zones[id] = nil

@@ -61,6 +61,15 @@ function Service.CreateZone(args)
     if not registerCoreZone(zone) then return nil, "zone_registry_rejected" end
     Service.Data.zones[id] = zone
     Service.Data.zoneOrder[#Service.Data.zoneOrder + 1] = id
+    if PNC.WorkZoneService and type(PNC.WorkZoneService.UpsertZone) == "function" then
+        PNC.WorkZoneService.UpsertZone({
+            id = zone.id, operation = "LUMBER", zoneType = "LUMBER",
+            ownerType = zone.ownerType, ownerId = zone.ownerId,
+            colonyId = tostring(args.colonyId or zone.ownerId or ""),
+            baseId = tostring(args.baseId or ""),
+            geometry = zone.geometry, bounds = zone.bounds, enabled = true,
+        })
+    end
     local ids = type(args.npcIds) == "table" and args.npcIds or {}
     for index = 1, math.min(#ids, Service.MAX_WORKERS_PER_ZONE) do
         Service.AssignWorker(id, ids[index])

@@ -126,6 +126,15 @@ function Service.CreateZone(args)
     if not registerCoreZone(zone) then return nil, "zone_registry_rejected" end
     data.zones[id] = zone
     data.zoneOrder[#data.zoneOrder + 1] = id
+    if PNC.WorkZoneService and type(PNC.WorkZoneService.UpsertZone) == "function" then
+        PNC.WorkZoneService.UpsertZone({
+            id = zone.id, operation = "FISHING", zoneType = "FISHING",
+            ownerType = zone.ownerType, ownerId = zone.ownerId,
+            colonyId = tostring(args.colonyId or zone.ownerId or ""),
+            baseId = tostring(args.baseId or ""),
+            geometry = zone.geometry, bounds = zone.bounds, enabled = true,
+        })
+    end
     local ids = type(args.npcIds) == "table" and args.npcIds or {}
     for index = 1, math.min(#ids, Service.MAX_WORKERS_PER_ZONE) do
         Service.AssignWorker(id, ids[index])
@@ -153,6 +162,9 @@ function Service.DeleteZone(zoneId, reason)
     end
     if Zones and type(Zones.remove) == "function" then
         Zones.remove(id)
+    end
+    if PNC.WorkZoneService and type(PNC.WorkZoneService.DeleteZone) == "function" then
+        PNC.WorkZoneService.DeleteZone(id)
     end
     data.zones[id] = nil
     for index = #data.zoneOrder, 1, -1 do

@@ -202,8 +202,8 @@ listing:close()
 -- PNC_WorldItemContext_Objects and PNC_WorldItemContext_Approach add unified
 -- object discovery and walkable approach helpers onto the shared WorldItemContext
 -- bucket cache (1106 files).
--- Current server Lua inventory count (updated after traversal/navigation additions).
-T.equal(#serverOnlyFiles, 1161,
+-- Current server Lua inventory count (includes W2 WorkBlackboard + WorkGivers).
+T.equal(#serverOnlyFiles, 1163,
     "server Lua inventory changed without updating the MP loader gate")
 T.truthy(true, "facility-state reconciler is covered by the loader gate")
 
