@@ -548,6 +548,32 @@ function Coordinator.Pump(now, options)
         results.npcs = { changed = (tonumber(flushCount) or 0) > 0 }
     end
 
+    -- Dedicated / coop servers do not fire Events.OnSave; when an explicit
+    -- durable order transition (such as Go Home / Follow) marks "coreActors",
+    -- flush the dirty Core actor bucket on this bounded pump pass instead of
+    -- waiting up to 60s for the next periodic checkpoint. Routine background
+    -- pumps without an explicit coreActors mark never rewrite RuntimeStore.
+    local isDedicated = type(isServer) == "function" and isServer() == true
+    local explicitCoreFlush = Coordinator.PendingDomains.coreActors == true
+        or options.flushCoreStore == true
+    if isDedicated
+        and explicitCoreFlush
+        and PNC.Registry
+        and PNC.Registry.CoreStoreDirty == true
+        and PsychopatzCore
+        and PsychopatzCore.Actors
+        and PsychopatzCore.Actors.RuntimeStore
+        and PsychopatzCore.Actors.RuntimeStore.Registry
+        and type(PsychopatzCore.Actors.RuntimeStore.Save) == "function"
+    then
+        local saveOK, storeSaved = pcall(PsychopatzCore.Actors.RuntimeStore.Save)
+        if saveOK and storeSaved then
+            PNC.Registry.CoreStoreDirty = false
+            Coordinator.LastCoreStoreFlushAt = now
+            results.coreActors = { changed = true }
+        end
+    end
+
     Coordinator.LastPumpAt = now
     Coordinator.Metrics.pumpRuns =
         (tonumber(Coordinator.Metrics.pumpRuns) or 0) + 1
@@ -571,6 +597,12 @@ function Coordinator.Pump(now, options)
             or PNC.Registry.CoreStoreDirty == true)
     then
         remainingPending.npcs = true
+        if isDedicated and explicitCoreFlush and results.coreActors == nil
+            and (hasEntries(PNC.Registry.DirtyByID)
+                or PNC.Registry.CoreStoreDirty == true)
+        then
+            remainingPending.coreActors = true
+        end
     end
     Coordinator.PendingDomains = remainingPending
 

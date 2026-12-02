@@ -376,6 +376,21 @@ Status.Register("facility_activity", 80, function(record)
         })
 end)
 
+Status.Register("world_item", 78, function(record)
+    local wi = worldItemActivity(record)
+    if not wi then return nil end
+    local isRip = wi.action == "rip_bandage"
+    return activity(
+        isRip and "world_item:rip_bandage" or "world_item:grab",
+        isRip and "UI_PNC_Activity_RippingBandage" or "UI_PNC_Activity_Scavenging",
+        isRip and "Ripping Bandage" or "Scavenging",
+        {
+            phase = wi.phase,
+            activityItemFullType = wi.fullType,
+        }
+    )
+end)
+
 Status.Register("work_and_home", 70, function(record)
     return PNC.WorkService and PNC.WorkService.BuildActionInformation
         and PNC.WorkService.BuildActionInformation(record) or nil

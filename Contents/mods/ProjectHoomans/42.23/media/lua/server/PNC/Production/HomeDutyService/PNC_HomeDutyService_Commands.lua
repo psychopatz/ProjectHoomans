@@ -34,6 +34,9 @@ function Service.CancelActiveTask(record, reason)
             return false, stopReason or "FISHING_CANCELLATION_FAILED"
         end
     end
+    if PNC.WorldItemService and type(PNC.WorldItemService.ClearIntent) == "function" then
+        PNC.WorldItemService.ClearIntent(record.id, reason or "return_home_command")
+    end
     return true
 end
 H.CancelActiveTask = Service.CancelActiveTask
@@ -84,6 +87,26 @@ function Service.SendHome(record, baseId, reason, options)
     if not point then return false, pointReason end
     local forceDestination = type(options) == "table"
         and (options.forceDestination == true or allowFollowOverride)
+    local function setHomeStandingOrder()
+        record.standingOrder = {
+            kind = "colony_home",
+            baseId = base.id,
+            x = point.x,
+            y = point.y,
+            z = point.z,
+            radius = point.radius,
+            homeZoneId = point.homeZoneId or base.baseZoneId,
+            stockpileNodeId = point.stockpileNodeId,
+        }
+        if record.runtime then
+            record.runtime.followOrderActive = nil
+        end
+    end
+    if allowFollowOverride and PNC.WorldItemService
+        and type(PNC.WorldItemService.ClearIntent) == "function"
+    then
+        PNC.WorldItemService.ClearIntent(record.id, "return_home_command")
+    end
     if Service.IsReturningHome(record, base.id) then
         -- A stale colony_home order can outlive the travel journey that was
         -- created to repair it. Without restoring the travel order here,
@@ -107,6 +130,7 @@ function Service.SendHome(record, baseId, reason, options)
                 record.orderSpec = travelOrder
             end
         end
+        setHomeStandingOrder()
         return true, "RETURNING_HOME", record.travel
     end
     if Service.IsAtHome(record, base.id) and not forceDestination then
@@ -136,12 +160,22 @@ function Service.SendHome(record, baseId, reason, options)
     if not journey then return false, journeyReason end
     record.runtime = record.runtime or {}
     record.runtime.homeBaseId = base.id
+    setHomeStandingOrder()
     if journey.state == "arrived" then
         record.runtime.homeState = "AT_HOME"
         record.runtime.homeJourneyId = nil
     else
         record.runtime.homeState = "RETURNING_HOME"
         record.runtime.homeJourneyId = journey.journeyId
+    end
+    if PNC.Registry and PNC.Registry.MarkDirty then
+        PNC.Registry.MarkDirty(record, "home_state")
+    end
+    if allowFollowOverride
+        and PNC.PersistenceCoordinator
+        and type(PNC.PersistenceCoordinator.MarkDomainDirty) == "function"
+    then
+        PNC.PersistenceCoordinator.MarkDomainDirty("coreActors", "return_home_command")
     end
     return true, "RETURNING_HOME", journey
 end
@@ -254,7 +288,14 @@ function Service.SendToPlayer(record, player, reason)
     then
         PNC.Travel.Service.Cancel(record, "follow_player_requested")
     end
-    return H.SetFollowing(record, username, onlineID)
+    local okFollow, followState = H.SetFollowing(record, username, onlineID)
+    if okFollow
+        and PNC.PersistenceCoordinator
+        and type(PNC.PersistenceCoordinator.MarkDomainDirty) == "function"
+    then
+        PNC.PersistenceCoordinator.MarkDomainDirty("coreActors", "follow_player_command")
+    end
+    return okFollow, followState
 end
 
 function Service.Recover(record, baseId)

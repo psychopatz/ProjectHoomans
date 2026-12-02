@@ -177,6 +177,25 @@ function H.Run(record, zombie, now)
         return true
     end
 
+    -- World-item actions (corpse-cloth ripping, urgent bandage/food grabs) are
+    -- driven by Tasking -> WorldItemExecutor. Yield behavior dispatch while a
+    -- world_item lease/intent owns the actor so AtHome / FollowOwner / Travel
+    -- cannot overwrite MoveIntent, HaltMovement, or activeBehavior on the same tick.
+    local worldItemState = runtime and runtime.worldItem or nil
+    if type(worldItemState) == "table" then
+        local wiLease = leases and leases.ForNPC and leases.ForNPC(record.id) or nil
+        local wiService = PNC.WorldItemService
+        local wiIntent = wiService and wiService.GetActiveIntent
+            and wiService.GetActiveIntent(record.id) or nil
+        if (wiLease and wiLease.sourceDomain == "world_item") or wiIntent ~= nil then
+            record.activeBehavior = worldItemState.action == "rip_bandage"
+                and "RipClothing" or "ScavengeItem"
+            notifyGroupPreemption(record, 2, "world_item", now)
+            return true
+        end
+        runtime.worldItem = nil
+    end
+
     -- Unified player-bounded opportunistic & directed looting runs BEFORE idle
     -- ambient roam/seat. Passive world-object looting only runs inside the
     -- PsychopatzCore.PlayerProximity active player bubble (MP-safe across all

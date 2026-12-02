@@ -29,6 +29,7 @@ local CompanionRecordRepository =
 local CombatRecordRepository =
     require "PNC/Core/Combat/PNC_CombatRecordRepository"
 local BodyRepository = require "PNC/Core/Presence/PNC_BodyRepository"
+local TravelRepository = require "PNC/Core/Travel/PNC_TravelRepository"
 
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}
@@ -275,6 +276,17 @@ function Extension.Encode(record, actor)
         end
     end
 
+    if type(record.travel) == "table"
+        and record.travel.ephemeralGroupHandoff ~= true
+        and PNC.Travel
+        and PNC.Travel.Model
+        and type(PNC.Travel.Model.IsActive) == "function"
+        and type(PNC.Travel.Model.BuildSummary) == "function"
+        and PNC.Travel.Model.IsActive(record.travel)
+    then
+        put("travel", PNC.Travel.Model.BuildSummary(record.travel, true))
+    end
+
     local fallbackMax = record.health and record.health.max
         or (PNC.Const and PNC.Const.DEFAULT_HP_MAX) or 100
     local serializedHealth = HealthRepository.Serialize(record.health, fallbackMax)
@@ -462,6 +474,63 @@ function Extension.Apply(record, ext)
         orderSpec = ext.orderSpec,
     })
 
+    if type(ext.travel) == "table" then
+        local activeTravel, journeyID = TravelRepository.RestoreRecord(
+            record,
+            ext,
+            CompanionRecordRepository.IsFollowing(record)
+        )
+        if activeTravel then
+            CompanionRecordRepository.SetTravelOrder(record, journeyID)
+            local meta = record.travel and record.travel.metadata or nil
+            local arrival = record.travel and record.travel.arrivalAction or nil
+            if type(meta) == "table" and meta.purpose == "return_home" then
+                record.runtime = record.runtime or {}
+                local baseId = meta.baseId
+                    or (type(arrival) == "table" and arrival.baseId)
+                    or nil
+                record.runtime.homeBaseId = baseId or record.runtime.homeBaseId
+                record.runtime.homeState = "RETURNING_HOME"
+                record.runtime.homeJourneyId = journeyID
+                record.runtime.followOrderActive = nil
+                if type(arrival) == "table" and arrival.type == "colony_home" then
+                    record.standingOrder = {
+                        kind = "colony_home",
+                        baseId = tostring(baseId or ""),
+                        x = tonumber(arrival.x),
+                        y = tonumber(arrival.y),
+                        z = tonumber(arrival.z) or tonumber(record.z) or 0,
+                        radius = math.max(1, tonumber(arrival.radius) or 3),
+                        homeZoneId = arrival.homeZoneId,
+                        stockpileNodeId = arrival.stockpileNodeId,
+                    }
+                end
+            end
+        end
+    elseif type(record.orderSpec) == "table"
+        and tostring(record.orderSpec.kind or "")
+            == tostring(PNC.Const and PNC.Const.ORDER_TRAVEL or "travel")
+        and record.travel == nil
+    then
+        -- Older saves persisted orderSpec={kind="travel"} without the journey
+        -- payload. Repair the dangling travel order to colony_home so colonists
+        -- resume returning home instead of freezing in an empty travel state.
+        local communityID = (type(record.affiliation) == "table"
+            and record.affiliation.communityID) or record.communityID
+        if communityID ~= nil and tostring(communityID) ~= "" then
+            record.orderSpec = {
+                kind = "colony_home",
+                baseId = "",
+                x = tonumber(record.anchorX) or tonumber(record.x) or 0,
+                y = tonumber(record.anchorY) or tonumber(record.y) or 0,
+                z = tonumber(record.anchorZ) or tonumber(record.z) or 0,
+                radius = 3,
+            }
+        else
+            record.orderSpec = nil
+        end
+    end
+
     if type(ext.health) == "table" then
         HealthRepository.RestoreHealth(record, ext.health)
     end
@@ -574,6 +643,9 @@ function Extension.RequiresStartupPromotion(ext, actor)
     if type(ext.orderSpec) == "table"
         and STARTUP_ACTIVE_ORDERS[tostring(ext.orderSpec.kind or "")] == true
     then
+        return true
+    end
+    if type(ext.travel) == "table" then
         return true
     end
     if type(ext.health) == "table" then

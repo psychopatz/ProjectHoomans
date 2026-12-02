@@ -151,12 +151,28 @@ local function isFollowingForWorldItem(record)
         == tostring(PNC.Const and PNC.Const.ORDER_FOLLOW or "follow")
 end
 
+local function isReturningOrTravelingForWorldItem(record)
+    local kind = tostring(record and record.orderSpec and record.orderSpec.kind or "")
+    if kind == tostring(PNC.Const and PNC.Const.ORDER_TRAVEL or "travel") then
+        return true
+    end
+    if PNC.HomeDutyService and type(PNC.HomeDutyService.IsReturningHome) == "function"
+        and PNC.HomeDutyService.IsReturningHome(record) == true
+    then
+        return true
+    end
+    return false
+end
+
 function Service.RequestBandageRip(record, options)
     options = type(options) == "table" and options or {}
     local urgent = options.urgent == true
     local force = options.force == true
     if not force and not isPlayerOwnedForWorldItem(record) then
         return false, "ai_uses_fast_rip"
+    end
+    if not force and isReturningOrTravelingForWorldItem(record) then
+        return false, "traveling"
     end
     local corpseOnlySources = {
         corpses = true,

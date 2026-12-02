@@ -38,6 +38,19 @@ local function isFollowing(record)
         == tostring(PNC.Const and PNC.Const.ORDER_FOLLOW or "follow")
 end
 
+local function isReturningOrTraveling(record)
+    local kind = tostring(record and record.orderSpec and record.orderSpec.kind or "")
+    if kind == tostring(PNC.Const and PNC.Const.ORDER_TRAVEL or "travel") then
+        return true
+    end
+    if PNC.HomeDutyService and type(PNC.HomeDutyService.IsReturningHome) == "function"
+        and PNC.HomeDutyService.IsReturningHome(record) == true
+    then
+        return true
+    end
+    return false
+end
+
 local function bandageCount(record)
     local Treatment, total = PNC.Treatment, 0
     for _, item in pairs(record and record.inventory and record.inventory.items or {}) do
@@ -151,6 +164,7 @@ function Service.TickAutonomous(record, now, options)
     if record.health and record.health.state == "incapacitated" then return false, "incapacitated" end
     now = tonumber(now) or nowMs()
     if isBusy(record, now) or isFollowing(record) then return false, "busy_or_following" end
+    if isReturningOrTraveling(record) then return false, "traveling" end
     local rt = record.runtime or {}
     if rt.medicalCare or rt.facilityActivity
         or (rt.selfTreatment and rt.selfTreatment.phase == "bandaging")

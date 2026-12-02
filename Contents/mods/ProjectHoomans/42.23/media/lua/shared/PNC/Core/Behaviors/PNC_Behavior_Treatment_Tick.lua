@@ -175,7 +175,11 @@ function Behavior.Tick(record, zombie, now)
                 if PNC.ProvisionScheduler and PNC.ProvisionScheduler.MarkDirty then
                     PNC.ProvisionScheduler.MarkDirty(record, "bandage", 0)
                 end
-                if PNC.WorldItemService and PNC.WorldItemService.RequestBandageRip then
+                local orderKind = tostring(record.orderSpec and record.orderSpec.kind or "")
+                local travelKind = tostring(Const.ORDER_TRAVEL or "travel")
+                if orderKind ~= travelKind
+                    and PNC.WorldItemService and PNC.WorldItemService.RequestBandageRip
+                then
                     PNC.WorldItemService.RequestBandageRip(record, {
                         urgent = true,
                         targetCount = 1,

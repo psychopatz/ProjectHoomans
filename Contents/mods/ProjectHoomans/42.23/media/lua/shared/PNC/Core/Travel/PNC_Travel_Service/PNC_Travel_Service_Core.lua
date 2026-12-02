@@ -312,6 +312,17 @@ function Service.AuditActiveLiveJourneys(nowMs, force)
             return
         end
         checked = checked + 1
+        local rt = record.runtime
+        local selfTreat = rt and rt.selfTreatment or nil
+        local medCare = rt and rt.medicalCare or nil
+        if (type(selfTreat) == "table"
+                and (selfTreat.phase == "bandaging" or selfTreat.phase == "ai_ripping"))
+            or (type(medCare) == "table" and medCare.phase == "treating")
+            or (rt and rt.receivingMedicalCareBy ~= nil)
+        then
+            journey.liveLastProgressAt = nowMs
+            return
+        end
         -- A journey that has never been ticked yet is not stalled: the
         -- creation stamp gives the movement lane a full grace window.
         lastProgress = tonumber(journey.liveLastProgressAt)
