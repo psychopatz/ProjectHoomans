@@ -185,6 +185,18 @@ local function clearStaleFacilityState(record, zombie)
             AnimationScenes.Stop(record, zombie, "stale_facility_scene")
             return true
         end
+        if definition and definition.category == "production"
+            and orderKind ~= "production_work"
+            and not (runtime and runtime.workOrderId)
+            and not (runtime and runtime.animationSceneDebug)
+            and AnimationScenes.Stop
+        then
+            AnimationScenes.Stop(record, zombie, "stale_production_scene")
+            if zombie and zombie.setVariable then
+                zombie:setVariable("PNCWorkOperation", "")
+            end
+            return true
+        end
     end
     return false
 end

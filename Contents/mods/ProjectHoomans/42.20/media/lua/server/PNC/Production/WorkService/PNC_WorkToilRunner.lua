@@ -293,6 +293,24 @@ function Runner.AbortOrder(order, lease, reason)
     if record and record.runtime then
         record.runtime.workApproachWatch = nil
         record.runtime.workApproachDiagnostic = nil
+        local scene = record.runtime.animationScene
+        if type(scene) == "table" and not record.runtime.animationSceneDebug then
+            local sid = tostring(scene.id or "")
+            local def = PNC.AnimationScenes and type(PNC.AnimationScenes.Get) == "function"
+                and PNC.AnimationScenes.Get(sid) or nil
+            if string.sub(sid, 1, 11) == "production."
+                or (def and tostring(def.category or "") == "production")
+            then
+                if PNC.AnimationScenes and type(PNC.AnimationScenes.Stop) == "function" then
+                    PNC.AnimationScenes.Stop(record, body, abortReason)
+                else
+                    record.runtime.animationScene = nil
+                end
+            end
+        end
+    end
+    if body and body.setVariable then
+        body:setVariable("PNCWorkOperation", "")
     end
     if record and body and PNC.BehaviorCommon
         and type(PNC.BehaviorCommon.HaltMovement) == "function"

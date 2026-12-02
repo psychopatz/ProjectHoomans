@@ -75,7 +75,43 @@ function Provider.Cancel(lease, reason)
     return ok, result
 end
 
-function Provider.Complete() return true end
+function Provider.Complete(lease)
+    if type(lease) == "table" and lease.npcId then
+        local record = PNC.Registry and PNC.Registry.Get
+            and PNC.Registry.Get(lease.npcId) or nil
+        local runtime = record and record.runtime or nil
+        if record and runtime
+            and (runtime.workOrderId == nil
+                or tostring(runtime.workOrderId) == tostring(lease.sourceRef or ""))
+        then
+            local zombie = PNC.Registry.GetLiveZombie
+                and PNC.Registry.GetLiveZombie(lease.npcId) or nil
+            local scene = runtime.animationScene
+            if type(scene) == "table" and not runtime.animationSceneDebug then
+                local sid = tostring(scene.id or "")
+                local def = PNC.AnimationScenes
+                    and type(PNC.AnimationScenes.Get) == "function"
+                    and PNC.AnimationScenes.Get(sid) or nil
+                if string.sub(sid, 1, 11) == "production."
+                    or (def and tostring(def.category or "") == "production")
+                then
+                    if PNC.AnimationScenes
+                        and type(PNC.AnimationScenes.Stop) == "function"
+                    then
+                        PNC.AnimationScenes.Stop(record, zombie,
+                            "work_lease_complete")
+                    else
+                        runtime.animationScene = nil
+                    end
+                end
+            end
+            if zombie and zombie.setVariable then
+                zombie:setVariable("PNCWorkOperation", "")
+            end
+        end
+    end
+    return true
+end
 
 function Provider.GetRecoveryState(lease)
     local order = Work and Work.Queries.Get(lease.sourceRef)
