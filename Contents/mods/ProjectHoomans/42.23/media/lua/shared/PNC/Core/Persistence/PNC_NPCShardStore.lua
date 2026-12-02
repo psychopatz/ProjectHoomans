@@ -39,6 +39,9 @@ local function ensureReg()
         SM.registerStore({ storeId = S.STORE_META, namespace = "hoomans", scope = "world",
             baseName = "npc_meta", schemaVersion = S.SCHEMA_VERSION, priority = 46 })
     end
+    if type(SM.registerUnmountCallback) == "function" then
+        SM.registerUnmountCallback("hoomans.npc_shards", S.ResetCache)
+    end
 end
 
 local function hasAny(t)
@@ -50,13 +53,10 @@ end
 local function split(rec)
     local c, h = {}, {}
     if type(rec) ~= "table" then return c, h end
-    for k, v in pairs(rec) do
-        if HOT[k] then h[k] = v else c[k] = v end
-    end
+    for k, v in pairs(rec) do if HOT[k] then h[k] = v else c[k] = v end end
     c.id, c.schemaVersion, h.id = rec.id, rec.schemaVersion, rec.id
     return c, h
 end
-
 local function merge(c, h)
     if type(c) ~= "table" and type(h) ~= "table" then return nil end
     local out = {}
@@ -64,14 +64,9 @@ local function merge(c, h)
     if type(h) == "table" then for k, v in pairs(h) do out[k] = v end end
     return out
 end
-
 local function readVal(r) return r:readValue() end
-
 function S.BucketForID(id) return P.bucketIndex(tostring(id or ""), S.BUCKET_COUNT) end
-
-function S.ResetCache()
-    st.cold, st.hot, st.dCold, st.dHot, st.mask, st.dir = {}, {}, {}, {}, 0, nil
-end
+function S.ResetCache() st.cold, st.hot, st.dCold, st.dHot, st.mask, st.dir = {}, {}, {}, {}, 0, nil end
 
 function S.PruneDeathMarkers(markers)
     if type(markers) ~= "table" then return {}, 0 end
@@ -108,22 +103,16 @@ end
 function S.LoadAllRecords(meta)
     st.cold, st.hot, st.dCold, st.dHot = {}, {}, {}, {}
     local mask = type(meta) == "table" and tonumber(meta.activeMask) or 0
-    st.mask = mask
-    local recs = {}
+    st.mask = mask; local recs = {}
     if mask <= 0 or not BE.isAvailable() then return recs end
-    ensureReg()
-    if not SM.ensureWorldMounted() then return recs end
+    ensureReg(); if not SM.ensureWorldMounted() then return recs end
     for b = 0, S.BUCKET_COUNT - 1 do
         if P.band32(mask, 2 ^ b) ~= 0 then
-            local c = SM.loadShard(S.STORE_EXT, "cold", b, readVal)
-            local h = SM.loadShard(S.STORE_EXT, "hot", b, readVal)
-            c = type(c) == "table" and c or {}
-            h = type(h) == "table" and h or {}
+            local c = SM.loadShard(S.STORE_EXT, "cold", b, readVal); c = type(c) == "table" and c or {}
+            local h = SM.loadShard(S.STORE_EXT, "hot", b, readVal); h = type(h) == "table" and h or {}
             st.cold[b], st.hot[b] = c, h
             for id, cr in pairs(c) do recs[tostring(id)] = merge(cr, h[id]) end
-            for id, hr in pairs(h) do
-                if not recs[tostring(id)] then recs[tostring(id)] = merge(nil, hr) end
-            end
+            for id, hr in pairs(h) do if not recs[tostring(id)] then recs[tostring(id)] = merge(nil, hr) end end
         end
     end
     return recs
@@ -149,39 +138,30 @@ function S.RemoveRecord(id)
 end
 
 function S.GetCachedRecord(id)
-    id = tostring(id or "")
-    if id == "" then return nil end
+    id = tostring(id or ""); if id == "" then return nil end
     local b = S.BucketForID(id)
     return merge(st.cold[b] and st.cold[b][id], st.hot[b] and st.hot[b][id])
 end
-
 function S.ClearAll()
     for b = 0, S.BUCKET_COUNT - 1 do
-        if hasAny(st.cold[b]) or P.band32(st.mask, 2 ^ b) ~= 0 then
-            st.cold[b], st.hot[b], st.dCold[b], st.dHot[b] = {}, {}, true, true
-        end
+        if hasAny(st.cold[b]) or P.band32(st.mask, 2 ^ b) ~= 0 then st.cold[b], st.hot[b], st.dCold[b], st.dHot[b] = {}, {}, true, true end
     end
     st.mask = 0
 end
-
 function S.Flush(dir)
     if not BE.isAvailable() then return false, "storage_unavailable" end
-    ensureReg()
-    local uuid, err = SM.ensureWorldMounted()
-    if not uuid then return false, err end
+    ensureReg(); local uuid, err = SM.ensureWorldMounted(); if not uuid then return false, err end
     local mask = 0
     for b = 0, S.BUCKET_COUNT - 1 do
         local c, h = st.cold[b], st.hot[b]
         if hasAny(c) or hasAny(h) then mask = mask + (2 ^ b) end
         if st.dCold[b] then
             local ok, e = SM.commitShard(S.STORE_EXT, "cold", b, function(w) w:beginSection(1, 0):writeValue(c or {}) end)
-            if not ok then return false, e end
-            st.dCold[b] = nil
+            if not ok then return false, e end; st.dCold[b] = nil
         end
         if st.dHot[b] then
             local ok, e = SM.commitShard(S.STORE_EXT, "hot", b, function(w) w:beginSection(1, 0):writeValue(h or {}) end)
-            if not ok then return false, e end
-            st.dHot[b] = nil
+            if not ok then return false, e end; st.dHot[b] = nil
         end
     end
     if type(dir) == "table" then
@@ -189,8 +169,7 @@ function S.Flush(dir)
         local p = {
             layoutVersion = dir.layoutVersion, schemaVersion = dir.schemaVersion,
             directoryRevision = dir.directoryRevision, activeMask = mask,
-            records = dir.records or {}, deathMarkers = dir.deathMarkers or {},
-            repairVersions = dir.repairVersions or {},
+            records = dir.records or {}, deathMarkers = dir.deathMarkers or {}, repairVersions = dir.repairVersions or {},
         }
         local ok, e = SM.commitShard(S.STORE_META, nil, nil, function(w) w:beginSection(1, 0):writeValue(p) end)
         if not ok then return false, e end
