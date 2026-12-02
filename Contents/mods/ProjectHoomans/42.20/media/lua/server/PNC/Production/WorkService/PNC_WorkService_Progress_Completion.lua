@@ -83,6 +83,27 @@ local function complete(order)
         end
     end
     local completedWorker = worker
+    if reason == "WORLD_EFFECT_PENDING"
+        or order.status == Status.WORLD_EFFECT_PENDING
+    then
+        order.completionStarted = nil
+        order.completionCommitted = false
+        order.status = Status.WORLD_EFFECT_PENDING
+        order.progress = order.requiredWork
+        order.updatedAt = now()
+        order.revision = (tonumber(order.revision) or 0) + 1
+        releaseClaim(order, "world_effect_pending", false, false)
+        if returnHomeAfterWork then
+            returnHomeAfterWork(completedWorker, order)
+        end
+        Repository.MarkDirty()
+        if PNC.WorldEffectService
+            and type(PNC.WorldEffectService.IndexOrder) == "function"
+        then
+            PNC.WorldEffectService.IndexOrder(order)
+        end
+        return true, "WORLD_EFFECT_PENDING"
+    end
     order.completionCommitted = true
     order.terminalPersisted = false
     order.status, order.progress = Status.COMPLETED, order.requiredWork

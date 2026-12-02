@@ -105,16 +105,30 @@ function Internal.Tick(at)
     end
     local blackboard = PNC.WorkBlackboard
     local activeOrdersPresent = hasAnyActiveOrder()
-    if blackboard and type(blackboard.HasAnyDirty) == "function" then
-        if blackboard.HasAnyDirty() then
-            blackboard.PumpDirtySlices(1)
-        elseif not forcedReset and not activeOrdersPresent then
-            -- O(1) idle fast-path: zero active orders and zero dirty boards.
-            if ScalingDiagnostics then
-                ScalingDiagnostics.Increment("WorkService.IdleSkips")
-            end
-            return 0
+    local blackboardDirty = blackboard
+        and type(blackboard.HasAnyDirty) == "function"
+        and blackboard.HasAnyDirty() == true or false
+    local nextHandlerAt = tonumber(Service.NextHandlerReconcileAt) or 0
+    if not forcedReset and nextHandlerAt <= 0
+        and not activeOrdersPresent and not blackboardDirty
+    then
+        -- Arm the first periodic reconciler deadline when a caller bypassed the
+        -- startup forcedReset pass; keeps the immediate idle fast-path O(1)
+        -- while still guaranteeing periodic wakeup after RECONCILE_HANDLER_INTERVAL_MS.
+        Service.NextHandlerReconcileAt = at + Service.RECONCILE_HANDLER_INTERVAL_MS
+        nextHandlerAt = Service.NextHandlerReconcileAt
+    end
+    local handlerDue = forcedReset or blackboardDirty
+        or at >= nextHandlerAt or at < (nextHandlerAt - 60000)
+    if blackboard and blackboardDirty then
+        blackboard.PumpDirtySlices(1)
+    elseif not forcedReset and not activeOrdersPresent and not handlerDue then
+        -- O(1) idle fast-path: zero active orders, zero dirty boards, and
+        -- periodic reconciler interval has not yet elapsed.
+        if ScalingDiagnostics then
+            ScalingDiagnostics.Increment("WorkService.IdleSkips")
         end
+        return 0
     end
     local timerName
     local timerStart
@@ -146,8 +160,7 @@ function Internal.Tick(at)
         PCUtil.sort(cachedReconcileIds, compareStringAsc)
         cachedReconcileCount = handlerCount
     end
-    local nextHandlerAt = tonumber(Service.NextHandlerReconcileAt) or 0
-    if forcedReset or at >= nextHandlerAt or at < (nextHandlerAt - 60000) then
+    if handlerDue then
         Service.NextHandlerReconcileAt = at + Service.RECONCILE_HANDLER_INTERVAL_MS
         for index = 1, #cachedReconcileIds do
             local fn = Service.ReconcileHandlers[cachedReconcileIds[index]]
@@ -157,6 +170,12 @@ function Internal.Tick(at)
     if reconciliationTimerName then
         ScalingDiagnostics.EndTiming(
             reconciliationTimerName, reconciliationTimerStart)
+    end
+    if not activeOrdersPresent and not hasAnyActiveOrder() then
+        if timerName then
+            ScalingDiagnostics.EndTiming(timerName, timerStart)
+        end
+        return 0
     end
     local ids = {}
     for id, order in pairs(Repository.State.byId) do

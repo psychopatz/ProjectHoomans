@@ -146,11 +146,11 @@ end
 
 function Provider.Start() return true end
 
-function Provider.RollbackAssignment(intent, _, reason)
+function Provider.RollbackAssignment(intent, assignment, reason)
     if type(intent) == "table" and intent.pullTicket == true then
         if PNC.WorkGivers and type(PNC.WorkGivers.ReleaseTicket) == "function" then
             return PNC.WorkGivers.ReleaseTicket(intent,
-                reason or "assignment_rolled_back")
+                reason or "assignment_rolled_back", assignment)
         end
         return true
     end

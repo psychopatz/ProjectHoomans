@@ -32,6 +32,20 @@ function Intent.Normalize(candidate)
     output.interruptPolicy = tostring(candidate.interruptPolicy or "NORMAL")
     output.revision = math.max(1, math.floor(tonumber(candidate.revision) or 1))
     output.createdAt = tonumber(candidate.createdAt) or PNC.Core.Now()
+    if candidate.pullTicket == true then
+        output.pullTicket = true
+        output.giverId = candidate.giverId ~= nil
+            and tostring(candidate.giverId) or nil
+        output.claimKey = candidate.claimKey ~= nil
+            and tostring(candidate.claimKey) or nil
+        output.zoneId = candidate.zoneId ~= nil
+            and tostring(candidate.zoneId) or nil
+        output.targetKey = candidate.targetKey ~= nil
+            and tostring(candidate.targetKey) or nil
+        if type(candidate.ticketData) == "table" then
+            output.ticketData = candidate.ticketData
+        end
+    end
     return output
 end
 

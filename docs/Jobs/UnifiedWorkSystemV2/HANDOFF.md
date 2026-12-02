@@ -1,12 +1,12 @@
 # Handoff: UnifiedWorkSystemV2
 
 ## Session Snapshot
-- **Updated At:** 2026-12-02T03:58:00Z
+- **Updated At:** 2026-12-02T07:32:00Z
 - **Mode:** `committed_handoff` (`phase_commit: self`)
 - **State:** `READY FOR USER LIVE TEST`
-- **Parent Goal:** COMPLETE (developer-verifiable phases **W0–W5** `TEST_VERIFIED` and committed locally on `main`)
+- **Parent Goal:** COMPLETE (developer-verifiable phases **W0–W5** + **Post-W5 Audit Fixes 1–4** `TEST_VERIFIED` and committed locally on `main`)
 - **Repo:** `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` (`main`)
-- **Participant Repo Note:** `/home/psychopatz/Zomboid/Workshop/psychopatzCore` untouched (4 unrelated dirty Travel/SurvivorWorld files preserved).
+- **Participant Repo Note:** `/home/psychopatz/Zomboid/Workshop/psychopatzCore` untouched.
 
 ## Verified Phase Commits on `main`
 - **W0:** `6e70e37d1` — WorldEffect 3-state wait deadlock fix, legacy `work:12` repair, `P1..P4` priority & `WORK_POLICY_CHANGED` wakeup, Kahlua2 sort safety.
@@ -15,12 +15,13 @@
 - **W3:** `3b82306b1` — Compiled `WorkScenario.workDefs` + `WorkToilRunner` VM across all 4 chores, direct `SFarmingSystem` unloaded mutation + `FARM_PLOW` + `gos_farming.bin` caps, `CORPSE_TRANSFER` auto-retarget/decay/`DISPOSE` safety, dedicated-MP `BUILD_OBJECT_SPAWN`, retired legacy `"farming"`/`"lumber"`/`"fishing"` Tasking providers.
 - **W4:** `abd4312e6` — `MedicalCare`/`Scavenge` `WORK_POLICY_CHANGED` alignment, on-demand "Why Not Working?" UI, chunk-grouped `WorldEffectDebugWindow` + `"FORCE RECONCILE"` (zero cost when closed).
 - **W5:** Phase W5 commit (scale smoke, full-suite verification fixes, 6-point adversarial audit, and reconciled docs).
+- **Post-W5 Audit Fixes (1–4):** Idle `WorkService.Tick` wakeup + real `WorkBlackboard` dirty emitters (`OnZombieDeath`, `RecordCorpseObserved`, `OnStorageDelta`, `FARMING`), `WORLD_EFFECT_PENDING` preservation + `ApplyDeferredBuildSpawn` `APPLIED` state ordering + save/load preservation, end-to-end `WorkGivers` pull-ticket pipeline (`TaskIntent.Normalize` + transient runtime `WorkOrder` materialization/teardown excluded from ModData), and Build 42 global 6-arg `getVegetablesNumber` skill-scaled abstract harvest yields, proved end-to-end by `tests/pnc_unified_work_v2_e2e_audit_smoke.lua`.
 
 ## Verification Summary (`TEST_VERIFIED`)
-- **Focused W0–W5 & Regression Smokes:** `12/12 PASS` (`pnc_unified_work_v2_scale_smoke`, `pnc_w0_work_unblock_smoke`, `pnc_w1_world_effect_journal_clock_smoke`, `pnc_w2_work_giver_blackboard_smoke`, `pnc_w3_unified_work_fidelity_smoke`, `pnc_w4_policy_debug_observability_smoke`, `pnc_building_completion_smoke`, `pnc_farming_service_presence_boundary_smoke`, `pnc_farming_work_adapter_smoke`, `pnc_world_effect_service_smoke`, `pnc_mp_server_file_guard_smoke`, `pnc_u1_work_foundation_unification_smoke`).
-- **Work/Domain/Autonomy/Debug Suite:** `103/103 PASS` (excluding unrelated pre-existing `pnc_network_scale_smoke`).
-- **Full Lua Test Suite:** `1182/1227 PASS` (`45` pre-existing unrelated failures across Semantics/Travel/LightweightRuntime/Translation/PresenceBoundary; **0 new regressions**).
-- **Kahlua2 Linter:** `pz-kahlua-lint --severity=ERROR` = **0 errors** across all 64 touched/created mod Lua files.
+- **Focused W0–W5 & Post-W5 Audit Smokes:** `11/11 PASS` (`pnc_unified_work_v2_e2e_audit_smoke`, `pnc_w0_work_unblock_smoke`, `pnc_w1_world_effect_journal_clock_smoke`, `pnc_w2_work_giver_blackboard_smoke`, `pnc_w3_unified_work_fidelity_smoke`, `pnc_w4_policy_debug_observability_smoke`, `pnc_unified_work_v2_scale_smoke`, `pnc_building_completion_smoke`, `pnc_farming_work_adapter_smoke`, `pnc_corpse_haul_toil_and_backdrag_smoke`, `pnc_mp_server_file_guard_smoke`).
+- **Work/Combat/Animation Health Check:** `python3 tests/check_work_system_health.py` **PASS** (`0` bare `table.sort` across 3594 Lua files; `0` Kahlua2 errors across 269 Lua files; `11/11` health smokes PASS).
+- **Full Lua Test Suite:** **`1235/1235 PASS`** in `68.56s` (`0` failures, `0` regressions).
+- **Kahlua2 Linter:** `pz-kahlua-lint --severity=ERROR` = **0 errors** across all 18 touched/new Lua files.
 - **Final 6-Point Adversarial Audit:**
   - **(a) 0 bare `table.sort`:** Verified **0** across `Production/`, `Tasking/`, `Farming/`, `Lumber/`, `Fishing/`, `UI/Colonist/`, and `UI/WorldEffects/`.
   - **(b) 0 wall-clock abstract timers:** Verified `GameTime:getWorldAgeHours()` (`PNC.WorldClock` / `WorldEffects.NowWorldAgeHours`) drives abstract work progress, retry backoff, and decay expiry.

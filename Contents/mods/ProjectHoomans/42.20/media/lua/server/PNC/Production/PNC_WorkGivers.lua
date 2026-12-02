@@ -187,6 +187,102 @@ function Givers.ValidateTicket(intent)
     return true
 end
 
+local function materializeRuntimeOrderForTicket(intent, assignment)
+    local repo = PNC.WorkRepository
+    if not repo or type(repo.Put) ~= "function" then return nil end
+    local statusDef = Definitions.STATUS or {}
+    local ticket = type(intent.ticketData) == "table" and intent.ticketData or {}
+    local npcId = tostring(intent.npcId)
+    local record = PNC.Registry and type(PNC.Registry.Get) == "function"
+        and PNC.Registry.Get(npcId) or nil
+    local baseId = baseIdForRecord(record)
+    local aff = record and type(record.affiliation) == "table"
+        and record.affiliation or nil
+    local orderId = tostring(assignment.orderId or assignment.sourceRef
+        or intent.sourceRef or intent.taskId)
+    local existing = type(repo.Get) == "function" and repo.Get(orderId) or nil
+    if existing and existing.transientPullTicket ~= true then
+        orderId = "ticket_order:" .. orderId .. ":" .. npcId
+    end
+    local operation = tostring(intent.kind or ticket.operation or "WORK")
+    local now = nowMs()
+    local priority = tonumber(ticket.priority)
+        or math.floor(((tonumber(intent.urgency) or 0.7) * 200) - 100)
+    local order = {
+        id = orderId,
+        transientPullTicket = true,
+        operation = operation,
+        status = statusDef.CLAIMED or "CLAIMED",
+        workerId = npcId,
+        requiredWorkerId = npcId,
+        colonyId = tostring(ticket.colonyId or (aff and aff.communityID) or ""),
+        factionId = tostring(ticket.factionId or (aff and aff.factionID) or ""),
+        baseId = tostring(ticket.baseId or baseId or ""),
+        priority = priority,
+        requiredWork = math.max(1, tonumber(ticket.requiredWork) or 1),
+        progress = 0,
+        executionMode = tostring(ticket.executionMode or "LIVE"),
+        phase = ticket.phase or (operation == "CORPSE_HAUL" and "SOURCE_APPROACH" or nil),
+        createdAt = tonumber(intent.createdAt) or now,
+        updatedAt = now,
+        lastProgressAt = now,
+        revision = 1,
+        claimKey = intent.claimKey,
+        giverId = intent.giverId,
+        targetKey = intent.targetKey,
+        zoneId = intent.zoneId,
+        payload = {
+            pullTicket = true,
+            giverId = intent.giverId,
+            claimKey = intent.claimKey,
+            zoneId = intent.zoneId,
+            targetKey = intent.targetKey,
+            x = ticket.x,
+            y = ticket.y,
+            z = ticket.z,
+            sourceX = ticket.sourceX or ticket.x,
+            sourceY = ticket.sourceY or ticket.y,
+            sourceZ = ticket.sourceZ or ticket.z,
+            interactionX = ticket.interactionX or ticket.x,
+            interactionY = ticket.interactionY or ticket.y,
+            interactionZ = ticket.interactionZ or ticket.z,
+            action = ticket.action,
+            haulToken = ticket.haulToken,
+            deathMarkerId = ticket.deathMarkerId,
+        },
+    }
+    repo.Put(order)
+    if record then
+        record.runtime = record.runtime or {}
+        record.runtime.workOrderId = order.id
+    end
+    return order
+end
+
+local function removeTransientOrder(orderId, npcId)
+    local repo = PNC.WorkRepository
+    if not orderId or not repo or type(repo.Get) ~= "function" then
+        return false
+    end
+    local order = repo.Get(orderId)
+    if not order or order.transientPullTicket ~= true then
+        return false
+    end
+    local workerId = tostring(npcId or order.workerId or "")
+    if workerId ~= "" and PNC.Registry and type(PNC.Registry.Get) == "function" then
+        local record = PNC.Registry.Get(workerId)
+        if record and record.runtime
+            and tostring(record.runtime.workOrderId or "") == tostring(orderId)
+        then
+            record.runtime.workOrderId = nil
+        end
+    end
+    if type(repo.Remove) == "function" then
+        return repo.Remove(orderId) == true
+    end
+    return false
+end
+
 function Givers.ClaimTicket(intent)
     if type(intent) ~= "table" or intent.pullTicket ~= true then
         return nil, "NOT_A_PULL_TICKET"
@@ -205,6 +301,7 @@ function Givers.ClaimTicket(intent)
     end
     local giver = Givers.Get(intent.giverId)
     local assignment = {
+        claimKey = claimKey,
         claimKeys = claimKey and { claimKey } or nil,
         claimOwnerId = tostring(intent.npcId),
         giverId = intent.giverId,
@@ -224,19 +321,44 @@ function Givers.ClaimTicket(intent)
             for k, v in pairs(extra) do assignment[k] = v end
         end
     end
+    if not assignment.orderId then
+        local order = materializeRuntimeOrderForTicket(intent, assignment)
+        if order then
+            assignment.orderId = order.id
+            assignment.sourceRef = order.id
+            assignment.transientOrderId = order.id
+            assignment.executionMode = order.executionMode
+        end
+    elseif not assignment.sourceRef then
+        assignment.sourceRef = assignment.orderId
+    end
     return assignment
 end
 
-function Givers.ReleaseTicket(intent, reason)
-    if type(intent) ~= "table" then return true end
+function Givers.ReleaseTicket(intentOrLease, reason, assignment)
+    if type(intentOrLease) ~= "table" then return true end
     local claims = PNC.Tasking and PNC.Tasking.Claims or nil
-    if intent.claimKey and claims and type(claims.Release) == "function" then
-        claims.Release(intent.claimKey, tostring(intent.npcId),
-            reason or "ticket_released")
+    local npcId = tostring(intentOrLease.npcId or "")
+    local claimKey = intentOrLease.claimKey
+        or (type(assignment) == "table" and assignment.claimKey) or nil
+    if not claimKey and type(intentOrLease.claimKeys) == "table" then
+        claimKey = intentOrLease.claimKeys[1]
     end
-    local giver = Givers.Get(intent.giverId)
+    if claimKey and claims and type(claims.Release) == "function" then
+        claims.Release(claimKey, npcId, reason or "ticket_released")
+    end
+    local transientOrderId = intentOrLease.transientOrderId
+        or (type(assignment) == "table" and (assignment.transientOrderId
+            or assignment.orderId))
+        or intentOrLease.sourceRef
+    if transientOrderId then
+        removeTransientOrder(transientOrderId, npcId)
+    end
+    local giverId = intentOrLease.giverId
+        or (type(assignment) == "table" and assignment.giverId) or nil
+    local giver = Givers.Get(giverId)
     if giver and type(giver.ReleaseTicket) == "function" then
-        giver.ReleaseTicket(intent, reason)
+        giver.ReleaseTicket(intentOrLease, reason)
     end
     return true
 end

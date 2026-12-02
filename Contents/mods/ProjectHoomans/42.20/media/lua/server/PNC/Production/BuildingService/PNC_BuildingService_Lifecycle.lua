@@ -193,11 +193,27 @@ function H.ApplyDeferredBuildSpawn(order, effect)
             reason = finalizeReason or "BUILD_FINALIZE_RETRY",
         }
     end
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    if tostring(effect.state or "") ~= "APPLIED" then
+        effect.state = "APPLIED"
+        effect.appliedAt = now
+        effect.updatedAt = now
+    end
     if PNC.WorkService and PNC.WorkService.Commands
         and PNC.WorkService.Commands.CompleteDeferred
     then
-        PNC.WorkService.Commands.CompleteDeferred(order.id,
-            "build_object_spawned")
+        local completed, completionErr = PNC.WorkService.Commands.CompleteDeferred(
+            order.id, "build_object_spawned")
+        if completed ~= true then
+            effect.state = "PENDING"
+            effect.waitReason = "BUILD_COMPLETION_RETRY"
+            effect.updatedAt = now
+            Repository.MarkDirty()
+            return {
+                status = "RETRY_WAIT",
+                reason = tostring(completionErr or "BUILD_COMPLETION_RETRY"),
+            }
+        end
     else
         order.status = "COMPLETED"
         Repository.MarkDirty()

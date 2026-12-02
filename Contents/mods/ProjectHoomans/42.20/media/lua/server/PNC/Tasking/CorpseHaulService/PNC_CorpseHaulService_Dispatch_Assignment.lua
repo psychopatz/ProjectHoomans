@@ -25,6 +25,25 @@ local function findBaseAssignment(base)
     if #corpses <= 0 then
         return nil, "NO_CORPSE_IN_SOURCE_REGION"
     end
+    if PNC.WorkBlackboard
+        and type(PNC.WorkBlackboard.RecordCorpseObserved) == "function"
+    then
+        for i = 1, #corpses do
+            local observed = corpses[i]
+            if observed and observed.x ~= nil and observed.y ~= nil then
+                PNC.WorkBlackboard.RecordCorpseObserved(base.id, {
+                    key = observed.token or observed.deathMarkerId
+                        or (tostring(observed.x) .. ":" .. tostring(observed.y)
+                            .. ":" .. tostring(observed.z or 0)),
+                    x = observed.x,
+                    y = observed.y,
+                    z = observed.z or 0,
+                    haulToken = observed.token,
+                    deathMarkerId = observed.deathMarkerId,
+                })
+            end
+        end
+    end
     if not destinationRegion and #facilities <= 0 then
         return nil, "NO_STOCKPILE_DESTINATION"
     end

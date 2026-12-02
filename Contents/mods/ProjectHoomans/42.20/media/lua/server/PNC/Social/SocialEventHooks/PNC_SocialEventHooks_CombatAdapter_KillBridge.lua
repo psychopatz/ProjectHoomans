@@ -55,6 +55,21 @@ end
 function H.OnZombieDead(killer, zombie, context)
     local threatID = context and context.threatID
         or tostring(call(zombie, "getOnlineID") or "nil")
+    if zombie and PNC.WorkBlackboard
+        and type(PNC.WorkBlackboard.OnZombieDeath) == "function"
+    then
+        local zx = call(zombie, "getX")
+        local zy = call(zombie, "getY")
+        local zz = call(zombie, "getZ") or 0
+        if zx ~= nil and zy ~= nil then
+            PNC.WorkBlackboard.OnZombieDeath(
+                math.floor(tonumber(zx) or 0),
+                math.floor(tonumber(zy) or 0),
+                math.floor(tonumber(zz) or 0),
+                { onlineID = call(zombie, "getOnlineID") }
+            )
+        end
+    end
     local result, reason = Hooks.HandleClientZombieKill(
         killer, zombie, context
     )

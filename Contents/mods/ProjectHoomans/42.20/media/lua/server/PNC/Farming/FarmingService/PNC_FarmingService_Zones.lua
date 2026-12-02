@@ -140,6 +140,11 @@ function Service.SetZoneDesiredCrop(zoneId, desiredCrop)
     end
     zone.desiredCrop = crop
     zone.revision = (tonumber(zone.revision) or 1) + 1
+    if PNC.WorkBlackboard and type(PNC.WorkBlackboard.MarkDirty) == "function" then
+        local bk = (zone.baseId ~= "" and zone.baseId)
+            or (zone.colonyId ~= "" and zone.colonyId) or "default"
+        PNC.WorkBlackboard.MarkDirty(bk, "FARMING", "farming_crop_changed")
+    end
     if PNC.FarmingWorkAdapter and PNC.FarmingWorkAdapter.EnsureZoneOrder then
         PNC.FarmingWorkAdapter.EnsureZoneOrder(zone)
     end
@@ -152,6 +157,11 @@ function Service.SetZonePolicy(zoneId, policy)
     if not zone then return false, "FARM_ZONE_NOT_FOUND" end
     zone.policy = Farming.NormalizePolicy(policy)
     zone.revision = (tonumber(zone.revision) or 1) + 1
+    if PNC.WorkBlackboard and type(PNC.WorkBlackboard.MarkDirty) == "function" then
+        local bk = (zone.baseId ~= "" and zone.baseId)
+            or (zone.colonyId ~= "" and zone.colonyId) or "default"
+        PNC.WorkBlackboard.MarkDirty(bk, "FARMING", "farming_policy_changed")
+    end
     if PNC.FarmingWorkAdapter and PNC.FarmingWorkAdapter.EnsureZoneOrder then
         PNC.FarmingWorkAdapter.EnsureZoneOrder(zone)
     end

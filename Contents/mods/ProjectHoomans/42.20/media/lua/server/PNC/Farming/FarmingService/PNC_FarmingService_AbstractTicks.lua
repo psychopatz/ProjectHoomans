@@ -106,19 +106,29 @@ local function consumeAbstractWater(record, target, runtime)
     return false, "WATER_MATERIAL_MISSING"
 end
 
-local function computeVanillaHarvestYield(plant, entry, target)
+local function computeVanillaHarvestYield(plant, entry, target, record)
     local vegType = tostring(entry.vegetableName or entry.typeOfSeed or "Cabbages")
     if not string.find(vegType, "%.") then vegType = "Base." .. vegType end
     local props = farming_vegetableconf and farming_vegetableconf.props
         and farming_vegetableconf.props[tostring(entry.typeOfSeed or "")] or nil
+    local minVeg = tonumber(props and props.minVeg or entry.minVeg) or 2
+    local maxVeg = tonumber(props and props.maxVeg or entry.maxVeg) or 4
+    local minVegAuth = tonumber(props and props.minVegAutorized
+        or entry.minVegAutorized) or minVeg
+    local maxVegAuth = tonumber(props and props.maxVegAutorized
+        or entry.maxVegAutorized) or maxVeg
+    local skill = farmingSkillLevel(record)
+    local globalGetVeg = type(getVegetablesNumber) == "function"
+        and getVegetablesNumber
+        or (_G and type(_G.getVegetablesNumber) == "function"
+            and _G.getVegetablesNumber or nil)
     local vegQty
-    if farming_vegetableconf
+    if type(globalGetVeg) == "function" then
+        vegQty = tonumber(globalGetVeg(
+            minVeg, maxVeg, minVegAuth, maxVegAuth, plant, skill))
+    elseif farming_vegetableconf
         and type(farming_vegetableconf.getVegetablesNumber) == "function"
     then
-        local minVeg = tonumber(props and props.minVeg or entry.minVeg) or 2
-        local maxVeg = tonumber(props and props.maxVeg or entry.maxVeg) or 4
-        local maxVegAuth = tonumber(props and props.maxVegAutorized or entry.maxVegAutorized)
-            or maxVeg
         vegQty = tonumber(farming_vegetableconf.getVegetablesNumber(
             minVeg, maxVeg, maxVegAuth, plant))
     elseif plant and type(plant.getVegetablesNumber) == "function" then
@@ -148,7 +158,7 @@ local function computeVanillaHarvestYield(plant, entry, target)
 end
 
 local function depositAbstractHarvest(record, target, plant, entry)
-    local items = computeVanillaHarvestYield(plant, entry, target)
+    local items = computeVanillaHarvestYield(plant, entry, target, record)
     if PNC.WorkOutputService and PNC.WorkOutputService.FlushAbstractDelivery then
         local effect = PNC.WorkOutputService.EnsureOutputEffect(target, "FARMING", {})
         effect.state = "PENDING"

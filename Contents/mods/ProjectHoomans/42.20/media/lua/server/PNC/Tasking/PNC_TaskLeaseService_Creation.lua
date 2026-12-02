@@ -29,7 +29,8 @@ function Leases.Create(intent, assignment)
     local lease = {
         leaseId = PNC.Core.GenerateID("task_lease"), npcId = intent.npcId,
         taskId = intent.taskId, kind = intent.kind,
-        sourceDomain = intent.sourceDomain, sourceRef = intent.sourceRef,
+        sourceDomain = intent.sourceDomain,
+        sourceRef = (assignment and assignment.sourceRef) or intent.sourceRef,
         precedence = intent.precedence, urgency = intent.urgency,
         workPriority = intent.workPriority,
         capability = intent.capability, interruptPolicy = intent.interruptPolicy,
@@ -42,6 +43,11 @@ function Leases.Create(intent, assignment)
         activityItemFullType = assignment
             and assignment.activityItemFullType or nil,
         manual = assignment and assignment.manual == true or false,
+        pullTicket = (assignment and assignment.pullTicket == true)
+            or intent.pullTicket == true or false,
+        giverId = (assignment and assignment.giverId) or intent.giverId or nil,
+        claimKey = (assignment and assignment.claimKey) or intent.claimKey or nil,
+        transientOrderId = assignment and assignment.transientOrderId or nil,
         phase = "ASSIGNED", startedAt = PNC.Core.Now(), revision = 1,
         lastProgressAt = PNC.Core.Now(), cancellationRequested = false,
         executionMode = assignment and assignment.executionMode or nil,

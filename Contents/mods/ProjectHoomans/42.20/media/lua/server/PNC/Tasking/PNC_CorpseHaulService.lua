@@ -130,4 +130,24 @@ if not Service.TickHookRegistered and not hasWorkReconciler then
     end
 end
 
+if Events and Events.OnZombieDead and not Service.ZombieDeadHookRegistered then
+    Events.OnZombieDead.Add(function(zombie)
+        if not zombie or not PNC.WorkBlackboard
+            or type(PNC.WorkBlackboard.OnZombieDeath) ~= "function"
+        then
+            return
+        end
+        local x = zombie.getX and tonumber(zombie:getX()) or nil
+        local y = zombie.getY and tonumber(zombie:getY()) or nil
+        local z = zombie.getZ and tonumber(zombie:getZ()) or 0
+        if x ~= nil and y ~= nil then
+            PNC.WorkBlackboard.OnZombieDeath(
+                math.floor(x), math.floor(y), math.floor(z),
+                { onlineID = zombie.getOnlineID and zombie:getOnlineID() or nil }
+            )
+        end
+    end)
+    Service.ZombieDeadHookRegistered = true
+end
+
 return Service

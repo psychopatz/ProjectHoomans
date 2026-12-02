@@ -242,6 +242,30 @@ function Service.InspectZone(zone)
     return result
 end
 
+local function farmingBaseKey(target)
+    if type(target) ~= "table" then return "default" end
+    if target.baseId and tostring(target.baseId) ~= "" then
+        return tostring(target.baseId)
+    end
+    if target.colonyId and tostring(target.colonyId) ~= "" then
+        return tostring(target.colonyId)
+    end
+    if target.ownerId and tostring(target.ownerId) ~= "" then
+        return tostring(target.ownerId)
+    end
+    return "default"
+end
+
+local function markFarmingBoardDirty(target, reason)
+    local board = PNC.WorkBlackboard
+    if not board or type(board.MarkDirty) ~= "function" then return end
+    local baseKey = farmingBaseKey(target)
+    if type(board.IsDirty) == "function" and board.IsDirty(baseKey, "FARMING") then
+        return
+    end
+    board.MarkDirty(baseKey, "FARMING", reason or "farming_actionable_work")
+end
+
 ---Returns true when a zone or plot has configured crop and actionable tiles.
 function Service.HasActionableWork(target)
     if not target or target.enabled == false then return false, nil end
@@ -253,10 +277,18 @@ function Service.HasActionableWork(target)
     local inspection = Adapter and Adapter.InspectPlot
         and Adapter.InspectPlot(target, { policy = target.policy }) or nil
     if inspection and inspection.available == true then
-        return inspection.hasActionable == true, inspection
+        local actionable = inspection.hasActionable == true
+        if actionable then
+            markFarmingBoardDirty(target, "farming_live_actionable")
+        end
+        return actionable, inspection
     end
     local realInspection = inspectRealFarmingSystem(target)
-    return realInspection.hasActionable == true, realInspection
+    local actionable = realInspection.hasActionable == true
+    if actionable then
+        markFarmingBoardDirty(target, "farming_abstract_actionable")
+    end
+    return actionable, realInspection
 end
 
 return Service

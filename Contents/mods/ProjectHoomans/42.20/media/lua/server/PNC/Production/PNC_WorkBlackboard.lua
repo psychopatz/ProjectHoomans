@@ -378,6 +378,7 @@ end
 function Blackboard.OnZombieDeath(x, y, z, info)
     local wz = PNC.WorkZoneService
     local marked = 0
+    local markedBases = {}
     if wz and type(wz.ListZones) == "function" then
         local zones = wz.ListZones({ operation = "CORPSE_HAUL", enabled = true })
         for i = 1, #zones do
@@ -392,7 +393,31 @@ function Blackboard.OnZombieDeath(x, y, z, info)
                 corpseInfo.y = y
                 corpseInfo.z = z or 0
                 Blackboard.RecordCorpseObserved(baseKey, corpseInfo)
+                markedBases[tostring(baseKey)] = true
                 marked = marked + 1
+            end
+        end
+    end
+    local settlements = PNC.SettlementRepository
+    local bases = settlements and type(settlements.State) == "table"
+        and settlements.State.bases or nil
+    if type(bases) == "table" then
+        for _, base in pairs(bases) do
+            local baseKey = base and base.id and tostring(base.id) or nil
+            local cfg = base and type(base.corpseHaul) == "table"
+                and base.corpseHaul or nil
+            local region = cfg and cfg.sourceRegion or nil
+            if baseKey and not markedBases[baseKey] and type(region) == "table" then
+                local bounds = region.bounds or region
+                if pointInBounds(bounds, x, y, z) then
+                    local corpseInfo = type(info) == "table" and info or {}
+                    corpseInfo.x = x
+                    corpseInfo.y = y
+                    corpseInfo.z = z or 0
+                    Blackboard.RecordCorpseObserved(baseKey, corpseInfo)
+                    markedBases[baseKey] = true
+                    marked = marked + 1
+                end
             end
         end
     end

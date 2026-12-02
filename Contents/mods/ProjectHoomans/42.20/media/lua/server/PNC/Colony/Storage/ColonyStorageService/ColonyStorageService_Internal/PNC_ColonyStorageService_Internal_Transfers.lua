@@ -104,6 +104,18 @@ function Internal.CommitStorage(storage)
     then
         PNC.ProvisionScheduler.MarkFactionDirty(storage.ownerFactionId)
     end
+    if PNC.WorkBlackboard
+        and type(PNC.WorkBlackboard.OnStorageDelta) == "function"
+    then
+        local baseKey = (storage.baseId and tostring(storage.baseId) ~= ""
+            and storage.baseId)
+            or (storage.colonyId and tostring(storage.colonyId) ~= ""
+                and storage.colonyId)
+            or (storage.ownerFactionId and tostring(storage.ownerFactionId) ~= ""
+                and storage.ownerFactionId)
+            or "default"
+        PNC.WorkBlackboard.OnStorageDelta(baseKey, "storage_commit")
+    end
 end
 
 function Internal.TransferIntoStorage(storage, source, quantity, reservationOwner)

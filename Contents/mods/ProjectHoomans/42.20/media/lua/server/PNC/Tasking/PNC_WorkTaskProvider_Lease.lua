@@ -29,9 +29,20 @@ function Provider.CanContinue(lease)
         and order.status ~= Status.BLOCKED
 end
 
+local function releasePullTicketIfNeeded(lease, order, reason)
+    if type(lease) ~= "table" then return end
+    local isTicket = lease.pullTicket == true
+        or (type(order) == "table" and order.transientPullTicket == true)
+    if not isTicket then return end
+    if PNC.WorkGivers and type(PNC.WorkGivers.ReleaseTicket) == "function" then
+        PNC.WorkGivers.ReleaseTicket(lease, reason or "pull_ticket_released")
+    end
+end
+
 function Provider.Cancel(lease, reason)
     local order = Work and Work.Queries.Get(lease.sourceRef)
     if not order or tostring(order.workerId or "") ~= lease.npcId then
+        releasePullTicketIfNeeded(lease, order, reason or "task_lease_released")
         lease.reservationId = nil
         return true
     end
@@ -58,6 +69,10 @@ function Provider.Cancel(lease, reason)
         and PNC.Registry.Get(lease.npcId) or nil
     if ok then sendHomeForRest(record, order, reason) end
     lease.reservationId = nil
+    if lease.pullTicket == true or order.transientPullTicket == true then
+        releasePullTicketIfNeeded(lease, order, reason or "task_lease_released")
+        return ok, result
+    end
     if recovery and recoveryState == "QUARANTINE" then
         if ok == true and Work.Commands.Quarantine then
             local quarantined, quarantineResult = Work.Commands.Quarantine(
@@ -77,6 +92,8 @@ end
 
 function Provider.Complete(lease)
     if type(lease) == "table" and lease.npcId then
+        local order = Work and Work.Queries and Work.Queries.Get
+            and Work.Queries.Get(lease.sourceRef) or nil
         local record = PNC.Registry and PNC.Registry.Get
             and PNC.Registry.Get(lease.npcId) or nil
         local runtime = record and record.runtime or nil
@@ -101,6 +118,7 @@ function Provider.Complete(lease)
                 end
             end
         end
+        releasePullTicketIfNeeded(lease, order, "work_lease_complete")
     end
     return true
 end

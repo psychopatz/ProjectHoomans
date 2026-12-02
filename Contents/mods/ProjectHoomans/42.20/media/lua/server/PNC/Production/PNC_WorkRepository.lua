@@ -46,6 +46,7 @@ local function compactConstruction(order)
     if order.status ~= "PAUSED" and order.status ~= "CANCELLING"
         and order.status ~= "COMPLETED"
         and order.status ~= "CANCELLED"
+        and order.status ~= "WORLD_EFFECT_PENDING"
     then
         order.status = "WAITING_FOR_WORKER"
     end
@@ -84,6 +85,7 @@ local function recover(order)
         if order.status ~= "PAUSED" and order.status ~= "CANCELLING"
             and order.status ~= "COMPLETED"
             and order.status ~= "CANCELLED"
+            and order.status ~= "WORLD_EFFECT_PENDING"
         then order.status = "WAITING_FOR_WORKER" end
         if order.payload and order.payload.input then
             order.payload.requirements = nil
@@ -122,7 +124,7 @@ function Repository.Import(raw)
     then
         state.nextId = math.max(1, math.floor(tonumber(raw.nextId) or 1))
         for id, order in pairs(raw.byId or {}) do
-            if type(order) == "table" then
+            if type(order) == "table" and order.transientPullTicket ~= true then
                 id = tostring(id)
                 order = recover(copy(order))
                 order.id = id
@@ -199,7 +201,13 @@ function Repository.Save()
     checkpointConstructionInputs()
     if not Repository.Dirty then return false, "not_dirty" end
     local payload = copy(Repository.State)
-    for _, order in pairs(payload.byId) do compactConstruction(order) end
+    for id, order in pairs(payload.byId) do
+        if type(order) == "table" and order.transientPullTicket == true then
+            payload.byId[id] = nil
+        else
+            compactConstruction(order)
+        end
+    end
     local written = Reset.Write(Repository.MODDATA_KEY, payload)
     if not written then return false, "moddata_unavailable" end
     Repository.Dirty = false
