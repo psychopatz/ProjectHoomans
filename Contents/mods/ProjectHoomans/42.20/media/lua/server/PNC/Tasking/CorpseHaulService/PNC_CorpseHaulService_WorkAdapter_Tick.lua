@@ -274,13 +274,15 @@ local function tickWorkOrder(order, lease)
         task.carryMissingSince = nil
         distance = Core.Distance(body:getX(), body:getY(),
             assignment.dropX, assignment.dropY)
-        if distance <= (tonumber(Service.CORPSE_CARRY_DROP_DISTANCE) or 1.75)
-        then
+        local dropDist = tonumber(Service.CORPSE_CARRY_DROP_DISTANCE) or 1.75
+        if distance <= dropDist + 0.35 then
+            if Internal.stopCorpseDragAnim then
+                Internal.stopCorpseDragAnim(body, record)
+            end
             setWorkPhase(order, lease, "DROP_PENDING", Status.WORKING, {
                 x = assignment.dropX, y = assignment.dropY,
                 z = assignment.dropZ,
-                stopDistance = tonumber(
-                    Service.CORPSE_CARRY_DROP_DISTANCE) or 1.75,
+                stopDistance = dropDist,
             })
         end
         return true
@@ -324,21 +326,41 @@ local function tickWorkOrder(order, lease)
     return operationFailure(order, task, record, "EXECUTE",
         "UNKNOWN_HAUL_PHASE")
 end
+local CORPSE_HAUL_PHASES = {
+    SOURCE_APPROACH = true,
+    GRAB_PENDING = true,
+    CARRYING = true,
+    DESTINATION_APPROACH = true,
+    DROP_PENDING = true,
+}
+
 local function runCorpseLiveOrAbstract(order, lease, fn)
     if PNC.WorkToilRunner and type(PNC.WorkToilRunner.RunToilStep) == "function" then
         -- Preserve CorpseHaul's domain phase string across WorkToilRunner VM step.
-        local savedPhase = order.phase
+        -- delegateDeliveryToWorkTarget=true ensures WorkToilRunner routes all
+        -- CorpseHaul phases (SOURCE_APPROACH, GRAB_PENDING, CARRYING,
+        -- DESTINATION_APPROACH, DROP_PENDING) into workTarget instead of
+        -- falling through or hijacking GRAB_PENDING into WorkOutputService.
+        local savedPhase = CORPSE_HAUL_PHASES[tostring(order.phase or "")]
+            and tostring(order.phase) or nil
         local ok, reason = PNC.WorkToilRunner.RunToilStep(order, lease, {
             ensureTools = function() return true end,
             approachTarget = function() return "arrived" end,
             workTarget = function(ord, _, _, lse)
-                if savedPhase then ord.phase = savedPhase end
+                if savedPhase then
+                    ord.phase = savedPhase
+                elseif not CORPSE_HAUL_PHASES[tostring(ord.phase or "")] then
+                    ord.phase = "SOURCE_APPROACH"
+                end
                 local res, resReason = fn(ord, lse)
                 if res == false then return false, resReason end
                 if ord.status == Status.COMPLETED then return "completed", resReason end
                 return true, resReason
             end,
-        }, { skipFatigueGate = true })
+        }, {
+            skipFatigueGate = true,
+            delegateDeliveryToWorkTarget = true,
+        })
         return ok ~= false, reason
     end
     return fn(order, lease)

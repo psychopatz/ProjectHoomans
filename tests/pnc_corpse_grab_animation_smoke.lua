@@ -4,7 +4,6 @@ T.addPackagePaths({ { "ProjectHoomans", "shared" } })
 
 local registered = {}
 local sequenceDefinitions = {}
-local variables = {}
 
 PNC = {
     AnimationScenes = {
@@ -26,43 +25,50 @@ T.load("ProjectHoomans", "shared",
 
 local grab = registered["production.corpse_grab"]
 local drop = registered["production.corpse_drop"]
-local xml = T.read("ProjectHoomans", "common",
-    "AnimSets/zombie/bumped/PNC_Anim_ZombieBiteLow.xml")
-local body = {
-    setVariable = function(_, name, value) variables[name] = value end,
-}
+local liftXml = T.read("ProjectHoomans", "common",
+    "AnimSets/zombie/idle/PNC_CarryDrag_CarrierLift.xml")
+local walkXml = T.read("ProjectHoomans", "common",
+    "AnimSets/zombie/walktoward/PNC_CarryDrag_CarrierWalk.xml")
+local idleXml = T.read("ProjectHoomans", "common",
+    "AnimSets/zombie/idle/PNC_CarryDrag_CarrierIdle.xml")
+local lowerXml = T.read("ProjectHoomans", "common",
+    "AnimSets/zombie/idle/PNC_CarryDrag_CarrierLower.xml")
 
 T.truthy(grab, "corpse grab scene is registered")
-T.equal(grab.bump, "BiteLow",
-    "corpse grab uses the low bite bump requested by the animation graph")
-T.equal(grab.durationMs, 900, "corpse grab keeps a one-shot duration")
-T.truthy(type(grab.onStart) == "function",
-    "corpse grab enables its animation selector condition")
-T.truthy(type(grab.onStop) == "function",
-    "corpse grab clears its animation selector condition")
-T.truthy(grab.onStart(nil, body, nil, 0),
-    "corpse grab start callback succeeds")
-T.equal(variables.PNCZombieBitingNPC, true,
-    "corpse grab enables the ZombieBiteLow selector condition")
-grab.onStop(nil, body, nil, "completed")
-T.equal(variables.PNCZombieBitingNPC, false,
-    "corpse grab clears the ZombieBiteLow selector condition")
+T.equal(grab.route, "anim_vars",
+    "corpse grab uses the anim_vars Back Drag route")
+T.equal(grab.animVars and grab.animVars.style, "carry_drag",
+    "corpse grab uses carry_drag style")
+T.equal(grab.animVars and grab.animVars.role, "Carrier",
+    "corpse grab uses Carrier role")
+T.equal(grab.animVars and grab.animVars.phase, "lift",
+    "corpse grab uses lift phase")
+T.equal(grab.durationMs, 1100, "corpse grab keeps a one-shot duration")
 
 T.truthy(drop, "corpse drop scene remains registered")
-T.equal(drop.bump, "Loot", "corpse drop keeps the looting placement animation")
-T.contains(xml, "<m_Name>PNC_Anim_ZombieBiteLow</m_Name>",
-    "corpse grab XML node exists")
-T.contains(xml, "<m_AnimName>Zombie_BiteLow_Success</m_AnimName>",
-    "corpse grab uses the successful low bite animation")
-T.contains(xml, "<m_StringValue>PNC_BiteLow</m_StringValue>",
-    "corpse grab resolves to the PNC low bite bump type")
-T.contains(xml, "<m_Name>PNCZombieBitingNPC</m_Name>",
-    "corpse grab XML requires its selector condition")
+T.equal(drop.route, "anim_vars",
+    "corpse drop uses the anim_vars Back Drag route")
+T.equal(drop.animVars and drop.animVars.style, "carry_drag",
+    "corpse drop uses carry_drag style")
+T.equal(drop.animVars and drop.animVars.role, "Carrier",
+    "corpse drop uses Carrier role")
+T.equal(drop.animVars and drop.animVars.phase, "lower",
+    "corpse drop uses lower phase")
+T.equal(drop.durationMs, 900, "corpse drop keeps a one-shot duration")
+
+T.contains(liftXml, "<m_AnimName>PNC_CarryDragLift</m_AnimName>",
+    "zombie carry drag lift XML node exists")
+T.contains(walkXml, "<m_AnimName>PNC_CarryDragWalk</m_AnimName>",
+    "zombie carry drag walk XML node exists")
+T.contains(idleXml, "<m_AnimName>PNC_CarryDragIdle</m_AnimName>",
+    "zombie carry drag idle XML node exists")
+T.contains(lowerXml, "<m_AnimName>PNC_CarryDragLower</m_AnimName>",
+    "zombie carry drag lower XML node exists")
 
 local corpseActions = sequenceDefinitions.CORPSE_HAUL.actions
 T.equal(corpseActions.GRAB_PENDING.sceneId, "production.corpse_grab",
-    "corpse work sequence points to the low bite grab scene")
+    "corpse work sequence points to the Back Drag lift grab scene")
 T.equal(corpseActions.DROP_PENDING.sceneId, "production.corpse_drop",
-    "corpse work sequence keeps a separate drop scene")
+    "corpse work sequence points to the Back Drag lower drop scene")
 
 T.finish("pnc_corpse_grab_animation_smoke")

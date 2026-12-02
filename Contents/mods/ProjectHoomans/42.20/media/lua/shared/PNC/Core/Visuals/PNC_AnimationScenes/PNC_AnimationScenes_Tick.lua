@@ -93,7 +93,7 @@ end
 
 local function advancePlayback(record, zombie, scene, definition, now)
     local started
-    if scene.bump == nil then
+    if scene.bump == nil and scene.route ~= "anim_vars" then
         if now < (tonumber(scene.nextStepAt) or 0) then
             return true
         end

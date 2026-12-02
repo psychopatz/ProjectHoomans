@@ -73,7 +73,21 @@ local function resetLiveWorkState(record, zombie, reason)
     if zombie and zombie.setVariable then
         zombie:setVariable("PNCCorpseCarrying", false)
     end
+    if zombie and PNC.AnimationDriver and type(PNC.AnimationDriver.Stop) == "function" then
+        PNC.AnimationDriver.Stop(zombie, record, "corpse_haul_drag", {
+            route = "anim_vars",
+        })
+    end
     return sceneStopped, pathReset
+end
+
+local function clearCorpseTaskIdOnly(x, y, z, token, deathMarkerId)
+    local corpse = Service.GetCorpseAt(x, y, z, token, deathMarkerId)
+    local data = corpse and corpse.getModData and corpse:getModData() or nil
+    if data and tostring(data.PNC_CorpseHaulTaskId or "") ~= "" then
+        data.PNC_CorpseHaulTaskId = nil
+        Internal.transmit(corpse)
+    end
 end
 
 local function clearWorkRuntime(order, reason)
@@ -85,13 +99,15 @@ local function clearWorkRuntime(order, reason)
     local zombie = record and Registry and Registry.GetLiveZombie
         and Registry.GetLiveZombie(record.id) or nil
     local status = order and tostring(order.status or "") or ""
+    local isTerminalOrder = (order and order.completionStarted == true)
+        or status == tostring(Status.CANCELLING or "CANCELLING")
+        or status == tostring(Status.CANCELLED or "CANCELLED")
+        or status == tostring(Status.COMPLETED or "COMPLETED")
+        or status == tostring(Status.FAILED or "FAILED")
     local preserveCarriedCorpse = (task and task.carrying
         or tostring(order.phase or "") == "CARRYING")
         and order.completionStarted ~= true
-        and status ~= tostring(Status.CANCELLING or "CANCELLING")
-        and status ~= tostring(Status.CANCELLED or "CANCELLED")
-        and status ~= tostring(Status.COMPLETED or "COMPLETED")
-        and status ~= tostring(Status.FAILED or "FAILED")
+        and not isTerminalOrder
     if preserveCarriedCorpse and task and order.payload
         and task.carryX and task.carryY and task.carryZ
     then
@@ -100,7 +116,7 @@ local function clearWorkRuntime(order, reason)
     end
     resetLiveWorkState(record, zombie, reason)
     local carriedCorpse = Internal.clearCorpseCarry
-        and Internal.clearCorpseCarry(order, task, zombie) or nil
+        and Internal.clearCorpseCarry(order, task, zombie, record) or nil
     if carriedCorpse then
         local data = carriedCorpse.getModData
             and carriedCorpse:getModData() or nil
@@ -111,7 +127,7 @@ local function clearWorkRuntime(order, reason)
             data.PNC_CorpseHaulTaskId = nil
             Internal.transmit(carriedCorpse)
         end
-        if not preserveCarriedCorpse
+        if isTerminalOrder and not preserveCarriedCorpse
             and Internal.clearCorpseHaulToken(carriedCorpse,
                 assignment and assignment.haulToken or nil)
         then
@@ -119,12 +135,19 @@ local function clearWorkRuntime(order, reason)
         end
     end
     if assignment then
-        if not preserveCarriedCorpse then
+        if isTerminalOrder and not preserveCarriedCorpse then
             clearCorpseTaskMarker(assignment.sourceX, assignment.sourceY,
                 assignment.sourceZ, assignment.haulToken,
                 assignment.deathMarkerId)
             clearCorpseTaskMarker(assignment.dropX, assignment.dropY,
                 assignment.dropZ, assignment.haulToken,
+                assignment.deathMarkerId)
+        elseif not preserveCarriedCorpse then
+            -- Order is still live (e.g. WAITING_FOR_WORKER after worker preemption):
+            -- release the task-id reservation while preserving PNC_CorpseHaulToken
+            -- so the next assigned worker can immediately re-find the corpse.
+            clearCorpseTaskIdOnly(assignment.sourceX, assignment.sourceY,
+                assignment.sourceZ, assignment.haulToken,
                 assignment.deathMarkerId)
         end
         Service.Runtime.byToken[assignment.haulToken] = nil

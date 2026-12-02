@@ -217,7 +217,13 @@ function Scenes.ClearScene(record, zombie, reason, release, options)
     runtime.animationScene = nil
     runtime.sceneActionProps = nil
     Internal.ClearLocalSceneKey(zombie)
-    if release == true
+    if zombie and scene.route == "anim_vars"
+        and PNC.AnimationDriver and type(PNC.AnimationDriver.Stop) == "function"
+    then
+        PNC.AnimationDriver.Stop(zombie, record, "scene:" .. tostring(scene.id), {
+            route = "anim_vars",
+        })
+    elseif release == true
         and zombie
         and PNC.Animation
         and PNC.Animation.FinishBump

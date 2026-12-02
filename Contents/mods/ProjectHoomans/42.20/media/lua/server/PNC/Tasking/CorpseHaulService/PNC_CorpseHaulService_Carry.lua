@@ -111,12 +111,82 @@ local function markCarrying(corpse, order)
     return true
 end
 
+local DRAG_OWNER_TOKEN = "corpse_haul_drag"
+local DRAG_TRACK = {
+    style = "carry_drag",
+    role = "Carrier",
+    phase = "carry",
+}
+
+local function applyCorpseDragAnim(body, record, moving)
+    if not body then return end
+    local driver = PNC.AnimationDriver
+    if not driver then return end
+    if driver.IsOwnedBy and driver.IsOwnedBy(body, DRAG_OWNER_TOKEN) then
+        if driver.UpdateAnimVars then
+            driver.UpdateAnimVars(body, nil, moving == true)
+        end
+        return
+    end
+    if driver.Start then
+        driver.Start(body, record or { id = "corpse_worker" }, {
+            ownerToken = DRAG_OWNER_TOKEN,
+            route = "anim_vars",
+            track = DRAG_TRACK,
+            phase = "carry",
+            moving = moving == true,
+            progress = 0,
+        })
+    end
+end
+
+local function stopCorpseDragAnim(body, record)
+    if record and record.runtime then
+        record.runtime.corpseHaulCarrying = nil
+    end
+    if not body then return end
+    if body.setVariable then
+        body:setVariable("PNCCorpseCarrying", false)
+    end
+    local driver = PNC.AnimationDriver
+    if driver and type(driver.Stop) == "function" then
+        driver.Stop(body, record, DRAG_OWNER_TOKEN, {
+            route = "anim_vars",
+        })
+    end
+end
+
+local function isCarrierMoving(body, record, dx, dy)
+    if dx and dy and ((dx * dx) + (dy * dy)) >= 0.0004 then
+        return true
+    end
+    if body and type(body.isMoving) == "function" then
+        local ok, moving = pcall(body.isMoving, body)
+        if ok and moving == true then return true end
+    end
+    local lane = record and record.runtime and record.runtime.pathing or nil
+    if lane and (lane.phase == "active" or lane.phase == "requested") then
+        return true
+    end
+    return false
+end
+
 function Internal.beginCorpseCarry(order, task, body, assignment)
     local corpse = resolveCorpse(order, task, body)
     if not corpse then return false, "CORPSE_NOT_FOUND_AFTER_GRAB" end
     task.corpse = corpse
     task.carrying = true
     markCarrying(corpse, order)
+    local record = order and order.workerId and PNC.Registry and PNC.Registry.Get
+        and PNC.Registry.Get(order.workerId) or nil
+    if record then
+        record.runtime = record.runtime or {}
+        record.runtime.corpseHaulCarrying = true
+    end
+    if body and body.setVariable then
+        body:setVariable("PNCCorpseCarrying", true)
+    end
+    applyCorpseDragAnim(body, record, true)
     return true, corpse
 end
 
@@ -169,6 +239,7 @@ function Internal.tickCorpseCarry(order, task, record, body, assignment, now)
         if body and body.setVariable then
             body:setVariable("PNCCorpseCarrying", true)
         end
+        applyCorpseDragAnim(body, record, isCarrierMoving(body, record, dx, dy))
         return true
     end
     moved, reason = Lifecycle.Corpses.Follow(corpse, x, y, z)
@@ -203,10 +274,12 @@ function Internal.tickCorpseCarry(order, task, record, body, assignment, now)
     if body and body.setVariable then
         body:setVariable("PNCCorpseCarrying", true)
     end
+    applyCorpseDragAnim(body, record, isCarrierMoving(body, record, dx, dy))
     return true
 end
 
-function Internal.clearCorpseCarry(order, task, body)
+function Internal.clearCorpseCarry(order, task, body, record)
+    stopCorpseDragAnim(body, record)
     local corpse = resolveCorpse(order, task, body)
     local data = corpse and corpse.getModData and corpse:getModData() or nil
     local orderId = tostring(order and order.id or "")
@@ -226,5 +299,7 @@ function Internal.clearCorpseCarry(order, task, body)
 end
 
 Internal.resolveCorpseForCarry = resolveCorpse
+Internal.applyCorpseDragAnim = applyCorpseDragAnim
+Internal.stopCorpseDragAnim = stopCorpseDragAnim
 
 return Service

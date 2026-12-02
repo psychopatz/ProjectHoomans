@@ -52,6 +52,21 @@ function Scenes.InterruptForSafety(record, zombie, now)
     local hasCombatTarget = type(target) == "table"
         and target.kind ~= nil
     now = tonumber(now) or Core.Now()
+    if (hasCombatTarget
+            or (runtime and (runtime.attackAction ~= nil
+                or now < (tonumber(runtime.inCombatUntil) or 0)))
+            or now < (tonumber(health and health.recentDamageUntil) or 0))
+        and zombie
+        and PNC.AnimationDriver
+        and type(PNC.AnimationDriver.IsOwnedBy) == "function"
+        and PNC.AnimationDriver.IsOwnedBy(zombie, "corpse_haul_drag")
+    then
+        PNC.AnimationDriver.Stop(zombie, record, "corpse_haul_drag", {
+            route = "anim_vars",
+        })
+        if runtime then runtime.corpseHaulCarrying = nil end
+        if zombie.setVariable then zombie:setVariable("PNCCorpseCarrying", false) end
+    end
     if not scene then return false end
     if hasCombatTarget
         or runtime.attackAction ~= nil

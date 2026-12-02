@@ -50,6 +50,11 @@ function WorkAnimation.ClearVariables(zombie, opts)
     zombie:setVariable("PNCLumbering", false)
     if not (type(opts) == "table" and opts.preserveCorpseCarry == true) then
         zombie:setVariable("PNCCorpseCarrying", false)
+        if PNC.AnimationDriver and type(PNC.AnimationDriver.Stop) == "function" then
+            PNC.AnimationDriver.Stop(zombie, nil, "corpse_haul_drag", {
+                route = "anim_vars",
+            })
+        end
     end
     zombie:setVariable("PNCZombieBitingNPC", false)
     zombie:setVariable("LootPosition", "")
@@ -305,9 +310,14 @@ Scenes.Register("production.corpse_grab", {
     label = CORPSE_GRAB_LABEL,
     description = tr("UI_PNC_WorkScene_CorpseGrabDescription"),
     category = "production", priority = 50, repeatMode = "once",
-    blocking = false, bump = "BiteLow", durationMs = 900,
-    onStart = startCorpseGrab,
-    onStop = stopCorpseGrab,
+    blocking = false, route = "anim_vars",
+    animVars = {
+        style = "carry_drag",
+        role = "Carrier",
+        phase = "lift",
+        clip = "PNC_CarryDragLift",
+    },
+    durationMs = 1100,
     interrupts = interrupts(),
 })
 
@@ -315,7 +325,14 @@ Scenes.Register("production.corpse_drop", {
     label = CORPSE_DROP_LABEL,
     description = tr("UI_PNC_WorkScene_CorpseDropDescription"),
     category = "production", priority = 50, repeatMode = "once",
-    blocking = false, bump = "Loot", durationMs = 900,
+    blocking = false, route = "anim_vars",
+    animVars = {
+        style = "carry_drag",
+        role = "Carrier",
+        phase = "lower",
+        clip = "PNC_CarryDragLower",
+    },
+    durationMs = 900,
     interrupts = interrupts(),
 })
 
@@ -324,7 +341,7 @@ if PNC.WorkSequence and PNC.WorkSequence.Register then
         actions = {
             GRAB_PENDING = {
                 sceneId = "production.corpse_grab",
-                durationMs = 900,
+                durationMs = 1100,
                 reason = "corpse_haul_grab",
             },
             DROP_PENDING = {

@@ -32,7 +32,7 @@ Service.MAX_PENDING_CORPSE_ORDERS_PER_BASE = 4
 -- cadence deliberately coarse: movement remains owned by PathService while
 -- this presentation layer only follows the worker's position.
 Service.CORPSE_CARRY_ENABLED = Service.CORPSE_CARRY_ENABLED ~= false
-Service.CORPSE_CARRY_OFFSET = tonumber(Service.CORPSE_CARRY_OFFSET) or 0.65
+Service.CORPSE_CARRY_OFFSET = tonumber(Service.CORPSE_CARRY_OFFSET) or 0.55
 -- A carried corpse can be committed from the worker's interaction envelope.
 -- Requiring the worker to stand on the exact destination tile makes a fence
 -- or furniture edge turn a valid carry into a permanent CARRYING order.

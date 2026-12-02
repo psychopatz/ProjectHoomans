@@ -119,6 +119,7 @@ function Internal.ActivateStep(record, zombie, scene, definition, now)
     end
     scene.stepIndex = stepIndex
     scene.stepId = step.id
+    scene.route = tostring(step.route or "bump")
     scene.bump = step.bump
     scene.loop = step.loop == true
     scene.stepStartedAt = now
@@ -233,10 +234,17 @@ function Internal.ScheduleNextStep(
         end
         return true
     end
-    if scene.bump and PNC.Animation and PNC.Animation.FinishBump then
+    if scene.route == "anim_vars" and zombie
+        and PNC.AnimationDriver and type(PNC.AnimationDriver.Stop) == "function"
+    then
+        PNC.AnimationDriver.Stop(zombie, record, "scene:" .. tostring(definition.id), {
+            route = "anim_vars",
+        })
+    elseif scene.bump and PNC.Animation and PNC.Animation.FinishBump then
         PNC.Animation.FinishBump(zombie, true)
     end
     scene.bump = nil
+    scene.route = nil
     scene.loop = false
     scene.finishAt = 0
     Internal.ClearLocalSceneKey(zombie)
