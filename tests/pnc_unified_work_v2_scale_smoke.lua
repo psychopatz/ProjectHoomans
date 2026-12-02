@@ -167,6 +167,7 @@ PNC = {
         LogWarn = function() end,
     },
     EventTypes = {},
+    OrderSystem = { SetOrder = function() return true end },
     Registry = {
         Get = function(id) return records[tostring(id or "")] end,
         GetLiveZombie = function(id) return liveBodies[tostring(id or "")] end,
@@ -202,6 +203,7 @@ PNC = {
             return true
         end,
         Cancel = function() return true end,
+        RequiresCollection = function() return false end,
     },
     WorkOutputService = {
         EnsureOutputEffect = function(target, op)
@@ -291,11 +293,48 @@ CoreZones.register({
 -- ---------------------------------------------------------------------------
 -- 1. 60 Colonists (50 Abstract + 10 Live) Contending Over 30 Corpses Atomically
 -- ---------------------------------------------------------------------------
+-- Configure real source & destination regions on base-scale and populate 30
+-- physical corpses so real CorpseHaul AssignTicket resolves valid drop points.
+local srcRows, dstRows = {}, {}
+for y = 100, 103 do srcRows[y] = { 100, 107 } end
+for y = 200, 207 do dstRows[y] = { 200, 207 } end
+bases["base-scale"].corpseHaul = {
+    schemaVersion = 1,
+    revision = 1,
+    sourceRegion = { levels = { [0] = srcRows } },
+    destinationRegion = { levels = { [0] = dstRows } },
+}
+for y = 200, 207 do
+    for x = 200, 207 do
+        makeSquare(x, y, 0)
+    end
+end
+
 for i = 1, 30 do
+    local cx = 100 + ((i - 1) % 8)
+    local cy = 100 + math.floor((i - 1) / 8)
+    local tok = string.format("tok-scale-%02d", i)
+    local sq = makeSquare(cx, cy, 0)
+    local md = {
+        PNC_CorpseHaulVersion = 1,
+        PNC_CorpseHaulToken = tok,
+        PNC_DeathMarkerID = i == 29 and "death:named:bob" or nil,
+    }
+    local c = {
+        x = cx, y = cy, z = 0, square = sq,
+        getX = function(self) return self.x end,
+        getY = function(self) return self.y end,
+        getZ = function(self) return self.z end,
+        getSquare = function(self) return self.square end,
+        getModData = function() return md end,
+        isAnimal = function() return false end,
+        isPlayer = function() return i == 30 end,
+    }
+    corpsesBySquare[sq.key] = { c }
     Blackboard.RecordCorpseObserved("base-scale", {
         key = string.format("scale-corpse-%02d", i),
-        x = 100 + (i % 8), y = 100 + math.floor(i / 8), z = 0,
-        haulToken = string.format("tok-scale-%02d", i),
+        x = cx, y = cy, z = 0,
+        haulToken = tok,
         deathMarkerId = i == 29 and "death:named:bob" or nil,
         isPlayer = i == 30,
     })
@@ -305,6 +344,7 @@ T.equal(#Blackboard.GetKnownCorpses("base-scale"), 30,
 
 local uniqueClaimed = {}
 local claimCount = 0
+local section1OrderIds = {}
 for i = 1, 60 do
     local npcId = string.format("npc-%02d", i)
     local cands = WorkProvider.GetCandidates(npcId)
@@ -315,10 +355,26 @@ for i = 1, 60 do
                 "zero double-claims across 60 workers for " .. tostring(cands[1].claimKey))
             uniqueClaimed[cands[1].claimKey] = npcId
             claimCount = claimCount + 1
+            if assign.orderId then
+                section1OrderIds[#section1OrderIds + 1] = assign.orderId
+            end
         end
     end
 end
 T.equal(claimCount, 30, "exactly 30 of 60 workers atomically claim the 30 unique corpses")
+-- Clean Section 1 durable orders, worker claims, and squares before Section 2
+for i = 1, #section1OrderIds do
+    WorkRepository.Remove(section1OrderIds[i])
+end
+Work.ClaimsByWorker = {}
+Work.ClaimsByStation = {}
+for i = 1, 60 do
+    local rec = records[string.format("npc-%02d", i)]
+    if rec and rec.runtime then rec.runtime.workOrderId = nil end
+end
+squares = {}
+corpsesBySquare = {}
+bases["base-scale"].corpseHaul = nil
 Claims.Reset()
 
 -- ---------------------------------------------------------------------------

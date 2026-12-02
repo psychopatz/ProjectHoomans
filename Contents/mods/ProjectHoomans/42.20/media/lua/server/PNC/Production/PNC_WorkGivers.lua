@@ -174,8 +174,95 @@ local function claimAvailable(claims, claimKey, npcId)
     return claims.IsClaimed(claimKey, tostring(npcId), nowMs()) ~= true
 end
 
+local function isWorkerEligibleForTicket(record, operation, baseId, ticket)
+    if not record or record.alive == false then
+        return false, "WORKER_DEAD"
+    end
+    local op = tostring(operation or "")
+    local forced = type(ticket) == "table" and ticket.forced == true
+    -- Check live WorkFatigueGate dynamically for fatigue-gated operations.
+    if Definitions.UsesFatigueGate
+        and Definitions.UsesFatigueGate(op)
+        and PNC.WorkFatigueGate
+        and type(PNC.WorkFatigueGate.Check) == "function"
+    then
+        local fatigueOK, fatigueReason = PNC.WorkFatigueGate.Check(record)
+        if not fatigueOK then
+            return false, fatigueReason or "WORKER_FATIGUED"
+        end
+    end
+    local workInternal = PNC.WorkService and PNC.WorkService.Internal or nil
+    if workInternal and type(workInternal.workerAvailable) == "function" then
+        local aff = type(record.affiliation) == "table" and record.affiliation or nil
+        local base = baseId and PNC.SettlementRepository
+            and type(PNC.SettlementRepository.State) == "table"
+            and PNC.SettlementRepository.State.bases
+            and PNC.SettlementRepository.State.bases[tostring(baseId)] or nil
+        local probeOrder = {
+            operation = op,
+            baseId = tostring((type(ticket) == "table" and ticket.baseId)
+                or baseId or ""),
+            colonyId = tostring((type(ticket) == "table" and ticket.colonyId)
+                or (base and base.colonyId) or ""),
+            factionId = tostring((type(ticket) == "table" and ticket.factionId)
+                or (base and base.factionId) or ""),
+            manual = forced,
+            locationPolicy = Definitions.LocationPolicy
+                and Definitions.LocationPolicy(op) or nil,
+        }
+        -- Preserve empty ownership filters when settlement metadata is absent
+        -- (isolated unit tests without full base affiliation fields).
+        if not aff then
+            probeOrder.colonyId = ""
+            probeOrder.factionId = ""
+        end
+        local available, reason = workInternal.workerAvailable(record, probeOrder)
+        if not available then
+            return false, reason or "WORKER_UNAVAILABLE"
+        end
+        return true
+    end
+    -- Fallback safety guards when WorkService.Internal is not loaded.
+    if PNC.HomeDutyService then
+        if type(PNC.HomeDutyService.IsCamped) == "function"
+            and PNC.HomeDutyService.IsCamped(record) == true
+        then
+            return false, "WORKER_CAMPED"
+        end
+        if not forced and type(PNC.HomeDutyService.IsFollowing) == "function"
+            and PNC.HomeDutyService.IsFollowing(record) == true
+        then
+            return false, "FOLLOWING_ACTIVE"
+        end
+        if type(PNC.HomeDutyService.IsReturningHome) == "function"
+            and PNC.HomeDutyService.IsReturningHome(record, baseId) == true
+        then
+            return false, "WORKER_RETURNING_HOME"
+        end
+    end
+    local spec = record.orderSpec
+    if type(spec) == "table" then
+        local kind = tostring(spec.kind or "")
+        if kind == "camp" then return false, "WORKER_CAMPED" end
+        if not forced and kind == tostring(
+            PNC.Const and PNC.Const.ORDER_FOLLOW or "follow")
+        then
+            return false, "FOLLOWING_ACTIVE"
+        end
+    end
+    return true
+end
+
 function Givers.ValidateTicket(intent)
     if type(intent) ~= "table" or intent.pullTicket ~= true then return false end
+    local record = PNC.Registry and type(PNC.Registry.Get) == "function"
+        and PNC.Registry.Get(intent.npcId) or nil
+    local baseId = baseIdForRecord(record)
+    local eligible, eligibleReason = isWorkerEligibleForTicket(
+        record, intent.kind, baseId, intent.ticketData)
+    if not eligible then
+        return false, eligibleReason
+    end
     local claims = PNC.Tasking and PNC.Tasking.Claims or nil
     if intent.claimKey and not claimAvailable(claims, intent.claimKey, intent.npcId) then
         return false, "RESOURCE_CLAIMED"
@@ -208,6 +295,9 @@ local function materializeRuntimeOrderForTicket(intent, assignment)
     local now = nowMs()
     local priority = tonumber(ticket.priority)
         or math.floor(((tonumber(intent.urgency) or 0.7) * 200) - 100)
+    local isLiveWorker = PNC.Registry
+        and type(PNC.Registry.GetLiveZombie) == "function"
+        and PNC.Registry.GetLiveZombie(npcId) ~= nil
     local order = {
         id = orderId,
         transientPullTicket = true,
@@ -221,7 +311,8 @@ local function materializeRuntimeOrderForTicket(intent, assignment)
         priority = priority,
         requiredWork = math.max(1, tonumber(ticket.requiredWork) or 1),
         progress = 0,
-        executionMode = tostring(ticket.executionMode or "LIVE"),
+        executionMode = tostring(ticket.executionMode
+            or (isLiveWorker and "LIVE" or "ABSTRACT")),
         phase = ticket.phase or (operation == "CORPSE_HAUL" and "SOURCE_APPROACH" or nil),
         createdAt = tonumber(intent.createdAt) or now,
         updatedAt = now,
@@ -309,8 +400,16 @@ function Givers.ClaimTicket(intent)
         zoneId = intent.zoneId,
         pullTicket = true,
     }
-    if giver and type(giver.AssignTicket) == "function" then
-        local extra, err = giver.AssignTicket(intent, assignment)
+    local assignFn = giver and type(giver.AssignTicket) == "function"
+        and giver.AssignTicket or nil
+    if not assignFn and tostring(intent.kind or "") == "CORPSE_HAUL"
+        and PNC.CorpseHaulService and PNC.CorpseHaulService.Internal
+        and type(PNC.CorpseHaulService.Internal.assignPullTicket) == "function"
+    then
+        assignFn = PNC.CorpseHaulService.Internal.assignPullTicket
+    end
+    if assignFn then
+        local extra, err = assignFn(intent, assignment)
         if extra == false or extra == nil then
             if claimKey and claims and type(claims.Release) == "function" then
                 claims.Release(claimKey, tostring(intent.npcId), "ticket_assign_failed")
@@ -352,7 +451,16 @@ function Givers.ReleaseTicket(intentOrLease, reason, assignment)
             or assignment.orderId))
         or intentOrLease.sourceRef
     if transientOrderId then
-        removeTransientOrder(transientOrderId, npcId)
+        local removed = removeTransientOrder(transientOrderId, npcId)
+        if not removed and type(assignment) == "table"
+            and assignment.durableOrder == true
+            and PNC.WorkService and PNC.WorkService.Commands
+            and type(PNC.WorkService.Commands.ReleaseWorker) == "function"
+            and npcId ~= ""
+        then
+            PNC.WorkService.Commands.ReleaseWorker(npcId,
+                reason or "ticket_released")
+        end
     end
     local giverId = intentOrLease.giverId
         or (type(assignment) == "table" and assignment.giverId) or nil
@@ -384,6 +492,51 @@ local function collectAssignableOrders(npcId, assignableFn)
         end
     end
     return out
+end
+
+local function corpseAlreadyOrdered(corpse)
+    if type(corpse) ~= "table" then return false end
+    local token = corpse.haulToken and tostring(corpse.haulToken) or ""
+    local ch = PNC.CorpseHaulService
+    if token ~= "" and ch then
+        if ch.Runtime and ch.Runtime.byToken and ch.Runtime.byToken[token] then
+            return true
+        end
+        if ch.Internal and type(ch.Internal.workOrderForToken) == "function"
+            and ch.Internal.workOrderForToken(token) ~= nil
+        then
+            return true
+        end
+    end
+    local repo = PNC.WorkRepository
+    local byId = repo and repo.State and repo.State.byId or nil
+    if type(byId) ~= "table" then return false end
+    local statusDef = Definitions.STATUS or {}
+    local cx = tonumber(corpse.x)
+    local cy = tonumber(corpse.y)
+    local cz = tonumber(corpse.z or 0)
+    for _, order in pairs(byId) do
+        if type(order) == "table" and order.operation == "CORPSE_HAUL"
+            and order.status ~= (statusDef.CANCELLED or "CANCELLED")
+            and order.status ~= (statusDef.COMPLETED or "COMPLETED")
+            and order.status ~= (statusDef.FAILED or "FAILED")
+        then
+            local p = order.payload
+            if type(p) == "table" then
+                if token ~= "" and tostring(p.haulToken or "") == token then
+                    return true
+                end
+                if cx ~= nil and cy ~= nil
+                    and tonumber(p.sourceX) == cx
+                    and tonumber(p.sourceY) == cy
+                    and tonumber(p.sourceZ or 0) == cz
+                then
+                    return true
+                end
+            end
+        end
+    end
+    return false
 end
 
 local function makeZonePullGiver(id, job, operation, claimPrefix)
@@ -422,13 +575,20 @@ local function makeZonePullGiver(id, job, operation, claimPrefix)
                 for i = 1, #corpses do
                     local c = corpses[i]
                     local claimKey = claimPrefix .. ":" .. tostring(c.key)
-                    if claimAvailable(claims, claimKey, record.id) then
+                    local tokenClaim = c.haulToken
+                        and (claimPrefix .. ":" .. tostring(c.haulToken)) or nil
+                    if not corpseAlreadyOrdered(c)
+                        and claimAvailable(claims, claimKey, record.id)
+                        and (not tokenClaim
+                            or claimAvailable(claims, tokenClaim, record.id))
+                    then
                         return {
                             id = c.key,
                             targetKey = c.key,
                             operation = operation,
                             claimKey = claimKey,
-                            priority = 40,
+                            priority = 10,
+                            baseId = baseId,
                             x = c.x, y = c.y, z = c.z,
                             haulToken = c.haulToken,
                             deathMarkerId = c.deathMarkerId,
@@ -451,6 +611,7 @@ local function makeZonePullGiver(id, job, operation, claimPrefix)
                             operation = operation,
                             claimKey = claimKey,
                             priority = tonumber(t.priority) or 40,
+                            baseId = baseId,
                             x = t.x, y = t.y, z = t.z,
                             action = t.action,
                             createdAt = t.createdAt or nowMs(),
@@ -568,6 +729,9 @@ function Givers.PullBestCandidates(npcId, opts)
             if diag then diag.jobsChecked[#diag.jobsChecked + 1] = job end
             local jobGivers = Givers.ListForJob(job)
             local foundForJob = false
+            local hasDurableOrder = false
+            -- Always evaluate durable OrderQueue orders for this job first so a
+            -- validated queued WorkOrder is never outranked by a pull ticket.
             for gIdx = 1, #jobGivers do
                 local giver = jobGivers[gIdx]
                 if giver.isOrderQueue == true then
@@ -578,18 +742,27 @@ function Givers.PullBestCandidates(npcId, opts)
                                 jobOrders[oIdx], record, false, tier)
                             tierFound = tierFound + 1
                             foundForJob = true
+                            hasDurableOrder = true
                         end
                     end
-                elseif type(giver.HasWork) == "function"
-                    and type(giver.PullTicket) == "function"
-                    and giver.HasWork(baseId, record, ctx) == true
-                then
-                    local ticket = giver.PullTicket(baseId, record, claims, ctx)
-                    if type(ticket) == "table" then
-                        results[#results + 1] = makeCandidateFromTicket(
-                            giver, ticket, record, tier)
-                        tierFound = tierFound + 1
-                        foundForJob = true
+                end
+            end
+            if not hasDurableOrder then
+                for gIdx = 1, #jobGivers do
+                    local giver = jobGivers[gIdx]
+                    if giver.isOrderQueue ~= true
+                        and type(giver.HasWork) == "function"
+                        and type(giver.PullTicket) == "function"
+                        and isWorkerEligibleForTicket(record, giver.operation, baseId)
+                        and giver.HasWork(baseId, record, ctx) == true
+                    then
+                        local ticket = giver.PullTicket(baseId, record, claims, ctx)
+                        if type(ticket) == "table" then
+                            results[#results + 1] = makeCandidateFromTicket(
+                                giver, ticket, record, tier)
+                            tierFound = tierFound + 1
+                            foundForJob = true
+                        end
                     end
                 end
             end

@@ -480,76 +480,329 @@ WorkRepository.Remove(buildOrderB.id)
 
 -- ===========================================================================
 -- TEST 3: Pull-Ticket Full Pipeline Through Real Tasking.Commands.Reevaluate
+--         + Real CorpseHaulService (LIVE + ABSTRACT) + Worker Safety Gates
 -- ===========================================================================
+-- Wire real world squares, physical corpses, live/abstract bodies, OrderSystem,
+-- and load the REAL PNC_CorpseHaulService (no mock CORPSE_HAUL tick stub!).
+local t3Squares = {}
+local t3CorpsesBySq = {}
+local t3LiveBodies = {}
+local t3SetOrderCalls = {}
+local t3FatigueBlocked = {}
+local t3Camped = {}
+local t3ReturningHome = {}
+
+local function t3SqKey(x, y, z)
+    return tostring(math.floor(x)) .. ":" .. tostring(math.floor(y))
+        .. ":" .. tostring(math.floor(z or 0))
+end
+
+local function t3MakeSquare(x, y, z)
+    local key = t3SqKey(x, y, z)
+    local sq = {
+        x = x, y = y, z = z or 0, key = key,
+        getX = function() return x end,
+        getY = function() return y end,
+        getZ = function() return z or 0 end,
+        isSolid = function() return false end,
+        isSolidTrans = function() return false end,
+        isFree = function() return true end,
+        removeCorpse = function(_, body)
+            local list = t3CorpsesBySq[key] or {}
+            for i = #list, 1, -1 do
+                if list[i] == body then table.remove(list, i) end
+            end
+        end,
+    }
+    t3Squares[key] = sq
+    return sq
+end
+
+local function t3SpawnCorpse(x, y, z, token)
+    local sq = t3Squares[t3SqKey(x, y, z)] or t3MakeSquare(x, y, z)
+    local md = {}
+    if token then
+        md.PNC_CorpseHaulVersion = 1
+        md.PNC_CorpseHaulToken = token
+    end
+    local corpse = {
+        x = x, y = y, z = z or 0, square = sq,
+        getX = function(self) return self.x end,
+        getY = function(self) return self.y end,
+        getZ = function(self) return self.z end,
+        getSquare = function(self) return self.square end,
+        getModData = function() return md end,
+        isAnimal = function() return false end,
+        isPlayer = function() return false end,
+    }
+    t3CorpsesBySq[sq.key] = t3CorpsesBySq[sq.key] or {}
+    t3CorpsesBySq[sq.key][#t3CorpsesBySq[sq.key] + 1] = corpse
+    return corpse, md
+end
+
+_G.getCell = function()
+    return {
+        getGridSquare = function(_, x, y, z)
+            return t3Squares[t3SqKey(x, y, z)]
+        end,
+    }
+end
+PNC.Core.Distance = function(x1, y1, x2, y2)
+    local dx = (tonumber(x1) or 0) - (tonumber(x2) or 0)
+    local dy = (tonumber(y1) or 0) - (tonumber(y2) or 0)
+    return math.sqrt(dx * dx + dy * dy)
+end
+PNC.WorkInputService.RequiresCollection = function() return false end
+PNC.OrderSystem = {
+    SetOrder = function(rec, spec)
+        t3SetOrderCalls[#t3SetOrderCalls + 1] = {
+            npcId = rec and rec.id,
+            spec = copy(spec),
+        }
+        return true
+    end,
+}
+PNC.WorkFatigueGate = {
+    Check = function(rec)
+        if rec and t3FatigueBlocked[rec.id] then
+            return false, "WORKER_FATIGUED"
+        end
+        return true
+    end,
+}
+PNC.HomeDutyService = {
+    IsCamped = function(rec) return rec ~= nil and t3Camped[rec.id] == true end,
+    IsFollowing = function(rec)
+        local sp = rec and rec.orderSpec or nil
+        return type(sp) == "table" and sp.kind == "follow"
+    end,
+    IsReturningHome = function(rec)
+        return rec ~= nil and t3ReturningHome[rec.id] == true
+    end,
+    IsAtHome = function() return true end,
+}
+PNC.BodyLifecycle = {
+    Corpses = {
+        ForEach = function(sq, cb)
+            for _, c in ipairs(t3CorpsesBySq[sq and sq.key or ""] or {}) do
+                cb(c)
+            end
+        end,
+    },
+}
+PNC.Registry.GetLiveZombie = function(id)
+    return t3LiveBodies[tostring(id or "")]
+end
+
+-- Configure base-1 corpseHaul source (5..8, 5..8) and destination (20..22, 20..22)
+local t3SrcRows, t3DstRows = {}, {}
+for y = 5, 8 do t3SrcRows[y] = { 5, 8 } end
+for y = 20, 22 do t3DstRows[y] = { 20, 22 } end
+PNC.SettlementRepository.State.bases["base-1"].corpseHaul = {
+    schemaVersion = 1,
+    revision = 1,
+    sourceRegion = { levels = { [0] = t3SrcRows } },
+    destinationRegion = { levels = { [0] = t3DstRows } },
+}
+for y = 5, 8 do for x = 5, 8 do t3MakeSquare(x, y, 0) end end
+for y = 20, 22 do for x = 20, 22 do t3MakeSquare(x, y, 0) end end
+
+-- Load REAL PNC_CorpseHaulService (binds real ExecutionHandlers + AbstractExecutionHandlers + AssignTicket!)
+local CorpseHaul = T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_CorpseHaulService.lua")
+T.truthy(CorpseHaul and Work.ExecutionHandlers.CORPSE_HAUL
+    and Work.AbstractExecutionHandlers.CORPSE_HAUL,
+    "T3: real PNC_CorpseHaulService loaded and bound to WorkService")
+
+-- Spawn 2 real corpses (corpse 1 has NO pre-assigned haulToken, simulating fresh OnZombieDead!)
+t3SpawnCorpse(6, 7, 0, nil)
+t3SpawnCorpse(7, 7, 0, "tok-e2e-abs")
+
 Claims.Reset()
 Blackboard.Boards = {}
 Blackboard.DirtyCount = 0
 Blackboard.RecordCorpseObserved("base-1", {
-    key = "corpse:e2e-1",
+    key = "6:7:0",
     x = 6,
     y = 7,
     z = 0,
-    haulToken = "tok-e2e-1",
+})
+Blackboard.RecordCorpseObserved("base-1", {
+    key = "corpse:abs-1",
+    x = 7,
+    y = 7,
+    z = 0,
+    haulToken = "tok-e2e-abs",
 })
 Blackboard.ClearDirty("base-1", "CORPSE_HAUL")
 
-local execTicks = 0
-Work.ExecutionHandlers.CORPSE_HAUL = function(order)
-    execTicks = execTicks + 1
-    local live = WorkRepository.Get(order.id)
-    if live then
-        live.progress = (tonumber(live.progress) or 0) + 0.5
-        live.lastProgressAt = clock
-    end
-    return true
+-- 3A. Worker Eligibility Gates: FOLLOWING, CAMPED, RETURNING_HOME, and EXHAUSTED workers
+--     must NOT be able to pull or validate CorpseHaul pull tickets!
+records["npc-1"].orderSpec = { kind = "follow" }
+T.equal(#WorkProvider.GetCandidates("npc-1"), 0,
+    "T3A: FOLLOWING worker gets 0 CorpseHaul pull tickets")
+local fakeTicketIntent = {
+    taskId = "ticket:CorpseHaul:6:7:0",
+    npcId = "npc-1",
+    kind = "CORPSE_HAUL",
+    sourceDomain = "work",
+    sourceRef = "ticket:CorpseHaul:6:7:0",
+    precedence = "NORMAL_WORK",
+    capability = "work.corpse_haul",
+    pullTicket = true,
+    giverId = "CorpseHaul",
+    claimKey = "corpse:6:7:0",
+    targetKey = "6:7:0",
+    ticketData = { x = 6, y = 7, z = 0, baseId = "base-1" },
+}
+T.equal(WorkProvider.Validate(fakeTicketIntent), false,
+    "T3A: WorkProvider.Validate rejects FOLLOWING worker on pull ticket")
+records["npc-1"].orderSpec = nil
+
+t3Camped["npc-1"] = true
+T.equal(#WorkProvider.GetCandidates("npc-1"), 0,
+    "T3A: CAMPED worker gets 0 CorpseHaul pull tickets")
+T.equal(WorkProvider.Validate(fakeTicketIntent), false,
+    "T3A: WorkProvider.Validate rejects CAMPED worker on pull ticket")
+t3Camped["npc-1"] = nil
+
+t3ReturningHome["npc-1"] = true
+T.equal(#WorkProvider.GetCandidates("npc-1"), 0,
+    "T3A: RETURNING_HOME worker gets 0 CorpseHaul pull tickets")
+t3ReturningHome["npc-1"] = nil
+
+t3FatigueBlocked["npc-1"] = true
+T.equal(#WorkProvider.GetCandidates("npc-1"), 0,
+    "T3A: EXHAUSTED worker gets 0 CorpseHaul pull tickets")
+T.equal(WorkProvider.Validate(fakeTicketIntent), false,
+    "T3A: WorkProvider.Validate rejects EXHAUSTED worker on pull ticket")
+t3FatigueBlocked["npc-1"] = nil
+
+-- 3B. Durable OrderQueue Precedence: a valid durable CORPSE_HAUL order (priority 10)
+--     must NEVER be outranked or competed against by a CorpseHaul pull ticket!
+local durableCorpseOrder = Work.Commands.Queue({
+    operation = "CORPSE_HAUL",
+    baseId = "base-1",
+    colonyId = "col-1",
+    factionId = "fac-1",
+    requiredWork = 1,
+    priority = 10,
+    payload = {
+        haulToken = "tok-durable-1",
+        sourceX = 5, sourceY = 5, sourceZ = 0,
+        interactionX = 5, interactionY = 5, interactionZ = 0,
+        dropX = 20, dropY = 20, dropZ = 0,
+    },
+})
+WorkRepository.Get(durableCorpseOrder.id).status = "WAITING_FOR_WORKER"
+local candsWithDurable = WorkProvider.GetCandidates("npc-1")
+T.equal(#candsWithDurable, 1,
+    "T3B: only durable OrderQueue order emitted when durable CORPSE_HAUL order exists")
+T.equal(candsWithDurable[1].sourceRef, durableCorpseOrder.id,
+    "T3B: durable CORPSE_HAUL order wins over pull tickets")
+T.equal(candsWithDurable[1].pullTicket, nil,
+    "T3B: no competing pull ticket emitted alongside durable CORPSE_HAUL order")
+WorkRepository.Remove(durableCorpseOrder.id)
+
+-- 3C. LIVE Worker End-to-End Pull Ticket through REAL Tasking.Commands.Reevaluate
+--     + REAL CorpseHaulService.tickWorkOrder (stands near 6,7,0 -> advances SOURCE_APPROACH -> GRAB_PENDING)
+t3LiveBodies["npc-1"] = {
+    getX = function() return 6.2 end,
+    getY = function() return 7.1 end,
+    getZ = function() return 0 end,
+}
+t3SetOrderCalls = {}
+
+local reevalLiveOk, reevalLiveRes = Tasking.Commands.Reevaluate("npc-1", "WORK_POLICY_CHANGED")
+T.equal(reevalLiveOk, true,
+    "T3C: real Tasking.Commands.Reevaluate succeeds for LIVE worker (" .. tostring(reevalLiveRes) .. ")")
+
+local liveLease = Leases.ForNPC("npc-1")
+T.truthy(liveLease, "T3C: active TaskLease created for LIVE npc-1")
+T.equal(liveLease.pullTicket, true, "T3C: lease retains pullTicket flag")
+local liveCorpseOrder = WorkRepository.Get(liveLease.sourceRef)
+T.truthy(liveCorpseOrder, "T3C: real CorpseHaul AssignTicket created real WorkOrder")
+T.equal(liveCorpseOrder.executionMode, "LIVE",
+    "T3C: LIVE worker order receives executionMode == LIVE")
+T.truthy(liveCorpseOrder.payload and liveCorpseOrder.payload.haulToken
+    and liveCorpseOrder.payload.haulToken ~= "",
+    "T3C: fresh OnZombieDead corpse received real minted haulToken")
+T.truthy(liveCorpseOrder.payload.dropX and liveCorpseOrder.payload.dropY,
+    "T3C: pull ticket resolved real dropX/dropY destination")
+T.truthy(#t3SetOrderCalls >= 1,
+    "T3C: real WorkService.Commands.Assign issued SetLiveOrder movement target")
+T.equal(WorkProvider.CanContinue(liveLease), true,
+    "T3C: WorkTaskProvider.CanContinue accepts LIVE pull-ticket lease")
+
+local liveTickOk, liveTickErr = WorkProvider.Tick(liveLease)
+T.equal(liveTickOk, true,
+    "T3C: real CorpseHaulService tickWorkOrder succeeds on Tick 1 (" .. tostring(liveTickErr) .. ")")
+T.equal(WorkRepository.Get(liveLease.sourceRef).phase, "GRAB_PENDING",
+    "T3C: real tickWorkOrder advanced LIVE worker from SOURCE_APPROACH -> GRAB_PENDING")
+
+local cancelLiveOk = Tasking.Commands.CancelLease(liveLease.leaseId, "preempted")
+T.equal(cancelLiveOk, true, "T3C: CancelLease cleanly releases LIVE worker")
+T.equal(Leases.ForNPC("npc-1"), nil, "T3C: npc-1 lease released")
+T.equal(records["npc-1"].runtime.workOrderId, nil, "T3C: npc-1 runtime.workOrderId cleared")
+WorkRepository.Remove(liveCorpseOrder.id)
+CorpseHaul.Runtime.byTask = {}
+CorpseHaul.Runtime.byToken = {}
+CorpseHaul.Runtime.byDrop = {}
+t3LiveBodies["npc-1"] = nil
+
+-- 3D. ABSTRACT Worker End-to-End Pull Ticket through REAL Tasking.Commands.Reevaluate
+--     + REAL CorpseHaulService.tickAbstractWorkOrder (executionMode == ABSTRACT!)
+local reevalAbsOk, reevalAbsRes = Tasking.Commands.Reevaluate("npc-2", "WORK_POLICY_CHANGED")
+T.equal(reevalAbsOk, true,
+    "T3D: real Tasking.Commands.Reevaluate succeeds for ABSTRACT worker (" .. tostring(reevalAbsRes) .. ")")
+local absLease = Leases.ForNPC("npc-2")
+T.truthy(absLease, "T3D: active TaskLease created for ABSTRACT npc-2")
+local absOrder = WorkRepository.Get(absLease.sourceRef)
+T.truthy(absOrder, "T3D: real CorpseHaul WorkOrder created for ABSTRACT worker")
+T.equal(absOrder.executionMode, "ABSTRACT",
+    "T3D: ABSTRACT worker receives executionMode == ABSTRACT (never hardcoded LIVE)")
+
+-- Unload destination squares while abstract worker works so transfer pauses at WORLD_EFFECT_PENDING!
+for y = 20, 22 do for x = 20, 22 do t3Squares[t3SqKey(x, y, 0)] = nil end end
+clock = clock + 5000
+worldHours = worldHours + 0.1
+local absTickOk, absTickErr = WorkProvider.Tick(absLease)
+T.equal(absTickOk, true,
+    "T3D: real CorpseHaulService tickAbstractWorkOrder succeeds (" .. tostring(absTickErr) .. ")")
+local absAfter = WorkRepository.Get(absOrder.id)
+T.truthy(absAfter.progress > 0 or absAfter.status == "WORLD_EFFECT_PENDING"
+    or absAfter.status == "COMPLETED",
+    "T3D: real abstract CorpseHaul progressed cleanly (" .. tostring(absAfter.status) .. ")")
+if Leases.ForNPC("npc-2") then
+    Tasking.Commands.CancelLease(absLease.leaseId, "test_cleanup")
 end
+WorkRepository.Remove(absOrder.id)
 
-local reevalOk, reevalResult = Tasking.Commands.Reevaluate("npc-1", "WORK_POLICY_CHANGED")
-T.equal(reevalOk, true,
-    "T3: real Tasking.Commands.Reevaluate succeeds on pull ticket (" .. tostring(reevalResult) .. ")")
+-- 3E. Stale Blackboard Corpse Self-Cleanup (Zero Infinite Fail-Cancel-Retry Loop)
+t3CorpsesBySq = {}
+Blackboard.Boards = {}
+Blackboard.DirtyCount = 0
+Blackboard.RecordCorpseObserved("base-1", {
+    key = "corpse:stale-phantom",
+    x = 8, y = 8, z = 0,
+})
+Blackboard.ClearDirty("base-1", "CORPSE_HAUL")
+local staleCands = WorkProvider.GetCandidates("npc-1")
+T.equal(#staleCands, 1, "T3E: stale corpse initially appears in blackboard")
+local staleAssign, staleErr = WorkProvider.Assign(staleCands[1])
+T.equal(staleAssign, nil,
+    "T3E: real CorpseHaul AssignTicket rejects phantom corpse (" .. tostring(staleErr) .. ")")
+T.equal(#Blackboard.GetKnownCorpses("base-1"), 0,
+    "T3E: stale phantom corpse purged from WorkBlackboard (zero infinite retry loop)")
+T.equal(#WorkProvider.GetCandidates("npc-1"), 0,
+    "T3E: next evaluation sees 0 broken tickets")
 
-local activeLease = Leases.ForNPC("npc-1")
-T.truthy(activeLease, "T3: active TaskLease created for npc-1")
-T.equal(activeLease.pullTicket, true, "T3: lease retains pullTicket flag")
-T.equal(activeLease.claimKey, "corpse:corpse:e2e-1",
-    "T3: lease retains pull-ticket claimKey")
-T.equal(Claims.IsClaimed("corpse:corpse:e2e-1", "npc-2", clock), true,
-    "T3: Tasking.Claims locks corpse target against other workers")
-
-local materializedOrder = WorkRepository.Get(activeLease.sourceRef)
-T.truthy(materializedOrder,
-    "T3: ClaimTicket materialized runtime WorkOrder bound to lease.sourceRef")
-T.equal(materializedOrder.transientPullTicket, true,
-    "T3: materialized order is marked transientPullTicket")
-T.equal(materializedOrder.workerId, "npc-1",
-    "T3: materialized order bound to npc-1")
-T.equal(WorkProvider.CanContinue(activeLease), true,
-    "T3: WorkTaskProvider.CanContinue accepts materialized pull-ticket lease")
-
-local tickOk = WorkProvider.Tick(activeLease)
-T.equal(tickOk, true, "T3: WorkTaskProvider.Tick executes materialized pull-ticket order")
-T.equal(execTicks, 1, "T3: Work.ExecutionHandlers.CORPSE_HAUL ran via unified path")
-T.equal(materializedOrder.progress, 0.5, "T3: pull-ticket order progressed")
-
--- Verify ModData save NEVER persists transient pull-ticket orders
-WorkRepository.MarkDirty()
-WorkRepository.Save()
-local persistedById = savedModData[WorkRepository.MODDATA_KEY]
-    and savedModData[WorkRepository.MODDATA_KEY].byId or {}
-T.equal(persistedById[materializedOrder.id], nil,
-    "T3: transient pull-ticket order is excluded from persisted ModData")
-
--- Cancel / preemption cleans up both Tasking.Claims and transient runtime order
-local cancelOk = Tasking.Commands.CancelLease(activeLease.leaseId, "preempted")
-T.equal(cancelOk, true, "T3: CancelLease succeeds on pull-ticket lease")
-T.equal(Leases.ForNPC("npc-1"), nil, "T3: npc-1 lease released")
-T.equal(Claims.IsClaimed("corpse:corpse:e2e-1", "npc-2", clock), false,
-    "T3: Tasking.Claims key released cleanly on cancel")
-T.equal(WorkRepository.Get(materializedOrder.id), nil,
-    "T3: transient pull-ticket order removed cleanly on cancel (0 orphans)")
-T.equal(records["npc-1"].runtime.workOrderId, nil,
-    "T3: worker runtime.workOrderId cleared cleanly")
-Work.ExecutionHandlers.CORPSE_HAUL = nil
+-- Reset T3 globals before Test 4
+_G.getCell = nil
+PNC.HomeDutyService = nil
+PNC.WorkFatigueGate = nil
+PNC.SettlementRepository.State.bases["base-1"].corpseHaul = nil
+Work.ClaimsByWorker = {}
+Work.ClaimsByStation = {}
 
 -- ===========================================================================
 -- TEST 4: Build 42 Global 6-Argument getVegetablesNumber in Abstract Farming
