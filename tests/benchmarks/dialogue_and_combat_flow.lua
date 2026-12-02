@@ -13,7 +13,7 @@ local DT_ROOT = PH_ROOT .. "/../DynamicTrading"
 
 T.addPackagePaths()
 package.path = DT_ROOT .. "/Contents/mods/DTCommon/common/media/lua/shared/?.lua;"
-    .. DT_ROOT .. "/Contents/mods/DTCommon/42.20/media/lua/shared/?.lua;"
+    .. DT_ROOT .. "/Contents/mods/DTCommon/42.23/media/lua/shared/?.lua;"
     .. package.path
 
 -- Shared test clock & minimal globals
