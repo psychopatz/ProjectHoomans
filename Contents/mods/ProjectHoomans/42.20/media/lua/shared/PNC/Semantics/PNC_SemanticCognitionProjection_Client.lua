@@ -143,7 +143,7 @@ function Projection.BuildClientProjection(raw, npcID, options)
         subjectCount = subjectCount + 1
         scopeSubjects[#scopeSubjects + 1] = requestedSubject
     end
-    table.sort(scopeSubjects)
+    table.sort(scopeSubjects, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     output.scope = {
         targetID = targetID,
     }

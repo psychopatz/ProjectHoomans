@@ -317,7 +317,7 @@ function Adapter.EnrichClassification(fullType, classification, options)
         output.marketSenseTags[index] = boundedText(tag, 64)
         if index >= Adapter.MAX_TAGS then break end
     end
-    table.sort(output.marketSenseTags)
+    table.sort(output.marketSenseTags, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     output.semanticClassificationSource = detailsSource
     output.semanticCapabilitiesReady = details ~= nil or semanticCount > 0
     return output

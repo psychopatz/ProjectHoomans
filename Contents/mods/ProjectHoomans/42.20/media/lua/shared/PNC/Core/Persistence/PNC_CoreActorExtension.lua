@@ -119,7 +119,7 @@ local function boundedBooleanOrNumberMap(source, valueKind, maxEntries)
         end
     end
     if #keys == 0 then return nil end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local out = {}
     local limit = math.min(#keys, tonumber(maxEntries) or MAX_MAP_ENTRIES)
     for i = 1, limit do
@@ -154,7 +154,7 @@ local function sanitizeGeneration(generation)
         end
     end
     if #keys == 0 then return nil end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local out = {}
     local limit = math.min(#keys, MAX_GENERATION_KEYS)
     for i = 1, limit do

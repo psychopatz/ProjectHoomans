@@ -58,7 +58,7 @@ local function notifyCombatTargetChanged(record, target, previousTarget, source,
     }
     local ids = {}
     for id in pairs(Common._combatTargetListeners) do ids[#ids + 1] = id end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, math.min(#ids, Common.MAX_COMBAT_TARGET_LISTENERS) do
         local listener = Common._combatTargetListeners[ids[index]]
         if type(listener) == "function" then

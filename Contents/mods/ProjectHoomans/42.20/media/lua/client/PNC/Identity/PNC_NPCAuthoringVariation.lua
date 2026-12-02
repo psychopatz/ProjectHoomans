@@ -103,7 +103,7 @@ function V.Generate(source, scope, seed)
                 if id and not companionTrait(id) then vanilla[#vanilla + 1] = id end
             end
         end
-        table.sort(skills); table.sort(npc); table.sort(vanilla)
+        table.sort(skills, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end); table.sort(npc, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end); table.sort(vanilla, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         for index, id in ipairs(rotated(skills, seed, "skills")) do
             if index > 6 then break end
             Model.TryAddSkill(out, id, Identity.Range(seed, "level:" .. id, 0, 8))

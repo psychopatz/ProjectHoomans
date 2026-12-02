@@ -94,7 +94,7 @@ function Debug.FormatPlayer(characterUUID)
     for trait, _ in pairs(profile.sourceTraits) do
         traits[#traits + 1] = trait
     end
-    table.sort(traits)
+    table.sort(traits, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, trait in ipairs(traits) do
         lines[#lines + 1] = "  " .. trait
     end

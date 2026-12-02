@@ -98,7 +98,7 @@ function Resources.ListDetectors(filter)
     for key, _ in pairs(Resources.Detectors) do
         keys[#keys + 1] = tostring(key)
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, #keys do
         local detector = Resources.Detectors[keys[index]]
         if detector then

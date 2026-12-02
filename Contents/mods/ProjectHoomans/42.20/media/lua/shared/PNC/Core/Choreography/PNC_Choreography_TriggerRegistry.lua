@@ -52,7 +52,7 @@ function TriggerRegistry.KnownEvents()
     for name in pairs(VALID_EVENTS) do
         list[#list + 1] = name
     end
-    table.sort(list)
+    table.sort(list, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return list
 end
 

@@ -361,8 +361,8 @@ function Customization.SanitizeBlueprint(blueprint, spec)
     -- Family policy binds the human skin and hair fields. The outfit,
     -- makeup and other worn item visuals are editable for every companion.
     normalized.id = "starter:" .. tostring(spec.id)
-    table.sort(report.rebound)
-    table.sort(report.removed)
+    table.sort(report.rebound, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    table.sort(report.removed, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return normalized, report
 end
 

@@ -188,7 +188,7 @@ function Tracker.Pump(occurredAt)
             toEnd[#toEnd + 1] = encounterID
         end
     end
-    table.sort(toEnd)
+    table.sort(toEnd, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, encounterID in ipairs(toEnd) do
         Tracker.EndEncounter(encounterID, occurredAt, { deferPairs = true })
     end

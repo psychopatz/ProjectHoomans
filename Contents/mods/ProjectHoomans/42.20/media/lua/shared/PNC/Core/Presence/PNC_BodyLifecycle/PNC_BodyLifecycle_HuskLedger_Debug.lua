@@ -171,7 +171,7 @@ function Lifecycle.BuildHuskDebugSnapshot(options)
     for outfitId in pairs(ledger.shellOutfitIds) do
         outfitIds[#outfitIds + 1] = tostring(outfitId)
     end
-    table.sort(outfitIds)
+    table.sort(outfitIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     while #outfitIds > outfitLimit do
         outfitIds[#outfitIds] = nil
     end

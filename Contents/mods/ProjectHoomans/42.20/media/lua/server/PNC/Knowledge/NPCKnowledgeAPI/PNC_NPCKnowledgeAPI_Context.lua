@@ -100,7 +100,7 @@ function API.ListTopics()
     }
     local output = {}
     for _, topic in pairs(topics) do
-        table.sort(topic.descriptorIDs)
+        table.sort(topic.descriptorIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         output[#output + 1] = topic
     end
     table.sort(output, function(left, right)

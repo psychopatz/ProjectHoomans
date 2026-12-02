@@ -72,7 +72,7 @@ function Internal.IDArray(value)
     local output = {}
     local id
     for id in pairs(set) do output[#output + 1] = id end
-    table.sort(output)
+    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return output
 end
 

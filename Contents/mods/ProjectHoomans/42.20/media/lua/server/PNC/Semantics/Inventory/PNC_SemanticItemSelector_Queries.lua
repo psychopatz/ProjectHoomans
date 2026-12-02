@@ -7,7 +7,7 @@ local Internal = Selector.Internal
 local function sortedItemIDs(items)
     local ids = {}
     for id in pairs(items or {}) do ids[#ids + 1] = tostring(id) end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return ids
 end
 

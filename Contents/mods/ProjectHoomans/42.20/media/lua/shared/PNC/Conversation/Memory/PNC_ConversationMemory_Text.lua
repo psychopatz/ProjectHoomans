@@ -113,7 +113,7 @@ function Memory.ValidateTextSources()
     end
     for i = 1, #Data.textSources do
         local group = Data.textSources[i]
-        table.sort(group.keys)
+        table.sort(group.keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         local ok, result = Loader.EnsureSource(group.source, group.keys)
         local domain = group.source.domain
         report[domain] = { valid = ok == true }

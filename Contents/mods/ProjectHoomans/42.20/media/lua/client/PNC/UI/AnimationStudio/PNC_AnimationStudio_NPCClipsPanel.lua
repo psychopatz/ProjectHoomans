@@ -108,7 +108,7 @@ function ISPNCNPCPresentationDebugAnimationTab:createChildren()
     for state in pairs(Catalog.stateCounts or {}) do
         self.states[#self.states + 1] = state
     end
-    table.sort(self.states)
+    table.sort(self.states, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, state in ipairs(self.states) do
         self.stateFilter:addOption(state .. " ("
             .. tostring(Catalog.stateCounts[state]) .. ")")

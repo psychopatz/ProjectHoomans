@@ -585,7 +585,7 @@ function Service.OnNPCDeath(npcID, worldAgeHours)
     for sKey in pairs(Repository.State.byKey) do
         scopeKeys[#scopeKeys + 1] = sKey
     end
-    table.sort(scopeKeys)
+    table.sort(scopeKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local failedCount = 0
     for _, sKey in ipairs(scopeKeys) do
         local instance = Repository.State.byKey[sKey]

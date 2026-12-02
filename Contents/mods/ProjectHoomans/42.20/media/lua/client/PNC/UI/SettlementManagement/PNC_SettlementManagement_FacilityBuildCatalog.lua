@@ -185,7 +185,7 @@ local function buildOptions(settlement, storage, research)
     local values = {}
     local ids = {}
     for id, _ in pairs(PNC.FacilityDefinitions.ByID or {}) do ids[#ids + 1] = id end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local stockpileExists, stockpileBuilt = stockpileState(settlement)
     for _, id in ipairs(ids) do
         local definition = PNC.FacilityDefinitions.Get(id)

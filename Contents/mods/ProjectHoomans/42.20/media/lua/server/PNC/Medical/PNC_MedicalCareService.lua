@@ -467,7 +467,7 @@ function Service.OnNPCDeath(npcID)
     for id in pairs(Repository.State.byId) do
         ids[#ids + 1] = id
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local affected = 0
     for _, id in ipairs(ids) do
         local task = Repository.State.byId[id]

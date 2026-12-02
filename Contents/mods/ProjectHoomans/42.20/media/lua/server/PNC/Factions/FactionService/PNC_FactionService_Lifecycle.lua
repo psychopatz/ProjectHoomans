@@ -31,7 +31,7 @@ function Factions.Archive(factionID, reason, worldAgeHours)
     for npcID, _ in pairs(faction.memberIDs or {}) do
         memberIDs[#memberIDs + 1] = npcID
     end
-    table.sort(memberIDs)
+    table.sort(memberIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, npcID in ipairs(memberIDs) do
         local record = PNC.Registry.Get(npcID)
         if record and record.affiliation

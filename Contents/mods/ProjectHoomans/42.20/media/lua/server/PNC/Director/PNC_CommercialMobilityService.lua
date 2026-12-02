@@ -355,7 +355,7 @@ function Service.Pump(at, budget)
         local eligible = isEligibleFaction(faction, now)
         if eligible then factionIDs[#factionIDs + 1] = factionID end
     end
-    table.sort(factionIDs)
+    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, factionID in ipairs(factionIDs) do
         if moved >= budget then break end
         local target = Service.SelectDestination(factionID, now)

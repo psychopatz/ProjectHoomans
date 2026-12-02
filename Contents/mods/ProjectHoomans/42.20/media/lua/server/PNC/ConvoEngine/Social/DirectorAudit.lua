@@ -171,7 +171,7 @@ local function choiceRows(choices)
     for actorID in pairs(type(choices) == "table" and choices or {}) do
         actorIDs[#actorIDs + 1] = tostring(actorID)
     end
-    table.sort(actorIDs)
+    table.sort(actorIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local output = {}
     for index = 1, math.min(#actorIDs, 4) do
         local actorID = actorIDs[index]

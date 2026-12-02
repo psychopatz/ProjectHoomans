@@ -98,7 +98,7 @@ local function knowledgeTopics()
         seen.gift_preferences = true
         output[#output + 1] = "gift_preferences"
     end
-    table.sort(output)
+    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return output
 end
 

@@ -40,7 +40,7 @@ local function recoverMembersFromCoreActors(group)
             end
         end
     end
-    table.sort(recovered)
+    table.sort(recovered, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return recovered
 end
 
@@ -75,7 +75,7 @@ function Groups.ReconcileMembers(groupOrID, faction)
         if #ids == 0 then
             ids = recoverMembersFromCoreActors(group)
         end
-        table.sort(ids)
+        table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     else
         ids = faction and H.MemberIDs(faction) or {}
         if #ids == 0 then

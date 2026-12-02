@@ -24,7 +24,7 @@ end
 local function sortedKeys(source)
     local keys = {}
     for key, _ in pairs(source or {}) do keys[#keys + 1] = tostring(key) end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return keys
 end
 

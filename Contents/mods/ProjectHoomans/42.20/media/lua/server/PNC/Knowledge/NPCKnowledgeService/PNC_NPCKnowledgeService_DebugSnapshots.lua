@@ -54,7 +54,7 @@ function Knowledge.BuildKnownSnapshotsForPlayer(player, requestedNPCIDs)
             ids[#ids + 1] = tostring(npcID)
         end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, npcID in ipairs(ids) do
         local snapshot = Knowledge.BuildPlayerSnapshotForPlayer(player, npcID)
         if snapshot then snapshots[#snapshots + 1] = snapshot end

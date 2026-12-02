@@ -122,7 +122,7 @@ local function normalizeActors(rawActors, rawAnchors)
         for allowedKind in pairs(allowedKinds) do
             allowedList[#allowedList + 1] = allowedKind
         end
-        table.sort(allowedList)
+        table.sort(allowedList, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         normalized = {
             id = actorID,
             kind = kind,

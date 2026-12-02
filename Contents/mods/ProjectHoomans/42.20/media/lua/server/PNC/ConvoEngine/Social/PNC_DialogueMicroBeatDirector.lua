@@ -677,7 +677,7 @@ function Director.SweepTimeouts(at)
     for id in pairs(Director.ActiveScenes) do
         ids[#ids + 1] = id
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local closedCount = 0
     for i = 1, #ids do
         local scene = Director.ActiveScenes[ids[i]]
@@ -724,7 +724,7 @@ local function onShockingEvent(ev)
     for id in pairs(Director.ActiveScenes) do
         ids[#ids + 1] = id
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local ex = tonumber(ev.x)
     local ey = tonumber(ev.y)
     local ez = tonumber(ev.z) or 0
@@ -778,7 +778,7 @@ function Director.Reset()
     for id in pairs(Director.ActiveScenes) do
         ids[#ids + 1] = id
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for i = 1, #ids do
         local scene = Director.ActiveScenes[ids[i]]
         if scene then

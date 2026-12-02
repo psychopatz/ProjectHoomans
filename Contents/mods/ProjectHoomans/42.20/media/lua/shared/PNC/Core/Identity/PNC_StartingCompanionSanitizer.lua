@@ -156,10 +156,10 @@ function Sanitizer.SanitizeDefinition(definition, traitID, options)
         end
     end
 
-    table.sort(report.preserved)
-    table.sort(report.removed)
-    table.sort(report.rebound)
-    table.sort(report.regenerated)
+    table.sort(report.preserved, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    table.sort(report.removed, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    table.sort(report.rebound, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    table.sort(report.regenerated, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     report.blueprintFingerprint = Blueprint.Fingerprint(output)
     return output, report
 end

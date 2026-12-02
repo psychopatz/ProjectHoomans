@@ -196,7 +196,7 @@ local function projectPlan(blueprint, originX, originY, originZ,
     end
     local actorIDs = {}
     for actorID in pairs(plan.actors) do actorIDs[#actorIDs + 1] = actorID end
-    table.sort(actorIDs)
+    table.sort(actorIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     applyInteractionDistance(plan, actorIDs, plan.interactionDistance)
     return plan
 end

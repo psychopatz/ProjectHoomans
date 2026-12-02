@@ -550,7 +550,7 @@ function Resolver.BuildResolutionSummary(trace, limit)
     local ids = {}
     local maximum = math.max(1, math.floor(tonumber(limit) or 64))
     for fieldID in pairs(fields) do ids[#ids + 1] = fieldID end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, math.min(#ids, maximum) do
         output[#output + 1] = copy(fields[ids[index]])
     end

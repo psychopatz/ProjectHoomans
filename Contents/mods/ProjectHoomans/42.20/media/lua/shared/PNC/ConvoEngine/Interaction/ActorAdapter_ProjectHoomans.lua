@@ -173,7 +173,7 @@ local function knowledgeRefs(record)
                 refs[#refs + 1] = key
             end
         end
-        table.sort(refs)
+        table.sort(refs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         return refs
     end
     return {}

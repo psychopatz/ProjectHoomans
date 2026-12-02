@@ -113,7 +113,7 @@ function Packs.Recompile()
                 for sceneId, _ in pairs(pack.scenes) do
                     sceneIds[#sceneIds + 1] = tostring(sceneId)
                 end
-                table.sort(sceneIds)
+                table.sort(sceneIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
                 for sIdx = 1, #sceneIds do
                     local sceneId = sceneIds[sIdx]
                     local spec = pack.scenes[sceneId]

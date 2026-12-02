@@ -349,7 +349,7 @@ function LeaseService.SweepExpired(at)
             expiredIds[#expiredIds + 1] = id
         end
     end
-    table.sort(expiredIds)
+    table.sort(expiredIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for i = 1, #expiredIds do
         LeaseService.Stats.expired = LeaseService.Stats.expired + 1
         closeLease(expiredIds[i], "lease_expired", true, current)
@@ -391,7 +391,7 @@ function LeaseService.Reset()
     for id in pairs(LeaseService.LeasesById) do
         ids[#ids + 1] = id
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for i = 1, #ids do
         closeLease(ids[i], "reset", false, 0)
     end

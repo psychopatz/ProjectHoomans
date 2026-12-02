@@ -74,7 +74,7 @@ local function listText(value)
         for key, enabled in pairs(value) do
             if enabled then output[#output + 1] = text(key) end
         end
-        table.sort(output)
+        table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     end
     return #output > 0 and table.concat(output, ", ") or "none"
 end

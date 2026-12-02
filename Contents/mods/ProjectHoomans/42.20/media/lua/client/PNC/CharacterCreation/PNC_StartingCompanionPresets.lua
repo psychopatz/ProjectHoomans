@@ -223,8 +223,8 @@ function Presets.ApplyToSession(session, preset, options)
         end
     end
     if options.activeOnly and #applied == 0 then return nil, "preset_no_matching_companions" end
-    table.sort(applied)
-    table.sort(pending)
+    table.sort(applied, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    table.sort(pending, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, id in ipairs(applied) do
         local ok
         ok, reason = session:SetBlueprint(id, prepared[id], { presetBaseline = true })

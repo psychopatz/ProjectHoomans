@@ -72,7 +72,7 @@ function Projection.Normalize(raw, npcID)
         end
     end
     for key, _ in pairs(output.facts) do keys[#keys + 1] = key end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     while #keys > Projection.MAX_FACTS do
         output.facts[keys[#keys]] = nil
         table.remove(keys)

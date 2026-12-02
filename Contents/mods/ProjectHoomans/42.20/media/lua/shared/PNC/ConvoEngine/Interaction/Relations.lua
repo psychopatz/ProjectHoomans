@@ -47,7 +47,7 @@ end
 function Relations.CompactTypes()
     local ids, output = {}, {}
     for id in pairs(compact) do ids[#ids + 1] = id end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, id in ipairs(ids) do output[#output + 1] = Relations.GetCompactType(id) end
     return output
 end
@@ -57,7 +57,7 @@ function Relations.ContextualActs()
     for id, metadata in pairs(acts) do
         if #metadata.relations.addresses > 0 then ids[#ids + 1] = id end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return ids
 end
 
@@ -70,7 +70,7 @@ function Relations.ContextualRelations()
             end
         end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     while #ids > 8 do table.remove(ids) end
     return ids
 end

@@ -19,7 +19,7 @@ function State.Encode(groups)
             keys[#keys + 1] = encodeKey(key)
         end
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return table.concat(keys, "|")
 end
 

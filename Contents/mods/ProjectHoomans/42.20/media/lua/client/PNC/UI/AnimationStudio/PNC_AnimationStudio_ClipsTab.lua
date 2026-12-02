@@ -230,7 +230,7 @@ function ISPNCAnimationStudioClipsTab:rebuildPlayerCategories()
         end
         seen[st] = seen[st] + 1
     end
-    table.sort(states)
+    table.sort(states, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     p.categoryCombo:addOptionWithData("All (" .. tostring(#all) .. ")", "__all__")
     for _, st in ipairs(states) do
         p.categoryCombo:addOptionWithData(st .. " (" .. tostring(seen[st]) .. ")", st)

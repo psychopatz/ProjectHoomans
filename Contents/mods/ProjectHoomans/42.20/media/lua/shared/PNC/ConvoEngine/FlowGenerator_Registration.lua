@@ -35,7 +35,7 @@ local function markGenerated(artifact, registry)
     for _, flowIDValue in pairs(generated) do
         artifact.generatedFlowIDs[#artifact.generatedFlowIDs + 1] = flowIDValue
     end
-    table.sort(artifact.generatedFlowIDs)
+    table.sort(artifact.generatedFlowIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     artifact.summary = summaryFor(artifact.coverage)
 end
 
@@ -187,7 +187,7 @@ local function register(capabilityCatalog, artifact)
                 definition.id
         end
     end
-    table.sort(artifact.regeneratedFlowIDs)
+    table.sort(artifact.regeneratedFlowIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     markGenerated(artifact, registry)
     artifact.registryRevision = registry.GetRevision()
     artifact.capabilityCatalogVersion = capabilityCatalog.VERSION

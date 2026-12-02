@@ -159,7 +159,7 @@ local function normalizeStringList(value, maximum)
             end
         end
     end
-    table.sort(extras)
+    table.sort(extras, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, #extras do
         item = extras[index]
         item = normalizeRequiredString(item)

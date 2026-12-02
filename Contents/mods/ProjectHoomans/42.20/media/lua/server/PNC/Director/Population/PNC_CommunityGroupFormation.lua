@@ -102,7 +102,7 @@ function Formation.Try(community, now)
             eligible[#eligible + 1] = npcID
         end
     end
-    table.sort(eligible)
+    table.sort(eligible, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     if #eligible < Config.COMMUNITY_GROUP_SIZE then
         return false, "NO_ELIGIBLE_IDLE_MEMBERS"
     end

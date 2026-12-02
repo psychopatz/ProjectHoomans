@@ -188,7 +188,7 @@ function Classifier.RegisterRule(id, fn)
     if id == "" or type(fn) ~= "function" then return false end
     if customRules[id] == nil then
         customRuleOrder[#customRuleOrder + 1] = id
-        table.sort(customRuleOrder)
+        table.sort(customRuleOrder, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     end
     customRules[id] = fn
     return true

@@ -53,7 +53,7 @@ function Model.GetGroups()
     for name in pairs(pools) do
         names[#names + 1] = name
     end
-    table.sort(names)
+    table.sort(names, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, poolName in ipairs(names) do
         groups[#groups + 1] = {
             key = "pool:" .. poolName,
@@ -66,7 +66,7 @@ function Model.GetGroups()
     for name in pairs(categories) do
         names[#names + 1] = name
     end
-    table.sort(names)
+    table.sort(names, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, categoryName in ipairs(names) do
         groups[#groups + 1] = {
             key = "category:" .. categoryName,

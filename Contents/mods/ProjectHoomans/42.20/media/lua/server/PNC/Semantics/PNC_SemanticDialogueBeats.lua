@@ -147,7 +147,7 @@ end
 function Beats.ListHooks()
     local out = {}
     for id in pairs(hooks) do out[#out + 1] = id end
-    table.sort(out)
+    table.sort(out, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return out
 end
 

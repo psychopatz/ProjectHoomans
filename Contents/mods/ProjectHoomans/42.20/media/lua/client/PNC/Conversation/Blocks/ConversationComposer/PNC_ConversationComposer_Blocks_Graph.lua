@@ -95,7 +95,7 @@ local function graphOutcomes(block, nodeID, choice)
         targetRows[target].weight = targetRows[target].weight
             + (tonumber(outcome.weight) or 1)
     end
-    table.sort(targets)
+    table.sort(targets, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return outcomes, targets, targetRows
 end
 
@@ -351,7 +351,7 @@ function Composer.BuildSemanticConversationGraphProjection(view)
     local visited = session.semanticConversationVisitedNodes or {}
     local nodeIDs = {}
     for nodeID in pairs(block.nodes) do nodeIDs[#nodeIDs + 1] = nodeID end
-    table.sort(nodeIDs)
+    table.sort(nodeIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
     local nodes = {}
     local edges = {}

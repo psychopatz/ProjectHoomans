@@ -236,7 +236,7 @@ local function sortedMemberIDs(community)
     for npcID, present in pairs(community.memberIDs or {}) do
         if present == true then ids[#ids + 1] = npcID end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return ids
 end
 

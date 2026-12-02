@@ -54,7 +54,7 @@ local function stableTradeKey(row)
             -- signature: that signature can legitimately change when the
             -- inventory is re-read, which made player-side controls appear
             -- to accept a click and then snap back to zero.
-            table.sort(identities)
+            table.sort(identities, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
             return table.concat({
                 tostring(row.source or "player"),
                 tostring(row.fullType or ""),

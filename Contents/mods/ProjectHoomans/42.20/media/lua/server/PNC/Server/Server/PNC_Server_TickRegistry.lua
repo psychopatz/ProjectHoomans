@@ -85,7 +85,7 @@ function Registry.List(phase)
     end
     local out = {}
     for id, _ in pairs(Registry.Pumps) do out[#out + 1] = id end
-    table.sort(out)
+    table.sort(out, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return out
 end
 

@@ -53,7 +53,7 @@ function Model.GetNPCStates()
         result[#result + 1] = state
         seen[state] = true
     end
-    table.sort(result)
+    table.sort(result, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     if not seen.bumped then table.insert(result, 1, "bumped") end
     return result
 end

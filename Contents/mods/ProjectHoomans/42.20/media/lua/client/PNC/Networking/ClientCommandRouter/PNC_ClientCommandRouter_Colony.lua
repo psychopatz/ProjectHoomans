@@ -233,7 +233,7 @@ Internal.RegisterServerCommand(Const.CMD_COLONY_KNOWLEDGE_DELTA, function(args)
     if delta.recipeId then
         research.learnedRecipeIds = research.learnedRecipeIds or {}
         research.learnedRecipeIds[#research.learnedRecipeIds + 1] = delta.recipeId
-        table.sort(research.learnedRecipeIds)
+        table.sort(research.learnedRecipeIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         snapshot.workshop = snapshot.workshop or {}
         snapshot.workshop.knownRecipes = snapshot.workshop.knownRecipes or {}
         if delta.recipe then

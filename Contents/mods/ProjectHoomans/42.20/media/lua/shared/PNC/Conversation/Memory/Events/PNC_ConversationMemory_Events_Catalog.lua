@@ -175,7 +175,7 @@ end
 local socialDefinitions = require "PNC/Core/Relationships/PNC_SocialEventDefinitions"
 local socialIDs = {}
 for id in pairs(socialDefinitions) do socialIDs[#socialIDs + 1] = id end
-table.sort(socialIDs)
+table.sort(socialIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 for _, id in ipairs(socialIDs) do
     Events.RegisterSocialType(id)
     local memory = socialDefinitions[id].actorMemory

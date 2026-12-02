@@ -72,7 +72,7 @@ local function applyMemberConsequences(faction, beforeState, state, rates, elaps
             memberIDs[#memberIDs + 1] = tostring(npcID)
         end
     end
-    table.sort(memberIDs)
+    table.sort(memberIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local individual = PNC.IndividualNeeds
     for i = 1, #memberIDs do
         local record = reg.Get(memberIDs[i])

@@ -36,7 +36,7 @@ function H.RepresentativeNPCID(factionID)
             members[#members + 1] = npcID
         end
     end
-    table.sort(members)
+    table.sort(members, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return members[1]
 end
 

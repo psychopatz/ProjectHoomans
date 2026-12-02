@@ -34,7 +34,7 @@ function Internal.EnabledKeys(values)
                 .. "=" .. value
         end
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return #keys > 0 and table.concat(keys, ", ") or "(none)"
 end
 

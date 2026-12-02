@@ -35,7 +35,7 @@ local function saveCollapsedGroups(groups)
     for groupID, collapsed in pairs(groups or {}) do
         if collapsed == true then ids[#ids + 1] = tostring(groupID) end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     ResearchStore:Set("collapsedGroups", table.concat(ids, ","), true)
 end
 

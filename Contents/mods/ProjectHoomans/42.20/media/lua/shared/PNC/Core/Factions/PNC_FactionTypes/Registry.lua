@@ -21,7 +21,7 @@ local function normalizeFactions(source, output)
             output.byArchetype[faction.archetypeID][id] = true
         end
     end
-    table.sort(factionIDs)
+    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return factionIDs
 end
 

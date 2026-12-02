@@ -14,7 +14,7 @@ local function areaRole(facility)
             roles[#roles + 1] = role
         end
     end
-    table.sort(roles)
+    table.sort(roles, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return roles[1]
 end
 

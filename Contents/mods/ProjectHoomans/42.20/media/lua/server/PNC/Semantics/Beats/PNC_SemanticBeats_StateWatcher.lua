@@ -407,8 +407,8 @@ function Beats.GetStateWatcherAuditState()
         if entry.armed then armedList[#armedList + 1] = k end
         if entry.active then activeList[#activeList + 1] = k end
     end
-    table.sort(armedList)
-    table.sort(activeList)
+    table.sort(armedList, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    table.sort(activeList, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return {
         registeredCount = #watcherOrder,
         trackedEntries = #stateOrder,

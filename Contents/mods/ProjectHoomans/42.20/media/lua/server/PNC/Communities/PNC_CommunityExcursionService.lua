@@ -1440,7 +1440,7 @@ function Service.PumpPolicies(at, budget)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    table.sort(factionIDs)
+    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, #factionIDs do
         if processed >= budget then break end
         local faction = factionRecord(factionIDs[index])

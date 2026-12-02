@@ -421,7 +421,7 @@ function Director.RegisterStoryRecallProvider(id, fn)
     if id == "" or type(fn) ~= "function" then return false end
     if storyRecallProviders[id] == nil then
         storyRecallProviderOrder[#storyRecallProviderOrder + 1] = id
-        table.sort(storyRecallProviderOrder)
+        table.sort(storyRecallProviderOrder, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     end
     storyRecallProviders[id] = fn
     return true

@@ -344,7 +344,7 @@ function Registry.FlushDirty(options)
     for id, _ in pairs(Registry.DirtyByID) do
         dirtyIDs[#dirtyIDs + 1] = tostring(id)
     end
-    table.sort(dirtyIDs)
+    table.sort(dirtyIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
     local attempted = 0
     for index = 1, #dirtyIDs do

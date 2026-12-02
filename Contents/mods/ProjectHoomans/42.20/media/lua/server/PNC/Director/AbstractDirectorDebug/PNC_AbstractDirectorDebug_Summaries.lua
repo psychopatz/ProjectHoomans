@@ -116,7 +116,7 @@ function H.LocationSummary(location)
     for groupID in pairs(location.occupants.groups or {}) do
         occupants[#occupants + 1] = groupID
     end
-    table.sort(occupants)
+    table.sort(occupants, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return { id = location.id, type = location.type,
         x = location.x, y = location.y, z = location.z,
         tags = H.Copy(location.tags), resourcePotential = H.Copy(location.resourcePotential),

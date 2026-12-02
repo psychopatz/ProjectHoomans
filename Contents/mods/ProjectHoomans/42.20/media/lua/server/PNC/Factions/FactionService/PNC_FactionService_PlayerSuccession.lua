@@ -22,7 +22,7 @@ function Internal.convertPlayerFactionToRefugees(
             livingMembers[#livingMembers + 1] = npcID
         end
     end
-    table.sort(livingMembers)
+    table.sort(livingMembers, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
     Factions.Registry.byArchetype[previousArchetypeID] =
         Factions.Registry.byArchetype[previousArchetypeID]

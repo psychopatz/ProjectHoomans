@@ -297,7 +297,7 @@ function Unique.List()
     local output = {}
     local index
     for id in pairs(Unique.Definitions) do ids[#ids + 1] = id end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, #ids do
         output[index] = copy(Unique.Definitions[ids[index]])
     end

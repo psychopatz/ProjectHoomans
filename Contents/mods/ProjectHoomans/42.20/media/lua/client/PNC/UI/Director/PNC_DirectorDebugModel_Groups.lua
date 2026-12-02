@@ -41,7 +41,7 @@ local function appendPopulationDetailRows(rows, population)
             componentText[#componentText + 1] = tostring(name) .. '='
                 .. string.format('%.1f', tonumber(value) or 0)
         end
-        table.sort(componentText)
+        table.sort(componentText, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         rows[#rows + 1] = row('CANDIDATE ' .. tostring(candidate.locationId),
             candidate.eligible and ('score=' .. string.format('%.1f', candidate.score or 0)
                 .. ' ' .. table.concat(componentText, ' '))
@@ -78,7 +78,7 @@ local function appendPopulationDetailRows(rows, population)
             for key, value in pairs(entry.fields or {}) do
                 fields[#fields + 1] = tostring(key) .. '=' .. tostring(value)
             end
-            table.sort(fields)
+            table.sort(fields, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
             rows[#rows + 1] = row('POP LOG ' .. tostring(entry.level or 'INFO'),
                 string.format('%.3f %s %s', tonumber(entry.at) or 0,
                     tostring(entry.event), table.concat(fields, ' ')),

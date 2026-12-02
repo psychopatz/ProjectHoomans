@@ -37,7 +37,7 @@ function Internal.activePlayerMemberKeys(faction)
             output[#output + 1] = playerKey
         end
     end
-    table.sort(output)
+    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return output
 end
 

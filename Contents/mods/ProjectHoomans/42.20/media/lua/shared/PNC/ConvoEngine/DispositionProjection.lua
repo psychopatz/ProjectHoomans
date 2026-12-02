@@ -260,7 +260,7 @@ local function deriveBaselineFromContext(actor, opts)
             traitIDs[#traitIDs + 1] = traitID
         end
     end
-    table.sort(traitIDs)
+    table.sort(traitIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
     local applied = {}
     local registry = PNC and PNC.NPCTraits or nil

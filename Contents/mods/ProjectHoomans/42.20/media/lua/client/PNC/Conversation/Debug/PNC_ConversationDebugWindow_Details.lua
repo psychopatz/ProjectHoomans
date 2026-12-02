@@ -120,7 +120,7 @@ function ISPNCConversationDebugWindow:refreshDetails(sandbox)
         for key in pairs(sandbox.after.relationship or {}) do
             axes[#axes + 1] = key
         end
-        table.sort(axes)
+        table.sort(axes, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         for _, key in ipairs(axes) do
             self:addField(tr("UI_PsychopatzConversation_Debugger_Detail_Label_Relationship"), key)
             self:addField(tr("UI_PsychopatzConversation_Debugger_Detail_Label_BeforeAfter"), table.concat({

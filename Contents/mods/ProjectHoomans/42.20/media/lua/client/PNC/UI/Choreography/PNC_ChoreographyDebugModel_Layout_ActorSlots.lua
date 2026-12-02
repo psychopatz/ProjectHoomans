@@ -101,7 +101,7 @@ function Model.RemoveActor(actorID)
         if id ~= actorID then remaining[#remaining + 1] = id end
     end
     if #remaining < 2 then return false, "at_least_two_actors_required" end
-    table.sort(remaining)
+    table.sort(remaining, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local removed = draft.actors[actorID]
     local removedBinding = actorBinding(actorID, removed)
     draft.actors[actorID] = nil

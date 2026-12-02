@@ -93,7 +93,7 @@ function Model.AutoBindLiveActors()
     for actorID in pairs(draft.actors) do
         slotIDs[#slotIDs + 1] = tostring(actorID)
     end
-    table.sort(slotIDs)
+    table.sort(slotIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
     local used = {}
     for _, boundID in pairs(bindingMap()) do

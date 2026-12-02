@@ -36,7 +36,7 @@ local function mapValue(value)
     for key, _ in pairs(value) do
         keys[#keys + 1] = tostring(key)
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, name in ipairs(keys) do
         parts[#parts + 1] = name .. "="
             .. tostring(value[name])
@@ -50,7 +50,7 @@ local function appendMap(rows, prefix, values)
     for key, _ in pairs(values or {}) do
         keys[#keys + 1] = tostring(key)
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, name in ipairs(keys) do
         rows[#rows + 1] = row(
             prefix .. " " .. name,
@@ -70,7 +70,7 @@ local function enabledKeys(values)
             keys[#keys + 1] = tostring(key)
         end
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return #keys > 0 and table.concat(keys, ", ") or "(none)"
 end
 

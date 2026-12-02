@@ -40,12 +40,13 @@ CORE_SMOKES = [
     "pnc_w4_policy_debug_observability_smoke",
 ]
 
-BARE_SORT_RE = re.compile(r"table\.sort\s*\([^,)]+\)")
+ALL_MOD_LUA_ROOT = "Contents/mods/ProjectHoomans/42.20/media/lua"
+BARE_SORT_RE = re.compile(r"table\.sort\s*\(\s*[A-Za-z_][A-Za-z0-9_.\[\]\"']*\s*\)")
 
 
-def collect_lua_files():
+def collect_lua_files(dirs=None):
     files = []
-    for rel in WATCH_DIRS:
+    for rel in (dirs if dirs is not None else WATCH_DIRS):
         root = os.path.join(REPO_ROOT, rel)
         if not os.path.isdir(root):
             continue
@@ -56,11 +57,14 @@ def collect_lua_files():
     return sorted(files)
 
 
-def check_bare_sort(files):
+def check_bare_sort():
+    files = collect_lua_files([ALL_MOD_LUA_ROOT])
     hits = []
     for path in files:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             for lineno, line in enumerate(fh, 1):
+                if line.lstrip().startswith("--"):
+                    continue
                 if BARE_SORT_RE.search(line):
                     hits.append(f"{os.path.relpath(path, REPO_ROOT)}:{lineno}: {line.strip()}")
     if hits:
@@ -68,7 +72,7 @@ def check_bare_sort(files):
         for h in hits:
             print("  " + h)
         return False
-    print(f"[PASS] 0 bare table.sort calls across {len(files)} Lua files")
+    print(f"[PASS] 0 bare table.sort calls across entire mod ({len(files)} Lua files)")
     return True
 
 
@@ -102,7 +106,7 @@ def run_smokes():
 def main():
     files = collect_lua_files()
     ok = True
-    ok = check_bare_sort(files) and ok
+    ok = check_bare_sort() and ok
     ok = run_kahlua_lint(files) and ok
     ok = run_smokes() and ok
     if not ok:

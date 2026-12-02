@@ -49,7 +49,7 @@ function Log.Write(level, eventName, fields)
 
     local keys = {}
     for key in pairs(entry.fields) do keys[#keys + 1] = key end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local parts = { "[PopulationDirector]", "event=" .. entry.event,
         "worldHour=" .. string.format("%.3f", entry.at) }
     for _, key in ipairs(keys) do

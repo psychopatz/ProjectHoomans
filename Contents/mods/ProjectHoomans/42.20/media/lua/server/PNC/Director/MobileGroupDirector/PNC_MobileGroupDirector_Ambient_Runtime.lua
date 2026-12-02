@@ -39,7 +39,7 @@ local function cachedMobileFactionIDs()
             ids[#ids + 1] = factionID
         end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     H._mobileFactionIDCache = {
         registryRef = registry,
         revision = rev,

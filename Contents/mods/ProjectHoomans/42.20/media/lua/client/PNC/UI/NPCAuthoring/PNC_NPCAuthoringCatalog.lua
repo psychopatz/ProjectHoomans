@@ -104,7 +104,7 @@ function Catalog.Collect(query, allowed, items)
             end
         end
     end
-    table.sort(sources)
+    table.sort(sources, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return {
         rows = rows, sources = sources, categories = categories,
         categoriesBySource = categoriesBySource,
@@ -116,7 +116,7 @@ function Catalog.Categories(view, source)
     local categories = view.categories
     if source then categories = view.categoriesBySource[source] or {} end
     for name in pairs(categories) do values[#values + 1] = name end
-    table.sort(values)
+    table.sort(values, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return values
 end
 

@@ -235,7 +235,7 @@ registerBuiltIn({
     factSummary = "Trade routes have been disrupted, driving up scarcity and risk.",
 })
 
-table.sort(Director.CATALOG_ORDER)
+table.sort(Director.CATALOG_ORDER, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
 function Director.RegisterEventDefinition(def)
     if type(def) ~= "table" or type(def.id) ~= "string" or def.id == "" then
@@ -252,7 +252,7 @@ function Director.RegisterEventDefinition(def)
     end
     if not Director.CATALOG[copy.id] then
         Director.CATALOG_ORDER[#Director.CATALOG_ORDER + 1] = copy.id
-        table.sort(Director.CATALOG_ORDER)
+        table.sort(Director.CATALOG_ORDER, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     end
     Director.CATALOG[copy.id] = copy
     return true, copy

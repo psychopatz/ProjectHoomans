@@ -26,12 +26,12 @@ end
 local function pointFromRegion(region)
     local zKeys = {}
     for z, _ in pairs(region and region.levels or {}) do zKeys[#zKeys + 1] = z end
-    table.sort(zKeys)
+    table.sort(zKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, z in ipairs(zKeys) do
         local level = region.levels[z]
         local yKeys = {}
         for y, _ in pairs(level.rows or {}) do yKeys[#yKeys + 1] = y end
-        table.sort(yKeys)
+        table.sort(yKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         for _, y in ipairs(yKeys) do
             local spans = level.rows[y]
             if spans and spans[1] ~= nil then
@@ -91,12 +91,12 @@ local function standablePointFromRegion(region)
     local scanned = 0
     local zKeys = {}
     for z, _ in pairs(region and region.levels or {}) do zKeys[#zKeys + 1] = z end
-    table.sort(zKeys)
+    table.sort(zKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, z in ipairs(zKeys) do
         local level = region.levels[z]
         local yKeys = {}
         for y, _ in pairs(level.rows or {}) do yKeys[#yKeys + 1] = y end
-        table.sort(yKeys)
+        table.sort(yKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         for _, y in ipairs(yKeys) do
             local spans = level.rows[y] or {}
             for index = 1, #spans, 2 do
@@ -131,7 +131,7 @@ function Service.ResolveWorkTarget(facilityOrId)
     for componentId, _ in pairs(facility.componentIds or {}) do
         componentIds[#componentIds + 1] = componentId
     end
-    table.sort(componentIds)
+    table.sort(componentIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     if facilityRequiresWorkZone(facility) then
         -- A labor zone is an explicit standing area for facilities such as
         -- farms. It is never inferred from an unrelated room component.

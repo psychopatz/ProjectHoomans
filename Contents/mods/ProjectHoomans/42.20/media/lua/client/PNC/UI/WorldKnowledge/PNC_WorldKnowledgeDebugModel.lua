@@ -200,7 +200,7 @@ end
 local function formatFactKinds(kinds)
     local names = {}
     for kind in pairs(kinds or {}) do names[#names + 1] = tostring(kind) end
-    table.sort(names)
+    table.sort(names, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local values = {}
     for _, kind in ipairs(names) do
         values[#values + 1] = kind .. "=" .. tostring(kinds[kind])

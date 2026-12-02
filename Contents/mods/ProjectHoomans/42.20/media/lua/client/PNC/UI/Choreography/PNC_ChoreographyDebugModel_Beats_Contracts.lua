@@ -38,7 +38,7 @@ local function beatTrackSummary(beat)
         if beat and beat.player then ids[#ids + 1] = "player" end
         if beat and beat.npc then ids[#ids + 1] = "npc" end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local parts = {}
     for _, actorID in ipairs(ids) do
         local definition = actorDefinition(actorID)

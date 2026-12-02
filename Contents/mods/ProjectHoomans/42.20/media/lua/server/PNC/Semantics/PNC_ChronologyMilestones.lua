@@ -525,7 +525,7 @@ function Milestones.PumpBatch(nowWorldAgeHours, budget, opts)
             ids[#ids + 1] = tostring(id)
         end
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     if #ids == 0 then
         Milestones._pumpCursor = 1
         return 0, 0

@@ -239,7 +239,7 @@ local function buildRoleRows(facility, level)
     for role, limit in pairs(level and level.componentLimits or {}) do
         if not limit.legacy then roles[#roles + 1] = role end
     end
-    table.sort(roles)
+    table.sort(roles, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for roleIndex = 1, #roles do
         appendRoleRows(rows, facility, level, roles[roleIndex])
     end

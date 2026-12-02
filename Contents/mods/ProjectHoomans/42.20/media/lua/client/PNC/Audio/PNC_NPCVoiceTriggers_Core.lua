@@ -113,7 +113,7 @@ local function healthSignature(snapshot)
             end
         end
     end
-    table.sort(woundTypes)
+    table.sort(woundTypes, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return table.concat({
         tostring(snapshot and snapshot.hpCurrent or 0),
         tostring(bodyHealth and bodyHealth.overallPercent or 0),

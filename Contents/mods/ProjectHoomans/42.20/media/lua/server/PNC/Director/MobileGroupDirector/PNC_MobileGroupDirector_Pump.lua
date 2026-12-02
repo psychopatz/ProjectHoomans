@@ -40,7 +40,7 @@ function Director.Pump(now)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    table.sort(factionIDs)
+    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local moved = 0
     for _, factionID in ipairs(factionIDs) do
         local ok = Director.RelocateFaction(factionID, at, false)

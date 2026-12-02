@@ -28,7 +28,7 @@ function Model.GetSelectionSummary(actorID)
             variants[#variants + 1] = tostring(kind) .. ":"
                 .. tostring(variant.bump or variant.action or "-")
         end
-        table.sort(variants)
+        table.sort(variants, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         return table.concat(variants, " | ")
     end
     return tostring(track.bump or "-") .. " / " .. tostring(track.anim or "-")

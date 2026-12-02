@@ -66,7 +66,7 @@ function Policy.GetCommandActions()
     for action in pairs(COMMAND_ACTIONS) do
         actions[#actions + 1] = action
     end
-    table.sort(actions)
+    table.sort(actions, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return actions
 end
 

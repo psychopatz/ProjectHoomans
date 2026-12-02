@@ -134,7 +134,7 @@ local function memorySignature(memory)
     for tag, _ in pairs(memory.tags) do
         tagNames[#tagNames + 1] = tag
     end
-    table.sort(tagNames)
+    table.sort(tagNames, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, #tagNames do
         encodedTags[index] = encode(tagNames[index])
     end

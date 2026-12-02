@@ -244,7 +244,7 @@ local function sectionText(sections, maximum)
         count = count + 1
         parts[#parts + 1] = tostring(key) .. ":" .. tostring(value)
     end
-    table.sort(parts)
+    table.sort(parts, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     if #parts == 0 then return "-" end
     return table.concat(parts, ",")
 end

@@ -68,7 +68,7 @@ local function boundedDirectorState(value)
         for key in pairs(value.cooldowns) do
             if type(key) == "string" then keys[#keys + 1] = key end
         end
-        table.sort(keys)
+        table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         for index = 1, math.min(#keys, 16) do
             local number = tonumber(value.cooldowns[keys[index]])
             if number then cooldowns[keys[index]] = number end
@@ -236,7 +236,7 @@ local function rememberDisclosure(scene, targetID, stimulus)
     local function trim(map, limit)
         local keys = {}
         for key in pairs(map) do keys[#keys + 1] = key end
-        table.sort(keys)
+        table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         while #keys > limit do
             map[keys[1]] = nil
             table.remove(keys, 1)

@@ -73,7 +73,7 @@ function Encounters.Create(location, firstGroup, secondGroup, at)
     then return nil, "invalid_participants" end
     at = tonumber(at) or Store.WorldAgeHours()
     local participants = { firstGroup.id, secondGroup.id }
-    table.sort(participants)
+    table.sort(participants, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     local pairKey = location.id .. ":" .. table.concat(participants, ":")
     local playerNearby = Encounters.IsPlayerNearby(location)
     local cooldownUntil = Store.Registry.encounterCooldowns[pairKey] or 0

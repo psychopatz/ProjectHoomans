@@ -219,7 +219,7 @@ function Scheduler.RegisterJob(name, interval, callback, options)
         job = { name = name, runs = 0, errors = 0 }
         Scheduler.Jobs[name] = job
         Scheduler.JobOrder[#Scheduler.JobOrder + 1] = name
-        table.sort(Scheduler.JobOrder)
+        table.sort(Scheduler.JobOrder, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     end
     job.interval = interval
     job.callback = callback

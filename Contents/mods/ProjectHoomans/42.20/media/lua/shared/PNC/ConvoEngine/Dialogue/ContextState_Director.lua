@@ -32,7 +32,7 @@ local function boundedState(value)
         for key in pairs(value.cooldowns) do
             if type(key) == "string" then keys[#keys + 1] = key end
         end
-        table.sort(keys)
+        table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         for index = 1, #keys do
             if count >= Context.DEFAULT_DIRECTOR_COOLDOWN_LIMIT then break end
             local key = keys[index]

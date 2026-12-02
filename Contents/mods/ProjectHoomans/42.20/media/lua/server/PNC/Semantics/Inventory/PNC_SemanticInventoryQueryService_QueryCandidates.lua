@@ -40,7 +40,7 @@ end
 local function sortedItemIDs(items)
     local ids = {}
     for id in pairs(items or {}) do ids[#ids + 1] = tostring(id) end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return ids
 end
 
@@ -177,12 +177,12 @@ local function compactClassification(details)
         if #output.tags >= 16 then break end
         output.tags[#output.tags + 1] = text(tag, 64)
     end
-    table.sort(output.tags)
+    table.sort(output.tags, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, math.min(#(details.marketSenseTags or {}), 32) do
         output.marketSenseTags[index] = text(
             details.marketSenseTags[index], 64)
     end
-    table.sort(output.marketSenseTags)
+    table.sort(output.marketSenseTags, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return output
 end
 

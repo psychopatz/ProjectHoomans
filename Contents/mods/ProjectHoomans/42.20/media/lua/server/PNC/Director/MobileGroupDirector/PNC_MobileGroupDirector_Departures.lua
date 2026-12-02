@@ -315,7 +315,7 @@ function Director.PumpDepartures(at, budget)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    table.sort(factionIDs)
+    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for _, factionID in ipairs(factionIDs) do
         local faction = Factions.Get(factionID)
         if faction

@@ -159,7 +159,7 @@ function Registry.PumpPhysicalCheckpoints(now, options)
         end
         return 0, 0
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
 
     local budget = math.max(1, math.floor(tonumber(
         options.maxRecords

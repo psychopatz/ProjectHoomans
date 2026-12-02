@@ -151,7 +151,7 @@ local function compactNormalized(
     for key, _ in pairs(projection.facts) do
         keys[#keys + 1] = key
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     for index = 1, #keys do
         output.f[index] = encodeFact(projection.facts[keys[index]])
     end

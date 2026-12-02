@@ -52,7 +52,7 @@ local function refreshIndividuals()
     for index = #ids, count + 1, -1 do
         ids[index] = nil
     end
-    table.sort(ids)
+    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     Scheduler.IndividualCursor = 1
 end
 

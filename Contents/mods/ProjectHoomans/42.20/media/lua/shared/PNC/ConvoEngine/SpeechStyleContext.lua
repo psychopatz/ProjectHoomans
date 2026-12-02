@@ -150,7 +150,7 @@ function Style.Resolve(source)
                         tostring(axis)
                 end
             end
-            table.sort(provenance.temporaryDemeanor)
+            table.sort(provenance.temporaryDemeanor, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
         end
     else
         provenance.personality[#provenance.personality + 1] = "social_profile"

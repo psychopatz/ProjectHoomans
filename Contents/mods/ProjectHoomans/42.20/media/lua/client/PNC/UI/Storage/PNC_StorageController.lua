@@ -299,7 +299,7 @@ local function buildRenderSignature(window, snapshot)
     for key, isCollapsed in pairs(window.storageCollapsedGroups or {}) do
         if isCollapsed == true then collapsed[#collapsed + 1] = tostring(key) end
     end
-    table.sort(collapsed)
+    table.sort(collapsed, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return table.concat({
         tostring(storage and storage.storageId or "none"),
         tostring(storage and storage.revision or 0),

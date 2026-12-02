@@ -109,7 +109,7 @@ end
 function Stimulus.Types()
     local output = {}
     for key in pairs(TYPES) do output[#output + 1] = key end
-    table.sort(output)
+    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
     return output
 end
 
