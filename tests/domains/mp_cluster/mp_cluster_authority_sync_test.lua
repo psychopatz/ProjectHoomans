@@ -1,0 +1,123 @@
+-- Multi-peer MP Cluster integration suite verifying ProjectHoomans server/client
+-- authority guards, ServerCommandRouter wiring, VariableSync, transmitModData,
+-- interest-radius streaming, and disconnect/reconnect recovery.
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
+local MPCluster = require("tools.test_kernel.lua.mp_cluster")
+
+local function loadCore(peer)
+    peer:require("PsychopatzCore/Collections/PC_Util")
+    peer:require("PsychopatzCore/Events/PC_TickBus")
+    peer:require("PsychopatzCore/Runtime/PC_RuntimeRole")
+    peer:require("PsychopatzCore/Runtime/PC_Players")
+    peer:require("PsychopatzCore/Runtime/PC_WorldReadiness")
+    peer:require("PsychopatzCore/Runtime/PC_Transport")
+end
+
+T.suite("mp_cluster.mp_cluster_authority_sync", function()
+    T.test("server_client_authority_isolation_streaming_sync_and_reconnect", function()
+        local cluster = MPCluster.New({ profile = "MP_DEDICATED", interestRadius = 30 })
+        loadCore(cluster.server)
+        cluster.server:load("ProjectHoomans", "server", "PNC/Networking/PNC_ServerCommandRouter.lua")
+
+        cluster.server:exec(function()
+            local Router = PNC.ServerCommandRouter
+            Router.Register("ClusterOrder", function(player, args)
+                _G.LastOrder = {
+                    who = player and player:getUsername() or "nil",
+                    npcID = args and args.npcID,
+                    order = args and args.order,
+                }
+                sendServerCommand(player, "PNC", "OrderAck", {
+                    npcID = args and args.npcID,
+                    accepted = true,
+                })
+            end)
+            Events.OnClientCommand.Add(function(modId, cmd, player, args)
+                if modId == "PNC" then
+                    Router.Handle(cmd, player, args)
+                end
+            end)
+        end)
+
+        cluster:boot({ idleTicks = 2 })
+        local c1 = cluster:connectClient({ username = "NearPlayer", x = 1000, y = 1000 })
+        local c2 = cluster:connectClient({ username = "FarPlayer", x = 5000, y = 5000 })
+        loadCore(c1)
+        loadCore(c2)
+
+        -- Pure MP client must silently guard off server-only WorldDiscovery files without creating server state
+        c1:load("ProjectHoomans", "server", "PNC/WorldDiscovery/PNC_WorldDiscovery.lua")
+        T.equal(c1:exec(function() return PNC end), nil, "pure MP client must not mutate PNC from server-only files")
+
+        -- Server NPC spawns near Client 1; Client 2 is out of streaming radius
+        c1:exec(function()
+            addVariableToSyncList("PNC_AnimState")
+            _G.OrderAcks = {}
+            Events.OnServerCommand.Add(function(modId, cmd, args)
+                if modId == "PNC" and cmd == "OrderAck" then
+                    _G.OrderAcks[#_G.OrderAcks + 1] = args
+                end
+            end)
+        end)
+        c2:exec(function()
+            _G.OrderAcks = {}
+            Events.OnServerCommand.Add(function(modId, cmd, args)
+                if modId == "PNC" and cmd == "OrderAck" then
+                    _G.OrderAcks[#_G.OrderAcks + 1] = args
+                end
+            end)
+        end)
+
+        local sz, zid = cluster:spawnZombie({
+            x = 1010,
+            y = 1010,
+            modData = { PNC_UUID = "npc-cluster-1", PNC_Order = "idle" },
+        })
+        sz:setVariable("PNC_AnimState", "patrol")
+        sz:setVariable("PNC_InternalDebug", "server_only")
+        cluster:step(1)
+
+        local m1 = c1:getMirror(zid)
+        T.truthy(m1 ~= nil, "NearPlayer sees materialized NPC mirror")
+        T.equal(m1:getVariableString("PNC_AnimState"), "patrol", "synced variable replicated")
+        T.equal(m1:getVariableString("PNC_InternalDebug"), "", "unsynced variable withheld")
+        T.equal(c2:getMirror(zid), nil, "FarPlayer outside 30-tile radius gets nil mirror")
+
+        -- Server modData mutation stays un-replicated until transmitModData()
+        sz:getModData().PNC_Order = "follow"
+        cluster:step(1)
+        T.equal(m1:getModData().PNC_Order, "idle", "stale modData without transmitModData()")
+        sz:transmitModData()
+        cluster:step(1)
+        T.equal(m1:getModData().PNC_Order, "follow", "transmitModData() replicates updated field")
+
+        -- C2S command -> ServerCommandRouter -> targeted S2C ack
+        c1:exec(function()
+            sendClientCommand(getPlayer(), "PNC", "ClusterOrder", {
+                npcID = "npc-cluster-1",
+                order = "follow",
+            })
+        end)
+        cluster:flush()
+        T.equal(cluster.server:exec(function() return _G.LastOrder.who end), "NearPlayer")
+        T.equal(c1:exec(function() return #_G.OrderAcks end), 1)
+        T.equal(c1:exec(function() return _G.OrderAcks[1].accepted end), true)
+        T.equal(c2:exec(function() return #_G.OrderAcks end), 0)
+
+        -- FarPlayer moves into interest radius -> mirror materializes on next tick
+        c2.players[1]:setX(1015)
+        c2.players[1]:setY(1015)
+        cluster:step(1)
+        local m2 = c2:getMirror(zid)
+        T.truthy(m2 ~= nil, "FarPlayer materializes NPC mirror upon entering interest radius")
+        T.equal(m2:getModData().PNC_Order, "follow")
+
+        -- Reconnect restores synced state cleanly
+        cluster:disconnectClient(c1.onlineID)
+        local c1Re = cluster:reconnectClient(c1.onlineID, { x = 1000, y = 1000 })
+        T.truthy(c1Re:getMirror(zid) ~= nil, "reconnected NearPlayer re-syncs NPC mirror")
+        cluster:teardown()
+    end)
+end)
+
+T.finish("mp_cluster.mp_cluster_authority_sync")

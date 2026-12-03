@@ -58,6 +58,9 @@
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua"
     ],
+    "mp_cluster": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
+    ],
     "networking_sp_mp": [
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
@@ -702,7 +705,11 @@
     "PC_PlayerProximity": [
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
     ],
+    "PC_Players": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
+    ],
     "PC_RuntimeRole": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
@@ -711,9 +718,19 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_charlie_test.lua"
     ],
+    "PC_TickBus": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
+    ],
+    "PC_Transport": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
+    ],
     "PC_Util": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "PC_WorldReadiness": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
     ],
     "PC_ZoneRegistry": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -1792,6 +1809,7 @@
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
@@ -2521,6 +2539,7 @@
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
@@ -2616,6 +2635,7 @@
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
@@ -2661,6 +2681,9 @@
     ],
     "morale <= 1, ": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "mp_cluster": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
     ],
     "name == ": [
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
@@ -9270,6 +9293,13 @@
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
         "start": 1266,
         "end": 1360
+      }
+    ],
+    "server_client_authority_isolation_streaming_sync_and_reconnect": [
+      {
+        "file": "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
+        "start": 17,
+        "end": 120
       }
     ],
     "server_colony_management_command_handler": [
