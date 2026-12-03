@@ -17,6 +17,26 @@ local function isColonistActivityCommand(args)
             ~= nil
 end
 
+local function sendToPlayer(player, command, payload)
+    if not player then return false end
+    local net = PNC.Network
+    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+    if type(sendFn) == "function" then
+        return sendFn(player, command, payload) == true
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        return transport.SendToClient(player, Const.MODULE, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        }) == true
+    end
+    return false
+end
+
 Router.Register(Const.CMD_COMPANION_COMMAND, function(player, args)
     if not args.commandID then return end
     if CompanionCommands and CompanionCommands.Execute then
@@ -41,15 +61,13 @@ Router.Register(Const.CMD_COMPANION_COMMAND, function(player, args)
                 )
             end
         end
-        if sendServerCommand
-            and (tostring(args.commandID) == "camp"
-                or tostring(args.commandSource or "") == "companion_emote"
-                or tostring(args.commandSource or "") == "llm_tool"
-                or isColonistActivityCommand(args))
+        if tostring(args.commandID) == "camp"
+            or tostring(args.commandSource or "") == "companion_emote"
+            or tostring(args.commandSource or "") == "llm_tool"
+            or isColonistActivityCommand(args)
         then
-            sendServerCommand(
+            sendToPlayer(
                 player,
-                Const.MODULE,
                 Const.CMD_COMPANION_COMMAND_RESULT,
                 {
                     commandID = tostring(args.commandID),
@@ -104,14 +122,7 @@ Router.Register(Const.CMD_MAP_COMMAND, function(player, args)
             ok = false,
             reason = "map_commands_unavailable",
         }
-    if sendServerCommand then
-        sendServerCommand(
-            player,
-            Const.MODULE,
-            Const.CMD_MAP_COMMAND_RESULT,
-            result
-        )
-    end
+    sendToPlayer(player, Const.CMD_MAP_COMMAND_RESULT, result)
 end)
 
 Router.Register(Const.CMD_FACTION_TOLL_RESPONSE, function(player, args)
@@ -128,11 +139,10 @@ Router.Register(Const.CMD_SCAVENGE_REQUEST, function(player, args)
         return
     end
     local ok, reason, snapshot = runtime.HandleRequest(player, args)
-    if ok and snapshot and sendServerCommand then
-        sendServerCommand(player, Const.MODULE, Const.CMD_SCAVENGE_STATE,
-            snapshot)
-    elseif not ok and sendServerCommand then
-        sendServerCommand(player, Const.MODULE, Const.CMD_SCAVENGE_STATE, {
+    if ok and snapshot then
+        sendToPlayer(player, Const.CMD_SCAVENGE_STATE, snapshot)
+    elseif not ok then
+        sendToPlayer(player, Const.CMD_SCAVENGE_STATE, {
             policyOnly = true,
             requestFailed = true,
             requestAction = tostring(args.action or ""),

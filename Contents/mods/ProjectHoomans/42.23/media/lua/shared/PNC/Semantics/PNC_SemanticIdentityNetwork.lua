@@ -19,13 +19,19 @@ function Network.SendSemanticIdentityResult(targetPlayer, payload)
     end
     payload.serverTime = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
     local command = PNC.Const.CMD_SEMANTIC_IDENTITY_RESULT
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, PNC.Const.MODULE, command, payload)
-        return true
+    local sendFn = Network.SendToPlayer or Internal.SendToPlayer
+    if type(sendFn) == "function" then
+        return sendFn(targetPlayer, command, payload) == true
     end
-    if not isServer or not isServer() then
-        triggerEvent("OnServerCommand", PNC.Const.MODULE, command, payload)
-        return true
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        return transport.SendToClient(targetPlayer, PNC.Const.MODULE, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        }) == true
     end
     return false
 end

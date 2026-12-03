@@ -224,13 +224,28 @@ function Effects.Emit(record, shooter, target, weaponItem)
     if PNC.Network and PNC.Network.BroadcastFirearmShot then
         route = "network_broadcast"
         dispatched = PNC.Network.BroadcastFirearmShot(payload)
-    elseif (not isServer or not isServer()) and triggerEvent and PNC.Const then
-        route = "local_server_command"
-        triggerEvent("OnServerCommand", PNC.Const.MODULE, PNC.Const.CMD_FIREARM_SHOT, payload)
-        dispatched = true
     else
-        route = "none"
-        dispatched = false
+        local net = PNC.Network
+        local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+        if type(sendFn) == "function" and PNC.Const then
+            route = "unified_transport"
+            dispatched = sendFn(nil, PNC.Const.CMD_FIREARM_SHOT, payload) == true
+        else
+            local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+            if not transport then
+                local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+                if ok and type(mod) == "table" then transport = mod end
+            end
+            if transport and type(transport.SendToClient) == "function" and PNC.Const then
+                route = "unified_transport"
+                dispatched = transport.SendToClient(nil, PNC.Const.MODULE, PNC.Const.CMD_FIREARM_SHOT, payload, {
+                    immediate = not transport.HasTickLoop(),
+                }) == true
+            else
+                route = "none"
+                dispatched = false
+            end
+        end
     end
     logFirearmAudit("emit_complete", record, payload,
         "route=" .. tostring(route),

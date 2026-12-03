@@ -141,10 +141,10 @@
 ## Layout Rule
 - reusable definitions, translation catalogs, clothing XML, animations, and
   other version-agnostic content belong in `common/media/...`
-- `42.20/media/...` owns executable Lua and assets coupled to the current
+- `42.23/media/...` owns executable Lua and assets coupled to the current
   Project Zomboid runtime/API
 - common definition files must remain declarative; runtime registries,
-  lifecycle services, UI integrations, and engine adapters stay in `42.20`
+  lifecycle services, UI integrations, and engine adapters stay in `42.23`
 
 ## Composition and Bootstrap
 
@@ -217,8 +217,8 @@
   admin/debug-only named-event test dispatch through the real event service
 - `PNC_SocialEventService`: validation, dedupe, cooldown/saturation, memory
   construction, and atomic event processing
-- `PNC_SocialEventHooks` and decomposed `PNC_SocialEventHooks_CombatAdapter_Awareness` (`_Threat`, `_Injury`): stable-identity milestone adapters, verified incapacitation rescue attribution, and modular combat awareness signal emission
-- `PNC.Semantics` (`SceneAdopters` split into `_Combat`, `_World`, `_Group`; `PNC_SemanticDialogueBeats_Environment`, `PNC_SemanticBeats_HouseAlarm`, `PNC_SemanticSpeechTransport`): unified `PsychopatzCore.EngineSignals`-backed environmental/alarm beats, SP/MP `InteractionLifecyclePersistence` provenance parity (`HasServerAuthority()`), `HasLocalClient()` voice parity, and opt-in `BeatsAudit` drop/delivery telemetry (`dropCode=CAN_HEAR_{RANGE,Z,LOS}`, `COOLDOWN`, `BUDGET_DEFERRED`, `delivery={LOOPBACK_QUEUED,SOCKET_SENT}`)
+- `PNC_SocialEventHooks` and decomposed `PNC_SocialEventHooks_CombatAdapter_Awareness` (`_Emit`, `_Facts`): stable-identity milestone adapters, verified incapacitation rescue attribution, and modular combat awareness signal emission
+- `PNC.Semantics` (`SceneAdopters` split into `_Context`, `_Providers`, `_Triggers`; `PNC_SemanticDialogueBeats_Environment`, `PNC_SemanticBeats_HouseAlarm`, `PNC_SemanticSpeechTransport`): unified `PsychopatzCore.EngineSignals`-backed environmental/alarm beats, SP/MP `InteractionLifecyclePersistence` provenance parity (`HasServerAuthority()`), `HasLocalClient()` voice parity, and opt-in `BeatsAudit` drop/delivery telemetry (`dropCode=CAN_HEAR_{RANGE,Z,LOS}`, `COOLDOWN`, `BUDGET_DEFERRED`, `delivery={LOOPBACK_QUEUED,SOCKET_SENT}`)
 - `PNC_SocialEncounterTracker`: non-persistent, stable-key combat aggregation
   for protection, shared survival, and conservative abandonment
 - `PNC_SocialWitnessService`: server-authoritative witness-bounded `PsychopatzSocial`

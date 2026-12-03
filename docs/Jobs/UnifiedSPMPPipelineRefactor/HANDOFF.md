@@ -1,22 +1,24 @@
 # Handoff: UnifiedSPMPPipelineRefactor
 
-- **State:** `USER_ACCEPTANCE` (`R0`–`R6` + Post-R6 Live-Test & Surgical Audit Closure complete; `READY FOR USER LIVE TEST`)
+- **State:** `USER_ACCEPTANCE` (`R0`–`R6` + Audit Closure + Residual Bypass Sweep & Structural Creed Standardization complete; `READY FOR USER LIVE TEST`)
 - **Mode:** `committed_handoff` (`phase_commit: self`)
 - **Parent Goal:** `READY FOR USER LIVE TEST`
-- **Updated At:** `2026-12-03T11:18:00Z`
+- **Updated At:** `2026-12-03T14:00:00Z`
 
-## Verified 3-Repository State Vector (Post-R6 Surgical Audit Closure)
+## Verified 4-Repository State Vector (Final Closure)
 
 | Repository | Path | Branch | Verified `HEAD` | Active Runtime Tree | Evidence Tier |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `psychopatzCore` | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `9e90f96af0e6d317827b36660ac630f7343d7c85` | `Contents/mods/PsychopatzCore/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
-| `DynamicTrading` | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `a6f8a41c3be8c357bcf7819287585cf797136ef3` | `Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
+| `psychopatzCore` | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `6da931a53c2db29c74e5fc6c01d07f54d44ce2eedf1` | `Contents/mods/PsychopatzCore/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
+| `DynamicTrading` | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `3cf36c9287c9c3f88d71634dfe1ddac1e138006d` | `Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
+| `Zomboid-devSkills` | `/home/psychopatz/Desktop/Projects/Zomboid-devSkills` | `main` | `bff4f9b83c53cdb87d0d029f454f9718fe7273cd` | `skills/pz-sp-mp-architecture/` + `.agents/skills/` | `STATIC_ONLY` |
 | `ProjectHoomans` | `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` | `main` | `phase_commit: self` | `Contents/mods/ProjectHoomans/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
 
 ### Key Post-R6 Commits Included
-- `psychopatzCore`: `62789062` (SP `OnCreatePlayer` defer until `OnGameStart`), `31ceef32` (delete dead `onInitGlobalModData()`), `9e90f96a` (lazy per-signal hooks & timed ongoing SP alarm pulse forwarding in `PC_EngineSignals.lua`).
-- `DynamicTrading`: `b2a1fab2` (R6 Kahlua2 hardening), `a6f8a41c` (close `"BOOTING"` readiness gate hole in `DTCommon_TraderWorldRuntime.lua` + delete legacy transport/role fallback shims).
-- `ProjectHoomans`: `1add0dd82` (SP `FollowOwner` + `CoreSurvivorWorldAdapter` live-test fix), `phase_commit: self` (migrate `PNC_Network_Server_*` including `SendConversationRelationship` onto `PC_Transport`, close `"BOOTING"` readiness gate hole in `PNC_PopulationDirector_ReadinessGate.lua`, delete legacy shims across voice/conversation/alarm/transport modules, verify `1240/1240` Lua tests).
+- `psychopatzCore`: `62789062` (SP `OnCreatePlayer` defer until `OnGameStart`), `31ceef32` (delete dead `onInitGlobalModData()`), `9e90f96a` (lazy per-signal hooks & timed ongoing SP alarm pulse forwarding in `PC_EngineSignals.lua`), `6da931a5` (sweep residual Debug/WorldAnchor/Teleport/Profiler sends onto `PC_Transport` + concise structural creed in `AGENTS.md`).
+- `DynamicTrading`: `b2a1fab2` (R6 Kahlua2 hardening), `a6f8a41c` (close `"BOOTING"` readiness gate hole in `DTCommon_TraderWorldRuntime.lua` + delete legacy transport/role fallback shims), `3cf36c92` (concise structural creed in `AGENTS.md`).
+- `Zomboid-devSkills`: `bff4f9b` (add concise `pz-sp-mp-architecture` skill + `.agents/skills/` symlink, dual-topology test guidance in `pz-test-harness`, and `README.md` catalog entry).
+- `ProjectHoomans`: `1add0dd82` (SP `FollowOwner` + `CoreSurvivorWorldAdapter` live-test fix), `543ba8ac9` (migrate `PNC_Network_Server_*` including `SendConversationRelationship` onto `PC_Transport`, close `"BOOTING"` readiness gate hole, purge legacy shims), `phase_commit: self` (sweep residual 12 semantic/gameplay/choreography/environment bypasses onto `PC_Transport`/`PC_EngineSignals`, update `AGENTS.md` + `docs/01_SYSTEM_MAP.md`, verify `1240/1240` Lua tests and `codebase-memory-mcp` zero bypasses).
 
 *(No branches created; no remotes pushed; all worktrees clean on `main`. Headless tests are `TEST_VERIFIED`, not `SP_VERIFIED` or `MP_VERIFIED`.)*
 

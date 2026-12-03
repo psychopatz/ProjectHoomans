@@ -74,6 +74,17 @@ function sendServerCommand(target, module, command, payload)
     }
 end
 
+function triggerEvent(eventName, module, command, payload)
+    if eventName == "OnServerCommand" then
+        sent[#sent + 1] = {
+            target = player,
+            module = module,
+            command = command,
+            payload = payload,
+        }
+    end
+end
+
 local function actor(x, y, forwardX, forwardY)
     local value = {
         x = x,
@@ -485,6 +496,11 @@ T.equal(Authority.LastSnapshots[session.ownerId].phase,
     "completed snapshot was not retained")
 T.falsy(record.runtime.choreographyLease,
     "session lease was not released")
+if PsychopatzCore and PsychopatzCore.Transport
+    and type(PsychopatzCore.Transport.FlushLoopback) == "function"
+then
+    PsychopatzCore.Transport.FlushLoopback()
+end
 T.truthy(#sent > 0, "singleplayer transport emitted no state")
 
 T.truthy(Authority.Internal,

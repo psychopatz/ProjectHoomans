@@ -45,14 +45,12 @@ local function notifyTaskResult(plan, status, accepted, reason)
     local player = runtime and runtime.player
     local command = PNC.Const
         and PNC.Const.CMD_SEMANTIC_TASK_RESULT or nil
-    if not player or type(sendServerCommand) ~= "function"
-        or not command
-    then
+    if not player or not command then
         auditResultDelivery(plan, status, accepted, reason, false)
         return false
     end
     local metadata = plan and plan.metadata or {}
-    sendServerCommand(player, PNC.Const.MODULE, command, {
+    local payload = {
         requestID = bounded(plan and plan.requestID, 128),
         npcID = bounded(plan and plan.npcID, 128),
         action = bounded(metadata.taskAction, 32),
@@ -65,9 +63,26 @@ local function notifyTaskResult(plan, status, accepted, reason)
         siteID = bounded(metadata.siteID, 128),
         siteRoomType = bounded(metadata.siteRoomType, 48),
         siteRisk = bounded(metadata.siteRisk, 32),
-    })
-    auditResultDelivery(plan, status, accepted, reason, true)
-    return true
+    }
+    local sent = false
+    local net = PNC.Network
+    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+    if type(sendFn) == "function" then
+        sent = sendFn(player, command, payload) == true
+    else
+        local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+        if not transport then
+            local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+            if ok and type(mod) == "table" then transport = mod end
+        end
+        if transport and type(transport.SendToClient) == "function" then
+            sent = transport.SendToClient(player, PNC.Const.MODULE, command, payload, {
+                immediate = not transport.HasTickLoop(),
+            }) == true
+        end
+    end
+    auditResultDelivery(plan, status, accepted, reason, sent)
+    return sent
 end
 
 local function traceProgress(plan, event, cause)

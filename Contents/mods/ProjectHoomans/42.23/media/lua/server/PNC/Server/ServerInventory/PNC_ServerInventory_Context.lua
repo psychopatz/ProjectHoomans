@@ -36,8 +36,23 @@ local function notify(player, success, reason, args, details)
     for key, value in pairs(type(details) == "table" and details or {}) do
         payload[key] = value
     end
-    if player and sendServerCommand then
-        sendServerCommand(player, Const.MODULE, Const.CMD_INVENTORY_RESULT, payload)
+    if player then
+        local net = PNC.Network
+        local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+        if type(sendFn) == "function" then
+            sendFn(player, Const.CMD_INVENTORY_RESULT, payload)
+        else
+            local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+            if not transport then
+                local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+                if ok and type(mod) == "table" then transport = mod end
+            end
+            if transport and type(transport.SendToClient) == "function" then
+                transport.SendToClient(player, Const.MODULE, Const.CMD_INVENTORY_RESULT, payload, {
+                    immediate = not transport.HasTickLoop(),
+                })
+            end
+        end
     end
     return success == true, payload.reason, payload
 end

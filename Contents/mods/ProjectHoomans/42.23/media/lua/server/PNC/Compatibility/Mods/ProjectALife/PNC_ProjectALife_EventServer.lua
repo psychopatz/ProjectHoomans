@@ -48,13 +48,24 @@ function Server.NowMs()
     return 0
 end
 
+local function resolveRuntimeRole()
+    if PsychopatzCore and PsychopatzCore.RuntimeRole then
+        return PsychopatzCore.RuntimeRole
+    end
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end
+
 function Server.HasAuthority()
     local core = PNC.Core
     if core and type(core.IsAuthority) == "function" then
         local ok, allowed = pcall(core.IsAuthority)
         return ok and allowed == true
     end
-    return type(isServer) == "function" and isServer() == true
+    local role = resolveRuntimeRole()
+    return role and type(role.HasServerAuthority) == "function"
+        and role.HasServerAuthority() == true or false
 end
 
 function Server.EventPosition(point)
@@ -108,14 +119,21 @@ end
 
 local function dispatchToPlayer(player, payload)
     local network = PNC.Network
-    local send = network and network.SendToPlayer
+    local send = network and (network.SendToPlayer
+        or (network.Internal and network.Internal.SendToPlayer))
     if type(send) == "function" then
         return send(player, Server.COMMAND, payload) ~= false
     end
-    if type(sendServerCommand) == "function" then
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
         local module = PNC.Const and PNC.Const.MODULE or "PNC"
-        sendServerCommand(player, module, Server.COMMAND, payload)
-        return true
+        return transport.SendToClient(player, module, Server.COMMAND, payload, {
+            immediate = not transport.HasTickLoop(),
+        }) == true
     end
     return false
 end
@@ -126,9 +144,14 @@ local function publishToPlayers(payload, recipient, radius)
     local sent = 0
     if not point then return false end
 
-    if type(isServer) ~= "function" or isServer() ~= true then
+    local role = resolveRuntimeRole()
+    local hasRemote = role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() == true or false
+    if not hasRemote then
         local client = PNC.Client
-        local player = getSpecificPlayer and getSpecificPlayer(0) or nil
+        local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+        local player = corePlayers and type(corePlayers.GetLocalClientPlayer) == "function"
+            and corePlayers.GetLocalClientPlayer(0) or nil
         if client and type(client.HandleServerCommand) == "function"
             and (recipient == nil or Server.PlayerName(player) == recipient)
         then

@@ -35,7 +35,13 @@ local function nowMs()
 end
 
 local function isDedicatedServer()
-    return type(isServer) == "function" and isServer() == true
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if not role then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+        if ok and type(mod) == "table" then role = mod end
+    end
+    return role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() == true or false
 end
 
 local function onlineIDOf(body)
@@ -138,12 +144,26 @@ local function buildPayload(session, beat)
 end
 
 local function sendVisual(player, payload)
-    if not player or not payload or type(sendServerCommand) ~= "function" then
+    if not player or not payload then
         return false
     end
     local cmd = Const.CMD_CHOREOGRAPHY_VISUAL or "ChoreographyVisual"
-    sendServerCommand(player, Const.MODULE, cmd, payload)
-    return true
+    local net = PNC.Network
+    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+    if type(sendFn) == "function" then
+        return sendFn(player, cmd, payload) == true
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        return transport.SendToClient(player, Const.MODULE, cmd, payload, {
+            immediate = not transport.HasTickLoop(),
+        }) == true
+    end
+    return false
 end
 
 local function iterOnlinePlayers()

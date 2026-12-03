@@ -272,8 +272,24 @@ package.loaded["PsychopatzCore/Animation/PsychopatzPlayerAnimationController"] =
 
 local Client = T.load("ProjectHoomans", "client", "PNC/Choreography/PNC_Choreography_Client.lua")
 
+local origClientPump = Client.Pump
+function Client.Pump(...)
+    if PsychopatzCore and PsychopatzCore.Transport
+        and type(PsychopatzCore.Transport.FlushLoopback) == "function"
+    then
+        PsychopatzCore.Transport.FlushLoopback()
+    end
+    return origClientPump(...)
+end
+
 function sendServerCommand(_, _, command, payload)
     if command == PNC.Const.CMD_CHOREOGRAPHY_STATE then
+        Client.ReceiveState(payload)
+    end
+end
+
+function triggerEvent(eventName, _, command, payload)
+    if eventName == "OnServerCommand" and command == PNC.Const.CMD_CHOREOGRAPHY_STATE then
         Client.ReceiveState(payload)
     end
 end

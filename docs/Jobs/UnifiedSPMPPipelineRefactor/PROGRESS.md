@@ -43,6 +43,13 @@
     - `psychopatzCore`: `231/232` Lua tests PASS (1 pre-existing baseline failure: `psychopatz_map_debug_tools_smoke.lua:153`; `psychopatz_actor_lifecycle_gc_soak_scale_smoke.lua` PASS standalone `actors=1200 retired=1000 purged=950`; `psychopatz_unified_runtime_readiness_smoke.lua` PASS).
     - `ProjectHoomans`: `1240/1240` Lua tests PASS (`53.15s`, 8 workers).
     - `DynamicTrading`: `95/98` Lua tests PASS (exact 3 pre-existing baseline failures, `0` regressions).
+- **Graph-Verified Residual Bypass Sweep & Structural Creed Standardization (`DONE` — `psychopatzCore` `6da931a5` -> `DynamicTrading` `3cf36c92` -> `Zomboid-devSkills` `bff4f9b` -> `ProjectHoomans` final commit):**
+  - **Residual Transport/Signal Sweep:** Migrated all remaining auxiliary `sendServerCommand` / `triggerEvent("OnServerCommand")` bypasses onto `PsychopatzCore.Transport` across `psychopatzCore` (`PsychopatzDebugServer`, `PsychopatzWorldAnchor` lazy-resolved, `PsychopatzTeleport`, `PsychopatzTeleportServer`, `PsychopatzProfilerServer`) and `ProjectHoomans` (11 semantic/gameplay/inventory/choreography/firearm/ProjectALife modules), and deleted the leftover `elseif Events.OnAmbientSound` fallback in `PNC_SemanticDialogueBeats_Environment.lua`.
+  - **Structural Creed Standardization:** Added concise Unified SP/MP & Kahlua2 structural creed sections to `psychopatzCore/AGENTS.md`, `ProjectHoomans/AGENTS.md`, and `DynamicTrading/AGENTS.md`; corrected `42.23` and decomposed slice names in `ProjectHoomans/docs/01_SYSTEM_MAP.md`; added `skills/pz-sp-mp-architecture/SKILL.md` (linked under `.agents/skills/pz-sp-mp-architecture`) and dual-topology loopback guidance in `skills/pz-test-harness/SKILL.md` in `Zomboid-devSkills`.
+  - **Codebase Memory MCP & Full Regression Verification (`TEST_VERIFIED` + `STATIC_ONLY`):**
+    - Re-indexed all 3 workshop repos (`0` skipped/parse errors). Verified `0` gameplay/semantic/auxiliary `sendServerCommand(` or `triggerEvent("OnServerCommand"` bypasses outside low-level transport/budget-guard owners (`PC_Transport.lua`, `PNC_Network_Server_Budget_Guard.lua`, `sendChunkedAdapter`, `sendGuardedAdapter`).
+    - `pz_kahlua_lint.py --severity ERROR`: `0` issues across all modified Lua files; `git diff --check` clean across all 4 repos.
+    - `psychopatzCore`: `231/232` PASS (`0` regressions); `ProjectHoomans`: `1240/1240` PASS (`37.46s`, 8 workers); `DynamicTrading`: `95/98` PASS (`0` regressions).
 
 ## Remaining Work (User-Owned)
 - Native Project Zomboid Build 42.23 live playtesting (SP + Listen-Host + Dedicated MP clean new saves) per the checklist in `HANDOFF.md`.

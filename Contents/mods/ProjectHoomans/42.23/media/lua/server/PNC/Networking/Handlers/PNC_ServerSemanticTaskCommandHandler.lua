@@ -15,7 +15,7 @@ end
 
 local function sendResult(player, args, result)
     local details
-    if not player or type(sendServerCommand) ~= "function" then return end
+    if not player then return end
     args = type(args) == "table" and args or {}
     result = type(result) == "table" and result or {}
     details = type(result.details) == "table" and result.details or nil
@@ -23,7 +23,7 @@ local function sendResult(player, args, result)
         and result.request or {}
     local site = details and type(details.site) == "table"
         and details.site or nil
-    sendServerCommand(player, Const.MODULE, Const.CMD_SEMANTIC_TASK_RESULT, {
+    local payload = {
         requestID = bounded(result.requestID or request.requestID
             or args.requestID, 128),
         npcID = bounded(result.npcID or request.npcID or args.npcID, 128),
@@ -45,7 +45,23 @@ local function sendResult(player, args, result)
         siteID = bounded(result.siteID or site and site.siteID, 128),
         siteRoomType = bounded(result.roomType or site and site.roomType, 48),
         siteRisk = bounded(result.risk or site and site.risk, 32),
-    })
+    }
+    local net = PNC.Network
+    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+    if type(sendFn) == "function" then
+        sendFn(player, Const.CMD_SEMANTIC_TASK_RESULT, payload)
+        return
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        transport.SendToClient(player, Const.MODULE, Const.CMD_SEMANTIC_TASK_RESULT, payload, {
+            immediate = not transport.HasTickLoop(),
+        })
+    end
 end
 
 Router.Register(Const.CMD_SEMANTIC_TASK_REQUEST, function(player, args)

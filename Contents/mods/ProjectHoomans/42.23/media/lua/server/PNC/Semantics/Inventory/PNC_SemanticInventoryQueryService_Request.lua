@@ -120,6 +120,30 @@ local function checkInventorySkepticGate(record, context)
     return false, "inventory_skeptic_refused"
 end
 
+local function sendInventoryQueryResult(player, payload)
+    if not player then return false end
+    local net = PNC.Network
+    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+    if type(sendFn) == "function" then
+        return sendFn(player, PNC.Const.CMD_SEMANTIC_INVENTORY_QUERY_RESULT, payload) == true
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        return transport.SendToClient(
+            player,
+            PNC.Const.MODULE,
+            PNC.Const.CMD_SEMANTIC_INVENTORY_QUERY_RESULT,
+            payload,
+            { immediate = not transport.HasTickLoop() }
+        ) == true
+    end
+    return false
+end
+
 function Service.HandleRequest(raw, context)
     context = type(context) == "table" and context or {}
     local request, reason = Contract.Normalize(raw)
@@ -143,26 +167,16 @@ function Service.HandleRequest(raw, context)
     if skepticOk ~= true then
         local refused = resultPayload(request, "refused", skepticReason, {})
         refused.refusedText = "Why do you care what's in my pack? We barely know each other."
-        if context.network == true and context.player and sendServerCommand then
-            sendServerCommand(
-                context.player,
-                PNC.Const.MODULE,
-                PNC.Const.CMD_SEMANTIC_INVENTORY_QUERY_RESULT,
-                refused
-            )
+        if context.network == true and context.player then
+            sendInventoryQueryResult(context.player, refused)
         end
         return refused
     end
     result, reason = Service.Query(record, request.query, context)
     status = result and result.status or "failed"
     local payload = resultPayload(request, status, reason, result)
-    if context.network == true and context.player and sendServerCommand then
-        sendServerCommand(
-            context.player,
-            PNC.Const.MODULE,
-            PNC.Const.CMD_SEMANTIC_INVENTORY_QUERY_RESULT,
-            payload
-        )
+    if context.network == true and context.player then
+        sendInventoryQueryResult(context.player, payload)
     end
     return payload
 end

@@ -16,6 +16,13 @@
 - Treat `Contents/mods/ProjectHoomans/common/` as version-agnostic packaged content. Keep reusable declarative definitions, translations, animations, clothing, sounds, textures, and similar shared assets under its `media/` tree.
 - Keep Build 42 JSON translations at `common/media/lua/shared/Translate/<LANG>/*.json`. Do not create a repository-root translation source tree outside the Project Zomboid mod.
 
+## Unified SP/MP & Kahlua2 structural creed
+
+- **Single authority, zero split systems:** Query `PsychopatzCore.RuntimeRole` (`HasServerAuthority`, `HasLocalClient`, `HasRemoteClients`, `IsLocalPlayer`) and `PsychopatzCore.Players` instead of raw `isServer()`/`isClient()` or server-side `getSpecificPlayer(0)`. Delete superseded branches and shims rather than keeping dual paths.
+- **Unified readiness, transport & signals:** Bind world-anchored startup to `PsychopatzCore.WorldReadiness` (gate generation on `IsSimulationActive()`), route server→client packets through `PNC.Network.SendToPlayer` / `PsychopatzCore.Transport.SendToClient` (zero raw `triggerEvent("OnServerCommand")` copies), and consume SP/MP sound/ambient hooks via `PsychopatzCore.EngineSignals` and `PsychopatzCore.TickBus`.
+- **Modular boundaries & Kahlua2 safety:** Keep coarse public APIs with cohesive internal slices (`<= 350 LOC` target for refactored domains). Use `PNC.Core.Sort` / `PsychopatzCore.Util.sort` with static comparators (zero bare `table.sort`), zero hot-path allocations/closures, iterative loops, `WorldAgeHours` simulation clocks, flat network/ModData payloads, and `PsychopatzCore.Util.safeBoundary` at real subsystem boundaries.
+- **Execution hygiene:** Work sequentially as a single agent (no swarms); use `codebase-memory-mcp` for structural discovery before broad reads.
+
 ## Protected calls
 
 - Do not use `pcall` or `xpcall` for normal control flow, input validation, or engine-bug workarounds. Prefer explicit guards and direct fixes.

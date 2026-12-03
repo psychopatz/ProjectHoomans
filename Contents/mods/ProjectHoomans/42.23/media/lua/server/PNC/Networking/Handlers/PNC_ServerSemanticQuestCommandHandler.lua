@@ -65,9 +65,23 @@ local function normalizedResult(args, result)
 end
 
 local function sendResult(player, payload)
-    if not player or type(sendServerCommand) ~= "function" then return end
-    sendServerCommand(player, Const.MODULE, Const.CMD_SEMANTIC_QUEST_RESULT,
-        payload)
+    if not player then return end
+    local net = PNC.Network
+    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+    if type(sendFn) == "function" then
+        sendFn(player, Const.CMD_SEMANTIC_QUEST_RESULT, payload)
+        return
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        transport.SendToClient(player, Const.MODULE, Const.CMD_SEMANTIC_QUEST_RESULT, payload, {
+            immediate = not transport.HasTickLoop(),
+        })
+    end
 end
 
 local function remember(key, payload)

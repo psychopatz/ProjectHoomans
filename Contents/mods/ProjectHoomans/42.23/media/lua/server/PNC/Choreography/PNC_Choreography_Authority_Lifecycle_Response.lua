@@ -19,14 +19,20 @@ local Const = PNC.Const or {}
 
 local function sendToClient(player, command, payload)
     if not player then return false end
-    local serverRuntime = not isServer or isServer()
-    if serverRuntime and sendServerCommand then
-        sendServerCommand(player, Const.MODULE, command, payload)
-        return true
+    local net = PNC.Network
+    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
+    if type(sendFn) == "function" then
+        return sendFn(player, command, payload) == true
     end
-    if not serverRuntime and triggerEvent then
-        triggerEvent("OnServerCommand", Const.MODULE, command, payload)
-        return true
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        return transport.SendToClient(player, Const.MODULE, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        }) == true
     end
     return false
 end
