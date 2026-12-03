@@ -1,5 +1,5 @@
 -- Run from the repository root with lua tests/benchmarks/npc_replication.lua.
-local T = require "tests/support/test"
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths()
 
 local records, players, byID, sent

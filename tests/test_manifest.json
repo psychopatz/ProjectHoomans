@@ -1,0 +1,2806 @@
+{
+  "schema": "psychopatz.test-manifest.v1",
+  "repo": "ProjectHoomans",
+  "active_runtime": "42.23",
+  "contracts": [
+    "tests/contracts/api_boundaries.lua"
+  ],
+  "domains": {
+    "abstract_world_travel": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua"
+    ],
+    "animation_choreography": [
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
+      "tests/domains/animation_choreography/animation_choreography_bravo_test.lua"
+    ],
+    "combat_zombies": [
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua"
+    ],
+    "companion_orders": [
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "compatibility_integrations": [
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
+    ],
+    "conversation_director": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua"
+    ],
+    "factions_communities": [
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/factions_communities/factions_communities_charlie_test.lua"
+    ],
+    "farming_lumber_fishing": [
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua"
+    ],
+    "health_medical": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "inventory_equipment": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "map_ui_debug": [
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua"
+    ],
+    "networking_sp_mp": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "persistence_storage": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "presence_body": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_echo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/presence_body/presence_body_golf_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/presence_body/presence_body_lima_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_a_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua"
+    ],
+    "semantics_convo_engine": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua"
+    ],
+    "settlement_facilities": [
+      "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua"
+    ],
+    "social_relationships": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "tasking_work": [
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_bravo_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_delta_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ]
+  },
+  "legacy_smokes": [],
+  "benchmarks": [
+    "tests/benchmarks/combat_and_firearms_flow.lua",
+    "tests/benchmarks/data_mutation_and_mobile_groups_flow.lua",
+    "tests/benchmarks/dialogue_and_combat_flow.lua",
+    "tests/benchmarks/lightweight_npc_runtime.lua",
+    "tests/benchmarks/npc_replication.lua",
+    "tests/benchmarks/pathing_and_zombie_aggro_flow.lua",
+    "tests/benchmarks/tasking_provision_and_snapshot_flow.lua",
+    "tests/benchmarks/world_loot_and_scavenge_scale.lua"
+  ],
+  "python_fast": [
+    "tools/providers/pnc/tests/test_actor_inspectors.py",
+    "tools/providers/pnc/tests/test_app.py",
+    "tools/providers/pnc/tests/test_automatic_flow_generation.py",
+    "tools/providers/pnc/tests/test_backstory_spec_and_interaction_history_cli.py",
+    "tools/providers/pnc/tests/test_classification_guard.py",
+    "tools/providers/pnc/tests/test_cli_parity.py",
+    "tools/providers/pnc/tests/test_codeblocks.py",
+    "tools/providers/pnc/tests/test_commitment_authority_and_reload.py",
+    "tools/providers/pnc/tests/test_companion_orders_hub.py",
+    "tools/providers/pnc/tests/test_competence_localization_and_fallback_safety.py",
+    "tools/providers/pnc/tests/test_contextual_actor_context.py",
+    "tools/providers/pnc/tests/test_contextual_actor_needs_runtime.py",
+    "tools/providers/pnc/tests/test_contextual_bond_catalog_runtime.py",
+    "tools/providers/pnc/tests/test_contextual_bonds.py",
+    "tools/providers/pnc/tests/test_contextual_choice_provider.py",
+    "tools/providers/pnc/tests/test_contextual_choice_registry.py",
+    "tools/providers/pnc/tests/test_contextual_dialogue_persona_choices.py",
+    "tools/providers/pnc/tests/test_contextual_friend_promotion_runtime.py",
+    "tools/providers/pnc/tests/test_contextual_provider_parity_contract.py",
+    "tools/providers/pnc/tests/test_contextual_ranking.py",
+    "tools/providers/pnc/tests/test_contextual_relationship_preview.py",
+    "tools/providers/pnc/tests/test_contextual_relationship_proposal_runtime.py",
+    "tools/providers/pnc/tests/test_contextual_runtime_graph.py",
+    "tools/providers/pnc/tests/test_contextual_runtime_speech.py",
+    "tools/providers/pnc/tests/test_contextual_scale_isolation.py",
+    "tools/providers/pnc/tests/test_contextual_speech_behavior.py",
+    "tools/providers/pnc/tests/test_contextual_speech_style.py",
+    "tools/providers/pnc/tests/test_contextual_suggestions_hub_presentation.py",
+    "tools/providers/pnc/tests/test_contextual_talk_parity.py",
+    "tools/providers/pnc/tests/test_conversation_inspector.py",
+    "tools/providers/pnc/tests/test_conversation_multi_turn_coherence_contract.py",
+    "tools/providers/pnc/tests/test_conversation_response_plan_and_variation.py",
+    "tools/providers/pnc/tests/test_conversation_semantic_composition.py",
+    "tools/providers/pnc/tests/test_conversation_topic_continuity_and_recovery.py",
+    "tools/providers/pnc/tests/test_convo_dsl.py",
+    "tools/providers/pnc/tests/test_core_codebuilder_boundary.py",
+    "tools/providers/pnc/tests/test_dialogue_anti_duplication.py",
+    "tools/providers/pnc/tests/test_dynamic_camp_destinations.py",
+    "tools/providers/pnc/tests/test_faction_community_workbench.py",
+    "tools/providers/pnc/tests/test_fixture_provider.py",
+    "tools/providers/pnc/tests/test_flow_editor.py",
+    "tools/providers/pnc/tests/test_generation_ownership.py",
+    "tools/providers/pnc/tests/test_gift_capability_binding.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_arbitration_and_outcomes.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_collection_and_bounds.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_lifecycle_and_decay.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_localization_and_wording.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_persistence_and_authority.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_roundtrip_and_repair.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_schema_and_validation.py",
+    "tools/providers/pnc/tests/test_grievance_evidence_scoring_and_thresholds.py",
+    "tools/providers/pnc/tests/test_gui_saved_pair_entrypoint.py",
+    "tools/providers/pnc/tests/test_gui_test_isolation.py",
+    "tools/providers/pnc/tests/test_harness.py",
+    "tools/providers/pnc/tests/test_health_wording_authority.py",
+    "tools/providers/pnc/tests/test_heldout_precision_and_dataset_compilation.py",
+    "tools/providers/pnc/tests/test_hub_diagnostics_graph_history.py",
+    "tools/providers/pnc/tests/test_identity_label_and_speech_realization.py",
+    "tools/providers/pnc/tests/test_interaction_behavior_structural_diff_contract.py",
+    "tools/providers/pnc/tests/test_interaction_dialogue_content_editing_contract.py",
+    "tools/providers/pnc/tests/test_interaction_preview_and_contextual_resolution.py",
+    "tools/providers/pnc/tests/test_inventory_gift_workbench.py",
+    "tools/providers/pnc/tests/test_kahlua_verifier.py",
+    "tools/providers/pnc/tests/test_knowledge_persistence_scaling_and_filtered_context.py",
+    "tools/providers/pnc/tests/test_lexicon_compiler.py",
+    "tools/providers/pnc/tests/test_lint.py",
+    "tools/providers/pnc/tests/test_live_conversation_commands_and_safety.py",
+    "tools/providers/pnc/tests/test_live_conversation_greeting_and_wellbeing.py",
+    "tools/providers/pnc/tests/test_live_conversation_interruptions_and_resume.py",
+    "tools/providers/pnc/tests/test_live_conversation_localization_and_recovery.py",
+    "tools/providers/pnc/tests/test_live_conversation_needs_and_proposals.py",
+    "tools/providers/pnc/tests/test_live_profiler_provider.py",
+    "tools/providers/pnc/tests/test_missing_state_audit.py",
+    "tools/providers/pnc/tests/test_native_effect_acceptance.py",
+    "tools/providers/pnc/tests/test_needs_wording_authority.py",
+    "tools/providers/pnc/tests/test_operational_acceptance.py",
+    "tools/providers/pnc/tests/test_operational_world_browser.py",
+    "tools/providers/pnc/tests/test_package_boundaries.py",
+    "tools/providers/pnc/tests/test_package_entrypoint.py",
+    "tools/providers/pnc/tests/test_personal_dialogue_apparel_and_inventory_bounds.py",
+    "tools/providers/pnc/tests/test_personal_dialogue_immutable_backstory_facts.py",
+    "tools/providers/pnc/tests/test_personal_dialogue_knowledge_disclosure_gates.py",
+    "tools/providers/pnc/tests/test_player_engine_state.py",
+    "tools/providers/pnc/tests/test_portable_runtime_equivalence_matrix.py",
+    "tools/providers/pnc/tests/test_pragmatic_interaction_authoring.py",
+    "tools/providers/pnc/tests/test_pragmatic_interaction_beat_inspector.py",
+    "tools/providers/pnc/tests/test_pragmatic_interaction_compiler.py",
+    "tools/providers/pnc/tests/test_production_faction_rehydration.py",
+    "tools/providers/pnc/tests/test_production_inventory_rehydration.py",
+    "tools/providers/pnc/tests/test_production_leave_group.py",
+    "tools/providers/pnc/tests/test_production_mutations.py",
+    "tools/providers/pnc/tests/test_production_rehydration.py",
+    "tools/providers/pnc/tests/test_production_social_context.py",
+    "tools/providers/pnc/tests/test_provider_worker_manifest_startup.py",
+    "tools/providers/pnc/tests/test_python_acceptance_runner.py",
+    "tools/providers/pnc/tests/test_quest_flow_binding.py",
+    "tools/providers/pnc/tests/test_real_save_production_runtime.py",
+    "tools/providers/pnc/tests/test_runner.py",
+    "tools/providers/pnc/tests/test_runtime_config.py",
+    "tools/providers/pnc/tests/test_runtime_package.py",
+    "tools/providers/pnc/tests/test_save_backed_conversation.py",
+    "tools/providers/pnc/tests/test_save_backed_snapshot.py",
+    "tools/providers/pnc/tests/test_save_browser.py",
+    "tools/providers/pnc/tests/test_save_catalog.py",
+    "tools/providers/pnc/tests/test_save_import.py",
+    "tools/providers/pnc/tests/test_saved_world_relationship_lens.py",
+    "tools/providers/pnc/tests/test_semantic_authority_boundaries.py",
+    "tools/providers/pnc/tests/test_semantic_blocks.py",
+    "tools/providers/pnc/tests/test_semantic_category_ownership.py",
+    "tools/providers/pnc/tests/test_semantic_cognition_transport.py",
+    "tools/providers/pnc/tests/test_semantic_definition_compiler.py",
+    "tools/providers/pnc/tests/test_semantic_dialogue_flows.py",
+    "tools/providers/pnc/tests/test_semantic_harness_gui_journeys.py",
+    "tools/providers/pnc/tests/test_semantic_harness_static_boundaries.py",
+    "tools/providers/pnc/tests/test_semantic_interaction_continuation_contract.py",
+    "tools/providers/pnc/tests/test_semantic_interaction_lifecycle.py",
+    "tools/providers/pnc/tests/test_semantic_interaction_lifecycle_acceptance.py",
+    "tools/providers/pnc/tests/test_semantic_lab_npc_profiles.py",
+    "tools/providers/pnc/tests/test_semantic_lab_persona_surface.py",
+    "tools/providers/pnc/tests/test_semantic_lab_persona_workflow.py",
+    "tools/providers/pnc/tests/test_semantic_live_parity.py",
+    "tools/providers/pnc/tests/test_semantic_provider_parity.py",
+    "tools/providers/pnc/tests/test_semantic_scene_runtime_acceptance.py",
+    "tools/providers/pnc/tests/test_semantic_simulation_ux.py",
+    "tools/providers/pnc/tests/test_semantic_test_subsystem.py",
+    "tools/providers/pnc/tests/test_semantic_translation_integration.py",
+    "tools/providers/pnc/tests/test_semantic_tree_projection.py",
+    "tools/providers/pnc/tests/test_semantic_worker_latency_and_memory_budgets.py",
+    "tools/providers/pnc/tests/test_session_envelope_contract.py",
+    "tools/providers/pnc/tests/test_shared_actor_conversation_service.py",
+    "tools/providers/pnc/tests/test_simulation_workbench.py",
+    "tools/providers/pnc/tests/test_social_apology_wording_authority.py",
+    "tools/providers/pnc/tests/test_startup_session_parity.py",
+    "tools/providers/pnc/tests/test_stateful_capability_refresh.py",
+    "tools/providers/pnc/tests/test_structured_inventory.py",
+    "tools/providers/pnc/tests/test_suggestion_candidate_generation_contract.py",
+    "tools/providers/pnc/tests/test_suggestion_eligibility_and_filtering.py",
+    "tools/providers/pnc/tests/test_suggestion_presentation_and_frames.py",
+    "tools/providers/pnc/tests/test_suggestion_ranking_and_stability.py",
+    "tools/providers/pnc/tests/test_suite.py",
+    "tools/providers/pnc/tests/test_surface_consolidation.py",
+    "tools/providers/pnc/tests/test_tool_call_formatting.py",
+    "tools/providers/pnc/tests/test_transcript.py",
+    "tools/providers/pnc/tests/test_transport_evidence.py",
+    "tools/providers/pnc/tests/test_ui_organization.py",
+    "tools/providers/pnc/tests/test_ui_state_persistence.py",
+    "tools/providers/pnc/tests/test_unified_authority_event_followup.py",
+    "tools/providers/pnc/tests/test_wellbeing_projection.py",
+    "tools/providers/pnc/tests/test_wellbeing_wording_authority.py",
+    "tools/providers/pnc/tests/test_worker_session.py",
+    "tools/providers/pnc/tests/test_world_knowledge_gui.py",
+    "tools/providers/pnc/tests/test_world_knowledge_inspector.py",
+    "tools/test_estate_audit.py",
+    "tools/unique_npc_manager/tests/test_manager.py"
+  ],
+  "python_heavy": [
+    "tools/providers/pnc/tests/test_response_observatory.py",
+    "tools/providers/pnc/tests/test_response_observatory_matrix.py",
+    "tools/providers/pnc/tests/test_semantic_combat_observatory.py",
+    "tools/providers/pnc/tests/test_semantic_observatory_codebuilder_lineage.py",
+    "tools/providers/pnc/tests/test_semantic_observatory_scale.py",
+    "tools/providers/pnc/tests/test_semantic_observatory_translation_coverage.py",
+    "tools/providers/pnc/tests/test_semantic_scene_observatory.py",
+    "tools/providers/pnc/tests/test_sweep_acceptance.py",
+    "tools/providers/pnc/tests/test_sweep_batch.py",
+    "tools/providers/pnc/tests/test_sweep_foundation.py",
+    "tools/providers/pnc/tests/test_sweep_planner.py",
+    "tools/providers/pnc/tests/test_sweep_quality.py",
+    "tools/providers/pnc/tests/test_sweep_reachability.py",
+    "tools/providers/pnc/tests/test_sweep_ui.py"
+  ],
+  "module_index": {
+    "\n        local view = { id = ": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    " },\n        }\n\n        local originals = {}\n        local coarseMetrics = {\n            [": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua"
+    ],
+    ")\n\n            isServer = isServerOrig\n            isClient = isClientOrig\n        end\n\n        print(": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    ")\n\n        local ambientVisitArgs = { npcID = ": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    ")\n\n        local choiceArgs = { choiceID = ": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    ")\n\n        local disclosureArgs = { npcID = ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    ")\n\n        local discoveryArgs = { action = ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    ")\n\n        local presentationArgs = { npcID = ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    ")\n\n        local recruitArgs = { npcID = ": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    ")\n\n        print(": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    ")\n                end,\n            },\n        }\n\n        local Integration = require ": [
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    ")\n        end\n\n        local knowledgeArgs = { action = ": [
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua"
+    ],
+    ")\n        local lease = { leaseId = ": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    ")\n        local modeSpec = { mode = ": [
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua"
+    ],
+    ")\n        local order = { operation = ": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "),\n                    SendRecordPayload = callback(": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "), true, ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    ",\n            ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    ",\n                CMD_CHARACTER_INVENTORY_PAYLOAD = ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    ",\n                CMD_CHARACTER_PAYLOAD = ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    ",\n                CMD_INVENTORY_DELTA = ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    ",\n                CMD_REQUEST_CHARACTER_INVENTORY = ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    ",\n                CMD_WORLD_KNOWLEDGE_DEBUG_REQUEST = ": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    ",\n            manual = true,\n            manualOverride = true,\n            waterContextKind = ": [
+      "tests/domains/presence_body/presence_body_kilo_test.lua"
+    ],
+    ",\n            weaponFullType = ": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    ",\n            },\n            Core = {\n                IsClientOnly = function() return clientOnly end,\n            },\n            Network = {\n                ClientState = {\n                    characterPayloads = {},\n                    snapshots = {},\n                },\n            },\n            Client = {\n                Internal = {\n                    GetPlayer = function() return player end,\n                    ApplyCharacterInventoryPayload = function(payload, source)\n                        appliedPayloads[#appliedPayloads + 1] = {\n                            payload = payload,\n                            source = source,\n                        }\n                        return true\n                    end,\n                },\n            },\n            API = {\n                GetCharacterPayload = function()\n                    fullCharacterPayloadCalls = fullCharacterPayloadCalls + 1\n                    return { snapshot = { id = ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    ", ownerKey = ": [
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua"
+    ],
+    ", presentationClass = ": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    ", {\n            npcId = ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    "0, 1e-6, ": [
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "00_PNC_Init": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "00_PsychopatzCore_Init": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "33,\n                },\n            },\n        }\n        local emma = { id = ": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "6, 0, 42, 901)),\n            ": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "AboutYouCatalog": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "Acknowledge({ ": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "ActionContract": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "ActorAdapter_ProjectHoomans": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua"
+    ],
+    "Affordance": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "Arbitration": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "BASELINE_DELTA": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "Begin(expired, ": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "BehaviorCompanion, ": [
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua"
+    ],
+    "BehaviorScriptCompiler": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "BranchOffers": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "BroadcastRecord(nearbyRecord, ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "CMD_CHARACTER_INVENTORY_PAYLOAD = ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "CMD_INVENTORY_DELTA = ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "Catalog": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "ChoicePolicy": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua"
+    ],
+    "ClausePlan": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "CombatBanterArbiter": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua"
+    ],
+    "CombatResponseSurface": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "CommandIRBridge": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
+    ],
+    "Context": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
+    ],
+    "ContextState": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "Conversation": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "ConversationDirector = {\n            EvaluateCandidate = function() return true end,\n            SelectSuggestionForNPC = function() return { speechAct = ": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "ConversationSwitchAndFarewell": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "ConvoDSL": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "ConvoDSL_Parser": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "DTCommon_SemanticPack": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "DialogueFlow": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "DialogueRouter": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "DialogueState": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "Director": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "FRIEND], ": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "FindHuskEntry(legacyBody),\n            ": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "FlowGenerator": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "FlowKernel": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "FlowRegistry": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
+    ],
+    "Foundation": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+    ],
+    "GeneratedAffordanceProvider": [
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua"
+    ],
+    "Get(": [
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua"
+    ],
+    "Get(traderID) ~= nil,\n            ": [
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua"
+    ],
+    "GetActiveTraitIDs(restored), ": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "GetAliasMatches(": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "GetDescriptor(": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "GetPayloadSync(": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua"
+    ],
+    "GrammarJoin": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
+    ],
+    "GroupFloor": [
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua"
+    ],
+    "Handle(": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "Handle(\n            ": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "HandleServerCommand(": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    "HasMask(body),\n            ": [
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
+    ],
+    "ISSliderPanel": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "InjuryTriageOffers": [
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua"
+    ],
+    "Input_ContextProjection": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "Input_InventoryResponses": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "IntentDataset_EN": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "Internal, ": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "IsInstalled(), ": [
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua"
+    ],
+    "Lexicon": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "Lifecycle": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "Load()\n        local loadedAlice = makePlayer(": [
+      "tests/domains/presence_body/presence_body_golf_test.lua"
+    ],
+    "LoadFile(": [
+      "tests/domains/presence_body/presence_body_kilo_test.lua"
+    ],
+    "LocalResponse": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "LocalResponse_Questions_Observations": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "LocalResponse_RepeatAsk": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "Manifest": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "NewMemory({\n            id = ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "NormalizePriority(99), 4, ": [
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "OfferRealizer": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "Opportunity": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "PC_EventBus": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua"
+    ],
+    "PC_GridRegion": [
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PC_JournalService": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "PC_PlayerProximity": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PC_RuntimeRole": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PC_SharedComposition": [
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua"
+    ],
+    "PC_Util": [
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "PC_ZoneRegistry": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "PERSISTENCE_VERSION, 16,\n            ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_AbstractTraversal_Destinations": [
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "PNC_AbstractWorldTypes": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_ActionProps": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_ActivityStatus": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_ActorFacing": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_AgitationService": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_Animation_LocomotionVariables": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "PNC_AutonomyExecutor_RoamingSeat_Tick": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_BaseService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_BaseValidationService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_BaseZoneActivityService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_BehaviorCompanion_MirrorSit": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_BehaviorScriptRunner": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_BehaviorSystem_Tick_Ownership": [
+      "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "PNC_Behavior_Flee": [
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_golf_test.lua"
+    ],
+    "PNC_BodyLifecycle_HuskLedger": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_BodyLifecycle_Reanimation": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_BodyRepository": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_CeasefireService": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "PNC_ChoreographyStorage": [
+      "tests/domains/tasking_work/tasking_work_bravo_test.lua"
+    ],
+    "PNC_ClientPresenceBodies_Registry": [
+      "tests/domains/presence_body/presence_body_delta_test.lua"
+    ],
+    "PNC_ClientRequests_Bootstrap": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    "PNC_ClientRosterCommands": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_CoPresenceService": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_ColonistDebugRows": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_ColonistJournalPresentation": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_ColonyJournalProtocol": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "PNC_ColonyManagementContext": [
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua"
+    ],
+    "PNC_ColonyPresentation": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_ColonyResearchDefinitions": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_ColonyStorageActivityPresentation": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_ColonyStorageDefinitions": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_ColonyStorageJournal": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_ColonyStorageQuery": [
+      "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua"
+    ],
+    "PNC_ColonyStorageRepository": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_ColonyStorageService": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_ColonyUIComponents": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_ColonyUIShared": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_CombatRecordRepository": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_CombatResolution": [
+      "tests/domains/presence_body/presence_body_golf_test.lua"
+    ],
+    "PNC_CombatResolution_RangedOutcome": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "PNC_CombatTactics_RangedPositioning": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_CombatTactics_RangedReadiness": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "PNC_Combat_Firearms_Actions": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_Combat_Firearms_Descriptors": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_Combat_Firearms_State": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_Combat_Stance": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "PNC_CommunityConstants": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_CommunityMath": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_CommunityProfiles": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_CommunitySustainabilityService": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PNC_CommunityTypes": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_CompanionRecordRepository": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_Constants": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_ConstructionService": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_ConversationDirector": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PNC_ConversationMemory": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_ConversationMemoryRepository": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_ConversationScene_Lease_Core": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_ConversationSelector": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_Core": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_CoreGroupTraversalBridge": [
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_golf_test.lua"
+    ],
+    "PNC_CoreSemanticPack": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
+    ],
+    "PNC_CoreSurvivorWorldPresentationAdapter": [
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua"
+    ],
+    "PNC_CoreWorldDiscoveryAdapter": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PNC_CraftingService": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_DeathMarkers": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_DefinitionDatabase": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua"
+    ],
+    "PNC_DialogueMicroBeatDirector": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_DirectorConfig": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_DirectorConfig_Population": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PNC_EntityRef": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_Equipment_CombatState": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "PNC_EventDefinitions": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_FacilityCostService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_FacilityDefinitions": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_FacilityJobsBehavior": [
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua"
+    ],
+    "PNC_FacilityJobsBehavior_SleepPlacement": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    "PNC_FacilityJobs_Definitions": [
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua"
+    ],
+    "PNC_FacilityReservations": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_FacilityResources": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_FacilityService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_FacilityService_Settings": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_FacilityValidationService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_FactionArchetypes": [
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_FactionConstants": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_FactionDiplomacyMath": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_FactionEmblems": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_FactionEvents": [
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua"
+    ],
+    "PNC_FactionIncidentDefinitions": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_FactionTollConversation": [
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "PNC_FactionTollService_Money": [
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "PNC_FactionTypes": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_Farming": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_GenerationQueue": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PNC_GroupGenerator_Commit": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PNC_Health": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_HealthRepository": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "PNC_HealthWoundCodec": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_Health_Death": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_Identity": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_IdentityRepository": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "PNC_Identity_Appearance": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PNC_Identity_Portrait": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_InteractionTargetResolver": [
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_InteriorSlotAnalyzer": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_InventoryRepository": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_Inventory_ActorBridge": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "PNC_Inventory_AppearanceItems": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PNC_ItemUtility": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_JobRequirements": [
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "PNC_JointSceneLeaseService": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_JournalRoutes": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "PNC_KnowledgeRepository": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_LiveBodyControl_State_Presentation": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_LocalNPCCollection": [
+      "tests/domains/presence_body/presence_body_delta_test.lua"
+    ],
+    "PNC_MapActorPresentation": [
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua"
+    ],
+    "PNC_MedicalCareExecutor": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_MedicalCareExecutor_Actions": [
+      "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "PNC_MedicalCareExecutor_Speech": [
+      "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "PNC_MedicalCareRepository": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_MedicalCareService": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_MultiplayerBodyBinding": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua"
+    ],
+    "PNC_MultiplayerBodyBinding_Client": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua"
+    ],
+    "PNC_MultiplayerBodyBinding_Runtime": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_NPCAuthoring": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "PNC_NPCAuthoringBodyMap": [
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "PNC_NPCAuthoringCatalog": [
+      "tests/domains/presence_body/presence_body_echo_test.lua"
+    ],
+    "PNC_NPCAuthoringCosmetics": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PNC_NPCAuthoringItemVariants": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PNC_NPCAuthoringLoadout": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PNC_NPCAuthoringPresetPreview": [
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "PNC_NPCAuthoringSaveDialog": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_NPCAuthoringVoicePreview": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_NPCDefinitionFile": [
+      "tests/domains/presence_body/presence_body_delta_test.lua"
+    ],
+    "PNC_NPCKnowledgeService_Core": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_NPCKnowledgeService_Normalization": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_NPCKnowledgeService_Persistence": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_NPCKnowledgeService_PlayerSnapshots": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_NPCKnowledgeService_Resolution": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_NPCShardStore": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_NPCSupplyService": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_NPCTypePalette": [
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "PNC_NPCWounds": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_NPCWounds_BloodDrops": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_NPCWounds_Dressing": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_NPCWounds_TruthValidation": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_NameplatePresentation_Actions": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_NameplateSpeech": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+    ],
+    "PNC_NeedFacilityEffects": [
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua"
+    ],
+    "PNC_NeedSupplyBridge": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_NeedsCatalog": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_NeedsDefinitions": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_Network": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_Network_Server_DebugPayloads": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_Network_Server_Social": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_Network_Server_Transport": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_ObjectDesignationService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_OrderSystem": [
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua"
+    ],
+    "PNC_PBrainZ_ContextPayload_DialogueFacts": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_PBrainZ_Outbox": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_PersistenceCoordinator": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_Persistence_CoreLifecycle": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_Persistence_CoreProvider": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_PlantingCatalog": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_PlayerKnowledgeCommands_IdentityPolicy": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "PNC_PopulationBudget": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PNC_PopulationDirector": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PNC_PsychopatzModDataContent": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_PsychopatzModDataProfiler": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_PsychopatzNPCProfiler": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_PsychopatzProfiler": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "PNC_PsychopatzProfiler_Server": [
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "PNC_QuestRepository": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_QuestService": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_RecipeCatalog": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_RecipeKnowledge": [
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "PNC_RecipeKnowledgeRegistry": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_RelationshipGraphPanel": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+    ],
+    "PNC_ResearchRepository": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_ResearchService": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_RoomZoneDefinitions": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_RoomZoneService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_RosterPortraitCodec": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_RosterPortraitPatch": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_Sandbox": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    "PNC_ScavengeAnimationScenes": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_ScopedWorldEventDirector": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua"
+    ],
+    "PNC_SecondaryChannel": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_SemanticActionPlanPickupProvider": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_SemanticActionPlanWorldInteractProvider": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_SemanticAddressResolver": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "PNC_SemanticBeatContext": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "PNC_SemanticBeats_CompanionNeeds": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_SemanticBeats_FinalKill": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+    ],
+    "PNC_SemanticBeats_GroupItemShare": [
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua"
+    ],
+    "PNC_SemanticBeats_HouseAlarm": [
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_SemanticBeats_Utilities": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua"
+    ],
+    "PNC_SemanticCatalog": [
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_InjuryScene": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_ObservationScene": [
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_PainReaction": [
+      "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_SituationQuery": [
+      "tests/domains/health_medical/health_medical_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_Situations": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_VisibleObservation": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_WoundComposition": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_WoundDelivery": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_WoundProfile": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_WoundRoles": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_Wounds": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "PNC_SemanticDialogueBeats": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_SemanticDiscourseResolver": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
+    ],
+    "PNC_SemanticEngineEvents": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PNC_SemanticEngineFacts": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PNC_SemanticInteractionPresentationRegistry": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "PNC_SemanticInventoryQueryService_Request": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PNC_SemanticMarketSenseAdapter": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_SemanticPragmaticResolver": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
+    ],
+    "PNC_SemanticPredicate": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "PNC_SemanticSocialContext": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "PNC_SemanticSpeechPerformance": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_SemanticSpeechPresentation": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "PNC_SemanticSpeechTransport": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_SemanticTacticalSpatialLanguage": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "PNC_SemanticTelemetryStorage": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_ServerAuthorityDiagnosticCommandHandler": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    "PNC_ServerCharacterReplicationCommandHandler": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_ServerColonyManagementCommandHandler": [
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_ServerCommandRouter": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_ServerCommandRouting": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PNC_ServerComposition": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PNC_ServerConversationCommandHandler": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_ServerDebugCommandHandler": [
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_ServerDiagnosticQueryCommandHandler": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    "PNC_ServerGameplayRequestCommandHandler": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    "PNC_ServerHealthCombatCommandHandler": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua"
+    ],
+    "PNC_ServerInventory": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "PNC_ServerInventoryCommandHandler": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "PNC_ServerKnowledgeCommandHandler": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_ServerSemanticInteractionLifecycleCommandHandler": [
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua"
+    ],
+    "PNC_Server_Lifecycle": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PNC_SettlementDefinitions": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_SettlementGenerator_Commit": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PNC_SettlementLayoutOverlay": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_SettlementManagement_Tab": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_SettlementRepository": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_SkillCatalog": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+    ],
+    "PNC_SkillsRepository": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_SocialProfileConstants": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "PNC_SocialProfileGenerator": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "PNC_SocialProfileMath": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "PNC_SocialProfileTypes": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "PNC_SocialWitnessService": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_StartingCompanionComposer": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "PNC_StartingCompanionCustomization": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "PNC_StartingCompanionCustomizationService": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "PNC_StartingCompanionPresetPreview": [
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "PNC_StartingCompanionPresets": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "PNC_StartingCompanionSanitizer": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "PNC_StartingCompanionService_Ensure": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_StartingCompanionService_Grant": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_StartingCompanionSession": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "PNC_StartingCompanionTraits": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "PNC_StockpileAccessService": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_Storage": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_StorageAccessPolicy": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_StreetInteractionService": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_StutterTrace": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_SupplyIndex": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_SupplyInventory": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_SupplyMetrics": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_SupplyRequest": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_SupplySelector": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_TacticalSpatialProjection": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_Tasking_Claims": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_Tasking_Core": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_Tasking_EventInbox": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_Tasking_Queries": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_TravelRepository": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_Treatment": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_Treatment_NPCActions": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_Treatment_Snapshot": [
+      "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "PNC_UniqueNPCDefinitionStore": [
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua"
+    ],
+    "PNC_UniqueNPCEditorModel": [
+      "tests/domains/presence_body/presence_body_kilo_test.lua"
+    ],
+    "PNC_UniqueNPCOutfitCapture": [
+      "tests/domains/presence_body/presence_body_echo_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua"
+    ],
+    "PNC_UniqueNPCRegistry": [
+      "tests/domains/presence_body/presence_body_delta_test.lua"
+    ],
+    "PNC_VanillaEmoteInteractions": [
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "PNC_WorkDefinitions": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "PNC_WorkItemService": [
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "PNC_WorkRepository": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "PNC_WorkService": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "PNC_WorkService_Core": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua"
+    ],
+    "PNC_WorkService_WorkLocation": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua"
+    ],
+    "PNC_WorldDiscoveryTypes": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PNC_WorldDiscovery_Storage": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PNC_WorldItemContext_RipRules": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ],
+    "PNC_WorldKnowledge": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_WorldKnowledge_PZ": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_ZombieAggro_Update": [
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua"
+    ],
+    "PatienceTracker": [
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "PlaySFX(": [
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua"
+    ],
+    "Policy": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "Project(": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "ProjectALife": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    "ProjectHoomans": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/factions_communities/factions_communities_charlie_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_echo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/presence_body/presence_body_golf_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/presence_body/presence_body_lima_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_bravo_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_delta_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "Protocol": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "Providers": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "PsychopatzActorConversationService": [
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
+    ],
+    "PsychopatzActorJourney": [
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua"
+    ],
+    "PsychopatzActorPresentation": [
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "PsychopatzActors": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_a_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua"
+    ],
+    "PsychopatzConversationMessage": [
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "PsychopatzCore": [
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/presence_body/presence_body_lima_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "PsychopatzDebug": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzDebugSettings": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzGroupCorridorCoordinator": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PsychopatzInventory": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PsychopatzInventoryConstants": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua"
+    ],
+    "PsychopatzInventoryDisplayState": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "PsychopatzInventoryRoundTripTester": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PsychopatzInventoryTooltipModel": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PsychopatzItemTypeProfile": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "PsychopatzJson": [
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/tasking_work/tasking_work_bravo_test.lua"
+    ],
+    "PsychopatzNameParts": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "PsychopatzPlayerIdentity": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PsychopatzPortableItemState": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "PsychopatzPortraitPanel_DescriptorSupport": [
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "PsychopatzProfiler": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PsychopatzProfilerBootstrap": [
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzScopedWorldEvents": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PsychopatzSemantic": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PsychopatzSemanticEnglishGrammar": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PsychopatzSemanticEnglishNLP": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PsychopatzSemanticFollowUp": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+    ],
+    "PsychopatzSemanticFuzzyMatcher": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PsychopatzSemanticGroupAddressing": [
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua"
+    ],
+    "PsychopatzSemanticIntentClassifier": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "PsychopatzSemanticNormalizer": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PsychopatzSemanticPackRegistry": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PsychopatzSemanticParser": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "PsychopatzSemanticPredicate": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua"
+    ],
+    "PsychopatzSemanticRegistry": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "PsychopatzSocial": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua"
+    ],
+    "PsychopatzSocialFlavor": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "PsychopatzSocialFlavorClient": [
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "PsychopatzSpatialRelation": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "PsychopatzSquareRules": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    "PsychopatzStorageBackend": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzStorageMemoryBackend": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzStoreManager": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorld": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/factions_communities/factions_communities_charlie_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorldActorMap": [
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua"
+    ],
+    "PsychopatzSurvivorWorldBootstrapServer": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PsychopatzSurvivorWorldClient": [
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "PsychopatzSurvivorWorldCorridorGraph": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorldEvents": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_echo_test.lua"
+    ],
+    "PsychopatzSurvivorWorldFactionProfiles": [
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorldGroupJourney": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PsychopatzSurvivorWorldGroupRoute": [
+      "tests/domains/presence_body/presence_body_golf_test.lua"
+    ],
+    "PsychopatzSurvivorWorldHazards": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorldMapHover": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "PsychopatzSurvivorWorldPresence": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorldPresentation": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PsychopatzSurvivorWorldRoutePlanner": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorldTraversal": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "PsychopatzTimeFormat": [
+      "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "PsychopatzTravel": [
+      "tests/domains/factions_communities/factions_communities_charlie_test.lua"
+    ],
+    "PsychopatzWorldAnchor": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzWorldCatalog": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PsychopatzWorldKnowledge": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua"
+    ],
+    "PsychopatzZombieKillDetector": [
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua"
+    ],
+    "Reaction": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "Registry": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "Relations": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
+    ],
+    "RemoveSupply(\n            firstCommunityID, ": [
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua"
+    ],
+    "RequestWorldKnowledgeDebug(": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "ResponseCatalog": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "ResponseCatalog_Core": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "ResponsePlan": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "RuntimeState": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "Scene": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "SceneObservatory": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "SceneRuntime": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "SceneTransport": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua"
+    ],
+    "Scheduler": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "SetSlot(cleared, { kind = ": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "ShowResult({ result = {\n            ok = true, notificationID = ": [
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua"
+    ],
+    "Situation": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "Spawn({\n            id = ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "SpeechRealization": [
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "StartReload(record, {}, { kind = ": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "StaticProvider": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "Stimulus": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "SuggestionPredicates": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "Suggestions": [
+      "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "TerritoryPerception": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "TextBinding": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "TickCommittedAction(record, {}),\n            false,\n            ": [
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua"
+    ],
+    "TokenFormatter": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "TokenFormatter_Grammar": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "TransportEvidence": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "TurnPolicy": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua"
+    ],
+    "UtterancePlan": [
+      "tests/domains/conversation_director/conversation_director_delta_test.lua"
+    ],
+    "Values": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "VisualNormalization": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "]\n        loadScript(": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "access = ": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    "activityItemFullType, ": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "actorId, nil,\n            ": [
+      "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "appearance, ": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "appearance, nil,\n            ": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "building, nil,\n            ": [
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua"
+    ],
+    "byPlayer[": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "cachedState,\n            ": [
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "clueCount) or 0) >= 1, ": [
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua"
+    ],
+    "combat": [
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua"
+    ],
+    "combined": [
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua"
+    ],
+    "contains(core, ": [
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "contains(definition, ": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "contains(hub, ": [
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
+    ],
+    "contextAction, ": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "detailMarker,\n            ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "domain_bootstrap": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "equal(#appliedPayloads, 1,\n            ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "equal(#delivered, 1, ": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "equal(#sentCommands, 0,\n            ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "equal(#sentCommands, 1,\n            ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "equal(actionExecutions, 1, ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "equal(deadStillMember, false, ": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "equal(deltaPayloads, 0, ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    "equal(fallbackCalls, 0,\n            ": [
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "equal(fired, true, ": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "equal(fullBuilds, 1, ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "equal(hAliceUUID, aliceCoreUUID, ": [
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
+    ],
+    "equal(hKey, dtKey, ": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "equal(interrupt, true, ": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "equal(inventoryPayload[2], ": [
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "equal(nilWarnFound, false, ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "equal(profileFact(reloaded, ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "equal(reason, ": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "equal(rosterCall[3], true, ": [
+      "tests/domains/presence_body/presence_body_india_test.lua"
+    ],
+    "equal(serOutcome, ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "equipmentSpawnMode, ": [
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua"
+    ],
+    "event, ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "expectedInventoryRevision, 19,\n            ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "expiresAt, 1250,\n            ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "factID),\n            ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "factID), ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "fallback, ": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "falsy(appliedPreset, ": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "falsy(malformed, ": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua"
+    ],
+    "finish(": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "flavorID, ": [
+      "tests/domains/presence_body/presence_body_kilo_test.lua"
+    ],
+    "follow": [
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua"
+    ],
+    "hasFollowingColonist, true,\n            ": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "id, ": [
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
+    ],
+    "installGlobals(dismissedStores)\n        require ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "inventory": [
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua"
+    ],
+    "inventoryRefreshPending, false,\n            ": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "isFriendlyNPC(makeBody(true, false)),\n            ": [
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua"
+    ],
+    "itemId, ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "json": [
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "kernel": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
+      "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/factions_communities/factions_communities_charlie_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_echo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/presence_body/presence_body_golf_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/presence_body/presence_body_lima_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_a_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_bravo_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_delta_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "kind == ": [
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "kind, ": [
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "lightweight_runtime_simulator": [
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
+      "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua"
+    ],
+    "liveBodyPopulationID, ": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "loaded[": [
+      "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "lua": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/companion_orders/companion_orders_alpha_test.lua",
+      "tests/domains/companion_orders/companion_orders_bravo_test.lua",
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/factions_communities/factions_communities_alpha_test.lua",
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/factions_communities/factions_communities_charlie_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
+      "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_bravo_test.lua",
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua",
+      "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_echo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/presence_body/presence_body_golf_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/presence_body/presence_body_india_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/presence_body/presence_body_kilo_test.lua",
+      "tests/domains/presence_body/presence_body_lima_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_bravo_test.lua",
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_alpha_test.lua",
+      "tests/domains/tasking_work/tasking_work_bravo_test.lua",
+      "tests/domains/tasking_work/tasking_work_charlie_test.lua",
+      "tests/domains/tasking_work/tasking_work_delta_test.lua",
+      "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "morale <= 1, ": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "name == ": [
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "name, ": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "no_match,\n            true,\n            ": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua"
+    ],
+    "npc-1": [
+      "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "observer,\n            ": [
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua"
+    ],
+    "ownerCharacterUUID, ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "persist, true,\n            ": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "player, player, ": [
+      "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "pnc_authoring_session": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_delta_test.lua",
+      "tests/domains/presence_body/presence_body_echo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "pnc_authoring_ui": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
+      "tests/domains/presence_body/presence_body_echo_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "policyHash, initialPolicyHash,\n            ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "poolID == ": [
+      "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "preferredContainer, ": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "recruited, true,\n            ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "rewardClaimed, true, ": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "rows[2045][1] == 1010,\n            ": [
+      "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "seed,\n            ": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "shellFallSound, ": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "stack, 3, ": [
+      "tests/domains/companion_orders/companion_orders_charlie_test.lua"
+    ],
+    "startupBodyHint, nil,\n            ": [
+      "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "state, ": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/presence_body/presence_body_foxtrot_test.lua"
+    ],
+    "status, ": [
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "supplies = {{ key = ": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "test(": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/presence_body/presence_body_hotel_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "title = value end,\n        }\n        local refreshWindow = setmetatable({\n            npcId = ": [
+      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
+    ],
+    "totalTrades, 1, ": [
+      "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
+    ],
+    "travel": [
+      "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua"
+    ],
+    "travel) == ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "truthy(#restored > 0, ": [
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "truthy(holdMs and holdMs > 0, ": [
+      "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "truthy(loaded, ": [
+      "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua"
+    ],
+    "truthy(syntheticBytes <= baselineBytes * 12,\n            ": [
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+    ],
+    "txt": [
+      "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua"
+    ],
+    "type == ": [
+      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
+    ],
+    "uses, nil,\n            ": [
+      "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "waterLvl, 100, ": [
+      "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "when, nil,\n            ": [
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "wornSlot, nil, ": [
+      "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
+    ],
+    "wounds ~= nil,\n            ": [
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+    ],
+    "xml": [
+      "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
+      "tests/domains/health_medical/health_medical_alpha_test.lua"
+    ]
+  }
+}

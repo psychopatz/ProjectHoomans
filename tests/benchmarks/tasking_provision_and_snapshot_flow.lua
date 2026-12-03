@@ -3,8 +3,7 @@
 -- Spatial.Rebuild same-tick deduplication.
 -- Usage:
 --   lua tests/benchmarks/tasking_provision_and_snapshot_flow.lua
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths()
 
 local nowMs = 10000

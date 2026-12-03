@@ -345,7 +345,7 @@ function Follow.New(options)
             MaxFrameFormationBuilds = p:MaxFrame("Follow.FormationHeadingSamples"),
             MaxLagDistance = state.maxLagDistance,
             LagP95 = Probe.Percentiles(state.lagSamples).p95,
-            FinalMaxLag = math.max(0, table.unpack(finalLag)),
+            FinalMaxLag = math.max(0, unpack(finalLag)),
             StalledId = state.stalledId,
             StalledLastPlanReason = stalledNav and stalledNav.lastPlanReason or nil,
             Tick = Probe.Percentiles(state.tickSamples),

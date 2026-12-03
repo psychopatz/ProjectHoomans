@@ -1,6 +1,6 @@
 -- Widget-boundary fixture shared by composition, edit and geometry checks.
 return function()
-local T = require "tests/support/test"
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths()
 UIFont = { Small = 1 }
 getText = function(key) return key end

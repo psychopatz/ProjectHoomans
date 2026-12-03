@@ -1,8 +1,7 @@
 -- Repeatable CPU micro-benchmark and end-to-end dialogue/TTS flow verifier.
 -- Usage:
 --   lua tests/benchmarks/dialogue_and_combat_flow.lua [--baseline]
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 local BASELINE_MODE = false
 for i = 1, #(arg or {}) do
     if arg[i] == "--baseline" then BASELINE_MODE = true end
@@ -13,7 +12,7 @@ local DT_ROOT = PH_ROOT .. "/../DynamicTrading"
 
 T.addPackagePaths()
 package.path = DT_ROOT .. "/Contents/mods/DTCommon/common/media/lua/shared/?.lua;"
-    .. DT_ROOT .. "/Contents/mods/DTCommon/42.23/media/lua/shared/?.lua;"
+    .. DT_ROOT .. "/Contents/mods/DTCommon/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;"
     .. package.path
 
 -- Shared test clock & minimal globals

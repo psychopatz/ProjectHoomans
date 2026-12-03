@@ -1,5 +1,4 @@
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths()
 
 local Simulator = {}
@@ -41,7 +40,7 @@ local function tableSignature(value, seen)
     for k, _ in pairs(value) do
         keys[#keys + 1] = tostring(k)
     end
-    table.sort(keys)
+    table.sort(keys, function(a, b) return a < b end)
     local parts = {}
     for i = 1, #keys do
         local k = keys[i]
@@ -265,7 +264,7 @@ function Simulator:Run()
         getTableNames = function()
             local out = {}
             for key, _ in pairs(stores) do out[#out + 1] = key end
-            table.sort(out)
+            table.sort(out, function(a, b) return a < b end)
             return out
         end,
         transmit = function() end,
@@ -856,7 +855,7 @@ function Simulator:Run()
     end
     local tickLoopCpuMs = (os.clock() - tickCpuStart) * 1000
     metrics.inTickPhase = false
-    table.sort(tickDurationsMs)
+    table.sort(tickDurationsMs, function(a, b) return a < b end)
     local avgTickCpuMs = #tickDurationsMs > 0 and (tickLoopCpuMs / #tickDurationsMs) or 0
     local p95Idx = math.max(1, math.ceil(#tickDurationsMs * 0.95))
     local p95TickCpuMs = tickDurationsMs[p95Idx] or 0

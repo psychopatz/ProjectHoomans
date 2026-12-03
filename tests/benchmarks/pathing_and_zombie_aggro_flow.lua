@@ -1,8 +1,7 @@
 -- Repeatable CPU micro-benchmark and pathing / zombie-aggro / multi-NPC contention verifier.
 -- Usage:
 --   lua tests/benchmarks/pathing_and_zombie_aggro_flow.lua [--baseline]
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 local BASELINE_MODE = false
 for i = 1, #(arg or {}) do
     if arg[i] == "--baseline" then BASELINE_MODE = true end

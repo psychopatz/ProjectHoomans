@@ -1,6 +1,6 @@
 -- Deterministic headless scale acceptance benchmark matrix (NON-NATIVE Lua simulator).
 -- Run from repository root: lua tests/benchmarks/lightweight_npc_runtime.lua
-local T = require "tests/support/test"
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 local Simulator = require "tests/support/lightweight_runtime_simulator"
 
 local function runCase(opts)

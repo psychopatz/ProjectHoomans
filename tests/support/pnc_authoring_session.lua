@@ -1,6 +1,5 @@
 return function()
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths()
 ZombRand = function(maximum) return math.min(7, (maximum or 7) - 1) end
 

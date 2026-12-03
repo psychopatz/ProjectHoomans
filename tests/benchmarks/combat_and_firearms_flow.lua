@@ -1,8 +1,7 @@
 -- Repeatable CPU micro-benchmark and combat / firearms / conflict verifier.
 -- Usage:
 --   lua tests/benchmarks/combat_and_firearms_flow.lua
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths({
     { "ProjectHoomans", "server" },
     { "ProjectHoomans", "shared" },

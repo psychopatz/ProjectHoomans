@@ -3,8 +3,7 @@
 --
 -- Usage:
 --   lua tests/benchmarks/world_loot_and_scavenge_scale.lua
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths()
 
 local nowMs = 100000

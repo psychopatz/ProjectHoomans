@@ -100,7 +100,7 @@ function Probe.Percentiles(samples)
         sorted[i] = samples[i]
         total = total + samples[i]
     end
-    table.sort(sorted)
+    table.sort(sorted, function(a, b) return a < b end)
     local n = #sorted
     if n == 0 then return { avg = 0, p50 = 0, p95 = 0, max = 0, n = 0 } end
     return {

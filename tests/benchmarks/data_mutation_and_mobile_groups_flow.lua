@@ -1,8 +1,7 @@
 -- Micro-benchmark for kill detection, data mutation, idle paths, and mobile groups.
 -- Usage:
 --   lua tests/benchmarks/data_mutation_and_mobile_groups_flow.lua
-local T = require "tests/support/test"
-
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.addPackagePaths()
 
 local nowMs = 10000
