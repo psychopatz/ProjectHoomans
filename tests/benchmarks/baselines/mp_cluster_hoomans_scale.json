@@ -1,0 +1,362 @@
+{
+  "scaling": [
+    {
+      "name": "hoomans_npc_scaling_50_200_500",
+      "scaling": {
+        "allocRatio": 1.761,
+        "cpuRatio": 5.011,
+        "javaCallsRatio": 9.012,
+        "scaleFactor": 10,
+        "wireBytesRatio": 1
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "clients": 0,
+      "cpu": {
+        "maxMs": 0.091,
+        "meanMs": 0.0436,
+        "p50Ms": 0.042,
+        "p95Ms": 0.048,
+        "p99Ms": 0.091,
+        "totalMs": 1.743
+      },
+      "estimatedB42TickMs": 0.5366,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 0,
+          "getPlayer": 0,
+          "getSpecificPlayer": 40,
+          "getSquare": 400,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 0,
+          "sendServerCommand": 0,
+          "total": 440
+        },
+        "perTick": 11,
+        "total": 440
+      },
+      "memory": {
+        "allocKbPerTick": 2.871,
+        "endKb": 2248.71,
+        "leakKb": 0,
+        "peakKb": 2376.24,
+        "startKb": 2260.34
+      },
+      "name": "hoomans_parity_sp",
+      "profile": "SP",
+      "ticks": 40,
+      "wire": {
+        "byDirection": {
+          "c2s": 0,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 0,
+          "sp_c2s": 0
+        },
+        "bytes": 0,
+        "bytesPerTick": 0,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 0,
+        "modDataBytes": 0,
+        "packets": 0,
+        "packetsPerTick": 0
+      }
+    },
+    {
+      "clients": 2,
+      "cpu": {
+        "maxMs": 0.357,
+        "meanMs": 0.1967,
+        "p50Ms": 0.18,
+        "p95Ms": 0.302,
+        "p99Ms": 0.357,
+        "totalMs": 7.867
+      },
+      "estimatedB42TickMs": 1.8312,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 40,
+          "getPlayer": 2,
+          "getSpecificPlayer": 0,
+          "getSquare": 400,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 2,
+          "sendServerCommand": 2,
+          "total": 446
+        },
+        "perTick": 11.15,
+        "total": 446
+      },
+      "memory": {
+        "allocKbPerTick": 11.29,
+        "endKb": 2565.2,
+        "leakKb": 0,
+        "peakKb": 4661.35,
+        "startKb": 4208.7
+      },
+      "name": "hoomans_parity_listen_host",
+      "profile": "LISTEN_HOST",
+      "ticks": 40,
+      "wire": {
+        "byDirection": {
+          "c2s": 2,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 2,
+          "sp_c2s": 0
+        },
+        "bytes": 224,
+        "bytesPerTick": 5.6,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 56,
+        "modDataBytes": 0,
+        "packets": 4,
+        "packetsPerTick": 0.1
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 0.448,
+        "meanMs": 0.273,
+        "p50Ms": 0.251,
+        "p95Ms": 0.401,
+        "p99Ms": 0.448,
+        "totalMs": 10.92
+      },
+      "estimatedB42TickMs": 2.4638,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 41,
+          "getPlayer": 2,
+          "getSpecificPlayer": 0,
+          "getSquare": 400,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 2,
+          "sendServerCommand": 2,
+          "total": 447
+        },
+        "perTick": 11.175,
+        "total": 447
+      },
+      "memory": {
+        "allocKbPerTick": 13.994,
+        "endKb": 2707.06,
+        "leakKb": 0,
+        "peakKb": 6246.45,
+        "startKb": 5685.65
+      },
+      "name": "hoomans_parity_mp_dedicated",
+      "profile": "MP_DEDICATED",
+      "ticks": 40,
+      "wire": {
+        "byDirection": {
+          "c2s": 2,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 2,
+          "sp_c2s": 0
+        },
+        "bytes": 224,
+        "bytesPerTick": 5.6,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 56,
+        "modDataBytes": 0,
+        "packets": 4,
+        "packetsPerTick": 0.1
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 0.465,
+        "meanMs": 0.2986,
+        "p50Ms": 0.27,
+        "p95Ms": 0.452,
+        "p99Ms": 0.465,
+        "totalMs": 8.957
+      },
+      "estimatedB42TickMs": 2.6781,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 31,
+          "getPlayer": 2,
+          "getSpecificPlayer": 0,
+          "getSquare": 300,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 2,
+          "sendServerCommand": 2,
+          "total": 337
+        },
+        "perTick": 11.233,
+        "total": 337
+      },
+      "memory": {
+        "allocKbPerTick": 15.083,
+        "endKb": 2711.83,
+        "leakKb": 0,
+        "peakKb": 6114.84,
+        "startKb": 5661.79
+      },
+      "name": "hoomans_npc_scale_50",
+      "profile": "MP_DEDICATED",
+      "scaleCount": 50,
+      "ticks": 30,
+      "wire": {
+        "byDirection": {
+          "c2s": 2,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 2,
+          "sp_c2s": 0
+        },
+        "bytes": 224,
+        "bytesPerTick": 7.47,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 56,
+        "modDataBytes": 0,
+        "packets": 4,
+        "packetsPerTick": 0.133
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 1.701,
+        "meanMs": 0.7887,
+        "p50Ms": 0.728,
+        "p95Ms": 1.272,
+        "p99Ms": 1.701,
+        "totalMs": 23.66
+      },
+      "estimatedB42TickMs": 7.0865,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 31,
+          "getPlayer": 2,
+          "getSpecificPlayer": 0,
+          "getSquare": 1200,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 2,
+          "sendServerCommand": 2,
+          "total": 1237
+        },
+        "perTick": 41.233,
+        "total": 1237
+      },
+      "memory": {
+        "allocKbPerTick": 19.787,
+        "endKb": 4323.65,
+        "leakKb": 0,
+        "peakKb": 10865.32,
+        "startKb": 10271.15
+      },
+      "name": "hoomans_npc_scale_200",
+      "profile": "MP_DEDICATED",
+      "scaleCount": 200,
+      "ticks": 30,
+      "wire": {
+        "byDirection": {
+          "c2s": 2,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 2,
+          "sp_c2s": 0
+        },
+        "bytes": 224,
+        "bytesPerTick": 7.47,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 56,
+        "modDataBytes": 0,
+        "packets": 4,
+        "packetsPerTick": 0.133
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 3.084,
+        "meanMs": 1.4963,
+        "p50Ms": 1.261,
+        "p95Ms": 2.92,
+        "p99Ms": 3.084,
+        "totalMs": 44.888
+      },
+      "estimatedB42TickMs": 13.7014,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 31,
+          "getPlayer": 2,
+          "getSpecificPlayer": 0,
+          "getSquare": 3000,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 2,
+          "sendServerCommand": 2,
+          "total": 3037
+        },
+        "perTick": 101.233,
+        "total": 3037
+      },
+      "memory": {
+        "allocKbPerTick": 26.556,
+        "endKb": 6816.77,
+        "leakKb": 0,
+        "peakKb": 14590.65,
+        "startKb": 13793.42
+      },
+      "name": "hoomans_npc_scale_500",
+      "profile": "MP_DEDICATED",
+      "scaleCount": 500,
+      "ticks": 30,
+      "wire": {
+        "byDirection": {
+          "c2s": 2,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 2,
+          "sp_c2s": 0
+        },
+        "bytes": 224,
+        "bytesPerTick": 7.47,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 56,
+        "modDataBytes": 0,
+        "packets": 4,
+        "packetsPerTick": 0.133
+      }
+    }
+  ],
+  "suite": "mp_cluster_hoomans_scale"
+}
