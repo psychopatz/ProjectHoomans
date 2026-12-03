@@ -91,8 +91,9 @@ function Model.BuildNPCContainers(inventory)
         end
     end
     table.sort(output, function(a, b)
-        if a.id == "root" then return true end
-        if b.id == "root" then return false end
+        local aRoot = a.id == "root"
+        local bRoot = b.id == "root"
+        if aRoot ~= bRoot then return aRoot end
         return string.lower(a.label) < string.lower(b.label)
     end)
     return output

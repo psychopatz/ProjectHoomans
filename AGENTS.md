@@ -65,7 +65,7 @@ Project Zomboid recursively watches every loaded mod's `media/` tree with `Debug
 
 ## Canonical test suite
 
-- Run `python3 tests/run_tests.py --suite all` (Lua 5.1.5 + Tier 0 static/B42 signature/`tests/contracts/api_boundaries.lua` gates + fast Python). Use `--domain <name>` or `--affected` for targeted runs, `--tier 0` for static/contract gates only, and `--tier 3` for benchmarks and the slow semantic Python sweep (`tools/providers/pnc/tests`).
+- Run `python3 tests/run_tests.py --suite all` (Lua 5.1.5 + Tier 0 static/B42 signature/`tests/contracts/api_boundaries.lua` gates + fast Python). Use `--domain <name>`, `--case <name>`, `--locate <name>`, or `--affected` for targeted runs, `--tier 0` for static/contract gates only, and `--tier 3` for benchmarks and the slow semantic Python sweep (`tools/providers/pnc/tests`).
 - Author new Lua tests under `tests/domains/<domain>/*_test.lua` using `require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")` (no flat root `*_smoke.lua`, no bare `table.sort`, no hardcoded `42.xx` paths, no phase-named filenames). Run `python3 tests/run_tests.py --rebuild-manifest` after adding or removing test files.
 
 ## Native runtime and publication authority
