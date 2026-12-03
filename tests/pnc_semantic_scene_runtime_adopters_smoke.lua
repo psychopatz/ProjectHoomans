@@ -543,11 +543,12 @@ T.equal(Adopters.Manager():Snapshot().providers[1].id,
     "projecthoomans.scene.combat_horde",
     "provider ordering remains deterministic")
 
-local source = T.read(
-    "ProjectHoomans",
-    "server",
-    "PNC/ConvoEngine/Interaction/SceneAdopters.lua"
-)
+local source = table.concat({
+    T.read("ProjectHoomans", "server", "PNC/ConvoEngine/Interaction/SceneAdopters.lua"),
+    T.read("ProjectHoomans", "server", "PNC/ConvoEngine/Interaction/SceneAdopters_Context.lua"),
+    T.read("ProjectHoomans", "server", "PNC/ConvoEngine/Interaction/SceneAdopters_Providers.lua"),
+    T.read("ProjectHoomans", "server", "PNC/ConvoEngine/Interaction/SceneAdopters_Triggers.lua"),
+}, "\n")
 T.falsy(string.find(source, "Events.OnTick", 1, true),
     "production adopter hub has no polling tick")
 T.falsy(string.find(source, "Registry.ForEachLive", 1, true),

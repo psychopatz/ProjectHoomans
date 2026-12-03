@@ -25,15 +25,37 @@ local function playerKey(player)
     return tostring(player)
 end
 
+local function sendChunkedAdapter(targetPlayer, moduleId, command, payload)
+    if targetPlayer and type(Internal.SendChunked) == "function" and type(sendServerCommand) == "function" then
+        return Internal.SendChunked(targetPlayer, moduleId, command, payload)
+    end
+    if type(sendServerCommand) == "function" then
+        if targetPlayer ~= nil then
+            sendServerCommand(targetPlayer, moduleId, command, payload)
+        else
+            sendServerCommand(moduleId, command, payload)
+        end
+        return true
+    end
+    return false
+end
+
 local function sendToPlayer(player, command, payload)
-    if isServer and isServer() and player and sendServerCommand then
-        -- Server-socket sends are limited by the engine packet buffer, so they
-        -- go through the payload budget, which decomposes an oversized payload
-        -- across several packets. Local (single-player) routing below is not
-        -- size-limited and keeps its existing behavior.
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = transport.SendToClient(player, Const.MODULE, command, payload, {
+            customSender = sendChunkedAdapter,
+            immediate = not transport.HasTickLoop(),
+        })
+        return ok == true
+    end
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local hasRemote = role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() or (isServer and isServer() == true)
+    if hasRemote and player and sendServerCommand then
         return Internal.SendChunked(player, Const.MODULE, command, payload)
     end
-    if not isServer or not isServer() then
+    if not hasRemote and type(triggerEvent) == "function" then
         triggerEvent("OnServerCommand", Const.MODULE, command, payload)
         return true
     end
@@ -73,7 +95,10 @@ local function sendToNearbyPlayers(primary, secondary, command, payload)
     local payloadY = payload and tonumber(payload.y) or nil
     local payloadZ = payload and tonumber(payload.z) or nil
     local count = 0
-    if not (isServer and isServer() == true)
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local hasRemote = role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() or (isServer and isServer() == true)
+    if not hasRemote
         or not Core
         or not Core.ForEachPlayer
     then

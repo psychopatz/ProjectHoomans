@@ -203,12 +203,17 @@ function Core.DeepCopy(tbl)
     return copy
 end
 
+local _idGenSeq = 0
+
 function Core.GenerateID(prefix)
+    local rand = tonumber(ZombRand and ZombRand(1000000)) or 0
+    local suffix = (rand + _idGenSeq) % 1000000
+    _idGenSeq = (_idGenSeq + 1) % 1000000
     local id = tostring(prefix or "pnc")
         .. "_"
         .. tostring(nowMillis())
         .. "_"
-        .. tostring(ZombRand(1000000))
+        .. tostring(suffix)
     return id
 end
 

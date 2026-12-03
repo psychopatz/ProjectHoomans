@@ -52,7 +52,16 @@ local function onFillWorldObjectContextMenu(playerNum, context, worldobjects, te
 end
 
 local function onServerCommand(module, command, args)
-    if module == Const.MODULE then
+    if module ~= Const.MODULE then return end
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.safeBoundary) == "function" then
+        util.safeBoundary(
+            "PNC.Client.OnServerCommand:" .. tostring(command or ""),
+            Client.HandleServerCommand,
+            command,
+            args or {}
+        )
+    else
         Client.HandleServerCommand(command, args or {})
     end
 end

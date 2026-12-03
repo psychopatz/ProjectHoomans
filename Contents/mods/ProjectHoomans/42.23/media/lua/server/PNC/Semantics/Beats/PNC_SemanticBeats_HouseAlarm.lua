@@ -58,19 +58,19 @@ end
 
 local function isAlarmSource(source)
     if source == nil then return false end
-    if type(instanceof) == "function" and instanceof(source, "Alarm") == true then
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.isClass) == "function" and util.isClass(source, "Alarm") then
         return true
     end
-    -- In SP, zombie.iso.Alarm is not registered in LuaManager.exposer.typeMap,
-    -- so instanceof(source, "Alarm") always returns false. typeof and
-    -- getClassSimpleName read Object.getClass().getSimpleName() directly.
     if type(typeof) == "function" and typeof(source) == "Alarm" then
         return true
     end
     if type(getClassSimpleName) == "function" and getClassSimpleName(source) == "Alarm" then
         return true
     end
-    if type(source) == "table" and (source._class == "Alarm" or source.isAlarm == true) then
+    if type(source) == "table" and (source._class == "Alarm" or source.__class == "Alarm"
+        or source.__class == "zombie.iso.Alarm" or source.isAlarm == true)
+    then
         return true
     end
     return false
@@ -340,14 +340,36 @@ local function onAmbientSound(name, x, y)
     end
 end
 
-if Events and Events.OnWorldSound and not Beats._HouseAlarmWorldSoundHooked then
-    Events.OnWorldSound.Add(onWorldSound)
+local engineSignals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+if engineSignals and type(engineSignals.Subscribe) == "function"
+    and not Beats._HouseAlarmSignalHooked
+then
+    engineSignals.Subscribe("HOUSE_ALARM", "pnc.dialogue_beats.house_alarm", function(sig)
+        if type(sig) ~= "table" then return end
+        if type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true then
+            Beats.AuditLog("house_alarm_engine_signal", {
+                "origin=" .. tostring(sig.origin or ""),
+                "x=" .. tostring(sig.x),
+                "y=" .. tostring(sig.y),
+                "z=" .. tostring(sig.z or 0),
+                "sourceClass=" .. tostring(sig.sourceClass or ""),
+            })
+        end
+        Beats.OnHouseAlarmSignal(sig.x, sig.y, sig.z or 0, nil)
+    end, 20)
+    Beats._HouseAlarmSignalHooked = true
     Beats._HouseAlarmWorldSoundHooked = true
-end
-
-if Events and Events.OnAmbientSound and not Beats._HouseAlarmAmbientSoundHooked then
-    Events.OnAmbientSound.Add(onAmbientSound)
     Beats._HouseAlarmAmbientSoundHooked = true
+else
+    if Events and Events.OnWorldSound and not Beats._HouseAlarmWorldSoundHooked then
+        Events.OnWorldSound.Add(onWorldSound)
+        Beats._HouseAlarmWorldSoundHooked = true
+    end
+
+    if Events and Events.OnAmbientSound and not Beats._HouseAlarmAmbientSoundHooked then
+        Events.OnAmbientSound.Add(onAmbientSound)
+        Beats._HouseAlarmAmbientSoundHooked = true
+    end
 end
 
 return Beats

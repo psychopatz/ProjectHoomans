@@ -300,14 +300,34 @@ function H.FinishTick(now)
             "PumpPendingReplies", nil, now)
     end
     local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
-    if beats and (
+    local beatsDue = beats and (
         ((tonumber(beats.PendingCount) or 0) > 0
             and (beats.NextDueAt == nil or now >= (tonumber(beats.NextDueAt) or 0)))
         or now >= (tonumber(beats.NextEnvCheckAt) or 0)
     ) and type(beats.Pump) == "function"
-        and canRunBackgroundStage("server_finish.dialogue_beats")
-    then
-        safeOptional("server_finish.dialogue_beats", beats, "Pump", nil, now)
+    if beatsDue then
+        -- Dedicated bounded fairness ceiling: in SP, client rendering and
+        -- server ticks share the same frame budget. Never starve due beats
+        -- for more than 3 consecutive deferrals or 500ms.
+        local deferredStreak = tonumber(H._beatsDeferredStreak) or 0
+        local lastBeatsAt = tonumber(H._lastBeatsPumpAt) or 0
+        local fairnessForce = deferredStreak >= 3
+            or (now > 0 and (now - lastBeatsAt) >= 500)
+        if fairnessForce or canRunBackgroundStage("server_finish.dialogue_beats") then
+            H._beatsDeferredStreak = 0
+            H._lastBeatsPumpAt = now
+            safeOptional("server_finish.dialogue_beats", beats, "Pump", nil, now)
+        else
+            H._beatsDeferredStreak = deferredStreak + 1
+            if ScalingDiagnostics and ScalingDiagnostics.BeatsAuditEnabled == true
+                and type(ScalingDiagnostics.LogBeatsAudit) == "function"
+            then
+                ScalingDiagnostics.LogBeatsAudit("pump_deferred", {
+                    "reason=BUDGET_DEFERRED",
+                    "streak=" .. tostring(H._beatsDeferredStreak),
+                })
+            end
+        end
     end
     safeOptional("server_finish.dialogue_timeouts", PNC.DialogueMicroBeatDirector,
         "SweepTimeouts", nil, now)

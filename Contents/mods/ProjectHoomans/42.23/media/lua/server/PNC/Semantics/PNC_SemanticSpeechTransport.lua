@@ -83,11 +83,18 @@ function Transport.Deliver(rec, now, opts)
                 local perc = PNC.Perception
                 local canSee = perc and type(perc.CanSeeWorldObject) == "function"
                     and perc.CanSeeWorldObject(rec, p) == true or false
+                local dropReason = "CAN_HEAR_LOS"
+                if zDiff < 0 or zDiff >= 1 then
+                    dropReason = "CAN_HEAR_Z"
+                elseif dist < 0 or dist > witnessRadius then
+                    dropReason = "CAN_HEAR_RANGE"
+                end
                 diag.LogBeatsAudit("transport_drop", {
                     "npc=" .. npcId,
                     "eventType=" .. tostring(ev),
                     "poolID=" .. tostring(opts.poolID or "nil"),
                     "reason=can_hear_false",
+                    "dropCode=" .. dropReason,
                     "dist=" .. tostring(dist),
                     "witnessRadius=" .. tostring(witnessRadius),
                     "zDiff=" .. tostring(zDiff),
@@ -127,7 +134,7 @@ function Transport.Deliver(rec, now, opts)
                     "aud=" .. tostring(aud),
                     "streamKey=" .. tostring(streamKey),
                     "family=" .. tostring(fam),
-                    "reason=transport_cooldown",
+                    "reason=COOLDOWN",
                 })
             end
             return
@@ -228,6 +235,17 @@ function Transport.Deliver(rec, now, opts)
         end
         if ok then
             sent = sent + 1
+            if beatAudit then
+                local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+                local deliveryMode = (role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(p))
+                    and "LOOPBACK_QUEUED" or "SOCKET_SENT"
+                diag.LogBeatsAudit("transport_deliver", {
+                    "npc=" .. npcId,
+                    "eventType=" .. tostring(ev),
+                    "aud=" .. tostring(aud),
+                    "delivery=" .. deliveryMode,
+                })
+            end
         elseif beatAudit then
             diag.LogBeatsAudit("transport_drop", {
                 "npc=" .. npcId,

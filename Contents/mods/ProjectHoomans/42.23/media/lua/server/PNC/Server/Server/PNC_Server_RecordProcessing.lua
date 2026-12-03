@@ -29,8 +29,10 @@ function H.GetSyncInterval(record)
     -- In singleplayer there are no remote clients; ClientPresenceTick already
     -- refreshes local snapshots and forced events sync immediately. Avoid
     -- rebuilding PresenceDelta 35 times/sec on routine combat/pathing ticks.
-    local isSingleplayer = not (isServer and isServer() == true)
-        and not (isClient and isClient() == true)
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local isSingleplayer = role and type(role.IsSinglePlayer) == "function"
+        and role.IsSinglePlayer()
+        or (not (isServer and isServer() == true) and not (isClient and isClient() == true))
     if isSingleplayer then
         if runtime and (runtime.attackAction or runtime.target
             or (runtime.pathing and (runtime.pathing.phase == "requested"

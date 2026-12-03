@@ -78,7 +78,7 @@ Always implement, verify, and locally commit in strict dependency order:
 ---
 
 ## Phase R4 — `ProjectHoomans` ConvoEngine Unification, Adapter Decomposition & Speech/Voice Parity
-- **Status:** `PENDING`
+- **Status:** `DONE` (`TEST_VERIFIED` — `ProjectHoomans` R4 local commit, `1240/1240` Lua tests passing)
 - **Repository:** `ProjectHoomans`
 - **Deliverables:**
   1. Fix `PNC_Network_Server_Social.lua`:

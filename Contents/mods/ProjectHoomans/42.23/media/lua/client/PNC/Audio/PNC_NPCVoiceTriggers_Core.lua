@@ -34,7 +34,11 @@ local DAMAGE_EVENT_BY_WOUND = {
 }
 
 local function isServerRuntime()
-    return isServer and isServer() == true
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.HasLocalClient) == "function" then
+        return not role.HasLocalClient()
+    end
+    return (isServer and isServer() == true) and not (isClient and isClient() == true)
 end
 
 local function nowMillis(value)

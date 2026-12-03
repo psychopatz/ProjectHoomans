@@ -166,7 +166,11 @@ local function ensureLease(view)
 end
 
 local function sendRequest(command, payloadValue)
-    if isClient and isClient() == true then
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local isNetClient = role and type(role.IsClient) == "function"
+        and role.IsClient() == true
+        or (isClient and isClient() == true)
+    if isNetClient then
         if not sendClientCommand then return false, "transport_unavailable" end
         sendClientCommand(PNC.Const.MODULE, command, payloadValue)
         return true

@@ -962,7 +962,16 @@ local function onMetaAmbientSound(name, x, y)
     }, nil)
 end
 
-if Events and Events.OnAmbientSound and not Beats._MetaAmbientSoundHooked then
+local engineSignals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+if engineSignals and type(engineSignals.Subscribe) == "function"
+    and not Beats._MetaAmbientSoundHooked
+then
+    engineSignals.Subscribe("AMBIENT_META", "pnc.dialogue_beats.ambient_meta", function(sig)
+        if type(sig) ~= "table" then return end
+        onMetaAmbientSound(sig.soundName, sig.x, sig.y)
+    end, 30)
+    Beats._MetaAmbientSoundHooked = true
+elseif Events and Events.OnAmbientSound and not Beats._MetaAmbientSoundHooked then
     Events.OnAmbientSound.Add(onMetaAmbientSound)
     Beats._MetaAmbientSoundHooked = true
 end

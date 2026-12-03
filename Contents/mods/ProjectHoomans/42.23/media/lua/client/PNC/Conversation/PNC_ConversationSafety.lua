@@ -36,6 +36,10 @@ local function alive(value)
 end
 
 local function isNetworkClient()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.IsClient) == "function" then
+        return role.IsClient() == true
+    end
     return isClient and isClient() == true
 end
 

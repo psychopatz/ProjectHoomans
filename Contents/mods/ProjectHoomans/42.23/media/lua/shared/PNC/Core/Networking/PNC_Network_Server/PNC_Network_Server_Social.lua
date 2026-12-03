@@ -85,6 +85,20 @@ local function semanticOfferIDs(context, ambient)
     return output
 end
 
+local function hasServerAuthority()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.HasServerAuthority) == "function" then
+        return role.HasServerAuthority() == true
+    end
+    if role and type(role.AllowsServerCode) == "function" then
+        return role.AllowsServerCode() == true
+    end
+    if Core and type(Core.IsAuthority) == "function" then
+        return Core.IsAuthority() == true
+    end
+    return not (isClient and isClient() == true and not (isServer and isServer() == true))
+end
+
 local function ensureNPCSpeechInteraction(
     targetPlayer, npcID, reason, context
 )
@@ -97,9 +111,7 @@ local function ensureNPCSpeechInteraction(
     then
         return nil
     end
-    local injurySP = context.flowID == "combat.injury.triage_exchange"
-        and Core.IsAuthority and Core.IsAuthority()
-    if not (isServer and isServer()) and not injurySP then return nil end
+    if not hasServerAuthority() then return nil end
     if not PNC.Conversation
         or not PNC.Conversation.InteractionLifecyclePersistence
     then
@@ -197,19 +209,28 @@ local function ensureNPCSpeechInteraction(
     return envelope
 end
 
+local function dispatchSocialCommand(targetPlayer, command, payload)
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = transport.SendToClient(targetPlayer, Const.MODULE, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        })
+        return ok == true
+    end
+    if type(Network.SendToPlayer) == "function" then
+        return Network.SendToPlayer(targetPlayer, command, payload) == true
+    end
+    return false
+end
+
 function Network.SendPlayerEmoteInteractionResult(targetPlayer, result)
     local payload = type(result) == "table" and result or {}
     payload.serverTime = Core.Now()
-    if isServer and isServer() and targetPlayer and sendServerCommand then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_PLAYER_EMOTE_INTERACTION_RESULT,
-            payload
-        )
-        return true
-    end
-    return false
+    return dispatchSocialCommand(
+        targetPlayer,
+        Const.CMD_PLAYER_EMOTE_INTERACTION_RESULT,
+        payload
+    )
 end
 
 -- Ambient NPC speech is addressed only to the player who entered the social
@@ -218,24 +239,11 @@ end
 function Network.SendSocialGreeting(targetPlayer, greeting)
     local payload = type(greeting) == "table" and greeting or {}
     payload.serverTime = Core.Now()
-    if isServer and isServer() and targetPlayer and sendServerCommand then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_SOCIAL_GREETING,
-            payload
-        )
-        return true
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_SOCIAL_GREETING,
-            payload
-        )
-        return true
-    end
-    return false
+    return dispatchSocialCommand(
+        targetPlayer,
+        Const.CMD_SOCIAL_GREETING,
+        payload
+    )
 end
 
 -- Runtime-only invalidation/state projection for the active tactical combat
@@ -244,26 +252,11 @@ end
 function Network.SendCombatEncounterIntentState(targetPlayer, payload)
     payload = type(payload) == "table" and payload or {}
     payload.serverTime = Core and Core.Now and Core.Now() or payload.serverTime
-    if isServer and isServer() and targetPlayer and sendServerCommand then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_COMBAT_ENCOUNTER_INTENT_STATE,
-            payload
-        )
-        return true
-    elseif not isServer or not isServer() then
-        if type(triggerEvent) == "function" then
-            triggerEvent(
-                "OnServerCommand",
-                Const.MODULE,
-                Const.CMD_COMBAT_ENCOUNTER_INTENT_STATE,
-                payload
-            )
-            return true
-        end
-    end
-    return false
+    return dispatchSocialCommand(
+        targetPlayer,
+        Const.CMD_COMBAT_ENCOUNTER_INTENT_STATE,
+        payload
+    )
 end
 
 -- Builds the same player-facing relationship summary used by the conversation
