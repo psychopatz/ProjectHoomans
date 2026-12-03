@@ -3,6 +3,7 @@
 -- interest-radius streaming, and disconnect/reconnect recovery.
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 local MPCluster = require("tools.test_kernel.lua.mp_cluster")
+local BootMatrix = require("tools.test_kernel.lua.boot_matrix")
 
 local function loadCore(peer)
     peer:require("PsychopatzCore/Collections/PC_Util")
@@ -138,14 +139,12 @@ T.suite("mp_cluster.mp_cluster_authority_sync", function()
         cluster.server:exec(function()
             rawset(_G.Events, "OnExitVehicle", nil)
         end)
-        local realEvents = cluster.server.events
+        local origAdd = cluster.server.env.LuaEventManager.AddEvent
         local createdExitEvent = false
-        cluster.server.env.LuaEventManager = {
-            AddEvent = function(name)
-                if name == "OnExitVehicle" then createdExitEvent = true end
-                return realEvents[name]
-            end,
-        }
+        cluster.server.env.LuaEventManager.AddEvent = function(name)
+            if name == "OnExitVehicle" then createdExitEvent = true end
+            return origAdd(name)
+        end
         cluster.server:load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
         cluster.server:load("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_Vehicles.lua")
         T.truthy(createdExitEvent, "Dedicated MP server must register OnExitVehicle via LuaEventManager.AddEvent")
@@ -164,6 +163,75 @@ T.suite("mp_cluster.mp_cluster_authority_sync", function()
         end)
         T.equal(resolvedBuilder, nil, "unresolved remote requesterOnlineID must not fall back to Host Player 0")
         hostCluster:teardown()
+    end)
+
+    T.test("boot_matrix_chunks_item_sync_zombie_recycle_reload_and_chaos", function()
+        T.truthy(BootMatrix.VerifyServerClientIsolation({
+            profile = "MP_DEDICATED",
+            modName = "ProjectHoomans",
+            preludeModules = {
+                "PsychopatzCore/00_PsychopatzCore_Init",
+                "PsychopatzCore/Runtime/PC_RuntimeRole",
+                "PsychopatzCore/Runtime/PC_Players",
+                "PsychopatzCore/Runtime/PC_WorldReadiness",
+                "PsychopatzCore/Runtime/PC_Transport",
+            },
+            serverFiles = {
+                "PNC/Networking/PNC_ServerCommandRouter.lua",
+                "PNC/Semantics/PNC_SemanticDialogueBeats.lua",
+                "PNC/Semantics/Beats/PNC_SemanticBeats_Vehicles.lua",
+            },
+        }))
+
+        local cluster = MPCluster.New({
+            profile = "MP_DEDICATED",
+            interestRadius = 30,
+            chunkStreaming = true,
+            chunkSize = 10,
+            chunkRadius = 1,
+        })
+        loadCore(cluster.server)
+        cluster:boot({ idleTicks = 1 })
+        local c1 = cluster:connectClient({ username = "ChunkPlayer", x = 505, y = 505 })
+        loadCore(c1)
+
+        -- Out-of-chunk square returns nil; in-chunk square loads cleanly
+        T.truthy(c1:exec(function() return getSquare(505, 505, 0) ~= nil end))
+        T.equal(c1:exec(function() return getSquare(1505, 1505, 0) end), nil)
+
+        -- Container syncItemFields() gate
+        local box, cid = cluster:spawnContainer({
+            x = 506,
+            y = 506,
+            items = { { fullType = "Base.Crowbar", condition = 10 } },
+        })
+        cluster:syncEntities()
+        local srvBar = box:getItems():get(0)
+        srvBar:setCondition(4)
+        cluster:syncEntities()
+        T.equal(cluster:getClientContainer(c1.onlineID, cid):getItems():get(0):getCondition(), 10)
+        srvBar:syncItemFields()
+        cluster:syncEntities()
+        T.equal(cluster:getClientContainer(c1.onlineID, cid):getItems():get(0):getCondition(), 4)
+
+        -- Zombie pool recycling + cold save/reload + chaos fuzz
+        local _, zid = cluster:spawnZombie({ x = 508, y = 508, modData = { PNC_UUID = "recycled-1" } })
+        cluster:syncEntities()
+        cluster:recycleZombie(zid, { x = 509, y = 509, preserveStaleModData = false, modData = { PNC_UUID = "fresh-2" } })
+        T.equal(c1:getMirror(zid):getModData().PNC_UUID, "fresh-2")
+
+        cluster:saveAndReload(function(srv) loadCore(srv) end, function(cli) loadCore(cli) end)
+        T.equal(cluster.clients[1]:getMirror(zid):getModData().PNC_UUID, "fresh-2")
+
+        cluster:runChaos({
+            seed = 9001,
+            ticks = 15,
+            maxLatency = 2,
+            assertInvariants = function(cl)
+                T.truthy(cl.clients[1]:getMirror(zid) ~= nil)
+            end,
+        })
+        cluster:teardown()
     end)
 end)
 

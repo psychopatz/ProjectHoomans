@@ -2348,6 +2348,9 @@
     "appearance, nil,\n            ": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
     ],
+    "boot_matrix": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
+    ],
     "building, nil,\n            ": [
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua"
     ],
@@ -3294,6 +3297,13 @@
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
         "start": 692,
         "end": 912
+      }
+    ],
+    "boot_matrix_chunks_item_sync_zombie_recycle_reload_and_chaos": [
+      {
+        "file": "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
+        "start": 168,
+        "end": 235
       }
     ],
     "bootstrap_build_refund": [
@@ -5952,8 +5962,8 @@
     "kahlua2_relationship_sort_dedicated_exit_vehicle_and_listen_host_player_isolation": [
       {
         "file": "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
-        "start": 122,
-        "end": 167
+        "start": 123,
+        "end": 166
       }
     ],
     "kahlua_persistence": [
@@ -9305,8 +9315,8 @@
     "server_client_authority_isolation_streaming_sync_and_reconnect": [
       {
         "file": "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
-        "start": 17,
-        "end": 120
+        "start": 18,
+        "end": 121
       }
     ],
     "server_colony_management_command_handler": [
