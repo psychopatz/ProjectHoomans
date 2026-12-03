@@ -43,7 +43,7 @@ Always implement, verify, and locally commit in strict dependency order:
 ---
 
 ## Phase R2 — `psychopatzCore` Unified Server ↔ Client Transport (`PC_Transport`)
-- **Status:** `PENDING`
+- **Status:** `DONE` (`TEST_VERIFIED` — `psychopatzCore` commit `6e5a48cd`)
 - **Repository:** `psychopatzCore`
 - **Deliverables:**
   1. Implement `PsychopatzCore/Runtime/PC_Transport.lua` (`RegisterServerHandler`, `RegisterClientHandler`, `SendToAuthority`, `SendToClient`, `BroadcastToPlayers`, `FlushLoopback`, diagnostics/degradation counters).
