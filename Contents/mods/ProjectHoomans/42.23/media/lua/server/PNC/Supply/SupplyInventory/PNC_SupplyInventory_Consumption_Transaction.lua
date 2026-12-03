@@ -97,8 +97,10 @@ function SupplyInventory.Consume(record, itemID, request)
                     return false, "physical_drainable_unavailable"
                 end
                 selected.item:setUsedDelta(remainingUses)
+                syncPhysicalItem(selected.item)
                 physicalUndo = function()
                     selected.item:setUsedDelta(before)
+                    syncPhysicalItem(selected.item)
                 end
             else
                 local removed, removeReason, undo = removePhysicalUnit(

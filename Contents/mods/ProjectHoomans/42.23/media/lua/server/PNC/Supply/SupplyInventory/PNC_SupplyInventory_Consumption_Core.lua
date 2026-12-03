@@ -46,6 +46,7 @@ local function removePhysicalUnit(adapter, nativeItem)
             return false, "physical_stack_update_unavailable"
         end
         nativeItem:setCount(count - 1)
+        syncPhysicalItem(nativeItem)
         return true, nil, function()
             nativeItem:setCount(count)
             syncPhysicalItem(nativeItem)

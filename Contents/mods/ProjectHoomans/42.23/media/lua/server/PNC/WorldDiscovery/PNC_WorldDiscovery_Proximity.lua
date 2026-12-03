@@ -14,8 +14,12 @@ local function onlinePlayers()
     local output = {}
     if isServer and isServer() and getOnlinePlayers then
         local players = getOnlinePlayers()
-        for index = 0, players:size() - 1 do
-            output[#output + 1] = players:get(index)
+        if players and type(players.size) == "function"
+            and type(players.get) == "function"
+        then
+            for index = 0, players:size() - 1 do
+                output[#output + 1] = players:get(index)
+            end
         end
     else
         local player = getSpecificPlayer and getSpecificPlayer(0) or nil

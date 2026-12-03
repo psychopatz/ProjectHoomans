@@ -233,6 +233,76 @@ T.suite("mp_cluster.mp_cluster_authority_sync", function()
         })
         cluster:teardown()
     end)
+
+    T.test("facility_cost_named_refund_mp_isolation_and_consumption_item_sync", function()
+        local cluster = MPCluster.New({ profile = "MP_DEDICATED", interestRadius = 30 })
+        cluster.server:require("PsychopatzCore/00_PsychopatzCore_Init")
+        loadCore(cluster.server)
+        cluster.server:require("PNC/Settlement/PNC_FacilityCostService")
+        cluster.server:exec(function()
+            PNC.SupplyInventory = PNC.SupplyInventory or {}
+            PNC.SupplyInventoryInternal = PNC.SupplyInventoryInternal or {}
+            PNC.ItemUtility = PNC.ItemUtility or {}
+            PNC.SupplySelector = PNC.SupplySelector or {}
+            PNC.SupplyMetrics = PNC.SupplyMetrics or {}
+            PNC.Inventory = PNC.Inventory or {}
+        end)
+        cluster.server:require("PNC/Supply/SupplyInventory/PNC_SupplyInventory_Consumption_Core")
+        cluster:boot({ idleTicks = 1 })
+
+        local bob = cluster:connectClient({ username = "bob", x = 1000, y = 1000 })
+        local bobOnlineID = bob.onlineID
+
+        -- Single unrelated connected player ("bob") must NEVER receive offline_alice's named refund
+        local missingByName = cluster.server:exec(function()
+            return PNC.FacilityCostService.ResolvePlayer({
+                onlineID = 99999,
+                username = "offline_alice",
+            })
+        end)
+        T.equal(missingByName, nil, "offline named refund must return nil rather than sole unrelated online player")
+
+        local resolvedByID = cluster.server:exec(function(id)
+            return PNC.FacilityCostService.ResolvePlayer({ onlineID = id, username = "wrong_name" })
+        end, bobOnlineID)
+        T.truthy(resolvedByID ~= nil, "matching onlineID resolves bob")
+        T.equal(resolvedByID:getUsername(), "bob")
+
+        local resolvedByName = cluster.server:exec(function()
+            return PNC.FacilityCostService.ResolvePlayer({ onlineID = 99999, username = "bob" })
+        end)
+        T.truthy(resolvedByName ~= nil, "matching username resolves bob")
+        T.equal(resolvedByName:getUsername(), "bob")
+
+        -- Stacked physical removal calls syncItemFields() on forward setCount AND undo
+        local syncCounts = cluster.server:exec(function()
+            local calls = 0
+            local currentCount = 3
+            local fakeItem = {
+                getCount = function() return currentCount end,
+                setCount = function(_, nextCount) currentCount = nextCount end,
+                syncItemFields = function() calls = calls + 1 end,
+            }
+            local ok, reason, undo = PNC.SupplyInventoryInternal.Consumption.RemovePhysicalUnit({}, fakeItem)
+            local afterForward = calls
+            if ok and type(undo) == "function" then
+                undo()
+            end
+            return {
+                ok = ok,
+                reason = reason,
+                afterForward = afterForward,
+                afterUndo = calls,
+                count = currentCount,
+            }
+        end)
+        T.equal(syncCounts.ok, true)
+        T.equal(syncCounts.afterForward, 1, "RemovePhysicalUnit stacked decrement must sync item fields")
+        T.equal(syncCounts.afterUndo, 2, "RemovePhysicalUnit undo must re-sync item fields")
+        T.equal(syncCounts.count, 3, "undo restores original stack count")
+
+        cluster:teardown()
+    end)
 end)
 
 T.finish("mp_cluster.mp_cluster_authority_sync")

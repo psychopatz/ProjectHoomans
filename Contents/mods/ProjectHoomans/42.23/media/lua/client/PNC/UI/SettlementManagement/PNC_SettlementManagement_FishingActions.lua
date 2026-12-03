@@ -168,14 +168,21 @@ function FishingActions.BeginForSelection(window, people)
     end
     if #npcIds <= 0 then return false, "FISHING_NPC_REQUIRED" end
 
+    local playerIndex = tonumber(window and window.playerNum) or 0
+    local playerObj = type(getSpecificPlayer) == "function"
+        and getSpecificPlayer(playerIndex) or nil
+    local guideRenderZ = playerObj and type(playerObj.getZ) == "function"
+        and math.floor(tonumber(playerObj:getZ()) or 0) or 0
+
     local selectorOptions = {
         title = Support.Tr("UI_PNC_Fishing_SelectTitle",
             "SELECT FISHING AREA"),
         instruction = Support.Tr("UI_PNC_Fishing_SelectHelp",
             "Select connected land and water; shoreline land becomes fishing spots."),
         initialRegion = Support.EmptyRegion(),
-        guideRegion = settlement.geometry and settlement.geometry.region or nil,
-        guideRenderZ = math.floor(getSpecificPlayer(0):getZ()),
+        guideRegion = settlement and settlement.geometry
+            and settlement.geometry.region or nil,
+        guideRenderZ = guideRenderZ,
         maxTiles = tonumber(PNC.Const and PNC.Const.FISHING_MAX_ZONE_TILES)
             or 10000,
         highlightColor = { r = 1.00, g = 0.18, b = 0.12, a = 0.48 },

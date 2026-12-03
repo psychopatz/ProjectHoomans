@@ -204,12 +204,29 @@ function Costs.ResolvePlayer(ref)
         if player then return player end
     end
     if ref and (onlineID or username ~= "") then
-        -- A named refund must land on that survivor. Only accept the single
-        -- connected player (single-player or one-survivor session) so a
-        -- multiplayer refund never credits the wrong person.
-        if isServer and isServer() and type(getOnlinePlayers) == "function" then
-            local players = getOnlinePlayers()
-            if players and players:size() == 1 then return players:get(0) end
+        -- A named refund must land on that survivor. Never assign a named
+        -- multiplayer refund to an unrelated connected survivor.
+        if isServer and isServer() then
+            if type(getOnlinePlayers) == "function" then
+                local players = getOnlinePlayers()
+                if players and type(players.size) == "function"
+                    and type(players.get) == "function"
+                then
+                    for i = 0, players:size() - 1 do
+                        local candidate = players:get(i)
+                        local cOnlineID = candidate and candidate.getOnlineID
+                            and tonumber(candidate:getOnlineID()) or nil
+                        local cUsername = candidate and candidate.getUsername
+                            and tostring(candidate:getUsername() or "") or ""
+                        if (onlineID and cOnlineID == onlineID)
+                            or (username ~= "" and cUsername == username)
+                        then
+                            return candidate
+                        end
+                    end
+                end
+            end
+            return nil
         elseif type(getSpecificPlayer) == "function" then
             local player = getSpecificPlayer(0)
             if player then return player end

@@ -29,12 +29,16 @@ local function broadcast(colonyId, factionId, delta)
     if not PNC.Network or not PNC.Network.SendColonyKnowledgeDelta then return end
     if isServer and isServer() and getOnlinePlayers then
         local players = getOnlinePlayers()
-        for index = 0, players:size() - 1 do
-            local player = players:get(index)
-            local faction = PNC.Factions and PNC.Factions.GetPlayerFaction
-                and PNC.Factions.GetPlayerFaction(player) or nil
-            if faction and tostring(faction.id) == delta.factionId then
-                PNC.Network.SendColonyKnowledgeDelta(player, delta)
+        if players and type(players.size) == "function"
+            and type(players.get) == "function"
+        then
+            for index = 0, players:size() - 1 do
+                local player = players:get(index)
+                local faction = PNC.Factions and PNC.Factions.GetPlayerFaction
+                    and PNC.Factions.GetPlayerFaction(player) or nil
+                if faction and tostring(faction.id) == delta.factionId then
+                    PNC.Network.SendColonyKnowledgeDelta(player, delta)
+                end
             end
         end
     elseif getSpecificPlayer then
