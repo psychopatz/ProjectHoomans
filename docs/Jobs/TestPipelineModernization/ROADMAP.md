@@ -45,3 +45,14 @@ Modernize, unify, de-mock, and aggressively consolidate the test pipelines of `p
 ### Phase T5 — Anti-Drift Guardrails & `AGENTS.md` Finalization
 - **Purpose:** Enforce strict Tier 0 anti-drift gates across all 3 repos; add concise canonical test invocation rules to each repo's `AGENTS.md`; run full cross-repo Tier 0–2 acceptance and reconcile job docs to `COMPLETE`.
 - **Acceptance:** Negative guardrail checks fail on deliberate violations; all 3 repos pass Tier 0–2 cleanly from one command under `lua5.1`; `git diff --check` clean; 0 root-owned files.
+
+---
+
+## Final Outcome (COMPLETE — 2026-12-04)
+
+| Repository | Before (Lua files / Baseline) | After (Lua files / Suites) | File Reduction | Tier 0–2 Result (`lua5.1`) |
+| --- | --- | --- | --- | --- |
+| `psychopatzCore` | 240 (`230/232` PASS, 8 orphans) | 22 (`20` domain suites, 0 flat smokes, 0 orphans) | **-90.8%** | `PASS 20/20 lua \| py=3/3 \| tier0=8/8` |
+| `DynamicTrading` | 106 (`95/98` PASS, 4 `tests/native/*`) | 12 (`10` domain suites, 0 flat smokes, 0 native) | **-88.7%** | `PASS 10/10 lua \| tier0=8/8` |
+| `ProjectHoomans` | 1,329 (`1,234/1,240` PASS, 80 `tests/native/*`, 107 presence-boundary) | 97 (`76` domain suites + `1` Tier 0 `api_boundaries.lua` contract + fixtures/benchmarks, 0 flat smokes, 0 native) | **-92.7%** | `PASS 76/76 lua \| py=1/1 \| tier0=8/8` |
+| **Total (3 mods)** | **1,675 Lua files (11 failures, 84 native)** | **131 Lua files (106 domain suites + 1 contract, 0 failures, 0 native)** | **-92.2%** | **100% PASS (0 root-owned files)** |

@@ -63,6 +63,11 @@ Project Zomboid recursively watches every loaded mod's `media/` tree with `Debug
 - Prefer the provider-owned declarative Semantic Test fixture system as the behavioural acceptance authority for ConvoEngine/runtime semantics (dialogue, knowledge, beats, behaviors, realizations, flows/actions and multi-turn outcomes); keep imperative tests for low-level compiler, fixture-engine, GUI, save/native, performance, protocol and static contracts, and migrate behavioural Python orchestration only after fixture parity is proven.
 - Keep active semantic tests self-describing and domain-first: fixture paths/suites/case IDs and retained imperative test filenames must describe the current semantic or implementation contract, not historical phase/migration labels such as `C0A`, `R6`, `A6R2`, `PartNN`, or `batch1`; Git history is the provenance archive, and duplicate behavioral fixture authorities are not allowed.
 
+## Canonical test suite
+
+- Run `python3 tests/run_tests.py --suite all` (Lua 5.1.5 + Tier 0 static/B42 signature/`tests/contracts/api_boundaries.lua` gates + fast Python). Use `--domain <name>` or `--affected` for targeted runs, `--tier 0` for static/contract gates only, and `--tier 3` for benchmarks and the slow semantic Python sweep (`tools/providers/pnc/tests`).
+- Author new Lua tests under `tests/domains/<domain>/*_test.lua` using `require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")` (no flat root `*_smoke.lua`, no bare `table.sort`, no hardcoded `42.xx` paths, no phase-named filenames). Run `python3 tests/run_tests.py --rebuild-manifest` after adding or removing test files.
+
 ## Native runtime and publication authority
 
 - A Git commit or GitHub push is not Steam Workshop publication.
