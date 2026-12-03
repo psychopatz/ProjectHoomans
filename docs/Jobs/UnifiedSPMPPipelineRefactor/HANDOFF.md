@@ -1,25 +1,25 @@
 # Handoff: UnifiedSPMPPipelineRefactor
 
-- **State:** `CLEAN_CHECKPOINT` (`R0` closed; advancing to `R1`)
+- **State:** `CLEAN_CHECKPOINT` (`R1` closed; advancing to `R2`)
 - **Mode:** `committed_handoff` (`phase_commit: self`)
-- **Parent Goal:** `IN PROGRESS` (`R1–R6` remaining)
-- **Updated At:** `2026-12-03T09:30:00Z`
+- **Parent Goal:** `IN PROGRESS` (`R2–R6` remaining)
+- **Updated At:** `2026-12-03T09:38:30Z`
 
-## Verified 3-Repository State Vector (R0 Closure)
+## Verified 3-Repository State Vector (R1 Closure)
 
 | Repository | Path | Branch | Verified `HEAD` | Active Runtime Tree | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `psychopatzCore` | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `f41f6c6565eee18d86e3743071ffe65742c78d28` | `Contents/mods/PsychopatzCore/{common,42.23}` | Clean worktree (untouched in R0) |
-| `ProjectHoomans` | `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` | `main` | `phase_commit: self` | `Contents/mods/ProjectHoomans/{common,42.23}` | R0 job docs committed locally |
-| `DynamicTrading` | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `8c09235e363110bd549228c400ede2f87d5f6811` | `Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}` | Clean worktree (untouched in R0) |
+| `psychopatzCore` | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `d53b6bf4562bf4f7e3491e9ec056df7c99ded1c3` | `Contents/mods/PsychopatzCore/{common,42.23}` | R1 committed & verified |
+| `ProjectHoomans` | `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` | `main` | `phase_commit: self` | `Contents/mods/ProjectHoomans/{common,42.23}` | R1 job docs committed |
+| `DynamicTrading` | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `8c09235e363110bd549228c400ede2f87d5f6811` | `Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}` | Clean worktree |
 
-## What Became True in R0
-- All 3 baseline Lua/Python suites and `pz-verify --kahlua --severity ERROR` scans completed and recorded in `AUDIT.md`.
-- Confirmed `ProjectHoomans` passes `1238/1238` Lua tests at baseline; confirmed `pnc_population_director_smoke.lua` masks the live MP race because it mocks `CoreWorld` and pre-populates players.
-- Line-level outlines for `SceneAdopters.lua`, `PNC_SocialEventHooks_CombatAdapter_Awareness.lua`, `DTHoomans_CaravanService.lua`, `DTCommon_StorageSync.lua`, and all `CanCommitGeneratedPlans`/`ActivateCutover` callers frozen into `AUDIT.md`.
+## What Became True in R1
+- `psychopatzCore` now provides canonical `RuntimeRole`, `Players`, 4-stage `WorldReadiness`, `EngineSignals`, extended `Util` (`sortedKeys`, `hasMethod`, `className`, `isClass`, `assertFlatPayload`, `safeBoundary`), and `ZombieUpdateBus`/`ChunkLoadBus`.
+- Dedicated MP 0-player startup no longer fails `SurvivorWorld` bootstrap; it waits cleanly in `PERSISTENCE_LOADED` and bootstraps once when the first player connects.
+- `PC_CapabilityResolver` now admits `server`-role capabilities in Singleplayer.
 
 ## Exact Resume Action
-- Execute Phase `R1` in `psychopatzCore`: extend `PC_RuntimeRole`, fix `PC_CapabilityResolver`, add `PC_Players`, `PC_WorldReadiness`, `PC_EngineSignals`, extend `PC_Util` & `PC_TickBus`, fix `PsychopatzSurvivorWorldBootstrapServer`, migrate Core internal server listeners, verify with new R1 smoke tests + `pz-verify`, and commit locally.
+- Execute Phase `R2` in `psychopatzCore`: implement `PC_Transport.lua`, register capabilities in `PC_CapabilityCatalog.lua` & `PC_SharedComposition.lua`, migrate Core server/client command emitters onto `PC_Transport`, verify dual-topology transport smoke tests + Core suite + Kahlua lint, and commit locally.
 
 ## Blockers
 - None.

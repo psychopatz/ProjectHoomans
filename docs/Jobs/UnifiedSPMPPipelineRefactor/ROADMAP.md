@@ -22,7 +22,7 @@ Always implement, verify, and locally commit in strict dependency order:
 ---
 
 ## Phase R1 — `psychopatzCore` RuntimeRole, CapabilityResolver Fix, WorldReadiness, EngineSignals & Kahlua2 Util
-- **Status:** `PENDING`
+- **Status:** `DONE` (`TEST_VERIFIED` — `psychopatzCore` commit `d53b6bf4`)
 - **Repository:** `psychopatzCore`
 - **Deliverables:**
   1. Extend `PC_RuntimeRole.lua` with `HasServerAuthority()`, `HasLocalClient()`, `HasRemoteClients()`, `IsLocalPlayer(player)`, `GetMode()`.
