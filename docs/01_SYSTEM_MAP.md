@@ -1,7 +1,7 @@
 # System Map
 
 ## Shared Core
-- `PNC_Core`: environment helpers, time, players, logging, and the canonical managed-NPC-body predicate
+- `PNC_Core`: environment helpers, time, players (delegating to `PsychopatzCore.Players`), iterative Kahlua2-safe sorting (`PNC_Core.Sort` -> `PsychopatzCore.Util.sort`), logging, monotonic tie-broken IDs, and the canonical managed-NPC-body predicate
 - `PNC_Archetypes`: self-registering archetype registry plus preload-safe archetype bundle application
 - `PNC_ArchetypeLoader`: imports registered archetype modules, applies pending bundles, and logs bootstrap health
 - `PNC_Identity_Factory`: `SurvivorFactory`-first identity resolution
@@ -130,7 +130,7 @@
   abstract-far, and dormant cadence policy
 - `PNC_Scheduler`: identity-seeded LOD scheduling and a hard 24-record
   server-tick budget with overflow deferred to later slots
-- `PNC_Network`: roster snapshots (with `NPCReplicationScaling` P1-P4 negotiation),
+- `PNC_Network`: unified SP/Listen-Host/Dedicated-MP transport over `PsychopatzCore.Transport` (bounded non-reentrant loopback + flat-payload validation + `safeBoundary`), roster snapshots (with `NPCReplicationScaling` P1-P4 negotiation and `Internal.SendChunked`),
   narrow authoritative domain deltas (`presence`, `combat_damage`, `combat_state`,
   `health_wounds`, `equipment`), full repair/fallback snapshots, and stale-body removals
 - `PNC_ZombieAggro`: zombie-to-NPC aggro bridge and bite flow
@@ -177,7 +177,8 @@
 - body-lifecycle callers use the public `PNC.BodyLifecycle` methods; new engine operations, corpse policies, and audit rules belong in their focused internal module instead of the facade
 
 ## Server
-- `PNC_Server`: authority tick, full sync, debug commands
+- `PNC_Server` and `PNC_Server_Lifecycle`: authority tick, bounded SP fairness guard for `server_finish.dialogue_beats`, full sync, debug commands, and deterministic 4-stage startup wired to `PsychopatzCore.WorldReadiness` (`OnPersistenceLoaded` -> `OnWorldAnchored` -> `OnSimulationReady`)
+- `PopulationDirector` (`Public/PNC_PopulationDirector_{API,Diagnostics}`, `Internal/PNC_PopulationDirector_{ReadinessGate,QueueProcessing}`, `Internal/PNC_PopulationSort`, `PNC_WorldPopulationEvents`): reversible `WAITING_WORLD_ANCHOR` readiness barrier, Kahlua2-safe deterministic settlement/group generation across SP and delayed-connect Dedicated MP, and replayable `PNC.WorldPopulation.Events.WorldSeedCommitted` signal (consumed by `DTHoomans` caravan materialization)
 - `PNC_PlayerCharacterService`: authoritative UUID registry, claim validation,
   entity-key resolution, death state, and runtime bindings
 - `PNC_PlayerCharacterLifecycle`: guarded Build 42 callbacks plus a throttled
@@ -216,8 +217,8 @@
   admin/debug-only named-event test dispatch through the real event service
 - `PNC_SocialEventService`: validation, dedupe, cooldown/saturation, memory
   construction, and atomic event processing
-- `PNC_SocialEventHooks`: stable-identity milestone adapters and verified
-  incapacitation rescue attribution
+- `PNC_SocialEventHooks` and decomposed `PNC_SocialEventHooks_CombatAdapter_Awareness` (`_Threat`, `_Injury`): stable-identity milestone adapters, verified incapacitation rescue attribution, and modular combat awareness signal emission
+- `PNC.Semantics` (`SceneAdopters` split into `_Combat`, `_World`, `_Group`; `PNC_SemanticDialogueBeats_Environment`, `PNC_SemanticBeats_HouseAlarm`, `PNC_SemanticSpeechTransport`): unified `PsychopatzCore.EngineSignals`-backed environmental/alarm beats, SP/MP `InteractionLifecyclePersistence` provenance parity (`HasServerAuthority()`), `HasLocalClient()` voice parity, and opt-in `BeatsAudit` drop/delivery telemetry (`dropCode=CAN_HEAR_{RANGE,Z,LOS}`, `COOLDOWN`, `BUDGET_DEFERRED`, `delivery={LOOPBACK_QUEUED,SOCKET_SENT}`)
 - `PNC_SocialEncounterTracker`: non-persistent, stable-key combat aggregation
   for protection, shared survival, and conservative abandonment
 - `PNC_SocialWitnessService`: server-authoritative witness-bounded `PsychopatzSocial`

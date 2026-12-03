@@ -99,6 +99,29 @@ local function stateFor(snapshot, body)
     return state
 end
 
+local function compareWoundType(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
+local function sortList(list, cmp)
+    if type(list) ~= "table" or #list < 2 then return list end
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sort) == "function" then
+        return util.sort(list, cmp)
+    end
+    for i = 2, #list do
+        local item = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(item, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = item
+    end
+    return list
+end
+
 local function healthSignature(snapshot)
     local bodyHealth = snapshot and snapshot.bodyHealth or nil
     local wounds = bodyHealth and bodyHealth.wounds or nil
@@ -117,7 +140,7 @@ local function healthSignature(snapshot)
             end
         end
     end
-    table.sort(woundTypes, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    sortList(woundTypes, compareWoundType)
     return table.concat({
         tostring(snapshot and snapshot.hpCurrent or 0),
         tostring(bodyHealth and bodyHealth.overallPercent or 0),

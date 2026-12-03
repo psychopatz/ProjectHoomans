@@ -589,6 +589,32 @@ local function faceLiveNPC(record, x, y)
     end
 end
 
+local function compareChattinessEntry(e1, e2)
+    if e1.chattiness ~= e2.chattiness then return e1.chattiness > e2.chattiness end
+    return e1.id < e2.id
+end
+
+local function sortList(list, cmp)
+    if type(list) ~= "table" or #list < 2 then return list end
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sort) == "function" then
+        return util.sort(list, cmp)
+    end
+    if PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, cmp)
+    end
+    for i = 2, #list do
+        local item = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(item, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = item
+    end
+    return list
+end
+
 function Beats.EmitForNearbyGroups(eventName, basePayload, now, radius, maxGroups)
     now = nowMs(now)
     basePayload = type(basePayload) == "table" and basePayload or {}
@@ -606,14 +632,19 @@ function Beats.EmitForNearbyGroups(eventName, basePayload, now, radius, maxGroup
         local rawMembers = groups[gi].members
         local members = rawMembers
         if Dir and type(Dir.ResolveVoiceProfile) == "function" and #rawMembers > 1 then
+            local ranked = {}
+            for mi = 1, #rawMembers do
+                local m = rawMembers[mi]
+                local profile = Dir.ResolveVoiceProfile(m, now)
+                ranked[mi] = {
+                    member = m,
+                    chattiness = (profile and profile.chattiness) or 1.0,
+                    id = tostring(m and m.id or ""),
+                }
+            end
+            sortList(ranked, compareChattinessEntry)
             members = {}
-            for mi = 1, #rawMembers do members[mi] = rawMembers[mi] end
-            table.sort(members, function(m1, m2)
-                local c1 = Dir.ResolveVoiceProfile(m1, now).chattiness or 1.0
-                local c2 = Dir.ResolveVoiceProfile(m2, now).chattiness or 1.0
-                if c1 ~= c2 then return c1 > c2 end
-                return tostring(m1.id or "") < tostring(m2.id or "")
-            end)
+            for mi = 1, #ranked do members[mi] = ranked[mi].member end
         end
         local a, b, c = members[1], members[2], members[3]
         if a then

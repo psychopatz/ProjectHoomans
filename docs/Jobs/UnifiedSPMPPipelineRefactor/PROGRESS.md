@@ -1,26 +1,37 @@
 # Progress: UnifiedSPMPPipelineRefactor
 
-- **Parent Goal Status:** `IN PROGRESS` (`R0`–`R4` Closed -> Executing `R5`)
-- **Current Phase:** `R5` — `DynamicTrading` Standalone & `DTHoomans` Expansion Unification
+- **Parent Goal Status:** `READY FOR USER LIVE TEST` (`R0`–`R6` Developer-Side Closed)
+- **Current Phase:** `R6` — Closed (`USER_ACCEPTANCE` handoff active)
 - **Target Save Policy:** Clean new save (zero shims, zero legacy compatibility layers)
 
-## Accepted / Verified Phases
-- **`R0`** (`DONE` — `ProjectHoomans` `471cf8605`)
-- **`R1`** (`DONE` — `TEST_VERIFIED`, `psychopatzCore` `d53b6bf4` + refinement `8cfed6a9`)
-- **`R2`** (`DONE` — `TEST_VERIFIED`, `psychopatzCore` `6e5a48cd`)
-- **`R3`** (`DONE` — `TEST_VERIFIED`, `ProjectHoomans` `a6089abad`)
-- **`R4` — `ProjectHoomans` ConvoEngine Unification, Adapter Decomposition & Speech/Voice Parity (`DONE` — `TEST_VERIFIED`, `ProjectHoomans`):**
-  - Fixed `PNC_Network_Server_Social.lua`: replaced `isServer()` gate in `ensureNPCSpeechInteraction` with `RuntimeRole.HasServerAuthority()` (restoring SP `InteractionLifecyclePersistence` provenance, `offerIDs`, and `factRefs`) and routed emote/greeting/encounter-intent sends through `PsychopatzCore.Transport`.
-  - Consolidated `PNC_Network_Server_Transport.lua` onto `PsychopatzCore.Transport` (preserving `Internal.SendChunked` & `NPCReplicationScaling`) and guarded `PNC_Client.lua` `onServerCommand` with `PC_Util.safeBoundary`.
-  - Migrated `PNC_SemanticDialogueBeats_Environment.lua` and `PNC_SemanticBeats_HouseAlarm.lua` onto `PsychopatzCore.EngineSignals` (removing fragile `instanceof(source, "Alarm")`).
-  - Added bounded SP fairness ceiling for `server_finish.dialogue_beats` in `PNC_Server_SubsystemPumps.lua` and normalized `PNC_Server_RecordProcessing.lua`, `PNC_ConversationLifecycle.lua`, `PNC_ConversationSafety.lua`, `PNC_ConversationComposer_Runtime.lua`, `PNC_NPCVoice.lua`, and `PNC_NPCVoiceTriggers_Core.lua` (fixing Listen-Host voice silencing via `HasLocalClient()`).
-  - Decomposed `SceneAdopters.lua` (1,007 LOC -> 4 slices, max 324 LOC) and `PNC_SocialEventHooks_CombatAdapter_Awareness.lua` (1,102 LOC -> 3 slices, max 341 LOC).
-  - Enhanced `BeatsAudit` with structured `dropCode=CAN_HEAR_{RANGE,Z,LOS}`, `COOLDOWN`, `BUDGET_DEFERRED`, and `delivery={LOOPBACK_QUEUED,SOCKET_SENT}` telemetry (zero allocations when OFF).
-  - Added monotonic sequence tie-breaker in `PNC_Core.GenerateID` to prevent same-millisecond ID collisions.
-  - Verification: `tests/pnc_convo_engine_sp_mp_parity_smoke.lua` PASS; full `ProjectHoomans` Lua suite `1240/1240` PASS (`1239/1240` + `pnc_beats_audit_and_alarm_smoke.lua` re-verified PASS); `pnc_mp_server_file_guard_smoke.lua` (1172 server files) PASS; `pz-verify --kahlua --severity ERROR` 0 errors on all 20 R4 touched files.
+## Accepted / Verified Phases (`TEST_VERIFIED` + `STATIC_ONLY`)
+- **`R0` — Deep Live Audit, Baseline Tests & Ownership Freeze (`DONE` — `ProjectHoomans` `471cf8605`):**
+  - Audited all 3 repositories, captured clean baseline Lua/Python/Kahlua metrics, and froze per-phase file ownership & deletion manifest in `AUDIT.md`.
+- **`R1` — `psychopatzCore` RuntimeRole, CapabilityResolver Fix, WorldReadiness, EngineSignals & Kahlua2 Util (`DONE` — `psychopatzCore` `d53b6bf4` + `8cfed6a9`):**
+  - Extended `PC_RuntimeRole` (`HasServerAuthority`, `HasLocalClient`, `HasRemoteClients`, `IsLocalPlayer`, `GetMode`), fixed `PC_CapabilityResolver` SP server-role admission, added `PC_Players`, 4-stage `PC_WorldReadiness`, `PC_EngineSignals`, extended `PC_Util` (`sortedKeys`, `hasMethod`, `className`, `isClass`, `assertFlatPayload`, `safeBoundary`) and `PC_TickBus` (`ZombieUpdateBus`, `ChunkLoadBus`), and migrated `PsychopatzSurvivorWorldBootstrapServer` + Core projection/knowledge/discovery listeners.
+- **`R2` — `psychopatzCore` Unified Server ↔ Client Transport (`DONE` — `psychopatzCore` `6e5a48cd`):**
+  - Implemented `PC_Transport` with bounded non-reentrant `TickBus` loopback, flat-payload validation, `safeBoundary` isolation, and `HasTickLoop()`; registered `core.transport`, `core.world_readiness`, `core.engine_signals`; verified SP, Listen-Host, and Dedicated MP parity (`tests/psychopatz_unified_transport_smoke.lua` PASS).
+- **`R3` — `ProjectHoomans` World Bootstrap & `PopulationDirector` Modular Refactor (`DONE` — `ProjectHoomans` `a6089abad`):**
+  - Wired `PNC_Server_Lifecycle` & `PNC_SurvivorWorldExtensions_Cutover` onto `PC_WorldReadiness`, removed silent `pcall(ActivateCutover)` error swallowing, modularized `PopulationDirector` (`Public/` + `Internal/`), replaced all `Director/Population` `table.sort` calls, deleted permanent `CORE_GENERATION_REQUIRED` suppression latching, emitted replayable `PNC.WorldPopulation.Events.WorldSeedCommitted`, and verified SP + Delayed-Connect Dedicated MP parity (`tests/pnc_world_generation_sp_mp_parity_smoke.lua` PASS).
+- **`R4` — `ProjectHoomans` ConvoEngine Unification, Adapter Decomposition & Speech/Voice Parity (`DONE` — `ProjectHoomans` `562e176be`):**
+  - Fixed SP `InteractionLifecyclePersistence` provenance (`HasServerAuthority()`) and emote/greeting/encounter `PC_Transport` dispatch in `PNC_Network_Server_Social`, consolidated `PNC_Network_Server_Transport` & `PNC_Client` onto `PC_Transport` + `safeBoundary` (preserving `Internal.SendChunked` & `NPCReplicationScaling`), migrated environment/alarm dialogue beats onto `PC_EngineSignals`, added bounded SP `dialogue_beats` fairness ceiling, fixed Listen-Host NPC voice silencing (`HasLocalClient()`), decomposed `SceneAdopters.lua` (1,007 LOC -> 4 slices, max 324 LOC) and `PNC_SocialEventHooks_CombatAdapter_Awareness.lua` (1,102 LOC -> 3 slices, max 341 LOC), enhanced `BeatsAudit` drop/delivery telemetry, added monotonic tie-breaker to `PNC_Core.GenerateID`, and verified SP/Listen-Host/Dedicated MP parity (`tests/pnc_convo_engine_sp_mp_parity_smoke.lua` PASS).
+- **`R5` — `DynamicTrading` Standalone & `DTHoomans` Expansion Unification (`DONE` — `DynamicTrading` `9d21d6ec`):**
+  - Migrated `DTCommon`, `DTAbstract`, and `DTHoomans` onto `PC_RuntimeRole`, `PC_WorldReadiness`, `PC_TickBus`, `PC_Transport`, `PC_Players`, `PC_EngineSignals`, and `PC_Util.sort`/`safeBoundary`.
+  - Subscribed `DTHoomans` caravan materialization to `PNC.WorldPopulation.Events.WorldSeedCommitted` + `Core.WorldReadiness.OnSimulationReady`.
+  - Modularized `DTHoomans_CaravanService.lua` (1,001 LOC -> 3 slices: 253, 346, 268 LOC).
+  - Verified Profile A (Standalone `PNC == nil`) and Profile B (Expanded `ProjectHoomans`) across SP and Delayed-Connect Dedicated MP (`tests/dt_unified_sp_mp_dual_profile_smoke.lua` PASS).
+- **`R6` — Full 3-Repo Kahlua2 Hardening, Legacy Purge & Parity Acceptance (`DONE` — `DynamicTrading` `b2a1fab2` -> `ProjectHoomans` final commit):**
+  - Eliminated the final 5 bare `table.sort` calls across touched `ProjectHoomans` (`PNC_NPCVoiceTriggers_Core.lua`, `PNC_SemanticDialogueBeats_Environment.lua`) and `DynamicTrading` (`DTAbstract_SurvivorWorldRuntime.lua`, `DTCommon_ActorLifecycle.lua`, `DTHoomans_Server.lua`) modules.
+  - **Static Audit (`STATIC_ONLY`):**
+    - `psychopatzCore` (15 touched Lua files): `0` bare `table.sort`, `0` `CORE_GENERATION_REQUIRED`, `0` Kahlua lint `ERROR`s.
+    - `ProjectHoomans` (43 touched Lua files): `0` bare `table.sort`, `0` `CORE_GENERATION_REQUIRED`, `0` Kahlua lint `ERROR`s.
+    - `DynamicTrading` (15 touched Lua files; 107 total mod files): `0` bare `table.sort`, `0` `CORE_GENERATION_REQUIRED`, `0` Kahlua lint `ERROR`s.
+    - Note on `triggerEvent("OnServerCommand")`: all runtime sends route through `PsychopatzCore.Transport.SendToClient` first; remaining fallback branches execute only in minimal isolated headless unit tests where `PsychopatzCore.Transport` is intentionally unloaded.
+  - **Final Regression Suites & Benchmarks (`TEST_VERIFIED` — non-native headless):**
+    - `psychopatzCore`: `231/232` Lua tests PASS (1 pre-existing baseline failure: `psychopatz_map_debug_tools_smoke.lua:153`; `psychopatz_actor_lifecycle_gc_soak_scale_smoke.lua` PASS standalone `actors=1200 retired=1000 purged=950`); `57/57` profiler Python tests OK.
+    - `ProjectHoomans`: `1240/1240` Lua tests PASS (`68.41s`, 8 workers); `28/28` Python unit tests OK; `pnc_mp_server_file_guard_smoke.lua` (1,172 server files) PASS; `tests/benchmarks/lightweight_npc_runtime.lua` (`ALL L5 + L6 BENCHMARK MATRIX ASSERTIONS PASSED`); `tests/benchmarks/npc_replication.lua` exit `0`.
+    - `DynamicTrading`: `95/98` Lua tests PASS (exact 3 pre-existing baseline failures, `0` regressions); `dt_unified_sp_mp_dual_profile_smoke.lua` PASS.
+  - Reconciled `ProjectHoomans/docs/01_SYSTEM_MAP.md`, `ROADMAP.md`, `PROGRESS.md`, and `HANDOFF.md`.
 
-## Immediate Next Chunk (`R5` — `DynamicTrading`)
-1. Migrate `DTCommon` (`DTCommon_Server`, `DTCommon_Storage`, `DTCommon_StorageSync`, `DTCommon_ActorLifecycle`, `DTCommon_TraderRepresentationRuntime`, `DTCommon_TraderWorldRuntime`) onto `PsychopatzCore.RuntimeRole`, `WorldReadiness`, `TickBus`, `Transport`, and `Util.sort`.
-2. Migrate `DTAbstract` (`DTAbstract_Server`, `DTAbstract_SurvivorWorldRuntime`) onto `WorldReadiness`, `Players`, and `Transport` (deleting duplicated `firstOnlinePlayer` / loopback helpers).
-3. Refactor `DTHoomans` (`DTHoomans_Server`, `DTHoomans_CaravanService`, `DTHoomans_ProviderRuntime`, `DTHoomans_WorldEventProjection`, `DTHoomans_TraderWorldProvider`), modularize `DTHoomans_CaravanService.lua` (1,001 LOC -> <= 350 LOC slices), subscribe caravan materialization to `PNC.WorldPopulation.Events.WorldSeedCommitted` + `Core.WorldReadiness.OnSimulationReady`, and wrap optional `ProjectHoomans` integration behind `PC_Util.safeBoundary`.
-4. Add and pass dual-profile SP + Delayed-Connect Dedicated MP verification (Profile A Standalone `PNC == nil` + Profile B Expanded `ProjectHoomans`), Kahlua lint, and `DynamicTrading` test suite; commit locally in `DynamicTrading`.
+## Remaining Work (User-Owned)
+- Native Project Zomboid Build 42.23 live playtesting (SP + Listen-Host + Dedicated MP clean new saves) per the checklist in `HANDOFF.md`.

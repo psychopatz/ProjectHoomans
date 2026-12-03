@@ -100,7 +100,7 @@ Always implement, verify, and locally commit in strict dependency order:
 ---
 
 ## Phase R5 — `DynamicTrading` Standalone & `DTHoomans` Expansion Unification
-- **Status:** `PENDING`
+- **Status:** `DONE` (`TEST_VERIFIED` — `DynamicTrading` commits `9d21d6ec` + `b2a1fab2`)
 - **Repository:** `DynamicTrading`
 - **Deliverables:**
   1. Migrate `DTCommon` (`DTCommon_Server.lua`, `DTCommon_Storage.lua`, `DTCommon_StorageSync.lua`, `DTCommon_ActorLifecycle.lua`, `DTCommon_TraderRepresentationRuntime.lua`) onto `PsychopatzCore.RuntimeRole`, `PsychopatzCore.WorldReadiness`, `PsychopatzCore.TickBus`, `PsychopatzCore.Transport`, and `PsychopatzCore.Util.sort` — deleting all duplicated `isLocalPlayer`/`triggerEvent("OnServerCommand")`/`isServer()`/`isClient()` code.
@@ -118,7 +118,7 @@ Always implement, verify, and locally commit in strict dependency order:
 ---
 
 ## Phase R6 — Full 3-Repo Kahlua2 Hardening, Legacy Purge & Parity Acceptance
-- **Status:** `PENDING`
+- **Status:** `DONE` (`TEST_VERIFIED` + `STATIC_ONLY` — `READY FOR USER LIVE TEST`)
 - **Repositories:** `psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`
 - **Deliverables:**
   1. Run automated static audit across all 3 repos verifying:
