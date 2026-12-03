@@ -13,3 +13,8 @@ docs/Jobs/DomainContextArchitectureRefactor/P*_PROOF.json
 
 # Local decompiled Java scratch dumps
 output/
+
+# Generated test modernization disposition and test manifests
+docs/Jobs/TestPipelineModernization/DISPOSITION_MANIFEST.json
+tests/test_manifest.json
+tests/reports/
