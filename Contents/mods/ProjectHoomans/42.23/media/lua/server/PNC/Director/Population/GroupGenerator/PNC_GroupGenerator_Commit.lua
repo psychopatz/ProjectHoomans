@@ -6,9 +6,9 @@ local Config = PNC.DirectorConfig.Population
 local Sectors = PNC.PopulationSectors
 local Groups = PNC.AbstractGroups
 local Store = PNC.HoomansWorldView
-local CoreWorld = PNC.CoreSurvivorWorldAdapter
 
 local function commitCorePlan(plan, context, now)
+    local CoreWorld = PNC.CoreSurvivorWorldAdapter
     local canCommit = false
     local commitReason = "core_world_adapter_missing"
     if CoreWorld and type(CoreWorld.CanCommitGeneratedPlans) == "function" then

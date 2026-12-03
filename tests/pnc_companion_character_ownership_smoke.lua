@@ -115,6 +115,44 @@ T.equal(PNC.BehaviorCommon.GetOwner(oldCompanion), nil,
 T.equal(PNC.BehaviorCommon.GetOwner(currentCompanion), replacementPlayer,
     "current character could not resolve its own companion")
 
+-- Singleplayer IsoPlayer:updateUsername() mutates player:getUsername() from
+-- "Bob" to Forename+Surname on IngameState.enter(). A durable character UUID
+-- match must still resolve the live owner even when username drifted.
+local spDriftedCompanion = {
+    id = "npc_sp_drifted",
+    alive = true,
+    recruited = true,
+    ownerUsername = "Bob",
+    ownerOnlineID = 7,
+    ownerCharacterUUID = currentUUID,
+    orderSpec = {
+        kind = "follow",
+        ownerUsername = "Bob",
+        ownerOnlineID = 7,
+        ownerCharacterUUID = currentUUID,
+    },
+    runtime = {},
+}
+PNC.PlayerCharacters.RuntimeByUUID = { [currentUUID] = replacementPlayer }
+T.equal(PNC.BehaviorCommon.GetOwner(spDriftedCompanion), replacementPlayer,
+    "durable character UUID match must resolve owner despite SP username drift")
+local spNoOnlineIdCompanion = {
+    id = "npc_sp_no_online_id",
+    alive = true,
+    recruited = true,
+    ownerUsername = "Bob",
+    ownerOnlineID = nil,
+    ownerCharacterUUID = currentUUID,
+    orderSpec = {
+        kind = "follow",
+        ownerUsername = "Bob",
+        ownerCharacterUUID = currentUUID,
+    },
+    runtime = {},
+}
+T.equal(PNC.BehaviorCommon.GetOwner(spNoOnlineIdCompanion), replacementPlayer,
+    "RuntimeByUUID fallback must resolve owner when onlineID is nil and username drifted")
+
 -- Migration for an already-affected save: once the replacement character is
 -- bound, personal ownership attached to a dead/retired character UUID is
 -- released without deleting the NPC. The old survivor remains a world/faction

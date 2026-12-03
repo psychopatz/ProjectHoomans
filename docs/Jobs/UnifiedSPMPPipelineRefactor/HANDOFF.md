@@ -9,7 +9,7 @@
 
 | Repository | Path | Branch | Verified `HEAD` | Active Runtime Tree | Evidence Tier |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `psychopatzCore` | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `8cfed6a94077d9786f9b50eef99185deb7d905d9` | `Contents/mods/PsychopatzCore/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
+| `psychopatzCore` | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `62789062f0f72458c1191da3a684b1bed76314b6` | `Contents/mods/PsychopatzCore/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
 | `DynamicTrading` | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `b2a1fab248e5c5e23eb6c0bb12459f485dae10f6` | `Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
 | `ProjectHoomans` | `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` | `main` | `phase_commit: self` | `Contents/mods/ProjectHoomans/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
 

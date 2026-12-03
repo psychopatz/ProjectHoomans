@@ -5,6 +5,21 @@ local Lifecycle = PNC.PlayerCharacterLifecycle
 local H = Lifecycle.Internal
 
 function Lifecycle.OnCreatePlayer(first, second)
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if role and type(role.IsSinglePlayer) == "function" and role.IsSinglePlayer()
+        and readiness and readiness._hooksInstalled == true
+        and type(readiness.GetStage) == "function"
+        and readiness.GetStage() == "BOOTING"
+        and PNC.Server and PNC.Server.Internal
+        and PNC.Server.Internal._readinessBound == true
+    then
+        -- In Singleplayer, GameLoadingState.exit() fires OnCreatePlayer BEFORE
+        -- IngameState.enter() runs IsoPlayer:updateUsername() and OnGameStart.
+        -- PNC_Server_Lifecycle.ActivateSimulation() runs OnServerStarted right
+        -- after OnGameStart once username & startup body cleanup are finalized.
+        return nil, "deferred_until_game_start"
+    end
     local player = H.CallbackPlayer(first, second)
     if player and H.Service() then
         return H.EnsureIdentityAndProfile(

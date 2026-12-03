@@ -47,6 +47,11 @@ function Common.UnregisterCombatTargetListener(id)
     return true
 end
 
+local function compareListenerID(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
 local function notifyCombatTargetChanged(record, target, previousTarget, source, at)
     local event = {
         type = "COMBAT_TARGET_CHANGED",
@@ -58,7 +63,24 @@ local function notifyCombatTargetChanged(record, target, previousTarget, source,
     }
     local ids = {}
     for id in pairs(Common._combatTargetListeners) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    if Core and type(Core.Sort) == "function" then
+        Core.Sort(ids, compareListenerID)
+    else
+        local util = PsychopatzCore and PsychopatzCore.Util or nil
+        if util and type(util.sort) == "function" then
+            util.sort(ids, compareListenerID)
+        else
+            for i = 2, #ids do
+                local item = ids[i]
+                local j = i - 1
+                while j >= 1 and compareListenerID(item, ids[j]) do
+                    ids[j + 1] = ids[j]
+                    j = j - 1
+                end
+                ids[j + 1] = item
+            end
+        end
+    end
     for index = 1, math.min(#ids, Common.MAX_COMBAT_TARGET_LISTENERS) do
         local listener = Common._combatTargetListeners[ids[index]]
         if type(listener) == "function" then
@@ -253,11 +275,23 @@ local function ownerCharacterMatches(record, orderSpec, owner)
     return actual ~= nil and tostring(actual) == expected
 end
 
+local function resolveOwnerByCharacterUUID(record, orderSpec)
+    local expected = expectedOwnerCharacterUUID(record, orderSpec)
+    local service = PNC.PlayerCharacters
+    if not expected or not service then return nil end
+    local bound = service.RuntimeByUUID and service.RuntimeByUUID[expected] or nil
+    if bound and ownerCharacterMatches(record, orderSpec, bound) then
+        return bound
+    end
+    return nil
+end
+
 function Common.GetOwner(record)
     local orderSpec
     local username
     local onlineID
     local owner
+    local expectedUUID
     if not record then return nil end
     orderSpec = record.orderSpec
     username = record.ownerUsername
@@ -270,8 +304,16 @@ function Common.GetOwner(record)
         username = username or orderSpec.ownerUsername
         onlineID = onlineID or orderSpec.ownerOnlineID
     end
+    expectedUUID = expectedOwnerCharacterUUID(record, orderSpec)
     owner = Core.ResolvePlayerByOnlineID(onlineID)
     if owner then
+        local uuidVerified = expectedUUID ~= nil
+            and PNC.PlayerCharacters ~= nil
+            and type(PNC.PlayerCharacters.GetCharacterUUID) == "function"
+            and ownerCharacterMatches(record, orderSpec, owner)
+        if uuidVerified then
+            return owner
+        end
         if (username == nil
             or not owner.getUsername
             or owner:getUsername() == username)
@@ -284,7 +326,7 @@ function Common.GetOwner(record)
     if owner and ownerCharacterMatches(record, orderSpec, owner) then
         return owner
     end
-    return nil
+    return resolveOwnerByCharacterUUID(record, orderSpec)
 end
 
 -- Returns the already-selected hostile target only while a follow-order

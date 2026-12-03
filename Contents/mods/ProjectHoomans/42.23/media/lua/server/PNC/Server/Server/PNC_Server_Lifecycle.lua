@@ -60,11 +60,6 @@ function H.LoadServerPersistence()
     if PNC.HoomansWorldView and PNC.HoomansWorldView.Load then
         PNC.HoomansWorldView.Load()
     end
-    if PlayerCharacterLifecycle
-        and PlayerCharacterLifecycle.OnServerStarted
-    then
-        PlayerCharacterLifecycle.OnServerStarted(Core.Now())
-    end
     if PNC.CompanionVehicle and PNC.CompanionVehicle.AuditLoadedReservations then
         -- Vehicle reservation markers are durable. Rehydrate passenger state
         -- before startup body cleanup so a relog cannot rebind an NPC body
@@ -162,6 +157,15 @@ function H.ActivateSimulation(context)
 
     if PNC.WorldDirector and PNC.WorldDirector.Initialize then
         PNC.WorldDirector.Initialize(true)
+    end
+    -- Run player-character lifecycle & starting-companion grants only after
+    -- startup body cleanup, Core actor restore, and world reconciliation are
+    -- complete so newly spawned companions materialize cleanly and are not
+    -- double-restored by RestoreActiveCoreActors.
+    if PlayerCharacterLifecycle
+        and PlayerCharacterLifecycle.OnServerStarted
+    then
+        PlayerCharacterLifecycle.OnServerStarted(Core.Now())
     end
     Core.LogInfo("PNC server simulation active.")
     return true
