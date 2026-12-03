@@ -226,9 +226,10 @@ function Graph.ListRequirements()
         output[#output + 1] = copy(requirement)
     end
     table.sort(output, function(left, right)
-        if left.id == "inspect" then return true end
-        if right.id == "inspect" then return false end
-        return left.label < right.label
+        local leftInspect = left.id == "inspect"
+        local rightInspect = right.id == "inspect"
+        if leftInspect ~= rightInspect then return leftInspect end
+        return tostring(left.label or "") < tostring(right.label or "")
     end)
     return output
 end

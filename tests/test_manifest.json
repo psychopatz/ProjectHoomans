@@ -5949,6 +5949,13 @@
         "end": 2156
       }
     ],
+    "kahlua2_relationship_sort_dedicated_exit_vehicle_and_listen_host_player_isolation": [
+      {
+        "file": "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
+        "start": 122,
+        "end": 167
+      }
+    ],
     "kahlua_persistence": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",

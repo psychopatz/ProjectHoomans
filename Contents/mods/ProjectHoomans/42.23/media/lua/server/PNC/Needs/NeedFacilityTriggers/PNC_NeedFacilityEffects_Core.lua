@@ -32,7 +32,12 @@ local function resolveActivityOwner(record)
         player = core.ResolvePlayerByUsername(username)
         if player then return player end
     end
-    if getSpecificPlayer then return getSpecificPlayer(0) end
+    if onlineID == nil and not username
+        and not (isServer and isServer() == true)
+        and getSpecificPlayer
+    then
+        return getSpecificPlayer(0)
+    end
     return nil
 end
 

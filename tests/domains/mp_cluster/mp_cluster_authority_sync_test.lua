@@ -118,6 +118,53 @@ T.suite("mp_cluster.mp_cluster_authority_sync", function()
         T.truthy(c1Re:getMirror(zid) ~= nil, "reconnected NearPlayer re-syncs NPC mirror")
         cluster:teardown()
     end)
+
+    T.test("kahlua2_relationship_sort_dedicated_exit_vehicle_and_listen_host_player_isolation", function()
+        -- 1. Strict weak ordering in PNC_RelationshipGraph.ListRequirements with "inspect"
+        local cluster = MPCluster.New({ profile = "MP_DEDICATED" })
+        loadCore(cluster.server)
+        cluster.server:load("ProjectHoomans", "shared", "PNC/Core/Relationships/PNC_RelationshipGraph.lua")
+        local reqCount, firstId = cluster.server:exec(function()
+            PNC.RelationshipGraph.RegisterRequirement({ id = "trade", label = "Trade" })
+            PNC.RelationshipGraph.RegisterRequirement({ id = "inspect", label = "Inspect" })
+            PNC.RelationshipGraph.RegisterRequirement({ id = "ally", label = "Ally" })
+            local listed = PNC.RelationshipGraph.ListRequirements()
+            return #listed, listed[1] and listed[1].id
+        end)
+        T.truthy(reqCount >= 3, "requirements listed without strict weak ordering error")
+        T.equal(firstId, "inspect", "inspect stays pinned first without violating strict weak ordering")
+
+        -- 2. Dedicated MP server creates and hooks Events.OnExitVehicle via LuaEventManager.AddEvent
+        cluster.server:exec(function()
+            rawset(_G.Events, "OnExitVehicle", nil)
+        end)
+        local realEvents = cluster.server.events
+        local createdExitEvent = false
+        cluster.server.env.LuaEventManager = {
+            AddEvent = function(name)
+                if name == "OnExitVehicle" then createdExitEvent = true end
+                return realEvents[name]
+            end,
+        }
+        cluster.server:load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
+        cluster.server:load("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_Vehicles.lua")
+        T.truthy(createdExitEvent, "Dedicated MP server must register OnExitVehicle via LuaEventManager.AddEvent")
+        T.truthy(cluster.server.events.OnExitVehicle.Count() >= 1, "OnExitVehicle hook attached on Dedicated MP")
+        cluster:teardown()
+
+        -- 3. Listen-Host BuildingService.H.BuilderFor must not leak Host Player 0 for unresolved remote requesterOnlineID
+        local hostCluster = MPCluster.New({ profile = "LISTEN_HOST" })
+        loadCore(hostCluster.server)
+        hostCluster.server:load("ProjectHoomans", "server", "PNC/Production/BuildingService/PNC_BuildingService_Placement.lua")
+        hostCluster:boot({ idleTicks = 1 })
+        local resolvedBuilder = hostCluster.server:exec(function()
+            return PNC.BuildingServiceInternal.BuilderFor({
+                payload = { requesterOnlineID = 99999 },
+            })
+        end)
+        T.equal(resolvedBuilder, nil, "unresolved remote requesterOnlineID must not fall back to Host Player 0")
+        hostCluster:teardown()
+    end)
 end)
 
 T.finish("mp_cluster.mp_cluster_authority_sync")

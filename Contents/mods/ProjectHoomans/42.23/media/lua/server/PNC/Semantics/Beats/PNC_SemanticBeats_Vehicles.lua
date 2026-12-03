@@ -165,6 +165,11 @@ if Events and not Beats._VehicleEventsHooked then
             Beats.OnVehicleEntered(character)
         end)
     end
+    if rawget(Events, "OnExitVehicle") == nil
+        and LuaEventManager and type(LuaEventManager.AddEvent) == "function"
+    then
+        LuaEventManager.AddEvent("OnExitVehicle")
+    end
     if Events.OnExitVehicle and type(Events.OnExitVehicle.Add) == "function" then
         Events.OnExitVehicle.Add(function(character)
             Beats.OnVehicleExited(character)

@@ -236,8 +236,14 @@ function Beats.LogAuditSnapshot(reason, at)
     local dsHealth = (Dir and type(Dir.GetAuditState) == "function") and Dir.GetAuditState(now) or {}
     local swHealth = type(Beats.GetStateWatcherAuditState) == "function"
         and Beats.GetStateWatcherAuditState() or {}
-    local pRoom = (BC and type(BC.GetActorRoomKind) == "function" and type(getPlayer) == "function")
-        and BC.GetActorRoomKind(getPlayer()) or "unknown"
+    local players = PsychopatzCore and PsychopatzCore.Players or nil
+    local auditPlayer = (players and type(players.GetFirstAuthorityPlayer) == "function")
+        and players.GetFirstAuthorityPlayer() or nil
+    if not auditPlayer and not (isServer and isServer() == true) and type(getPlayer) == "function" then
+        auditPlayer = getPlayer()
+    end
+    local pRoom = (BC and type(BC.GetActorRoomKind) == "function" and auditPlayer ~= nil)
+        and BC.GetActorRoomKind(auditPlayer) or "unknown"
     Beats.AuditLog("beats_health", {
         "convoPools=" .. tostring(convoPools),
         "convoPending=" .. tostring(convoPending),

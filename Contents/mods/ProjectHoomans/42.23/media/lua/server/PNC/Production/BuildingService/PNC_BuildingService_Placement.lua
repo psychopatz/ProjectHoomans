@@ -23,7 +23,9 @@ function H.BuilderFor(order)
         local ok, player = pcall(getPlayerByOnlineID, onlineID)
         if ok and player then return player end
     end
-    if getSpecificPlayer then return getSpecificPlayer(0) end
+    if onlineID == nil and not (isServer and isServer() == true) and getSpecificPlayer then
+        return getSpecificPlayer(0)
+    end
     return nil
 end
 
