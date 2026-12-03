@@ -40,26 +40,39 @@ local function sendChunkedAdapter(targetPlayer, moduleId, command, payload)
     return false
 end
 
-local function sendToPlayer(player, command, payload)
-    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
-    if transport and type(transport.SendToClient) == "function" then
-        local ok = transport.SendToClient(player, Const.MODULE, command, payload, {
-            customSender = sendChunkedAdapter,
-            immediate = not transport.HasTickLoop(),
-        })
-        return ok == true
+local function resolveTransport()
+    if PsychopatzCore and PsychopatzCore.Transport then
+        return PsychopatzCore.Transport
     end
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    local hasRemote = role and type(role.HasRemoteClients) == "function"
-        and role.HasRemoteClients() or (isServer and isServer() == true)
-    if hasRemote and player and sendServerCommand then
-        return Internal.SendChunked(player, Const.MODULE, command, payload)
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+    if ok and type(mod) == "table" then
+        return mod
     end
-    if not hasRemote and type(triggerEvent) == "function" then
-        triggerEvent("OnServerCommand", Const.MODULE, command, payload)
-        return true
+    return nil
+end
+
+local function resolveRuntimeRole()
+    if PsychopatzCore and PsychopatzCore.RuntimeRole then
+        return PsychopatzCore.RuntimeRole
     end
-    return false
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+    if ok and type(mod) == "table" then
+        return mod
+    end
+    return nil
+end
+
+local function sendToPlayer(player, command, payload, opts)
+    local transport = resolveTransport()
+    if not transport or type(transport.SendToClient) ~= "function" then
+        return false
+    end
+    local customSender = type(opts) == "table" and opts.customSender or sendChunkedAdapter
+    local ok = transport.SendToClient(player, Const.MODULE, command, payload, {
+        customSender = customSender,
+        immediate = not transport.HasTickLoop(),
+    })
+    return ok == true
 end
 
 local function sendToInterestedNPC(npcId, command, payload)
@@ -95,9 +108,9 @@ local function sendToNearbyPlayers(primary, secondary, command, payload)
     local payloadY = payload and tonumber(payload.y) or nil
     local payloadZ = payload and tonumber(payload.z) or nil
     local count = 0
-    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    local role = resolveRuntimeRole()
     local hasRemote = role and type(role.HasRemoteClients) == "function"
-        and role.HasRemoteClients() or (isServer and isServer() == true)
+        and role.HasRemoteClients() == true or false
     if not hasRemote
         or not Core
         or not Core.ForEachPlayer

@@ -174,6 +174,8 @@ T.equal(PNC.Network.ServerState.inventoryRecipients.owner.revisions[
 
 local localPlayer = {}
 local localSent
+isServer = function() return false end
+isClient = function() return false end
 sendServerCommand = nil
 getSpecificPlayer = function() return localPlayer end
 triggerEvent = function(_, _, command, payload)

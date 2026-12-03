@@ -131,13 +131,6 @@ PNC = {
                 return true
             end,
         },
-        SendConversationRelationship = function(targetPlayer, summary, reason, ctx)
-            return PNC.Network.SendToPlayer(targetPlayer, PNC.Const.CMD_CONVERSATION_RELATIONSHIP, {
-                summary = summary,
-                reason = reason,
-                ambientFlavor = ctx and ctx.ambientFlavor or nil,
-            })
-        end,
     },
     RelationshipPresentation = {
         BuildForConversation = function(_, npcID)
@@ -203,6 +196,7 @@ PNC = {
 }
 
 require "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Transport"
+require "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_DebugPayloads"
 require "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social"
 require "PNC/Semantics/PNC_SemanticSpeechTransport"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_HouseAlarm"
@@ -236,12 +230,31 @@ T.truthy(receivedServerCommands[1].payload.ambientFlavor.interaction ~= nil,
 T.equal(receivedServerCommands[2].command, PNC.Const.CMD_PLAYER_EMOTE_INTERACTION_RESULT,
     "SP delivered emote interaction result")
 T.equal(#socketSent, 0, "Zero socket calls in SP")
+local spStats = Transport.GetStats()
+T.equal(spStats.clientLoopbackDelivered, 2,
+    "SP Transport.GetStats().clientLoopbackDelivered tracks relationship + emote loopback")
+T.equal(spStats.socketSentToClient, 0, "SP Transport.GetStats().socketSentToClient stays 0")
+
+-- 1b. SINGLEPLAYER full SpeechTransport.Deliver -> SendConversationRelationship -> PC_Transport
+PNC.Semantics.SpeechTransport.ResetRuntime()
+local spNpcRec = { id = "npc_maya", alive = true, x = 101, y = 200, z = 0 }
+local spDelivered = PNC.Semantics.SpeechTransport.Deliver(spNpcRec, 55000, {
+    eventRef = "ev_sp_deliver_1",
+    eventType = "social_beat",
+    text = "All clear here.",
+    lightweightBark = true,
+})
+T.equal(spDelivered, 1, "SP SpeechTransport.Deliver queued 1 local delivery")
+TickBus.Pump()
+T.equal(Transport.GetStats().clientLoopbackDelivered, 3,
+    "SP SpeechTransport.Deliver -> SendConversationRelationship increments clientLoopbackDelivered")
 
 -- 2. LISTEN-HOST: host gets loopback ONLY, remote gets socket ONLY
 mockClient, mockServer = true, true
 localPlayers = { [0] = hostPlayer }
 onlinePlayers = { hostPlayer, remotePlayer }
 Transport.ResetForTests()
+PNC.Semantics.SpeechTransport.ResetRuntime()
 receivedServerCommands = {}
 socketSent = {}
 
@@ -258,6 +271,46 @@ T.equal(#socketSent, 1, "Listen-Host sent exactly 1 socket packet (remote only)"
 T.equal(socketSent[1].player, remotePlayer, "Socket targeted remote player only")
 TickBus.Pump()
 T.equal(#receivedServerCommands, 1, "Listen-Host host player received loopback exactly once")
+local lhStats = Transport.GetStats()
+T.equal(lhStats.clientLoopbackDelivered, 1,
+    "Listen-Host Transport.GetStats().clientLoopbackDelivered == 1")
+T.equal(lhStats.socketSentToClient, 1,
+    "Listen-Host Transport.GetStats().socketSentToClient == 1")
+
+-- 2b. DEDICATED MP: SpeechTransport.Deliver -> SendConversationRelationship -> socketSentToClient
+mockClient, mockServer = false, true
+localPlayers = {}
+onlinePlayers = { remotePlayer }
+Transport.ResetForTests()
+PNC.Semantics.SpeechTransport.ResetRuntime()
+receivedServerCommands = {}
+socketSent = {}
+local mpDelivered = PNC.Semantics.SpeechTransport.Deliver(npcRec, 60500, {
+    eventRef = "ev_mp_1",
+    eventType = "social_beat",
+    text = "Dedicated MP beat.",
+    lightweightBark = true,
+})
+T.equal(mpDelivered, 1, "Dedicated MP speech delivered to remote player")
+local mpStats = Transport.GetStats()
+T.equal(mpStats.socketSentToClient, 1,
+    "Dedicated MP Transport.GetStats().socketSentToClient == 1")
+T.equal(mpStats.clientLoopbackDelivered, 0,
+    "Dedicated MP Transport.GetStats().clientLoopbackDelivered == 0")
+
+-- Restore Listen-Host for subsequent BeatsAudit checks
+mockClient, mockServer = true, true
+localPlayers = { [0] = hostPlayer }
+onlinePlayers = { hostPlayer, remotePlayer }
+PNC.Semantics.SpeechTransport.ResetRuntime()
+auditEntries = {}
+PNC.Semantics.SpeechTransport.Deliver(npcRec, 60000, {
+    eventRef = "ev_lh_audit",
+    eventType = "social_beat",
+    text = "Audit check.",
+    lightweightBark = true,
+})
+TickBus.Pump()
 
 -- Verify BeatsAudit recorded LOOPBACK_QUEUED and SOCKET_SENT
 local sawLoopbackAudit, sawSocketAudit = false, false

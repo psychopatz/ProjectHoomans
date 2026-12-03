@@ -29,12 +29,12 @@ Gate._readinessSubscribed = Gate._readinessSubscribed == true
 
 function Gate.IsReady()
     local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
-    if readiness and type(readiness.GetStage) == "function" then
-        local stage = readiness.GetStage()
-        if stage == "PERSISTENCE_LOADED" then
-            Gate.LastNotReadyReason = "WAITING_WORLD_ANCHOR"
-            return false, "WAITING_WORLD_ANCHOR"
-        end
+    if readiness and readiness._hooksInstalled == true
+        and type(readiness.IsSimulationActive) == "function"
+        and not readiness.IsSimulationActive()
+    then
+        Gate.LastNotReadyReason = "WAITING_WORLD_ANCHOR"
+        return false, "WAITING_WORLD_ANCHOR"
     end
     local coreWorld = PNC.CoreSurvivorWorldAdapter
     if coreWorld and type(coreWorld.CanCommitGeneratedPlans) == "function" then

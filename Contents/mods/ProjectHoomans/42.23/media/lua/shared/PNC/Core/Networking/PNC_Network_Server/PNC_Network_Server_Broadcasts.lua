@@ -5,6 +5,16 @@ local Const = PNC.Const
 local MotionHints = PNC.MotionHints
 local ServerState = Network.ServerState
 
+local function hasRemoteClients()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if not role then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+        if ok and type(mod) == "table" then role = mod end
+    end
+    return role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() == true or false
+end
+
 local MAX_REPAIR_REQUESTS_PER_SECOND = 16
 local repairWindows = setmetatable({}, { __mode = "k" })
 local SP_MICRO_SYNC_SKIP_EVENTS = {
@@ -65,15 +75,15 @@ function Network.BroadcastRecord(record, eventName)
     -- interval has no consumer-side value. Keep explicit mutation events for
     -- existing UI hooks, but remove the high-frequency tick payload and its
     -- observed 11-15 ms BuildPayload spikes.
+    local serverMode = hasRemoteClients()
     if SP_MICRO_SYNC_SKIP_EVENTS[tostring(eventName or "")]
-        and (not isServer or isServer() ~= true)
+        and not serverMode
     then
         return
     end
     nextReplicaSequence(record)
     Internal.QueueBroadcastRoster(record, eventName)
     recipients = Internal.CollectRecordRecipients(record)
-    local serverMode = isServer and isServer() == true
     if serverMode and #recipients <= 0 then return end
 
     path = record and record.runtime and record.runtime.pathing or nil
@@ -161,7 +171,7 @@ end
 
 local function sendInterestRemoval(id, command, payload)
     local state
-    if isServer and isServer() then
+    if hasRemoteClients() then
         for _, state in pairs(ServerState.interests) do
             if state.player and state.ids and state.ids[id] then
                 Internal.SendToPlayer(state.player, command, payload)
@@ -169,7 +179,7 @@ local function sendInterestRemoval(id, command, payload)
             end
         end
     else
-        triggerEvent("OnServerCommand", Const.MODULE, command, payload)
+        Internal.SendToPlayer(nil, command, payload)
     end
 end
 
@@ -247,7 +257,7 @@ function Network.BroadcastDeathMarkerRemoval(id, reason)
     if entry then
         payload.revision = entry.revision
     end
-    if isServer and isServer() then
+    if hasRemoteClients() then
         Core.ForEachPlayer(function(player)
             Internal.SendToPlayer(player, Const.CMD_REMOVE_RECORD, payload)
         end)
@@ -257,19 +267,14 @@ function Network.BroadcastDeathMarkerRemoval(id, reason)
             end
         end
     else
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_REMOVE_RECORD,
-            payload
-        )
+        Internal.SendToPlayer(nil, Const.CMD_REMOVE_RECORD, payload)
     end
     return true
 end
 
 function Network.BroadcastBodyRemoval(id, bodyInstanceID, bodyOnlineID, reason, bodyLease)
     if not Core.IsAuthority() then return false end
-    if not isServer or isServer() ~= true then return true end
+    if not hasRemoteClients() then return true end
     local binding = require "PNC/Core/Networking/PNC_MultiplayerBodyBinding"
     local message = binding.Removal(id, bodyLease, bodyOnlineID)
     if not message then return false end
@@ -330,7 +335,7 @@ function Network.BroadcastFullSync(targetPlayer, records, requestID, portraitPro
         total = total,
         chunkCount = chunkCount,
     })
-    if isServer and isServer() and targetPlayer then
+    if hasRemoteClients() and targetPlayer then
         local state = ServerState.interests[Internal.PlayerKey(targetPlayer)]
         if state then
             state.ids = {}

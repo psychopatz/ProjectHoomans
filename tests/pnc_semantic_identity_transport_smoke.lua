@@ -12,6 +12,7 @@ PNC = {
     Semantics = {},
 }
 isServer = function() return true end
+isClient = function() return true end
 getSpecificPlayer = function(index)
     return index == 0 and localPlayer or nil
 end

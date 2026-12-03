@@ -49,10 +49,12 @@ local ACTIVE_BY_BODY = setmetatable({}, { __mode = "k" })
 
 local function isServerRuntime()
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    if role and type(role.HasLocalClient) == "function" then
-        return not role.HasLocalClient()
+    if not role then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+        if ok and type(mod) == "table" then role = mod end
     end
-    return (isServer and isServer() == true) and not (isClient and isClient() == true)
+    return role and type(role.HasLocalClient) == "function"
+        and not role.HasLocalClient() or false
 end
 
 local function getGender(snapshot, body)

@@ -45,24 +45,21 @@ function Network.SendSemanticCognition(
     then
         payload.wk = worldKnowledgeGossip
     end
-    if isServer and isServer() and targetPlayer and sendServerCommand then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_SEMANTIC_COGNITION,
-            payload
-        )
-        return true
-    elseif (not isServer or not isServer())
-        and type(triggerEvent) == "function"
-    then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_SEMANTIC_COGNITION,
-            payload
-        )
-        return true
+    local fn = Network.SendToPlayer or (Network.Internal and Network.Internal.SendToPlayer)
+    if type(fn) == "function" then
+        return fn(targetPlayer, Const.CMD_SEMANTIC_COGNITION, payload) == true
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = transport.SendToClient(targetPlayer, Const.MODULE,
+            Const.CMD_SEMANTIC_COGNITION, payload, {
+                immediate = not transport.HasTickLoop(),
+            })
+        return ok == true
     end
     return false
 end

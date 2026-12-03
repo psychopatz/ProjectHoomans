@@ -43,19 +43,14 @@ local MICRO_ROSTER_SKIP_EVENTS = {
     grounded_recovery = true,
 }
 
-local function hasHostedLocalPlayer()
-    local count
-    local i
-    if type(getNumActivePlayers) ~= "function"
-        or type(getSpecificPlayer) ~= "function"
-    then
-        return false
+local function hasRemoteClients()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if not role then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+        if ok and type(mod) == "table" then role = mod end
     end
-    count = tonumber(getNumActivePlayers()) or 0
-    for i = 0, count - 1 do
-        if getSpecificPlayer(i) then return true end
-    end
-    return false
+    return role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() == true or false
 end
 
 local function recordPayloadDiagnostics(eventName, deltaKind)
@@ -289,8 +284,7 @@ function Network.RefreshInterestSets(now)
     local seenPlayers = {}
     local key
     now = tonumber(now) or Core.Now()
-    if not isServer
-        or not isServer()
+    if not hasRemoteClients()
         or now - (tonumber(ServerState.lastInterestRefreshAt) or 0)
             < Const.INTEREST_REFRESH_MS
     then
@@ -358,7 +352,7 @@ function Network.FlushRosterDeltas(now, force)
         legacy = legacy or buildRosterDelta(entries, false)
         return legacy
     end
-    local serverMode = isServer and isServer() == true
+    local serverMode = hasRemoteClients()
     if serverMode then
         Core.ForEachPlayer(function(player)
             local payload = getPayload(Internal.UsesLeanRosterPortraits(player))
@@ -366,12 +360,10 @@ function Network.FlushRosterDeltas(now, force)
                 Internal.SendToPlayer(player, Const.CMD_ROSTER_DELTA, payload)
             end
         end)
-    end
-    -- Keep local startup/host notifications on the same unified lean payload path.
-    if triggerEvent and ((not serverMode) or hasHostedLocalPlayer()) then
+    else
         local payload = getPayload(true)
         if #payload.entries > 0 then
-            triggerEvent("OnServerCommand", Const.MODULE, Const.CMD_ROSTER_DELTA, payload)
+            Internal.SendToPlayer(nil, Const.CMD_ROSTER_DELTA, payload)
         end
     end
     local payload = legacy or lean
@@ -392,7 +384,7 @@ end
 function Internal.CollectRecordRecipients(record)
     local recipients = {}
     local state
-    if isServer and isServer() then
+    if hasRemoteClients() then
         for _, state in pairs(ServerState.interests) do
             if state.player and state.ids and state.ids[record.id] then
                 recipients[#recipients + 1] = state.player
@@ -439,14 +431,14 @@ function Internal.BuildRecordPayload(record, eventName, leanPortrait, forceFull)
 end
 
 function Internal.SendRecordPayload(recipients, payload)
-    if isServer and isServer() then
+    if hasRemoteClients() then
         local i
         for i = 1, #recipients do
             Internal.SendToPlayer(recipients[i], Const.CMD_SYNC_RECORD, payload)
         end
         return #recipients
     end
-    triggerEvent("OnServerCommand", Const.MODULE, Const.CMD_SYNC_RECORD, payload)
+    Internal.SendToPlayer(nil, Const.CMD_SYNC_RECORD, payload)
     return 1
 end
 

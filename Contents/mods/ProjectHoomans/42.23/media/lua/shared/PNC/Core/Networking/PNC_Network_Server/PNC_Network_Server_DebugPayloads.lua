@@ -3,9 +3,23 @@ local Internal = Network.Internal
 local Core = PNC.Core
 local Const = PNC.Const
 
-local function isLocalPlayer(player)
-    local localPlayer = getSpecificPlayer and getSpecificPlayer(0) or nil
-    return localPlayer ~= nil and player == localPlayer
+local function sendPayload(targetPlayer, command, payload)
+    local fn = Network.SendToPlayer or Internal.SendToPlayer
+    if type(fn) == "function" then
+        return fn(targetPlayer, command, payload) == true
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = transport.SendToClient(targetPlayer, Const.MODULE, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        })
+        return ok == true
+    end
+    return false
 end
 
 function Network.SendDebugRoster(targetPlayer, diagnostics, authorized, audit)
@@ -15,11 +29,7 @@ function Network.SendDebugRoster(targetPlayer, diagnostics, authorized, audit)
         audit = audit or {},
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, Const.MODULE, Const.CMD_DEBUG_ROSTER, payload)
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE, Const.CMD_DEBUG_ROSTER, payload)
-    end
+    return sendPayload(targetPlayer, Const.CMD_DEBUG_ROSTER, payload)
 end
 
 function Network.SendUniqueNPCDebug(
@@ -34,21 +44,7 @@ function Network.SendUniqueNPCDebug(
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_UNIQUE_NPC_DEBUG,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_UNIQUE_NPC_DEBUG,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_UNIQUE_NPC_DEBUG, payload)
 end
 
 function Network.SendUniqueNPCTestSpawn(targetPlayer, record, success, reason)
@@ -65,21 +61,7 @@ function Network.SendUniqueNPCTestSpawn(targetPlayer, record, success, reason)
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_UNIQUE_NPC_TEST_SPAWN,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_UNIQUE_NPC_TEST_SPAWN,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_UNIQUE_NPC_TEST_SPAWN, payload)
 end
 
 function Network.SendRelationshipDebug(
@@ -94,21 +76,7 @@ function Network.SendRelationshipDebug(
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_RELATIONSHIP_DEBUG,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_RELATIONSHIP_DEBUG,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_RELATIONSHIP_DEBUG, payload)
 end
 
 -- Relationship presentation has one transport contract for every
@@ -148,54 +116,26 @@ function Network.SendConversationRelationship(
     elseif type(summary) == "table" and summary.npcID ~= nil then
         payload.npcID = tostring(summary.npcID)
     end
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_CONVERSATION_RELATIONSHIP,
-            payload
-        )
-        return true
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_CONVERSATION_RELATIONSHIP,
-            payload
-        )
-        return true
-    end
-    return false
+    return sendPayload(
+        targetPlayer,
+        Const.CMD_CONVERSATION_RELATIONSHIP or "ConversationRelationship",
+        payload
+    )
 end
 
 function Network.SendNPCKnowledge(targetPlayer, snapshot, reason)
-    local payload = { snapshot = snapshot, reason = reason, serverTime = Core.Now() }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, Const.MODULE, Const.CMD_NPC_KNOWLEDGE, payload)
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE, Const.CMD_NPC_KNOWLEDGE, payload)
-    end
+    local payload = {
+        snapshot = snapshot,
+        reason = reason,
+        serverTime = Core.Now(),
+    }
+    return sendPayload(targetPlayer, Const.CMD_NPC_KNOWLEDGE, payload)
 end
 
 function Internal.SendIdentityPayload(targetPlayer, command, payload)
     payload = payload or {}
     payload.serverTime = Core.Now()
-    if isServer and isServer() and targetPlayer then
-        -- In singleplayer the authority and client share the process.  The
-        -- native server-command bridge is not guaranteed to loop the payload
-        -- back to the local client, so deliver the same command through the
-        -- client event router explicitly for player zero.
-        if isLocalPlayer(targetPlayer) and triggerEvent then
-            triggerEvent("OnServerCommand", Const.MODULE, command, payload)
-            return true
-        end
-        sendServerCommand(targetPlayer, Const.MODULE, command, payload)
-        return true
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE, command, payload)
-        return true
-    end
-    return false
+    return sendPayload(targetPlayer, command, payload)
 end
 
 function Network.SendPlayerBootstrap(targetPlayer, payload)
@@ -211,13 +151,14 @@ function Network.SendKnowledgeDisclosure(targetPlayer, payload)
 end
 
 function Network.SendKnowledgeDebug(targetPlayer, snapshot, authorized, reason, profileRequestID)
-    local payload = { authorized = authorized == true, snapshot = authorized == true and snapshot or nil, reason = reason,
-        profileRequestID = profileRequestID, serverTime = Core.Now() }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, Const.MODULE, Const.CMD_KNOWLEDGE_DEBUG, payload)
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE, Const.CMD_KNOWLEDGE_DEBUG, payload)
-    end
+    local payload = {
+        authorized = authorized == true,
+        snapshot = authorized == true and snapshot or nil,
+        reason = reason,
+        profileRequestID = profileRequestID,
+        serverTime = Core.Now(),
+    }
+    return sendPayload(targetPlayer, Const.CMD_KNOWLEDGE_DEBUG, payload)
 end
 
 function Network.SendWorldKnowledgeDebug(
@@ -229,13 +170,7 @@ function Network.SendWorldKnowledgeDebug(
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, Const.MODULE,
-            Const.CMD_WORLD_KNOWLEDGE_DEBUG, payload)
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE,
-            Const.CMD_WORLD_KNOWLEDGE_DEBUG, payload)
-    end
+    return sendPayload(targetPlayer, Const.CMD_WORLD_KNOWLEDGE_DEBUG, payload)
 end
 
 function Network.SendFactionDebug(
@@ -250,21 +185,7 @@ function Network.SendFactionDebug(
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_FACTION_DEBUG,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_FACTION_DEBUG,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_FACTION_DEBUG, payload)
 end
 
 function Network.SendFactionMembers(
@@ -277,21 +198,7 @@ function Network.SendFactionMembers(
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_FACTION_MEMBERS,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_FACTION_MEMBERS,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_FACTION_MEMBERS, payload)
 end
 
 function Network.SendCommunityDebug(
@@ -306,44 +213,27 @@ function Network.SendCommunityDebug(
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_COMMUNITY_DEBUG,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_COMMUNITY_DEBUG,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_COMMUNITY_DEBUG, payload)
 end
 
 function Network.SendNeedsDebug(targetPlayer, snapshot, authorized, reason)
-    local payload = { authorized = authorized == true, snapshot = authorized == true and snapshot or nil,
-        reason = reason, serverTime = Core.Now() }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, Const.MODULE, Const.CMD_NEEDS_DEBUG, payload)
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE, Const.CMD_NEEDS_DEBUG, payload)
-    end
+    local payload = {
+        authorized = authorized == true,
+        snapshot = authorized == true and snapshot or nil,
+        reason = reason,
+        serverTime = Core.Now(),
+    }
+    return sendPayload(targetPlayer, Const.CMD_NEEDS_DEBUG, payload)
 end
 
 function Network.SendDirectorDebug(targetPlayer, snapshot, authorized, reason)
-    local payload = { authorized = authorized == true,
+    local payload = {
+        authorized = authorized == true,
         snapshot = authorized == true and snapshot or nil,
-        reason = reason, serverTime = Core.Now() }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, Const.MODULE,
-            Const.CMD_DIRECTOR_DEBUG, payload)
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE,
-            Const.CMD_DIRECTOR_DEBUG, payload)
-    end
+        reason = reason,
+        serverTime = Core.Now(),
+    }
+    return sendPayload(targetPlayer, Const.CMD_DIRECTOR_DEBUG, payload)
 end
 
 function Network.SendSemanticSocialDebug(
@@ -355,21 +245,7 @@ function Network.SendSemanticSocialDebug(
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_SEMANTIC_SOCIAL_DEBUG,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_SEMANTIC_SOCIAL_DEBUG,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_SEMANTIC_SOCIAL_DEBUG, payload)
 end
 
 function Network.SendUnifiedAIDebug(targetPlayer, snapshot, authorized, reason)
@@ -379,32 +255,15 @@ function Network.SendUnifiedAIDebug(targetPlayer, snapshot, authorized, reason)
         reason = reason,
         serverTime = Core.Now(),
     }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(
-            targetPlayer,
-            Const.MODULE,
-            Const.CMD_UNIFIED_AI_DEBUG,
-            payload
-        )
-    elseif not isServer or not isServer() then
-        triggerEvent(
-            "OnServerCommand",
-            Const.MODULE,
-            Const.CMD_UNIFIED_AI_DEBUG,
-            payload
-        )
-    end
+    return sendPayload(targetPlayer, Const.CMD_UNIFIED_AI_DEBUG, payload)
 end
 
 function Network.SendWorldEffectDebug(targetPlayer, snapshot, authorized, reason)
-    local payload = { authorized = authorized == true,
+    local payload = {
+        authorized = authorized == true,
         snapshot = authorized == true and snapshot or nil,
-        reason = reason, serverTime = Core.Now() }
-    if isServer and isServer() and targetPlayer then
-        sendServerCommand(targetPlayer, Const.MODULE,
-            Const.CMD_WORLD_EFFECT_DEBUG, payload)
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE,
-            Const.CMD_WORLD_EFFECT_DEBUG, payload)
-    end
+        reason = reason,
+        serverTime = Core.Now(),
+    }
+    return sendPayload(targetPlayer, Const.CMD_WORLD_EFFECT_DEBUG, payload)
 end

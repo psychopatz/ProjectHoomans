@@ -5,9 +5,33 @@ local Const = PNC.Const
 local Inventory = PNC.Inventory
 local ServerState = Network.ServerState
 
-local function isLocalPlayer(player)
-    local localPlayer = getSpecificPlayer and getSpecificPlayer(0) or nil
-    return localPlayer ~= nil and player == localPlayer
+local function hasRemoteClients()
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if not role then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+        if ok and type(mod) == "table" then role = mod end
+    end
+    return role and type(role.HasRemoteClients) == "function"
+        and role.HasRemoteClients() == true or false
+end
+
+local function sendPayload(targetPlayer, command, payload)
+    local fn = Internal.SendToPlayer or Network.SendToPlayer
+    if type(fn) == "function" then
+        return fn(targetPlayer, command, payload) == true
+    end
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if not transport then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+        if ok and type(mod) == "table" then transport = mod end
+    end
+    if transport and type(transport.SendToClient) == "function" then
+        local ok = transport.SendToClient(targetPlayer, Const.MODULE, command, payload, {
+            immediate = not transport.HasTickLoop(),
+        })
+        return ok == true
+    end
+    return false
 end
 
 local function inventoryRecipientKey(player)
@@ -71,19 +95,7 @@ function Network.SendCharacterPayload(targetPlayer, record)
     if not payload then
         return false
     end
-    if isServer and isServer() and targetPlayer and sendServerCommand then
-        sendServerCommand(targetPlayer, Const.MODULE, Const.CMD_CHARACTER_PAYLOAD, payload)
-        sent = true
-    elseif not isServer or not isServer() then
-        triggerEvent("OnServerCommand", Const.MODULE, Const.CMD_CHARACTER_PAYLOAD, payload)
-        sent = true
-    elseif isLocalPlayer(targetPlayer) and triggerEvent then
-        -- Single-player can expose the server API without exposing the
-        -- multiplayer command transport. Keep the local detail cache live.
-        triggerEvent("OnServerCommand", Const.MODULE,
-            Const.CMD_CHARACTER_PAYLOAD, payload)
-        sent = true
-    end
+    sent = sendPayload(targetPlayer, Const.CMD_CHARACTER_PAYLOAD, payload)
     if sent then
         Network.TrackInventoryRecipient(targetPlayer, payload.npcId,
             inventoryRevision(payload))
@@ -111,13 +123,8 @@ function Network.SendCharacterInventoryPayload(
         inventory = inventoryPayload,
         inventoryFull = true,
     }
-    sent = Internal.SendToPlayer(targetPlayer,
+    sent = sendPayload(targetPlayer,
         Const.CMD_CHARACTER_INVENTORY_PAYLOAD, payload)
-    if not sent and isLocalPlayer(targetPlayer) and triggerEvent then
-        triggerEvent("OnServerCommand", Const.MODULE,
-            Const.CMD_CHARACTER_INVENTORY_PAYLOAD, payload)
-        sent = true
-    end
     if sent then
         Network.TrackInventoryRecipient(targetPlayer, payload.npcId,
             inventoryRevision(payload))
@@ -162,14 +169,7 @@ function Network.SendInventoryDelta(targetPlayer, record, sinceRevision)
         return false
     end
     setIncarnation(targetPlayer, record, delta)
-    sent = Internal.SendToPlayer(targetPlayer, Const.CMD_INVENTORY_DELTA, delta)
-    if not sent and isLocalPlayer(targetPlayer) and triggerEvent then
-        -- Same local-server fallback as SendCharacterPayload. This is used
-        -- only for player 0, never as a server-wide broadcast.
-        triggerEvent("OnServerCommand", Const.MODULE,
-            Const.CMD_INVENTORY_DELTA, delta)
-        sent = true
-    end
+    sent = sendPayload(targetPlayer, Const.CMD_INVENTORY_DELTA, delta)
     if sent then
         Network.TrackInventoryRecipient(targetPlayer, delta.npcId,
             delta.inventoryRevision)
@@ -212,7 +212,7 @@ function Network.PushInventoryDelta(record)
     -- In single-player the API path can populate ClientState directly without
     -- passing through a server request. Reuse that local revision as the
     -- delta base instead of polling or rebuilding a full payload every frame.
-    if sent == 0 and (not isServer or not isServer())
+    if sent == 0 and not hasRemoteClients()
         and Network.ClientState and Network.ClientState.characterPayloads
     then
         local payload = Network.ClientState.characterPayloads[id]

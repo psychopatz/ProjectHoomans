@@ -37,10 +37,12 @@ end
 
 local function isNetworkClient()
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
-    if role and type(role.IsClient) == "function" then
-        return role.IsClient() == true
+    if not role then
+        local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+        if ok and type(mod) == "table" then role = mod end
     end
-    return isClient and isClient() == true
+    return role and type(role.IsClient) == "function"
+        and role.IsClient() == true or false
 end
 
 local function isAbstractConversation(spec, record)
