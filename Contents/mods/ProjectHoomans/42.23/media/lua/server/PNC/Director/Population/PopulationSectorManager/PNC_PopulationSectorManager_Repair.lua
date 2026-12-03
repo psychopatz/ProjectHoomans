@@ -36,7 +36,8 @@ function Sectors.Repair(budget)
                 value = community }
         end
     end
-    table.sort(entities, function(a, b)
+    local sortList = require "PNC/Director/Population/PNC_PopulationSort"
+    sortList(entities, function(a, b)
         return a.kind == b.kind and a.id < b.id or a.kind < b.kind
     end)
     if #entities == 0 then return 0 end

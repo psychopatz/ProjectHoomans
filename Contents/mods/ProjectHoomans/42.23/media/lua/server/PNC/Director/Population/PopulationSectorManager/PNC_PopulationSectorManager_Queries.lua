@@ -39,7 +39,8 @@ function Sectors.ListRelevant()
             output[#output + 1] = Sectors.Get(id)
         end
     end
-    table.sort(output, function(a, b)
+    local sortList = require "PNC/Director/Population/PNC_PopulationSort"
+    sortList(output, function(a, b)
         if a.active ~= b.active then return a.active == true end
         return a.id < b.id
     end)

@@ -5,12 +5,15 @@ local source = T.read(
     "PNC/Director/Population/PNC_PopulationDirector.lua")
 local prefix = "PNC/Director/Population/PopulationDirector/"
 local providers = {
+    "PNC_WorldPopulationEvents",
+    "PNC_PopulationDirector_ReadinessGate",
     "PNC_PopulationDirector_Context",
     "PNC_PopulationDirector_Reconciliation",
     "PNC_PopulationDirector_QueueProcessing",
     "PNC_PopulationDirector_Bootstrap",
     "PNC_PopulationDirector_Initialization",
     "PNC_PopulationDirector_API",
+    "PNC_PopulationDirector_Diagnostics",
     "PNC_PopulationDirector_Lifecycle",
 }
 
@@ -42,7 +45,7 @@ for name, _ in pairs(publicFunctions) do
     T.equal(type(PNC.PopulationDirector[name]), "function",
         "entry point should preserve PopulationDirector." .. name)
 end
-T.equal(publicCount, 10, "population-director function declaration count")
+T.equal(publicCount, 11, "population-director function declaration count")
 T.equal(type(PNC.PopulationDirector.Metrics), "table",
     "entry point should preserve metrics state")
 T.equal(type(PNC.PopulationDirector.RateHistory), "table",

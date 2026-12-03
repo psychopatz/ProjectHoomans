@@ -250,15 +250,21 @@ function Extensions.RefreshFromCore()
     return Extensions.RebuildAll(core:Snapshot())
 end
 
-local function onInitGlobalModData()
+local function onWorldAnchoredCutover()
     Extensions.ActivateCutover()
 end
 
-if Events and Events.OnInitGlobalModData
+local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+if readiness and type(readiness.OnWorldAnchored) == "function"
+    and not Extensions.CutoverHookRegistered
+then
+    readiness.OnWorldAnchored("pnc.survivor_world_extensions_cutover", onWorldAnchoredCutover, 30)
+    Extensions.CutoverHookRegistered = true
+elseif Events and Events.OnInitGlobalModData
     and type(Events.OnInitGlobalModData.Add) == "function"
     and not Extensions.CutoverHookRegistered
 then
-    Events.OnInitGlobalModData.Add(onInitGlobalModData)
+    Events.OnInitGlobalModData.Add(onWorldAnchoredCutover)
     Extensions.CutoverHookRegistered = true
 end
 

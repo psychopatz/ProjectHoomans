@@ -155,7 +155,8 @@ function Budget.ComputeTypeQuotas(maxWorldNPCs, weightsOverride)
         assigned = assigned + whole
         remainders[#remainders + 1] = { key = k, rem = exact - whole }
     end
-    table.sort(remainders, function(a, b)
+    local sortList = require "PNC/Director/Population/PNC_PopulationSort"
+    sortList(remainders, function(a, b)
         if a.rem ~= b.rem then return a.rem > b.rem end
         return a.key < b.key
     end)

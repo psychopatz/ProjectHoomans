@@ -14,6 +14,8 @@ local Locations = PNC.AbstractLocations
 local Store = PNC.HoomansWorldView
 local Core = PNC.Core
 local Log = PNC.PopulationLog
+local sortList = require "PNC/Director/Population/PNC_PopulationSort"
+local function compareByLocationId(a, b) return a.locationId < b.locationId end
 
 function Candidates.ReservationSnapshot(now)
     now = tonumber(now) or Store.WorldAgeHours()
@@ -24,7 +26,7 @@ function Candidates.ReservationSnapshot(now)
             expiresAt = value.expiresAt,
             remainingHours = math.max(0, value.expiresAt - now) }
     end
-    table.sort(output, function(a, b) return a.locationId < b.locationId end)
+    sortList(output, compareByLocationId)
     return output
 end
 

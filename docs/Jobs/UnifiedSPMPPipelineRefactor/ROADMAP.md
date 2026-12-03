@@ -60,7 +60,7 @@ Always implement, verify, and locally commit in strict dependency order:
 ---
 
 ## Phase R3 — `ProjectHoomans` World Bootstrap & `PopulationDirector` Modular Refactor
-- **Status:** `PENDING`
+- **Status:** `DONE` (`TEST_VERIFIED` — `ProjectHoomans` R3 local commit)
 - **Repository:** `ProjectHoomans` (plus any tiny Core bootstrap hook adjustments if surfaced, committed in `psychopatzCore` first)
 - **Deliverables:**
   1. Refactor `PNC_Server_Lifecycle.lua` onto `PsychopatzCore.WorldReadiness` (`OnPersistenceLoaded` for registry loads; `OnWorldAnchored` for `SurvivorWorldExtensions.ActivateCutover`, `CoreSurvivorWorldAdapter.ReconcileExistingWorld`, `PNC.WorldDirector.Initialize`).

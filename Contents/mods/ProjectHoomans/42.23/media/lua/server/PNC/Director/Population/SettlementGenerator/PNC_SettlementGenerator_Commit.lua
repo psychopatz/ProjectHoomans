@@ -10,15 +10,20 @@ local Store = PNC.HoomansWorldView
 local CoreWorld = PNC.CoreSurvivorWorldAdapter
 
 local function commitCorePlan(plan, context, now)
-    if not CoreWorld
-        or type(CoreWorld.CanCommitGeneratedPlans) ~= "function"
-        or not CoreWorld.CanCommitGeneratedPlans()
-    then
-        -- SurvivorWorld is the only supported generation authority. Do not
-        -- fall back to a second Hoomans-owned NPC/community pipeline.
+    local canCommit = false
+    local commitReason = "core_world_adapter_missing"
+    if CoreWorld and type(CoreWorld.CanCommitGeneratedPlans) == "function" then
+        canCommit, commitReason = CoreWorld.CanCommitGeneratedPlans()
+    end
+    if not canCommit then
+        -- SurvivorWorld is the only supported generation authority. Hold
+        -- cleanly in WAITING_WORLD_ANCHOR until Core world anchor/cutover is ready.
+        Candidates.Release(plan.locationID, plan.generationID)
         return {
             ok = false,
-            reason = "CORE_GENERATION_REQUIRED",
+            deferred = true,
+            reason = "WAITING_WORLD_ANCHOR",
+            detail = tostring(commitReason or "core_world_not_ready"),
         }
     end
 

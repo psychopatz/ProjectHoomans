@@ -89,7 +89,8 @@ function Starter.Run(now, force)
     -- Prefer the outer part of the player's relevant footprint so a freshly
     -- discovered house can also pass the anti-pop-in distance rule. Equal
     -- distances are shuffled deterministically by the world's seed/attempt.
-    table.sort(sectors, function(a, b)
+local sortList = require "PNC/Director/Population/PNC_PopulationSort"
+    sortList(sectors, function(a, b)
         local aCenter, bCenter = Sectors.Center(a.id), Sectors.Center(b.id)
         local aDistance = aCenter and Sectors.PlayerDistance(
             aCenter.x, aCenter.y) or 0

@@ -287,7 +287,16 @@ end
 
 local function generatedPlanActorRegistry()
     local actors = PsychopatzCore and PsychopatzCore.Actors or nil
-    return actors and actors.DefaultRegistry or nil
+    if not actors then return nil end
+    if actors.DefaultRegistry == nil and type(actors.RuntimeStore) == "table"
+        and type(actors.RuntimeStore.Load) == "function"
+    then
+        actors.RuntimeStore.Load()
+    end
+    if actors.DefaultRegistry == nil and type(actors.NewRegistry) == "function" then
+        actors.DefaultRegistry = actors.NewRegistry()
+    end
+    return actors.DefaultRegistry
 end
 
 local function refreshGeneratedViews()
@@ -303,19 +312,30 @@ local function refreshGeneratedViews()
 end
 
 function Adapter.CanCommitGeneratedPlans()
-    local extensions = PNC.SurvivorWorldExtensions
-    if extensions and extensions.Active ~= true
-        and type(extensions.ActivateCutover) == "function"
+    if not World or not World.Bootstrap
+        or type(World.Bootstrap.CommitCommunityPlan) ~= "function"
+        or type(World.Bootstrap.CommitGroupPlan) ~= "function"
     then
-        -- Self-heal if early f:0 boot ran before ModData was ready so
-        -- PopulationDirector never gets permanently stuck on CORE_GENERATION_REQUIRED.
-        pcall(extensions.ActivateCutover)
+        return false, "core_world_bootstrap_unavailable"
     end
-    return World and World.Bootstrap
-        and type(World.Bootstrap.CommitCommunityPlan) == "function"
-        and type(World.Bootstrap.CommitGroupPlan) == "function"
-        and extensions and extensions.Active == true
-        and generatedPlanActorRegistry() ~= nil
+    local extensions = PNC.SurvivorWorldExtensions
+    if not extensions then
+        return false, "survivor_world_extensions_missing"
+    end
+    if extensions.Active ~= true then
+        if type(extensions.ActivateCutover) == "function" then
+            local cutoverOk, cutoverReason = extensions.ActivateCutover()
+            if not cutoverOk then
+                return false, "survivor_world_cutover_inactive:" .. tostring(cutoverReason or "unknown")
+            end
+        else
+            return false, "survivor_world_extensions_inactive"
+        end
+    end
+    if generatedPlanActorRegistry() == nil then
+        return false, "core_actor_registry_unavailable"
+    end
+    return true, "ready"
 end
 
 -- Unified Core-first group creation entrypoint for ProjectHoomans (used by

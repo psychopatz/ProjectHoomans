@@ -47,9 +47,10 @@ function Log.Write(level, eventName, fields)
         table.remove(Log.Entries, 1)
     end
 
+    local sortList = require "PNC/Director/Population/PNC_PopulationSort"
     local keys = {}
     for key in pairs(entry.fields) do keys[#keys + 1] = key end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    sortList(keys)
     local parts = { "[PopulationDirector]", "event=" .. entry.event,
         "worldHour=" .. string.format("%.3f", entry.at) }
     for _, key in ipairs(keys) do

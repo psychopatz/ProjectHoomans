@@ -14,6 +14,7 @@ local Locations = PNC.AbstractLocations
 local Store = PNC.HoomansWorldView
 local Core = PNC.Core
 local Log = PNC.PopulationLog
+local sortList = require "PNC/Director/Population/PNC_PopulationSort"
 
 function Candidates.Best(sectorID, factionArchetypeID, resolved, now, budget,
     seed, metaAttempted)
@@ -26,7 +27,7 @@ function Candidates.Best(sectorID, factionArchetypeID, resolved, now, budget,
     for locationID in pairs(Candidates.Pools[sectorID] or {}) do
         values[#values + 1] = locationID
     end
-    table.sort(values, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    sortList(values)
     budget = math.max(1, math.floor(tonumber(budget)
         or Config.CANDIDATE_EVALUATION_BUDGET))
     local best, evaluated = nil, {}

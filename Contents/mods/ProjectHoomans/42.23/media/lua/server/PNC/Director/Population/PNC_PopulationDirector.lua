@@ -30,12 +30,15 @@ Director.RateHistory =
 Director.NextStarterRuntimeProbeAt =
     Director.NextStarterRuntimeProbeAt or 0
 
+require "PNC/Director/Population/PopulationDirector/PNC_WorldPopulationEvents"
+require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_ReadinessGate"
 require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_Context"
 require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_Reconciliation"
 require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_QueueProcessing"
 require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_Bootstrap"
 require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_Initialization"
 require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_API"
+require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_Diagnostics"
 require "PNC/Director/Population/PopulationDirector/PNC_PopulationDirector_Lifecycle"
 
 return Director

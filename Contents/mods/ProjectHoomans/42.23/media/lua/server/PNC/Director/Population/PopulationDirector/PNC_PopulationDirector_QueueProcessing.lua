@@ -17,8 +17,42 @@ local Starter = PNC.StarterPopulation
 local rateAllowed = Internal.rateAllowed
 local context = Internal.context
 local refresh = Internal.refresh
+local ReadinessGate = Internal.ReadinessGate
+
+local function publishWorldSeedIfReady(now, triggerKind, entityID, factionID)
+    local seedEvt = PNC.WorldPopulation and PNC.WorldPopulation.Events
+        and PNC.WorldPopulation.Events.WorldSeedCommitted or nil
+    if not seedEvt or seedEvt.IsCommitted() then return end
+    local factions = PNC.Factions and type(PNC.Factions.List) == "function"
+        and PNC.Factions.List() or {}
+    local communities = PNC.Communities and type(PNC.Communities.List) == "function"
+        and PNC.Communities.List() or {}
+    local groups = PNC.AbstractGroups and type(PNC.AbstractGroups.List) == "function"
+        and PNC.AbstractGroups.List() or {}
+    if #communities > 0 or (#factions > 0 and #groups > 0) then
+        seedEvt.Publish({
+            worldAgeHours = tonumber(now) or 0,
+            triggerKind = tostring(triggerKind or "POPULATION"),
+            entityID = entityID,
+            factionID = factionID,
+            factionCount = #factions,
+            communityCount = #communities,
+            groupCount = #groups,
+        })
+    end
+end
 
 local function processRequest(kind, now, remainingNPCs)
+    if ReadinessGate and type(ReadinessGate.IsReady) == "function" then
+        local ready, _, detail = ReadinessGate.IsReady()
+        if not ready then
+            local held = Queue.Pop(kind, now)
+            if held then
+                ReadinessGate.Hold(kind, held, now, detail)
+            end
+            return 0, remainingNPCs
+        end
+    end
     local request = Queue.Pop(kind, now)
     if not request then return 0, remainingNPCs end
     if not rateAllowed(kind, now) then
@@ -79,7 +113,26 @@ local function processRequest(kind, now, remainingNPCs)
             createdNPCs = created, liveNPCs = result.liveNPCs or 0,
             abstractNPCs = result.abstractNPCs or 0,
             presenceMode = "auto" })
+        publishWorldSeedIfReady(
+            now,
+            kind,
+            result.group and result.group.id or result.community and result.community.id,
+            plan.factionID
+        )
         return 1, remainingNPCs - created
+    end
+    if result.deferred == true or result.reason == "WAITING_WORLD_ANCHOR" then
+        if kind == "SETTLEMENT" and PNC.SettlementCandidates
+            and type(PNC.SettlementCandidates.Release) == "function"
+        then
+            PNC.SettlementCandidates.Release(plan.locationID, plan.generationID)
+        end
+        if ReadinessGate and type(ReadinessGate.Hold) == "function" then
+            ReadinessGate.Hold(kind, request, now, result.detail or result.reason)
+        else
+            Queue.Retry(request, now)
+        end
+        return 0, remainingNPCs
     end
     Sectors.SetSuppression(request.sectorId, kind, result.reason)
     Sectors.AddHistory(kind .. "_GENERATION_FAILED", {

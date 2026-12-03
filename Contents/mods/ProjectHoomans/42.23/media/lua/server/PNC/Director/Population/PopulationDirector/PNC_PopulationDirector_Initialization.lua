@@ -118,6 +118,25 @@ function Director.Initialize(force)
         Director.ListenersRegistered = true
     end
     Director.Initialized = true
+    local seedEvt = PNC.WorldPopulation and PNC.WorldPopulation.Events
+        and PNC.WorldPopulation.Events.WorldSeedCommitted or nil
+    if seedEvt and not seedEvt.IsCommitted() then
+        local communities = PNC.Communities and type(PNC.Communities.List) == "function"
+            and PNC.Communities.List() or {}
+        if #communities > 0 then
+            local factions = PNC.Factions and type(PNC.Factions.List) == "function"
+                and PNC.Factions.List() or {}
+            local groups = PNC.AbstractGroups and type(PNC.AbstractGroups.List) == "function"
+                and PNC.AbstractGroups.List() or {}
+            seedEvt.Publish({
+                worldAgeHours = now,
+                triggerKind = "EXISTING_SAVE",
+                factionCount = #factions,
+                communityCount = #communities,
+                groupCount = #groups,
+            })
+        end
+    end
     local resolved = context(now).resolved
     local populationSeed, worldSeed = Sectors.WorldSeed()
     Log.Info("INITIALIZED", { players = #Sectors.PlayerPositions,

@@ -278,14 +278,64 @@ function Core.ResolvePlayerByUsername(username)
     return nil
 end
 
+local function defaultSortLess(a, b)
+    if type(a) == "number" and type(b) == "number" then
+        return a < b
+    end
+    return tostring(a) < tostring(b)
+end
+
+function Core.Sort(list, comp)
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.sort) == "function" then
+        return util.sort(list, comp or defaultSortLess)
+    end
+    if type(list) ~= "table" then return list end
+    local n = #list
+    if n <= 1 then return list end
+    local lt = comp or defaultSortLess
+    for startIdx = math.floor(n / 2), 1, -1 do
+        local root = startIdx
+        while root * 2 <= n do
+            local child = root * 2
+            local swap = root
+            if lt(list[swap], list[child]) then swap = child end
+            if child + 1 <= n and lt(list[swap], list[child + 1]) then swap = child + 1 end
+            if swap == root then break end
+            list[root], list[swap] = list[swap], list[root]
+            root = swap
+        end
+    end
+    for endIdx = n, 2, -1 do
+        list[endIdx], list[1] = list[1], list[endIdx]
+        local root = 1
+        local limit = endIdx - 1
+        while root * 2 <= limit do
+            local child = root * 2
+            local swap = root
+            if lt(list[swap], list[child]) then swap = child end
+            if child + 1 <= limit and lt(list[swap], list[child + 1]) then swap = child + 1 end
+            if swap == root then break end
+            list[root], list[swap] = list[swap], list[root]
+            root = swap
+        end
+    end
+    return list
+end
+
 function Core.ForEachPlayer(callback)
+    if type(callback) ~= "function" then
+        return
+    end
+    local corePlayers = PsychopatzCore and PsychopatzCore.Players or nil
+    if corePlayers and type(corePlayers.ForEachAuthorityPlayer) == "function" then
+        corePlayers.ForEachAuthorityPlayer(callback)
+        return
+    end
     local players
     local i
     local player
     local visited = false
-    if type(callback) ~= "function" then
-        return
-    end
     if isServer and isServer() and getOnlinePlayers then
         players = getOnlinePlayers()
         if players then

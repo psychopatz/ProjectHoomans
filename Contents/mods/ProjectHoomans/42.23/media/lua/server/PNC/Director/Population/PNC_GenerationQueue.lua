@@ -7,6 +7,11 @@ PNC.GenerationQueue = PNC.GenerationQueue or {}
 
 local Queue = PNC.GenerationQueue
 local Config = PNC.DirectorConfig.Population
+local sortList = require "PNC/Director/Population/PNC_PopulationSort"
+local function compareQueueItem(a, b)
+    return a.priority == b.priority and a.enqueuedAt < b.enqueuedAt
+        or a.priority > b.priority
+end
 
 Queue.Items = Queue.Items or { GROUP = {}, SETTLEMENT = {} }
 Queue.Keys = Queue.Keys or { GROUP = {}, SETTLEMENT = {} }
@@ -39,10 +44,7 @@ function Queue.Enqueue(kind, request, now)
     }
     list(kind)[#list(kind) + 1] = item
     Queue.Keys[kind][key] = item
-    table.sort(list(kind), function(a, b)
-        return a.priority == b.priority and a.enqueuedAt < b.enqueuedAt
-            or a.priority > b.priority
-    end)
+    sortList(list(kind), compareQueueItem)
     Queue.HighWater[kind] = math.max(Queue.HighWater[kind], #list(kind))
     return true, "queued", item
 end
