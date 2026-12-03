@@ -167,8 +167,8 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
                         )
                     end
                 else
-                    approach = true
-                    repathClose = true
+                    approach = false
+                    repathClose = false
                     if isPursuitAuditEnabled and isPursuitAuditEnabled() then
                         logPursuitDiagnostic(
                             zombie, record.id, "server_combat", "hit_settling",
@@ -176,6 +176,16 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
                                 .. " action=" .. actionStateName(zombie), now
                         )
                     end
+                end
+            elseif hitSettling then
+                approach = false
+                repathClose = false
+                if isPursuitAuditEnabled and isPursuitAuditEnabled() then
+                    logPursuitDiagnostic(
+                        zombie, record.id, "server_combat", "hit_settling",
+                        "distance=" .. tostring(dist)
+                            .. " action=" .. actionStateName(zombie), now
+                    )
                 end
             elseif zombie.faceThisObject then
                 -- Keep facing the NPC to trigger the bite cleanly. Only
@@ -214,7 +224,7 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
                 )
             end
         end
-        if repathClose and not isMultiplayerServer() then
+        if repathClose and not hitSettling and not isMultiplayerServer() then
             refreshPursuitPath(zombie, npcBody, now, record.id, closeBlocked, modData)
         end
     else
@@ -229,7 +239,7 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
                 closeBlocked = true
             end
         end
-        if not isMultiplayerServer() then
+        if not hitSettling and not isMultiplayerServer() then
             -- SP/local authority owns the native zombie path. In MP the owning
             -- client performs native pursuit while this server code owns only the
             -- forced-target lease, coordinate directive, bite validation, and

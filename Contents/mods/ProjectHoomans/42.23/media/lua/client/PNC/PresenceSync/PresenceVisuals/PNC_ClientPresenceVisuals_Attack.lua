@@ -14,6 +14,19 @@ local AnimationTrace = PNC.AnimationTrace
 local logClientMotionDebug = Internal.LogClientMotionDebug
 local ATTACK_BUMP_REARM_MS = 100
 local ATTACK_BUMP_MAX_REARMS = 1
+local ATTACK_BUMP_FALLBACK_LEASE_MS = 1200
+local ATTACK_BUMP_MAX_LEASE_MS = 3000
+
+local function resolveAttackLeaseUntil(snapshot, now)
+    local finishAt = snapshot
+        and snapshot.visualState
+        and tonumber(snapshot.visualState.attackFinishAt)
+        or nil
+    if finishAt and finishAt > now and (finishAt - now) <= ATTACK_BUMP_MAX_LEASE_MS then
+        return finishAt
+    end
+    return now + ATTACK_BUMP_FALLBACK_LEASE_MS
+end
 
 local function getActionStateName(zombie)
     if zombie and zombie.getActionStateName then
@@ -41,7 +54,9 @@ local function beginClientAttackBump(
     now
 )
     if Animation and Animation.PlayBump then
-        Animation.PlayBump(zombie, recordView, anim)
+        Animation.PlayBump(zombie, recordView, anim, {
+            leaseUntil = resolveAttackLeaseUntil(snapshot, now),
+        })
     end
     if modData then
         modData.PNC_ClientAttackKey = attackKey
@@ -108,10 +123,7 @@ local function rearmDroppedClientAttackBump(
     if zombie.setBumpType then zombie:setBumpType("") end
     if Animation and Animation.PlayBump then
         Animation.PlayBump(zombie, recordView, anim, {
-            leaseUntil = snapshot
-                and snapshot.visualState
-                and snapshot.visualState.attackFinishAt
-                or nil,
+            leaseUntil = resolveAttackLeaseUntil(snapshot, now),
         })
     end
     modData.PNC_ClientAttackRetries = retries + 1

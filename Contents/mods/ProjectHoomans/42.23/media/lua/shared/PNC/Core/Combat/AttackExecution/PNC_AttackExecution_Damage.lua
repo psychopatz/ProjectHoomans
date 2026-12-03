@@ -14,7 +14,7 @@ function AttackExecution.applyWeaponWear(record, zombie, weaponItem)
     end
 end
 
-function Internal.applyDamageToZombie(record, attackerZombie, target, damage, attackType, weaponItem, weaponFullType)
+function Internal.applyDamageToZombie(record, attackerZombie, target, damage, attackType, weaponItem, weaponFullType, attackKind)
     if not Resolution or not Resolution.ApplyTargetDamage then
         return false, "damage_service_unavailable"
     end
@@ -24,7 +24,7 @@ function Internal.applyDamageToZombie(record, attackerZombie, target, damage, at
     return Resolution.ApplyTargetDamage(record, attackerZombie, target, {
         damage = damage,
         attackType = attackType,
-        attackKind = attackType,
+        attackKind = attackKind or attackType,
         weaponItem = weaponItem,
         weaponFullType = weaponFullType,
     })

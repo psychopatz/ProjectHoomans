@@ -133,10 +133,8 @@ function Animation.FinishBump(zombie, forceIdle, owner)
         modData.PNC_BumpReleaseHardRetries = nil
         modData.PNC_BumpActionLease = true
         modData.PNC_BumpKeepUseless = false
-        modData.PNC_BumpActionLeaseUntil = math.max(
-            tonumber(modData.PNC_BumpActionLeaseUntil) or 0,
-            now + Internal.BUMP_RELEASE_HARD_TIMEOUT_MS + 250
-        )
+        modData.PNC_BumpActionLeaseUntil = now
+            + Internal.BUMP_RELEASE_HARD_TIMEOUT_MS + 250
     end
     if AnimationTrace and AnimationTrace.Sample then
         AnimationTrace.Sample(

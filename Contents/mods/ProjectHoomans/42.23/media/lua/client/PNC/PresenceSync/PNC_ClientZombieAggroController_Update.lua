@@ -14,6 +14,7 @@ local findNearestTarget = Internal.FindNearestTarget
 local getPursuitDirective = Internal.GetPursuitDirective
 local logPursuitDiagnostic = Internal.LogPursuitDiagnostic
 
+local isActionOwnedElsewhere = Internal.IsActionOwnedElsewhere
 local CONTROLLER_BY_ZOMBIE = setmetatable({}, { __mode = "k" })
 local NEXT_UPDATE_TIER = 0
 local ACTION_OWNED_ELSEWHERE = {
@@ -22,12 +23,38 @@ local ACTION_OWNED_ELSEWHERE = {
     bumped = true,
     climbfence = true,
     climbwindow = true,
+    falldown = true,
     getup = true,
+    hitreaction = true,
+    hitwhilestaggered = true,
+    knockeddown = true,
     lunge = true,
+    ["lunge-network"] = true,
     onground = true,
     staggerback = true,
     turnalerted = true,
 }
+
+local function checkActionOwnedElsewhere(actionState)
+    if type(isActionOwnedElsewhere) == "function" then
+        return isActionOwnedElsewhere(actionState) == true
+    end
+    local name = string.lower(tostring(actionState or ""))
+    if ACTION_OWNED_ELSEWHERE[name] == true then
+        return true
+    end
+    local reaction = PNC.CombatZombieReaction
+    if reaction and type(reaction.IsDamageReactionStateName) == "function" then
+        return reaction.IsDamageReactionStateName(name, false) == true
+    end
+    return name:find("stagger", 1, true) ~= nil
+        or name:find("hitreaction", 1, true) ~= nil
+        or name:find("hitwhilestaggered", 1, true) ~= nil
+        or name:find("knockeddown", 1, true) ~= nil
+        or name:find("knockdown", 1, true) ~= nil
+        or name:find("falldown", 1, true) ~= nil
+        or name:find("onground", 1, true) ~= nil
+end
 
 local function ensureControllerEntry(zombie)
     local entry = CONTROLLER_BY_ZOMBIE[zombie]
@@ -221,13 +248,19 @@ function Internal.UpdateClientZombieAggro(zombie, now)
             zombie:getActionStateName() or ""
         ))
         or ""
-    if ACTION_OWNED_ELSEWHERE[actionState] == true
+    local hitSettling = PNC.CombatZombieReaction
+        and type(PNC.CombatZombieReaction.IsEngineHitSettling) == "function"
+        and PNC.CombatZombieReaction.IsEngineHitSettling(zombie, now) == true
+        or false
+    if checkActionOwnedElsewhere(actionState)
+        or hitSettling
         or (zombie.isProne and zombie:isProne())
     then
         if hasActiveDirective then
             logPursuitDiagnostic(
                 zombie, directive.npcId, "action_state_skip",
                 "action=" .. actionState
+                    .. " hitSettling=" .. tostring(hitSettling)
                     .. " prone=" .. tostring(
                         zombie.isProne and zombie:isProne() or false
                     )

@@ -186,16 +186,43 @@ local PURSUIT_ACTION_LOCKS = {
     bumped = true,
     climbfence = true,
     climbwindow = true,
+    falldown = true,
     getup = true,
+    hitreaction = true,
+    hitwhilestaggered = true,
+    knockeddown = true,
     lunge = true,
+    ["lunge-network"] = true,
     onground = true,
     staggerback = true,
     turnalerted = true,
 }
 
-local function isPursuitActionLocked(zombie)
-    return PURSUIT_ACTION_LOCKS[actionStateName(zombie)] == true
+local function isDamageReactionActionName(state)
+    local reaction = PNC.CombatZombieReaction or ZombieReaction
+    if reaction and type(reaction.IsDamageReactionStateName) == "function" then
+        return reaction.IsDamageReactionStateName(state, false) == true
+    end
+    state = string.lower(tostring(state or ""))
+    if state == "" then return false end
+    return state:find("stagger", 1, true) ~= nil
+        or state:find("hitreaction", 1, true) ~= nil
+        or state:find("hitwhilestaggered", 1, true) ~= nil
+        or state:find("knockeddown", 1, true) ~= nil
+        or state:find("knockdown", 1, true) ~= nil
+        or state:find("falldown", 1, true) ~= nil
+        or state:find("onground", 1, true) ~= nil
 end
+
+local function isPursuitActionLocked(zombie)
+    local state = actionStateName(zombie)
+    if PURSUIT_ACTION_LOCKS[state] == true then
+        return true
+    end
+    return isDamageReactionActionName(state)
+end
+
+ZombieAggro.IsPursuitActionLocked = isPursuitActionLocked
 
 -- Use direct PathFindBehavior2 + PathFindState for zombie-vs-NPC pursuit.
 -- Verified against Build 42 Java (WalkTowardState.java:68 vs PathFindState.java:46):
@@ -292,6 +319,7 @@ Internal.incrementDiagnostic = incrementDiagnostic
 Internal.logPursuitDiagnostic = logPursuitDiagnostic
 Internal.isPursuitAuditEnabled = isPursuitAuditEnabled
 Internal.actionStateName = actionStateName
+Internal.isDamageReactionActionName = isDamageReactionActionName
 Internal.isPursuitActionLocked = isPursuitActionLocked
 Internal.suppressForStealth = suppressForStealth
 

@@ -5,6 +5,28 @@ local Internal = Combat.Internal
 local AttackExecution = Internal.AttackExecution
 local Core = PNC.Core
 
+local ATTACK_HOLD_REASONS = {
+    melee_windup = true,
+    shove_windup = true,
+    ranged_windup = true,
+    committed_attack = true,
+    attacking_melee = true,
+    attacking_ranged = true,
+    pressure_shove = true,
+    combat_action = true,
+    exhausted_defensive_shove = true,
+}
+
+local function releaseAttackMoveHold(record)
+    local runtime = record and record.runtime or nil
+    local intent = runtime and runtime.moveIntent or nil
+    if intent and intent.kind == "hold"
+        and ATTACK_HOLD_REASONS[tostring(intent.reason or "")] == true
+    then
+        runtime.moveIntent = nil
+    end
+end
+
 function Internal.clearAttackAction(record)
     if record and record.runtime then
         record.runtime.attackAction = nil
@@ -15,6 +37,7 @@ function Combat.FinishAttackAction(record, zombie)
     -- Clearing the authoritative action publishes an inactive snapshot. The
     -- rendering client owns FinishBump so SP and MP follow the same path.
     Internal.clearAttackAction(record)
+    releaseAttackMoveHold(record)
     if record and record.runtime
         and record.runtime.forceSyncEvent == nil
     then

@@ -69,13 +69,38 @@ function Unarmed.PlayShove(zombie, record, target, options)
 end
 
 function Unarmed.ApplyZombieShove(attackerZombie, targetZombie, options)
+    local reactionOptions
+    local started
     if not attackerZombie or not targetZombie or targetZombie:isDead() then
         return false
     end
-    if ZombieReaction and ZombieReaction.Start then
-        return ZombieReaction.Start(attackerZombie, targetZombie, {
+    if ZombieReaction and ZombieReaction.ResolveReactionProfile then
+        reactionOptions = ZombieReaction.ResolveReactionProfile(
+            options and options.attackerRecord or nil,
+            attackerZombie,
+            targetZombie,
+            { attackType = "melee", attackKind = "shove" },
+            {
+                attackKind = "shove",
+                heavy = options and options.heavy == true,
+                knockdown = options and options.knockdown,
+                pushDistance = options and options.pushDistance,
+                pushDurationMs = options and options.pushDurationMs,
+                durationMs = options and options.durationMs,
+                stepDistance = options and options.stepDistance,
+            }
+        )
+        if options and options.kind then reactionOptions.kind = options.kind end
+        if options and options.hitForce then
+            reactionOptions.hitForce = tonumber(options.hitForce) or reactionOptions.hitForce
+        end
+        if options and options.stagger == false then
+            reactionOptions.stagger = false
+        end
+    else
+        reactionOptions = {
             kind = options and options.kind or "shove",
-            hitReaction = options and options.hitReaction or "HitReaction",
+            hitReaction = nil,
             hitForce = tonumber(options and options.hitForce) or 1.08,
             pushDistance = tonumber(options and options.pushDistance) or 0.22,
             pushDurationMs = tonumber(options and options.pushDurationMs) or 160,
@@ -84,13 +109,20 @@ function Unarmed.ApplyZombieShove(attackerZombie, targetZombie, options)
             stagger = options == nil or options.stagger ~= false,
             heavy = options and options.heavy == true,
             knockdown = options and options.knockdown == true,
-        })
+        }
+    end
+    if ZombieReaction and ZombieReaction.Start then
+        started = ZombieReaction.Start(attackerZombie, targetZombie, reactionOptions)
+        if started and PNC.Network and PNC.Network.BroadcastZombieReaction then
+            PNC.Network.BroadcastZombieReaction(targetZombie, attackerZombie, reactionOptions)
+        end
+        return started
     end
     if targetZombie.setAttackedBy then
         targetZombie:setAttackedBy(attackerZombie)
     end
     if targetZombie.setHitForce then
-        targetZombie:setHitForce(1.08)
+        targetZombie:setHitForce(reactionOptions.hitForce or 1.08)
     end
     if targetZombie.setStaggerBack then
         targetZombie:setStaggerBack(true)

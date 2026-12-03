@@ -27,21 +27,50 @@ local AGGRO_TIER_COUNT = math.max(
 local CONTROLLER_BY_ZOMBIE =
     setmetatable({}, { __mode = "k" })
 local NEXT_UPDATE_TIER = 0
--- TurnAlerted is still a vanilla engine transition. PNC no longer produces,
--- suppresses, or resets it, but the client aggro lane must not claim a zombie
--- while that engine-owned transition is active.
+-- TurnAlerted and damage reactions are vanilla engine transitions. The client
+-- aggro lane must not claim or repath a zombie while those states are active.
 local ACTION_OWNED_ELSEWHERE = {
     ["attack"] = true,
     ["attack-network"] = true,
     bumped = true,
     climbfence = true,
     climbwindow = true,
+    falldown = true,
     getup = true,
+    hitreaction = true,
+    hitwhilestaggered = true,
+    knockeddown = true,
     lunge = true,
+    ["lunge-network"] = true,
     onground = true,
     staggerback = true,
     turnalerted = true,
 }
+
+local function isDamageReactionStateName(actionState)
+    local reaction = PNC.CombatZombieReaction
+    if reaction and type(reaction.IsDamageReactionStateName) == "function" then
+        return reaction.IsDamageReactionStateName(actionState, false) == true
+    end
+    local name = string.lower(tostring(actionState or ""))
+    if name == "" then return false end
+    return name:find("stagger", 1, true) ~= nil
+        or name:find("hitreaction", 1, true) ~= nil
+        or name:find("hitwhilestaggered", 1, true) ~= nil
+        or name:find("knockeddown", 1, true) ~= nil
+        or name:find("knockdown", 1, true) ~= nil
+        or name:find("falldown", 1, true) ~= nil
+        or name:find("onground", 1, true) ~= nil
+end
+
+local function isActionOwnedElsewhere(actionState)
+    local name = string.lower(tostring(actionState or ""))
+    if name == "" then return false end
+    if ACTION_OWNED_ELSEWHERE[name] == true then
+        return true
+    end
+    return isDamageReactionStateName(name)
+end
 
 local function isMultiplayerMode()
     return (isServer and isServer() == true)
@@ -205,6 +234,8 @@ end
 
 
 Internal.IsForeignOwnedBody = isForeignOwnedBody
+Internal.IsDamageReactionStateName = isDamageReactionStateName
+Internal.IsActionOwnedElsewhere = isActionOwnedElsewhere
 Internal.IsMultiplayerMode = isMultiplayerMode
 Internal.IsStandaloneSingleplayer = isStandaloneSingleplayer
 Internal.FindNearestTarget = findNearestTarget

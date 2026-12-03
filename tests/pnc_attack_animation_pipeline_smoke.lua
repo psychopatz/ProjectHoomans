@@ -122,7 +122,7 @@ T.contains(
 )
 T.contains(
     clientSync,
-    "Animation.PlayBump(zombie, recordView, anim)",
+    "Animation.PlayBump(zombie, recordView, anim,",
     "client attack presentation uses shared trigger"
 )
 T.truthy(

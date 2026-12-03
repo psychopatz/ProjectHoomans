@@ -28,6 +28,23 @@ local PATH_REFRESH_DISTANCE = Internal.PathRefreshDistance
 local PATH_STABLE_RETRY_MS = Internal.PathStableRetryMS
 local BITE_DISTANCE = Internal.BiteDistance
 
+local function isDamageReactionAction(actionState)
+    local reaction = PNC.CombatZombieReaction
+    if reaction and type(reaction.IsDamageReactionStateName) == "function" then
+        return reaction.IsDamageReactionStateName(actionState, true) == true
+    end
+    local name = string.lower(tostring(actionState or ""))
+    if name == "" then return false end
+    return name:find("bump", 1, true) ~= nil
+        or name:find("stagger", 1, true) ~= nil
+        or name:find("hitreaction", 1, true) ~= nil
+        or name:find("hitwhilestaggered", 1, true) ~= nil
+        or name:find("knockeddown", 1, true) ~= nil
+        or name:find("knockdown", 1, true) ~= nil
+        or name:find("falldown", 1, true) ~= nil
+        or name:find("onground", 1, true) ~= nil
+end
+
 local function canWriteNativeControl(zombie, now, priority, intent)
     local aggro = PNC.ZombieAggro
     local internal = aggro and aggro.Internal or nil
@@ -360,11 +377,16 @@ function Effects.ApplyCoordinateDirective(
     actionState = zombie.getActionStateName
         and string.lower(tostring(zombie:getActionStateName() or ""))
         or ""
-    if distanceSq > BITE_DISTANCE * BITE_DISTANCE
+    local hitSettling = PNC.CombatZombieReaction
+        and type(PNC.CombatZombieReaction.IsEngineHitSettling) == "function"
+        and PNC.CombatZombieReaction.IsEngineHitSettling(zombie, now) == true
+        or false
+    local inDamageReaction = isDamageReactionAction(actionState) or hitSettling
+    if not inDamageReaction and (
+        distanceSq > BITE_DISTANCE * BITE_DISTANCE
         or zDistance >= 0.3
-        or ((approach == true or actionState == "staggerback")
-            and actionState ~= "bumped")
-    then
+        or approach == true
+    ) then
         refreshed = Effects.ShouldRefreshPath(zombie, x, y, now, z)
         if refreshed then
             requested, requestReason = Effects.RequestCoordinatePath(
@@ -393,6 +415,14 @@ function Effects.ApplyCoordinateDirective(
                 now
             )
         end
+    elseif inDamageReaction then
+        logPursuitDiagnostic(
+            zombie, npcId, "mp_damage_reaction_hold",
+            "action=" .. actionState
+                .. " hitSettling=" .. tostring(hitSettling)
+                .. " distance=" .. tostring(math.sqrt(distanceSq)),
+            now
+        )
     elseif zombie.faceLocation then
         zombie:faceLocation(x, y)
         logPursuitDiagnostic(
@@ -416,7 +446,10 @@ function Effects.ApplyCoordinateDirective(
     end
     local policy = PNC.ZombieAggro and PNC.ZombieAggro.PathPolicy or nil
     if policy and policy.UpdateLungeVisual then
-        policy.UpdateLungeVisual(zombie, zDistance < 0.35 and distanceSq <= 12.25)
+        policy.UpdateLungeVisual(
+            zombie,
+            not inDamageReaction and zDistance < 0.35 and distanceSq <= 12.25
+        )
     end
     return true
 end

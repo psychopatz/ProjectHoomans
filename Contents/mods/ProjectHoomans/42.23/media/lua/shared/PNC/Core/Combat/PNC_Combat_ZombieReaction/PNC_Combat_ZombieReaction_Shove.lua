@@ -33,6 +33,9 @@ local function beginReaction(attackerZombie, targetZombie, options)
     local pushDurationMs
     local pushDistance
     local stepDistance
+    local hitReaction
+    local useStagger
+    local knockdown
 
     if not targetZombie or targetZombie:isDead() then return false end
     modData, state = Internal.GetReactionState(targetZombie)
@@ -54,28 +57,50 @@ local function beginReaction(attackerZombie, targetZombie, options)
     dirX, dirY = resolvePushDirection(attackerZombie, targetZombie)
 
     Internal.ApplyHitContext(attackerZombie, targetZombie, options)
-    -- Explicit shoves request vanilla stagger entry, but retain a bounded PNC
-    -- lease so a missing animation event cannot leave the zombie frozen.
-    if (options == nil or options.stagger ~= false)
-        and targetZombie.setStaggerBack
-    then
-        targetZombie:setStaggerBack(true)
-        if targetZombie.setBumpType then targetZombie:setBumpType("stagger") end
+    hitReaction = Internal.NormalizeHitReaction(
+        options and options.hitReaction,
+        nil
+    )
+    useStagger = (hitReaction == nil) and (options == nil or options.stagger ~= false)
+    knockdown = options and (
+        options.knockdown == true
+        or (options.heavy == true and options.knockdown ~= false)
+    ) or false
+
+    if hitReaction ~= nil then
+        if targetZombie.setStaggerBack then
+            targetZombie:setStaggerBack(false)
+        end
+        if targetZombie.setHitReaction then
+            targetZombie:setHitReaction(hitReaction)
+        end
+        if targetZombie.reportEvent then
+            targetZombie:reportEvent("wasHit")
+        end
+    else
+        -- Explicit shoves request vanilla StaggerBackState directly without
+        -- overriding BumpType or writing invalid player "HitReaction" strings.
+        if targetZombie.setHitReaction then
+            targetZombie:setHitReaction("")
+        end
+        if useStagger and targetZombie.setStaggerBack then
+            targetZombie:setStaggerBack(true)
+        end
     end
-    if options and options.heavy == true and options.knockdown == true
-        and targetZombie.setKnockedDown
-    then
+    if knockdown and targetZombie.setKnockedDown then
         targetZombie:setKnockedDown(true)
     end
+
     state = state or {}
     state.kind = options and tostring(options.kind or "melee") or "melee"
+    state.weaponFamily = options and options.weaponFamily or state.weaponFamily
     state.startedAt = tonumber(state.startedAt) or now
     state.engineOwned = false
-    state.pncForcedStagger = options == nil or options.stagger ~= false
-    state.pncHitReaction = options and options.hitReaction ~= nil
-        or state.pncHitReaction == true
+    state.pncForcedStagger = useStagger == true
+    state.pncHitReaction = hitReaction ~= nil
+    state.knockdown = knockdown == true
     state.expiresAt = math.max(tonumber(state.expiresAt) or 0,
-        now + durationMs)
+        now + math.max(durationMs, tonumber(options and options.settleMs) or 0))
     state.pushExpiresAt = math.max(tonumber(state.pushExpiresAt) or 0,
         now + pushDurationMs)
     state.remainingPush = math.max(tonumber(state.remainingPush) or 0,

@@ -65,19 +65,29 @@ function Resolution.ApplyZombieDamage(attackerRecord, attackerZombie, target, hi
     scaledDamage = hit.attackType == "ranged"
         and math.max(0.12, hit.amount * 0.06)
         or math.max(0.18, hit.amount * 0.08)
-    reactionOptions = {
-        kind = hit.attackType == "ranged" and "ranged" or "melee",
-        hitReaction = hit.attackType == "ranged" and "ShotBelly" or "HitReaction",
-        hitForce = hit.attackType == "ranged" and 0.78 or 0.92,
-        pushDistance = hit.attackType == "ranged" and 0 or 0.18,
-        pushDurationMs = hit.attackType == "ranged" and 0 or 150,
-        durationMs = hit.attackType == "ranged" and 140 or 220,
-        stepDistance = hit.attackType == "ranged" and 0.02 or 0.06,
-        stagger = hit.attackType ~= "ranged",
-        settleMs = hit.attackType == "ranged" and 420 or 650,
-        partId = hit.partId,
-        woundType = hit.woundType,
-    }
+    if reaction and reaction.ResolveReactionProfile then
+        reactionOptions = reaction.ResolveReactionProfile(
+            attackerRecord,
+            attackerZombie or fakeZombie,
+            victim,
+            hit
+        )
+    else
+        reactionOptions = {
+            kind = hit.attackType == "ranged" and "ranged" or "melee",
+            hitReaction = hit.attackType == "ranged" and "ShotBelly"
+                or (hit.attackKind == "ground" and "Floor" or "HeadLeft"),
+            hitForce = hit.attackType == "ranged" and 0.78 or 0.92,
+            pushDistance = 0,
+            pushDurationMs = 0,
+            durationMs = hit.attackType == "ranged" and 140 or 220,
+            stepDistance = hit.attackType == "ranged" and 0.02 or 0.06,
+            stagger = false,
+            settleMs = hit.attackType == "ranged" and 420 or 650,
+            partId = hit.partId,
+            woundType = hit.woundType,
+        }
+    end
     if reaction and reaction.ApplyWeaponHit then
         applied = reaction.ApplyWeaponHit(
             attackerZombie or fakeZombie,

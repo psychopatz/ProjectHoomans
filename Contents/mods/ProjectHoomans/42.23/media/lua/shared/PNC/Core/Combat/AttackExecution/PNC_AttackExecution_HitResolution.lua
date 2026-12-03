@@ -195,7 +195,9 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
         if not zombieTarget then
             return false, "invalid_zombie_target"
         end
-        if Unarmed and Unarmed.ApplyZombieShove and Unarmed.ApplyZombieShove(zombie, zombieTarget) then
+        if Unarmed and Unarmed.ApplyZombieShove
+            and Unarmed.ApplyZombieShove(zombie, zombieTarget, { attackerRecord = record })
+        then
             if Stamina and Stamina.SpendAttack then
                 Stamina.SpendAttack(record, "melee", action.skillID or "Strength")
             end
@@ -285,7 +287,7 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
         end
         if target.kind == "zombie" then
             attackApplied, attackReason = Internal.applyDamageToZombie(
-                record, zombie, target, action.damage, "melee", weaponItem, weaponFullType
+                record, zombie, target, action.damage, "melee", weaponItem, weaponFullType, action.attackKind
             )
             if attackApplied then
                 commitMeleeImpactAudio(record, action, target)
@@ -372,7 +374,7 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
         end
         if target.kind == "zombie" then
             attackApplied, attackReason = Internal.applyDamageToZombie(
-                record, zombie, target, action.damage, "ranged", weaponItem, weaponFullType
+                record, zombie, target, action.damage, "ranged", weaponItem, weaponFullType, action.attackKind
             )
             if attackApplied then
                 AttackExecution.applyWeaponWear(record, zombie, weaponItem)

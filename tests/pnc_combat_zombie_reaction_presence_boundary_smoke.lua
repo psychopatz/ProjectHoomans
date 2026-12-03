@@ -8,12 +8,17 @@ local source = T.read(
 local prefix = "PNC/Core/Combat/PNC_Combat_ZombieReaction/"
 local providers = {
     "PNC_Combat_ZombieReaction_Core",
+    "PNC_Combat_ZombieReaction_Profile",
     "PNC_Combat_ZombieReaction_Shove",
     "PNC_Combat_ZombieReaction_Hits",
     "PNC_Combat_ZombieReaction_Runtime",
 }
 local publicFunctions = {
     "Start",
+    "ResolveReactionProfile",
+    "NormalizeHitReaction",
+    "IsDamageReactionStateName",
+    "IsDamageReactionState",
     "ApplyWeaponHit",
     "ApplyReplicatedHit",
     "IsEngineHitSettling",
