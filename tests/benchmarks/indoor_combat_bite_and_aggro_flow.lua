@@ -1198,11 +1198,13 @@ do
     T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception_Frame.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/Visibility.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/AllyThreatEligibility.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ImmediateEnemy.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ZombieRanking.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/AllyThreatAlert.lua")
 
     -- Populate 15 indoor NPCs (some in room A at x=97..99, some in room B at x=101..103)
+    -- NPCs 1..12 belong to colonist team (same owner); NPCs 13..15 are unrelated neutral roamers.
     for i = 1, 15 do
         local id = "indoor_npc_" .. tostring(i)
         local nx = (i <= 8) and (97 + (i % 3)) or (101 + (i % 3))
@@ -1210,6 +1212,7 @@ do
         local body = makeBenchZombie({ x = nx, y = ny, z = 0, onlineID = 7000 + i })
         body._isNPC = true
         liveBodies[id] = body
+        local isNeutral = i >= 13
         npcRecords[id] = {
             id = id,
             x = nx,
@@ -1217,6 +1220,9 @@ do
             z = 0,
             alive = true,
             presenceState = "live",
+            tacticalClass = isNeutral and "neutral" or "colonist",
+            factionID = isNeutral and "neutral" or "colonist",
+            ownerUsername = (not isNeutral) and "owner_player" or nil,
             attackType = (i == 2) and "none" or "auto",
             runtime = {},
         }
@@ -1237,11 +1243,41 @@ do
     PNC.SpatialIndex.Rebuild(nowMs, true)
     PNC.Perception.ResetSharedLOSCache()
 
-    -- 5A: Walled indoor teammate assist vs non-combatant / ambient alertOnly
+    -- 5A.0: Cross-faction isolation — neutral roamer's PublishZombieGroupAlert must NOT bleed onto colonists
     local combatNpc = npcRecords["indoor_npc_1"] -- room A (x=98, y=51), walled off from room B
     local pacifistNpc = npcRecords["indoor_npc_2"] -- room A, attackType="none"
     local roomBZombie = wildZombies[1] -- room B (x=102, y=49), dist ~4.5 tiles behind wall
+    local neutralRoamer = npcRecords["indoor_npc_13"] -- faction="neutral", no owner
+    local colonistAlly = npcRecords["indoor_npc_9"]   -- faction="colonist", same owner as combatNpc
+    local colonistB = npcRecords["indoor_npc_3"]      -- faction="colonist", room A
+    neutralRoamer.runtime.zombieAlert = nil
+    colonistB.runtime.zombieAlert = nil
+    combatNpc.runtime.zombieAlert = nil
+    PNC.Perception.PublishZombieGroupAlert(neutralRoamer, roomBZombie, nowMs, 12)
+    check(combatNpc.runtime.zombieAlert == nil and colonistB.runtime.zombieAlert == nil,
+        "neutral roamer zombie group alert must NEVER bleed onto unrelated colonist followers")
+    check(neutralRoamer.runtime.zombieAlert == nil,
+        "PublishZombieGroupAlert must not self-alert the publishing NPC")
 
+    -- Same-team colonist ally alert DOES propagate to colonists (and NOT to neutral roamers)
+    PNC.Perception.PublishZombieGroupAlert(colonistAlly, roomBZombie, nowMs + 2000, 12)
+    check(combatNpc.runtime.zombieAlert ~= nil and combatNpc.runtime.zombieAlert.sourceId == colonistAlly.id,
+        "same-team colonist alert must propagate to allied colonist teammates")
+    check(neutralRoamer.runtime.zombieAlert == nil,
+        "colonist zombie group alert must NEVER bleed onto unrelated neutral roamers")
+
+    -- Even a stale cross-faction alert already sitting on runtime.zombieAlert must be discarded cleanly
+    colonistB.runtime.zombieAlert = {
+        zombieId = roomBZombie.modData.PNC_ZombieID,
+        x = roomBZombie.x, y = roomBZombie.y, z = 0,
+        observedAt = nowMs + 2000, expiresAt = nowMs + 6000,
+        sequence = 99, sourceId = neutralRoamer.id, distSq = 20,
+    }
+    local crossFactionRes = PNC.Perception.FindProximityZombieAlert(colonistB, 12)
+    check(crossFactionRes == nil and colonistB.runtime.zombieAlert == nil,
+        "stale cross-faction zombieAlert from unrelated neutral roamer must be rejected and cleared")
+
+    -- 5A: Walled indoor teammate assist vs non-combatant / ambient alertOnly
     combatNpc.runtime.zombieAlert = {
         zombieId = roomBZombie.modData.PNC_ZombieID,
         x = roomBZombie.x,
@@ -1414,6 +1450,45 @@ do
         and activeState.phase == "engaged"
         and combatNpc.activeBehavior == "CombatGuard:engaged",
         "ThreatGuard TickActive must promote confirmed <=12-tile alertOnly target via ShouldHoldAlertOnly instead of staying alerted")
+
+    -- 5A.3: Unreachable unseen indoorAssist bailout — if PathService hits phase="blocked" on
+    -- investigating_last_seen, ThreatGuard releases cleanly and suppresses that unseen zombie
+    -- so the NPC returns to its squad instead of wall-grinding forever.
+    local clearStateReason = nil
+    tgInternal.ClearState = function(rec, _, reason)
+        clearStateReason = reason
+        rec.runtime.threatGuard = nil
+    end
+    PNC.BehaviorThreatGuard.Internal.ActiveTick.ClearState = tgInternal.ClearState
+    combatNpc.runtime.threatGuard = activeState
+    combatNpc.runtime.pathing = { phase = "blocked", intentReason = "investigating_last_seen" }
+    combatNpc.runtime.zombieAlert = {
+        zombieId = roomBZombie.modData.PNC_ZombieID,
+        x = roomBZombie.x, y = roomBZombie.y, z = 0,
+        observedAt = nowMs, expiresAt = nowMs + 1800,
+        sequence = 2, sourceId = colonistAlly.id, distSq = 20,
+    }
+    local activeContinue = PNC.BehaviorThreatGuard.Internal.ActiveTick.Run(
+        combatNpc, liveBodies["indoor_npc_1"], activeState, nowMs
+    )
+    check(activeContinue == false and clearStateReason == "unseen_target_unreachable"
+        and combatNpc.runtime.threatGuard == nil and combatNpc.runtime.zombieAlert == nil,
+        "blocked unseen indoorAssist must release ThreatGuard and clear matching alert instead of wall-grinding")
+    check(PNC.Perception.IsAssistTargetSuppressed(combatNpc, "zombie", roomBZombie.modData.PNC_ZombieID, nowMs) == true,
+        "unreachable unseen assist target must enter per-NPC backoff")
+    -- Re-receiving the same unseen alert behind the wall during backoff must stay suppressed
+    combatNpc.runtime.zombieAlert = {
+        zombieId = roomBZombie.modData.PNC_ZombieID,
+        x = roomBZombie.x, y = roomBZombie.y, z = 0,
+        observedAt = nowMs, expiresAt = nowMs + 1800,
+        sequence = 3, sourceId = colonistAlly.id, distSq = 20,
+    }
+    check(PNC.Perception.FindProximityZombieAlert(combatNpc, 12) == nil,
+        "suppressed unreachable zombie behind wall must not re-trigger indoorAssist")
+    check(PNC.Perception.FindAllyThreatAlert(combatNpc, 12, true) == nil,
+        "suppressed unreachable zombie behind wall must not re-trigger FindAllyThreatAlert indoorAssist")
+    combatNpc.runtime.pathing = nil
+    combatNpc.runtime.unreachableAssistUntil = nil
 
     -- 5C: Central ClimbOverFenceState guard during SelfBandage + clears setRunning/setSprinting
     PNC.LiveBodyControl = {

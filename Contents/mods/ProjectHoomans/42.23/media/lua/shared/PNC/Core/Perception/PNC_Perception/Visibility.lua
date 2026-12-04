@@ -157,6 +157,63 @@ function Perception.CanSeeWorldObject(record, targetObject, options)
     )
 end
 
+local UNREACHABLE_ASSIST_BACKOFF_MS = 8000
+local UNREACHABLE_ASSIST_MAX_KEYS = 16
+
+local function assistTargetKey(kind, id)
+    if id == nil or tostring(id) == "" then return nil end
+    return tostring(kind or "zombie") .. ":" .. tostring(id)
+end
+
+function Perception.SuppressUnreachableAssist(record, target, now, ttlMs)
+    if type(record) ~= "table" or type(target) ~= "table" then return false end
+    local id = target.zombieId or target.id or target.onlineID or target.actorId
+    local key = assistTargetKey(target.kind, id)
+    if not key then return false end
+    now = tonumber(now) or (Core and Core.Now and Core.Now()) or 0
+    local duration = tonumber(ttlMs)
+        or tonumber(Const and Const.UNREACHABLE_ASSIST_BACKOFF_MS)
+        or UNREACHABLE_ASSIST_BACKOFF_MS
+    record.runtime = record.runtime or {}
+    local map = record.runtime.unreachableAssistUntil
+    if type(map) ~= "table" then
+        map = {}
+        record.runtime.unreachableAssistUntil = map
+    end
+    local count = 0
+    for k, exp in pairs(map) do
+        if (tonumber(exp) or 0) <= now then
+            map[k] = nil
+        else
+            count = count + 1
+        end
+    end
+    if count >= UNREACHABLE_ASSIST_MAX_KEYS and map[key] == nil then
+        for k in pairs(map) do
+            map[k] = nil
+            break
+        end
+    end
+    map[key] = now + duration
+    return true
+end
+
+function Perception.IsAssistTargetSuppressed(record, kind, id, now)
+    local map = type(record) == "table" and record.runtime
+        and record.runtime.unreachableAssistUntil or nil
+    if type(map) ~= "table" then return false end
+    local key = assistTargetKey(kind, id)
+    if not key then return false end
+    local exp = tonumber(map[key])
+    if not exp then return false end
+    now = tonumber(now) or (Core and Core.Now and Core.Now()) or 0
+    if now < exp then
+        return true
+    end
+    map[key] = nil
+    return false
+end
+
 function Internal.BuildZombieTarget(
     record,
     zombie,

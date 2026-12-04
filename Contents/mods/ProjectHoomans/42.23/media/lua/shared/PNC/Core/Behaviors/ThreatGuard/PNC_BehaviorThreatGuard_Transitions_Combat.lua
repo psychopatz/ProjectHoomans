@@ -151,6 +151,12 @@ function Internal.ShouldHoldAlertOnly(record, target)
     if not confirmedAlly or not Internal.CanAttackTarget(record, target) then
         return true
     end
+    local targetId = target.zombieId or target.id or target.onlineID or target.actorId
+    if PNC.Perception and PNC.Perception.IsAssistTargetSuppressed
+        and PNC.Perception.IsAssistTargetSuppressed(record, target.kind, targetId)
+    then
+        return true
+    end
     local rz = tonumber(record and record.z) or 0
     local tz = tonumber(target.z)
     if tz ~= nil and math.abs(tz - rz) >= 1 then

@@ -19,6 +19,35 @@ function H.Run(record, zombie, state, now)
     end
     target = H.RefreshTarget(record, state, threatContext, now)
     if target then
+        local runtime = record.runtime
+        local pathing = runtime and runtime.pathing or nil
+        if state.phase == "engaged"
+            and target.visible == false
+            and pathing and pathing.phase == "blocked"
+            and (pathing.intentReason == "investigating_last_seen"
+                or pathing.intentReason == "approaching_visible_window")
+        then
+            if PNC.Perception and PNC.Perception.SuppressUnreachableAssist then
+                PNC.Perception.SuppressUnreachableAssist(record, target, now)
+            end
+            local tId = tostring(target.zombieId or target.id or target.onlineID or "")
+            if runtime and tId ~= "" then
+                if runtime.zombieAlert
+                    and tostring(runtime.zombieAlert.zombieId or "") == tId
+                then
+                    runtime.zombieAlert = nil
+                end
+                if runtime.allyThreatAlert
+                    and tostring(runtime.allyThreatAlert.zombieId
+                        or runtime.allyThreatAlert.id
+                        or runtime.allyThreatAlert.onlineID or "") == tId
+                then
+                    runtime.allyThreatAlert = nil
+                end
+            end
+            H.ClearState(record, zombie, "unseen_target_unreachable")
+            return false
+        end
         state.lastThreatAt = now
         state.target = target
         local holdAlertOnly = H.ShouldHoldAlertOnly

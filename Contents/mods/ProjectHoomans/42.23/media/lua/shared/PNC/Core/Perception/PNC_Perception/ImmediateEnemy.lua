@@ -25,6 +25,61 @@ local function alertId(zombie)
     return modData and modData.PNC_ZombieID or nil
 end
 
+local function ownerFieldOf(record, field)
+    if type(record) ~= "table" then return nil end
+    local v = record[field]
+    if v ~= nil and tostring(v) ~= "" then return v end
+    local order = record.orderSpec
+    if type(order) == "table" and tostring(order.kind or "") == tostring((Const and Const.ORDER_FOLLOW) or "follow") then
+        local ov = order[field]
+        if ov ~= nil and tostring(ov) ~= "" then return ov end
+    end
+    return nil
+end
+
+local function factionIdOf(record)
+    if type(record) ~= "table" then return nil end
+    if PNC.Factions and type(PNC.Factions.GetFactionID) == "function" then
+        local fid = PNC.Factions.GetFactionID(record)
+        if fid ~= nil and tostring(fid) ~= "" then return tostring(fid) end
+    end
+    local aff = record.affiliation
+    local raw = (type(aff) == "table" and aff.factionID) or record.factionID
+    if raw ~= nil and tostring(raw) ~= "" then return tostring(raw) end
+    return nil
+end
+
+-- Enforce the single canonical ally-eligibility boundary so zombie group alerts
+-- never bleed across unrelated factions (e.g. neutral roamers -> colonists).
+local function isSameTeamRecipient(sourceRecord, candidate)
+    if type(sourceRecord) ~= "table" or type(candidate) ~= "table" then
+        return false
+    end
+    if candidate == sourceRecord then return false end
+    if sourceRecord.id ~= nil and candidate.id ~= nil
+        and tostring(sourceRecord.id) == tostring(candidate.id)
+    then
+        return false
+    end
+    if type(Perception.AreWarningAllies) == "function" then
+        return Perception.AreWarningAllies(sourceRecord, candidate) == true
+    end
+    if candidate.alive == false then return false end
+    local so, co = ownerFieldOf(sourceRecord, "ownerOnlineID"), ownerFieldOf(candidate, "ownerOnlineID")
+    if so ~= nil and co ~= nil and tostring(so) == tostring(co) then return true end
+    local su, cu = ownerFieldOf(sourceRecord, "ownerUsername"), ownerFieldOf(candidate, "ownerUsername")
+    if su ~= nil and cu ~= nil and tostring(su) == tostring(cu) then return true end
+    local sf, cf = factionIdOf(sourceRecord), factionIdOf(candidate)
+    if sf ~= nil and cf ~= nil and sf == cf then return true end
+    if sf == nil and cf == nil
+        and tostring(sourceRecord.tacticalClass or "") == "hostile"
+        and tostring(candidate.tacticalClass or "") == "hostile"
+    then
+        return true
+    end
+    return false
+end
+
 local function publishGroupAlert(record, zombie, now, radius)
     local zombieId
     local publishState
@@ -81,6 +136,7 @@ local function publishGroupAlert(record, zombie, now, radius)
             and Registry.GetLiveZombie(candidate.id) or nil
         if candidate and body and candidate.alive ~= false
             and candidate.presenceState == Const.PRESENCE_LIVE
+            and isSameTeamRecipient(record, candidate)
             and math.abs(body:getZ() - zombie:getZ()) < 1
         then
             distanceSq = Core.DistanceSq(
@@ -167,6 +223,29 @@ local function isCombatCapable(record)
 end
 
 local function buildAlertOnlyTarget(record, alert, resolvedZombie)
+    local now = Core and Core.Now and Core.Now() or tonumber(alert.observedAt) or 0
+    if alert.sourceId ~= nil and record then
+        if record.id ~= nil and tostring(alert.sourceId) == tostring(record.id) then
+            if record.runtime and record.runtime.zombieAlert == alert then
+                record.runtime.zombieAlert = nil
+            end
+            return nil
+        end
+        if Registry and type(Registry.Get) == "function" then
+            local sourceRecord = Registry.Get(alert.sourceId)
+            if sourceRecord and not isSameTeamRecipient(sourceRecord, record) then
+                if record.runtime and record.runtime.zombieAlert == alert then
+                    record.runtime.zombieAlert = nil
+                end
+                return nil
+            end
+        end
+    end
+    if Perception.IsAssistTargetSuppressed
+        and Perception.IsAssistTargetSuppressed(record, "zombie", alert.zombieId, now)
+    then
+        return nil
+    end
     local zombie = resolvedZombie
     if zombie == nil and Perception.FindZombieByID then
         zombie = Perception.FindZombieByID(alert.zombieId)
@@ -191,7 +270,6 @@ local function buildAlertOnlyTarget(record, alert, resolvedZombie)
         and confirmedGroupAlert
         and sameFloor
         and dSq <= assistRangeSq
-    local now = Core and Core.Now and Core.Now() or tonumber(alert.observedAt) or 0
     return {
         kind = "zombie",
         zombieId = alert.zombieId,

@@ -124,7 +124,12 @@ function Perception.FindAllyThreatAlert(record, radius, allowUnseen)
         local attackType = tostring(record.attackType or (Const and Const.ATTACK_TYPE_AUTO) or "auto")
         local attackNone = tostring((Const and Const.ATTACK_TYPE_NONE) or "none")
         local assistRange = tonumber(Const and Const.INDOOR_ASSIST_RANGE) or 12
+        local targetId = alert.zombieId or alert.id or alert.onlineID or alert.actorId
+        local suppressed = Perception.IsAssistTargetSuppressed
+            and Perception.IsAssistTargetSuppressed(record, alert.kind, targetId, now) == true
+            or false
         if allowUnseen == true
+            and not suppressed
             and alert.viaAllyWarning == true
             and attackType ~= attackNone
             and dSq <= (assistRange * assistRange)
