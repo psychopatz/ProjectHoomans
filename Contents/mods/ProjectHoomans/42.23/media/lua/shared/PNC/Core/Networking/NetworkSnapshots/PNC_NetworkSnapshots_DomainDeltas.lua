@@ -334,6 +334,7 @@ function Network.BuildHealthWoundsDelta(record)
         staminaCurrent = staminaInfo.current,
         staminaMax = staminaInfo.max,
         staminaState = staminaInfo.state,
+        staminaVisibleUntil = staminaInfo.visibleUntil,
         visualState = type(buildVisualState) == "function"
             and buildVisualState(record) or nil,
         presenceRevision = record and record.presenceRevision or nil,

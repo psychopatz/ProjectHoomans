@@ -210,6 +210,8 @@ function Network.BuildCombatDamageDelta(record)
     local wounds = PNC.NPCWounds
     local bodyHealth = wounds and wounds.BuildSnapshot
         and wounds.BuildSnapshot(record) or nil
+    local staminaInfo = Stamina and Stamina.BuildSnapshot
+        and Stamina.BuildSnapshot(record) or {}
     local visualState = buildVisualState and buildVisualState(record) or nil
     return {
         deltaKind = "combat_damage",
@@ -223,6 +225,10 @@ function Network.BuildCombatDamageDelta(record)
         hpCurrent = health.current,
         hpMax = health.max,
         healthState = health.state,
+        staminaCurrent = staminaInfo.current,
+        staminaMax = staminaInfo.max,
+        staminaState = staminaInfo.state,
+        staminaVisibleUntil = staminaInfo.visibleUntil,
         recentDamageUntil = health.recentDamageUntil or 0,
         recentDamageType = health.recentDamageType,
         bodyHealth = bodyHealth,

@@ -171,9 +171,11 @@ function Exercise.PerformRep(record, exerciseType, reps)
         state.stiffness = round2(clamp((tonumber(state.stiffness) or 0) + acute, 0, 100))
     end
 
-    -- Drain stamina & add fatigue
-    if type(record.stamina) == "table" and record.stamina.current ~= nil then
-        local cost = def.staminaPerRep * count
+    -- Drain stamina through the single authoritative PNC.Stamina pipeline
+    local cost = def.staminaPerRep * count
+    if PNC.Stamina and type(PNC.Stamina.SpendAction) == "function" then
+        PNC.Stamina.SpendAction(record, "exercise", { amount = cost })
+    elseif type(record.stamina) == "table" and record.stamina.current ~= nil then
         record.stamina.current = math.max(0, (tonumber(record.stamina.current) or 0) - cost)
     end
     if PNC.Mood and PNC.Mood.ApplyExerciseFeedback then

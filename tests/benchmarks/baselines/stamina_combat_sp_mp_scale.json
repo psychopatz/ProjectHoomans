@@ -1,0 +1,422 @@
+{
+  "scaling": [
+    {
+      "name": "stamina_npc_scaling_50_200_500",
+      "scaling": {
+        "allocRatio": 9.24,
+        "cpuRatio": 8.754,
+        "javaCallsRatio": 9.889,
+        "scaleFactor": 10,
+        "wireBytesRatio": 10.316
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "clients": 0,
+      "cpu": {
+        "maxMs": 0.759,
+        "meanMs": 0.293,
+        "p50Ms": 0.28,
+        "p95Ms": 0.515,
+        "p99Ms": 0.759,
+        "totalMs": 8.789
+      },
+      "custom": {
+        "clientDeltasTotal": 0,
+        "deltaBroadcasts": 165,
+        "exerciseSpends": 2,
+        "idleSyncs": 0,
+        "shieldBreaks": 24,
+        "shieldSafeRolls": 29,
+        "staminaChecksum": 460457,
+        "totalSwarmRolls": 75
+      },
+      "estimatedB42TickMs": 2.6037,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 30,
+          "getPlayer": 0,
+          "getSpecificPlayer": 0,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 0,
+          "sendServerCommand": 165,
+          "total": 195
+        },
+        "perTick": 6.5,
+        "total": 195
+      },
+      "memory": {
+        "allocKbPerTick": 20.313,
+        "endKb": 1907.79,
+        "leakKb": 11.26,
+        "peakKb": 2506.48,
+        "startKb": 1896.53
+      },
+      "name": "stamina_parity_sp",
+      "profile": "SP",
+      "ticks": 30,
+      "wire": {
+        "byDirection": {
+          "c2s": 0,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 0,
+          "sp_c2s": 0
+        },
+        "bytes": 0,
+        "bytesPerTick": 0,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 0,
+        "modDataBytes": 0,
+        "packets": 0,
+        "packetsPerTick": 0
+      }
+    },
+    {
+      "clients": 2,
+      "cpu": {
+        "maxMs": 5.403,
+        "meanMs": 1.6826,
+        "p50Ms": 1.38,
+        "p95Ms": 3.327,
+        "p99Ms": 5.403,
+        "totalMs": 50.479
+      },
+      "custom": {
+        "clientDeltasTotal": 330,
+        "deltaBroadcasts": 165,
+        "exerciseSpends": 2,
+        "idleSyncs": 0,
+        "shieldBreaks": 24,
+        "shieldSafeRolls": 29,
+        "staminaChecksum": 460457,
+        "totalSwarmRolls": 75
+      },
+      "estimatedB42TickMs": 15.3088,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 30,
+          "getPlayer": 0,
+          "getSpecificPlayer": 0,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 0,
+          "sendServerCommand": 495,
+          "total": 525
+        },
+        "perTick": 17.5,
+        "total": 525
+      },
+      "memory": {
+        "allocKbPerTick": 118.408,
+        "endKb": 2133.11,
+        "leakKb": 0,
+        "peakKb": 7433.38,
+        "startKb": 3880.58
+      },
+      "name": "stamina_parity_listen_host",
+      "profile": "LISTEN_HOST",
+      "ticks": 30,
+      "wire": {
+        "byDirection": {
+          "c2s": 0,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 495,
+          "sp_c2s": 0
+        },
+        "bytes": 391956,
+        "bytesPerTick": 13065.2,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 801,
+        "modDataBytes": 0,
+        "packets": 495,
+        "packetsPerTick": 16.5
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 4.415,
+        "meanMs": 1.8924,
+        "p50Ms": 1.762,
+        "p95Ms": 2.754,
+        "p99Ms": 4.415,
+        "totalMs": 56.771
+      },
+      "custom": {
+        "clientDeltasTotal": 660,
+        "deltaBroadcasts": 165,
+        "exerciseSpends": 2,
+        "idleSyncs": 0,
+        "shieldBreaks": 24,
+        "shieldSafeRolls": 29,
+        "staminaChecksum": 460457,
+        "totalSwarmRolls": 75
+      },
+      "estimatedB42TickMs": 17.5528,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 31,
+          "getPlayer": 0,
+          "getSpecificPlayer": 0,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 0,
+          "sendServerCommand": 660,
+          "total": 691
+        },
+        "perTick": 23.033,
+        "total": 691
+      },
+      "memory": {
+        "allocKbPerTick": 152.222,
+        "endKb": 2212.08,
+        "leakKb": 0,
+        "peakKb": 9623.62,
+        "startKb": 5056.41
+      },
+      "name": "stamina_parity_mp_dedicated",
+      "profile": "MP_DEDICATED",
+      "ticks": 30,
+      "wire": {
+        "byDirection": {
+          "c2s": 0,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 660,
+          "sp_c2s": 0
+        },
+        "bytes": 522608,
+        "bytesPerTick": 17420.27,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 801,
+        "modDataBytes": 0,
+        "packets": 660,
+        "packetsPerTick": 22
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 8.427,
+        "meanMs": 2.5598,
+        "p50Ms": 2.325,
+        "p95Ms": 4.831,
+        "p99Ms": 8.427,
+        "totalMs": 61.435
+      },
+      "custom": {
+        "clientDeltasTotal": 564,
+        "deltaBroadcasts": 141,
+        "exerciseSpends": 2,
+        "idleSyncs": 0,
+        "shieldBreaks": 15,
+        "shieldSafeRolls": 29,
+        "staminaChecksum": 466807,
+        "totalSwarmRolls": 60
+      },
+      "estimatedB42TickMs": 23.0515,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 25,
+          "getPlayer": 0,
+          "getSpecificPlayer": 0,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 0,
+          "sendServerCommand": 564,
+          "total": 589
+        },
+        "perTick": 24.542,
+        "total": 589
+      },
+      "memory": {
+        "allocKbPerTick": 162.113,
+        "endKb": 2217.67,
+        "leakKb": 0,
+        "peakKb": 8953.1,
+        "startKb": 5061.83
+      },
+      "name": "stamina_npc_scale_50",
+      "profile": "MP_DEDICATED",
+      "scaleCount": 50,
+      "ticks": 24,
+      "wire": {
+        "byDirection": {
+          "c2s": 0,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 564,
+          "sp_c2s": 0
+        },
+        "bytes": 446352,
+        "bytesPerTick": 18598,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 801,
+        "modDataBytes": 0,
+        "packets": 564,
+        "packetsPerTick": 23.5
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 19.338,
+        "meanMs": 10.1801,
+        "p50Ms": 9.323,
+        "p95Ms": 19.267,
+        "p99Ms": 19.338,
+        "totalMs": 244.322
+      },
+      "custom": {
+        "clientDeltasTotal": 2328,
+        "deltaBroadcasts": 582,
+        "exerciseSpends": 10,
+        "idleSyncs": 0,
+        "shieldBreaks": 54,
+        "shieldSafeRolls": 115,
+        "staminaChecksum": 1878131,
+        "totalSwarmRolls": 240
+      },
+      "estimatedB42TickMs": 91.501,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 25,
+          "getPlayer": 0,
+          "getSpecificPlayer": 0,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 0,
+          "sendServerCommand": 2328,
+          "total": 2353
+        },
+        "perTick": 98.042,
+        "total": 2353
+      },
+      "memory": {
+        "allocKbPerTick": 604.309,
+        "endKb": 3874.71,
+        "leakKb": 0,
+        "peakKb": 22613.14,
+        "startKb": 9307.63
+      },
+      "name": "stamina_npc_scale_200",
+      "profile": "MP_DEDICATED",
+      "scaleCount": 200,
+      "ticks": 24,
+      "wire": {
+        "byDirection": {
+          "c2s": 0,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 2328,
+          "sp_c2s": 0
+        },
+        "bytes": 1845796,
+        "bytesPerTick": 76908.17,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 804,
+        "modDataBytes": 0,
+        "packets": 2328,
+        "packetsPerTick": 97
+      }
+    },
+    {
+      "clients": 4,
+      "cpu": {
+        "maxMs": 49.089,
+        "meanMs": 22.4085,
+        "p50Ms": 20.912,
+        "p95Ms": 34.382,
+        "p99Ms": 49.089,
+        "totalMs": 537.805
+      },
+      "custom": {
+        "clientDeltasTotal": 5800,
+        "deltaBroadcasts": 1450,
+        "exerciseSpends": 24,
+        "idleSyncs": 0,
+        "shieldBreaks": 125,
+        "shieldSafeRolls": 292,
+        "staminaChecksum": 4693891,
+        "totalSwarmRolls": 600
+      },
+      "estimatedB42TickMs": 204.2597,
+      "javaCalls": {
+        "breakdown": {
+          "getCell": 0,
+          "getGameTime": 0,
+          "getOnlinePlayers": 25,
+          "getPlayer": 0,
+          "getSpecificPlayer": 0,
+          "getSquare": 0,
+          "instanceof": 0,
+          "modDataTransmit": 0,
+          "sendClientCommand": 0,
+          "sendServerCommand": 5800,
+          "total": 5825
+        },
+        "perTick": 242.708,
+        "total": 5825
+      },
+      "memory": {
+        "allocKbPerTick": 1497.895,
+        "endKb": 7184.37,
+        "leakKb": 0,
+        "peakKb": 33072.47,
+        "startKb": 13345.91
+      },
+      "name": "stamina_npc_scale_500",
+      "profile": "MP_DEDICATED",
+      "scaleCount": 500,
+      "ticks": 24,
+      "wire": {
+        "byDirection": {
+          "c2s": 0,
+          "moddata_c2s": 0,
+          "moddata_req": 0,
+          "moddata_s2c": 0,
+          "s2c": 5800,
+          "sp_c2s": 0
+        },
+        "bytes": 4604364,
+        "bytesPerTick": 191848.5,
+        "maxModDataBytes": 0,
+        "maxModDataPctOfBlock": 0,
+        "maxPacketBytes": 804,
+        "modDataBytes": 0,
+        "packets": 5800,
+        "packetsPerTick": 241.667
+      }
+    }
+  ],
+  "suite": "stamina_combat_sp_mp_scale"
+}

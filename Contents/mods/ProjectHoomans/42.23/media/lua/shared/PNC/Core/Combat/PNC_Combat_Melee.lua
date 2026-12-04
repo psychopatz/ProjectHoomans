@@ -128,7 +128,7 @@ function Combat.TryMelee(record, zombie, target)
         )
         or false
     if Stamina and Stamina.CanSpendAttack
-        and not Stamina.CanSpendAttack(record, "melee", skillID)
+        and not Stamina.CanSpendAttack(record, "melee", skillID, weaponItem)
         and not emergencyMelee
     then
         return false, "stamina_exhausted"
@@ -140,6 +140,10 @@ function Combat.TryMelee(record, zombie, target)
         damage = Resolution.GetAttackDamage(record, "melee", weaponItem, damage, skillLevel)
     else
         damage = damage * (0.9 + math.min(skillLevel, 8) * 0.04 + math.min(strengthLevel, 6) * 0.02)
+        if Stamina and type(Stamina.GetCombatModifiers) == "function" then
+            local staminaMods = Stamina.GetCombatModifiers(record)
+            damage = damage * (tonumber(staminaMods and staminaMods.damageMult) or 1.0)
+        end
     end
     if emergencyMelee then
         damage = damage * 0.55

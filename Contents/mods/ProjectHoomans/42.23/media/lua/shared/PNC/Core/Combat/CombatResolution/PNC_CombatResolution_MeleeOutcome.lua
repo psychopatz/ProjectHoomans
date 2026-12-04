@@ -80,6 +80,10 @@ function Resolution.GetMeleeCooldown(record, baseCooldown, modifiers, options)
         local moodMods = PNC.Mood.GetCombatModifiers(record)
         cooldown = cooldown * (tonumber(moodMods and moodMods.cooldownMultiplier) or 1.0)
     end
+    if PNC.Stamina and type(PNC.Stamina.GetCombatModifiers) == "function" then
+        local staminaMods = PNC.Stamina.GetCombatModifiers(record)
+        cooldown = cooldown * (tonumber(staminaMods and staminaMods.cooldownMult) or 1.0)
+    end
     return clamp(cooldown, minimum, 10000)
 end
 

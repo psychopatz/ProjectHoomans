@@ -469,6 +469,13 @@ function ZombieReaction.ResolveReactionProfile(
         mode = "stagger"
         stagger = true
     end
+    if not props.isRanged
+        and attackerRecord
+        and PNC.Stamina and type(PNC.Stamina.GetCombatModifiers) == "function"
+    then
+        local staminaMods = PNC.Stamina.GetCombatModifiers(attackerRecord)
+        hitForce = hitForce * (tonumber(staminaMods and staminaMods.hitForceMult) or 1.0)
+    end
     if Internal.ClampSafeHitForce then
         hitForce = Internal.ClampSafeHitForce(hitForce, 0.75)
     end

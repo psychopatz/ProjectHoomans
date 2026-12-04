@@ -41,7 +41,7 @@ end
 
 local function damageModelPayload(
     state, details, part, damageType,
-    nearbyCount, chance, roll, pushRoll, pushed
+    nearbyCount, chance, roll, pushRoll, pushed, staminaSpent
 )
     return {
         outcome = state.outcome,
@@ -66,10 +66,11 @@ local function damageModelPayload(
         damageRoll = roll,
         pushRoll = pushRoll,
         pushed = pushed,
+        staminaSpent = staminaSpent or 0,
     }
 end
 
-function Internal.ResolveDamageModelAttack(record, npcBody, zombie, now)
+function Internal.ResolveDamageModelAttack(record, npcBody, zombie, now, options)
     local state = Defense.Refresh(record, npcBody, now)
     local nearbyCount
     local chance
@@ -78,6 +79,7 @@ function Internal.ResolveDamageModelAttack(record, npcBody, zombie, now)
     local avoided
     local pushRoll
     local pushed = false
+    local staminaSpent = 0
     local part
     local damageType
     if not state then return false, nil end
@@ -89,6 +91,21 @@ function Internal.ResolveDamageModelAttack(record, npcBody, zombie, now)
         pushRoll, pushed = Internal.ResolveNearMiss(
             record, npcBody, zombie, now
         )
+        -- Event-driven guard exertion: every deflected attack visibly consumes
+        -- stamina on the exact attack roll (scaled by nearby crowd & attackSide),
+        -- keeping the deterministic stamina shield fair without per-tick polling.
+        if PNC.Stamina and type(PNC.Stamina.SpendAction) == "function" then
+            local _, spent = PNC.Stamina.SpendAction(
+                record,
+                pushed == true and "defend_shove" or "defend_evade",
+                {
+                    nearbyCount = nearbyCount,
+                    attackSide = type(options) == "table" and options.attackSide or nil,
+                    now = now,
+                }
+            )
+            staminaSpent = tonumber(spent) or 0
+        end
     else
         -- Wound type is rolled only after stamina/crowd exposure succeeds.
         part, damageType = rollDamageType()
@@ -97,8 +114,9 @@ function Internal.ResolveDamageModelAttack(record, npcBody, zombie, now)
         state, details, part, damageType,
         chance, roll, avoided, pushRoll, pushed, now
     )
+    state.staminaSpent = staminaSpent
     return avoided, damageModelPayload(
         state, details, part, damageType,
-        nearbyCount, chance, roll, pushRoll, pushed
+        nearbyCount, chance, roll, pushRoll, pushed, staminaSpent
     )
 end

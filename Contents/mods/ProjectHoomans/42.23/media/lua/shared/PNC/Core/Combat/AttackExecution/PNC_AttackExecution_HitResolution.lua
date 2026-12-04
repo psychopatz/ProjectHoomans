@@ -129,7 +129,7 @@ local function commitMeleeSwingResources(record, zombie, action, weaponItem)
     action.meleeResourcesCommitted = true
     AttackExecution.applyWeaponWear(record, zombie, weaponItem)
     if Stamina and Stamina.SpendAttack then
-        Stamina.SpendAttack(record, "melee", action.skillID)
+        Stamina.SpendAttack(record, "melee", action.skillID, weaponItem)
     end
 end
 
@@ -234,7 +234,7 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
                 commitMeleeImpactAudio(record, action, target)
                 AttackExecution.applyWeaponWear(record, zombie, weaponItem)
                 if Stamina and Stamina.SpendAttack then
-                    Stamina.SpendAttack(record, "melee", action.skillID)
+                    Stamina.SpendAttack(record, "melee", action.skillID, weaponItem)
                 end
                 awardMeleeHitXP(record, action)
                 return true, attackReason or "hit_player"
@@ -258,7 +258,7 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
                 commitMeleeImpactAudio(record, action, target)
                 AttackExecution.applyWeaponWear(record, zombie, weaponItem)
                 if Stamina and Stamina.SpendAttack then
-                    Stamina.SpendAttack(record, "melee", action.skillID)
+                    Stamina.SpendAttack(record, "melee", action.skillID, weaponItem)
                 end
                 awardMeleeHitXP(record, action)
                 return true, attackReason or "hit_npc", attackDetail
@@ -278,7 +278,7 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
                 commitMeleeImpactAudio(record, action, target)
                 AttackExecution.applyWeaponWear(record, zombie, weaponItem)
                 if Stamina and Stamina.SpendAttack then
-                    Stamina.SpendAttack(record, "melee", action.skillID)
+                    Stamina.SpendAttack(record, "melee", action.skillID, weaponItem)
                 end
                 awardMeleeHitXP(record, action)
                 return true, attackReason or "hit_foreign_npc"
@@ -293,7 +293,7 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
                 commitMeleeImpactAudio(record, action, target)
                 AttackExecution.applyWeaponWear(record, zombie, weaponItem)
                 if Stamina and Stamina.SpendAttack then
-                    Stamina.SpendAttack(record, "melee", action.skillID)
+                    Stamina.SpendAttack(record, "melee", action.skillID, weaponItem)
                 end
                 awardMeleeHitXP(record, action)
             end

@@ -133,6 +133,7 @@
     "tests/benchmarks/mp_cluster_hoomans_scale_bench.lua",
     "tests/benchmarks/npc_replication.lua",
     "tests/benchmarks/pathing_and_zombie_aggro_flow.lua",
+    "tests/benchmarks/stamina_combat_sp_mp_scale_bench.lua",
     "tests/benchmarks/tasking_provision_and_snapshot_flow.lua",
     "tests/benchmarks/world_loot_and_scavenge_scale.lua"
   ],
@@ -10678,7 +10679,7 @@
       {
         "file": "tests/domains/health_medical/health_medical_charlie_test.lua",
         "start": 2713,
-        "end": 2919
+        "end": 2915
       }
     ],
     "world_item_context_perf": [

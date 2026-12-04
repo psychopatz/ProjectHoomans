@@ -1604,6 +1604,331 @@ do
     check(loadElapsedMs < 25.0, "15-NPC x 170-zombie perception load must stay well under 25ms")
 end
 
+--------------------------------------------------------------------------------
+-- SCENARIO 6: Event-Driven Stamina Shield, Immersion, SP/MP Sync & 500-NPC Cost
+--------------------------------------------------------------------------------
+do
+    print("\n[Scenario 6] Event-Driven Stamina Shield, Immersion, SP/MP Delta Parity & 500-NPC Cost")
+    nowMs = 600000
+    wallMs = 600000
+    localClientFlag = true
+    remoteClientsFlag = false
+
+    local fixedRandom = 0.05
+    ZombRand = function(n)
+        return math.floor(fixedRandom * (tonumber(n) or 10000))
+    end
+
+    local dirtyEvents = {}
+    local function makeStaminaEnv()
+        for modName in pairs(package.loaded) do
+            if string.sub(tostring(modName), 1, 4) == "PNC/" then
+                package.loaded[modName] = nil
+            end
+        end
+        PNC = {
+            Const = {},
+            Core = {
+                Now = function() return nowMs end,
+                IsAuthority = function() return true end,
+                IsManagedNPCBody = function() return false end,
+                DistanceSq = function(x1, y1, x2, y2)
+                    local dx, dy = (x2 or 0) - (x1 or 0), (y2 or 0) - (y1 or 0)
+                    return dx * dx + dy * dy
+                end,
+                LogWarn = function() end,
+                Log = function() end,
+            },
+            Skills = {
+                GetLevel = function(rec, skill)
+                    return rec and rec.skills and tonumber(rec.skills[skill]) or 0
+                end,
+                GetAverage = function(rec, list)
+                    local sum = 0
+                    for i = 1, #list do
+                        sum = sum + (rec and rec.skills and tonumber(rec.skills[list[i]]) or 0)
+                    end
+                    return #list > 0 and (sum / #list) or 0
+                end,
+            },
+            Registry = {
+                MarkDirty = function(rec, reason)
+                    dirtyEvents[#dirtyEvents + 1] = { id = rec and rec.id, reason = reason }
+                end,
+            },
+            Sandbox = {
+                NPCZombieDamageModelEnabled = function() return true end,
+                NPCZombieDamageStaminaStartRatio = function() return 0.30 end,
+                NPCZombieDamageBaseChance = function() return 0 end,
+                NPCZombieDamageHitRadius = function() return 2.2 end,
+                NPCZombieDamageCrowdChancePerExtra = function() return 15 end,
+                NPCZombieDamageCrowdEscalation = function() return 4 end,
+                NPCZombieDamageCrowdChanceCap = function() return 100 end,
+                NPCZombieDamageMinimumSkillMitigation = function() return 15 end,
+                NPCZombieDamageFitnessMitigationScale = function() return 45 end,
+                NPCZombieDamageMaximumSkillMitigation = function() return 60 end,
+                NPCDamageDealtMultiplier = function() return 1.0 end,
+                NPCWeaponDamageEnabled = function() return true end,
+            },
+            NPCWounds = {
+                ChooseZombieAttackPart = function() return { id = "ForeArm_L" } end,
+                RollZombieAttackType = function() return "scratch" end,
+                BuildSnapshot = function() return { parts = {}, wounds = {} } end,
+            },
+            CombatZombieReaction = {
+                Start = function() return true end,
+            },
+            CombatTactics = {
+                MarkZombieNearMiss = function() end,
+            },
+            Perception = {
+                CountZombiesInFrame = function() return 5 end,
+            },
+            Equipment = {
+                IsUsingTwoHandedOneHanded = function() return false end,
+            },
+            Network = {
+                Internal = {
+                    SnapshotParts = {},
+                    PresencePayload = {},
+                },
+            },
+            CombatResolution = {
+                IsWeaponDamageEnabled = function() return true end,
+            },
+        }
+        T.load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Constants.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Stamina/PNC_Stamina.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/PNC_Combat_Defense.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/CombatResolution/PNC_CombatResolution_Weapon.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/CombatResolution/PNC_CombatResolution_MeleeOutcome.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/PNC_Combat_ZombieReaction.lua")
+        PNC.CombatZombieReaction.Start = function() return true end
+        T.load("ProjectHoomans", "shared", "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_DomainDeltas.lua")
+        -- Wire PresencePayload_Build helper for BuildCombatDamageDelta check
+        PNC.Network.Internal.PresencePayload.Stamina = PNC.Stamina
+        PNC.Network.Internal.PresencePayload.Core = PNC.Core
+        PNC.Network.Internal.PresencePayload.Const = PNC.Const
+        T.load("ProjectHoomans", "shared", "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_PresencePayload_Build.lua")
+    end
+
+    makeStaminaEnv()
+
+    -- 6A: Event-driven swarm shield erosion (Isiah vs 5 zombies)
+    local isiah = {
+        id = "npc_isiah_swarm",
+        x = 10, y = 10, z = 0,
+        alive = true, presenceState = "live",
+        skills = { Fitness = 3, Strength = 3, LongBlunt = 2 },
+        health = { current = 100, max = 100, state = "normal" },
+        runtime = {},
+    }
+    local isiahBody = makeBenchZombie({ x = 10, y = 10, z = 0, onlineID = 9101 })
+    local attackerZ = makeBenchZombie({ x = 10.6, y = 10, z = 0, onlineID = 9102 })
+    local initSnap = PNC.Stamina.BuildSnapshot(isiah)
+    local startStamina = initSnap.current
+
+    -- Front vs behind defensive cost check
+    local frontRec = { id = "front_test", x = 0, y = 0, z = 0, skills = { Fitness = 2 }, runtime = {} }
+    local behindRec = { id = "behind_test", x = 0, y = 0, z = 0, skills = { Fitness = 2 }, runtime = {} }
+    local _, frontDrain = PNC.Stamina.SpendAction(frontRec, "defend_evade", { nearbyCount = 3, attackSide = "front", now = nowMs })
+    local _, behindDrain = PNC.Stamina.SpendAction(behindRec, "defend_evade", { nearbyCount = 3, attackSide = "behind", now = nowMs })
+    check(behindDrain > frontDrain * 1.30,
+        string.format("behind deflection drain (%.2f) must be ~1.35x front drain (%.2f)", behindDrain, frontDrain))
+
+    -- Simulate staggered zombie attack rolls from a 5-zombie swarm every 500ms
+    local rollsUntilWound = 0
+    local woundLanded = false
+    local blockedRegenVerified = false
+    local syncEventsQueued = 0
+    for step = 1, 15 do
+        nowMs = nowMs + 500
+        local ratioBefore = PNC.Stamina.GetRatio(isiah)
+        local avoided, defense = PNC.CombatDefense.ResolveZombieAttack(
+            isiah, isiahBody, attackerZ, nowMs, { attackSide = (step % 3 == 0) and "behind" or "front" }
+        )
+        if isiah.runtime.forceSyncEvent == "health_wounds" then
+            syncEventsQueued = syncEventsQueued + 1
+            isiah.runtime.forceSyncEvent = nil
+        end
+        if ratioBefore >= 0.30 then
+            check(avoided == true and defense.outcome == "stamina_safe",
+                "deterministic stamina shield must keep NPC immune while stamina >= 30% (step=" .. step .. ")")
+            check((defense.staminaSpent or 0) > 0,
+                "every deflected attack roll must visibly spend stamina (step=" .. step .. ")")
+        end
+        -- Tick Stamina.Update 250ms later: regenBlockedUntil must pause recovery cleanly
+        local afterRollCurrent = isiah.stamina.current
+        nowMs = nowMs + 250
+        PNC.Stamina.Update(isiah, isiahBody, nowMs)
+        if avoided and isiah.stamina.current == afterRollCurrent then
+            blockedRegenVerified = true
+        end
+        if not avoided then
+            woundLanded = true
+            rollsUntilWound = step
+            break
+        end
+    end
+    check(blockedRegenVerified == true,
+        "regenBlockedUntil must pause stamina recovery between swarm attack rolls without polling")
+    check(woundLanded == true and rollsUntilWound >= 4 and rollsUntilWound <= 10,
+        "5-zombie swarm must drain deterministic stamina shield below 30% and land wounds cleanly (rolls=" .. tostring(rollsUntilWound) .. ")")
+    check(syncEventsQueued >= 3,
+        "quantized 5% bucket sync must emit health_wounds deltas as stamina drops (queued=" .. tostring(syncEventsQueued) .. ")")
+
+    -- 6B: SP/MP domain delta parity (staminaVisibleUntil present on both health_wounds and combat_damage)
+    local hwDelta = PNC.Network.BuildHealthWoundsDelta(isiah)
+    local cdDelta = PNC.Network.BuildCombatDamageDelta(isiah)
+    check(hwDelta.staminaCurrent ~= nil and hwDelta.staminaMax ~= nil
+        and hwDelta.staminaState ~= nil and (tonumber(hwDelta.staminaVisibleUntil) or 0) > nowMs,
+        "BuildHealthWoundsDelta must replicate staminaCurrent/Max/State/VisibleUntil")
+    check(cdDelta.staminaCurrent ~= nil and cdDelta.staminaMax ~= nil
+        and cdDelta.staminaState ~= nil and (tonumber(cdDelta.staminaVisibleUntil) or 0) > nowMs,
+        "BuildCombatDamageDelta must replicate staminaCurrent/Max/State/VisibleUntil")
+
+    -- 6C: Weapon-weighted attack cost, lighter ranged cost & progressive exhaustion combat degradation
+    local heavyAxe = {
+        getActualWeight = function() return 3.5 end,
+        getEnduranceMod = function() return 1.2 end,
+        getMinDamage = function() return 1.0 end,
+        getMaxDamage = function() return 1.0 end,
+    }
+    local lightKnife = {
+        getActualWeight = function() return 0.4 end,
+        getEnduranceMod = function() return 0.8 end,
+        getMinDamage = function() return 1.0 end,
+        getMaxDamage = function() return 1.0 end,
+    }
+    local fighter = { id = "fighter_1", skills = { Fitness = 4, Strength = 4, Axe = 2 }, runtime = {} }
+    local axeDrain = PNC.Stamina.GetAttackDrain(fighter, "melee", "Axe", heavyAxe)
+    local knifeDrain = PNC.Stamina.GetAttackDrain(fighter, "melee", "ShortBlade", lightKnife)
+    local pistolDrain = PNC.Stamina.GetAttackDrain(fighter, "ranged", "Aiming", nil)
+    check(axeDrain > knifeDrain * 1.8,
+        string.format("heavy axe drain (%.2f) must significantly exceed light knife drain (%.2f)", axeDrain, knifeDrain))
+    check(pistolDrain <= 4.0,
+        string.format("ranged pistol drain (%.2f) must remain light (<= 4.0)", pistolDrain))
+
+    fighter.stamina = { current = 120, max = 120, state = "fresh" }
+    local freshDmg = PNC.CombatResolution.GetAttackDamage(fighter, "melee", heavyAxe, 10, 2)
+    local freshCd = PNC.CombatResolution.GetMeleeCooldown(fighter, 900, nil, { actionDurationMs = 500 })
+    local freshProf = PNC.CombatZombieReaction.ResolveReactionProfile(fighter, nil, attackerZ, { attackType = "melee", weaponItem = heavyAxe }, { roll = 0.9 })
+    fighter.stamina = { current = 10, max = 120, state = "exhausted" }
+    local exhDmg = PNC.CombatResolution.GetAttackDamage(fighter, "melee", heavyAxe, 10, 2)
+    local exhCd = PNC.CombatResolution.GetMeleeCooldown(fighter, 900, nil, { actionDurationMs = 500 })
+    local exhProf = PNC.CombatZombieReaction.ResolveReactionProfile(fighter, nil, attackerZ, { attackType = "melee", weaponItem = heavyAxe }, { roll = 0.9 })
+    check(exhDmg < freshDmg * 0.65, "exhausted melee damage must degrade progressively vs fresh")
+    check(exhCd > freshCd * 1.20, "exhausted melee cooldown must slow down progressively vs fresh")
+    check(exhProf.hitForce < freshProf.hitForce, "exhausted melee hitForce must degrade vs fresh")
+
+    -- 6D: Mutual-exclusion running vs walking vs sitting/sleeping + torso wound & fatigue coupling
+    local runner = {
+        id = "runner_1", skills = { Fitness = 2, Strength = 2 },
+        stamina = { current = 80, max = 100, state = "fresh", lastUpdatedAt = nowMs },
+        runtime = { pathing = { phase = "active", mode = "run", lastPhysicalMoveAt = nowMs } },
+    }
+    local runBody = makeBenchZombie({ x = 0, y = 0, onlineID = 9201 })
+    runBody:setRunning(true)
+    PNC.Stamina.Update(runner, runBody, nowMs + 1000)
+    check(runner.stamina.current <= 70.5,
+        string.format("running must drain cleanly with 0 simultaneous regen (cur=%.2f)", runner.stamina.current))
+
+    local walker = {
+        id = "walker_1", skills = { Fitness = 2, Strength = 2 },
+        stamina = { current = 60, max = 100, state = "working", lastUpdatedAt = nowMs },
+        runtime = { pathing = { phase = "active", mode = "walk", lastPhysicalMoveAt = nowMs } },
+    }
+    local walkBody = makeBenchZombie({ x = 0, y = 0, onlineID = 9202 })
+    PNC.Stamina.Update(walker, walkBody, nowMs + 1000)
+    check(walker.stamina.current > 60.5,
+        string.format("unencumbered normal walking must gently recover instead of draining (cur=%.2f)", walker.stamina.current))
+
+    local stander = {
+        id = "stander_1", skills = { Fitness = 2, Strength = 2 },
+        stamina = { current = 40, max = 100, state = "winded", lastUpdatedAt = nowMs },
+        runtime = {},
+    }
+    local sitter = {
+        id = "sitter_1", skills = { Fitness = 2, Strength = 2 },
+        stamina = { current = 40, max = 100, state = "winded", lastUpdatedAt = nowMs },
+        runtime = { roamingSeat = { phase = "SEATED", seatEntered = true } },
+    }
+    local sleeper = {
+        id = "sleeper_1", skills = { Fitness = 2, Strength = 2 },
+        stamina = { current = 40, max = 100, state = "winded", lastUpdatedAt = nowMs },
+        runtime = { facilityActivity = { phase = "SLEEPING", sleepSurfaceEntered = true } },
+    }
+    local torsoWounded = {
+        id = "wounded_1", skills = { Fitness = 2, Strength = 2 },
+        needs = { fatigue = 0.8 },
+        bodyHealth = { wounds = { Torso_Upper = { type = "laceration", damage = 12, bandaged = false } } },
+        stamina = { current = 40, max = 100, state = "winded", lastUpdatedAt = nowMs },
+        runtime = {},
+    }
+    PNC.Stamina.Update(stander, nil, nowMs + 1000)
+    PNC.Stamina.Update(sitter, nil, nowMs + 1000)
+    PNC.Stamina.Update(sleeper, nil, nowMs + 1000)
+    PNC.Stamina.Update(torsoWounded, nil, nowMs + 1000)
+    check(sitter.stamina.current > stander.stamina.current + 4.0,
+        "sitting must boost stamina recovery (~2x) over standing")
+    check(sleeper.stamina.current > sitter.stamina.current + 3.0,
+        "sleeping must boost stamina recovery (~2.8x) over sitting")
+    check(torsoWounded.stamina.max < stander.stamina.max
+        and torsoWounded.stamina.current < stander.stamina.current,
+        "torso breathing wound + high fatigue must reduce max stamina and throttle recovery")
+
+    -- 6E: 500-NPC Stamina.Update scale micro-benchmark (450 stationary full + 50 active)
+    local scaleNpcs = {}
+    local scaleBodies = {}
+    for i = 1, 500 do
+        local isActive = i <= 50
+        scaleNpcs[i] = {
+            id = "scale_stamina_" .. i,
+            skills = { Fitness = i % 10, Strength = i % 10 },
+            health = { current = 100, max = 100, state = "normal" },
+            runtime = isActive and {
+                pathing = { phase = "active", mode = (i <= 20) and "run" or "walk", lastPhysicalMoveAt = nowMs },
+            } or {},
+        }
+        PNC.Stamina.Update(scaleNpcs[i], nil, nowMs)
+        if isActive then
+            scaleNpcs[i].stamina.current = 55
+            scaleBodies[i] = makeBenchZombie({ x = i, y = 0, onlineID = 9500 + i })
+            if i <= 20 then scaleBodies[i]:setRunning(true) end
+        end
+    end
+    local idleForceSyncs = 0
+    local scaleT0 = os.clock()
+    local scaleTicks = 60
+    for tick = 1, scaleTicks do
+        nowMs = nowMs + 250
+        for i = 1, 500 do
+            if i <= 50 then
+                scaleNpcs[i].runtime.pathing.lastPhysicalMoveAt = nowMs
+            end
+            PNC.Stamina.Update(scaleNpcs[i], scaleBodies[i], nowMs)
+            if i > 50 and scaleNpcs[i].runtime.forceSyncEvent ~= nil then
+                idleForceSyncs = idleForceSyncs + 1
+            end
+        end
+    end
+    local scaleMsPerTick = msSince(scaleT0) / scaleTicks
+    print(string.format(
+        "  Swarm rollsToBreak=%d (start=%.0f->%.0f) | axe=%.1f knife=%.1f pistol=%.1f | 500-NPC update=%.3f ms/tick | idleSyncs=%d",
+        rollsUntilWound,
+        startStamina,
+        isiah.stamina.current,
+        axeDrain,
+        knifeDrain,
+        pistolDrain,
+        scaleMsPerTick,
+        idleForceSyncs
+    ))
+    check(idleForceSyncs == 0, "450 stationary full-stamina NPCs must emit 0 sync events")
+    check(scaleMsPerTick < 1.0,
+        string.format("500-NPC Stamina.Update %.3f ms/tick must stay < 1.0 ms/tick", scaleMsPerTick))
+end
+
 if #failures > 0 then
     print(string.format("\nSUMMARY: %d failures (BASELINE_MODE=%s)", #failures, tostring(BASELINE_MODE)))
     if not BASELINE_MODE then os.exit(1) end

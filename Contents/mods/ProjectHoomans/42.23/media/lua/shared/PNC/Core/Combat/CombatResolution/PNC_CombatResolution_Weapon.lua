@@ -55,6 +55,12 @@ function Resolution.GetAttackDamage(record, attackType, weaponItem, fallback, sk
         local moodMods = PNC.Mood.GetCombatModifiers(record)
         damage = damage * (tonumber(moodMods and moodMods.damageMultiplier) or 1.0)
     end
+    if attackType ~= "ranged"
+        and PNC.Stamina and type(PNC.Stamina.GetCombatModifiers) == "function"
+    then
+        local staminaMods = PNC.Stamina.GetCombatModifiers(record)
+        damage = damage * (tonumber(staminaMods and staminaMods.damageMult) or 1.0)
+    end
     return damage
 end
 

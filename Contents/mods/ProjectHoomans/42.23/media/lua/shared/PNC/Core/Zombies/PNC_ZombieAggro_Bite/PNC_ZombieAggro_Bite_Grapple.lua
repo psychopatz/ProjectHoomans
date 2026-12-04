@@ -201,6 +201,15 @@ function BiteInternal.ResolveGrappleOutcome(
         if entry.pushReactionApplied ~= true then
             applyBreakFreeReaction(zombie, npcBody, record)
             entry.pushReactionApplied = true
+            if (tonumber(entry.staminaSpent) or 0) <= 0
+                and PNC.Stamina and type(PNC.Stamina.SpendAction) == "function"
+            then
+                PNC.Stamina.SpendAction(record, "defend_shove", {
+                    nearbyCount = entry.nearbyCount or 1,
+                    attackSide = entry.attackSide,
+                    now = now,
+                })
+            end
         end
         return "defended", shoveBump
     end

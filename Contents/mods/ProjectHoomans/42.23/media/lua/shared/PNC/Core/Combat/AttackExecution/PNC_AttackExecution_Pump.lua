@@ -106,6 +106,15 @@ function Combat.PumpAttackAction(record, zombie)
             action.lastResult = false
             action.lastReason = "target_out_of_range_at_hit"
             action.lastDetail = nil
+            if PNC.Stamina and type(PNC.Stamina.SpendAction) == "function" then
+                local weaponItem = Internal.resolveWeaponItem
+                    and Internal.resolveWeaponItem(record, zombie) or nil
+                PNC.Stamina.SpendAction(record, "melee_whiff", {
+                    skillID = action.skillID,
+                    weaponItem = weaponItem,
+                    now = now,
+                })
+            end
         else
             action.lastResult, action.lastReason, action.lastDetail =
                 Internal.applyAttackActionHit(record, zombie, action, target)

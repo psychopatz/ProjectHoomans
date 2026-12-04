@@ -1,4 +1,4 @@
--- Unified actor-agnostic World-Hour Needs + Anchor-Slope Stamina/Stress engine.
+-- Unified actor-agnostic World-Hour Needs + Anchor-Slope Stress engine.
 -- Built atop PNC.DeterministicStat so BOTH colonists and non-colonists share
 -- one deterministic O(1) model with mutation-only persistence/network sync.
 --
@@ -8,8 +8,9 @@
 --   * Only 2 persisted floats (`record.pseudoNeeds = { fedH, drankH }`) once
 --     mutated; capped at 0.88 so roamers never silently starve off-screen.
 --
--- Stamina & Stress (actor-agnostic anchor-slope `{ v, t, r }`):
---   * Stored in `record.runtime.statAnchors` (bake-on-transition, zero ticks).
+-- Stress (actor-agnostic anchor-slope `{ v, t, r }`):
+--   * Stored in `record.runtime.statAnchors.stress` (bake-on-transition, zero ticks).
+--   * Stamina is owned solely by PNC.Stamina (single source of truth).
 
 PNC = PNC or {}
 PNC.WorldHourNeeds = PNC.WorldHourNeeds or {}
@@ -140,7 +141,8 @@ function WorldNeeds.SatisfyPseudoNeed(record, needType, reliefOrSpec, at)
     return false
 end
 
--- Actor-agnostic stamina anchor `{ v, t, r }` (time unit: milliseconds; value [0, 1]).
+-- Actor-agnostic stress anchor `{ v, t, r }` (time unit: world hours; decays naturally).
+-- Note: Stamina is owned solely by PNC.Stamina (single source of truth).
 local function ensureStatAnchor(record, key, defaultVal, now, defaultRate)
     record.runtime = record.runtime or {}
     record.runtime.statAnchors = record.runtime.statAnchors or {}
@@ -152,30 +154,6 @@ local function ensureStatAnchor(record, key, defaultVal, now, defaultRate)
     return a
 end
 
-function WorldNeeds.GetStamina(record, at)
-    if type(record) ~= "table" then return 1 end
-    local rt = record.runtime
-    local a = rt and rt.statAnchors and rt.statAnchors.stamina or nil
-    if not a then return 1 end
-    return Stat.Evaluate(a, nowMs(at), 0, 1)
-end
-
--- Bake-on-transition for stamina (e.g. start sprint: rate = -0.00004/ms; idle regen: +0.00003/ms).
-function WorldNeeds.SetStaminaRate(record, ratePerMs, at)
-    if type(record) ~= "table" then return 1 end
-    local now = nowMs(at)
-    local a = ensureStatAnchor(record, "stamina", 1, now, 0)
-    return Stat.Bake(a, now, ratePerMs, 0, 1)
-end
-
-function WorldNeeds.ConsumeStamina(record, cost, at)
-    if type(record) ~= "table" then return 1 end
-    local now = nowMs(at)
-    local a = ensureStatAnchor(record, "stamina", 1, now, 0)
-    return Stat.Shift(a, now, -math.abs(tonumber(cost) or 0), 0, 1)
-end
-
--- Actor-agnostic stress anchor `{ v, t, r }` (time unit: world hours; decays naturally).
 local DEFAULT_STRESS_DECAY_PER_HOUR = -0.08
 
 function WorldNeeds.GetStress(record, at)

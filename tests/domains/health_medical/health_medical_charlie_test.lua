@@ -2802,12 +2802,8 @@ T.suite("health_medical.health_medical_charlie", function()
         local muchLater = WorldNeeds.GetPseudoNeed(roamer, "hunger", 200)
         T.truthy(muchLater >= 0 and muchLater <= 0.88, "off-screen forage wrap prevents lethal starvation")
 
-        -- Actor-agnostic stamina & stress anchors
-        T.equal(WorldNeeds.GetStamina(roamer, 10000), 1, "untouched stamina defaults to 1")
-        WorldNeeds.SetStaminaRate(roamer, -0.0001, 10000)
-        T.truthy(math.abs(WorldNeeds.GetStamina(roamer, 14000) - 0.6) < 0.0001, "stamina drains deterministically while sprinting")
-        WorldNeeds.ConsumeStamina(roamer, 0.2, 14000)
-        T.truthy(math.abs(WorldNeeds.GetStamina(roamer, 14000) - 0.4) < 0.0001, "discrete stamina cost applies immediately")
+        -- Stress anchor (stamina is owned solely by PNC.Stamina — no split system)
+        T.equal(WorldNeeds.GetStamina, nil, "WorldNeeds must not carry a duplicate split stamina API")
 
         WorldNeeds.AddStress(roamer, 0.6, 100)
         T.truthy(math.abs(WorldNeeds.GetStress(roamer, 100) - 0.6) < 0.0001, "stress spike registers at t0")

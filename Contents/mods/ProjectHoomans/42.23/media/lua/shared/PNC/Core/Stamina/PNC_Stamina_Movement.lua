@@ -153,7 +153,7 @@ function Stamina.BuildMovementProfile(record, requestedMode, options)
     }
 end
 
-function Stamina.ApplyMovementDrain(record, elapsedSeconds)
+function Stamina.ApplyMovementDrain(record, elapsedSeconds, zombie)
     local stamina = record and record.stamina or nil
     local runtime = ensureRuntime(record)
     local lane = runtime and runtime.pathing or nil
@@ -163,13 +163,13 @@ function Stamina.ApplyMovementDrain(record, elapsedSeconds)
     local drain
 
     if not stamina or not lane then
-        return 0
+        return 0, false
     end
     if lane.phase ~= "requested" and lane.phase ~= "active" then
         if runtime then
             runtime.staminaRecoveryMode = runtime.target and "combat_close" or nil
         end
-        return 0
+        return 0, false
     end
     -- A movement intent is not physical movement. In MP the server may keep a
     -- delegated lane active while the visible client body is blocked or has
@@ -189,12 +189,36 @@ function Stamina.ApplyMovementDrain(record, elapsedSeconds)
             runtime.staminaRecoveryMode =
                 runtime.target and "combat_close" or nil
         end
-        return 0
+        return 0, false
     end
 
-    profileKey = lane.profileKey or lane.resolvedMode or lane.mode or "walk"
+    profileKey = tostring(lane.profileKey or lane.resolvedMode or lane.mode or "walk")
+    if zombie and type(zombie.isRunning) == "function" and zombie:isRunning() == true then
+        profileKey = "run"
+    end
     staminaMode = tostring(lane.staminaMode or "travel")
+    local encRatio = tonumber(stamina.encumbranceRatio) or 0
+    local heavyEncumbered = encRatio >= 1.25
+    local exhausted = runtime and runtime.moveExhausted == true or false
+    local isWalkProfile = profileKey == "walk"
+        or profileKey == "recovery_walk"
+        or profileKey == "limp"
+        or profileKey == "recovery_limp"
+
+    -- Vanilla Build 42 parity: normal unencumbered walking does not burn
+    -- stamina; Stamina.Update applies gentle walking recovery instead so drain
+    -- and recovery never fight on the same tick.
+    if isWalkProfile and not heavyEncumbered and not exhausted
+        and staminaMode ~= "combat_close"
+    then
+        runtime.staminaRecoveryMode = staminaMode
+        return 0, false
+    end
+
     drainPerSecond = getDrainPerSecond(profileKey)
+    if isWalkProfile and heavyEncumbered and not exhausted then
+        drainPerSecond = math.max(1.2, drainPerSecond * 0.6)
+    end
     if staminaMode == "combat_close" then
         drainPerSecond = drainPerSecond + 1.0
     elseif staminaMode == "combat_retreat" and profileKey == "run" then
@@ -202,16 +226,24 @@ function Stamina.ApplyMovementDrain(record, elapsedSeconds)
     elseif staminaMode == "crawl" then
         drainPerSecond = math.max(0.5, drainPerSecond - 0.2)
     end
-    if runtime and runtime.moveExhausted == true then
+    if exhausted then
         drainPerSecond = math.max(0.5, drainPerSecond * 0.55)
         runtime.staminaRecoveryMode = "move_recovery"
     else
         runtime.staminaRecoveryMode = staminaMode
     end
+    local cache = runtime and runtime.staminaDerivedCache or nil
     drainPerSecond = drainPerSecond
         * (tonumber(stamina.encumbranceDrainMultiplier) or 1)
+        * (cache and tonumber(cache.traitDrainMult) or 1)
 
     drain = math.max(0, drainPerSecond * math.max(0, tonumber(elapsedSeconds) or 0))
     stamina.current = clamp((tonumber(stamina.current) or 0) - drain, 0, tonumber(stamina.max) or 100)
-    return drain
+    if drain > 0 then
+        stamina.visibleUntil = math.max(
+            tonumber(stamina.visibleUntil) or 0,
+            now + (tonumber(Const.STAMINA_VISIBLE_MS) or 4000)
+        )
+    end
+    return drain, drain > 0
 end

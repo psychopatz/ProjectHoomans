@@ -84,7 +84,7 @@ local function resolveAttack(entry, record, zombie, npcBody, now)
     local defense
     if CombatDefense and CombatDefense.ResolveZombieAttack then
         avoided, defense = CombatDefense.ResolveZombieAttack(
-            record, npcBody, zombie, now
+            record, npcBody, zombie, now, { attackSide = entry.attackSide }
         )
     end
     if avoided then
@@ -121,6 +121,7 @@ local function copyDefenseOutcome(entry, result, defense)
     entry.avoidChance = defense and defense.avoidChance or nil
     entry.avoidRoll = defense and defense.roll or nil
     entry.pushed = defense and defense.pushed == true or false
+    entry.staminaSpent = defense and tonumber(defense.staminaSpent) or 0
     -- CombatDefense.ResolveNearMiss already applied ZombieReaction.Start and
     -- BroadcastZombieReaction when defense.pushed == true. Mark it so grapple
     -- resolution does not apply a duplicate second shove on the same tick.

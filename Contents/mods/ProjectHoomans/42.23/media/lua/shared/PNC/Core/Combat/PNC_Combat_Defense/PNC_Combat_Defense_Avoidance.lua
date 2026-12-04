@@ -70,7 +70,7 @@ local function storeAvoidanceResult(
         and (pushed and "avoided_push" or "avoided") or "hit"
 end
 
-function Internal.ResolveAvoidanceAttack(record, npcBody, zombie, now)
+function Internal.ResolveAvoidanceAttack(record, npcBody, zombie, now, options)
     local state = Defense.Refresh(record, npcBody, now)
     local nearbyCount
     local part
@@ -83,6 +83,7 @@ function Internal.ResolveAvoidanceAttack(record, npcBody, zombie, now)
     local avoided
     local pushRoll
     local pushed = false
+    local staminaSpent = 0
     if not state then return false, nil end
     nearbyCount = math.max(1, tonumber(state.nearbyCount) or 0)
     part = Wounds and Wounds.ChooseZombieAttackPart
@@ -103,11 +104,24 @@ function Internal.ResolveAvoidanceAttack(record, npcBody, zombie, now)
             now,
             tonumber(Const.NPC_ZOMBIE_DEFENSE_PUSH_CHANCE) or 0.50
         )
+        if PNC.Stamina and type(PNC.Stamina.SpendAction) == "function" then
+            local _, spent = PNC.Stamina.SpendAction(
+                record,
+                pushed == true and "defend_shove" or "defend_evade",
+                {
+                    nearbyCount = nearbyCount,
+                    attackSide = type(options) == "table" and options.attackSide or nil,
+                    now = now,
+                }
+            )
+            staminaSpent = tonumber(spent) or 0
+        end
     end
     storeAvoidanceResult(
         state, part, damageType, fitness, protection,
         mobilityChance, chance, roll, avoided, pushRoll, pushed, now
     )
+    state.staminaSpent = staminaSpent
     return avoided, {
         outcome = state.outcome,
         part = part,
@@ -121,5 +135,6 @@ function Internal.ResolveAvoidanceAttack(record, npcBody, zombie, now)
         avoidChance = chance,
         roll = roll,
         pushed = pushed,
+        staminaSpent = staminaSpent,
     }
 end

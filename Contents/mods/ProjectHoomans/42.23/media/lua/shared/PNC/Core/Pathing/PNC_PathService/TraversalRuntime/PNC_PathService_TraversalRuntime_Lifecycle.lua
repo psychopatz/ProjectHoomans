@@ -108,6 +108,14 @@ function Internal.beginTraversalAction(zombie, record, lane, spec)
     elseif zombie.setBumpType then
         zombie:setBumpType(lane.traversalAction.anim)
     end
+    if PNC.Stamina and type(PNC.Stamina.SpendAction) == "function" then
+        local travKind = tostring(lane.traversalAction.kind or "")
+        if travKind == "fence_climb" then
+            PNC.Stamina.SpendAction(record, "vault_fence", { now = now })
+        elseif travKind == "window_climb" then
+            PNC.Stamina.SpendAction(record, "climb_window", { now = now })
+        end
+    end
     if Internal.logTraversalEvent then
         Internal.logTraversalEvent(
             record,
