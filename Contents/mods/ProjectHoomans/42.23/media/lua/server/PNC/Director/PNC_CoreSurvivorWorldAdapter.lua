@@ -403,6 +403,14 @@ local function ensureGeneratedPlanFaction(current, plan)
     if not factionID or current:GetFaction(factionID) then
         return current
     end
+    -- Generated group and community plans carry `plan.factionPlan` whenever
+    -- they create a brand-new faction; World.Bootstrap.CommitGroupPlan and
+    -- CommitCommunityPlan upsert `item.factionPlan` atomically.
+    if type(plan.factionPlan) == "table"
+        and tostring(plan.factionPlan.id or factionID) ~= ""
+    then
+        return current
+    end
     local report, reason = Adapter.ReconcileExistingWorld()
     if not report then
         return nil, "core_generation_reconcile_failed:" .. tostring(reason)

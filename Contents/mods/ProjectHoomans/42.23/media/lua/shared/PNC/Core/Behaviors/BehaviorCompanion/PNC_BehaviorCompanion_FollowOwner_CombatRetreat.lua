@@ -37,6 +37,11 @@ function H.TryHandle(record, zombie, now)
             SetFollowMode(record, "combat_retreat")
             return true, retreatState
         end
+        retreatState.lowStaminaPhase = nil
+        retreatState.lowStaminaAttackUntil = 0
+        if CombatTactics.EndStaminaRecovery then
+            CombatTactics.EndStaminaRecovery(record)
+        end
     end
     retreatWasActive = retreatState
         and (retreatState.phase == "retreat" or retreatState.phase == "strafe")

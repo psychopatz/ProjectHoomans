@@ -29,6 +29,8 @@ local function isKnowledgeBypassed()
                 and PNC.Client.CanUseDebug())
 end
 
+local relationFor
+
 local function isSettlementKnown(snapshot, site, community)
     if isKnowledgeBypassed() then return true end
     local relation = relationFor(snapshot, community)
@@ -86,7 +88,7 @@ local function communitiesBySite(snapshot)
     return output
 end
 
-local function relationFor(snapshot, community)
+relationFor = function(snapshot, community)
     local factionID = community and community.factionID
     return factionID
         and snapshot

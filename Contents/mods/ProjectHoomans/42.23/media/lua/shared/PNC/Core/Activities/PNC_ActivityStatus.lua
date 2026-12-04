@@ -276,32 +276,12 @@ Status.Register("combat", 90, function(record)
         end
         return activity("combat", "UI_PNC_Activity_Fighting", "Fighting")
     end
-    -- Surface stamina recovery / retreat states truthfully on nameplates
-    -- instead of displaying "Engaging" while an exhausted NPC is backing away
-    -- or holding at safe distance to catch their breath.
-    local recovery = runtime.combatRecovery
-    local retreat = runtime.combatRetreat
-    local retreatReason = type(retreat) == "table" and tostring(retreat.reason or "") or ""
-    local recoveryActive = (type(recovery) == "table" and recovery.active == true)
-        or (type(retreat) == "table" and retreat.lowStaminaPhase ~= nil)
-        or (runtime.retreatMode == true and (
-            retreatReason == "recovering_stamina"
-            or retreatReason == "exhausted_recovery_retreat"
-            or retreatReason == "recovering_stamina_safe"
-        ))
-    if recoveryActive then
-        local holdingToRecover = (type(retreat) == "table" and retreat.lowStaminaPhase == "recover")
-            or (type(recovery) == "table" and tostring(recovery.reason or "") == "recovering_stamina_safe")
-            or retreatReason == "recovering_stamina_safe"
-        if holdingToRecover then
-            return activity("recovering_stamina", nil, "Recovering")
-        end
-        return activity("retreating", nil, "Retreating")
-    end
     -- A selected target, a recent damage lease, or a threat-guard scan is
     -- not proof that an attack has started. Keep the target visible as an
     -- engagement state so the nameplate cannot claim Fighting while the
     -- combat pump is still approaching, blocked, or has no valid action.
+    -- Stamina recovery emotes (*Catching my breath*, *Breathing heavily*, etc.)
+    -- are owned solely by snapshot.staminaRecovery -> NameplatePresentation.RecoveryStatus.
     if type(target) == "table"
         and tostring(target.kind or "") ~= ""
     then

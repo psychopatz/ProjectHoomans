@@ -142,8 +142,36 @@ function Internal.LogTransition(eventName, record, zombie, state, target, reason
     })
 end
 
+local function tgClockMs()
+    if type(getTimeInMillis) == "function" then
+        local ok, v = pcall(getTimeInMillis)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    if type(getTimestampMs) == "function" then
+        local ok, v = pcall(getTimestampMs)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    return 0
+end
+
+local function stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
+    if not prof or not runtime then return end
+    local dt = tgClockMs() - tStart
+    if dt >= 40 then
+        runtime._tgSub = "npc=" .. tostring(tNpc)
+            .. ",imm=" .. tostring(tImm)
+            .. ",prox=" .. tostring(tProx)
+            .. ",alrt=" .. tostring(tAlert)
+            .. ",comp=" .. tostring(tComp)
+    end
+end
+
 function Internal.RefreshTarget(record, state, threatContext, now)
     local runtime = record.runtime or {}
+    local prof = Diagnostics and Diagnostics.Enabled == true
+    local tStart = prof and tgClockMs() or 0
+    local tNpc, tImm, tProx, tAlert, tComp = 0, 0, 0, 0, 0
+    runtime._tgSub = nil
     local current = state.target or runtime.target
     local candidate
     local options
@@ -215,33 +243,43 @@ function Internal.RefreshTarget(record, state, threatContext, now)
         end
     end
     if Targeting and Targeting.ResolveImmediateNPCThreat then
+        local s0 = prof and tgClockMs() or 0
         candidate = Targeting.ResolveImmediateNPCThreat(record)
+        if prof then tNpc = tgClockMs() - s0 end
         if Internal.IsThreat(candidate, threatContext) then
             auditDecision("target_acquired", record, nil, candidate,
                 "immediate_npc")
+            stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
             return publishIfBase(threatContext, candidate, now)
         end
     end
     if zombiesPresent and Targeting and Targeting.ResolveImmediateZombieThreat then
+        local s0 = prof and tgClockMs() or 0
         candidate = Targeting.ResolveImmediateZombieThreat(record)
+        if prof then tImm = tgClockMs() - s0 end
         if Internal.IsThreat(candidate, threatContext) then
             publishZombieGroupAlert(record, candidate, now)
             auditDecision("target_acquired", record, nil, candidate,
                 "immediate_zombie")
+            stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
             return publishIfBase(threatContext, candidate, now)
         end
     end
     if zombiesPresent and PNC.Perception and PNC.Perception.FindProximityZombieAlert then
+        local s0 = prof and tgClockMs() or 0
         candidate = PNC.Perception.FindProximityZombieAlert(
             record,
             threatContext.radius
         )
+        if prof then tProx = tgClockMs() - s0 end
         if Internal.IsThreat(candidate, threatContext) then
             auditDecision("target_acquired", record, nil, candidate,
                 candidate.alertOnly and "group_alert" or "proximity")
+            stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
             return publishIfBase(threatContext, candidate, now)
         end
     end
+    local sAlert0 = prof and tgClockMs() or 0
     if PNC.Perception and PNC.Perception.FindNPCGroupAlert then
         candidate = PNC.Perception.FindNPCGroupAlert(
             record,
@@ -252,8 +290,10 @@ function Internal.RefreshTarget(record, state, threatContext, now)
             true
         )
         if Internal.IsThreat(candidate, threatContext) then
+            if prof then tAlert = tgClockMs() - sAlert0 end
             auditDecision("target_acquired", record, nil, candidate,
                 "npc_group_alert")
+            stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
             return candidate
         end
     end
@@ -268,12 +308,15 @@ function Internal.RefreshTarget(record, state, threatContext, now)
             allowIndoorAssist
         )
         if Internal.IsThreat(candidate, threatContext) then
+            if prof then tAlert = tgClockMs() - sAlert0 end
             auditDecision("target_acquired", record, nil, candidate,
                 candidate.indoorAssist == true
                     and "ally_indoor_assist" or "ally_threat_warning")
+            stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
             return candidate
         end
     end
+    if prof then tAlert = tgClockMs() - sAlert0 end
     options = {
         areaDefense = threatContext.targetPolicy ~= "owner",
     }
@@ -281,6 +324,7 @@ function Internal.RefreshTarget(record, state, threatContext, now)
         options.ownerEngaged = runtime.followState
             and runtime.followState.ownerEngaged == true or false
     end
+    local sComp0 = prof and tgClockMs() or 0
     if Companion and Companion.Internal
         and Companion.Internal.ResolveThreatTarget
     then
@@ -303,12 +347,15 @@ function Internal.RefreshTarget(record, state, threatContext, now)
             threatContext.radius
         )
     end
+    if prof then tComp = tgClockMs() - sComp0 end
     if Internal.IsThreat(candidate, threatContext) then
         auditDecision("target_acquired", record, nil, candidate,
             "resolver")
+        stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
         return publishIfBase(threatContext, candidate, now)
     end
     auditDecision("target_rejected", record, nil, candidate, "no_eligible_threat")
+    stampTgSub(runtime, prof, tStart, tNpc, tImm, tProx, tAlert, tComp)
     return nil
 end
 

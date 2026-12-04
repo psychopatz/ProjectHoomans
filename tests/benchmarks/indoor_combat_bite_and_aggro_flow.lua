@@ -2037,9 +2037,14 @@ do
     )
     check(rMoved == true and (rReason == "recovering_stamina" or rReason == "recovering_stamina_safe"),
         "exhausted ranged NPC must transition into recovery retreat/hold (got " .. tostring(rReason) .. ")")
+    local rangedRecSnap = PNC.CombatTactics.BuildStaminaRecoverySnapshot(rangedExhausted)
+    check(rangedRecSnap.active == true
+        and type(rangedRecSnap.emoteKey) == "string"
+        and string.find(rangedRecSnap.emoteKey, "UI_PNC_Recovery_", 1, true) == 1,
+        "canonical staminaRecovery nameplate emote must activate during recovery retreat (got " .. tostring(rangedRecSnap.emoteKey) .. ")")
     local rangedAct = PNC.ActivityStatus.Build(rangedExhausted)
-    check(rangedAct ~= nil and (rangedAct.fallback == "Retreating" or rangedAct.fallback == "Recovering"),
-        "nameplate activity must show Retreating/Recovering instead of Engaging during stamina recovery (got " .. tostring(rangedAct and rangedAct.fallback) .. ")")
+    check(rangedAct == nil or (rangedAct.fallback ~= "Retreating" and rangedAct.fallback ~= "Recovering"),
+        "ActivityStatus must not duplicate staminaRecovery with a split Retreating/Recovering label (got " .. tostring(rangedAct and rangedAct.fallback) .. ")")
 
     -- Stalled/exhausted melee must NEVER march forward via moveToMelee
     PNC.Combat = {
@@ -2648,13 +2653,46 @@ do
     D.EndTiming(tok, tStart)
     check(D.TickSpike.samplingActive == false, "EndTiming('Server.Update') must clear TickSpike.samplingActive")
 
+    -- 8F: Stale runtime.zombieAttacker (>1500ms) must expire cleanly and NOT force urgent ThreatGuard scans
+    local staleTgRefreshes = 0
+    PNC.Const.ZOMBIE_ATTACKER_OBSERVATION_MS = 1500
+    PNC.BehaviorThreatGuard = {
+        Internal = {
+            Lifecycle = {
+                SCAN_MS = 350,
+                nowValue = function(v) return tonumber(v) or nowMs end,
+            },
+            ActiveTick = { Run = function() return false end },
+            ResolveContext = function() return { radius = 6, source = "follow", ownerKind = "follow", token = "t" } end,
+            RefreshTarget = function()
+                staleTgRefreshes = staleTgRefreshes + 1
+                return nil
+            end,
+            Engage = function() return false end,
+        },
+    }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Behaviors/ThreatGuard/PNC_BehaviorThreatGuard_Tick.lua")
+    local staleRec = {
+        id = "s8_stale_attacker",
+        x = 0, y = 0, z = 0,
+        alive = true, presenceState = "live",
+        runtime = {
+            threatGuardNextScanAt = nowMs + 400,
+            zombieAttacker = { zombieId = "old_z", observedAt = nowMs - 5000 },
+        },
+    }
+    PNC.BehaviorThreatGuard.Tick(staleRec, makeBenchZombie({ x = 0, y = 0, onlineID = 8899 }), nowMs)
+    check(staleTgRefreshes == 0 and staleRec.runtime.zombieAttacker == nil,
+        "stale runtime.zombieAttacker (>1500ms) must expire and NOT bypass threatGuardNextScanAt (refreshes=" .. tostring(staleTgRefreshes) .. ")")
+
     print(string.format(
-        "  FriendlyActorLOS=%d | RoamDupScans=%d | AStarInflightCapped=%s | SocialCombatDeferred=%s | MultiNpcSpikeCount=%d",
+        "  FriendlyActorLOS=%d | RoamDupScans=%d | AStarInflightCapped=%s | SocialCombatDeferred=%s | MultiNpcSpikeCount=%d | StaleAttackerBypass=%d",
         actorSearchLOSCalls,
         roamTargetCalls,
         tostring(admitClose == false),
         tostring(drainedInCombat == 0),
-        D.TickSpike.recordCount
+        D.TickSpike.recordCount,
+        staleTgRefreshes
     ))
 end
 

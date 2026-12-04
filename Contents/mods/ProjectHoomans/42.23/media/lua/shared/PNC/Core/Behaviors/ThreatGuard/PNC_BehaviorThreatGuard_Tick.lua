@@ -27,11 +27,22 @@ end
 local function hasUrgentThreatSignal(record, runtime, now)
     if runtime.target ~= nil then return true end
     local attacker = runtime.zombieAttacker
-    if type(attacker) == "table" and (tonumber(attacker.observedAt) or 0) > 0 then
-        return true
+    if type(attacker) == "table" then
+        local obsAt = tonumber(attacker.observedAt) or 0
+        local ttlMs = tonumber(PNC.Const and PNC.Const.ZOMBIE_ATTACKER_OBSERVATION_MS) or 1500
+        if obsAt > 0 and now >= obsAt and (now - obsAt) <= ttlMs then
+            return true
+        end
+        -- Expire stale pursuit observations so ThreatGuard, Roaming, and
+        -- FollowOwner stop bypassing scan cooldowns on every tick.
+        runtime.zombieAttacker = nil
     end
     local alert = runtime.zombieAlert
     if type(alert) == "table" and now < (tonumber(alert.expiresAt) or 0) then
+        return true
+    end
+    local recentThreat = runtime.recentThreat
+    if type(recentThreat) == "table" and now < (tonumber(recentThreat.expiresAt) or 0) then
         return true
     end
     local recent = runtime.recentAttacker

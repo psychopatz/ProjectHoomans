@@ -165,13 +165,17 @@ function Common.ClearCombatTarget(record, reason, zombie)
         and record.runtime.target or nil
     record.runtime = record.runtime or {}
     local runtime = record.runtime
+    local recoveryActive = (type(runtime.combatRecovery) == "table"
+            and runtime.combatRecovery.active == true)
+        or (type(runtime.combatRetreat) == "table"
+            and runtime.combatRetreat.lowStaminaPhase ~= nil)
     if previousTarget == nil
         and runtime.attackAction == nil
         and (tonumber(runtime.inCombatUntil) or 0) <= 0
         and not (runtime.equipmentLeaseState
             and runtime.equipmentLeaseState.entries
             and runtime.equipmentLeaseState.entries.combat)
-        and runtime.staminaRecoveryActive ~= true
+        and not recoveryActive
         and runtime.equipmentAttackModeApplied == false
         and runtime.targetKind == "none"
     then
@@ -202,6 +206,12 @@ function Common.ClearCombatTarget(record, reason, zombie)
     end
     if combatTactics and combatTactics.EndStaminaRecovery then
         combatTactics.EndStaminaRecovery(record)
+    end
+    if type(runtime.combatRetreat) == "table"
+        and runtime.combatRetreat.lowStaminaPhase ~= nil
+    then
+        runtime.combatRetreat.lowStaminaPhase = nil
+        runtime.combatRetreat.lowStaminaAttackUntil = 0
     end
     committedAttack = Combat and Combat.HasActiveAttack
         and Combat.HasActiveAttack(record, Core.Now())

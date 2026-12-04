@@ -143,7 +143,13 @@ local function refreshLocalAuthoritySnapshots(now)
                 or (tonumber(previous.staminaVisibleUntil) or 0)
                     ~= (tonumber(liveStamina.visibleUntil) or 0)
             )
-            if not revChanged and not posChanged and not attackActive and not prevAttackActive and not staminaChanged then
+            local liveRecoveryActive = type(runtime) == "table"
+                and type(runtime.combatRecovery) == "table"
+                and runtime.combatRecovery.active == true
+            local prevRecoveryActive = type(previous.staminaRecovery) == "table"
+                and previous.staminaRecovery.active == true
+            local recoveryChanged = liveRecoveryActive ~= prevRecoveryActive
+            if not revChanged and not posChanged and not attackActive and not prevAttackActive and not staminaChanged and not recoveryChanged then
                 builtAtByID[id] = now
                 snapshot = nil
             elseif type(Network.BuildPresenceDelta) == "function" then

@@ -78,8 +78,17 @@ function H.TryHandle(
     -- Damage memory and the zombie-aggro bridge are cheap urgent signals.
     -- They bypass the owner leash so a separated follower never ignores an
     -- attacker just because it was already trying to catch up.
+    local liveZombieAttacker = record.runtime.zombieAttacker
+    if type(liveZombieAttacker) == "table" then
+        local obsAt = tonumber(liveZombieAttacker.observedAt) or 0
+        local ttlMs = tonumber(Const.ZOMBIE_ATTACKER_OBSERVATION_MS) or 1500
+        if obsAt <= 0 or now < obsAt or (now - obsAt) > ttlMs then
+            record.runtime.zombieAttacker = nil
+            liveZombieAttacker = nil
+        end
+    end
     if record.runtime.recentThreat
-        or record.runtime.zombieAttacker
+        or liveZombieAttacker
         or record.runtime.target
             and record.runtime.target.immediateSelfDefense == true
     then

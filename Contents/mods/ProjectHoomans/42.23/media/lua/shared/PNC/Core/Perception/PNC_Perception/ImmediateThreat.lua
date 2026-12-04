@@ -17,10 +17,12 @@ local function resolveObservedAttacker(record, now, limit)
     local observedVisibilityKind
     local observedTarget
     observed = record.runtime and record.runtime.zombieAttacker or nil
-    if not observed
-        or now - (tonumber(observed.observedAt) or 0)
-            > (tonumber(Const.ZOMBIE_ATTACKER_OBSERVATION_MS) or 1500)
-    then
+    if not observed then
+        return nil
+    end
+    local obsAt = tonumber(observed.observedAt) or 0
+    if now - obsAt > (tonumber(Const.ZOMBIE_ATTACKER_OBSERVATION_MS) or 1500) then
+        if record.runtime then record.runtime.zombieAttacker = nil end
         return nil
     end
     observedZombie = Perception.FindZombieByID
