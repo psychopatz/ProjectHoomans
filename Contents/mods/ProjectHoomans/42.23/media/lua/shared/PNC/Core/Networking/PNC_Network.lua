@@ -88,6 +88,8 @@ end
 PNC.Network.ServerState = PNC.Network.ServerState or {
     interests = {},
     rosterDeltas = {},
+    staminaDeltas = {},
+    hasStaminaDeltas = false,
     rosterRevision = 0,
     fullSyncSerial = 0,
     lastInterestRefreshAt = 0,
@@ -138,6 +140,8 @@ function Network.ResetServerState()
     ServerState.interests = {}
     ServerState.rosterDeltas = {}
     ServerState.hasRosterDeltas = false
+    ServerState.staminaDeltas = {}
+    ServerState.hasStaminaDeltas = false
     ServerState.rosterRevision = 0
     ServerState.lastInterestRefreshAt = 0
     ServerState.lastRosterFlushAt = 0

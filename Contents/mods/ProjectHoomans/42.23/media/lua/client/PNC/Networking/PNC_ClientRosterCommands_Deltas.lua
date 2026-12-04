@@ -185,3 +185,29 @@ Internal.RegisterServerCommand(Const.CMD_REMOVE_BODY, function(args)
         PNC.ClientPresenceSync.RemoveBodyInstance(args)
     end
 end)
+
+Internal.RegisterServerCommand(Const.CMD_STAMINA_BATCH or "StaminaBatch", function(args)
+    local entries = type(args) == "table" and args.entries or nil
+    if type(entries) ~= "table" then return end
+    local snapshots = ClientState.snapshots
+    if type(snapshots) ~= "table" then return end
+    for i = 1, #entries do
+        local row = entries[i]
+        if type(row) == "table" and row.id ~= nil then
+            local id = normalizeSnapshotID(row.id)
+            local snap = id and snapshots[id] or nil
+            if type(snap) == "table" then
+                local cur = tonumber(row.c)
+                local maximum = tonumber(row.m)
+                if cur ~= nil then snap.staminaCurrent = cur end
+                if maximum ~= nil and maximum > 0 then snap.staminaMax = maximum end
+                if row.s ~= nil then snap.staminaState = row.s end
+                if row.v ~= nil then snap.staminaVisibleUntil = tonumber(row.v) or 0 end
+                if snap.staminaCurrent ~= nil and snap.staminaMax ~= nil then
+                    local denom = math.max(1, tonumber(snap.staminaMax) or 1)
+                    snap.staminaRatio = math.max(0, math.min(1, (tonumber(snap.staminaCurrent) or 0) / denom))
+                end
+            end
+        end
+    end
+end)

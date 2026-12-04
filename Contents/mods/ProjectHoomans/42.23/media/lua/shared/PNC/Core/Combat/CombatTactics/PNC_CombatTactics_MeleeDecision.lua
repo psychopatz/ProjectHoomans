@@ -61,6 +61,20 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
             return true, continueReason or state.reason or "combat_retreat", nil
         end
         if continueReason == "retreat_stalled" then
+            if Tactics.NeedsRecoveryRetreat(record) then
+                state.lowStaminaPhase = "recover"
+                if dist >= safetyRadius or (tonumber(state.retreatStallCount) or 0) >= 2 then
+                    if Tactics.BeginStaminaRecovery then
+                        Tactics.BeginStaminaRecovery(
+                            record,
+                            "recovering_stamina_safe"
+                        )
+                    end
+                    record.runtime.combatTactical.decision = "recovering_stamina_safe"
+                    Internal.RequestHold(record, zombie, "recovering_stamina_safe")
+                    return true, "recovering_stamina_safe", nil
+                end
+            end
             return false, continueReason, nil
         end
     end
@@ -78,7 +92,7 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
                 record, zombie, target, retreatDistance, "walk", 0.3,
                 tonumber(Const.COMBAT_KITE_RETREAT_LOCK_MS) or 1100,
                 "exhausted_recovery_retreat", "retreat",
-                nil, nil, nil, safetyRadius
+                nil, nil, nil, safetyRadius, true
             )
             if continued then state.lowStaminaPhase = "retreat" end
             return continued, continueReason, nil
@@ -100,7 +114,40 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
     if Internal.TryNearMissRetreat(record, zombie, target, state, now, report) then
         return true, state.reason or "near_miss_kite", nil
     end
-    if not meleeLane then return false, nil, nil end
+    -- Unify exhausted recovery retreat across melee, mixed, and ranged modes
+    -- so low-stamina shooters also peel back and recover instead of firing at 0.
+    if not meleeLane then
+        if Tactics.NeedsRecoveryRetreat(record) then
+            local rangedSafe = math.max(safetyRadius, 3.8)
+            if dist < rangedSafe or report.pressureCount >= retreatMinPressure then
+                sourceX, sourceY, centroidCount = Internal.BuildZombieThreatCentroid(
+                    record, Const.COMBAT_HORDE_RADIUS
+                )
+                record.runtime.combatTactical.decision = "recovering_stamina"
+                continued, continueReason = Internal.StartRetreat(
+                    record, zombie, target,
+                    math.max(2.6, rangedSafe - dist + safetyBuffer)
+                        + math.min(tonumber(centroidCount) or 0, 5) * 0.25,
+                    "walk", 0.5,
+                    math.max(650, tonumber(Const.COMBAT_KITE_RETREAT_LOCK_MS) or 450),
+                    "recovering_stamina", "retreat",
+                    sourceX, sourceY, record.z, rangedSafe, true
+                )
+                if continued then
+                    state.lowStaminaPhase = "retreat"
+                    return true, continueReason or "recovering_stamina", nil
+                end
+            end
+            state.lowStaminaPhase = "recover"
+            if Tactics.BeginStaminaRecovery then
+                Tactics.BeginStaminaRecovery(record, "recovering_stamina_safe")
+            end
+            record.runtime.combatTactical.decision = "recovering_stamina_safe"
+            Internal.RequestHold(record, zombie, "recovering_stamina_safe")
+            return true, "recovering_stamina_safe", nil
+        end
+        return false, nil, nil
+    end
     grounded = Tactics.IsGroundTarget(target)
     if not grounded
         and now <= (tonumber(state.nearMissUntil) or 0)
@@ -161,7 +208,7 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
             "walk", 0.6,
             math.max(650, tonumber(Const.COMBAT_KITE_RETREAT_LOCK_MS) or 450),
             "recovering_stamina", "retreat",
-            sourceX, sourceY, record.z, safetyRadius
+            sourceX, sourceY, record.z, safetyRadius, true
         )
         if continued then state.lowStaminaPhase = "retreat" end
         return continued, continueReason, nil
@@ -185,7 +232,7 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
             record, zombie, target, retreatDistance, "walk", 0.3,
             tonumber(Const.COMBAT_KITE_RETREAT_LOCK_MS) or 1100,
             "exhausted_recovery_retreat", "retreat",
-            nil, nil, nil, safetyRadius
+            nil, nil, nil, safetyRadius, true
         )
         if continued then state.lowStaminaPhase = "retreat" end
         return continued, continueReason, nil

@@ -25,6 +25,7 @@ local SP_MICRO_SYNC_SKIP_EVENTS = {
     reload_finished = true, weapon_restore_ranged = true,
     weapon_fallback_melee = true, weapon_fallback_shove = true,
     body_online_id = true, position_recovery = true, grounded_recovery = true,
+    stamina_sync = true,
 }
 
 local function nextReplicaSequence(record)

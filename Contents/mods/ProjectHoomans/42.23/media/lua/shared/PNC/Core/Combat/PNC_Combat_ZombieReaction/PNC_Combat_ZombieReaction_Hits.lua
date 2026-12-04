@@ -281,6 +281,13 @@ function ZombieReaction.ApplyWeaponHit(
             end
             if shouldInterruptCloseLunge(attackerZombie, targetZombie, wasOnFloor) then
                 Internal.DisableRagdollPhysics(targetZombie)
+                if currentActionState(targetZombie):find("hitreaction", 1, true) == nil
+                    and targetZombie.setHitReaction
+                then
+                    -- StaggerBackState.exit() never clears HitReaction; strip
+                    -- any HitReaction set by Hit() before forcing StaggerBack.
+                    targetZombie:setHitReaction("")
+                end
                 if targetZombie.setHitForce then
                     targetZombie:setHitForce(
                         math.max(tonumber(options.hitForce) or 0.5, 0.5)
@@ -295,8 +302,10 @@ function ZombieReaction.ApplyWeaponHit(
                 then
                     targetZombie:changeState(StaggerBackState.instance())
                 end
+                ownsHitReaction = false
+            else
+                ownsHitReaction = hitReaction ~= nil
             end
-            ownsHitReaction = hitReaction ~= nil
         else
             ownsHitReaction, forcedStagger = applyDirectReaction(
                 targetZombie,
@@ -308,6 +317,11 @@ function ZombieReaction.ApplyWeaponHit(
                 and targetZombie.changeState
             then
                 Internal.DisableRagdollPhysics(targetZombie)
+                if currentActionState(targetZombie):find("hitreaction", 1, true) == nil
+                    and targetZombie.setHitReaction
+                then
+                    targetZombie:setHitReaction("")
+                end
                 if targetZombie.setHitForce then
                     targetZombie:setHitForce(
                         math.max(tonumber(options.hitForce) or 0.5, 0.5)
@@ -318,6 +332,7 @@ function ZombieReaction.ApplyWeaponHit(
                     forcedStagger = true
                 end
                 targetZombie:changeState(StaggerBackState.instance())
+                ownsHitReaction = false
             end
         end
         seq = tonumber(options.reactionSeq) or nextReactionSeq()

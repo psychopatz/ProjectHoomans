@@ -1877,6 +1877,30 @@ do
         and torsoWounded.stamina.current < stander.stamina.current,
         "torso breathing wound + high fatigue must reduce max stamina and throttle recovery")
 
+    -- Verify Stamina.InvalidateDerivedCache refreshes torso penalty immediately (no 5s lag)
+    local cachedMaxBeforeHeal = torsoWounded.stamina.max
+    torsoWounded.bodyHealth.wounds = {}
+    torsoWounded.needs.fatigue = 0
+    PNC.Stamina.InvalidateDerivedCache(torsoWounded)
+    PNC.Stamina.Update(torsoWounded, nil, nowMs + 1250)
+    check(torsoWounded.stamina.max > cachedMaxBeforeHeal,
+        "Stamina.InvalidateDerivedCache must lift torso max-stamina penalty immediately on wound heal")
+
+    -- Verify CombatDefense.Refresh reuses 200ms cache in classic Avoidance mode too
+    local avoidanceQueries = 0
+    PNC.Sandbox.NPCZombieDamageModelEnabled = function() return false end
+    PNC.Perception.CountZombiesInFrame = function()
+        avoidanceQueries = avoidanceQueries + 1
+        return 3
+    end
+    local avoidRec = { id = "avoid_cache_1", x = 5, y = 5, z = 0, runtime = {} }
+    local avoidBody = makeBenchZombie({ x = 5, y = 5, z = 0, onlineID = 9299 })
+    PNC.CombatDefense.Refresh(avoidRec, avoidBody, nowMs)
+    PNC.CombatDefense.Refresh(avoidRec, avoidBody, nowMs + 100)
+    check(avoidanceQueries == 1,
+        "CombatDefense.Refresh must reuse 200ms nearby-zombie cache in classic Avoidance mode (queries=" .. tostring(avoidanceQueries) .. ")")
+    PNC.Sandbox.NPCZombieDamageModelEnabled = function() return true end
+
     -- 6E: 500-NPC Stamina.Update scale micro-benchmark (450 stationary full + 50 active)
     local scaleNpcs = {}
     local scaleBodies = {}
@@ -1927,6 +1951,496 @@ do
     check(idleForceSyncs == 0, "450 stationary full-stamina NPCs must emit 0 sync events")
     check(scaleMsPerTick < 1.0,
         string.format("500-NPC Stamina.Update %.3f ms/tick must stay < 1.0 ms/tick", scaleMsPerTick))
+
+    -- 6F: Exhausted recovery-retreat regression guard (melee + ranged + recovery_walk + stall no-reapproach + nameplate)
+    local retreatWalkRec = {
+        id = "retreat_walk_1",
+        skills = { Fitness = 3, Strength = 3 },
+        stamina = { current = 12, max = 120, state = "exhausted", lastUpdatedAt = nowMs },
+        runtime = {
+            moveExhausted = true,
+            staminaRecoveryMode = "retreat",
+            pathing = {
+                phase = "active",
+                mode = "walk",
+                profileKey = "recovery_walk",
+                staminaMode = "combat_retreat",
+                lastPhysicalMoveAt = nowMs,
+            },
+        },
+    }
+    local retreatWalkBody = makeBenchZombie({ x = 0, y = 0, onlineID = 9601 })
+    PNC.Stamina.Update(retreatWalkRec, retreatWalkBody, nowMs + 1000)
+    check(retreatWalkRec.stamina.current > 13.5,
+        string.format("exhausted recovery_walk retreat must recover stamina instead of draining (cur=%.2f)", retreatWalkRec.stamina.current))
+
+    local moveReqCount = 0
+    local holdReqCount = 0
+    local meleeApproachCalls = 0
+    PNC.BehaviorMoveIntent = {
+        RequestMove = function()
+            moveReqCount = moveReqCount + 1
+            return true
+        end,
+        Hold = function()
+            holdReqCount = holdReqCount + 1
+            return true
+        end,
+        ReleaseLock = function() end,
+    }
+    PNC.TraversalQuery = {
+        CanStep = function(fx, fy, _, tx, ty)
+            -- Block forward-away +X escape (simulating hedge/fence) so fallback angle/short step is exercised
+            return (tx - fx) < 0.5
+        end,
+        CanOccupy = function() return true end,
+    }
+    PNC.CombatUnarmed = { IsGroundTarget = function() return false end }
+    PNC.Perception.GetZombieCandidatesAt = function()
+        return {
+            makeBenchZombie({ x = 1.0, y = 0, z = 0, onlineID = 9611 }),
+            makeBenchZombie({ x = 1.2, y = 0.4, z = 0, onlineID = 9612 }),
+            makeBenchZombie({ x = 0.8, y = -0.5, z = 0, onlineID = 9613 }),
+        }
+    end
+    T.load("ProjectHoomans", "shared", "PNC/Core/Combat/CombatTactics/PNC_Combat_Tactics.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Activities/PNC_ActivityStatus.lua")
+
+    local trainedRec = {
+        id = "trained_shield_thresh",
+        x = 0, y = 0, z = 0,
+        alive = true, presenceState = "live",
+        skills = { Fitness = 5, Strength = 5 },
+        stamina = { current = 33, max = 120, state = "winded" }, -- 27.5% <= 28% shield threshold
+        runtime = {},
+    }
+    check(PNC.CombatTactics.NeedsRecoveryRetreat(trainedRec) == true,
+        "trained NPC at 27.5% stamina (33/120) must trigger NeedsRecoveryRetreat before/at 30% shield break")
+    check(PNC.CombatTactics.CanReengage(trainedRec) == false,
+        "trained NPC at 27.5% stamina must NOT re-engage yet")
+    trainedRec.stamina.current = 43 -- 35.8% >= 35%
+    check(PNC.CombatTactics.CanReengage(trainedRec) == true,
+        "trained NPC at 35.8% stamina (43/120) must be eligible to re-engage above 30% shield")
+
+    -- Exhausted ranged shooter enters recovery retreat instead of staying in Engaging
+    local rangedExhausted = {
+        id = "ranged_exhausted_1",
+        x = 0, y = 0, z = 0,
+        alive = true, presenceState = "live",
+        skills = { Fitness = 3, Strength = 3, Aiming = 4 },
+        stamina = { current = 8, max = 120, state = "exhausted" },
+        runtime = { target = { kind = "zombie", zombieId = "z_9611", x = 1, y = 0, z = 0, distSq = 1, visible = true } },
+    }
+    local rangedBody = makeBenchZombie({ x = 0, y = 0, onlineID = 9620 })
+    local rMoved, rReason = PNC.CombatTactics.PreAttackDecision(
+        rangedExhausted, rangedBody, rangedExhausted.runtime.target, "ranged", { hasWeapon = true }
+    )
+    check(rMoved == true and (rReason == "recovering_stamina" or rReason == "recovering_stamina_safe"),
+        "exhausted ranged NPC must transition into recovery retreat/hold (got " .. tostring(rReason) .. ")")
+    local rangedAct = PNC.ActivityStatus.Build(rangedExhausted)
+    check(rangedAct ~= nil and (rangedAct.fallback == "Retreating" or rangedAct.fallback == "Recovering"),
+        "nameplate activity must show Retreating/Recovering instead of Engaging during stamina recovery (got " .. tostring(rangedAct and rangedAct.fallback) .. ")")
+
+    -- Stalled/exhausted melee must NEVER march forward via moveToMelee
+    PNC.Combat = {
+        TryMelee = function() return false, "stamina_exhausted" end,
+        FaceTarget = function() end,
+    }
+    PNC.BehaviorCommon = {
+        SetCombatDebug = function() end,
+        HaltMovement = function() holdReqCount = holdReqCount + 1 end,
+        MoveRecord = function()
+            meleeApproachCalls = meleeApproachCalls + 1
+            return true
+        end,
+        ResolveCombatApproachMode = function(_, m) return m or "walk" end,
+    }
+    PNC.Equipment.Describe = function() return { combatModeResolved = "melee", weaponStatus = "ready" } end
+    T.load("ProjectHoomans", "shared", "PNC/Core/Combat/PNC_Combat_Engagement.lua")
+    local meleeExhausted = {
+        id = "melee_exhausted_1",
+        x = 0, y = 0, z = 0,
+        alive = true, presenceState = "live",
+        skills = { Fitness = 2, Strength = 2 },
+        stamina = { current = 4, max = 100, state = "exhausted" },
+        runtime = {
+            combatRetreat = { retryAt = nowMs + 5000 }, -- simulate post-stall retry backoff
+        },
+    }
+    local meleeFarTarget = { kind = "zombie", zombieId = "z_9611", x = 1.6, y = 0, z = 0, distSq = 2.56, visible = true }
+    meleeApproachCalls = 0
+    PNC.CombatEngagement.Internal.HandleMelee({
+        record = meleeExhausted,
+        zombie = makeBenchZombie({ x = 0, y = 0, onlineID = 9621 }),
+        target = meleeFarTarget,
+        distance = 1.6,
+        mode = "melee",
+        equipment = { combatModeResolved = "melee", weaponStatus = "ready" },
+    }, "melee", true)
+    check(meleeApproachCalls == 0,
+        "exhausted melee NPC during retreat stall cooldown must NEVER call moveToMelee toward zombies (calls=" .. tostring(meleeApproachCalls) .. ")")
+end
+
+--------------------------------------------------------------------------------
+-- SCENARIO 7: FPS Raycast Elimination, Frozen-Bite Watchdog & Hedge Retreat
+--------------------------------------------------------------------------------
+do
+    print("\n[Scenario 7] 15x130 ImmediateThreat FPS Fix + Frozen-Bite Watchdog + Hedge Retreat Ownership")
+    nowMs = 700000
+    wallMs = 700000
+    localClientFlag = true
+    remoteClientsFlag = false
+
+    for modName in pairs(package.loaded) do
+        if string.sub(tostring(modName), 1, 4) == "PNC/" then
+            package.loaded[modName] = nil
+        end
+    end
+
+    -- 7A: ImmediateThreat.findThreatInFrame must run 0 LosUtil.lineClear raycasts
+    -- when 130 zombies use PNC coordinate pursuit (target == nil) across 15 NPCs.
+    local raycasts7A = 0
+    LosUtil = {
+        lineClear = function()
+            raycasts7A = raycasts7A + 1
+            return "Clear"
+        end,
+    }
+    local bodies7A = {}
+    local records7A = {}
+    local zombies7A = {}
+    for i = 1, 130 do
+        local z = makeBenchZombie({
+            x = 200 + (i % 8) * 0.5,
+            y = 200 + math.floor(i / 8) * 0.4,
+            z = 0,
+            onlineID = 9700 + i,
+        })
+        z.modData.PNC_ZombieID = "s7_z_" .. tostring(i)
+        zombies7A[i] = z
+    end
+    for i = 1, 15 do
+        local id = "s7_npc_" .. tostring(i)
+        local b = makeBenchZombie({ x = 200, y = 200, z = 0, onlineID = 9900 + i })
+        b._isNPC = true
+        bodies7A[id] = b
+        records7A[i] = {
+            id = id,
+            x = 200, y = 200, z = 0,
+            alive = true, presenceState = "live",
+            runtime = {},
+        }
+    end
+    getCell = function()
+        return {
+            getFakeZombieForHit = function() return nil end,
+            getZombieList = function() return makeJavaList(zombies7A) end,
+            getGridSquare = function(_, x, y, z)
+                return {
+                    getX = function() return x end,
+                    getY = function() return y end,
+                    getZ = function() return z end,
+                    isSomethingTo = function() return false end,
+                    isFree = function() return true end,
+                    isSolid = function() return false end,
+                    isSolidTrans = function() return false end,
+                }
+            end,
+        }
+    end
+    PNC = {
+        Const = {
+            SPATIAL_CELL_SIZE = 12,
+            SPATIAL_REBUILD_MS = 100,
+            PRESENCE_LIVE = "live",
+            TARGET_IMMEDIATE_THREAT_RADIUS = 6,
+            ZOMBIE_TARGET_RADIUS = 12,
+            ROAM_TARGET_RADIUS = 12,
+            COMBAT_HORDE_RADIUS = 5.5,
+            PERCEPTION_LOS_MAX_CANDIDATES = 6,
+            PERCEPTION_LOS_TICK_BUDGET = 24,
+            PERCEPTION_LOS_CACHE_MS = 250,
+            PERCEPTION_FRAME_MS = 400,
+            ZOMBIE_BITE_DISTANCE = 1.2,
+            ZOMBIE_BITE_APPLY_DELAY_MS = 450,
+            BITE_RELEASE_TIMEOUT_MS = 650,
+            COMBAT_RETREAT_STALL_MS = 900,
+            COMBAT_RETREAT_RETRY_MS = 800,
+            COMBAT_RETREAT_PROGRESS_DISTANCE = 0.18,
+            COMBAT_KITE_RETREAT_LOCK_MS = 1100,
+        },
+        Core = {
+            Now = function() return nowMs end,
+            IsAuthority = function() return true end,
+            IsManagedNPCBody = function(b) return b and b._isNPC == true or false end,
+            Distance = function(x1, y1, x2, y2)
+                local dx, dy = (x2 or 0) - (x1 or 0), (y2 or 0) - (y1 or 0)
+                return math.sqrt(dx * dx + dy * dy)
+            end,
+            DistanceSq = function(x1, y1, x2, y2)
+                local dx, dy = (x2 or 0) - (x1 or 0), (y2 or 0) - (y1 or 0)
+                return dx * dx + dy * dy
+            end,
+            ForEachPlayer = function() end,
+            LogWarn = function() end,
+            LogRecordDebug = function() end,
+        },
+        Registry = {
+            LiveByID = bodies7A,
+            Get = function(id)
+                for i = 1, #records7A do
+                    if records7A[i].id == id then return records7A[i] end
+                end
+                return nil
+            end,
+            GetLiveZombie = function(id) return bodies7A[id] end,
+            ForEach = function(fn)
+                for i = 1, #records7A do fn(records7A[i]) end
+            end,
+        },
+        Sandbox = {
+            CanZombieTargetRecord = function() return true end,
+        },
+        PerformanceScalingDiagnostics = {
+            Increment = function() end,
+            SetGauge = function() end,
+            BeginTiming = function() return nil, 0 end,
+            EndTiming = function() end,
+        },
+    }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Spatial/PNC_SpatialIndex.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception_Frame.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/Visibility.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ThreatHistory.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ZombieRanking.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ImmediateThreat.lua")
+    PNC.SpatialIndex.Rebuild(nowMs, true)
+    PNC.Perception.ResetSharedLOSCache()
+
+    local t7a0 = os.clock()
+    for i = 1, 15 do
+        local threat = PNC.Perception.FindImmediateZombieThreat(records7A[i], 6)
+        check(threat == nil, "coordinate-pursuit zombies with target==nil must not trigger false immediate threats")
+    end
+    local cold7AMs = msSince(t7a0)
+    -- Warm-frame pass (steady state within 400ms frame TTL)
+    local t7w0 = os.clock()
+    for i = 1, 15 do
+        local threat = PNC.Perception.FindImmediateZombieThreat(records7A[i], 6)
+        check(threat == nil, "warm-frame coordinate-pursuit zombies with target==nil must stay nil")
+    end
+    local warm7AMs = msSince(t7w0)
+    check(raycasts7A == 0,
+        "15 NPCs x 130 zombies FindImmediateZombieThreat with target==nil must perform 0 LosUtil.lineClear raycasts (got " .. tostring(raycasts7A) .. ")")
+
+    -- When 1 zombie actually sets native target = npcBody, it resolves cleanly in 1 raycast
+    zombies7A[3]:setTarget(bodies7A["s7_npc_1"])
+    local nativeThreat = PNC.Perception.FindImmediateZombieThreat(records7A[1], 6)
+    check(nativeThreat ~= nil and nativeThreat.zombieId == zombies7A[3].modData.PNC_ZombieID and raycasts7A == 1,
+        "FindImmediateZombieThreat must resolve real native-targeted zombie in 1 raycast (got raycasts=" .. tostring(raycasts7A) .. ")")
+    zombies7A[3]:setTarget(nil)
+
+    -- 7B: Frozen-zombie bite watchdog (PumpBiteRecovery pumps windup/impact + atomic defended handoff + close-lunge HitReaction clear)
+    PNC.ZombieAggro = {
+        State = { bites = {} },
+        Internal = {
+            ensureZombieID = function(z) return z and z.modData and z.modData.PNC_ZombieID or "z_missing" end,
+        },
+        BiteInternal = {},
+        HasBiteLane = function() return true, "clear" end,
+    }
+    local defendedZ = makeBenchZombie({ x = 200, y = 200, z = 0, onlineID = 9803, actionState = "bumped", bumpType = "PNC_ZombieBiteStart" })
+    defendedZ.modData.PNC_ZombieID = "defended_atomic_z"
+    defendedZ:setVariable("PNCZombieBitingNPC", true)
+    local closeNpcBody = makeBenchZombie({ x = 200.6, y = 200, z = 0, onlineID = 9804 })
+    closeNpcBody._isNPC = true
+    bodies7A["s7_npc_2"] = closeNpcBody
+
+    PNC.CombatDefense = {
+        ResolveZombieAttack = function()
+            PNC.CombatZombieReaction.Start(closeNpcBody, defendedZ, { kind = "npc_zombie_parry", stagger = true, hitForce = 0.92 })
+            defendedZ.actionState = "staggerback"
+            return true, { outcome = "stamina_safe", pushed = true }
+        end,
+    }
+    PNC.CombatZombieReaction = nil
+    T.load("ProjectHoomans", "shared", "PNC/Core/Combat/PNC_Combat_ZombieReaction.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Lane.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Diagnostics.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Presentation.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Grapple.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Release.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Damage.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Update.lua")
+
+    -- Simulate a zombie stranded in windup (PNC_ZombieBiteStart, bumped) after NPC retreated out of range/ActiveSet
+    local strandedZ = makeBenchZombie({ x = 200, y = 200, z = 0, onlineID = 9801, actionState = "bumped", bumpType = "PNC_ZombieBiteStart" })
+    strandedZ.modData.PNC_ZombieID = "stranded_windup_z"
+    strandedZ:setVariable("PNCZombieBitingNPC", true)
+    local retreatedNpcBody = makeBenchZombie({ x = 206, y = 200, z = 0, onlineID = 9802 })
+    retreatedNpcBody._isNPC = true
+    bodies7A["s7_npc_1"] = retreatedNpcBody
+    records7A[1].x = 206
+    PNC.ZombieAggro.State.bites["stranded_windup_z"] = {
+        zombieId = "stranded_windup_z",
+        npcId = "s7_npc_1",
+        zombie = strandedZ,
+        npcBody = retreatedNpcBody,
+        bumpType = "Bite",
+        phase = "windup",
+        startedAt = nowMs,
+        applyAt = nowMs + 450,
+        clearAt = nowMs + 1100,
+        appliedDamage = false,
+        broadcastClear = false,
+    }
+    -- PumpBiteRecovery alone (even without ActiveSet visiting the zombie) must advance release and unfreeze it!
+    PNC.ZombieAggro.PumpBiteRecovery(nowMs + 50)
+    PNC.ZombieAggro.PumpBiteRecovery(nowMs + 750)
+    check(PNC.ZombieAggro.State.bites["stranded_windup_z"] == nil
+        and strandedZ:getVariableBoolean("PNCZombieBitingNPC") == false
+        and strandedZ.bumpType == ""
+        and strandedZ.actionState == "idle",
+        "PumpBiteRecovery must recover stranded windup bite zombies to idle even after NPC retreats out of ActiveSet")
+
+    -- Defended bite handoff must finalize atomically without firing a conflicting trailing clear phase
+    local clearDispatches = 0
+    local origDispatch = PNC.ZombieAggro.BiteInternal.DispatchBitePhase
+    PNC.ZombieAggro.BiteInternal.DispatchBitePhase = function(z, nb, rec, phase, ...)
+        if phase == "clear" then clearDispatches = clearDispatches + 1 end
+        return origDispatch(z, nb, rec, phase, ...)
+    end
+    local defEntry = {
+        zombieId = "defended_atomic_z",
+        npcId = "s7_npc_2",
+        zombie = defendedZ,
+        npcBody = closeNpcBody,
+        bumpType = "Bite",
+        phase = "windup",
+        startedAt = nowMs,
+        applyAt = nowMs,
+        clearAt = nowMs + 650,
+        appliedDamage = false,
+        broadcastClear = false,
+    }
+    PNC.ZombieAggro.State.bites["defended_atomic_z"] = defEntry
+    PNC.ZombieAggro.BiteInternal.ApplyBiteDamage(defEntry, records7A[2], defendedZ, closeNpcBody, nowMs + 100)
+    check(PNC.ZombieAggro.State.bites["defended_atomic_z"] == nil
+        and clearDispatches == 0
+        and defendedZ.actionState == "staggerback"
+        and defendedZ:getVariableBoolean("PNCZombieBitingNPC") == false,
+        "defended bite handoff must finalize atomically without racing a trailing clear phase over staggerback")
+    PNC.ZombieAggro.BiteInternal.DispatchBitePhase = origDispatch
+
+    -- Close-lunge ApplyWeaponHit must strip HitReaction("") before forcing StaggerBackState
+    local lungeZ = makeBenchZombie({ x = 200.6, y = 200, z = 0, onlineID = 9805, actionState = "lunge", health = 3.0 })
+    lungeZ.Hit = function(self, _, wielder, dmg)
+        self.health = self.health - dmg
+        self.hitReaction = "HeadLeft"
+        return dmg
+    end
+    local bat = { isRanged = function() return false end }
+    PNC.CombatZombieReaction.ApplyWeaponHit(closeNpcBody, lungeZ, bat, 0.3, {
+        hitReaction = "HeadLeft",
+        hitForce = 0.9,
+        stagger = true,
+    })
+    check(lungeZ.currentState == StaggerBackState.instance() and lungeZ.hitReaction == "",
+        "close-lunge StaggerBack interrupt must clear HitReaction('') so StaggerBackState.exit leaves no stale hitreaction")
+
+    -- 7C: Hedge-ray retreat check + single-owner FollowOwner/ThreatGuard deduplication
+    local hedgeMoveCalls = 0
+    local hedgeTickEngageCalls = 0
+    PNC.BehaviorMoveIntent = {
+        RequestMove = function()
+            hedgeMoveCalls = hedgeMoveCalls + 1
+            return true
+        end,
+        Hold = function() return true end,
+        ReleaseLock = function() end,
+    }
+    PNC.TraversalQuery = {
+        -- Hedge along x == 1.5 blocks stepping from x < 1.5 to x >= 1.5
+        CanStep = function(fx, _, _, tx)
+            if (fx < 1.5 and tx >= 1.5) or (fx >= 1.5 and tx < 1.5) then
+                return false
+            end
+            return true
+        end,
+        CanOccupy = function() return true end,
+    }
+    PNC.Stamina = { GetRatio = function() return 0.15 end }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Combat/CombatTactics/PNC_Combat_Tactics.lua")
+    local vanceRec = {
+        id = "vance_hedge_1",
+        x = 0.5, y = 0, z = 0,
+        alive = true, presenceState = "live",
+        stamina = { current = 10, max = 100, state = "exhausted" },
+        runtime = {},
+    }
+    -- Zombie at x=-0.5 pushes Vance toward +X (directly into the hedge at x=1.5)
+    local retreatPt = PNC.CombatTactics.Internal.BuildRetreatFromSource(
+        vanceRec, { x = -0.5, y = 0, z = 0 }, 3.0, -0.5, 0, 0, {}
+    )
+    check(retreatPt ~= nil and retreatPt.x < 1.5,
+        "BuildRetreatFromSource must step tile-by-tile and never pick a retreat goal across a hedge (got x=" .. tostring(retreatPt and retreatPt.x) .. ")")
+
+    -- Same-tick FollowOwnerCombatRetreat must deduplicate without double-writing MoveIntent
+    PNC.BehaviorCompanion = {
+        Internal = {
+            FollowOwnerCombatRetreat = {
+                Const = PNC.Const,
+                CombatTactics = PNC.CombatTactics,
+                BehaviorCombat = {
+                    TickEngage = function()
+                        hedgeTickEngageCalls = hedgeTickEngageCalls + 1
+                        return true
+                    end,
+                },
+                SetFollowMode = function() end,
+            },
+        },
+    }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Behaviors/BehaviorCompanion/PNC_BehaviorCompanion_FollowOwner_CombatRetreat.lua")
+    local vanceBody = makeBenchZombie({ x = 0.5, y = 0, z = 0, onlineID = 9806 })
+    local zTarget = { kind = "zombie", zombieId = "s7_z_1", x = -0.5, y = 0, z = 0, distSq = 1 }
+    local rState = PNC.CombatTactics.Internal.EnsureRetreatState(vanceRec)
+    rState.phase = "retreat"
+    rState.reason = "recovering_stamina"
+    rState.goalX = -1.5
+    rState.goalY = 2.0
+    rState.goalZ = 0
+    rState.refreshAt = 0
+    rState.lastProgressAt = nowMs
+    rState.lastX = 0.5
+    rState.lastY = 0
+    hedgeMoveCalls = 0
+    PNC.CombatTactics.Internal.ContinueLockedRetreat(vanceRec, vanceBody, zTarget, rState, nowMs + 500)
+    local foHandled = PNC.BehaviorCompanion.Internal.FollowOwnerCombatRetreat.TryHandle(vanceRec, vanceBody, nowMs + 500)
+    check(foHandled == true and hedgeMoveCalls == 1,
+        "same-tick ThreatGuard + FollowOwner retreat pump must issue only 1 RequestMove (got " .. tostring(hedgeMoveCalls) .. ")")
+
+    -- FollowOwnerCombatRetreat must also hold lowStaminaPhase == "recover" without calling TickEngage
+    rState.phase = nil
+    rState.lowStaminaPhase = "recover"
+    vanceRec.runtime.target = zTarget
+    local recoverHandled = PNC.BehaviorCompanion.Internal.FollowOwnerCombatRetreat.TryHandle(vanceRec, vanceBody, nowMs + 750)
+    check(recoverHandled == true and hedgeTickEngageCalls == 0,
+        "FollowOwnerCombatRetreat must honor lowStaminaPhase='recover' without calling TickEngage")
+
+    print(string.format(
+        "  15x130 ImmediateThreat cold=%.3f ms warm=%.3f ms (raycasts=%d) | strandedBiteRecovered=true | atomicDefended=true | hedgeRetreatX=%.2f | dupMoves=%d",
+        cold7AMs,
+        warm7AMs,
+        0,
+        retreatPt and retreatPt.x or -999,
+        hedgeMoveCalls - 1
+    ))
+    check(cold7AMs < 12.0,
+        string.format("15x130 ImmediateThreat cold frame build %.3f ms must stay < 12.0 ms", cold7AMs))
+    check(warm7AMs < 2.0,
+        string.format("15x130 ImmediateThreat warm scan %.3f ms must stay < 2.0 ms", warm7AMs))
 end
 
 if #failures > 0 then

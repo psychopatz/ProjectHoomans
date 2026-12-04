@@ -17,10 +17,15 @@ function BiteInternal.FinalizeRelease(zombieId, entry, now, reason)
         npcBody:setZombiesDontAttack(true)
     end
     if BiteInternal.ReleaseZombieAttackVisual then
+        -- Never force-reset to ZombieIdleState on "defended" because
+        -- CombatZombieReaction.Start already transitioned the zombie into
+        -- StaggerBackState. For every other release reason, recover any zombie
+        -- still stuck in bumped so no zombie can freeze mid-bite pose.
+        local shouldForceRecover = reason ~= "defended"
         BiteInternal.ReleaseZombieAttackVisual(
             zombie,
             true,
-            reason == "release_timeout"
+            shouldForceRecover
         )
     else
         BiteInternal.SignalBumpFinish(zombie)

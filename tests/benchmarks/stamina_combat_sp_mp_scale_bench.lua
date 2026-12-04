@@ -33,6 +33,14 @@ local function bootStaminaCluster(cluster, npcCount)
                     PNC.Core._idSerial = PNC.Core._idSerial + 1
                     return tostring(prefix or "id") .. "_" .. tostring(PNC.Core._idSerial)
                 end,
+                ForEachPlayer = function(fn)
+                    local players = getOnlinePlayers and getOnlinePlayers() or nil
+                    if not players then return end
+                    for p = 0, players:size() - 1 do
+                        local pl = players:get(p)
+                        if pl then fn(pl) end
+                    end
+                end,
                 IsAuthority = function() return true end,
                 IsManagedNPCBody = function(z)
                     return z and z.getModData and z:getModData().PNC_UUID ~= nil or false
@@ -98,9 +106,22 @@ local function bootStaminaCluster(cluster, npcCount)
                 IsWeaponDamageEnabled = function() return true end,
             },
             Network = {
+                ServerState = {
+                    interests = {},
+                    rosterDeltas = {},
+                    hasRosterDeltas = false,
+                    staminaDeltas = {},
+                    hasStaminaDeltas = false,
+                    rosterRevision = 0,
+                },
                 Internal = {
                     SnapshotParts = {},
                     PresencePayload = {},
+                    SendToPlayer = function(player, cmd, payload)
+                        if player then
+                            sendServerCommand(player, "PNC", cmd, payload)
+                        end
+                    end,
                 },
             },
         }
@@ -131,6 +152,7 @@ local function bootStaminaCluster(cluster, npcCount)
         PNC.Network.Internal.PresencePayload.Const = PNC.Const
     end)
     cluster.server:require("PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_PresencePayload_Build")
+    cluster.server:require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_RosterInterest")
 
     cluster:boot({ idleTicks = 0 })
 
@@ -266,7 +288,33 @@ local function loadStaminaClient(client)
             missingVisibleUntil = 0,
         }
         Events.OnServerCommand.Add(function(modId, cmd, args)
-            if modId ~= "PNC" or cmd ~= "SyncRecord" then return end
+            if modId ~= "PNC" then return end
+            if cmd == "StaminaBatch" then
+                local entries = type(args) == "table" and args.entries or nil
+                if type(entries) ~= "table" then return end
+                for i = 1, #entries do
+                    local row = entries[i]
+                    if type(row) == "table" and row.id ~= nil then
+                        local id = tostring(row.id)
+                        local cur = _G.ClientBenchSnapshots[id]
+                        if type(cur) ~= "table" then
+                            cur = {}
+                            _G.ClientBenchSnapshots[id] = cur
+                        end
+                        cur.staminaCurrent = tonumber(row.c)
+                        cur.staminaMax = tonumber(row.m)
+                        cur.staminaState = row.s
+                        cur.staminaVisibleUntil = tonumber(row.v)
+                        if row.c ~= nil and row.v == nil then
+                            _G.ClientBenchStats.missingVisibleUntil =
+                                _G.ClientBenchStats.missingVisibleUntil + 1
+                        end
+                    end
+                end
+                _G.ClientBenchStats.deltasReceived = _G.ClientBenchStats.deltasReceived + 1
+                return
+            end
+            if cmd ~= "SyncRecord" then return end
             local snap = type(args) == "table" and args.snapshot or nil
             if type(snap) ~= "table" or not snap.id then return end
             local id = tostring(snap.id)
@@ -345,9 +393,8 @@ local function makeStaminaTickFn()
                     if measured then
                         if role == "idle_full" then
                             stats.idleSyncs = stats.idleSyncs + 1
-                        else
-                            local deltaKind = (ev == "combat_damage") and "combat_damage" or "health_wounds"
-                            local delta = PNC.Network.BuildDomainDelta(rec, deltaKind)
+                        elseif ev == "combat_damage" then
+                            local delta = PNC.Network.BuildDomainDelta(rec, "combat_damage")
                             stats.deltaBroadcasts = stats.deltaBroadcasts + 1
                             if pCount > 0 then
                                 for p = 0, pCount - 1 do
@@ -357,6 +404,23 @@ local function makeStaminaTickFn()
                         end
                     end
                 end
+            end
+
+            -- Verify zero stationary full-stamina NPCs were queued into StaminaBatch
+            if measured and PNC.Network.ServerState.hasStaminaDeltas == true then
+                local pending = PNC.Network.ServerState.staminaDeltas
+                for i = st.immersionEnd + 1, #records do
+                    if pending[records[i].id] ~= nil then
+                        stats.idleSyncs = stats.idleSyncs + 1
+                    end
+                end
+            end
+            if measured then
+                local flushedPkts = PNC.Network.FlushStaminaDeltas(now)
+                stats.deltaBroadcasts = stats.deltaBroadcasts + (tonumber(flushedPkts) or 0)
+            else
+                PNC.Network.ServerState.staminaDeltas = {}
+                PNC.Network.ServerState.hasStaminaDeltas = false
             end
         end, tick, isMeasured)
     end

@@ -126,18 +126,59 @@ function Internal.AssessThreat(record, target)
             target.zombieId or target.id or targetKey
         )
     end
-    worldSurroundedCount = Internal.CountWorldZombies(
-        record,
-        Const.COMBAT_SURROUND_RADIUS
-    )
-    worldPressureCount = Internal.CountWorldZombies(
-        record,
-        Const.COMBAT_PRESSURE_RADIUS
-    )
-    worldHordeCount = Internal.CountWorldZombies(
-        record,
-        Const.COMBAT_HORDE_RADIUS
-    )
+    local surroundRad = tonumber(Const.COMBAT_SURROUND_RADIUS) or 1.8
+    local pressureRad = tonumber(Const.COMBAT_PRESSURE_RADIUS) or 3.0
+    local hordeRad = tonumber(Const.COMBAT_HORDE_RADIUS) or 5.5
+    local visiblePressureCount = 0
+    local visibleHordeCount = 0
+    local maxRad = math.max(surroundRad, pressureRad, hordeRad)
+    local frame = Perception and type(Perception.GetZombieFrame) == "function"
+        and Perception.GetZombieFrame(record, maxRad) or nil
+    if type(frame) == "table" and type(frame.entries) == "table" then
+        local sSq = surroundRad * surroundRad
+        local pSq = pressureRad * pressureRad
+        local hSq = hordeRad * hordeRad
+        local maxSq = maxRad * maxRad
+        worldSurroundedCount = 0
+        worldPressureCount = 0
+        worldHordeCount = 0
+        local entries = frame.entries
+        for i = 1, #entries do
+            local dSq = tonumber(entries[i] and entries[i].distSq) or math.huge
+            if dSq > maxSq then
+                break
+            end
+            if dSq <= hSq then worldHordeCount = worldHordeCount + 1 end
+            if dSq <= pSq then worldPressureCount = worldPressureCount + 1 end
+            if dSq <= sSq then worldSurroundedCount = worldSurroundedCount + 1 end
+        end
+        -- Only run visible counts when physical zombies actually exist in horde radius.
+        if worldHordeCount > 0 then
+            if type(Perception.GetVisibleZombieEntries) == "function" then
+                local visEntries = Perception.GetVisibleZombieEntries(record, hordeRad) or {}
+                for i = 1, #visEntries do
+                    local dSq = tonumber(visEntries[i] and visEntries[i].distSq) or math.huge
+                    if dSq <= hSq then
+                        visibleHordeCount = visibleHordeCount + 1
+                        if dSq <= pSq then
+                            visiblePressureCount = visiblePressureCount + 1
+                        end
+                    end
+                end
+            else
+                visiblePressureCount = Internal.CountVisibleZombies(record, pressureRad)
+                visibleHordeCount = Internal.CountVisibleZombies(record, hordeRad)
+            end
+        end
+    else
+        worldSurroundedCount = Internal.CountWorldZombies(record, surroundRad)
+        worldPressureCount = Internal.CountWorldZombies(record, pressureRad)
+        worldHordeCount = Internal.CountWorldZombies(record, hordeRad)
+        if worldHordeCount > 0 or worldPressureCount > 0 then
+            visiblePressureCount = Internal.CountVisibleZombies(record, pressureRad)
+            visibleHordeCount = Internal.CountVisibleZombies(record, hordeRad)
+        end
+    end
     report = {
         targetKey = targetKey,
         x = record.x,
@@ -150,8 +191,8 @@ function Internal.AssessThreat(record, target)
         surroundedCount = worldSurroundedCount,
         pressureCount = worldPressureCount,
         hordeCount = worldHordeCount,
-        visiblePressureCount = Internal.CountVisibleZombies(record, Const.COMBAT_PRESSURE_RADIUS),
-        visibleHordeCount = Internal.CountVisibleZombies(record, Const.COMBAT_HORDE_RADIUS),
+        visiblePressureCount = visiblePressureCount,
+        visibleHordeCount = visibleHordeCount,
         targetCrowdCount = targetCrowdCount,
         expiresAt = now + (tonumber(Const.COMBAT_TACTICAL_DIAGNOSTIC_MS) or 200),
     }

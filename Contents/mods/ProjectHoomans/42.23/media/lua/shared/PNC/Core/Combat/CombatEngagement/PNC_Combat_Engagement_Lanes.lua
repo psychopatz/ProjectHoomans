@@ -158,10 +158,14 @@ local function handleMelee(context, debugMode, allowApproach)
         setDebug(context, "attacking_melee", debugMode)
         return true
     end
+    local needsRecovery = reason == "stamina_exhausted"
+        or (Tactics and Tactics.NeedsRecoveryRetreat
+            and Tactics.NeedsRecoveryRetreat(context.record) == true)
     if allowApproach ~= false
-        -- Distance is authoritative even if another gate (cooldown, stamina,
-        -- or a stale action lease) supplied the reason. Never claim the melee
-        -- lane is handled while the target remains outside strike reach.
+        and not needsRecovery
+        -- Distance is authoritative even if another gate (cooldown,
+        -- or a stale action lease) supplied the reason. Never march an
+        -- exhausted NPC back into melee instead of recovering stamina.
         and (
             reason == "target_out_of_range"
             or (tonumber(context.distance) or math.huge) > commitRange
@@ -176,6 +180,11 @@ local function handleMelee(context, debugMode, allowApproach)
         reason,
         "melee_kiting"
     ) then
+        return true
+    end
+    if needsRecovery then
+        haltForAttack(context, "recovering_stamina")
+        setDebug(context, "recovering_stamina", debugMode)
         return true
     end
     setDebug(context, reason, debugMode)

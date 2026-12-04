@@ -29,10 +29,26 @@ function H.TryHandle(record, zombie, now)
         return false, nil
     end
     retreatState = CombatTactics.Internal.EnsureRetreatState(record)
+    if retreatState and retreatState.lowStaminaPhase == "recover" then
+        if CombatTactics.CanReengage and not CombatTactics.CanReengage(record) then
+            if CombatTactics.Internal.RequestHold then
+                CombatTactics.Internal.RequestHold(record, zombie, "recovering_stamina_safe")
+            end
+            SetFollowMode(record, "combat_retreat")
+            return true, retreatState
+        end
+    end
     retreatWasActive = retreatState
         and (retreatState.phase == "retreat" or retreatState.phase == "strafe")
     if not retreatWasActive then
         return false, retreatState
+    end
+
+    -- Yield without duplicate MoveIntent writes if ThreatGuard already pumped
+    -- this retreat on the same tick.
+    if retreatState.lastPumpedAt == now then
+        SetFollowMode(record, "combat_retreat")
+        return true, retreatState
     end
 
     combatTarget = record.runtime and record.runtime.target or nil
@@ -48,8 +64,11 @@ function H.TryHandle(record, zombie, now)
         SetFollowMode(record, "combat_retreat")
         return true, retreatState
     end
-    if retreatReason == "retreat_complete"
-        or retreatReason == "retreat_safe_radius"
+    if (retreatReason == "retreat_complete"
+            or retreatReason == "retreat_safe_radius")
+        and retreatState.lowStaminaPhase ~= "recover"
+        and not (CombatTactics.NeedsRecoveryRetreat
+            and CombatTactics.NeedsRecoveryRetreat(record) == true)
     then
         if combatTarget and combatTarget.kind == "zombie"
             and BehaviorCombat and BehaviorCombat.TickEngage

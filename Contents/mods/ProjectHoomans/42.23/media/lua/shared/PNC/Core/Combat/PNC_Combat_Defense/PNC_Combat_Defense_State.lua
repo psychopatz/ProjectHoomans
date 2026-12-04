@@ -100,8 +100,7 @@ function Defense.CountNearbyZombies(record, npcBody, radius)
 end
 
 local function stateIsFresh(state, x, y, z, radius, now)
-    return Internal.DamageModelEnabled()
-        and state.updatedAt
+    return state.updatedAt ~= nil
         and now - state.updatedAt
             < (tonumber(Const.NPC_ZOMBIE_DEFENSE_REFRESH_MS) or 200)
         and state.radius == radius

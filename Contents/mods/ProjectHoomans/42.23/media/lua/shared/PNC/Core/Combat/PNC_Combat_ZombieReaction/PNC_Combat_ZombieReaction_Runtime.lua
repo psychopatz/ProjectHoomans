@@ -55,10 +55,25 @@ function ZombieReaction.Pump(targetZombie, now)
     isGroundOrFall = Internal.IsGroundOrFallStateName
         and Internal.IsGroundOrFallStateName(actionState) == true
         or false
+    local orphanedBiteBump = actionState == "bumped"
+        and targetZombie.getVariableBoolean
+        and targetZombie:getVariableBoolean("PNCZombieBitingNPC") == true
+        or false
+    if orphanedBiteBump then
+        local aggro = PNC.ZombieAggro
+        local bites = aggro and aggro.State and aggro.State.bites or nil
+        if type(bites) == "table" then
+            local zId = modData and modData.PNC_ZombieID
+            if zId ~= nil and bites[tostring(zId)] ~= nil then
+                orphanedBiteBump = false
+            end
+        end
+    end
     inActiveReaction = (not isGroundOrFall) and (
         actionState:find("hitreaction", 1, true) ~= nil
         or actionState:find("stagger", 1, true) ~= nil
         or actionState:find("hitwhilestaggered", 1, true) ~= nil
+        or orphanedBiteBump
     )
 
     -- Once the engine naturally leaves its damage state (or lands on the

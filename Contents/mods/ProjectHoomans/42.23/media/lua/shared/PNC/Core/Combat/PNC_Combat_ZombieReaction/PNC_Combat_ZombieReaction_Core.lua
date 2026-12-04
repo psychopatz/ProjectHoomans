@@ -272,6 +272,11 @@ function Internal.ReleaseReactionState(zombie, state, forceRecovery)
     inHitReaction = actionState:find("hitreaction", 1, true) ~= nil
     inStagger = actionState:find("stagger", 1, true) ~= nil
         or actionState:find("hitwhilestaggered", 1, true) ~= nil
+    local inOrphanedBiteBump = forceRecovery == true
+        and actionState == "bumped"
+        and zombie.getVariableBoolean
+        and zombie:getVariableBoolean("PNCZombieBitingNPC") == true
+        or false
 
     if forceRecovery ~= true and (inHitReaction or inStagger) then
         -- Still actively playing its engine reaction clip; never strip
@@ -280,6 +285,16 @@ function Internal.ReleaseReactionState(zombie, state, forceRecovery)
     end
 
     Internal.DisableRagdollPhysics(zombie)
+    if inOrphanedBiteBump then
+        if zombie.setVariable then
+            zombie:setVariable("PNCZombieBitingNPC", false)
+            zombie:setVariable("BumpDone", true)
+            zombie:setVariable("BumpAnimFinished", true)
+        end
+        if zombie.setBumpDone then zombie:setBumpDone(true) end
+        if zombie.setBumpType then zombie:setBumpType("") end
+        if zombie.setBumpedChr then zombie:setBumpedChr(nil) end
+    end
     shouldReleaseStagger = forceRecovery == true
         or (state and state.pncForcedStagger == true)
         or inStagger
@@ -316,7 +331,7 @@ function Internal.ReleaseReactionState(zombie, state, forceRecovery)
     then
         zombie:setStateEventDelayTimer(0)
     end
-    if forceRecovery == true and (inHitReaction or inStagger) then
+    if forceRecovery == true and (inHitReaction or inStagger or inOrphanedBiteBump) then
         if zombie.reportEvent then
             zombie:reportEvent("ActiveAnimFinishing")
         end

@@ -96,12 +96,10 @@ end
 
 local function resolveImmediateZombieThreat(record)
     local threat
+    local now = Core.Now and Core.Now() or 0
     if not record or not Perception then return nil end
     if Perception.ResolveRecentAttacker then
-        threat = Perception.ResolveRecentAttacker(
-            record,
-            Core.Now and Core.Now() or 0
-        )
+        threat = Perception.ResolveRecentAttacker(record, now)
         if threat and threat.kind == "zombie" then
             return threat
         end
@@ -248,12 +246,29 @@ function Tactics.ClearRetreatState(record)
     Tactics.EndStaminaRecovery(record)
 end
 
+local function resolveShieldSafeRatio()
+    local sb = PNC.Sandbox
+    if sb and type(sb.NPCZombieDamageModelEnabled) == "function"
+        and sb.NPCZombieDamageModelEnabled() == false
+    then
+        return 0
+    end
+    if sb and type(sb.NPCZombieDamageStaminaStartRatio) == "function" then
+        return tonumber(sb.NPCZombieDamageStaminaStartRatio()) or 0.30
+    end
+    return 0.30
+end
+
 function Tactics.CanReengage(record)
     local current = Internal.StaminaCurrent(record)
     local stamina = record and record.stamina
     local maximum = tonumber(stamina and stamina.max) or 0
     local currentThreshold = tonumber(Const.COMBAT_EXHAUSTED_REENGAGE_CURRENT) or 35
-    local ratioThreshold = tonumber(Const.COMBAT_REENGAGE_STAMINA_RATIO) or 0.28
+    local safeRatio = resolveShieldSafeRatio()
+    local ratioThreshold = math.max(
+        tonumber(Const.COMBAT_REENGAGE_STAMINA_RATIO) or 0.28,
+        safeRatio > 0 and (safeRatio + 0.05) or 0
+    )
     local threshold = currentThreshold
     if maximum > 0 then
         threshold = math.max(threshold, maximum * ratioThreshold)
@@ -276,6 +291,7 @@ end
 function Tactics.ShouldInterruptAttackForRetreat(record)
     local runtime = record and record.runtime or nil
     local state = Internal.EnsureRetreatState(record)
+    local now
     local target
     local zombieThreat
     local report
@@ -284,6 +300,13 @@ function Tactics.ShouldInterruptAttackForRetreat(record)
     end
     if state.phase == "retreat" then
         return true, state.reason or "combat_retreat"
+    end
+    now = Core.Now and Core.Now() or 0
+    -- O(1) early exit: IsHordeAttackRetreatTriggered requires active zombie
+    -- attackPressureUntil >= now. Skip perception and threat assessment on
+    -- committed attack ticks when no zombie attack pressure is active.
+    if (tonumber(state.attackPressureUntil) or 0) < now then
+        return false, nil
     end
     runtime = record.runtime or {}
     target = runtime.target
@@ -306,7 +329,7 @@ function Tactics.ShouldInterruptAttackForRetreat(record)
         return false, nil
     end
     report = Internal.AssessThreat(record, target)
-    if Tactics.IsHordeAttackRetreatTriggered(state, report, Core.Now()) then
+    if Tactics.IsHordeAttackRetreatTriggered(state, report, now) then
         return true, state.lastZombieAttackOutcome == "damaged"
             and "zombie_damage_retreat" or "near_miss_kite"
     end
@@ -354,8 +377,21 @@ function Tactics.MarkZombieNearMiss(record, sourceX, sourceY, sourceZ, now)
 end
 
 function Tactics.NeedsRecoveryRetreat(record)
-    return Internal.StaminaCurrent(record)
-        < (tonumber(Const.COMBAT_RETREAT_STAMINA_CURRENT) or 20)
+    local current = Internal.StaminaCurrent(record)
+    if current < (tonumber(Const.COMBAT_RETREAT_STAMINA_CURRENT) or 20) then
+        return true
+    end
+    local stamina = record and record.stamina
+    local maximum = tonumber(stamina and stamina.max) or 0
+    if maximum <= 0 then
+        return false
+    end
+    local safeRatio = resolveShieldSafeRatio()
+    local triggerRatio = math.max(
+        tonumber(Const.COMBAT_RETREAT_STAMINA_RATIO) or 0.10,
+        safeRatio > 0 and math.max(0.10, safeRatio - 0.02) or 0
+    )
+    return (current / maximum) <= triggerRatio
 end
 
 return Tactics

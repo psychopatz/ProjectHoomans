@@ -149,42 +149,66 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
     baseX = dx / len
     baseY = dy / len
     retreatZ = tonumber(sourceZ) or target and target.z or record.z
-    angles = { 0, 0.55, -0.55, 1.05, -1.05, 1.57, -1.57 }
+    angles = { 0, 0.55, -0.55, 1.05, -1.05, 1.57, -1.57, 2.1, -2.1, 2.6, -2.6, math.pi }
     if TraversalQuery and TraversalQuery.CanStep and TraversalQuery.CanOccupy then
         local foundOpen = false
-        for i = 1, #angles do
-            angle = angles[i]
-            cosAngle = math.cos(angle)
-            sinAngle = math.sin(angle)
-            dx = (baseX * cosAngle) - (baseY * sinAngle)
-            dy = (baseX * sinAngle) + (baseY * cosAngle)
-            candidateX = record.x + (dx * distance)
-            candidateY = record.y + (dy * distance)
-            if ownerX then
-                candidateX, candidateY = ClampToFollowOwner(
-                    candidateX, candidateY, ownerX, ownerY, ownerMaxDistance
-                )
+        local resolvedDistance = distance
+        local attemptDistances = { distance, math.max(1.2, distance * 0.5) }
+        for dIdx = 1, #attemptDistances do
+            local tryDist = attemptDistances[dIdx]
+            for i = 1, #angles do
+                angle = angles[i]
+                cosAngle = math.cos(angle)
+                sinAngle = math.sin(angle)
+                dx = (baseX * cosAngle) - (baseY * sinAngle)
+                dy = (baseX * sinAngle) + (baseY * cosAngle)
+                candidateX = record.x + (dx * tryDist)
+                candidateY = record.y + (dy * tryDist)
+                if ownerX then
+                    candidateX, candidateY = ClampToFollowOwner(
+                        candidateX, candidateY, ownerX, ownerY, ownerMaxDistance
+                    )
+                end
+                local rayDx = candidateX - record.x
+                local rayDy = candidateY - record.y
+                local rayLen = math.sqrt((rayDx * rayDx) + (rayDy * rayDy))
+                local rayClear = rayLen >= 0.4
+                    and TraversalQuery.CanOccupy(candidateX, candidateY, retreatZ)
+                if rayClear then
+                    -- Walk tile-by-tile along the candidate ray so retreat
+                    -- never selects a point across a hedge, fence, or wall.
+                    local segments = math.max(1, math.ceil(rayLen))
+                    local prevX = record.x
+                    local prevY = record.y
+                    for seg = 1, segments do
+                        local frac = seg / segments
+                        local nextX = record.x + (rayDx * frac)
+                        local nextY = record.y + (rayDy * frac)
+                        if not TraversalQuery.CanStep(
+                            prevX, prevY, record.z,
+                            nextX, nextY, retreatZ
+                        ) then
+                            rayClear = false
+                            break
+                        end
+                        prevX = nextX
+                        prevY = nextY
+                    end
+                end
+                if rayClear then
+                    baseX = dx
+                    baseY = dy
+                    resolvedDistance = tryDist
+                    foundOpen = true
+                    break
+                end
             end
-            stepX = record.x + ((candidateX - record.x) * 0.8)
-            stepY = record.y + ((candidateY - record.y) * 0.8)
-            local nearStepX = record.x + dx
-            local nearStepY = record.y + dy
-            if TraversalQuery.CanStep(
-                record.x, record.y, record.z,
-                nearStepX, nearStepY, retreatZ
-            ) and TraversalQuery.CanStep(
-                record.x, record.y, record.z,
-                stepX, stepY, retreatZ
-            ) and TraversalQuery.CanOccupy(candidateX, candidateY, retreatZ) then
-                baseX = dx
-                baseY = dy
-                foundOpen = true
-                break
-            end
+            if foundOpen then break end
         end
         if not foundOpen then
             return nil
         end
+        distance = resolvedDistance
     end
     if state then
         state.vectorX = baseX

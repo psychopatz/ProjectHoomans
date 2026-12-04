@@ -155,33 +155,40 @@ local function buildFrame(record, radius, now)
     local entryPool = scratch.entryPool
     local count = 0
     local radiusSq = radius * radius
+    local rx = tonumber(record.x) or 0
+    local ry = tonumber(record.y) or 0
+    local rz = tonumber(record.z) or 0
+    local actualCheck = type(Perception.IsActualZombieBody) == "function"
+        and Perception.IsActualZombieBody or nil
     local i
     local zombie
+    local dx
+    local dy
     local distSq
     local entry
     for i = 1, #candidates do
         zombie = candidates[i]
         if zombie
             and not zombie:isDead()
-            and isActualZombieBody(zombie)
-            and math.abs(zombie:getZ() - record.z) < 1
+            and (actualCheck and actualCheck(zombie) == true
+                or (not actualCheck and not Core.IsManagedNPCBody(zombie)))
         then
-            distSq = Core.DistanceSq(
-                record.x,
-                record.y,
-                zombie:getX(),
-                zombie:getY()
-            )
-            if distSq <= radiusSq then
-                count = count + 1
-                entry = entryPool[count]
-                if not entry then
-                    entry = {}
-                    entryPool[count] = entry
+            local zz = zombie:getZ()
+            if zz - rz < 1 and rz - zz < 1 then
+                dx = zombie:getX() - rx
+                dy = zombie:getY() - ry
+                distSq = (dx * dx) + (dy * dy)
+                if distSq <= radiusSq then
+                    count = count + 1
+                    entry = entryPool[count]
+                    if not entry then
+                        entry = {}
+                        entryPool[count] = entry
+                    end
+                    entry.zombie = zombie
+                    entry.distSq = distSq
+                    entries[count] = entry
                 end
-                entry.zombie = zombie
-                entry.distSq = distSq
-                entries[count] = entry
             end
         end
     end

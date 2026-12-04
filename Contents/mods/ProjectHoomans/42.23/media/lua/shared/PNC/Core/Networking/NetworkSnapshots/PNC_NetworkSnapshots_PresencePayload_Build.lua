@@ -61,14 +61,17 @@ function Network.BuildPresenceDelta(record)
     if memo.bucket250 ~= bucket250 or memo.lastJob ~= record.activeJob then
         memo.bucket250 = bucket250
         memo.lastJob = record.activeJob
-        memo.staminaInfo = Stamina and Stamina.BuildSnapshot and Stamina.BuildSnapshot(record) or {}
         memo.travel = buildTravelSummary(record, false)
         memo.workPresentation = Equipment
             and Equipment.BuildWorkPresentationSummary
             and Equipment.BuildWorkPresentationSummary(record)
             or nil
     end
-    local staminaInfo = memo.staminaInfo
+    -- Read live record.stamina directly to avoid both a 250ms stale stamina
+    -- readout in SP/MP and a per-250ms table allocation from BuildSnapshot.
+    local staminaInfo = type(record.stamina) == "table" and record.stamina
+        or (Stamina and Stamina.BuildSnapshot and Stamina.BuildSnapshot(record))
+        or {}
     local bucket500 = math.floor(now / 500)
     local seatingRef = record.runtime and record.runtime.seating or nil
     if memo.bucket500 ~= bucket500

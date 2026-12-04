@@ -41,6 +41,7 @@ local MICRO_ROSTER_SKIP_EVENTS = {
     body_online_id = true,
     position_recovery = true,
     grounded_recovery = true,
+    stamina_sync = true,
 }
 
 local function hasRemoteClients()
@@ -329,8 +330,149 @@ local function buildRosterDelta(entries, leanPortrait)
     return { directoryRevision = ServerState.rosterRevision, entries = output }
 end
 
+local function buildCompactStaminaEntry(id, record)
+    local stamina = type(record) == "table" and record.stamina or nil
+    if type(stamina) ~= "table" then return nil end
+    local cur = tonumber(stamina.current)
+    local maximum = tonumber(stamina.max)
+    if cur == nil or maximum == nil then return nil end
+    return {
+        id = id,
+        c = math.floor(cur * 10 + 0.5) / 10,
+        m = math.floor(maximum * 10 + 0.5) / 10,
+        s = stamina.state or "fresh",
+        v = tonumber(stamina.visibleUntil) or 0,
+    }
+end
+
+function Network.QueueStaminaDelta(record)
+    if not Core.IsAuthority() or type(record) ~= "table" or record.id == nil then
+        return false
+    end
+    -- Single-player shares the authoritative record directly with
+    -- LocalSnapshots; never queue loopback stamina packets in SP.
+    if not hasRemoteClients() then
+        return false
+    end
+    local deltas = ServerState.staminaDeltas
+    if type(deltas) ~= "table" then
+        deltas = {}
+        ServerState.staminaDeltas = deltas
+    end
+    deltas[tostring(record.id)] = record
+    ServerState.hasStaminaDeltas = true
+    return true
+end
+
+local STAMINA_BATCH_MAX_ENTRIES = 40
+
+local function dispatchStaminaChunks(player, cmd, entries)
+    local total = #entries
+    if total <= 0 then return 0 end
+    if total <= STAMINA_BATCH_MAX_ENTRIES then
+        Internal.SendToPlayer(player, cmd, { entries = entries })
+        return 1
+    end
+    local packets = 0
+    local idx = 1
+    while idx <= total do
+        local last = math.min(total, idx + STAMINA_BATCH_MAX_ENTRIES - 1)
+        local chunk = {}
+        local n = 0
+        for i = idx, last do
+            n = n + 1
+            chunk[n] = entries[i]
+        end
+        Internal.SendToPlayer(player, cmd, { entries = chunk })
+        packets = packets + 1
+        idx = last + 1
+    end
+    return packets
+end
+
+function Network.FlushStaminaDeltas(now)
+    if ServerState.hasStaminaDeltas ~= true then
+        return 0
+    end
+    ServerState.hasStaminaDeltas = false
+    local pending = ServerState.staminaDeltas
+    ServerState.staminaDeltas = {}
+    if type(pending) ~= "table" or not hasRemoteClients() then
+        return 0
+    end
+    local builtById = {}
+    local allEntries = {}
+    for id, record in pairs(pending) do
+        local entry = buildCompactStaminaEntry(id, record)
+        if entry then
+            builtById[id] = entry
+            allEntries[#allEntries + 1] = entry
+        end
+    end
+    if #allEntries == 0 then
+        return 0
+    end
+    local cmd = (Const and Const.CMD_STAMINA_BATCH) or "StaminaBatch"
+    local sentPackets = 0
+    local interests = ServerState.interests
+    local hasInterests = false
+    if type(interests) == "table" then
+        for _, state in pairs(interests) do
+            if state and state.player then
+                hasInterests = true
+                local ids = state.ids
+                if type(ids) == "table" then
+                    local playerEntries = {}
+                    for id, entry in pairs(builtById) do
+                        if ids[id] then
+                            playerEntries[#playerEntries + 1] = entry
+                        end
+                    end
+                    if #playerEntries > 0 then
+                        sentPackets = sentPackets + dispatchStaminaChunks(
+                            state.player, cmd, playerEntries
+                        )
+                    end
+                end
+            end
+        end
+    end
+    if not hasInterests and Core and type(Core.ForEachPlayer) == "function" then
+        -- Pre-build shared chunks once so multi-client fan-out avoids
+        -- re-slicing the same entry array per player.
+        local sharedChunks = {}
+        local total = #allEntries
+        if total <= STAMINA_BATCH_MAX_ENTRIES then
+            sharedChunks[1] = { entries = allEntries }
+        else
+            local idx = 1
+            while idx <= total do
+                local last = math.min(total, idx + STAMINA_BATCH_MAX_ENTRIES - 1)
+                local chunk = {}
+                local n = 0
+                for i = idx, last do
+                    n = n + 1
+                    chunk[n] = allEntries[i]
+                end
+                sharedChunks[#sharedChunks + 1] = { entries = chunk }
+                idx = last + 1
+            end
+        end
+        Core.ForEachPlayer(function(player)
+            if player then
+                for c = 1, #sharedChunks do
+                    Internal.SendToPlayer(player, cmd, sharedChunks[c])
+                    sentPackets = sentPackets + 1
+                end
+            end
+        end)
+    end
+    return sentPackets
+end
+
 function Network.FlushRosterDeltas(now, force)
     now = tonumber(now) or Core.Now()
+    Network.FlushStaminaDeltas(now)
     if not force and now - (tonumber(ServerState.lastRosterFlushAt) or 0)
         < Const.ROSTER_DELTA_INTERVAL_MS
     then

@@ -107,12 +107,15 @@ function Internal.UpdateClientZombieAggro(zombie, now)
     if not zombie or (zombie.isDead and zombie:isDead()) then
         return false
     end
-    -- In standalone singleplayer with the shared authority pump active, skip
-    -- per-zombie table allocations and diagnostics for ordinary zombies.
-    if isStandaloneSingleplayer()
-        and PNC.ZombieAggro
+    -- In SP and Listen-Host (where authority runs in-process with the shared
+    -- PNC.ZombieAggro.Pump), authority owns zombie pursuit exclusively. Never
+    -- run a split client-side singleplayer aggro loop in parallel.
+    local authorityPumpActive = PNC.ZombieAggro
         and type(PNC.ZombieAggro.Pump) == "function"
-    then
+        and (isStandaloneSingleplayer()
+            or (Core and type(Core.IsAuthority) == "function"
+                and Core.IsAuthority() == true))
+    if authorityPumpActive then
         Effects.EnforceManagedSafetyGuard(zombie)
         return false
     end

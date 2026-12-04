@@ -132,6 +132,9 @@ function Wounds.Recalculate(record)
     end
     Wounds.SyncOverallHealth(record)
     invalidateProjection(record, "recalculated")
+    if PNC.Stamina and type(PNC.Stamina.InvalidateDerivedCache) == "function" then
+        PNC.Stamina.InvalidateDerivedCache(record)
+    end
     return body
 end
 
@@ -147,6 +150,9 @@ function Wounds.Clear(record)
     body.lastBleedAt = 0
     body.wholeBodyAilments = {}
     invalidateProjection(record, "cleared")
+    if PNC.Stamina and type(PNC.Stamina.InvalidateDerivedCache) == "function" then
+        PNC.Stamina.InvalidateDerivedCache(record)
+    end
 end
 
 require "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_BodyImpairment"

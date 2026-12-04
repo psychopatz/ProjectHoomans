@@ -6,6 +6,8 @@ local Perception = PNC.Perception
 local Internal = Perception.Internal
 local Core = PNC.Core
 local Const = PNC.Const
+local Registry = PNC.Registry
+local BUDGETED_LOS_OPTS = { budgeted = true }
 
 local function resolveObservedAttacker(record, now, limit)
     local observed
@@ -56,31 +58,66 @@ local function findThreatInFrame(record, limit)
     local frame
     local entries
     local entry
+    local zombie
+    local observerBody
     local candidate
     local best
     local visible
     local visibilityKind
+    local limitSq
+    local maxProbes
+    local probes = 0
     if not Perception.GetZombieFrame then return nil end
+    observerBody = (PNC.Registry or Registry)
+        and (PNC.Registry or Registry).GetLiveZombie
+        and (PNC.Registry or Registry).GetLiveZombie(record.id)
+        or nil
+    if not observerBody then return nil end
     frame = Perception.GetZombieFrame(record, limit)
     entries = frame and frame.entries or nil
-    for i = 1, #(entries or {}) do
+    if not entries or #entries == 0 then return nil end
+    limitSq = limit * limit
+    maxProbes = math.max(1, math.floor(
+        tonumber(Const and Const.PERCEPTION_LOS_MAX_CANDIDATES) or 6
+    ))
+    -- Frame entries are sorted ascending by distSq. Check native engine target
+    -- equality BEFORE calling LosUtil.lineClear so zombies driven by PNC
+    -- coordinate pursuit (target == nil, handled in O(1) by resolveObservedAttacker)
+    -- cost zero raycasts and zero table allocations.
+    for i = 1, #entries do
         entry = entries[i]
-        if entry and entry.zombie
-            and (tonumber(entry.distSq) or math.huge) <= limit * limit
-        then
-            visible, visibilityKind = Perception.CanSeeWorldObject(
-                record,
-                entry.zombie
-            )
-            if visible then
-                candidate = Internal.BuildZombieTarget(
+        if entry then
+            local dSq = tonumber(entry.distSq) or math.huge
+            if dSq > limitSq then
+                break
+            end
+            zombie = entry.zombie
+            if zombie and zombie.getTarget
+                and zombie:getTarget() == observerBody
+            then
+                if probes >= maxProbes then
+                    break
+                end
+                probes = probes + 1
+                visible, visibilityKind = Perception.CanSeeWorldObject(
                     record,
-                    entry.zombie,
-                    entry.distSq,
-                    visibilityKind or "immediate_threat"
+                    zombie,
+                    BUDGETED_LOS_OPTS
                 )
-                if candidate and candidate.threatening == true then
-                    best = Internal.PickNearest(best, candidate)
+                if visibilityKind == "los_budget_deferred" then
+                    break
+                end
+                if visible then
+                    candidate = Internal.BuildZombieTarget(
+                        record,
+                        zombie,
+                        dSq,
+                        visibilityKind or "immediate_threat"
+                    )
+                    if candidate and candidate.threatening == true then
+                        best = candidate
+                        break
+                    end
                 end
             end
         end

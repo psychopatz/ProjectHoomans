@@ -131,6 +131,13 @@ function Internal.ContinueLockedRetreat(record, zombie, target, state, now)
         return false, nil
     end
     if state.goalX == nil or state.goalY == nil then return false, nil end
+    -- Single-owner tick guard: if ThreatGuard or FollowOwner already pumped
+    -- this locked retreat at `now`, acknowledge ownership without issuing a
+    -- second competing MoveIntent on the same tick.
+    if state.lastPumpedAt == now then
+        return true, state.reason or "combat_retreat"
+    end
+    state.lastPumpedAt = now
     currentX = zombie and zombie.getX and zombie:getX()
         or tonumber(record and record.x) or 0
     currentY = zombie and zombie.getY and zombie:getY()
@@ -148,14 +155,20 @@ function Internal.ContinueLockedRetreat(record, zombie, target, state, now)
         if targetDistance >= safetyRadius then
             Internal.ClearActiveRetreat(record, state)
             recordHordeSurvival(record, state, currentX, currentY)
-            if reengagePending and not Tactics.CanReengage(record) then
+            if (reengagePending or recoveryRetreat) and not Tactics.CanReengage(record) then
                 state.lowStaminaPhase = "recover"
+                if Tactics.BeginStaminaRecovery then
+                    Tactics.BeginStaminaRecovery(record, "recovering_stamina_safe")
+                end
                 Internal.RequestHold(record, zombie, "recovering_stamina_safe")
                 return true, "recovering_stamina_safe"
             end
             Internal.RequestHold(record, zombie, "recovering_stamina_safe")
             if recoveryRetreat then
                 state.lowStaminaPhase = "recover"
+                if Tactics.BeginStaminaRecovery then
+                    Tactics.BeginStaminaRecovery(record, "recovering_stamina_safe")
+                end
                 return true, "recovering_stamina_safe"
             end
             return false, "retreat_safe_radius"
@@ -167,8 +180,12 @@ function Internal.ContinueLockedRetreat(record, zombie, target, state, now)
         Internal.ClearActiveRetreat(record, state)
         recordHordeSurvival(record, state, currentX, currentY)
         state.retryAt = 0
-        if reengagePending and not Tactics.CanReengage(record) then
+        state.retreatStallCount = 0
+        if (reengagePending or recoveryRetreat) and not Tactics.CanReengage(record) then
             state.lowStaminaPhase = "recover"
+            if Tactics.BeginStaminaRecovery then
+                Tactics.BeginStaminaRecovery(record, "recovering_stamina_safe")
+            end
             Internal.RequestHold(record, zombie, "recovering_stamina_safe")
             return true, "recovering_stamina_safe"
         end
@@ -192,13 +209,22 @@ function Internal.ContinueLockedRetreat(record, zombie, target, state, now)
             state.lastX = currentX
             state.lastY = currentY
             state.lastProgressAt = now
+            state.retreatStallCount = 0
         end
     end
     stallMs = tonumber(Const.COMBAT_RETREAT_STALL_MS) or 900
     retryMs = tonumber(Const.COMBAT_RETREAT_RETRY_MS) or 800
+    if recoveryRetreat then
+        retryMs = math.min(retryMs, 350)
+    end
     if now - (tonumber(state.lastProgressAt) or now) >= stallMs then
         Internal.ClearActiveRetreat(record, state)
         clearHordeSurvivalPending(state)
+        local stalls = (tonumber(state.retreatStallCount) or 0) + 1
+        state.retreatStallCount = stalls
+        if stalls >= 2 then
+            retryMs = math.max(retryMs, 900)
+        end
         state.retryAt = now + retryMs
         return false, "retreat_stalled"
     end

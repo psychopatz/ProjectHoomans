@@ -197,6 +197,7 @@ function BiteInternal.ApplyBiteDamage(entry, record, zombie, npcBody, now)
     elseif outcomePhase == "defended" then
         entry.visualBumpType = ""
         entry.clearAt = now
+        entry.broadcastClear = true
         BiteInternal.DispatchBitePhase(
             zombie,
             npcBody,
@@ -210,6 +211,11 @@ function BiteInternal.ApplyBiteDamage(entry, record, zombie, npcBody, now)
             soundName
         )
         entry.visualAnimation = "defended"
+        -- Atomic handoff: finalize the bite entry now without dispatching a
+        -- trailing "clear" phase that would race with the active staggerback.
+        if BiteInternal.FinalizeRelease then
+            BiteInternal.FinalizeRelease(entry.zombieId, entry, now, "defended")
+        end
     else
         visualBump = "PNC_ZombieBiteFail"
         entry.visualBumpType = visualBump

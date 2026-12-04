@@ -7,6 +7,9 @@ local Registry = PNC.Registry
 local Settings = PNC.Sandbox
 local State = ZombieAggro.State
 
+local BITE_HARD_LIFETIME_MS = 3500
+local RECOVERY_KEYS_SCRATCH = {}
+
 local function updateRelease(zombieId, entry, record, zombie, now)
     local action
     BiteInternal.SignalBumpFinish(zombie)
@@ -72,6 +75,10 @@ function ZombieAggro.UpdateBiteState(zombie, now)
     entry = BiteInternal.GetBiteEntry(zombieId)
     if not entry then return false end
     now = tonumber(now) or Core.Now()
+    if entry._lastPumpedAt == now then
+        return true
+    end
+    entry._lastPumpedAt = now
     record = Registry.Get(entry.npcId)
     npcBody = entry.npcBody
     if zombie.isDead and zombie:isDead() then
@@ -80,6 +87,11 @@ function ZombieAggro.UpdateBiteState(zombie, now)
     end
     if entry.phase == "release" then
         updateRelease(zombieId, entry, record, zombie, now)
+        return true
+    end
+    if now >= ((tonumber(entry.startedAt) or now) + BITE_HARD_LIFETIME_MS) then
+        BiteInternal.BeginRelease(zombieId, npcBody, "hard_timeout", now)
+        BiteInternal.FinalizeRelease(zombieId, entry, now, "hard_timeout")
         return true
     end
     actionState = string.lower(tostring(BiteInternal.ActionState(zombie) or ""))
@@ -115,6 +127,11 @@ function ZombieAggro.UpdateBiteState(zombie, now)
         and now >= (tonumber(entry.applyAt) or now)
     then
         BiteInternal.ApplyBiteDamage(entry, record, zombie, npcBody, now)
+        -- A defended bite finalizes immediately so its stagger reaction is not
+        -- overwritten by a trailing clear phase.
+        if State.bites[zombieId] == nil or entry.phase == "finished" then
+            return true
+        end
     end
     if now >= (tonumber(entry.clearAt) or now) then
         BiteInternal.BeginRelease(zombieId, npcBody, "complete", now)
@@ -122,35 +139,48 @@ function ZombieAggro.UpdateBiteState(zombie, now)
     return true
 end
 
+-- Pump ALL active bites (windup, impact, AND release) independently of
+-- ZombieAggro.ActiveSet so a zombie can never stay frozen in PNC_ZombieBiteStart
+-- or PNC_Bite when an NPC retreats out of aggro range or ActiveSet yields.
 function ZombieAggro.PumpBiteRecovery(now)
-    local zombieId
-    local entry
-    local zombie
-    local releaseAt
+    local bites = State.bites
+    local count = 0
+    local i
+    if type(bites) ~= "table" then return 0 end
     now = tonumber(now) or Core.Now()
-    for zombieId, entry in pairs(State.bites or {}) do
-        zombie = entry and entry.zombie or nil
-        if not zombie then
-            BiteInternal.FinalizeRelease(
-                zombieId, entry, now, "attacker_missing"
-            )
-        elseif (zombie.isDead and zombie:isDead())
-            or (zombie.getSquare and zombie:getSquare() == nil)
-        then
-            BiteInternal.BeginRelease(
-                zombieId, entry.npcBody, "attacker_lost", now
-            )
-            releaseAt = tonumber(entry.releaseAt) or now
-            BiteInternal.SignalBumpFinish(zombie)
-            if (now - releaseAt) >= 35
-                or now >= (tonumber(entry.releaseDeadline) or now)
-            then
+    for zombieId in pairs(bites) do
+        count = count + 1
+        RECOVERY_KEYS_SCRATCH[count] = zombieId
+    end
+    for i = 1, count do
+        local zombieId = RECOVERY_KEYS_SCRATCH[i]
+        RECOVERY_KEYS_SCRATCH[i] = nil
+        local entry = bites[zombieId]
+        if entry then
+            local zombie = entry.zombie
+            if not zombie then
                 BiteInternal.FinalizeRelease(
-                    zombieId, entry, now, "attacker_lost"
+                    zombieId, entry, now, "attacker_missing"
                 )
+            elseif (zombie.isDead and zombie:isDead())
+                or (zombie.getSquare and zombie:getSquare() == nil)
+            then
+                BiteInternal.BeginRelease(
+                    zombieId, entry.npcBody, "attacker_lost", now
+                )
+                local releaseAt = tonumber(entry.releaseAt) or now
+                BiteInternal.SignalBumpFinish(zombie)
+                if (now - releaseAt) >= 35
+                    or now >= (tonumber(entry.releaseDeadline) or now)
+                then
+                    BiteInternal.FinalizeRelease(
+                        zombieId, entry, now, "attacker_lost"
+                    )
+                end
+            else
+                ZombieAggro.UpdateBiteState(zombie, now)
             end
-        elseif entry.phase == "release" then
-            ZombieAggro.UpdateBiteState(zombie, now)
         end
     end
+    return count
 end

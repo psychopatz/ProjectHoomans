@@ -204,10 +204,26 @@ function Stamina.ApplyMovementDrain(record, elapsedSeconds, zombie)
         or profileKey == "recovery_walk"
         or profileKey == "limp"
         or profileKey == "recovery_limp"
+    local isRecoveryProfile = profileKey == "recovery_walk"
+        or profileKey == "recovery_sneak"
+        or profileKey == "recovery_limp"
+        or staminaMode == "combat_retreat"
+        or (runtime and runtime.staminaRecoveryMode == "retreat")
 
-    -- Vanilla Build 42 parity: normal unencumbered walking does not burn
-    -- stamina; Stamina.Update applies gentle walking recovery instead so drain
-    -- and recovery never fight on the same tick.
+    -- Vanilla Build 42 parity + recovery retreat guarantee:
+    -- Normal unencumbered walking and non-running recovery/retreat walking
+    -- never drain stamina; Stamina.Update handles recovery so an exhausted
+    -- NPC backing away from zombies actually regains stamina instead of
+    -- staying pinned at 0.
+    if profileKey ~= "run"
+        and isRecoveryProfile
+        and not heavyEncumbered
+    then
+        if runtime.staminaRecoveryMode ~= "retreat" then
+            runtime.staminaRecoveryMode = "move_recovery"
+        end
+        return 0, false
+    end
     if isWalkProfile and not heavyEncumbered and not exhausted
         and staminaMode ~= "combat_close"
     then

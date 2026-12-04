@@ -366,10 +366,22 @@ local function maybeQueueStaminaSync(record, stamina, now, stateChanged)
     end
     runtime._lastSyncedStaminaBucket = bucket
     runtime._lastStaminaSyncAt = now
-    if runtime.forceSyncEvent == nil then
+    if PNC.Network and type(PNC.Network.QueueStaminaDelta) == "function" then
+        PNC.Network.QueueStaminaDelta(record)
+    elseif runtime.forceSyncEvent == nil then
         runtime.forceSyncEvent = "health_wounds"
     end
     return true
+end
+
+function Stamina.InvalidateDerivedCache(record)
+    local cache = type(record) == "table" and record.runtime
+        and record.runtime.staminaDerivedCache or nil
+    if type(cache) == "table" then
+        cache.refreshAt = 0
+        return true
+    end
+    return false
 end
 
 local function updateState(record, stamina, now)
@@ -695,12 +707,20 @@ function Stamina.Update(record, zombie, now)
         end
         if runtime and (runtime.staminaRecoveryMode == "retreat"
             or runtime.staminaRecoveryMode == "move_recovery")
-            and not moving
         then
-            recoverRate = math.max(
-                recoverRate,
-                tonumber(Const.STAMINA_RECOVERY_IDLE) or 6.5
-            )
+            if not moving then
+                recoverRate = math.max(
+                    recoverRate,
+                    tonumber(Const.STAMINA_RECOVERY_IDLE) or 6.5
+                )
+            else
+                -- Backing away in recovery walk still catches breath faster
+                -- than ordinary travel walking so exhausted retreats converge.
+                recoverRate = math.max(
+                    recoverRate,
+                    tonumber(Const.STAMINA_RECOVERY_COMBAT) or 2.5
+                )
+            end
         end
         local cache = runtime and runtime.staminaDerivedCache or nil
         recoverRate = recoverRate
