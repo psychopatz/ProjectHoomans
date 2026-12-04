@@ -20,6 +20,17 @@ local function isDragDownAllowed()
     return true
 end
 
+local function isNPCLowPosture(npcBody, record)
+    if record and record.health and record.health.state == "incapacitated" then
+        return true
+    end
+    if not npcBody then return false end
+    return (npcBody.isOnFloor and npcBody:isOnFloor() == true)
+        or (npcBody.isProne and npcBody:isProne() == true)
+        or (npcBody.isCrawling and npcBody:isCrawling() == true)
+        or false
+end
+
 function BiteInternal.CountActiveGrapplers(npcId)
     local bites = State and State.bites or nil
     local count = 0
@@ -35,72 +46,137 @@ function BiteInternal.CountActiveGrapplers(npcId)
     return count
 end
 
-function BiteInternal.ResolveNPCStruggleBump(zombie, npcBody)
+function BiteInternal.ResolveAttackSide(zombie, npcBody)
     if zombie and npcBody then
         if type(npcBody.testDotSide) == "function" then
             local side = string.lower(tostring(npcBody:testDotSide(zombie) or "front"))
-            if side == "behind" or side == "left" or side == "right" then
-                return "PNC_Anim_bite"
+            if side == "behind" or side == "back" then
+                return "behind"
+            elseif side == "left" then
+                return "left"
+            elseif side == "right" then
+                return "right"
             end
+            return "front"
         elseif type(zombie.isBehind) == "function" and zombie:isBehind(npcBody) == true then
-            return "PNC_Anim_bite"
+            return "behind"
         end
     end
-    return "PNC_BiteDefended"
+    return "front"
 end
 
-function BiteInternal.ResolveNPCShoveBump(npcBody)
-    local item = npcBody and npcBody.getPrimaryHandItem
-        and npcBody:getPrimaryHandItem() or nil
-    if item then
-        local isRanged = item.isRanged and item:isRanged() == true
-        local twoHanded = item.isTwoHandWeapon and item:isTwoHandWeapon() == true
-        if isRanged then
-            return twoHanded and "PNC_ShoveRifle" or "PNC_ShoveHandgun"
-        end
-        if twoHanded then
-            return "PNC_ShoveBat"
-        end
+function BiteInternal.ResolveNPCStruggleBump(zombie, npcBody, dragDown, isLow)
+    if dragDown == true then
+        return "PNC_NPCEndDeath"
     end
+    if isLow == true then
+        return "PNC_NPCBiteReactLow"
+    end
+    local side = BiteInternal.ResolveAttackSide(zombie, npcBody)
+    if side == "behind" then
+        return "PNC_NPCBiteReactBehind"
+    elseif side == "left" then
+        return "PNC_NPCBiteReactLeft"
+    elseif side == "right" then
+        return "PNC_NPCBiteReactRight"
+    end
+    return "PNC_NPCBiteDefended"
+end
+
+function BiteInternal.ResolveNPCImpactBump(zombie, npcBody, dragDown, isLow)
+    if dragDown == true then
+        return "PNC_NPCEndDeath"
+    end
+    if isLow == true then
+        return "PNC_NPCBiteReactLow"
+    end
+    local side = BiteInternal.ResolveAttackSide(zombie, npcBody)
+    if side == "behind" then
+        return "PNC_NPCBiteReactBehind"
+    elseif side == "left" then
+        return "PNC_NPCBiteReactLeft"
+    elseif side == "right" then
+        return "PNC_NPCBiteReactRight"
+    end
+    return "PNC_NPCBiteReactFront"
+end
+
+-- All PNC_Shove*.xml nodes under AnimSets/zombie/bumped/ key on
+-- BumpType == "PNC_Shove" and select weapon variants via PNCPrimaryType.
+function BiteInternal.ResolveNPCShoveBump()
     return "PNC_Shove"
 end
 
-local function playNPCBump(npcBody, record, bumpType, durationMs, now)
-    local Animation = PNC.Animation
-    if not npcBody or not bumpType or not Animation
-        or type(Animation.PlayBump) ~= "function"
-    then
+local function applyBreakFreeReaction(zombie, npcBody, record)
+    if not zombie or (zombie.isDead and zombie:isDead()) then
         return false
     end
-    local ok, accepted = pcall(
-        Animation.PlayBump,
-        npcBody,
-        record,
-        bumpType,
-        {
-            leaseUntil = now + math.max(300, tonumber(durationMs) or 600),
-            allowInCombat = true,
-        }
-    )
-    return ok and accepted == true
+    if BiteInternal.ReleaseZombieAttackVisual then
+        BiteInternal.ReleaseZombieAttackVisual(zombie, true, false)
+    end
+    local unarmed = PNC.CombatUnarmed
+    if unarmed and type(unarmed.ApplyZombieShove) == "function" then
+        return unarmed.ApplyZombieShove(npcBody, zombie, {
+            attackerRecord = record,
+            kind = "grapple_break_free",
+            knockdown = false,
+            hitForce = 0.55,
+            pushDistance = 0.16,
+            pushDurationMs = 140,
+            durationMs = 240,
+        }) == true
+    end
+    local reaction = PNC.CombatZombieReaction
+    if reaction and type(reaction.Start) == "function" then
+        local started = reaction.Start(npcBody, zombie, {
+            kind = "grapple_break_free",
+            hitReaction = "BiteDefended",
+            stagger = false,
+            knockdown = false,
+            hitForce = 0.55,
+            pushDistance = 0.14,
+            pushDurationMs = 120,
+            durationMs = 260,
+            settleMs = 520,
+        })
+        if started and PNC.Network and PNC.Network.BroadcastZombieReaction then
+            PNC.Network.BroadcastZombieReaction(zombie, npcBody, {
+                kind = "grapple_break_free",
+                hitReaction = "BiteDefended",
+                stagger = false,
+                knockdown = false,
+                hitForce = 0.55,
+                settleMs = 520,
+            })
+        end
+        return started == true
+    end
+    return false
 end
 
 function BiteInternal.BeginGrapple(entry, record, zombie, npcBody, now)
     if not entry or not zombie or not npcBody then return nil end
     now = tonumber(now) or (Core and Core.Now and Core.Now() or 0)
+    local attackSide = BiteInternal.ResolveAttackSide(zombie, npcBody)
+    entry.attackSide = attackSide
+
     if zombie.faceThisObject then zombie:faceThisObject(npcBody) end
-    if npcBody.faceThisObject then npcBody:faceThisObject(zombie) end
+    if attackSide ~= "behind" and npcBody.faceThisObject then
+        npcBody:faceThisObject(zombie)
+    end
 
     local grapplers = BiteInternal.CountActiveGrapplers(entry.npcId)
     local dragDown = isDragDownAllowed() and grapplers >= DRAG_DOWN_MIN_GRAPPLERS
+    local isLow = isNPCLowPosture(npcBody, record)
     if dragDown then
         entry.dragDown = true
         entry.bumpType = "BiteLow"
         if npcBody.setOnFloor then npcBody:setOnFloor(true) end
     end
 
-    local npcBump = dragDown and "PNC_Anim_bite"
-        or BiteInternal.ResolveNPCStruggleBump(zombie, npcBody)
+    local npcBump = BiteInternal.ResolveNPCStruggleBump(
+        zombie, npcBody, dragDown, isLow
+    )
     entry.npcStruggleBump = npcBump
 
     local applyDelay = tonumber(Const and Const.ZOMBIE_BITE_APPLY_DELAY_MS) or 450
@@ -108,45 +184,39 @@ function BiteInternal.BeginGrapple(entry, record, zombie, npcBody, now)
         record.runtime = record.runtime or {}
         record.runtime.grappleHoldUntil = now + applyDelay + 150
     end
-
-    if not (isServer and isServer() == true) then
-        playNPCBump(npcBody, record, npcBump, applyDelay + 150, now)
-    end
     return npcBump
 end
 
 function BiteInternal.ResolveGrappleOutcome(
     entry, record, zombie, npcBody, applied, avoided, now
 )
-    now = tonumber(now) or (Core and Core.Now and Core.Now() or 0)
+    local isLow = isNPCLowPosture(npcBody, record)
+    local dragDown = entry and entry.dragDown == true or false
     if avoided and entry and entry.pushed == true then
         local shoveBump = BiteInternal.ResolveNPCShoveBump(npcBody)
         entry.npcOutcomeBump = shoveBump
         if record and record.runtime then
             record.runtime.grappleHoldUntil = nil
         end
-        if not (isServer and isServer() == true) then
-            playNPCBump(npcBody, record, shoveBump, 500, now)
-        end
-        local reaction = PNC.CombatZombieReaction
-        if reaction and type(reaction.ApplyHitReaction) == "function" then
-            pcall(reaction.ApplyHitReaction, zombie, npcBody, {
-                shove = true,
-                knockdown = false,
-                source = "grapple_break_free",
-            })
+        if entry.pushReactionApplied ~= true then
+            applyBreakFreeReaction(zombie, npcBody, record)
+            entry.pushReactionApplied = true
         end
         return "defended", shoveBump
     end
     if applied then
-        local hitBump = "PNC_Anim_bite"
+        local hitBump = BiteInternal.ResolveNPCImpactBump(
+            zombie, npcBody, dragDown, isLow
+        )
         entry.npcOutcomeBump = hitBump
-        if not (isServer and isServer() == true) then
-            playNPCBump(npcBody, record, hitBump, 550, now)
-        end
         return "impact", hitBump
     end
-    return nil, nil
+    if avoided then
+        local defendBump = "PNC_NPCBiteDefended"
+        entry.npcOutcomeBump = defendBump
+        return "fail", defendBump
+    end
+    return "fail", nil
 end
 
 function BiteInternal.ReleaseGrappleHold(record, entry)

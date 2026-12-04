@@ -37,6 +37,7 @@ local function hasActivePoseOwner(record, zombie, now)
     if not runtime then return false end
     if runtime.attackAction ~= nil then return true end
     if runtime.animationScene ~= nil then return true end
+    if (tonumber(runtime.grappleHoldUntil) or 0) > now then return true end
     if runtime.selfTreatment and runtime.selfTreatment.phase == "bandaging" then
         return true
     end

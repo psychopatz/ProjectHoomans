@@ -1,6 +1,7 @@
 --[[
     PNC Client Combat Commands
-    Applies transient replicated combat events and maintains bite replicas.
+    Applies transient replicated combat events and maintains bite/reaction
+    replicas using the same shared presenters as Singleplayer.
 ]]
 
 PNC = PNC or {}
@@ -13,8 +14,10 @@ local Const = PNC.Const
 local Core = PNC.Core
 local ClientState = PNC.Network.ClientState
 local Diagnostics = PNC.PerformanceScalingDiagnostics
-local BiteInternal = PNC.ZombieAggro
-    and PNC.ZombieAggro.BiteInternal or nil
+
+local function getBiteInternal()
+    return PNC.ZombieAggro and PNC.ZombieAggro.BiteInternal or nil
+end
 
 local function logFirearmAudit(eventName, payload, ...)
     local fields
@@ -84,136 +87,45 @@ local function applyZombieReaction(args)
         args
     )
     if applied then
+        -- Keep replica alive past HARD_STUCK_HITREACTION_MS (2200ms) so the
+        -- stuck-state watchdog always gets a chance to recover wedged zombies.
         Client.ZombieReactionReplicas[
             tostring(args.targetOnlineID)
         ] = {
             targetOnlineID = args.targetOnlineID,
-            deadline = Core.Now() + 1500,
+            deadline = Core.Now() + 2600,
         }
     end
     return applied
 end
 
-local function signalBiteRelease(attackerZombie)
-    if not attackerZombie then
+local function releaseReplicaVisual(attackerZombie, finalize, forceRecover)
+    local biteInternal = getBiteInternal()
+    if biteInternal and type(biteInternal.ReleaseZombieAttackVisual) == "function" then
+        biteInternal.ReleaseZombieAttackVisual(
+            attackerZombie,
+            finalize == true,
+            forceRecover == true
+        )
         return
     end
-    if attackerZombie.setBumpDone then
-        attackerZombie:setBumpDone(true)
-    end
+    if not attackerZombie then return end
+    if attackerZombie.setBumpDone then attackerZombie:setBumpDone(true) end
     if attackerZombie.setVariable then
         attackerZombie:setVariable("BumpDone", true)
         attackerZombie:setVariable("BumpAnimFinished", true)
     end
-end
-
-local function finishBiteReplica(attackerZombie)
-    signalBiteRelease(attackerZombie)
-    if attackerZombie and attackerZombie.setBumpType then
-        attackerZombie:setBumpType("")
-    end
-    if attackerZombie and attackerZombie.setBumpedChr then
-        attackerZombie:setBumpedChr(nil)
-    end
-    if attackerZombie and attackerZombie.setVariable then
-        attackerZombie:setVariable("PNCZombieBitingNPC", false)
-    end
-end
-
-local function playReplicatedBiteImpact(attackerZombie, state, now)
-    local Animation = PNC.Animation
-    local Pursuit = PNC.ZombieAggro and PNC.ZombieAggro.Pursuit or nil
-    local snapshot
-    local bumpType
-    local ok
-    local accepted
-    local reason
-    if not attackerZombie or not Animation
-        or type(Animation.PlayBump) ~= "function"
-    then
-        state.visualAnimation = "unavailable"
-        return false
-    end
-    if Pursuit and type(Pursuit.CanWriteNative) == "function" then
-        local allowed
-        allowed, _, reason = Pursuit.CanWriteNative(
-            attackerZombie, "ProjectHoomans", now, 100
-        )
-        if allowed == false then
-            state.visualAnimation = "owner:" .. tostring(reason or "foreign")
-            return false
+    if finalize == true then
+        if attackerZombie.setBumpType then attackerZombie:setBumpType("") end
+        if attackerZombie.setBumpedChr then attackerZombie:setBumpedChr(nil) end
+        if attackerZombie.setVariable then
+            attackerZombie:setVariable("PNCZombieBitingNPC", false)
         end
     end
-    snapshot = ClientState.snapshots
-        and ClientState.snapshots[tostring(state.npcId or "")] or nil
-    snapshot = snapshot or {
-        id = state.npcId,
-        runtime = {},
-    }
-    bumpType = BiteInternal
-        and BiteInternal.ResolveVisualBumpType
-        and BiteInternal.ResolveVisualBumpType(
-            state.woundType,
-            state.bumpType
-        )
-        or tostring(state.bumpType or "Bite")
-    ok, accepted, reason = pcall(
-        Animation.PlayBump,
-        attackerZombie,
-        snapshot,
-        bumpType,
-        {
-            keepManagedUseless = false,
-            leaseUntil = now + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650),
-        }
-    )
-    state.visualBumpType = bumpType
-    state.visualAnimation = accepted == true and "played"
-        or (ok and tostring(reason or "rejected") or "error")
-    return ok and accepted == true
 end
 
-local function applyZombieBite(args)
-    local attackerZombie
-    local targetNPCBody
-    local key
-    local state
-    local now
-    if not args or not PNC.Network or not PNC.Network.FindZombieByOnlineID then
-        return false
-    end
-    key = tostring(args.attackerOnlineID or "")
-    if key == "" then
-        return false
-    end
-    now = Core.Now()
-    attackerZombie = PNC.Network.FindZombieByOnlineID(args.attackerOnlineID)
-    state = Client.BiteReplicas[key] or {
-        attackerOnlineID = args.attackerOnlineID,
-        startedAt = now,
-    }
-    Client.BiteReplicas[key] = state
-    if args.phase == "clear" then
-        state.phase = "release"
-        state.releaseAt = now
-        state.releaseDeadline = now + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650)
-        signalBiteRelease(attackerZombie)
-        return true
-    end
-    state.phase = "windup"
-    state.targetOnlineID = args.targetOnlineID
-    state.npcId = args.npcId
-    state.bumpType = tostring(args.bumpType or "Bite")
-    state.woundType = args.woundType and tostring(args.woundType) or nil
-    state.startedAt = now
-    state.localReleaseAt = now
-        + (tonumber(Const.ZOMBIE_BITE_APPLY_DELAY_MS) or 450)
-        + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650)
-        + 350
-    if not attackerZombie then
-        return true
-    end
-    targetNPCBody = PNC.Network.FindZombieByOnlineID(args.targetOnlineID)
+local function resolveReplicaNPCBody(args)
+    local targetNPCBody = PNC.Network.FindZombieByOnlineID(args.targetOnlineID)
     if not targetNPCBody and PNC.ClientPresenceSync then
         local npcKey = tostring(args.npcId or "")
         local snapshot = ClientState.snapshots and ClientState.snapshots[npcKey] or nil
@@ -226,55 +138,131 @@ local function applyZombieBite(args)
                 and PNC.ClientPresenceSync.BodyByID[npcKey] or nil
         end
     end
-    if targetNPCBody and attackerZombie.faceThisObject then
-        attackerZombie:faceThisObject(targetNPCBody)
+    return targetNPCBody
+end
+
+local function applyZombieBite(args)
+    local attackerZombie
+    local targetNPCBody
+    local key
+    local state
+    local now
+    local phase
+    local eventSeq
+    local biteInternal
+    local snapshot
+    local played
+    local reason
+    if not args or not PNC.Network or not PNC.Network.FindZombieByOnlineID then
+        return false
     end
-    if targetNPCBody and targetNPCBody.faceThisObject then
-        targetNPCBody:faceThisObject(attackerZombie)
+    key = tostring(args.attackerOnlineID or "")
+    if key == "" then
+        return false
     end
-    if targetNPCBody and args.npcBumpType
-        and PNC.Animation and type(PNC.Animation.PlayBump) == "function"
+    now = Core.Now()
+    attackerZombie = PNC.Network.FindZombieByOnlineID(args.attackerOnlineID)
+    eventSeq = tonumber(args.eventSeq)
+    -- Deduplicate listen-host / SP local loopback when authority already
+    -- invoked the shared presenter directly for this exact eventSeq.
+    if eventSeq ~= nil and attackerZombie and attackerZombie.getModData then
+        local modData = attackerZombie:getModData()
+        if modData and tonumber(modData.PNC_LastBiteEventSeq) == eventSeq then
+            return false
+        end
+    end
+
+    state = Client.BiteReplicas[key] or {
+        attackerOnlineID = args.attackerOnlineID,
+        startedAt = now,
+    }
+    Client.BiteReplicas[key] = state
+    if eventSeq ~= nil and tonumber(state.lastEventSeq) ~= nil
+        and eventSeq <= tonumber(state.lastEventSeq)
     then
-        pcall(
-            PNC.Animation.PlayBump,
-            targetNPCBody,
-            nil,
-            tostring(args.npcBumpType),
-            {
-                leaseUntil = now + 550,
-                allowInCombat = true,
-            }
-        )
+        return false
     end
-    if targetNPCBody and attackerZombie.setBumpedChr then
-        attackerZombie:setBumpedChr(targetNPCBody)
+    if eventSeq ~= nil then
+        state.lastEventSeq = eventSeq
     end
-    if attackerZombie.setBumpDone then
-        attackerZombie:setBumpDone(false)
+
+    phase = tostring(args.phase or "start")
+    if phase == "clear" then
+        state.phase = "release"
+        state.releaseAt = now
+        state.releaseDeadline = now + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650)
+        biteInternal = getBiteInternal()
+        if biteInternal and type(biteInternal.ApplyBitePhaseVisuals) == "function" then
+            biteInternal.ApplyBitePhaseVisuals(
+                args, attackerZombie, resolveReplicaNPCBody(args), nil, now
+            )
+        else
+            releaseReplicaVisual(attackerZombie, false, false)
+        end
+        return true
     end
-    if attackerZombie.setVariable then
-        attackerZombie:setVariable("PNCZombieBitingNPC", true)
-        attackerZombie:setVariable("BumpDone", false)
-        attackerZombie:setVariable("BumpAnimFinished", false)
+
+    state.targetOnlineID = args.targetOnlineID
+    state.npcId = args.npcId
+    state.bumpType = tostring(args.bumpType or "PNC_Bite")
+    state.woundType = args.woundType and tostring(args.woundType) or nil
+    state.npcBumpType = args.npcBumpType and tostring(args.npcBumpType) or nil
+    state.attackSide = args.attackSide and tostring(args.attackSide) or nil
+    state.startedAt = now
+    state.localReleaseAt = now
+        + (tonumber(Const.ZOMBIE_BITE_APPLY_DELAY_MS) or 450)
+        + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650)
+        + 350
+
+    if not attackerZombie then
+        state.phase = phase
+        state.applied = false
+        return true
     end
-    if args.phase == "defended" then
+
+    targetNPCBody = resolveReplicaNPCBody(args)
+    snapshot = ClientState.snapshots
+        and ClientState.snapshots[tostring(args.npcId or "")] or nil
+    biteInternal = getBiteInternal()
+
+    if phase == "defended" then
         state.phase = "release"
         state.releaseAt = now
         state.releaseDeadline = now + 350
-        signalBiteRelease(attackerZombie)
+        if biteInternal and type(biteInternal.ApplyBitePhaseVisuals) == "function" then
+            biteInternal.ApplyBitePhaseVisuals(
+                args, attackerZombie, targetNPCBody, snapshot, now
+            )
+        else
+            releaseReplicaVisual(attackerZombie, true, false)
+        end
+        state.visualAnimation = "defended"
         state.applied = true
         return true
     end
-    if args.phase == "impact" then
+
+    if phase == "impact" then
         if state.impactApplied == true then
             return true
         end
         state.impactApplied = true
         state.phase = "impact"
-        state.localReleaseAt = now
-            + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650)
-            + 350
-        playReplicatedBiteImpact(attackerZombie, state, now)
+        state.localReleaseAt = now + 1350
+    elseif phase == "fail" then
+        state.phase = "fail"
+        state.localReleaseAt = now + 950
+    else
+        state.phase = "windup"
+        state.impactApplied = false
+    end
+
+    if biteInternal and type(biteInternal.ApplyBitePhaseVisuals) == "function" then
+        played, reason = biteInternal.ApplyBitePhaseVisuals(
+            args, attackerZombie, targetNPCBody, snapshot, now
+        )
+        state.visualBumpType = tostring(args.bumpType or "PNC_Bite")
+        state.visualAnimation = played == true and "played"
+            or tostring(reason or "rejected")
     end
     state.applied = true
     return true
@@ -299,12 +287,14 @@ local function pumpCombatReplicas()
             state.releaseDeadline = now + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650)
         end
         if state.phase == "release" then
-            signalBiteRelease(zombie)
-            asn = zombie and zombie.getActionStateName and tostring(zombie:getActionStateName() or "") or ""
+            releaseReplicaVisual(zombie, false, false)
+            asn = zombie and zombie.getActionStateName
+                and string.lower(tostring(zombie:getActionStateName() or "")) or ""
+            local timedOut = now >= (tonumber(state.releaseDeadline) or now)
             if (zombie and asn ~= "bumped" and (now - (tonumber(state.releaseAt) or now)) >= 35)
-                or now >= (tonumber(state.releaseDeadline) or now)
+                or timedOut
             then
-                finishBiteReplica(zombie)
+                releaseReplicaVisual(zombie, true, timedOut and asn == "bumped")
                 Client.BiteReplicas[key] = nil
             end
         elseif zombie and state.applied ~= true then
@@ -313,7 +303,10 @@ local function pumpCombatReplicas()
                 targetOnlineID = state.targetOnlineID,
                 npcId = state.npcId,
                 bumpType = state.bumpType,
-                phase = "start",
+                woundType = state.woundType,
+                npcBumpType = state.npcBumpType,
+                attackSide = state.attackSide,
+                phase = state.phase == "windup" and "start" or state.phase,
             })
         end
     end
@@ -331,6 +324,9 @@ local function pumpCombatReplicas()
         elseif now >= (tonumber(state.deadline) or 0) then
             Client.ZombieReactionReplicas[key] = nil
         end
+    end
+    if reaction and reaction.PumpAll then
+        reaction.PumpAll(now)
     end
 end
 

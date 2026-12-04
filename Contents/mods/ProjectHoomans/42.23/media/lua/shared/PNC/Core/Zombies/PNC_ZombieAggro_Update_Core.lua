@@ -215,6 +215,11 @@ local function isDamageReactionActionName(state)
 end
 
 local function isPursuitActionLocked(zombie)
+    if zombie and zombie.getVariableBoolean
+        and zombie:getVariableBoolean("PNCZombieBitingNPC") == true
+    then
+        return true
+    end
     local state = actionStateName(zombie)
     if PURSUIT_ACTION_LOCKS[state] == true then
         return true

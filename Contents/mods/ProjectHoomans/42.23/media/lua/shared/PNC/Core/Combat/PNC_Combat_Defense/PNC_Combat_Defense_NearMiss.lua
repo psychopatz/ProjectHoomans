@@ -21,6 +21,10 @@ local function tryPush(npcBody, zombie, chance)
         and PNC.CombatZombieReaction
         and PNC.CombatZombieReaction.Start
     then
+        local biteInternal = PNC.ZombieAggro and PNC.ZombieAggro.BiteInternal or nil
+        if biteInternal and type(biteInternal.ReleaseZombieAttackVisual) == "function" then
+            biteInternal.ReleaseZombieAttackVisual(zombie, true, false)
+        end
         options = reactionOptions()
         pushed = PNC.CombatZombieReaction.Start(
             npcBody, zombie, options

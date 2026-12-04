@@ -806,8 +806,10 @@ T.suite("tasking_work.tasking_work_echo", function()
             "fallback stagger reaction did not latch staggerBack")
         T.equal(bumpType, "",
             "fallback stagger reaction must not override BumpType")
-        T.truthy(not PNC.CombatZombieReaction.Pump(target, 2201),
-            "stuck reaction survived its hard timeout")
+        T.truthy(PNC.CombatZombieReaction.Pump(target, 2201),
+            "active stagger clip must not be aborted early at settleMs expiry")
+        T.truthy(not PNC.CombatZombieReaction.Pump(target, 3601),
+            "stuck reaction survived its hard watchdog timeout")
         T.truthy(not staggerBack and bumpDone and bumpType == "",
             "hard timeout did not restore zombie AI inputs")
         T.equal(delayTimer, 0,

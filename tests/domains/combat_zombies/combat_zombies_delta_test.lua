@@ -1597,21 +1597,36 @@ T.suite("combat_zombies.combat_zombies_delta", function()
 
     T.test("zombie_bite_animation", function()
         -- uses shared kernel T
+        local PRES_FILE = T.path("ProjectHoomans", "shared", "PNC/Core/")
+            .. "Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Presentation.lua"
         local FILE = T.path("ProjectHoomans", "client", "PNC/")
             .. "Networking/PNC_ClientCombatCommands.lua"
         local handlers = {}
         local now = 1000
-        local played = {}
-        local variables = {}
+        local npcPlayed = {}
+        local zombieBumps = {}
+        local variables = { bPathfind = true, bMoving = true }
+        local pfbCancelled = 0
         local attacker = {
             faceThisObject = function() end,
             setBumpDone = function() end,
+            setBumpFall = function() end,
             setBumpedChr = function() end,
+            setPath2 = function() end,
+            getPathFindBehavior2 = function()
+                return { cancel = function() pfbCancelled = pfbCancelled + 1 end }
+            end,
+            setBumpType = function(_, value)
+                zombieBumps[#zombieBumps + 1] = value
+            end,
             setVariable = function(_, name, value)
                 variables[name] = value
             end,
         }
-        local target = {}
+        local target = {
+            faceThisObject = function() end,
+            isDead = function() return false end,
+        }
 
         PNC = {
             Const = {
@@ -1637,16 +1652,13 @@ T.suite("combat_zombies.combat_zombies_delta", function()
                 end,
             },
             ZombieAggro = {
-                BiteInternal = {
-                    ResolveVisualBumpType = function(woundType, biteBumpType)
-                        if woundType == "laceration" then return "AttackKnife" end
-                        return biteBumpType or "Bite"
-                    end,
-                },
+                BiteInternal = {},
             },
             Animation = {
-                PlayBump = function(_, _, bumpType)
-                    played[#played + 1] = bumpType
+                PlayBump = function(body, _, bumpType)
+                    if body == target then
+                        npcPlayed[#npcPlayed + 1] = bumpType
+                    end
                     return true, "test"
                 end,
             },
@@ -1659,6 +1671,7 @@ T.suite("combat_zombies.combat_zombies_delta", function()
             },
         }
 
+        T.load(PRES_FILE)
         T.load(FILE)
 
         handlers.zombie_bite({
@@ -1666,12 +1679,25 @@ T.suite("combat_zombies.combat_zombies_delta", function()
             targetOnlineID = 11,
             npcId = "npc_animation",
             phase = "start",
-            bumpType = "Bite",
+            bumpType = "PNC_ZombieBiteStart",
+            npcBumpType = "PNC_NPCBiteDefended",
+            attackSide = "front",
+            eventSeq = 1,
         })
-        T.equal(#played, 0,
-            "client played the attack animation before the authoritative hit")
+        T.equal(zombieBumps[1], "PNC_ZombieBiteStart",
+            "client must animate wild zombie windup grab on start")
+        T.equal(npcPlayed[1], "PNC_NPCBiteDefended",
+            "client must animate paired NPC struggle on start")
         T.equal(variables.PNCZombieBitingNPC, true,
-            "client bite replica did not retain the impact animation gate")
+            "client bite replica must set PNCZombieBitingNPC gate")
+        T.equal(variables.PNCActor, nil,
+            "wild zombie must never be mutated with NPC-only PNCActor")
+        T.equal(variables.bPathfind, false,
+            "wild zombie bPathfind must clear before entering bumped")
+        T.equal(variables.bMovingNetwork, nil,
+            "must never write read-only Java callback variable bMovingNetwork")
+        T.equal(pfbCancelled, 1,
+            "wild zombie PathFindBehavior2 must cancel before entering bumped")
 
         now = 1450
         handlers.zombie_bite({
@@ -1679,11 +1705,16 @@ T.suite("combat_zombies.combat_zombies_delta", function()
             targetOnlineID = 11,
             npcId = "npc_animation",
             phase = "impact",
-            bumpType = "AttackKnife",
+            bumpType = "PNC_Bite",
             woundType = "laceration",
+            npcBumpType = "PNC_NPCBiteReactFront",
+            attackSide = "front",
+            eventSeq = 2,
         })
-        T.equal(played[1], "AttackKnife",
-            "client did not play the replicated laceration animation")
+        T.equal(zombieBumps[2], "PNC_Bite",
+            "client must play vanilla zombie bite clip on impact")
+        T.equal(npcPlayed[2], "PNC_NPCBiteReactFront",
+            "client must play paired NPC bite reaction on impact")
     end)
 
     T.test("zombie_bite_lane", function()
@@ -1827,7 +1858,8 @@ T.suite("combat_zombies.combat_zombies_delta", function()
         visibilityKind = "clear"
         T.truthy(PNC.ZombieAggro.TryStartBite(zombie, npcBody, record) == true,
             "clear adjacent lane did not start a bite")
-        T.truthy(bumpType == "", "bite entered the native bump state during windup")
+        T.equal(bumpType, "PNC_ZombieBiteStart",
+            "bite must play wild zombie grab windup immediately on start")
         T.equal(zombiesDontAttack, true,
             "scripted bite reopened native targeting for the shell")
 
@@ -1857,33 +1889,47 @@ T.suite("combat_zombies.combat_zombies_delta", function()
         T.truthy(PNC.ZombieAggro.UpdateBiteState(zombie, now) == true,
             "successful bite impact was not resolved")
         T.equal(damageCount, 1, "successful bite did not apply damage")
-        T.equal(playedAnimations[1], "Bite",
-            "successful bite did not request the bite animation")
+        T.equal(bumpType, "PNC_Bite",
+            "successful bite must set wild zombie PNC_Bite bump directly")
+        T.equal(#playedAnimations, 0,
+            "wild zombie must not route through NPC Animation.PlayBump")
         T.equal(PNC.ZombieAggro.BiteInternal.ResolveVisualBumpType(
             "scratch", "Bite"
-        ), "AttackBareHands1", "scratch did not select a claw animation")
+        ), "PNC_Bite", "scratch must use authentic zombie attack clip")
         T.equal(PNC.ZombieAggro.BiteInternal.ResolveVisualBumpType(
             "laceration", "Bite"
-        ), "AttackKnife", "laceration did not select a slash animation")
+        ), "PNC_Bite", "laceration must use authentic zombie attack clip")
+        T.equal(PNC.ZombieAggro.BiteInternal.ResolveVisualBumpType(
+            "bite", "BiteLow"
+        ), "PNC_BiteLow", "low bite must use PNC_BiteLow")
 
+        -- Impact holds through the 1000ms Zombie_Bite_Success clip before releasing.
         now = 2200
         T.truthy(
             PNC.ZombieAggro.UpdateBiteState(zombie, now) == true,
-            "successful bite release was not finalized before handoff test"
+            "active impact bite should remain active during clip playback"
         )
-        now = 2250
+        T.equal(PNC.ZombieAggro.State.bites.z44.phase, "impact",
+            "impact bite should not release before the 1000ms clip window")
+
+        now = 2550
+        T.truthy(
+            PNC.ZombieAggro.UpdateBiteState(zombie, now) == true,
+            "successful bite release was not started after clip duration"
+        )
+        now = 2600
         T.truthy(
             PNC.ZombieAggro.UpdateBiteState(zombie, now) == true,
             "successful bite release did not complete before handoff test"
         )
-        now = 2300
+        now = 2650
         T.truthy(
             PNC.ZombieAggro.TryStartBite(zombie, npcBody, record) == true,
             "pre-impact handoff test bite did not start"
         )
         T.equal(PNC.ZombieAggro.State.bites.z44.phase, "windup",
             "pre-impact handoff test did not leave a windup bite entry")
-        now = 2350
+        now = 2700
         T.truthy(
             PNC.ZombieAggro.BiteInternal.CancelBeforeImpact(
                 "z44", "native_player_handoff", now
@@ -2333,8 +2379,8 @@ T.suite("combat_zombies.combat_zombies_delta", function()
                     return true
                 end,
             },
-            CombatZombieReaction = {
-                ApplyHitReaction = function(zombie, attacker, opts)
+            CombatUnarmed = {
+                ApplyZombieShove = function(attacker, zombie, opts)
                     staggerCalls = staggerCalls + 1
                     return true
                 end,
@@ -2372,30 +2418,29 @@ T.suite("combat_zombies.combat_zombies_delta", function()
         local entry1 = { zombieId = "z1", npcId = "npc_grapple_1", bumpType = "Bite", phase = "windup" }
         State.bites.z1 = entry1
 
-        -- 1. Front grab starts struggle bump + movement hold + mutual facing
+        -- 1. Front grab resolves valid PNC_NPCBiteDefended + movement hold + mutual facing
         local struggleBump = BiteInternal.BeginGrapple(entry1, record, zombie1, npcBody, now)
-        T.equal(struggleBump, "PNC_BiteDefended", "front grab uses PNC_BiteDefended")
+        T.equal(struggleBump, "PNC_NPCBiteDefended", "front grab uses PNC_NPCBiteDefended")
         T.truthy(record.runtime.grappleHoldUntil > now, "grapple sets bounded movement hold")
         T.equal(zombie1.getFaced(), 1, "zombie faces NPC")
         T.equal(npcBody.getFaced(), 1, "NPC faces zombie")
-        T.equal(playedBumps[1].bumpType, "PNC_BiteDefended", "NPC plays paired struggle clip")
 
-        -- 2. Defended shove-off plays weapon-matched shove, staggers zombie, frees hold
+        -- 2. Defended shove-off resolves unified PNC_Shove, staggers zombie via real ApplyZombieShove, frees hold
         entry1.pushed = true
         local phase, outBump = BiteInternal.ResolveGrappleOutcome(
             entry1, record, zombie1, npcBody, false, true, now + 450
         )
         T.equal(phase, "defended", "defended outcome phase")
-        T.equal(outBump, "PNC_ShoveBat", "2H melee weapon picks PNC_ShoveBat")
-        T.equal(staggerCalls, 1, "zombie receives break-free staggerback")
+        T.equal(outBump, "PNC_Shove", "shove-off uses unified PNC_Shove BumpType")
+        T.equal(staggerCalls, 1, "zombie receives break-free staggerback via real CombatUnarmed.ApplyZombieShove")
         T.equal(record.runtime.grappleHoldUntil, nil, "break-free clears movement hold")
 
-        -- 3. Rear grab uses PNC_Anim_bite
+        -- 3. Rear grab uses valid PNC_NPCBiteReactBehind
         local rearNpc = makeBody("behind", nil)
         T.equal(
             BiteInternal.ResolveNPCStruggleBump(zombie1, rearNpc),
-            "PNC_Anim_bite",
-            "rear grab uses PNC_Anim_bite"
+            "PNC_NPCBiteReactBehind",
+            "rear grab uses PNC_NPCBiteReactBehind"
         )
 
         -- 4. Multi-zombie drag-down (>= 3 simultaneous grapplers -> OnFloor + BiteLow)

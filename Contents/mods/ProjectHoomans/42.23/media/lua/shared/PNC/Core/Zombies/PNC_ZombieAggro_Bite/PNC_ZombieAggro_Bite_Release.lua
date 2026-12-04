@@ -16,11 +16,19 @@ function BiteInternal.FinalizeRelease(zombieId, entry, now, reason)
         -- lifetime; the next PNC aggro tick may start another abstract bite.
         npcBody:setZombiesDontAttack(true)
     end
-    BiteInternal.SignalBumpFinish(zombie)
-    if zombie and zombie.setBumpType then zombie:setBumpType("") end
-    if zombie and zombie.setBumpedChr then zombie:setBumpedChr(nil) end
-    if zombie and zombie.setVariable then
-        zombie:setVariable("PNCZombieBitingNPC", false)
+    if BiteInternal.ReleaseZombieAttackVisual then
+        BiteInternal.ReleaseZombieAttackVisual(
+            zombie,
+            true,
+            reason == "release_timeout"
+        )
+    else
+        BiteInternal.SignalBumpFinish(zombie)
+        if zombie and zombie.setBumpType then zombie:setBumpType("") end
+        if zombie and zombie.setBumpedChr then zombie:setBumpedChr(nil) end
+        if zombie and zombie.setVariable then
+            zombie:setVariable("PNCZombieBitingNPC", false)
+        end
     end
     if zombie and zombie.setNoTeeth then
         zombie:setNoTeeth(entry and entry.previousNoTeeth == true or false)
@@ -51,17 +59,27 @@ function BiteInternal.BeginRelease(zombieId, npcBody, reason, now)
         + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650)
     entry.releaseReason = reason or "complete"
     entry.npcBody = entry.npcBody or npcBody
-    BiteInternal.SignalBumpFinish(entry.zombie)
-    if entry.broadcastClear ~= true
-        and PNC.Network and PNC.Network.BroadcastZombieBite
-    then
-        entry.broadcastClear = true
-        PNC.Network.BroadcastZombieBite(
-            entry.zombie, entry.npcBody, entry.npcId,
-            "clear", entry.bumpType
-        )
-    end
     record = Registry.Get(entry.npcId)
+    if entry.broadcastClear ~= true then
+        entry.broadcastClear = true
+        if BiteInternal.DispatchBitePhase then
+            BiteInternal.DispatchBitePhase(
+                entry.zombie,
+                entry.npcBody,
+                record,
+                "clear",
+                entry.bumpType,
+                nil,
+                nil,
+                entry.attackSide,
+                now
+            )
+        else
+            BiteInternal.SignalBumpFinish(entry.zombie)
+        end
+    else
+        BiteInternal.SignalBumpFinish(entry.zombie)
+    end
     if BiteInternal.ReleaseGrappleHold then
         BiteInternal.ReleaseGrappleHold(record, entry)
     end

@@ -167,7 +167,11 @@ local function classifyWeaponFamily(props, attackKind, isOnFloor)
     if attackKind == "shove" then
         return "shove"
     end
-    if attackKind == "ground" or (isOnFloor == true and not props.isRanged) then
+    -- Prone/crawling/on-floor zombies only transition out of onground via
+    -- hitreaction == "Floor" (actiongroups/zombie/onground/to_hitreaction-onfloor.xml),
+    -- including for ranged weapons. Standing Shot* strings on a floored zombie
+    -- fail to match and risk freezing the ActionGraph.
+    if attackKind == "ground" or isOnFloor == true then
         return "ground"
     end
     if props.isRanged then
@@ -454,9 +458,26 @@ function ZombieReaction.ResolveReactionProfile(
     if reaction ~= nil and Internal.NormalizeHitReaction then
         reaction = Internal.NormalizeHitReaction(reaction, nil)
     end
+    if reaction ~= nil and knockdown == true and Internal.EnsureKnockdownCompatibleReaction then
+        reaction, knockdown = Internal.EnsureKnockdownCompatibleReaction(
+            reaction,
+            knockdown,
+            attackPosition
+        )
+    end
     if reaction == nil then
         mode = "stagger"
         stagger = true
+    end
+    if Internal.ClampSafeHitForce then
+        hitForce = Internal.ClampSafeHitForce(hitForce, 0.75)
+    end
+    if Internal.NormalizePlayerAttackPosition then
+        attackPosition = Internal.NormalizePlayerAttackPosition(
+            attackPosition,
+            isBehind,
+            stagger == true and knockdown == true
+        )
     end
 
     return {

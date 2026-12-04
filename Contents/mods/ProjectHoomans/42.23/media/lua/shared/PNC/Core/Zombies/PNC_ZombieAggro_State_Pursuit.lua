@@ -407,11 +407,15 @@ function Internal.CanWriteNativeControl(
         return false, targetOwner, "native_target"
     end
     nativePlayer = nativePlayerTarget(zombie)
+    local isBitingNPC = (modData and modData.PNCZombieBitingNPC == true)
+        or (zombie.getVariableBoolean
+            and zombie:getVariableBoolean("PNCZombieBitingNPC") == true)
+        or false
     if nativePlayer
         and ownerValue == PURSUIT_OWNER
         and requestedIntent ~= "native_player_handoff"
         and isNativePlayerCombatActive(zombie, nativePlayer)
-        and not (modData and modData.PNCZombieBitingNPC == true)
+        and not isBitingNPC
     then
         return false, NATIVE_PLAYER_HANDOFF_OWNER, "native_player_attack"
     end

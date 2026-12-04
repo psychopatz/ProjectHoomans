@@ -8,6 +8,13 @@ local ATTACK_INTERRUPT_STATES = {
     ["lunge-network"] = true,
 }
 
+local NEXT_REACTION_SEQ = 0
+
+local function nextReactionSeq()
+    NEXT_REACTION_SEQ = NEXT_REACTION_SEQ + 1
+    return NEXT_REACTION_SEQ
+end
+
 local function syncFallbackWielder(fakeZombie, attackerZombie)
     if not fakeZombie or not attackerZombie then return end
     if attackerZombie.getX and fakeZombie.setX then
@@ -22,12 +29,20 @@ local function syncFallbackWielder(fakeZombie, attackerZombie)
 end
 
 local function isZombieOnFloor(zombie)
+    if Internal.IsZombieOnFloor then
+        return Internal.IsZombieOnFloor(zombie) == true
+    end
     if not zombie then return false end
     if zombie.isOnFloor and zombie:isOnFloor() == true then return true end
     if zombie.isKnockedDown and zombie:isKnockedDown() == true then return true end
     if zombie.isCrawling and zombie:isCrawling() == true then return true end
     if zombie.isProne and zombie:isProne() == true then return true end
     return false
+end
+
+local function currentActionState(zombie)
+    if not zombie or not zombie.getActionStateName then return "" end
+    return string.lower(tostring(zombie:getActionStateName() or ""))
 end
 
 local function shouldInterruptCloseLunge(attackerZombie, targetZombie, wasOnFloor)
@@ -40,9 +55,7 @@ local function shouldInterruptCloseLunge(attackerZombie, targetZombie, wasOnFloo
     then
         return false
     end
-    stateName = targetZombie.getActionStateName
-        and string.lower(tostring(targetZombie:getActionStateName() or ""))
-        or ""
+    stateName = currentActionState(targetZombie)
     if not ATTACK_INTERRUPT_STATES[stateName] then
         return false
     end
@@ -56,11 +69,39 @@ local function shouldInterruptCloseLunge(attackerZombie, targetZombie, wasOnFloo
     return true
 end
 
+-- Enforce Build 42 ActionGroup invariants for direct reaction entry:
+--   * Floored/crawling/falldown zombies only take HitReaction="Floor".
+--   * Always clear usePhysicHitReaction so to_knockeddown-* is unblocked and
+--     staggerback can never slip into dead-end staggerback-ragdoll.
+--   * Never combine bStaggerBack=true with HitReaction (blocks to_knockeddown-*).
+--   * Never clear HitReaction("") while already inside hitreaction (ShotDefault
+--     has no clip); letting hitreaction/to_staggerback.xml exit clears it safely.
 local function applyDirectReaction(targetZombie, reactionName, options)
-    local useHitReaction = reactionName ~= nil
-    local useStagger = (not useHitReaction)
+    local onFloor = isZombieOnFloor(targetZombie)
+    local actionState = currentActionState(targetZombie)
+    local inHitReaction = actionState:find("hitreaction", 1, true) ~= nil
+    local knockdown = options and options.knockdown == true and not onFloor
+    local useHitReaction
+    local useStagger
+
+    Internal.DisableRagdollPhysics(targetZombie)
+
+    if onFloor then
+        reactionName = "Floor"
+        knockdown = false
+    elseif reactionName ~= nil and knockdown then
+        reactionName, knockdown = Internal.EnsureKnockdownCompatibleReaction(
+            reactionName,
+            knockdown,
+            options and options.playerAttackPosition or nil
+        )
+    end
+
+    useHitReaction = reactionName ~= nil
+    useStagger = (not useHitReaction)
+        and (not onFloor)
         and (options == nil or options.stagger ~= false)
-    local knockdown = options and options.knockdown == true and not isZombieOnFloor(targetZombie)
+
     if useHitReaction then
         if targetZombie.setStaggerBack then
             targetZombie:setStaggerBack(false)
@@ -68,24 +109,25 @@ local function applyDirectReaction(targetZombie, reactionName, options)
         if targetZombie.setHitReaction then
             targetZombie:setHitReaction(reactionName)
         end
-        if knockdown and targetZombie.setKnockedDown then
-            targetZombie:setKnockedDown(true)
+        if targetZombie.setKnockedDown then
+            targetZombie:setKnockedDown(knockdown == true)
         end
         if targetZombie.reportEvent then
             targetZombie:reportEvent("wasHit")
         end
-        return true, false
+        return true, false, reactionName, knockdown == true
     end
-    if targetZombie.setHitReaction then
+
+    if (not inHitReaction) and targetZombie.setHitReaction then
         targetZombie:setHitReaction("")
     end
     if useStagger and targetZombie.setStaggerBack then
         targetZombie:setStaggerBack(true)
     end
-    if knockdown and targetZombie.setKnockedDown then
-        targetZombie:setKnockedDown(true)
+    if targetZombie.setKnockedDown then
+        targetZombie:setKnockedDown(knockdown == true)
     end
-    return false, useStagger == true
+    return false, useStagger == true, nil, knockdown == true
 end
 
 function ZombieReaction.ApplyWeaponHit(
@@ -101,6 +143,7 @@ function ZombieReaction.ApplyWeaponHit(
     local beforeHealth
     local afterHealth
     local hitReaction
+    local knockdown
     local prevZombieHitReaction = nil
     local hadPrevCrit = false
     local prevCrit = false
@@ -108,9 +151,25 @@ function ZombieReaction.ApplyWeaponHit(
     local forcedStagger = false
     local modData
     local state
+    local wasOnFloor
+    local seq
     if not targetZombie or targetZombie:isDead() then return false end
     options = type(options) == "table" and options or {}
+    wasOnFloor = isZombieOnFloor(targetZombie)
     hitReaction = Internal.NormalizeHitReaction(options.hitReaction, nil)
+    knockdown = options.knockdown == true and not wasOnFloor
+    if wasOnFloor then
+        hitReaction = "Floor"
+        knockdown = false
+    elseif hitReaction ~= nil and knockdown then
+        hitReaction, knockdown = Internal.EnsureKnockdownCompatibleReaction(
+            hitReaction,
+            knockdown,
+            options.playerAttackPosition
+        )
+    end
+    options.hitReaction = hitReaction
+    options.knockdown = knockdown
     Internal.ApplyHitContext(attackerZombie, targetZombie, options)
 
     if weaponItem and targetZombie.Hit then
@@ -131,7 +190,7 @@ function ZombieReaction.ApplyWeaponHit(
                 hadPrevCrit = true
                 prevCrit = wielder:isCriticalHit() == true
             end
-            wielder:setCriticalHit(options.critical == true or options.knockdown == true)
+            wielder:setCriticalHit(options.critical == true or knockdown == true)
         end
         -- Last-resort Java boundary only: the overloaded engine call may reject
         -- a valid-looking Kahlua signature. The health fallback handles it.
@@ -180,7 +239,10 @@ function ZombieReaction.ApplyWeaponHit(
     end
 
     if not targetZombie:isDead() then
-        local wasOnFloor = isZombieOnFloor(targetZombie)
+        -- CombatManager.processHit sets usePhysicHitReaction=true on ranged
+        -- hits, which blocks to_knockeddown-* edges and traps subsequent
+        -- shoves inside staggerback-ragdoll (no to_idle exit). Clear it here.
+        Internal.DisableRagdollPhysics(targetZombie)
         if targetZombie.setAttackedBy and attackerZombie then
             targetZombie:setAttackedBy(attackerZombie)
         end
@@ -191,15 +253,22 @@ function ZombieReaction.ApplyWeaponHit(
         -- 3) IsoZombie.Hit gates close-range lunge/attack StaggerBack interrupt
         --    on (wielder instanceof IsoPlayer).
         if options.hitForce ~= nil and targetZombie.setHitForce then
-            targetZombie:setHitForce(tonumber(options.hitForce) or 0.92)
+            targetZombie:setHitForce(
+                Internal.ClampSafeHitForce(options.hitForce, 0.92)
+            )
         end
         if options.staggerTimeMod ~= nil and targetZombie.setStaggerTimeMod then
             targetZombie:setStaggerTimeMod(tonumber(options.staggerTimeMod) or 1.0)
         end
         if applied then
-            if options.knockdown == true and not wasOnFloor
-                and targetZombie.setKnockedDown
-            then
+            if wasOnFloor then
+                if targetZombie.setHitReaction then
+                    targetZombie:setHitReaction("Floor")
+                end
+                if targetZombie.setStaggerBack then
+                    targetZombie:setStaggerBack(false)
+                end
+            elseif knockdown == true and targetZombie.setKnockedDown then
                 targetZombie:setKnockedDown(true)
                 if hitReaction ~= nil and targetZombie.setStaggerBack then
                     targetZombie:setStaggerBack(false)
@@ -211,6 +280,7 @@ function ZombieReaction.ApplyWeaponHit(
                 forcedStagger = true
             end
             if shouldInterruptCloseLunge(attackerZombie, targetZombie, wasOnFloor) then
+                Internal.DisableRagdollPhysics(targetZombie)
                 if targetZombie.setHitForce then
                     targetZombie:setHitForce(
                         math.max(tonumber(options.hitForce) or 0.5, 0.5)
@@ -237,6 +307,7 @@ function ZombieReaction.ApplyWeaponHit(
                 and StaggerBackState and StaggerBackState.instance
                 and targetZombie.changeState
             then
+                Internal.DisableRagdollPhysics(targetZombie)
                 if targetZombie.setHitForce then
                     targetZombie:setHitForce(
                         math.max(tonumber(options.hitForce) or 0.5, 0.5)
@@ -249,6 +320,8 @@ function ZombieReaction.ApplyWeaponHit(
                 targetZombie:changeState(StaggerBackState.instance())
             end
         end
+        seq = tonumber(options.reactionSeq) or nextReactionSeq()
+        options.reactionSeq = seq
         Internal.BeginEngineHitSettle(
             targetZombie,
             options,
@@ -258,6 +331,7 @@ function ZombieReaction.ApplyWeaponHit(
         if modData and state then
             state.pncForcedStagger = forcedStagger == true
             state.pncHitReaction = ownsHitReaction == true
+            state.lastAppliedSeq = seq
         end
     end
     -- Manual displacement remains reserved for explicit shoves / barehand push.
@@ -278,35 +352,53 @@ function ZombieReaction.ApplyReplicatedHit(
     local hitReaction
     local ownsHitReaction
     local forcedStagger
+    local appliedReaction
+    local appliedKnockdown
+    local incomingSeq
     if not targetZombie or (targetZombie.isDead and targetZombie:isDead()) then
         return false
     end
     options = type(options) == "table" and options or {}
+    modData, state = Internal.GetReactionState(targetZombie)
+    incomingSeq = tonumber(options.reactionSeq)
+    -- Deduplicate listen-host / SP local loopback so an authority-applied hit
+    -- is never applied a second time to the same zombie one tick later.
+    if incomingSeq ~= nil and state
+        and tonumber(state.lastAppliedSeq) == incomingSeq
+    then
+        return false
+    end
     health = tonumber(options.health)
     -- This is a server-authored result, not client-side damage simulation.
     if health and health > 0 and targetZombie.setHealth then
         targetZombie:setHealth(health)
     end
-    Internal.ApplyHitContext(attackerZombie, targetZombie, options)
     hitReaction = Internal.NormalizeHitReaction(options.hitReaction, nil)
-    -- Never apply an invalid HitReaction string or combine HitReaction with
-    -- BumpType("stagger"): vanilla ActionGraph transitions either enter
-    -- hitreaction (driven by a valid vanilla HitReaction + wasHit) OR enter
-    -- staggerback (driven by bStaggerBack without a BumpType override).
-    ownsHitReaction, forcedStagger = applyDirectReaction(
-        targetZombie,
-        hitReaction,
-        options
-    )
+    if isZombieOnFloor(targetZombie) then
+        hitReaction = "Floor"
+        options.knockdown = false
+        options.stagger = false
+    elseif hitReaction ~= nil and options.knockdown == true then
+        hitReaction, options.knockdown =
+            Internal.EnsureKnockdownCompatibleReaction(
+                hitReaction,
+                true,
+                options.playerAttackPosition
+            )
+    end
+    options.hitReaction = hitReaction
+    Internal.ApplyHitContext(attackerZombie, targetZombie, options)
+    ownsHitReaction, forcedStagger, appliedReaction, appliedKnockdown =
+        applyDirectReaction(targetZombie, hitReaction, options)
     local settleMs = tonumber(options.settleMs)
-        or (options.knockdown == true and 950
+        or (appliedKnockdown == true and 950
             or (tostring(options.kind or "") == "ranged" and 460 or 600))
     Internal.BeginEngineHitSettle(
         targetZombie,
         {
             kind = options.kind,
             weaponFamily = options.weaponFamily,
-            knockdown = options.knockdown == true,
+            knockdown = appliedKnockdown == true,
             settleMs = settleMs,
         },
         ownsHitReaction
@@ -315,7 +407,11 @@ function ZombieReaction.ApplyReplicatedHit(
     if modData and state then
         state.pncForcedStagger = forcedStagger == true
         state.pncHitReaction = ownsHitReaction == true
-        state.knockdown = options.knockdown == true
+        state.knockdown = appliedKnockdown == true
+        state.hitReaction = appliedReaction
+        if incomingSeq ~= nil then
+            state.lastAppliedSeq = incomingSeq
+        end
     end
     return true
 end

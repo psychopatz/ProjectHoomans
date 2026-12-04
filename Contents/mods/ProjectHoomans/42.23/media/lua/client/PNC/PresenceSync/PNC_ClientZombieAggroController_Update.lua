@@ -252,8 +252,21 @@ function Internal.UpdateClientZombieAggro(zombie, now)
         and type(PNC.CombatZombieReaction.IsEngineHitSettling) == "function"
         and PNC.CombatZombieReaction.IsEngineHitSettling(zombie, now) == true
         or false
+    local bitingNPC = zombie.getVariableBoolean
+        and zombie:getVariableBoolean("PNCZombieBitingNPC") == true
+        or false
+    if not bitingNPC and PNC.Client and PNC.Client.BiteReplicas
+        and zombie.getOnlineID
+    then
+        local oid = tonumber(zombie:getOnlineID())
+        local replica = oid and PNC.Client.BiteReplicas[tostring(oid)] or nil
+        if replica and replica.phase ~= "release" then
+            bitingNPC = true
+        end
+    end
     if checkActionOwnedElsewhere(actionState)
         or hitSettling
+        or bitingNPC
         or (zombie.isProne and zombie:isProne())
     then
         if hasActiveDirective then

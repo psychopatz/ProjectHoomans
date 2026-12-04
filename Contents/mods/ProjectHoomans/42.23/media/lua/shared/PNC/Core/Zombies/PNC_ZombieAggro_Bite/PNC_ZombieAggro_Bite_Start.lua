@@ -38,11 +38,27 @@ local function validateTarget(zombie, npcBody, record)
     return true
 end
 
+local function isZombieInDamageReaction(action)
+    local reaction = PNC.CombatZombieReaction
+    if reaction and type(reaction.IsDamageReactionStateName) == "function" then
+        return reaction.IsDamageReactionStateName(action, false) == true
+    end
+    local lower = string.lower(tostring(action or ""))
+    return lower == "staggerback"
+        or lower == "hitreaction"
+        or lower == "hitwhilestaggered"
+        or lower == "falldown"
+        or lower == "onground"
+        or lower:find("knockeddown", 1, true) ~= nil
+end
+
 local function canOwnBite(zombie, now)
-    local action = BiteInternal.ActionState(zombie)
-    local bumpType = zombie.getBumpType and zombie:getBumpType() or ""
-    if action == "staggerback" or action == "bumped"
-        or bumpType == "Bite" or bumpType == "BiteLow"
+    local action = string.lower(tostring(BiteInternal.ActionState(zombie) or ""))
+    local bumpType = zombie.getBumpType and tostring(zombie:getBumpType() or "") or ""
+    if action == "bumped"
+        or isZombieInDamageReaction(action)
+        or (BiteInternal.IsZombieBiteBumpType
+            and BiteInternal.IsZombieBiteBumpType(bumpType))
     then
         return false
     end
@@ -55,6 +71,7 @@ end
 
 local function chooseBumpType(npcBody, record)
     if (record.health and record.health.state == "incapacitated")
+        or (npcBody.isOnFloor and npcBody:isOnFloor())
         or (npcBody.isProne and npcBody:isProne())
         or (npcBody.isCrawling and npcBody:isCrawling())
     then
@@ -63,7 +80,7 @@ local function chooseBumpType(npcBody, record)
     return "Bite"
 end
 
-local function configureAttack(zombie, npcBody, bumpType)
+local function configureAttack(zombie, npcBody)
     local previousNoTeeth = zombie.isNoTeeth
         and zombie:isNoTeeth() or false
     if npcBody.setZombiesDontAttack then
@@ -71,19 +88,7 @@ local function configureAttack(zombie, npcBody, bumpType)
         -- vanilla zombie target acquisition while the scripted bite runs.
         npcBody:setZombiesDontAttack(true)
     end
-    -- BumpedChr owns this scripted attack; setTarget() would create an
-    -- unsupported MP character goal for the IsoZombie NPC shell.
     if zombie.setBumpedChr then zombie:setBumpedChr(npcBody) end
-    if zombie.setBumpDone then zombie:setBumpDone(false) end
-    if zombie.setVariable then
-        zombie:setVariable("PNCZombieBitingNPC", true)
-        zombie:setVariable("BumpDone", false)
-        zombie:setVariable("BumpAnimFinished", false)
-    end
-    -- Do not enter BumpedState during windup.  The damage resolver is the
-    -- authoritative hit gate; the visual bump is armed only after it accepts
-    -- the wound.  Entering the state here made misses look like successful
-    -- attacks and also gave the engine an extra native state transition.
     if zombie.setNoTeeth then
         -- PNC owns the damage roll; suppress native AttackState damage.
         zombie:setNoTeeth(true)
@@ -105,9 +110,6 @@ local function createEntry(
         phase = "windup",
         startedAt = now,
         applyAt = now + applyDelay,
-        -- Keep the carrier alive long enough for the impact animation to
-        -- finish.  This delay starts at bite windup, while the visual starts
-        -- at applyAt after the wound RNG succeeds.
         clearAt = now + applyDelay + visualHold,
         appliedDamage = false,
         broadcastClear = false,
@@ -115,13 +117,23 @@ local function createEntry(
     }
 end
 
-local function announceBite(entry, record)
-    if PNC.Network and PNC.Network.BroadcastZombieBite then
-        PNC.Network.BroadcastZombieBite(
-            entry.zombie, entry.npcBody, record.id,
-            "start", entry.bumpType, nil, entry.npcStruggleBump
-        )
-    end
+local function announceBiteStart(entry, record, now)
+    local startBump = (entry.bumpType == "BiteLow" or entry.dragDown == true)
+        and "PNC_ZombieBiteLowStart"
+        or "PNC_ZombieBiteStart"
+    entry.visualBumpType = startBump
+    local dispatched = BiteInternal.DispatchBitePhase(
+        entry.zombie,
+        entry.npcBody,
+        record,
+        "start",
+        startBump,
+        nil,
+        entry.npcStruggleBump,
+        entry.attackSide,
+        now
+    )
+    entry.visualAnimation = dispatched and "start_played" or "start_deferred"
     Core.LogRecordDebug(
         record,
         "Zombie " .. tostring(entry.zombieId)
@@ -190,13 +202,13 @@ function ZombieAggro.TryStartBite(zombie, npcBody, record)
     bumpType = chooseBumpType(npcBody, record)
     entry = createEntry(
         zombieId, zombie, npcBody, record, bumpType,
-        configureAttack(zombie, npcBody, bumpType), now
+        configureAttack(zombie, npcBody), now
     )
     State.bites[zombieId] = entry
     if BiteInternal.BeginGrapple then
         BiteInternal.BeginGrapple(entry, record, zombie, npcBody, now)
     end
+    announceBiteStart(entry, record, now)
     BiteInternal.SetBiteDiagnostic(record, entry, "started")
-    announceBite(entry, record)
     return true
 end

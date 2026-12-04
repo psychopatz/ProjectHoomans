@@ -1,6 +1,8 @@
 local ZombieReaction = PNC.CombatZombieReaction
 local Internal = ZombieReaction.Internal
 
+local PUMP_SCRATCH = {}
+
 function ZombieReaction.IsEngineHitSettling(targetZombie, now)
     local _
     local state
@@ -30,6 +32,10 @@ function ZombieReaction.Pump(targetZombie, now)
     local nx
     local ny
     local nz
+    local actionState
+    local isGroundOrFall
+    local inActiveReaction
+    local hardStuckAt
 
     if not targetZombie or (targetZombie.isDead and targetZombie:isDead()) then
         ZombieReaction.Clear(targetZombie)
@@ -38,23 +44,60 @@ function ZombieReaction.Pump(targetZombie, now)
 
     now = tonumber(now) or PNC.Core.Now()
     modData, state = Internal.GetReactionState(targetZombie)
-    if not state then return false end
-
-    if now >= (tonumber(state.expiresAt) or 0) then
-        Internal.ReleaseReactionState(targetZombie, state, true)
-        Internal.ClearReactionState(targetZombie, modData)
+    if not state then
+        Internal.UntrackReactionZombie(targetZombie)
         return false
     end
 
-    -- Once the engine leaves its damage state, return AI ownership immediately.
-    if state.engineOwned == true
-        and now >= ((tonumber(state.startedAt) or now)
-            + Internal.MIN_ENGINE_REACTION_MS)
-        and not Internal.IsDamageReactionState(targetZombie)
+    actionState = targetZombie.getActionStateName
+        and string.lower(tostring(targetZombie:getActionStateName() or ""))
+        or ""
+    isGroundOrFall = Internal.IsGroundOrFallStateName
+        and Internal.IsGroundOrFallStateName(actionState) == true
+        or false
+    inActiveReaction = (not isGroundOrFall) and (
+        actionState:find("hitreaction", 1, true) ~= nil
+        or actionState:find("stagger", 1, true) ~= nil
+        or actionState:find("hitwhilestaggered", 1, true) ~= nil
+    )
+
+    -- Once the engine naturally leaves its damage state (or lands on the
+    -- floor where ZombieOnGroundState owns reanimation), release tracking
+    -- cleanly without stripping HitReaction mid-clip.
+    if now >= ((tonumber(state.startedAt) or now)
+        + Internal.MIN_ENGINE_REACTION_MS)
+        and (isGroundOrFall or not inActiveReaction)
+        and (state.engineOwned == true
+            or (tonumber(state.remainingPush) or 0) <= 0
+            or now >= (tonumber(state.pushExpiresAt) or 0))
     then
         Internal.ReleaseReactionState(targetZombie, state, false)
         Internal.ClearReactionState(targetZombie, modData)
         return false
+    end
+
+    hardStuckAt = tonumber(state.hardStuckAt)
+        or ((tonumber(state.expiresAt) or now) + 600)
+
+    if now >= (tonumber(state.expiresAt) or 0) then
+        if not inActiveReaction then
+            -- Already exited hitreaction/staggerback: safe cleanup.
+            Internal.ReleaseReactionState(targetZombie, state, false)
+            Internal.ClearReactionState(targetZombie, modData)
+            return false
+        end
+        if now >= hardStuckAt then
+            -- Hard stuck-state watchdog: zombie remained wedged in
+            -- hitreaction/staggerback past its full clip budget. Recover to
+            -- ZombieIdleState and clear stale knockdown/ragdoll flags.
+            Internal.ReleaseReactionState(targetZombie, state, true)
+            Internal.ClearReactionState(targetZombie, modData)
+            return false
+        end
+        -- Still playing its legitimate ActionGraph clip: stop manual push
+        -- displacement, keep watching, and NEVER wipe HitReaction("") early.
+        state.remainingPush = 0
+        return true
     end
 
     remainingPush = math.max(0, tonumber(state.remainingPush) or 0)
@@ -90,6 +133,27 @@ function ZombieReaction.Pump(targetZombie, now)
     end
 
     return true
+end
+
+-- Pump every tracked reaction zombie even if it dropped out of
+-- ZombieAggro.ActiveSet so no zombie can remain wedged after an NPC retreats
+-- or switches targets.
+function ZombieReaction.PumpAll(now)
+    local active = Internal.ActiveReactions
+    local count = 0
+    local i
+    if not active then return 0 end
+    now = tonumber(now) or PNC.Core.Now()
+    for zombie, _ in pairs(active) do
+        count = count + 1
+        PUMP_SCRATCH[count] = zombie
+    end
+    for i = 1, count do
+        local zombie = PUMP_SCRATCH[i]
+        PUMP_SCRATCH[i] = nil
+        ZombieReaction.Pump(zombie, now)
+    end
+    return count
 end
 
 return ZombieReaction

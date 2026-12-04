@@ -5,65 +5,17 @@ local Const = PNC.Const
 local Health = PNC.Health
 local Settings = PNC.Sandbox
 local CombatDefense = PNC.CombatDefense
-local ZombieAggro = PNC.ZombieAggro
 
-local VISUAL_BUMP_BY_WOUND = {
-    bite = "Bite",
-    scratch = "AttackBareHands1",
-    laceration = "AttackKnife",
-}
-
-function BiteInternal.ResolveVisualBumpType(woundType, biteBumpType)
-    local normalized = string.lower(tostring(woundType or "bite"))
-    if normalized == "bite" then
-        return biteBumpType == "BiteLow" and "BiteLow" or "Bite"
+-- All zombie-vs-NPC attacks (bite, scratch, laceration) use authentic vanilla
+-- zombie attack clips under AnimSets/zombie/bumped/, never human melee clips.
+function BiteInternal.ResolveVisualBumpType(woundType, biteBumpType, dragDown)
+    if dragDown == true then
+        return "PNC_ZombieEndDeath"
     end
-    return VISUAL_BUMP_BY_WOUND[normalized] or "Bite"
-end
-
-local function playImpactAnimation(entry, record, result, zombie, now)
-    local Animation = PNC.Animation
-    local Pursuit = ZombieAggro and ZombieAggro.Pursuit or nil
-    local woundType = result and result.woundType or "bite"
-    local bumpType = BiteInternal.ResolveVisualBumpType(
-        woundType,
-        entry and entry.bumpType or nil
-    )
-    local ok
-    local accepted
-    local reason
-    if Pursuit and type(Pursuit.CanWriteNative) == "function" then
-        local allowed
-        allowed, _, reason = Pursuit.CanWriteNative(
-            zombie, "ProjectHoomans", now, 100
-        )
-        if allowed == false then
-            entry.visualBumpType = bumpType
-            entry.visualAnimation = "owner:" .. tostring(reason or "foreign")
-            return false
-        end
+    if biteBumpType == "BiteLow" or biteBumpType == "PNC_BiteLow" then
+        return "PNC_BiteLow"
     end
-    if not Animation or type(Animation.PlayBump) ~= "function" then
-        entry.visualBumpType = bumpType
-        entry.visualAnimation = "unavailable"
-        return false
-    end
-    ok, accepted, reason = pcall(
-        Animation.PlayBump,
-        zombie,
-        record,
-        bumpType,
-        {
-            -- The carrier is a vanilla zombie, not a managed NPC shell. Do
-            -- not let the generic NPC animation helper mark it useless.
-            keepManagedUseless = false,
-            leaseUntil = now + (tonumber(Const.BITE_RELEASE_TIMEOUT_MS) or 650),
-        }
-    )
-    entry.visualBumpType = bumpType
-    entry.visualAnimation = accepted == true and "played"
-        or (ok and tostring(reason or "rejected") or "error")
-    return ok and accepted == true
+    return "PNC_Bite"
 end
 
 local function prepareImpact(entry, record, zombie, npcBody, now)
@@ -169,17 +121,21 @@ local function copyDefenseOutcome(entry, result, defense)
     entry.avoidChance = defense and defense.avoidChance or nil
     entry.avoidRoll = defense and defense.roll or nil
     entry.pushed = defense and defense.pushed == true or false
+    -- CombatDefense.ResolveNearMiss already applied ZombieReaction.Start and
+    -- BroadcastZombieReaction when defense.pushed == true. Mark it so grapple
+    -- resolution does not apply a duplicate second shove on the same tick.
+    entry.pushReactionApplied = entry.pushed == true
 end
 
-local function playImpactSound(zombie, entry, result, applied, avoided)
-    if applied and zombie.playSound then
-        zombie:playSound(
-            result and result.woundType == "bite"
-                and "ZombieBite" or "ZombieScratch"
-        )
-    elseif avoided and entry.pushed and zombie.playSound then
-        zombie:playSound("ZombieThumpGeneric")
+local function resolveImpactSoundName(entry, result, applied, avoided)
+    if applied then
+        return result and result.woundType == "bite"
+            and "ZombieBite" or "ZombieScratch"
     end
+    if avoided and entry and entry.pushed then
+        return "ZombieThumpGeneric"
+    end
+    return nil
 end
 
 function BiteInternal.ApplyBiteDamage(entry, record, zombie, npcBody, now)
@@ -187,6 +143,10 @@ function BiteInternal.ApplyBiteDamage(entry, record, zombie, npcBody, now)
     local result
     local defense
     local avoided
+    local outcomePhase
+    local npcOutcomeBump
+    local visualBump
+    local soundName
     if not record or record.alive == false
         or record.health and record.health.state == "dead"
         or record.presenceState ~= Const.PRESENCE_LIVE
@@ -203,42 +163,73 @@ function BiteInternal.ApplyBiteDamage(entry, record, zombie, npcBody, now)
         entry, record, zombie, npcBody, now
     )
     copyDefenseOutcome(entry, result, defense)
-    if applied then
-        playImpactAnimation(entry, record, result, zombie, now)
-    end
-    local outcomePhase, npcOutcomeBump = nil, nil
+    soundName = resolveImpactSoundName(entry, result, applied, avoided)
     if BiteInternal.ResolveGrappleOutcome then
         outcomePhase, npcOutcomeBump = BiteInternal.ResolveGrappleOutcome(
             entry, record, zombie, npcBody, applied, avoided, now
         )
     end
     if applied then
-        if PNC.Network and PNC.Network.BroadcastZombieBite then
-            PNC.Network.BroadcastZombieBite(
-                zombie,
-                npcBody,
-                entry.npcId,
-                "impact",
-                entry.visualBumpType,
-                entry.woundType or "bite",
-                npcOutcomeBump
-            )
-        end
-    elseif outcomePhase == "defended"
-        and PNC.Network and PNC.Network.BroadcastZombieBite
-    then
-        PNC.Network.BroadcastZombieBite(
+        visualBump = BiteInternal.ResolveVisualBumpType(
+            entry.woundType or "bite",
+            entry.bumpType,
+            entry.dragDown == true
+        )
+        entry.visualBumpType = visualBump
+        entry.clearAt = math.max(
+            tonumber(entry.clearAt) or 0,
+            now + (entry.dragDown == true and 2200 or 1000)
+        )
+        local played = BiteInternal.DispatchBitePhase(
             zombie,
             npcBody,
-            entry.npcId,
+            record,
+            "impact",
+            visualBump,
+            entry.woundType or "bite",
+            npcOutcomeBump,
+            entry.attackSide,
+            now,
+            soundName
+        )
+        entry.visualAnimation = played and "played" or "deferred"
+    elseif outcomePhase == "defended" then
+        entry.visualBumpType = ""
+        entry.clearAt = now
+        BiteInternal.DispatchBitePhase(
+            zombie,
+            npcBody,
+            record,
             "defended",
             entry.bumpType,
             nil,
-            npcOutcomeBump
+            npcOutcomeBump,
+            entry.attackSide,
+            now,
+            soundName
         )
+        entry.visualAnimation = "defended"
+    else
+        visualBump = "PNC_ZombieBiteFail"
+        entry.visualBumpType = visualBump
+        entry.clearAt = math.max(tonumber(entry.clearAt) or 0, now + 760)
+        local played = BiteInternal.DispatchBitePhase(
+            zombie,
+            npcBody,
+            record,
+            "fail",
+            visualBump,
+            nil,
+            npcOutcomeBump,
+            entry.attackSide,
+            now,
+            soundName
+        )
+        entry.visualAnimation = played and "fail_played" or "fail_deferred"
     end
-    playImpactSound(zombie, entry, result, applied, avoided)
-    if isServer and isServer() then
+    if BiteInternal.HasRemoteClientReplication
+        and BiteInternal.HasRemoteClientReplication()
+    then
         record.runtime.forceSyncEvent = "zombie_bite"
     end
     BiteInternal.SetBiteDiagnostic(record, entry, "impact")

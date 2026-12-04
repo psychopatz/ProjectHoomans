@@ -256,6 +256,9 @@ function ZombieAggro.Pump(now)
     if not Core.IsAuthority() then
         return 0
     end
+    if ZombieReaction and ZombieReaction.PumpAll then
+        ZombieReaction.PumpAll(now)
+    end
     if not hasActiveWork() then
         return 0
     end

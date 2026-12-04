@@ -1,6 +1,7 @@
 --[[
     PNC Networking - Combat Events
-    Replicates transient zombie reactions, bites, and firearm-shot effects.
+    Replicates transient zombie reactions, bites, and firearm-shot effects
+    through a single SP / Listen-Host / Dedicated MP pipeline.
 ]]
 
 PNC = PNC or {}
@@ -14,6 +15,40 @@ local Const = PNC.Const
 local Diagnostics = PNC.PerformanceScalingDiagnostics
 local sendToInterestedNPC = Internal.SendToInterestedNPC
 local sendToPlayer = Internal.SendToPlayer
+
+local NEXT_BITE_EVENT_SEQ = 0
+
+local function nextBiteEventSeq()
+    NEXT_BITE_EVENT_SEQ = NEXT_BITE_EVENT_SEQ + 1
+    return NEXT_BITE_EVENT_SEQ
+end
+
+local function resolveRuntimeRole()
+    if PsychopatzCore and PsychopatzCore.RuntimeRole then
+        return PsychopatzCore.RuntimeRole
+    end
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_RuntimeRole")
+    if ok and type(mod) == "table" then
+        return mod
+    end
+    return nil
+end
+
+local function hasLocalClient()
+    local role = resolveRuntimeRole()
+    if role and type(role.HasLocalClient) == "function" then
+        return role.HasLocalClient() == true
+    end
+    return not (isServer and isServer() == true)
+end
+
+local function hasRemoteClients()
+    local role = resolveRuntimeRole()
+    if role and type(role.HasRemoteClients) == "function" then
+        return role.HasRemoteClients() == true
+    end
+    return (isServer and isServer() == true) and sendServerCommand ~= nil
+end
 
 local function logFirearmAudit(eventName, payload, ...)
     local fields
@@ -99,9 +134,8 @@ function Network.BroadcastZombieReaction(targetZombie, attackerZombie, options)
     local attackerModData
     local npcId
     if not Core.IsAuthority()
-        or not isServer
-        or not isServer()
-        or not sendServerCommand
+        or not hasRemoteClients()
+        or not sendToInterestedNPC
         or not targetZombie
         or (targetZombie.isDead and targetZombie:isDead())
     then
@@ -132,12 +166,18 @@ function Network.BroadcastZombieReaction(targetZombie, attackerZombie, options)
         health = health and health > 0 and health or nil,
         partId = options.partId and tostring(options.partId) or nil,
         woundType = options.woundType and tostring(options.woundType) or nil,
+        reactionSeq = options.reactionSeq ~= nil and tonumber(options.reactionSeq) or nil,
     }
     attackerModData = attackerZombie and attackerZombie.getModData and attackerZombie:getModData() or nil
     npcId = attackerModData and attackerModData.PNC_UUID or nil
     return sendToInterestedNPC(npcId, Const.CMD_ZOMBIE_REACTION, payload) > 0
 end
 
+-- Unified SP / Listen-Host / Dedicated MP bite phase dispatcher:
+--   1. Runs the single shared presenter locally when HasLocalClient() is true.
+--   2. Replicates the exact same flat payload to interested remote clients
+--      when HasRemoteClients() is true, carrying eventSeq so listen-host
+--      loopback cannot double-apply the same phase.
 function Network.BroadcastZombieBite(
     attackerZombie,
     targetNPCBody,
@@ -145,38 +185,68 @@ function Network.BroadcastZombieBite(
     phase,
     bumpType,
     woundType,
-    npcBumpType
+    npcBumpType,
+    extra
 )
     local attackerOnlineID
     local targetOnlineID
     local phaseName
-    if not Core.IsAuthority()
-        or not isServer
-        or not isServer()
-        or not sendServerCommand
-    then
+    local eventSeq
+    local payload
+    local localApplied = false
+    local remoteSent = false
+    local biteInternal = PNC.ZombieAggro and PNC.ZombieAggro.BiteInternal or nil
+    if not Core.IsAuthority() then
         return false
     end
-    attackerOnlineID = Network.GetZombieOnlineID(attackerZombie)
-    if not attackerOnlineID then
-        return false
-    end
-    targetOnlineID = Network.GetZombieOnlineID(targetNPCBody)
     phaseName = phase == "clear" and "clear"
         or phase == "impact" and "impact"
         or phase == "defended" and "defended"
+        or phase == "fail" and "fail"
         or "start"
-    local payload = {
+    eventSeq = nextBiteEventSeq()
+    attackerOnlineID = Network.GetZombieOnlineID(attackerZombie)
+    targetOnlineID = Network.GetZombieOnlineID(targetNPCBody)
+    payload = {
         attackerOnlineID = attackerOnlineID,
         targetOnlineID = targetOnlineID,
         npcId = npcId and tostring(npcId) or nil,
         phase = phaseName,
-        bumpType = bumpType and tostring(bumpType) or "Bite",
+        bumpType = bumpType and tostring(bumpType) or "PNC_Bite",
         woundType = phaseName == "impact" and woundType
             and tostring(woundType) or nil,
         npcBumpType = npcBumpType and tostring(npcBumpType) or nil,
+        attackSide = extra and extra.attackSide and tostring(extra.attackSide) or nil,
+        soundName = extra and extra.soundName and tostring(extra.soundName) or nil,
+        eventSeq = eventSeq,
     }
-    return sendToInterestedNPC(npcId, Const.CMD_ZOMBIE_BITE, payload) > 0
+
+    if hasLocalClient()
+        and biteInternal
+        and type(biteInternal.ApplyBitePhaseVisuals) == "function"
+    then
+        local modData = attackerZombie and attackerZombie.getModData
+            and attackerZombie:getModData() or nil
+        if modData then
+            modData.PNC_LastBiteEventSeq = eventSeq
+        end
+        localApplied = biteInternal.ApplyBitePhaseVisuals(
+            payload,
+            attackerZombie,
+            targetNPCBody,
+            extra and extra.record or nil,
+            extra and extra.now or nil
+        ) == true
+    end
+
+    if hasRemoteClients()
+        and attackerOnlineID ~= nil
+        and sendToInterestedNPC
+    then
+        remoteSent = sendToInterestedNPC(npcId, Const.CMD_ZOMBIE_BITE, payload) > 0
+    end
+
+    return localApplied or remoteSent
 end
 
 function Network.BroadcastFirearmShot(payload)
@@ -190,10 +260,10 @@ function Network.BroadcastFirearmShot(payload)
         logFirearmAudit("broadcast_rejected", payload, "reason=authority_or_payload")
         return false
     end
-    if isServer and isServer() then
-        if not sendServerCommand then
+    if hasRemoteClients() then
+        if not sendToPlayer then
             logFirearmAudit("broadcast_rejected", payload,
-                "reason=sendServerCommand_unavailable")
+                "reason=sendToPlayer_unavailable")
             return false
         end
         -- A gunshot can be heard beyond an NPC's normal detailed-interest

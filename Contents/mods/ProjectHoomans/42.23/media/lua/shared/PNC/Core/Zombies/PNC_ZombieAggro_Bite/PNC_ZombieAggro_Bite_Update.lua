@@ -82,22 +82,27 @@ function ZombieAggro.UpdateBiteState(zombie, now)
         updateRelease(zombieId, entry, record, zombie, now)
         return true
     end
-    actionState = BiteInternal.ActionState(zombie)
-    if actionState == "staggerback" then
+    actionState = string.lower(tostring(BiteInternal.ActionState(zombie) or ""))
+    local reaction = PNC.CombatZombieReaction
+    local interruptedByHit = actionState == "staggerback"
+        or (reaction and type(reaction.IsDamageReactionStateName) == "function"
+            and reaction.IsDamageReactionStateName(actionState, false) == true)
+    if interruptedByHit then
         if ZombieAggro.LogPursuitDiagnostic then
             ZombieAggro.LogPursuitDiagnostic(
                 zombie,
                 entry.npcId,
                 "bite",
                 "bite_interrupted_by_hit",
-                "phase=" .. tostring(entry.phase)
+                "action=" .. actionState
+                    .. " phase=" .. tostring(entry.phase)
                     .. " damageApplied="
                     .. tostring(entry.appliedDamage == true),
                 now
             )
         end
         BiteInternal.BeginRelease(
-            zombieId, npcBody, "attacker_hit_staggerback", now
+            zombieId, npcBody, "attacker_hit_" .. actionState, now
         )
         return true
     end

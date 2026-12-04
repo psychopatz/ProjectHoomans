@@ -19,7 +19,8 @@
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
-      "tests/domains/combat_zombies/combat_zombies_delta_test.lua"
+      "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua"
     ],
     "companion_orders": [
       "tests/domains/companion_orders/companion_orders_alpha_test.lua",
@@ -128,6 +129,7 @@
     "tests/benchmarks/data_mutation_and_mobile_groups_flow.lua",
     "tests/benchmarks/dialogue_and_combat_flow.lua",
     "tests/benchmarks/lightweight_npc_runtime.lua",
+    "tests/benchmarks/mp_cluster_hoomans_scale_bench.lua",
     "tests/benchmarks/npc_replication.lua",
     "tests/benchmarks/pathing_and_zombie_aggro_flow.lua",
     "tests/benchmarks/tasking_provision_and_snapshot_flow.lua",
@@ -407,6 +409,7 @@
     "00_PsychopatzCore_Init": [
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
       "tests/domains/presence_body/presence_body_charlie_test.lua",
       "tests/domains/presence_body/presence_body_kilo_test.lua",
@@ -987,6 +990,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_FacilityCostService": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_FacilityDefinitions": [
@@ -1655,6 +1659,9 @@
     "PNC_SupplyInventory": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
     ],
+    "PNC_SupplyInventory_Consumption_Core": [
+      "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
+    ],
     "PNC_SupplyMetrics": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
     ],
@@ -1789,6 +1796,7 @@
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
       "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
       "tests/domains/companion_orders/companion_orders_alpha_test.lua",
       "tests/domains/companion_orders/companion_orders_bravo_test.lua",
       "tests/domains/companion_orders/companion_orders_charlie_test.lua",
@@ -2521,6 +2529,7 @@
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
       "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
       "tests/domains/companion_orders/companion_orders_alpha_test.lua",
       "tests/domains/companion_orders/companion_orders_bravo_test.lua",
       "tests/domains/companion_orders/companion_orders_charlie_test.lua",
@@ -2617,6 +2626,7 @@
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
       "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
+      "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
       "tests/domains/companion_orders/companion_orders_alpha_test.lua",
       "tests/domains/companion_orders/companion_orders_bravo_test.lua",
       "tests/domains/companion_orders/companion_orders_charlie_test.lua",
@@ -5068,6 +5078,13 @@
         "file": "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
         "start": 2423,
         "end": 2580
+      }
+    ],
+    "facility_cost_named_refund_mp_isolation_and_consumption_item_sync": [
+      {
+        "file": "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
+        "start": 237,
+        "end": 305
       }
     ],
     "facility_debug_materials": [
@@ -7940,6 +7957,13 @@
         "end": 727
       }
     ],
+    "ranged_and_shove_freeze_invariants": [
+      {
+        "file": "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
+        "start": 116,
+        "end": 256
+      }
+    ],
     "ranged_attack_outcome": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -10187,6 +10211,13 @@
         "end": 1175
       }
     ],
+    "unified_sp_and_mp_bite_phases_and_dedup": [
+      {
+        "file": "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
+        "start": 258,
+        "end": 389
+      }
+    ],
     "unified_watchdog": [
       {
         "file": "tests/domains/presence_body/presence_body_kilo_test.lua",
@@ -10730,35 +10761,35 @@
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
         "start": 1598,
-        "end": 1687
+        "end": 1718
       }
     ],
     "zombie_bite_lane": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 1689,
-        "end": 1897
+        "start": 1720,
+        "end": 1934
       }
     ],
     "zombie_damage_model": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 1899,
-        "end": 2309
+        "start": 1936,
+        "end": 2346
       }
     ],
     "zombie_grapple_struggle": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2311,
-        "end": 2419
+        "start": 2348,
+        "end": 2455
       }
     ],
     "zombie_observation_evidence": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2421,
-        "end": 2471
+        "start": 2457,
+        "end": 2507
       }
     ],
     "zombie_observation_semantic": [
@@ -10771,15 +10802,15 @@
     "zombie_pool_reuse_regression": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2473,
-        "end": 2744
+        "start": 2509,
+        "end": 2780
       }
     ],
     "zombie_pursuit_compatibility": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2746,
-        "end": 2949
+        "start": 2782,
+        "end": 2985
       }
     ],
     "zombie_reaction_release": [
