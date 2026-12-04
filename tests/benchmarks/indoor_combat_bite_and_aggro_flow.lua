@@ -2443,6 +2443,528 @@ do
         string.format("15x130 ImmediateThreat warm scan %.3f ms must stay < 2.0 ms", warm7AMs))
 end
 
+--------------------------------------------------------------------------------
+-- SCENARIO 8: Friendly-NPC Raycast Elimination, Roam Dedup & Background Budgets
+--------------------------------------------------------------------------------
+do
+    print("\n[Scenario 8] Friendly-NPC Zero-Raycast + Roam Dedup + Combat Deferral + Wall-Clock Caps")
+    nowMs = 800000
+    wallMs = 800000
+    localClientFlag = true
+    remoteClientsFlag = false
+
+    for modName in pairs(package.loaded) do
+        if string.sub(tostring(modName), 1, 4) == "PNC/" then
+            package.loaded[modName] = nil
+        end
+    end
+
+    -- 8A: ActorSearch must perform 0 LOS raycasts on friendly NPCs & non-hostile players
+    local actorSearchLOSCalls = 0
+    LosUtil = {
+        lineClear = function()
+            actorSearchLOSCalls = actorSearchLOSCalls + 1
+            return "Clear"
+        end,
+    }
+    local friendlyBodies = {}
+    local friendlyRecords = {}
+    for i = 1, 12 do
+        local id = "s8_ally_" .. tostring(i)
+        local b = makeBenchZombie({ x = 300 + (i % 4), y = 300 + math.floor(i / 4), z = 0, onlineID = 8800 + i })
+        b._isNPC = true
+        friendlyBodies[id] = b
+        friendlyRecords[i] = {
+            id = id,
+            x = 300 + (i % 4),
+            y = 300 + math.floor(i / 4),
+            z = 0,
+            alive = true,
+            presenceState = "live",
+            runtime = {},
+        }
+    end
+    local friendlyPlayer = {
+        isAlive = function() return true end,
+        getX = function() return 301 end,
+        getY = function() return 301 end,
+        getZ = function() return 0 end,
+        getOnlineID = function() return 1 end,
+        getUsername = function() return "owner" end,
+    }
+    PNC = {
+        Const = {
+            ZOMBIE_TARGET_RADIUS = 12,
+            ROAM_TARGET_RADIUS = 12,
+            TARGET_IMMEDIATE_THREAT_RADIUS = 6,
+            RANGED_RANGE = 8,
+            ZOMBIE_AGGRO_PATH_REQUESTS_PER_TICK = 4,
+            ZOMBIE_AGGRO_MAX_TICK_MS = 8,
+            ZOMBIE_AGGRO_ASTAR_INFLIGHT_MAX = 4,
+            ZOMBIE_AGGRO_ASTAR_PER_SEC = 16,
+            ZOMBIE_AGGRO_ASTAR_BURST = 8,
+            ZOMBIE_AGGRO_ASTAR_EXPIRE_MS = 8000,
+            PERCEPTION_LOS_CACHE_MS = 250,
+            PERCEPTION_LOS_TICK_BUDGET = 24,
+        },
+        Core = {
+            Now = function() return nowMs end,
+            IsAuthority = function() return true end,
+            IsManagedNPCBody = function(b) return b and b._isNPC == true or false end,
+            DistanceSq = function(x1, y1, x2, y2)
+                local dx, dy = (x2 or 0) - (x1 or 0), (y2 or 0) - (y1 or 0)
+                return dx * dx + dy * dy
+            end,
+        },
+        Registry = {
+            LiveByID = friendlyBodies,
+            Get = function(id)
+                for i = 1, #friendlyRecords do
+                    if friendlyRecords[i].id == id then return friendlyRecords[i] end
+                end
+                return nil
+            end,
+            GetLiveZombie = function(id) return friendlyBodies[id] end,
+        },
+        SpatialIndex = {
+            QueryNPCs = function() return friendlyRecords end,
+            QueryPlayers = function() return { friendlyPlayer } end,
+        },
+        Relationships = {
+            AreNPCsEnemies = function() return false end,
+        },
+        Factions = {
+            CanNPCTargetPlayer = function() return false end,
+        },
+    }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/Visibility.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ActorSearch.lua")
+    PNC.Perception.ResetSharedLOSCache()
+    for i = 1, #friendlyRecords do
+        check(PNC.Perception.FindImmediateNPCThreat(friendlyRecords[i], 8) == nil,
+            "friendly squadmates must not be reported as immediate NPC threats")
+        check(PNC.Perception.FindNearestEnemyNPC(friendlyRecords[i], 12) == nil,
+            "friendly squadmates must not be reported as enemy NPCs")
+        check(PNC.Perception.FindNearestEnemyPlayer(friendlyRecords[i], 12) == nil,
+            "non-hostile player must not be reported as enemy player")
+    end
+    check(actorSearchLOSCalls == 0,
+        "ActorSearch on 12 friendly NPCs + 1 non-hostile player must run 0 LOS raycasts (got " .. tostring(actorSearchLOSCalls) .. ")")
+
+    -- 8B: Roaming Context deduplicates threat scan when ThreatGuard just scanned empty
+    local roamTargetCalls = 0
+    PNC.BehaviorRoaming = {
+        Internal = {
+            Context = {
+                Core = PNC.Core,
+                Const = PNC.Const,
+                Targeting = {
+                    ResolveRoamingEngageTarget = function()
+                        roamTargetCalls = roamTargetCalls + 1
+                        return nil
+                    end,
+                },
+                Common = { ClearCombatTarget = function() end, HaltMovement = function() end },
+            },
+        },
+    }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Behaviors/PNC_Behavior_Roaming_Context.lua")
+    local roamRec = friendlyRecords[1]
+    roamRec.runtime.threatGuardLastEmptyScanAt = nowMs
+    roamRec.runtime.threatGuardLastEmptyScanRadius = 12
+    roamRec.runtime.threatGuardNextScanAt = nowMs + 500
+    local roamState = {}
+    PNC.BehaviorRoaming.Internal.Context.ResolveRoamingThreat(roamRec, roamState, 12, nowMs)
+    check(roamTargetCalls == 0,
+        "Roam:shelter must skip duplicate ResolveRoamingEngageTarget when ThreatGuard just scanned empty at same tick (got " .. tostring(roamTargetCalls) .. ")")
+
+    -- 8C: ZombieAggro PathPolicy enforces maxInflight even on closeSameFloor + ConsumePathRequestBudget honors wall clock
+    PNC.ZombieAggro = { Internal = {} }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_PathPolicy.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_ActiveSet.lua")
+    PNC.ZombieAggro.PathPolicy.Reset()
+    for i = 1, 4 do
+        PNC.ZombieAggro.PathPolicy.NotePathIssued(makeBenchZombie({ x = i, y = 0, onlineID = 8700 + i }), nowMs, true)
+    end
+    local admitClose, admitReason = PNC.ZombieAggro.PathPolicy.CanAdmitAStar(
+        makeBenchZombie({ x = 9, y = 0, onlineID = 8799 }), nowMs, true, true
+    )
+    check(admitClose == false and admitReason == "inflight_capped",
+        "PathPolicy.CanAdmitAStar must enforce maxInflight even for closeSameFloor (got " .. tostring(admitReason) .. ")")
+
+    PNC.ZombieAggro.ActiveSet.pathRequestsThisPump = 0
+    PNC.ZombieAggro.ActiveSet.pumpStartedWallMs = wallMs
+    check(PNC.ZombieAggro.ConsumePathRequestBudget() == true, "first path request within wall budget allowed")
+    wallMs = wallMs + 6 -- > 0.5 * 8ms
+    check(PNC.ZombieAggro.ConsumePathRequestBudget() == false,
+        "second path request must defer once ZombieAggro wall budget crosses 50%")
+
+    -- 8D: SocialEncounterTracker.Pump defers pending pair drains while Registry.LiveByID has an NPC in combat
+    local drainedInCombat = 0
+    PsychopatzCore = {
+        RuntimeRole = {
+            AllowsServerCode = function() return true end,
+        },
+    }
+    friendlyRecords[1].runtime.target = { kind = "zombie", zombieId = "z_1" }
+    PNC.EntityRef = { IsNPC = function() return true end }
+    PNC.SocialEncounterTracker = {
+        END_GRACE_HOURS = 0.5,
+        PUMP_INTERVAL_HOURS = 0.1,
+        ABANDON_DISTANCE = 18,
+        Encounters = {},
+        PendingPairHead = 1,
+        PendingPairTail = 5,
+        DrainPendingPairs = function()
+            drainedInCombat = drainedInCombat + 1
+            return 1
+        end,
+        Internal = {
+            finite = function(v) return tonumber(v) end,
+            npcRecordForKey = function() return nil end,
+            participantCapable = function() return true end,
+            targetInSeriousDanger = function() return false end,
+            emit = function() end,
+        },
+    }
+    T.load("ProjectHoomans", "server", "PNC/Social/SocialEncounterTracker/PNC_SocialEncounterTracker_Pump.lua")
+    PNC.SocialEncounterTracker.Pump(10.0)
+    check(drainedInCombat == 0,
+        "SocialEncounterTracker.Pump must defer pending drains via Registry.LiveByID while an NPC is in combat")
+
+    -- 8E: Diagnostics TickSpike records every NPC during sampled Server.Update ticks
+    PNC.PerformanceScalingDiagnostics = nil
+    T.load("ProjectHoomans", "shared", "PNC/Core/Diagnostics/PNC_PerformanceScalingDiagnostics.lua")
+    local D = PNC.PerformanceScalingDiagnostics
+    D.RuntimeLogEnabled = false
+    D.TimingLastSampleAt = {}
+    local tok, tStart = D.BeginTiming("Server.Update", nowMs)
+    check(tok == "Server.Update" and D.TickSpike.samplingActive == true,
+        "BeginTiming('Server.Update') must activate TickSpike sampling")
+    D.RecordProcessRecordSample("npc_a", 12)
+    D.RecordProcessRecordSample("npc_b", 64)
+    check(D.TickSpike.recordCount == 2 and D.TickSpike.recordTotalMs == 76 and D.TickSpike.slowestNpcId == "npc_b",
+        "RecordProcessRecordSample must accumulate all NPCs in sampled tick so stutter_spike has no hidden gaps")
+    D.EndTiming(tok, tStart)
+    check(D.TickSpike.samplingActive == false, "EndTiming('Server.Update') must clear TickSpike.samplingActive")
+
+    print(string.format(
+        "  FriendlyActorLOS=%d | RoamDupScans=%d | AStarInflightCapped=%s | SocialCombatDeferred=%s | MultiNpcSpikeCount=%d",
+        actorSearchLOSCalls,
+        roamTargetCalls,
+        tostring(admitClose == false),
+        tostring(drainedInCombat == 0),
+        D.TickSpike.recordCount
+    ))
+end
+
+--------------------------------------------------------------------------------
+-- SCENARIO 9: Door-First Entry Staging, Broken-Window Shortcut & Perimeter Detour
+--------------------------------------------------------------------------------
+do
+    print("\n[Scenario 9] Door-First Threshold Staging + Broken Window + O(1) Window-Block Detour")
+    nowMs = 900000
+    wallMs = 900000
+    localClientFlag = true
+    remoteClientsFlag = false
+
+    for modName in pairs(package.loaded) do
+        if string.sub(tostring(modName), 1, 4) == "PNC/" then
+            package.loaded[modName] = nil
+        end
+    end
+
+    -- Build a 30x30 grid with a house at (10..17, 10..17):
+    --   Front door (South wall): in=(15,17) -> out=(15,18)
+    --   Intact front window (South wall): in=(12,17) -> out=(12,18)
+    --   Intact west window (West wall): in=(10,13) -> out=(9,13)
+    --   Broken/smashed west window (West wall): in=(10,11) -> out=(9,11)
+    local s9Squares = {}
+    local function s9Key(x, y, z)
+        return tostring(math.floor(x)) .. ":" .. tostring(math.floor(y)) .. ":" .. tostring(math.floor(z or 0))
+    end
+    local houseDef = {
+        getID = function() return 901 end,
+        getX = function() return 10 end, getX2 = function() return 17 end,
+        getY = function() return 10 end, getY2 = function() return 17 end,
+    }
+    local houseBld = { getDef = function() return houseDef end }
+    local livingRoom = { getID = function() return "living_901" end }
+    for x = 0, 29 do
+        for y = 0, 29 do
+            local indoor = (x >= 10 and x <= 17 and y >= 10 and y <= 17)
+            local sq = {
+                _x = x, _y = y, _z = 0,
+                _indoor = indoor,
+                _bld = indoor and houseBld or nil,
+                _room = indoor and livingRoom or nil,
+                doors = {},
+                windows = {},
+                getX = function(self) return self._x end,
+                getY = function(self) return self._y end,
+                getZ = function(self) return self._z end,
+                isInARoom = function(self) return self._indoor end,
+                getRoom = function(self) return self._room end,
+                getBuilding = function(self) return self._bld end,
+                isSolid = function() return false end,
+                isSolidTrans = function() return false end,
+                isFree = function() return true end,
+                hasFloor = function() return true end,
+                TreatAsSolidFloor = function() return true end,
+                getDoorTo = function(self, o) return self.doors[o] end,
+                getWindowTo = function(self, o) return self.windows[o] end,
+                getWindowThumpableTo = function() return nil end,
+            }
+            s9Squares[s9Key(x, y, 0)] = sq
+        end
+    end
+
+    local function makeS9Window(opts)
+        opts = opts or {}
+        return {
+            _class = "IsoWindow",
+            _sq = opts.sq,
+            _oppSq = opts.oppSq,
+            _open = opts.open == true,
+            _smashed = opts.smashed == true,
+            _glassRemoved = opts.glassRemoved == true,
+            IsOpen = function(self) return self._open end,
+            isOpen = function(self) return self._open end,
+            isSmashed = function(self) return self._smashed end,
+            isDestroyed = function(self) return self._smashed end,
+            isGlassRemoved = function(self) return self._glassRemoved end,
+            setGlassRemoved = function(self, v) self._glassRemoved = v == true end,
+            isBarricaded = function() return false end,
+            isPermaLocked = function() return false end,
+            isInvincible = function() return false end,
+            getSquare = function(self) return self._sq end,
+            getOppositeSquare = function(self) return self._oppSq end,
+        }
+    end
+
+    local frontDoor = {
+        _class = "IsoDoor",
+        isBarricaded = function() return false end,
+        isLocked = function() return false end,
+        isLockedByKey = function() return false end,
+        couldBeOpen = function() return true end,
+        IsOpen = function() return false end,
+    }
+    local intactFrontWin = makeS9Window({
+        sq = s9Squares[s9Key(12, 17, 0)],
+        oppSq = s9Squares[s9Key(12, 18, 0)],
+    })
+    local intactWestWin = makeS9Window({
+        sq = s9Squares[s9Key(10, 13, 0)],
+        oppSq = s9Squares[s9Key(9, 13, 0)],
+    })
+    local brokenWestWin = makeS9Window({
+        sq = s9Squares[s9Key(10, 11, 0)],
+        oppSq = s9Squares[s9Key(9, 11, 0)],
+        smashed = true,
+    })
+
+    -- Simulate porch railing/column solidtrans on exterior front door tile (15,18)
+    -- where IsoGridSquare.isFree(false) returns false in Build 42.
+    s9Squares[s9Key(15, 18, 0)].isSolidTrans = function() return true end
+    s9Squares[s9Key(15, 18, 0)].isFree = function() return false end
+
+    s9Squares[s9Key(15, 17, 0)].doors[s9Squares[s9Key(15, 18, 0)]] = frontDoor
+    s9Squares[s9Key(12, 17, 0)].windows[s9Squares[s9Key(12, 18, 0)]] = intactFrontWin
+    s9Squares[s9Key(10, 13, 0)].windows[s9Squares[s9Key(9, 13, 0)]] = intactWestWin
+    s9Squares[s9Key(10, 11, 0)].windows[s9Squares[s9Key(9, 11, 0)]] = brokenWestWin
+
+    getCell = function()
+        return {
+            getGridSquare = function(_, x, y, z)
+                return s9Squares[s9Key(x, y, z)]
+            end,
+        }
+    end
+    local pathReqs9 = {}
+    local mockBeh9 = {
+        pathToLocationF = function(_, px, py, pz)
+            pathReqs9[#pathReqs9 + 1] = { x = px, y = py, z = pz }
+        end,
+        pathToLocation = function(_, px, py, pz)
+            pathReqs9[#pathReqs9 + 1] = { x = px, y = py, z = pz }
+        end,
+        update = function() return "Working" end,
+        cancel = function() end,
+        reset = function() end,
+        isGoalNone = function() return true end,
+    }
+    PNC = {
+        Const = {
+            PRESENCE_LIVE = "live",
+            ENGINE_PATH_REPLAN_MS = 250,
+            ENGINE_PATH_REQUEST_BUDGET_WINDOW_MS = 100,
+            ENGINE_PATH_REQUEST_BUDGET_PER_WINDOW = 8,
+            ENGINE_PATH_PASSAGE_HANDOFF_DISTANCE = 1.35,
+        },
+        Core = {
+            Now = function() return nowMs end,
+            IsAuthority = function() return true end,
+            DistanceSq = function(x1, y1, x2, y2)
+                local dx, dy = (x2 or 0) - (x1 or 0), (y2 or 0) - (y1 or 0)
+                return dx * dx + dy * dy
+            end,
+            LogWarn = function() end,
+        },
+        LiveBodyControl = {
+            IsMultiplayer = function() return false end,
+            Internal = {
+                VANILLA_PASSAGE_GUARD_LOGGED = {},
+                passageMovementState = function() return true end,
+                isClosedPassageDoor = function() return false end,
+                openPassageDoorAhead = function() return false end,
+                isClientState = function() return false end,
+                clearVanillaIntent = function() end,
+            },
+            GetActionStateName = function() return "walktoward" end,
+            GetActionContextStateName = function() return "walktoward" end,
+            IsNativeMoving = function() return true end,
+            IsHoppableLowDoor = function() return false end,
+            GetVanillaPassageAhead = function() return intactWestWin, "window" end,
+            ResetNativeMovementState = function() end,
+            SuppressZombieState = function() return true end,
+        },
+        PerformanceScalingDiagnostics = { Increment = function() end },
+    }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_TraversalQuery.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_IndoorEgressResolver.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_EnginePathPlanner_Context.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_EnginePathPlanner.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_LiveBodyControl/PNC_LiveBodyControl_State_Passage_Guard.lua")
+
+    local Egress9 = PNC.IndoorEgressResolver
+    local Planner9 = PNC.EnginePathPlanner
+    Egress9.ResetCache()
+
+    local function makeBody9(x, y)
+        return {
+            x = x, y = y, z = 0,
+            getX = function(self) return self.x end,
+            getY = function(self) return self.y end,
+            getZ = function(self) return self.z end,
+            getSquare = function(self) return s9Squares[s9Key(self.x, self.y, 0)] end,
+            getCurrentSquare = function(self) return s9Squares[s9Key(self.x, self.y, 0)] end,
+            getPathFindBehavior2 = function() return mockBeh9 end,
+            getPath2 = function() return nil end,
+            setPath2 = function() end,
+            getActionStateName = function() return "idle" end,
+            getModData = function() return {} end,
+            changeState = function() end,
+            setRunning = function() end,
+            setSprinting = function() end,
+            getForwardDirection = function() return { getX = function() return 0 end, getY = function() return -1 end } end,
+            pathToLocationF = function(_, px, py, pz)
+                pathReqs9[#pathReqs9 + 1] = { x = px, y = py, z = pz }
+            end,
+        }
+    end
+
+    -- 9A: Angled outdoor entry near front window (2.0 tiles laterally offset from front door)
+    -- MUST stay in exterior approach stage (15.5, 18.5) instead of switching prematurely to indoor (15.5, 17.5).
+    local recFront = { id = "s9_front_entry", presenceState = "live", runtime = { pathing = { phase = "active" } } }
+    local bodyFront = makeBody9(13.5, 18.8) -- right near intact front window (12,18), 2.0t left of door (15,18)
+    local stFront1 = Planner9.GetSteeringTarget(recFront, bodyFront, { x = 13.5, y = 14.5, z = 0, mode = "walk" })
+    check(stFront1.steeringKind == "indoor_entry_door"
+        and stFront1.egressStage == "approach"
+        and math.abs(stFront1.x - 15.5) < 0.01
+        and math.abs(stFront1.y - 18.5) < 0.01,
+        "angled outdoor entry near front window must stage on exterior doorstep (15.5,18.5) instead of cutting into window")
+
+    -- Once aligned at doorstep (15.3, 18.6), advances cleanly to cross (15.5, 17.5)
+    bodyFront.x, bodyFront.y = 15.3, 18.6
+    Planner9.Invalidate(recFront, "at_doorstep", bodyFront)
+    local stFront2 = Planner9.GetSteeringTarget(recFront, bodyFront, { x = 13.5, y = 14.5, z = 0, mode = "walk" })
+    check(stFront2.steeringKind == "indoor_entry_door"
+        and stFront2.egressStage == "cross"
+        and math.abs(stFront2.x - 15.5) < 0.01
+        and math.abs(stFront2.y - 17.5) < 0.01,
+        "aligned outdoor NPC at doorstep must switch cleanly to indoor cross stage (15.5,17.5)")
+
+    -- 9B: Strict door priority over broken windows when door is reasonably close,
+    -- and broken-window fallback when door is locked or >18 tiles farther.
+    check(Egress9.IsWindowPassableBrokenOrOpen(brokenWestWin) == true
+        and Egress9.IsWindowPassableBrokenOrOpen(intactWestWin) == false,
+        "IsWindowPassableBrokenOrOpen must distinguish smashed windows from intact closed windows")
+    local recDoorOverWin = { id = "s9_door_over_win", presenceState = "live", runtime = { pathing = { phase = "active" } } }
+    local bodyInDoor = makeBody9(11.5, 12.5) -- indoor near broken West window (9,11), heading West (5,11); porch door at (15,18) is ~7t away
+    local stDoorOverWin = Planner9.GetSteeringTarget(recDoorOverWin, bodyInDoor, { x = 5.5, y = 11.5, z = 0, mode = "walk" })
+    check(stDoorOverWin.steeringKind == "indoor_egress_door"
+        and math.abs(stDoorOverWin.egressOutX - 15) < 0.01
+        and math.abs(stDoorOverWin.egressOutY - 18) < 0.01,
+        "indoor NPC must prefer porch door (even with solidtrans porch tile) over nearby broken window")
+
+    -- When the porch door is locked, NPC right outside broken West window uses the broken window cleanly
+    frontDoor.isLocked = function() return true end
+    frontDoor.couldBeOpen = function() return false end
+    local recBroken = { id = "s9_broken_entry", presenceState = "live", runtime = { pathing = { phase = "active" } } }
+    local bodyBroken = makeBody9(8.5, 11.5)
+    local stBroken = Planner9.GetSteeringTarget(recBroken, bodyBroken, { x = 11.5, y = 11.5, z = 0, mode = "walk" })
+    check(stBroken.steeringKind == "indoor_entry_window"
+        and math.abs(stBroken.egressOutX - 9) < 0.01
+        and math.abs(stBroken.egressOutY - 11) < 0.01,
+        "NPC outside a broken window with a locked door must choose the broken window")
+    frontDoor.isLocked = function() return false end
+    frontDoor.couldBeOpen = function() return true end
+
+    -- 9C: Outdoor -> Outdoor hitting intact side window triggers BlockVanillaPassage -> O(1) perimeter corner detour
+    local recDetour = { id = "s9_perim_detour", presenceState = "live", runtime = { pathing = { phase = "active" } } }
+    local bodyDetour = makeBody9(9.5, 13.5) -- outside intact West window, goal on North lawn (13.5, 7.5)
+    local blockedWin, blockedKind = PNC.LiveBodyControl.BlockVanillaPassage(bodyDetour, recDetour.runtime.pathing, nowMs)
+    check(blockedWin == true and blockedKind == "window"
+        and recDetour.runtime.pathing.windowBlockedDetour ~= nil
+        and recDetour.runtime.pathing.windowBlockedDetour.needsReplan == true,
+        "BlockVanillaPassage on window must arm lane.windowBlockedDetour for immediate detour replan")
+    local stDetour = Planner9.GetSteeringTarget(recDetour, bodyDetour, { x = 13.5, y = 7.5, z = 0, mode = "walk" })
+    check(stDetour.steeringKind == "building_perimeter_detour"
+        and math.abs(stDetour.x - 9.5) < 0.01
+        and math.abs(stDetour.y - 9.5) < 0.01,
+        "Outdoor->Outdoor window block must steer to O(1) exterior building corner (9.5,9.5) instead of re-grinding window")
+
+    -- 9D: Indoor -> Indoor same building hitting exterior window steers inward (interior_window_detour)
+    local recInDetour = { id = "s9_in_detour", presenceState = "live", runtime = { pathing = { phase = "active" } } }
+    local bodyInDetour = makeBody9(10.5, 13.5)
+    recInDetour.runtime.pathing.windowBlockedDetour = {
+        x = 10, y = 13, z = 0, at = nowMs, expiresAt = nowMs + 4000, count = 1, needsReplan = true,
+    }
+    local stInDetour = Planner9.GetSteeringTarget(recInDetour, bodyInDetour, { x = 15.5, y = 15.5, z = 0, mode = "walk" })
+    check(stInDetour.steeringKind == "interior_window_detour" and stInDetour.x >= 11.5,
+        "Indoor->Indoor window block must route inward via interior_window_detour")
+
+    -- 9E: 15-NPC O(1) steering + detour cost check
+    local t90 = os.clock()
+    for i = 1, 15 do
+        local r = {
+            id = "s9_bench_" .. i,
+            presenceState = "live",
+            runtime = {
+                pathing = {
+                    phase = "active",
+                    windowBlockedDetour = (i % 2 == 0) and {
+                        x = 10, y = 13, z = 0, at = nowMs, expiresAt = nowMs + 4000, count = 1,
+                    } or nil,
+                },
+            },
+        }
+        local b = makeBody9(9.5, 13.5)
+        Egress9.ResolveWindowDetour(r, b, { x = 13.5, y = 7.5, z = 0, mode = "walk" }, r.runtime.pathing.windowBlockedDetour, nowMs)
+    end
+    local s9Ms = msSince(t90)
+    print(string.format(
+        "  FrontEntryStage=%s | BrokenWinChosen=%s | PerimCorner=(%.1f,%.1f) | InDetour=%s | 15xDetour=%.3f ms",
+        tostring(stFront1.egressStage),
+        tostring(stBroken.steeringKind == "indoor_entry_window"),
+        stDetour.x or -1, stDetour.y or -1,
+        tostring(stInDetour.steeringKind),
+        s9Ms
+    ))
+    check(s9Ms < 2.0, string.format("15-NPC O(1) window detour must stay < 2.0 ms (got %.3f ms)", s9Ms))
+end
+
 if #failures > 0 then
     print(string.format("\nSUMMARY: %d failures (BASELINE_MODE=%s)", #failures, tostring(BASELINE_MODE)))
     if not BASELINE_MODE then os.exit(1) end

@@ -174,10 +174,26 @@ local function resolveRoamingThreat(
             tonumber(Const.ROAM_THREAT_IDLE_SCAN_MS)
                 or 500
         )
-    if record.runtime.target == nil
-        and now < (tonumber(state.nextThreatScanAt) or 0)
-    then
-        return nil
+    if record.runtime.target == nil then
+        local tgEmptyAt = tonumber(record.runtime.threatGuardLastEmptyScanAt) or -1
+        local tgEmptyRad = tonumber(record.runtime.threatGuardLastEmptyScanRadius) or 0
+        if tgEmptyAt >= 0
+            and now >= tgEmptyAt
+            and (now - tgEmptyAt) < interval
+            and tgEmptyRad >= (tonumber(targetRadius) or 0)
+            and record.runtime.zombieAttacker == nil
+            and record.runtime.recentAttacker == nil
+            and record.runtime.zombieAlert == nil
+        then
+            state.nextThreatScanAt = math.max(
+                tonumber(state.nextThreatScanAt) or 0,
+                tonumber(record.runtime.threatGuardNextScanAt) or (tgEmptyAt + interval)
+            )
+            return nil
+        end
+        if now < (tonumber(state.nextThreatScanAt) or 0) then
+            return nil
+        end
     end
     state.nextThreatScanAt = now + interval
     return Targeting.ResolveRoamingEngageTarget(

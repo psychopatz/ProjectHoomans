@@ -270,6 +270,13 @@ local function ensureVisibleEntries(record, frame)
     if not frame.visibleEntries then
         local scratch = ensureScratch(record)
         output = scratch.visibleEntries
+        local now = Core and Core.Now and Core.Now() or 0
+        -- Same-tick deferral guard: if an earlier call on this exact tick
+        -- already hit the per-tick LOS budget with 0 visible entries, avoid
+        -- re-looping all candidates again until the next tick.
+        if frame.visibleDeferredAt == now then
+            return output
+        end
         local visiblePool = scratch.visiblePool
         local outCount = 0
         limit = math.max(1, math.floor(
@@ -392,10 +399,13 @@ local function ensureVisibleEntries(record, frame)
             output[idx] = nil
         end
         -- Do not seal an empty visibleEntries result for 400ms when the scan
-        -- was cut short by the per-tick LOS budget; let the next tick retry.
+        -- was cut short by the per-tick LOS budget; stamp same-tick deferral
+        -- so this tick doesn't re-loop, while letting the next tick retry.
         if budgetDeferred and outCount == 0 then
+            frame.visibleDeferredAt = now
             return output
         end
+        frame.visibleDeferredAt = nil
         frame.visibleEntries = output
     end
     return frame.visibleEntries

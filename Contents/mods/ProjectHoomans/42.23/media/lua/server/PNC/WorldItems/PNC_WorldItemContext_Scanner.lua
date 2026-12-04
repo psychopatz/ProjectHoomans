@@ -135,16 +135,31 @@ function Scanner.FindBestCandidate(record, options)
     local maxSquares = math.max(1, math.floor(tonumber(options.maxSquares) or 169))
     local maxSources = math.max(1, math.floor(tonumber(options.maxSources) or 64))
     local maxItems = math.max(1, math.floor(tonumber(options.maxItems) or 256))
+    local maxTimeMs = tonumber(options.maxTimeMs)
+    if maxTimeMs == nil then maxTimeMs = 4 end
+    local wallClock = maxTimeMs > 0 and (
+        type(getTimeInMillis) == "function" and getTimeInMillis
+        or (type(getTimestampMs) == "function" and getTimestampMs)
+        or nil
+    ) or nil
+    local startedWallMs = wallClock and (tonumber(wallClock()) or 0) or nil
     local now, filter, npcId = nowMs(), options.filter or {}, tostring(record.id or "")
 
     Scanner.Metrics.scans = Scanner.Metrics.scans + 1
     Claims.Prune(now)
 
     local visitedSq, visitedSrc, inspected = 0, 0, 0
+    local timedOut = false
     local best, maxRing, buckets = nil, radius, {}
 
     local function visit(dx, dy)
-        if visitedSq >= maxSquares or visitedSrc >= maxSources or inspected >= maxItems then return true end
+        if timedOut or visitedSq >= maxSquares or visitedSrc >= maxSources or inspected >= maxItems then return true end
+        if startedWallMs ~= nil and visitedSq > 0 and (visitedSq % 8 == 0) then
+            if ((tonumber(wallClock()) or startedWallMs) - startedWallMs) >= maxTimeMs then
+                timedOut = true
+                return true
+            end
+        end
         local distSq = dx * dx + dy * dy
         if distSq > radiusSq then return false end
         local tx, ty = ox + dx, oy + dy

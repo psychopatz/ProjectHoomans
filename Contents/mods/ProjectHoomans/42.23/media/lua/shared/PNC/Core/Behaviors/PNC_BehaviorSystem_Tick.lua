@@ -44,7 +44,10 @@ function Behavior.Tick(record, zombie, now)
     end
 
     local rt = record and record.runtime or nil
-    if rt then rt._behSub = nil end
+    if rt then
+        rt._behSub = nil
+        rt._ownSub = nil
+    end
     local prof = ScalingDiagnostics and ScalingDiagnostics.Enabled == true
     local t0 = prof and behWallMs() or 0
     if Preflight and Preflight.Run
@@ -63,7 +66,8 @@ function Behavior.Tick(record, zombie, now)
         if prof and rt then
             local t2 = behWallMs()
             if (t2 - t0) >= 40 then
-                rt._behSub = "pre=" .. tostring(t1 - t0) .. "ms,own=" .. tostring(t2 - t1) .. "ms"
+                local ownDetail = rt._ownSub and ("(" .. tostring(rt._ownSub) .. ")") or ""
+                rt._behSub = "pre=" .. tostring(t1 - t0) .. "ms,own=" .. tostring(t2 - t1) .. "ms" .. ownDetail
             end
         end
         return
@@ -83,9 +87,10 @@ function Behavior.Tick(record, zombie, now)
     if prof and rt then
         local t3 = behWallMs()
         if (t3 - t0) >= 40 then
+            local ownDetail = rt._ownSub and ("(" .. tostring(rt._ownSub) .. ")") or ""
             rt._behSub = "pre=" .. tostring(t1 - t0)
-                .. "ms,own=" .. tostring(t2 - t1)
-                .. "ms,disp=" .. tostring(t3 - t2) .. "ms"
+                .. "ms,own=" .. tostring(t2 - t1) .. "ms" .. ownDetail
+                .. ",disp=" .. tostring(t3 - t2) .. "ms"
         end
     end
     return res

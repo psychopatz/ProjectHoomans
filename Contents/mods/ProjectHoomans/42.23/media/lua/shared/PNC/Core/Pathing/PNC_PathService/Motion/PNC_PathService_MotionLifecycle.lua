@@ -31,6 +31,7 @@ local function resetProgressState(lane, now)
     lane.lastSuppressAudioAt = 0
     lane.specialMoveUntil = 0
     lane.specialAnim = nil
+    lane.windowBlockedDetour = nil
     lane.lastNonLocomotionState = nil
     lane.lastNonLocomotionAt = 0
 end
@@ -126,6 +127,7 @@ function Internal.startRequestedMove(zombie, record, lane)
     lane.lastSuppressAudioAt = 0
     lane.specialMoveUntil = 0
     lane.specialAnim = nil
+    lane.windowBlockedDetour = nil
     lane.lastNonLocomotionState = nil
     lane.lastNonLocomotionAt = 0
     if (not preserveVisualMotion)
@@ -190,6 +192,7 @@ function Internal.completeMove(zombie, record, lane, phase, reason)
     lane.lastSuppressAudioAt = 0
     lane.specialMoveUntil = 0
     lane.specialAnim = nil
+    lane.windowBlockedDetour = nil
     lane.lastNonLocomotionState = nil
     lane.lastNonLocomotionAt = 0
     finishOwnerReset(zombie, record, lane, preserveVisualMotion)

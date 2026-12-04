@@ -37,9 +37,18 @@ local function sameBuilding(sqA, sqB)
         and sqA:getBuilding() ~= nil and sqA:getBuilding() == sqB:getBuilding()
 end
 
-local function isExtStandable(sq)
+local function isExtStandable(sq, forDoor)
     local _, ei = egressRefs()
+    if forDoor == true and ei and ei.IsDoorExteriorStandable then
+        return ei.IsDoorExteriorStandable(sq)
+    end
     if ei and ei.IsExteriorStandable then return ei.IsExteriorStandable(sq) end
+    if forDoor == true then
+        if not sq then return false end
+        if sq.isSolid and sq:isSolid() == true then return false end
+        if sq.hasFloor and sq:hasFloor() == false then return false end
+        return true
+    end
     return Internal.IsStandableSquare(sq)
 end
 
@@ -76,10 +85,12 @@ local function scanSquareNeighbors(cell, bodySq, sq, x, y, rKey, entry, counts)
         local nx, ny = x + CARDINAL_DX[d], y + CARDINAL_DY[d]
         local nSq = cell:getGridSquare(nx, ny, 0)
         if nSq then
-            if not isIndoor(nSq) and isExtStandable(nSq) then
+            if not isIndoor(nSq) then
                 local obj, kind = queryPassage(sq, nSq)
-                if obj and ((kind == "door" and counts.doors < MAX_DOORS_PER_CACHE)
-                    or (kind == "window" and counts.wins < MAX_WINDOWS_PER_CACHE))
+                if obj and ((kind == "door" and counts.doors < MAX_DOORS_PER_CACHE
+                        and isExtStandable(nSq, true))
+                    or (kind == "window" and counts.wins < MAX_WINDOWS_PER_CACHE
+                        and isExtStandable(nSq, false)))
                 then
                     if kind == "door" then counts.doors = counts.doors + 1
                     else counts.wins = counts.wins + 1 end

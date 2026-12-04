@@ -250,6 +250,36 @@ function LiveBodyControl.BlockVanillaPassage(zombie, lane, now)
         lane.lastVanillaFenceGuardAt = tonumber(now)
             or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
     end
+    if lane and climbable then
+        local guardNow = tonumber(now)
+            or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
+        local objSq = object and type(object.getSquare) == "function"
+            and object:getSquare() or nil
+        local wx = objSq and type(objSq.getX) == "function" and objSq:getX()
+            or math.floor(tonumber(zombie:getX()) or 0)
+        local wy = objSq and type(objSq.getY) == "function" and objSq:getY()
+            or math.floor(tonumber(zombie:getY()) or 0)
+        local wz = objSq and type(objSq.getZ) == "function" and objSq:getZ()
+            or math.floor(tonumber(zombie:getZ()) or 0)
+        local prev = lane.windowBlockedDetour
+        local prevCount = (type(prev) == "table" and guardNow < (tonumber(prev.expiresAt) or 0))
+            and (tonumber(prev.count) or 0) or 0
+        local sameWindow = type(prev) == "table" and prev.x == wx and prev.y == wy and prev.z == wz
+        lane.windowBlockedDetour = {
+            x = wx,
+            y = wy,
+            z = wz,
+            at = guardNow,
+            expiresAt = guardNow + 4000,
+            count = prevCount + 1,
+            needsReplan = true,
+            -- Preserve an already-picked detour waypoint only if we haven't
+            -- struck the exact same window again after starting it.
+            detourX = (not sameWindow and type(prev) == "table") and prev.detourX or nil,
+            detourY = (not sameWindow and type(prev) == "table") and prev.detourY or nil,
+            steeringKind = (not sameWindow and type(prev) == "table") and prev.steeringKind or nil,
+        }
+    end
     local logNow = tonumber(now) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
     local lastLoggedAt = tonumber(VANILLA_PASSAGE_GUARD_LOGGED[zombie]) or -1
     -- Routine fence guards are already counted via LiveBodyControl.VanillaFenceBlocked.

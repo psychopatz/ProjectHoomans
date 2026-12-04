@@ -39,60 +39,61 @@ function Perception.FindNearestEnemyPlayer(record, radius)
     local profile = useCone and svc.GetProfile and svc.GetProfile(record) or nil
     local recent = record and record.runtime and record.runtime.recentThreat or nil
     local activeTarget = record and record.runtime and record.runtime.target or nil
+    local radiusSq = radius * radius
     for i = 1, #players do
         player = players[i]
-        visible = false
-        visibilityKind = nil
-        if player then
-            local pOid = player.getOnlineID and player:getOnlineID() or nil
-            local pUname = player.getUsername and player:getUsername() or nil
-            local isEngaged = (recent and recent.kind == "player"
-                    and ((pOid ~= nil and tostring(recent.onlineID or "") == tostring(pOid))
-                        or (pUname ~= nil and tostring(recent.username or "") == tostring(pUname))))
-                or (activeTarget and activeTarget.kind == "player"
-                    and ((pOid ~= nil and tostring(activeTarget.onlineID or "") == tostring(pOid))
-                        or (pUname ~= nil and tostring(activeTarget.username or "") == tostring(pUname))))
-                or (Perception.IsWarnedThreat ~= nil
-                    and ((pOid ~= nil and Perception.IsWarnedThreat(record, "player", pOid) == true)
-                        or (pUname ~= nil and Perception.IsWarnedThreat(record, "player", pUname) == true)))
-            local inCone = not useCone
-                or svc.PassesBodyVisionCone(record, player, profile, observer, {
-                    radius = radius,
-                    bypassCone = isEngaged == true,
-                })
-            if inCone then
-                visible, visibilityKind = Perception.CanSeeWorldObject(record, player, BUDGETED_LOS_OPTS)
-                if visibilityKind == "los_budget_deferred" then break end
-            end
-        end
-        local factionEnemy = not PNC.Factions
-            or not PNC.Factions.CanNPCTargetPlayer
-            or PNC.Factions.CanNPCTargetPlayer(
-                record,
-                player
-            )
         if player and player:isAlive()
-            and factionEnemy
             and math.abs(player:getZ() - record.z) < 1
-            and visible
         then
             distSq = Core.DistanceSq(record.x, record.y, player:getX(), player:getY())
-            if distSq <= (radius * radius) then
-                candidate = {
-                    kind = "player",
-                    player = player,
-                    onlineID = player:getOnlineID(),
-                    username = player:getUsername(),
-                    x = player:getX(),
-                    y = player:getY(),
-                    z = player:getZ(),
-                    distSq = distSq,
-                    visible = true,
-                    visibilityKind = visibilityKind,
-                    lastSeenAt = Core.Now(),
-                }
-                candidate.threatening = Perception.IsTargetThreatening(record, candidate)
-                best = Internal.PickNearest(best, candidate)
+            local factionEnemy = distSq <= radiusSq and (
+                not PNC.Factions
+                or not PNC.Factions.CanNPCTargetPlayer
+                or PNC.Factions.CanNPCTargetPlayer(
+                    record,
+                    player
+                )
+            )
+            if factionEnemy then
+                visible = false
+                visibilityKind = nil
+                local pOid = player.getOnlineID and player:getOnlineID() or nil
+                local pUname = player.getUsername and player:getUsername() or nil
+                local isEngaged = (recent and recent.kind == "player"
+                        and ((pOid ~= nil and tostring(recent.onlineID or "") == tostring(pOid))
+                            or (pUname ~= nil and tostring(recent.username or "") == tostring(pUname))))
+                    or (activeTarget and activeTarget.kind == "player"
+                        and ((pOid ~= nil and tostring(activeTarget.onlineID or "") == tostring(pOid))
+                            or (pUname ~= nil and tostring(activeTarget.username or "") == tostring(pUname))))
+                    or (Perception.IsWarnedThreat ~= nil
+                        and ((pOid ~= nil and Perception.IsWarnedThreat(record, "player", pOid) == true)
+                            or (pUname ~= nil and Perception.IsWarnedThreat(record, "player", pUname) == true)))
+                local inCone = not useCone
+                    or svc.PassesBodyVisionCone(record, player, profile, observer, {
+                        radius = radius,
+                        bypassCone = isEngaged == true,
+                    })
+                if inCone then
+                    visible, visibilityKind = Perception.CanSeeWorldObject(record, player, BUDGETED_LOS_OPTS)
+                    if visibilityKind == "los_budget_deferred" then break end
+                end
+                if visible then
+                    candidate = {
+                        kind = "player",
+                        player = player,
+                        onlineID = player:getOnlineID(),
+                        username = player:getUsername(),
+                        x = player:getX(),
+                        y = player:getY(),
+                        z = player:getZ(),
+                        distSq = distSq,
+                        visible = true,
+                        visibilityKind = visibilityKind,
+                        lastSeenAt = Core.Now(),
+                    }
+                    candidate.threatening = Perception.IsTargetThreatening(record, candidate)
+                    best = Internal.PickNearest(best, candidate)
+                end
             end
         end
     end
@@ -129,54 +130,58 @@ function Perception.FindNearestEnemyNPC(record, radius)
     local activeNpcId = record and record.runtime and record.runtime.target
         and record.runtime.target.kind == "npc" and tostring(record.runtime.target.id or "") or nil
 
+    local radiusSq = radius * radius
+    local selfId = tostring(record.id or "")
     for i = 1, #npcs do
         target = npcs[i]
-        targetZombie = target and Registry and Registry.GetLiveZombie and Registry.GetLiveZombie(target.id) or nil
-        visible = false
-        visibilityKind = nil
-        if targetZombie then
-            local tid = tostring(target.id or "")
-            local isEngaged = tid ~= "" and (
-                tid == recentNpcId
-                or tid == activeNpcId
-                or (Perception.IsWarnedThreat ~= nil
-                    and Perception.IsWarnedThreat(record, "npc", tid) == true)
-            )
-            local inCone = not useCone
-                or svc.PassesBodyVisionCone(record, targetZombie, profile, observer, {
-                    radius = radius,
-                    bypassCone = isEngaged,
-                })
-            if inCone then
-                visible, visibilityKind = Perception.CanSeeWorldObject(record, targetZombie, BUDGETED_LOS_OPTS)
-                if visibilityKind == "los_budget_deferred" then break end
-            end
-        end
-        if target and target.alive ~= false and targetZombie
-            and math.abs(target.z - record.z) < 1 and visible
+        if target and target.alive ~= false
+            and tostring(target.id or "") ~= selfId
+            and math.abs((tonumber(target.z) or 0) - (tonumber(record.z) or 0)) < 1
         then
             distSq = Core.DistanceSq(record.x, record.y, target.x, target.y)
-            if distSq <= (radius * radius) then
-                recordVisibleNPC(record, target, {
-                    distanceSq = distSq,
-                    visibilityKind = visibilityKind,
-                    source = "perception",
-                })
-                if Internal.IsRecordEnemy(record, target) then
-                    candidate = {
-                        kind = "npc",
-                        id = target.id,
-                        x = target.x,
-                        y = target.y,
-                        z = target.z,
-                        distSq = distSq,
-                        visible = true,
-                        visibilityKind = visibilityKind,
-                        lastSeenAt = Core.Now(),
-                    }
-                    candidate.threatening = Perception.IsTargetThreatening(
-                        record, candidate)
-                    best = Internal.PickNearest(best, candidate)
+            if distSq <= radiusSq and Internal.IsRecordEnemy(record, target) then
+                targetZombie = Registry and Registry.GetLiveZombie
+                    and Registry.GetLiveZombie(target.id) or nil
+                if targetZombie then
+                    visible = false
+                    visibilityKind = nil
+                    local tid = tostring(target.id or "")
+                    local isEngaged = tid ~= "" and (
+                        tid == recentNpcId
+                        or tid == activeNpcId
+                        or (Perception.IsWarnedThreat ~= nil
+                            and Perception.IsWarnedThreat(record, "npc", tid) == true)
+                    )
+                    local inCone = not useCone
+                        or svc.PassesBodyVisionCone(record, targetZombie, profile, observer, {
+                            radius = radius,
+                            bypassCone = isEngaged,
+                        })
+                    if inCone then
+                        visible, visibilityKind = Perception.CanSeeWorldObject(record, targetZombie, BUDGETED_LOS_OPTS)
+                        if visibilityKind == "los_budget_deferred" then break end
+                    end
+                    if visible then
+                        recordVisibleNPC(record, target, {
+                            distanceSq = distSq,
+                            visibilityKind = visibilityKind,
+                            source = "perception",
+                        })
+                        candidate = {
+                            kind = "npc",
+                            id = target.id,
+                            x = target.x,
+                            y = target.y,
+                            z = target.z,
+                            distSq = distSq,
+                            visible = true,
+                            visibilityKind = visibilityKind,
+                            lastSeenAt = Core.Now(),
+                        }
+                        candidate.threatening = Perception.IsTargetThreatening(
+                            record, candidate)
+                        best = Internal.PickNearest(best, candidate)
+                    end
                 end
             end
         end
@@ -223,60 +228,59 @@ function Perception.FindImmediateNPCThreat(record, radius)
     limitSq = limit * limit
     npcs = Spatial.QueryNPCs(record.x, record.y, limit)
 
+    local selfId = tostring(record.id or "")
+    local enemyCheck = Relationships and Relationships.AreNPCsEnemies or nil
+    local ignorePolicyOpts = { ignoreAttackNPCPolicy = true }
     for i = 1, #(npcs or {}) do
         target = npcs[i]
-        targetBody = target
-            and Registry
-            and Registry.GetLiveZombie
-            and Registry.GetLiveZombie(target.id)
-            or nil
-        if target and tostring(target.id or "") ~= tostring(record.id or "")
+        if target and tostring(target.id or "") ~= selfId
             and target.alive ~= false
-            and targetBody
+            and enemyCheck
+            and enemyCheck(record, target, ignorePolicyOpts)
         then
-            x = targetBody:getX()
-            y = targetBody:getY()
-            z = targetBody:getZ()
-            distSq = Core.DistanceSq(record.x, record.y, x, y)
-            visible, visibilityKind = Perception.CanSeeWorldObject(
-                record,
-                targetBody
-            )
-            if distSq <= limitSq
-                and math.abs(z - record.z) < 1
-                and visible
-            then
-                recordVisibleNPC(record, target, {
-                    distanceSq = distSq,
-                    visibilityKind = visibilityKind,
-                    source = "immediate_threat_perception",
-                })
-                if Relationships
-                    and Relationships.AreNPCsEnemies
-                    and Relationships.AreNPCsEnemies(
+            targetBody = Registry
+                and Registry.GetLiveZombie
+                and Registry.GetLiveZombie(target.id)
+                or nil
+            if targetBody then
+                x = targetBody:getX()
+                y = targetBody:getY()
+                z = targetBody:getZ()
+                distSq = Core.DistanceSq(record.x, record.y, x, y)
+                if distSq <= limitSq and math.abs(z - record.z) < 1 then
+                    visible, visibilityKind = Perception.CanSeeWorldObject(
                         record,
-                        target,
-                        { ignoreAttackNPCPolicy = true }
+                        targetBody,
+                        BUDGETED_LOS_OPTS
                     )
-                then
-                    candidate = {
-                        kind = "npc",
-                        id = target.id,
-                        x = x,
-                        y = y,
-                        z = z,
-                        distSq = distSq,
-                        visible = true,
-                        visibilityKind = visibilityKind
-                            or "immediate_npc_threat",
-                        lastSeenAt = Core.Now(),
-                    }
-                    candidate.threatening = Perception.IsTargetThreatening
-                        and Perception.IsTargetThreatening(record, candidate)
-                        or false
-                    if candidate.threatening == true then
-                        candidate.immediateSelfDefense = true
-                        best = Internal.PickNearest(best, candidate)
+                    if visibilityKind == "los_budget_deferred" then
+                        break
+                    end
+                    if visible then
+                        recordVisibleNPC(record, target, {
+                            distanceSq = distSq,
+                            visibilityKind = visibilityKind,
+                            source = "immediate_threat_perception",
+                        })
+                        candidate = {
+                            kind = "npc",
+                            id = target.id,
+                            x = x,
+                            y = y,
+                            z = z,
+                            distSq = distSq,
+                            visible = true,
+                            visibilityKind = visibilityKind
+                                or "immediate_npc_threat",
+                            lastSeenAt = Core.Now(),
+                        }
+                        candidate.threatening = Perception.IsTargetThreatening
+                            and Perception.IsTargetThreatening(record, candidate)
+                            or false
+                        if candidate.threatening == true then
+                            candidate.immediateSelfDefense = true
+                            best = Internal.PickNearest(best, candidate)
+                        end
                     end
                 end
             end

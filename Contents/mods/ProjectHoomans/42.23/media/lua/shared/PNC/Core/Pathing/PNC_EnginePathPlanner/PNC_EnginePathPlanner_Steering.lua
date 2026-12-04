@@ -110,6 +110,18 @@ function Planner.GetSteeringTarget(record, body, finalTarget, owner)
     end
     local egressResolver = PNC.IndoorEgressResolver
     local egressTarget, egressReason = nil, nil
+    local windowDetour = queuedLane and queuedLane.windowBlockedDetour or nil
+    if type(windowDetour) == "table" then
+        if now >= (tonumber(windowDetour.expiresAt) or 0) then
+            queuedLane.windowBlockedDetour = nil
+            windowDetour = nil
+        elseif windowDetour.needsReplan == true then
+            windowDetour.needsReplan = false
+            Internal.ClearEngineRequest(body, navigation)
+            -- Reset replan cooldown so the detour/doorway subgoal submits right away.
+            navigation.plannedAt = 0
+        end
+    end
     if not skipGroupSteering and egressResolver and type(egressResolver.Resolve) == "function" then
         egressTarget, egressReason = egressResolver.Resolve(
             record, body, effectiveTarget, now
@@ -130,6 +142,20 @@ function Planner.GetSteeringTarget(record, body, finalTarget, owner)
                 groupNav.NotifyPreemption(record, 3, "indoor_egress", now)
             end
             effectiveTarget = egressTarget
+        end
+    end
+    if not skipGroupSteering and egressTarget == nil and windowDetour ~= nil
+        and egressResolver and type(egressResolver.ResolveWindowDetour) == "function"
+    then
+        local detourTarget, detourReason = egressResolver.ResolveWindowDetour(
+            record, body, effectiveTarget, windowDetour, now
+        )
+        if detourTarget ~= nil then
+            effectiveTarget = detourTarget
+            egressTarget = detourTarget
+        elseif detourReason == "detour_arrived" or detourReason == "detour_expired" then
+            queuedLane.windowBlockedDetour = nil
+            windowDetour = nil
         end
     end
     if not skipGroupSteering and egressTarget == nil then

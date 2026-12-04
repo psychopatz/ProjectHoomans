@@ -316,15 +316,36 @@ function FireSafety.Tick(record, zombie, now)
     sx = square and square.getX and square:getX() or nil
     sy = square and square.getY and square:getY() or nil
     sz = square and square.getZ and square:getZ() or math.floor(tonumber(zombie:getZ()) or 0)
+    record.runtime = record.runtime or {}
+    state = record.runtime.fireSafety
+    if not onFire and not onHazard and state == nil and sx ~= nil and sy ~= nil then
+        local cache = record.runtime._fireScanCache
+        if type(cache) == "table"
+            and cache.x == sx and cache.y == sy and cache.z == sz
+            and now >= (tonumber(cache.at) or 0)
+            and (now - (tonumber(cache.at) or 0)) < 500
+            and not isHeadingIntoFire(record, zombie, square)
+        then
+            return false
+        end
+    end
     nearHazard = not onHazard and sx ~= nil and sy ~= nil
         and countNearbyHazardFires(cell, sx, sy, sz) > 0 or false
     headingIntoFire = not onFire and not onHazard
         and isHeadingIntoFire(record, zombie, square) or false
 
-    record.runtime = record.runtime or {}
-    state = record.runtime.fireSafety
-
     if not onFire and not onHazard and not headingIntoFire then
+        if sx ~= nil and sy ~= nil and not nearHazard then
+            local cache = record.runtime._fireScanCache
+            if type(cache) ~= "table" then
+                cache = {}
+                record.runtime._fireScanCache = cache
+            end
+            cache.x = sx
+            cache.y = sy
+            cache.z = sz
+            cache.at = now
+        end
         if state then
             record.runtime.fireSafety = nil
         end

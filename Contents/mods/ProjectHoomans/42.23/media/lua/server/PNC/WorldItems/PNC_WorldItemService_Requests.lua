@@ -102,6 +102,8 @@ function Service.RequestIntent(record, spec, options)
             radius = spec.radius, filter = spec.filter, sourceTypes = spec.sourceTypes,
             allowRestrictedZones = options.allowRestrictedZones == true, allowTheft = options.allowTheft == true,
             hasScissors = hasScissors(record), earlyExit = options.earlyExit ~= false,
+            maxSquares = options.maxSquares, maxSources = options.maxSources,
+            maxItems = options.maxItems, maxTimeMs = options.maxTimeMs,
         })
     end
     if not cand then return false, findReason or "no_matching_item" end

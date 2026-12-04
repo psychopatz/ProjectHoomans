@@ -200,7 +200,11 @@ function Executor.RequestBandageSupport(taskID)
         then
             local ripOk, _, ripIntent = worldItems.RequestBandageRip(requester, {
                 urgent = true,
-                radius = 7,
+                radius = 5,
+                maxSquares = 64,
+                maxSources = 24,
+                maxItems = 96,
+                maxTimeMs = 2,
                 targetCount = 2,
                 medicalTaskId = task.id,
                 source = "medical_rescue_no_bandage",

@@ -5,7 +5,7 @@ PNC.IndoorEgressResolver.Internal = PNC.IndoorEgressResolver.Internal or {}
 
 local Resolver = PNC.IndoorEgressResolver
 local Internal = Resolver.Internal
-local DOOR_BLACKLIST_MS = 30000
+local DOOR_BLACKLIST_MS = 8000
 local BLACKLIST_CAP = 12
 local floor = math.floor
 
@@ -99,6 +99,20 @@ function Internal.IsExteriorStandable(sq)
     return Internal.IsInteriorStandable(sq)
 end
 
+-- Porch tiles adjacent to exterior doors frequently carry IsoFlagType.solidtrans
+-- from porch railings, columns, or door-trim props, which makes IsoGridSquare.isFree(false)
+-- return false even though the doorway threshold itself is walkable. Allow
+-- non-solid floored tiles for door exteriors so front porch doors are never dropped.
+function Internal.IsDoorExteriorStandable(sq)
+    if not sq or callTrue(sq, "isSolid") then
+        return false
+    end
+    if type(sq.hasFloor) == "function" and sq:hasFloor() == false then
+        return false
+    end
+    return true
+end
+
 local function edgeObj(a, b, m)
     local fn = a and a[m] or nil
     local res = type(fn) == "function" and fn(a, b) or nil
@@ -159,9 +173,24 @@ function Internal.IsDoorUsable(record, exit, now, body, forEntry)
     return not Resolver.IsExitBlacklisted(record, exit.outX, exit.outY, exit.z, now)
 end
 
+function Resolver.IsWindowPassableBrokenOrOpen(obj)
+    if not obj or callTrue(obj, "isBarricaded") or callTrue(obj, "isPermaLocked")
+        or callTrue(obj, "isInvincible")
+    then
+        return false
+    end
+    return callTrue(obj, "IsOpen")
+        or callTrue(obj, "isOpen")
+        or callTrue(obj, "isSmashed")
+        or callTrue(obj, "IsSmashed")
+        or callTrue(obj, "isDestroyed")
+end
+
 function Internal.IsWindowUsable(record, exit, now)
     local obj = exit.object
-    if not obj or callTrue(obj, "isBarricaded") or callTrue(obj, "isPermaLocked") then
+    if not obj or callTrue(obj, "isBarricaded") or callTrue(obj, "isPermaLocked")
+        or callTrue(obj, "isInvincible")
+    then
         return false
     end
     return not Resolver.IsExitBlacklisted(record, exit.outX, exit.outY, exit.z, now)

@@ -92,22 +92,33 @@ function Perception.ResolveCompanionTarget(record)
     end
 
     if owner then
-        hostileToOwnerNPC = (not record.hostility or record.hostility.attackNPCs ~= false) and Perception.FindNearestEnemyNPC({
-            id = record.id,
-            tacticalClass = record.tacticalClass,
-            x = owner:getX(),
-            y = owner:getY(),
-            z = owner:getZ(),
-            hostility = record.hostility,
-        }, defenseRadius)
-        hostileToOwnerZombie = Perception.FindBestEnemyZombie({
-            id = record.id,
-            tacticalClass = record.tacticalClass,
-            x = owner:getX(),
-            y = owner:getY(),
-            z = owner:getZ(),
-            hostility = record.hostility,
-        }, defenseRadius)
+        local ox = owner:getX()
+        local oy = owner:getY()
+        local oz = owner:getZ()
+        -- When the follower is already within 4 tiles on the same floor, the
+        -- NPC's own perception frame already covers the owner's immediate area.
+        local dx = (tonumber(record.x) or ox) - ox
+        local dy = (tonumber(record.y) or oy) - oy
+        if math.abs((tonumber(record.z) or oz) - oz) < 1
+            and ((dx * dx) + (dy * dy)) <= 16
+        then
+            return nil
+        end
+        record.runtime = record.runtime or {}
+        local proxy = record.runtime._ownerPerceptionProxy
+        if type(proxy) ~= "table" then
+            proxy = { runtime = {} }
+            record.runtime._ownerPerceptionProxy = proxy
+        end
+        proxy.id = record.id
+        proxy.tacticalClass = record.tacticalClass
+        proxy.x = ox
+        proxy.y = oy
+        proxy.z = oz
+        proxy.hostility = record.hostility
+        hostileToOwnerNPC = (not record.hostility or record.hostility.attackNPCs ~= false)
+            and Perception.FindNearestEnemyNPC(proxy, defenseRadius)
+        hostileToOwnerZombie = Perception.FindBestEnemyZombie(proxy, defenseRadius)
         return Internal.PickNearest(hostileToOwnerNPC, hostileToOwnerZombie)
     end
 

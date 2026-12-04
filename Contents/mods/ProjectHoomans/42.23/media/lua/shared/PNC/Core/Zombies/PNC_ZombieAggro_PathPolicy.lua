@@ -116,9 +116,6 @@ function Policy.CanAdmitAStar(zombie, now, targetChanged, closeSameFloor)
         4, numberConst("ZOMBIE_AGGRO_ASTAR_INFLIGHT_MAX", 24)
     )
     now = nowMs(now)
-    if closeSameFloor == true then
-        return targetChanged == true or Policy.ConsumeToken(now)
-    end
     Policy.SweepInflight(now)
     if state.inflight[zombie] == nil
         and (tonumber(state.inflightCount) or 0) >= maxInflight

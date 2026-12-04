@@ -108,6 +108,29 @@ local function handleSpecialNavigationBlock(
         or subKind == "indoor_entry_door"
         or subKind == "indoor_entry_window"
     then
+        local isDoorSub = subKind == "indoor_egress_door"
+            or subKind == "indoor_entry_door"
+        local eg = record and record.runtime and record.runtime.indoorEgress or nil
+        local doorKey = eg and (tostring(eg.outX or "") .. ":" .. tostring(eg.outY or "")) or subKind
+        if isDoorSub and reason ~= "door_refused" and reason ~= "locked" then
+            if lane._doorSubGoalFailKey ~= doorKey then
+                lane._doorSubGoalFailKey = doorKey
+                lane._doorSubGoalFailures = 1
+            else
+                lane._doorSubGoalFailures = (tonumber(lane._doorSubGoalFailures) or 0) + 1
+            end
+            if lane._doorSubGoalFailures < 2 then
+                if enginePlanner and enginePlanner.Invalidate then
+                    enginePlanner.Invalidate(record, "egress_door_retry", zombie)
+                end
+                lane.noProgressCount = 0
+                lane.lastGoalProgressAt = now
+                lane.lastProgressAt = now
+                return true, "egress_door_retry"
+            end
+        end
+        lane._doorSubGoalFailKey = nil
+        lane._doorSubGoalFailures = 0
         if PNC.IndoorEgressResolver
             and PNC.IndoorEgressResolver.BlacklistCurrentExit
         then

@@ -80,10 +80,23 @@ function ThreatGuard.Tick(record, zombie, now)
     target = Internal.RefreshTarget(record, probe, threatContext, now)
     if not target then
         local baseNext = tonumber(probe.nextScanAt) or (now + SCAN_MS)
+        -- When nearby zombies exist in the frame but are wall-occluded (0 visible),
+        -- back off idle scans slightly so indoor followers do not hammer LOS sweeps.
+        local pFrame = runtime.perceptionFrame
+        if pFrame and type(pFrame.entries) == "table" and #pFrame.entries > 0
+            and (pFrame.visibleEntries == nil or #pFrame.visibleEntries == 0)
+            and not urgent
+        then
+            baseNext = math.max(baseNext, now + 500)
+        end
         runtime.threatGuardNextScanAt = baseNext + scanJitterMs(record)
+        runtime.threatGuardLastEmptyScanAt = now
+        runtime.threatGuardLastEmptyScanRadius = tonumber(threatContext.radius) or 0
         return false
     end
     runtime.threatGuardNextScanAt = nil
+    runtime.threatGuardLastEmptyScanAt = nil
+    runtime.threatGuardLastEmptyScanRadius = nil
     state = {
         active = true,
         source = threatContext.source,

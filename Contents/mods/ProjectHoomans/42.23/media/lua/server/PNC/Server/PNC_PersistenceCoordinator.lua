@@ -471,9 +471,40 @@ function Coordinator.FlushNow(reason, options)
     return true, "committed", copy(Coordinator.LastCommit)
 end
 
+local COMBAT_PERSISTENCE_DEFER_MAX_MS = 15000
+
+local function anyLiveNPCInCombatForPersistence()
+    local reg = PNC.Registry
+    local live = reg and reg.LiveByID or nil
+    if type(live) ~= "table" or type(reg.Get) ~= "function" then
+        return false
+    end
+    for npcId in pairs(live) do
+        local rec = reg.Get(npcId)
+        local rt = rec and rec.runtime or nil
+        if rt and (
+            rt.target ~= nil
+            or rt.attackAction ~= nil
+            or (rt.combatRetreat and rt.combatRetreat.phase ~= nil)
+        ) then
+            return true
+        end
+    end
+    return false
+end
+
 function Coordinator.Pump(now, options)
     options = type(options) == "table" and options or {}
     now = tonumber(now) or nowMs()
+
+    local inCombat = options.force ~= true
+        and options.flushCoreStore ~= true
+        and anyLiveNPCInCombatForPersistence()
+    if inCombat
+        and (now - (tonumber(Coordinator.LastPumpAt) or 0)) < COMBAT_PERSISTENCE_DEFER_MAX_MS
+    then
+        return false, "combat_deferred"
+    end
 
     if PNC.Registry and type(PNC.Registry.PumpPhysicalCheckpoints) == "function" then
         PNC.Registry.PumpPhysicalCheckpoints(now)

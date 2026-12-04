@@ -20,14 +20,18 @@ local emit = Internal.emit
 
 local function anyLiveNPCInCombat()
     local reg = PNC.Registry
-    local live = reg and reg.LiveZombies or nil
+    local live = reg and (reg.LiveByID or reg.LiveZombies) or nil
     if type(live) ~= "table" or type(reg.Get) ~= "function" then
         return false
     end
     for npcID in pairs(live) do
         local rec = reg.Get(npcID)
         local rt = rec and rec.runtime or nil
-        if rt and (rt.target ~= nil or rt.attackAction ~= nil) then
+        if rt and (
+            rt.target ~= nil
+            or rt.attackAction ~= nil
+            or (rt.combatRetreat and rt.combatRetreat.phase ~= nil)
+        ) then
             return true
         end
     end

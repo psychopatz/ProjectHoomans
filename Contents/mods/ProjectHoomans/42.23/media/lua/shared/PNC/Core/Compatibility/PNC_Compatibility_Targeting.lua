@@ -8,6 +8,7 @@ PNC.Compatibility.Targeting = PNC.Compatibility.Targeting or {}
 local Targeting = PNC.Compatibility.Targeting
 local API = PNC.Compatibility.API
 local Core = PNC.Core
+local BUDGETED_LOS_OPTS = { budgeted = true }
 
 local function distanceSq(source, target)
     local dx = (tonumber(target.x) or 0) - (tonumber(source.x) or 0)
@@ -27,7 +28,8 @@ local function isVisible(source, target, options)
     then
         visible, visibilityKind = perception.CanSeeWorldObject(
             source,
-            target.worldObject
+            target.worldObject,
+            BUDGETED_LOS_OPTS
         )
         if visible ~= true or visibilityKind == "clearthroughwindow" then
             return false

@@ -150,6 +150,8 @@ function Internal.RouteNeed(record, body, finalTarget)
         or steeringKind == "indoor_egress_window"
         or steeringKind == "indoor_entry_door"
         or steeringKind == "indoor_entry_window"
+        or steeringKind == "building_perimeter_detour"
+        or steeringKind == "interior_window_detour"
         or steeringKind == "loaded_portal"
     then
         return true, steeringKind

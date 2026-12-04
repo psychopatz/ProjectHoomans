@@ -58,10 +58,30 @@ local function resolveClimbDestination(context, object, actionKey, objectKey)
     return destSquare, destX, destY, destZ, false
 end
 
+local function clearBrokenGlassForClimb(object, objectSquare)
+    if not object then return end
+    local smashed = (type(object.isSmashed) == "function" and object:isSmashed() == true)
+        or (type(object.isDestroyed) == "function" and object:isDestroyed() == true)
+    if not smashed then return end
+    if type(object.isGlassRemoved) == "function" and object:isGlassRemoved() == true then
+        return
+    end
+    if type(object.setGlassRemoved) == "function" then
+        pcall(object.setGlassRemoved, object, true)
+        if type(object.syncIsoObject) == "function" then
+            pcall(object.syncIsoObject, object, false, 1, nil, nil)
+        end
+        if objectSquare and type(objectSquare.InvalidateSpecialObjectPaths) == "function" then
+            pcall(objectSquare.InvalidateSpecialObjectPaths, objectSquare)
+        end
+    end
+end
+
 local function beginWindowClimb(
     context, object, objectSquare, objectKey, actionKey,
     destSquare, destX, destY, destZ
 )
+    clearBrokenGlassForClimb(object, objectSquare)
     local profile = TraversalProfiles and TraversalProfiles.Resolve
         and TraversalProfiles.Resolve(
             "window_climb",

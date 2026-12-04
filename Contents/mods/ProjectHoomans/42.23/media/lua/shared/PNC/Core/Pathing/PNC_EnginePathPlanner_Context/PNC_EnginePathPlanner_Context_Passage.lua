@@ -18,10 +18,21 @@ local function makePathPassage(fromSquare, toSquare, object, kind)
     }
 end
 
-local function isWindowSuppressed(navigation, query, cell, fromSquare, toSquare)
+local function isWindowPassableBrokenOrOpen(windowObj)
+    local egress = PNC.IndoorEgressResolver
+    if egress and type(egress.IsWindowPassableBrokenOrOpen) == "function" then
+        return egress.IsWindowPassableBrokenOrOpen(windowObj) == true
+    end
+    return false
+end
+
+local function isWindowSuppressed(navigation, query, cell, fromSquare, toSquare, windowObj)
     local subKind = navigation and navigation.activeSubGoalKind or nil
     if subKind == "indoor_egress_door" or subKind == "indoor_entry_door" then
         return true
+    end
+    if subKind == "indoor_egress_window" or subKind == "indoor_entry_window" then
+        return false
     end
     if not query or type(query.GetInteriorState) ~= "function" then
         return false
@@ -51,6 +62,11 @@ local function isWindowSuppressed(navigation, query, cell, fromSquare, toSquare)
         if fb ~= nil and fb == gb then
             return true
         end
+    end
+    if fromIndoor ~= goalIndoor and toIndoor == goalIndoor
+        and isWindowPassableBrokenOrOpen(windowObj)
+    then
+        return false
     end
     return false
 end
@@ -84,7 +100,7 @@ local function inspectSquareEdge(
             and PNC.PathService
             and PNC.PathService.IsDoorRefused
             and PNC.PathService.IsDoorRefused(passage)
-        if isWindow and isWindowSuppressed(navigation, query, cell, fromSquare, toSquare) then
+        if isWindow and isWindowSuppressed(navigation, query, cell, fromSquare, toSquare, passage) then
             return nil
         elseif not isOpenDoor and not isRefusedDoor then
             return makePathPassage(

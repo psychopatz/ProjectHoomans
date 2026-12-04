@@ -132,6 +132,11 @@ local function singlePlayerNativeOwner(zombie, lane, navigation)
     then
         return false
     end
+    if lane.windowBlockedDetour
+        and lane.windowBlockedDetour.needsReplan == true
+    then
+        return false
+    end
     -- A collision/traversal lane is deliberately handed back to PathService.
     -- The ordinary native lane is the one that must have a single callback
     -- owner in single-player.

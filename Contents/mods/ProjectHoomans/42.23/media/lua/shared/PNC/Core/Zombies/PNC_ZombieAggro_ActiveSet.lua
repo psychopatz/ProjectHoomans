@@ -327,10 +327,12 @@ function ZombieAggro.PumpActiveSet(now, callback, startedWallMsOverride)
     now = tonumber(now) or Core.Now()
     if type(callback) ~= "function" or orderCount <= 0 then return 0 end
     state.pathRequestsThisPump = 0
+    state.pumpStartedWallMs = startedWallMs
 
     while processed < budget and visited < orderCount do
-        if startedWallMs ~= nil and processed >= 1 and maxTickMs > 0 then
-            if (wallClock() - startedWallMs) >= maxTickMs then
+        if startedWallMs ~= nil and maxTickMs > 0 then
+            local elapsedWall = wallClock() - startedWallMs
+            if elapsedWall >= maxTickMs then
                 if Diagnostics then
                     Diagnostics.Increment("ZombieAggro.TimeBudgetYields")
                 end
@@ -385,13 +387,23 @@ function ZombieAggro.ConsumePathRequestBudget()
     local maximum = math.max(
         1,
         math.floor(
-            tonumber(Const.ZOMBIE_AGGRO_PATH_REQUESTS_PER_TICK) or 16
+            tonumber(Const.ZOMBIE_AGGRO_PATH_REQUESTS_PER_TICK) or 4
         )
     )
-    if (tonumber(state.pathRequestsThisPump) or 0) >= maximum then
+    local used = tonumber(state.pathRequestsThisPump) or 0
+    if used >= maximum then
         return false
     end
-    state.pathRequestsThisPump = (tonumber(state.pathRequestsThisPump) or 0) + 1
+    local maxTickMs = tonumber(Const.ZOMBIE_AGGRO_MAX_TICK_MS) or 8
+    local startedWallMs = state.pumpStartedWallMs
+    if startedWallMs ~= nil and used >= 1 and maxTickMs > 0
+        and type(getTimestampMs) == "function"
+    then
+        if (getTimestampMs() - startedWallMs) >= (maxTickMs * 0.5) then
+            return false
+        end
+    end
+    state.pathRequestsThisPump = used + 1
     return true
 end
 

@@ -328,8 +328,8 @@ function H.ProcessRecord(record, now)
     if Scheduler and Scheduler.Schedule then
         Scheduler.Schedule(record, nextRecordDueAt(record, now, lodTier))
     end
+    local totalRecMs = profEnabled and (wallClockMs() - t0) or nil
     if profEnabled then
-        local totalRecMs = wallClockMs() - t0
         if totalRecMs >= 50 and Core and Core.LogWarn then
             Core.LogWarn("process_record_slow npc=" .. tostring(record.id)
                 .. " total=" .. tostring(totalRecMs) .. "ms"
@@ -348,6 +348,11 @@ function H.ProcessRecord(record, now)
     end
     if timerName then
         ScalingDiagnostics.EndTiming(timerName, timerStart, record.id)
+    elseif totalRecMs ~= nil
+        and ScalingDiagnostics
+        and type(ScalingDiagnostics.RecordProcessRecordSample) == "function"
+    then
+        ScalingDiagnostics.RecordProcessRecordSample(record.id, totalRecMs)
     end
 end
 

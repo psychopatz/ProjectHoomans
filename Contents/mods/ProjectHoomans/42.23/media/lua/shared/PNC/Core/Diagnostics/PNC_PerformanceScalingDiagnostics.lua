@@ -216,7 +216,22 @@ function Diagnostics.BeginTiming(name, at)
         return nil, nil
     end
     Diagnostics.TimingLastSampleAt[name] = current
+    if name == "Server.Update" then
+        Diagnostics.TickSpike.samplingActive = true
+    end
     return name, timingNow()
+end
+
+function Diagnostics.RecordProcessRecordSample(recordId, elapsed)
+    local s = Diagnostics.TickSpike
+    if not s or s.samplingActive ~= true then return end
+    elapsed = math.max(0, tonumber(elapsed) or 0)
+    s.recordTotalMs = (tonumber(s.recordTotalMs) or 0) + elapsed
+    s.recordCount = (tonumber(s.recordCount) or 0) + 1
+    if elapsed > (tonumber(s.slowestNpcMs) or 0) then
+        s.slowestNpcMs = elapsed
+        s.slowestNpcId = recordId ~= nil and tostring(recordId) or "unknown"
+    end
 end
 
 local function timingState(name)
@@ -334,6 +349,7 @@ function Diagnostics.EndTiming(name, startedAt, context)
             s.slowestNpcId = context ~= nil and tostring(context) or "unknown"
         end
     elseif name == "Server.Update" then
+        s.samplingActive = false
         emitTickSpikeIfNeeded(elapsed, now)
     else
         recordTickStageSpike(name, elapsed)

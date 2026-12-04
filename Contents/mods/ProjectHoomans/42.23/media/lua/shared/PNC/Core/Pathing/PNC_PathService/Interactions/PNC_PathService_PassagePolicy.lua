@@ -188,12 +188,37 @@ end
 
 -- Blocks window shortcuts when an active doorway subgoal is running, when both
 -- start and destination are outdoors, or when both are inside the same building.
+-- Already-broken or open windows remain usable when genuinely entering/exiting
+-- (unless a doorway subgoal owns the route) or as a deadlock breaker if detours
+-- failed twice.
 function Internal.shouldDeferWindowForDoor(context, object)
     local record = context and context.record or nil
     local nav = record and record.runtime and record.runtime.localNavigation or nil
     local subKind = nav and nav.activeSubGoalKind or nil
     if subKind == "indoor_egress_door" or subKind == "indoor_entry_door" then
         return true, "window_deferred_for_door_subgoal"
+    end
+    if subKind == "indoor_egress_window" or subKind == "indoor_entry_window" then
+        return false, nil
+    end
+    local egress = PNC.IndoorEgressResolver
+    local brokenOrOpen = egress
+        and type(egress.IsWindowPassableBrokenOrOpen) == "function"
+        and egress.IsWindowPassableBrokenOrOpen(object) == true
+        or false
+    local detour = context and context.lane and context.lane.windowBlockedDetour or nil
+    if brokenOrOpen and type(detour) == "table" and (tonumber(detour.count) or 0) >= 2 then
+        return false, nil
+    end
+    -- Even after a transient native stall clears activeSubGoalKind, honor an
+    -- active indoorEgress door commitment so tryNativeStallPassage does not
+    -- hijack an NPC into climbing a nearby window past a usable door.
+    local activeEgress = record and record.runtime and record.runtime.indoorEgress or nil
+    if type(activeEgress) == "table"
+        and activeEgress.kind == "door"
+        and activeEgress.trapped ~= true
+    then
+        return true, "window_deferred_for_active_door"
     end
     if not TraversalQuery or not TraversalQuery.GetSquare
         or not TraversalQuery.GetInteriorState
