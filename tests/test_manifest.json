@@ -128,6 +128,7 @@
     "tests/benchmarks/combat_and_firearms_flow.lua",
     "tests/benchmarks/data_mutation_and_mobile_groups_flow.lua",
     "tests/benchmarks/dialogue_and_combat_flow.lua",
+    "tests/benchmarks/indoor_combat_bite_and_aggro_flow.lua",
     "tests/benchmarks/lightweight_npc_runtime.lua",
     "tests/benchmarks/mp_cluster_hoomans_scale_bench.lua",
     "tests/benchmarks/npc_replication.lua",
@@ -3274,6 +3275,13 @@
         "end": 2031
       }
     ],
+    "bite_pursuit_lock_and_no_double_shove_on_parry": [
+      {
+        "file": "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
+        "start": 404,
+        "end": 525
+      }
+    ],
     "body_factory_zombie_none": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
@@ -5750,6 +5758,13 @@
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
         "start": 1797,
         "end": 1899
+      }
+    ],
+    "indoor_stair_recovery_time_budget_and_log_hygiene": [
+      {
+        "file": "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
+        "start": 527,
+        "end": 649
       }
     ],
     "infected_reanimation": [
@@ -10215,7 +10230,7 @@
       {
         "file": "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
         "start": 258,
-        "end": 389
+        "end": 402
       }
     ],
     "unified_watchdog": [
@@ -10768,28 +10783,28 @@
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
         "start": 1720,
-        "end": 1934
+        "end": 1943
       }
     ],
     "zombie_damage_model": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 1936,
-        "end": 2346
+        "start": 1945,
+        "end": 2355
       }
     ],
     "zombie_grapple_struggle": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2348,
-        "end": 2455
+        "start": 2357,
+        "end": 2464
       }
     ],
     "zombie_observation_evidence": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2457,
-        "end": 2507
+        "start": 2466,
+        "end": 2516
       }
     ],
     "zombie_observation_semantic": [
@@ -10802,22 +10817,22 @@
     "zombie_pool_reuse_regression": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2509,
-        "end": 2780
+        "start": 2518,
+        "end": 2789
       }
     ],
     "zombie_pursuit_compatibility": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_delta_test.lua",
-        "start": 2782,
-        "end": 2985
+        "start": 2791,
+        "end": 2994
       }
     ],
     "zombie_reaction_release": [
       {
         "file": "tests/domains/tasking_work/tasking_work_echo_test.lua",
         "start": 704,
-        "end": 839
+        "end": 841
       }
     ]
   }

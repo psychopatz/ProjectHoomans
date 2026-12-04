@@ -167,7 +167,7 @@ local function holdRangedAim(context)
     end
 end
 
-local function holdRangedAction(context, reason, mode)
+local function holdRangedAction(context, reason, mode, activeReposition, heldAimBeforeTry)
     if reason ~= "reload_started"
         and reason ~= "reloading"
         and reason ~= "aiming"
@@ -184,14 +184,22 @@ local function holdRangedAction(context, reason, mode)
                 Core and Core.Now and Core.Now() or 0
             )
         end
-        if not kited then
+        if not kited and heldAimBeforeTry ~= true then
             holdRangedAim(context)
         end
         setDebug(context, kited and (kiteReason or "reloading_kiting") or "reloading", mode)
         return true
     end
+    -- Preserve an active locked ranged disengage/strafe retreat when the
+    -- weapon cooldown expires before lockUntil; aborting the retreat just to
+    -- build aim confidence leaves the shooter halted inside danger range.
+    if activeReposition == true then
+        return false
+    end
     clearRetreatFor(context)
-    holdRangedAim(context)
+    if heldAimBeforeTry ~= true then
+        holdRangedAim(context)
+    end
     setDebug(context, "building_aim_confidence", mode)
     return true
 end

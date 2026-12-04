@@ -4,6 +4,34 @@ T.addPackagePaths()
 local Simulator = {}
 local originalPrint = print
 
+-- Compiled-chunk loader cache: preserves full module-state isolation across
+-- ResetEnvironment() calls (each invocation allocates fresh module locals and
+-- closures into the clean PNC/PsychopatzCore tables) while avoiding re-reading
+-- and re-parsing ~2,700 Lua files from disk on every simulator runCase().
+local _origLuaFileLoader = package.loaders and package.loaders[2] or nil
+local _compiledChunkCache = {}
+local _cachedLoaderInstalled = false
+
+local function installCompiledChunkCache()
+    if _cachedLoaderInstalled or type(_origLuaFileLoader) ~= "function" then
+        return
+    end
+    _cachedLoaderInstalled = true
+    package.loaders[2] = function(name)
+        local cached = _compiledChunkCache[name]
+        if cached ~= nil then
+            return cached
+        end
+        local res = _origLuaFileLoader(name)
+        if type(res) == "function" then
+            _compiledChunkCache[name] = res
+        end
+        return res
+    end
+end
+
+installCompiledChunkCache()
+
 local COARSE_METRICS = {
     ["ProjectHoomans.Server.Update"] = true,
     ["ProjectHoomans.Server.Update.Spatial.Rebuild"] = true,

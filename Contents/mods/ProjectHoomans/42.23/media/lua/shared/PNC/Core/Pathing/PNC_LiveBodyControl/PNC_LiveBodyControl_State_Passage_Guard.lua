@@ -134,7 +134,10 @@ function LiveBodyControl.BlockVanillaPassage(zombie, lane, now)
     end
     local logNow = tonumber(now) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
     local lastLoggedAt = tonumber(VANILLA_PASSAGE_GUARD_LOGGED[zombie]) or -1
-    if (lastLoggedAt < 0 or (logNow - lastLoggedAt) >= 30000)
+    -- Routine fence guards are already counted via LiveBodyControl.VanillaFenceBlocked.
+    -- Keep LogWarn for genuinely blocked/locked doors or unexpected passage kinds.
+    if kind ~= "fence"
+        and (lastLoggedAt < 0 or (logNow - lastLoggedAt) >= 30000)
         and PNC.Core
         and PNC.Core.LogWarn
     then

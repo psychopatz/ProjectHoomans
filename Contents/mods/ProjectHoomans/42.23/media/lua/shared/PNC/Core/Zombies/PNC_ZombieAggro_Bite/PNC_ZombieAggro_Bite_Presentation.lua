@@ -192,6 +192,7 @@ function BiteInternal.PlayNPCVictimVisual(
     npcBody, record, npcBumpType, attackerZombie, durationMs, now, attackSide
 )
     local Animation = PNC.Animation
+    local LiveBodyControl = PNC.LiveBodyControl
     if not npcBody or not npcBumpType or npcBumpType == "" then
         return false, "no_npc_bump"
     end
@@ -199,6 +200,30 @@ function BiteInternal.PlayNPCVictimVisual(
         return false, "npc_dead"
     end
     now = tonumber(now) or (Core and Core.Now and Core.Now() or 0)
+    -- Skip victim bite bump if the NPC is mid-climb/traversal so we don't
+    -- generate expected traversal_owner bump_rejected warnings.
+    if LiveBodyControl then
+        local modData = npcBody.getModData and npcBody:getModData() or nil
+        local leaseActive = modData and (
+            modData.PNC_BumpActionLease == true
+            or modData.PNC_BumpReleasePending == true
+        ) or false
+        if leaseActive and LiveBodyControl.IsTraversalBumpType
+            and LiveBodyControl.IsTraversalBumpType(modData.PNC_BumpRequestedType)
+        then
+            return false, "traversal_owner"
+        end
+        if LiveBodyControl.IsNativePassageState then
+            local actionState = LiveBodyControl.GetActionContextStateName
+                and LiveBodyControl.GetActionContextStateName(npcBody)
+                or (npcBody.getActionStateName
+                    and string.lower(tostring(npcBody:getActionStateName() or ""))
+                    or "")
+            if LiveBodyControl.IsNativePassageState(actionState) then
+                return false, "native_passage_owner"
+            end
+        end
+    end
     if attackerZombie
         and string.lower(tostring(attackSide or "front")) ~= "behind"
         and npcBody.faceThisObject

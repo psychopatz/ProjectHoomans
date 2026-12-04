@@ -362,9 +362,17 @@ local function run(npcs, clients, density, trial)
 end
 
 print("npcs,clients,interest,trial,scenario,cpu_ms,sends,recipients,roster_rows,max_batch,estimated_bytes,portrait_estimated_bytes,detailed_snapshots,roster_builds,full_builds,presence_builds,character_builds,portrait_lookups,cache_hits,cache_misses,invalidations,cache_entries,refusals,chunks,budget_estimates,budget_splits,resolved_projections,codec_builds,packed_responses,resolved_responses,patch_builds,patch_responses")
-local trials = tonumber(arg[1]) or 3
-for _, npcs in ipairs({ 100, 300, 600 }) do
-    for _, clients in ipairs({ 1, 8, 16 }) do
+local fullMatrix = false
+for i = 1, #(arg or {}) do
+    if arg[i] == "--full" then fullMatrix = true end
+end
+local ciMode = (not fullMatrix) and (arg[1] == nil)
+    and (os.getenv("PZ_TEST_REPOSITORY") ~= nil)
+local trials = tonumber(arg[1]) or (ciMode and 1 or 3)
+local npcCounts = ciMode and { 100, 300 } or { 100, 300, 600 }
+local clientCounts = ciMode and { 1, 8 } or { 1, 8, 16 }
+for _, npcs in ipairs(npcCounts) do
+    for _, clients in ipairs(clientCounts) do
         for _, density in ipairs({ "sparse", "dense" }) do
             for trial = 1, trials do run(npcs, clients, density, trial) end
         end

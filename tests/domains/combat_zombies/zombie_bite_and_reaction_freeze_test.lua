@@ -523,4 +523,128 @@ T.suite("combat_zombies.zombie_bite_and_reaction_freeze", function()
         T.equal(wildZombie.sounds[#wildZombie.sounds], "ZombieThumpGeneric",
             "Defended parry plays ZombieThumpGeneric via shared presenter")
     end)
+
+    T.test("indoor_stair_recovery_time_budget_and_log_hygiene", function()
+        local now = 10000
+        local wallMs = 10000
+        local warns = {}
+        local stairTiles = { ["10:20:0"] = true, ["10:21:0"] = true }
+        local function makeSquare(x, y, z)
+            local key = tostring(x) .. ":" .. tostring(y) .. ":" .. tostring(z)
+            return {
+                HasStairs = function() return stairTiles[key] == true end,
+                isOutside = function() return false end,
+                getRoom = function() return "hallway" end,
+                isBlockedTo = function() return false end,
+                isFree = function() return true end,
+            }
+        end
+        getCell = function()
+            return {
+                getGridSquare = function(_, x, y, z) return makeSquare(x, y, z) end,
+            }
+        end
+        getTimestampMs = function() return wallMs end
+
+        PNC = {
+            Const = {
+                ZOMBIE_AGGRO_MAX_PER_TICK = 24,
+                ZOMBIE_AGGRO_MAX_TICK_MS = 8,
+                ZOMBIE_BITE_DISTANCE = 1.2,
+                ZOMBIE_AGGRO_ACTIVE_TTL_MS = 5000,
+            },
+            Core = {
+                Now = function() return now end,
+                LogWarn = function(msg) warns[#warns + 1] = msg end,
+                Log = function() end,
+                DistanceSq = function(x1, y1, x2, y2)
+                    local dx, dy = x2 - x1, y2 - y1
+                    return dx * dx + dy * dy
+                end,
+            },
+            TraversalQuery = {
+                GetOccupancyReason = function() return "free" end,
+                FindNearestOccupable = function(x, y, z) return math.floor(x) + 0.5, math.floor(y) + 0.5, z end,
+            },
+            PathService = {
+                Internal = {
+                    POSITION_RECOVERY_LOG_INTERVAL_MS = 5000,
+                    syncRecordPosition = function() end,
+                    clearBlockedStep = function() end,
+                    getActionStateName = function() return "idle" end,
+                    hasPath2 = function() return false end,
+                    describeGoal = function() return "0,0,0" end,
+                    describeZombieTarget = function() return "nil" end,
+                    isMovementDebugEnabled = function() return false end,
+                },
+            },
+            LiveBodyControl = {
+                IsTraversalBumpType = function(bt) return bt == "PNC_LegacyClimbFenceEnd" end,
+                IsNativePassageState = function(st) return st == "climbfence" end,
+                GetActionContextStateName = function(z) return z:getActionStateName() end,
+            },
+            Animation = {
+                PlayBump = function()
+                    warns[#warns + 1] = "unexpected_play_bump"
+                    return true
+                end,
+            },
+            ZombieAggro = {
+                State = { bites = {} },
+                Internal = {
+                    ensureZombieID = function(z) return tostring(z.onlineID) end,
+                },
+                BiteInternal = {},
+            },
+        }
+        PNC.PathService.Internal.Core = PNC.Core
+
+        T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_PathService/Context/PNC_PathService_Context_PositionRecovery.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_PathService/PNC_PathService_Logging.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_ActiveSet.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_Bite/PNC_ZombieAggro_Bite_Presentation.lua")
+
+        -- 1. NPC on indoor staircase with fractional Z must NOT be yanked by fractional_furniture_z
+        local stairNpc = makeMockZombie({ x = 10.5, y = 20.5, z = 0.44, onlineID = 201 })
+        local rec = { id = "npc-stairs", name = "Stair NPC", runtime = {} }
+        local lane = {}
+        local recovered, reason = PNC.PathService.Internal.repairInvalidBodyPosition(rec, stairNpc, lane, now)
+        T.equal(recovered, false, "NPC on stairs must not be teleported by fractional_furniture_z")
+        T.equal(reason, "on_stairs", "stair guard returns on_stairs reason")
+        T.equal(#warns, 0, "stair guard emits zero position recovery warnings")
+
+        -- Non-stair fractional Z (e.g. stuck on bed mattress) still recovers cleanly off stairs
+        local bedNpc = makeMockZombie({ x = 30.5, y = 40.5, z = 0.44, onlineID = 202 })
+        local bedLane = {}
+        local bedRecovered, bedReason = PNC.PathService.Internal.repairInvalidBodyPosition(rec, bedNpc, bedLane, now)
+        T.equal(bedRecovered, true, "non-stair fractional Z still recovers")
+        T.equal(bedReason, "fractional_furniture_z", "non-stair fractional Z keeps fractional_furniture_z reason")
+
+        -- 2. logMoveWarning throttles per-NPC across recreated combat kiting lanes
+        local warnsBefore = #warns
+        PNC.PathService.Internal.logMoveWarning(rec, stairNpc, { phase = "active", ownerMode = "engine_path" }, "suppress_state", "walktoward", "")
+        PNC.PathService.Internal.logMoveWarning(rec, stairNpc, { phase = "active", ownerMode = "engine_path" }, "suppress_state", "walktoward", "")
+        T.equal(#warns, warnsBefore + 1, "per-NPC warning throttle suppresses duplicate warnings across fresh lanes")
+
+        -- 3. PlayNPCVictimVisual skips PlayBump cleanly during active traversal bump
+        local climbingNpc = makeMockZombie({ x = 5, y = 5, onlineID = 203 })
+        climbingNpc.modData.PNC_BumpActionLease = true
+        climbingNpc.modData.PNC_BumpRequestedType = "PNC_LegacyClimbFenceEnd"
+        local played, playReason = PNC.ZombieAggro.BiteInternal.PlayNPCVictimVisual(
+            climbingNpc, rec, "PNC_NPCBiteDefended", nil, 900, now, "front"
+        )
+        T.equal(played, false, "victim bite visual yields while NPC holds traversal bump")
+        T.equal(playReason, "traversal_owner", "returns traversal_owner without calling PlayBump")
+
+        -- 4. ZombieAggro.PumpActiveSet respects ZOMBIE_AGGRO_MAX_TICK_MS wall-clock budget
+        for i = 1, 10 do
+            local z = makeMockZombie({ x = i, y = 0, onlineID = 300 + i })
+            PNC.ZombieAggro.Activate(z, now, "near_npc", 5000, true)
+        end
+        local processed = PNC.ZombieAggro.PumpActiveSet(now, function()
+            wallMs = wallMs + 5
+            return 150, nil, false
+        end)
+        T.equal(processed, 2, "PumpActiveSet yields once 8ms wall-clock budget is reached (2 x 5ms = 10ms)")
+    end)
 end)

@@ -91,13 +91,6 @@ local function isEntryDue(entry, zombie, now, closeRangeSq)
     then
         return true
     end
-    local reaction = PNC.CombatZombieReaction
-    if reaction
-        and reaction.IsEngineHitSettling
-        and reaction.IsEngineHitSettling(zombie, now) == true
-    then
-        return true
-    end
     local targetBody = entry.targetNpcBody
     if targetBody ~= nil then
         if (targetBody.isDead and targetBody:isDead())
@@ -282,7 +275,10 @@ end
 function ZombieAggro.PumpActiveSet(now, callback)
     local state = ZombieAggro.ActiveSet
     local budget = math.max(1,
-        math.floor(tonumber(Const.ZOMBIE_AGGRO_MAX_PER_TICK) or 64))
+        math.floor(tonumber(Const.ZOMBIE_AGGRO_MAX_PER_TICK) or 24))
+    local maxTickMs = tonumber(Const.ZOMBIE_AGGRO_MAX_TICK_MS) or 8
+    local wallClock = type(getTimestampMs) == "function" and getTimestampMs or nil
+    local startedWallMs = wallClock and wallClock() or nil
     local orderCount = #state.order
     local visited = 0
     local processed = 0
@@ -296,6 +292,14 @@ function ZombieAggro.PumpActiveSet(now, callback)
     state.pathRequestsThisPump = 0
 
     while processed < budget and visited < orderCount do
+        if startedWallMs ~= nil and processed >= 1 and maxTickMs > 0 then
+            if (wallClock() - startedWallMs) >= maxTickMs then
+                if Diagnostics then
+                    Diagnostics.Increment("ZombieAggro.TimeBudgetYields")
+                end
+                break
+            end
+        end
         if state.cursor > orderCount then state.cursor = 1 end
         id = state.order[state.cursor]
         state.cursor = state.cursor + 1

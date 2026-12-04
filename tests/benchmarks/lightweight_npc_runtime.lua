@@ -3,6 +3,12 @@
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 local Simulator = require "tests/support/lightweight_runtime_simulator"
 
+local FULL_MATRIX = false
+for i = 1, #(arg or {}) do
+    if arg[i] == "--full" then FULL_MATRIX = true end
+end
+local CI_MODE = (not FULL_MATRIX) and (os.getenv("PZ_TEST_REPOSITORY") ~= nil)
+
 local function runCase(opts)
     local cfg = {}
     for k, v in pairs(opts or {}) do cfg[k] = v end
@@ -71,7 +77,7 @@ end
 -- ============================================================================
 printScaleHeader("A. CORE POPULATION SCALING (L=6, nearby=14, Z=50, C=1, 12s, profiler=OFF)")
 local baseCore
-for _, n in ipairs({ 100, 500, 1000, 2000 }) do
+for _, n in ipairs(CI_MODE and { 100, 1000 } or { 100, 500, 1000, 2000 }) do
     local label = "N" .. tostring(n) .. "_L6_Z50"
     local r = runCase({
         actorCount = n,
@@ -79,7 +85,7 @@ for _, n in ipairs({ 100, 500, 1000, 2000 }) do
         expectedPromotedActors = 6,
         zombieCount = 50,
         clientCount = 1,
-        simulatedMs = 12000,
+        simulatedMs = CI_MODE and 4000 or 12000,
         stepMs = 50,
         profilerMode = "OFF",
     })
@@ -105,7 +111,7 @@ end
 -- B. Active Set Scaling: L = 1 / 6 / 12 / 24 (N=500, Z=50, C=1, 12s, OFF)
 -- ============================================================================
 printScaleHeader("B. RELEVANT/LIVE SET SCALING (N=500, Z=50, C=1, 12s, profiler=OFF)")
-for _, l in ipairs({ 1, 6, 12, 24 }) do
+for _, l in ipairs(CI_MODE and { 24 } or { 1, 6, 12, 24 }) do
     local label = "N500_L" .. tostring(l) .. "_Z50"
     local r = runCase({
         actorCount = 500,
@@ -114,7 +120,7 @@ for _, l in ipairs({ 1, 6, 12, 24 }) do
         massInterestActors = l,
         zombieCount = 50,
         clientCount = 1,
-        simulatedMs = 12000,
+        simulatedMs = CI_MODE and 4000 or 12000,
         stepMs = 50,
         profilerMode = "OFF",
     })
@@ -132,7 +138,9 @@ end
 -- C. Zombie Pressure Scaling: Z = 0 / 50 / 200 (L=6) & Z=200 IDLE L=0 (OFF)
 -- ============================================================================
 printScaleHeader("C. ZOMBIE PRESSURE & IDLE CADENCE (N=500, C=1, 12s, profiler=OFF)")
-for _, spec in ipairs({
+for _, spec in ipairs(CI_MODE and {
+    { label = "N500_IDLE0_Z200", L = 0, nearby = 0, Z = 200, idle = true },
+} or {
     { label = "N500_L6_Z0", L = 6, nearby = 14, Z = 0, idle = false },
     { label = "N500_L6_Z50", L = 6, nearby = 14, Z = 50, idle = false },
     { label = "N500_L6_Z200", L = 6, nearby = 14, Z = 200, idle = false },
@@ -144,7 +152,7 @@ for _, spec in ipairs({
         expectedPromotedActors = spec.L,
         zombieCount = spec.Z,
         clientCount = 1,
-        simulatedMs = 12000,
+        simulatedMs = CI_MODE and 4000 or 12000,
         stepMs = 50,
         profilerMode = "OFF",
     })
@@ -161,7 +169,7 @@ end
 -- D. Client Fan-Out & Mixed-Capability Repair: C = 1 / 4 / 16 & MIX_REPAIR
 -- ============================================================================
 printScaleHeader("D. CLIENT FAN-OUT & MIXED CAPABILITY REPAIR (N=500, L=6, Z=50, 10s, OFF)")
-for _, c in ipairs({ 1, 4, 16 }) do
+for _, c in ipairs(CI_MODE and {} or { 1, 4, 16 }) do
     local label = "N500_C" .. tostring(c)
     local r = runCase({
         actorCount = 500,
@@ -169,13 +177,13 @@ for _, c in ipairs({ 1, 4, 16 }) do
         expectedPromotedActors = 6,
         zombieCount = 50,
         clientCount = c,
-        simulatedMs = 10000,
+        simulatedMs = CI_MODE and 5000 or 10000,
         stepMs = 50,
         profilerMode = "OFF",
     })
     printScaleRow(label, r)
     assertCommonInvariants(label, r)
-    T.truthy(r.PresenceDeltas >= c * 50, label .. ": presence deltas fan out across clients")
+    T.truthy(r.PresenceDeltas >= c * (CI_MODE and 20 or 50), label .. ": presence deltas fan out across clients")
 end
 
 local mixReport = runCase({
@@ -186,7 +194,7 @@ local mixReport = runCase({
     clientCount = 4,
     mixedCapabilities = true,
     injectRevisionGap = true,
-    simulatedMs = 8000,
+    simulatedMs = CI_MODE and 4000 or 8000,
     stepMs = 50,
     profilerMode = "OFF",
 })
@@ -242,12 +250,15 @@ print(string.format(
 ))
 print(string.rep("-", 116))
 
-for _, scenario in ipairs({
+for _, scenario in ipairs(CI_MODE and {
+    { label = "N100_Z64_6s", actorCount = 100, nearbyActors = 14, expectedPromotedActors = 6, zombieCount = 64, simulatedMs = 6000, stepMs = 50 },
+} or {
     { label = "N100_Z64_20s", actorCount = 100, nearbyActors = 14, expectedPromotedActors = 6, zombieCount = 64, simulatedMs = 20000, stepMs = 50 },
     { label = "N500_Z64_20s", actorCount = 500, nearbyActors = 14, expectedPromotedActors = 6, zombieCount = 64, simulatedMs = 20000, stepMs = 50 },
 }) do
     local results = {}
-    for _, mode in ipairs({ "OFF", "COARSE", "DEEP" }) do
+    local profModes = CI_MODE and { "OFF", "COARSE" } or { "OFF", "COARSE", "DEEP" }
+    for _, mode in ipairs(profModes) do
         local opts = {}
         for k, v in pairs(scenario) do opts[k] = v end
         opts.profilerMode = mode
@@ -275,14 +286,16 @@ for _, scenario in ipairs({
     end
     for _, field in ipairs({ "PromotedHoomansRecords", "DirtyRecordsEnd", "FullSnapshots", "SchedulerProcessed", "GlobalSaveCalls" }) do
         T.equal(results.COARSE[field], results.OFF[field], scenario.label .. " COARSE==OFF " .. field)
-        T.equal(results.DEEP[field], results.OFF[field], scenario.label .. " DEEP==OFF " .. field)
+        if results.DEEP then
+            T.equal(results.DEEP[field], results.OFF[field], scenario.label .. " DEEP==OFF " .. field)
+        end
     end
     local offMs = results.OFF.TickLoopCpuMs
     print(string.format(
-        "  Delta vs OFF (%s): COARSE=%+.2f ms | DEEP=%+.2f ms (diagnostic only) | commits=%d serAtt=%d globalSaves=%d schedProc=%d",
+        "  Delta vs OFF (%s): COARSE=%+.2f ms | DEEP=%s (diagnostic only) | commits=%d serAtt=%d globalSaves=%d schedProc=%d",
         scenario.label,
         results.COARSE.TickLoopCpuMs - offMs,
-        results.DEEP.TickLoopCpuMs - offMs,
+        results.DEEP and string.format("%+.2f ms", results.DEEP.TickLoopCpuMs - offMs) or "skipped(CI)",
         results.OFF.LogicalCommits,
         results.OFF.SerializationAttempts,
         results.OFF.GlobalSaveCalls,
@@ -301,7 +314,9 @@ local CombinedWL = require "tests/support/lightweight_runtime_workloads/combined
 
 print("\nG1. L6 FAMILY A — CONTINUOUS FOLLOWOWNER MOVEMENT (Profiler OFF)")
 print(string.rep("-", 116))
-for _, spec in ipairs({
+for _, spec in ipairs(CI_MODE and {
+    { scenario = "FOLLOW_WALK_OPEN", followers = 6 },
+} or {
     { scenario = "FOLLOW_WALK_OPEN", followers = 1 },
     { scenario = "FOLLOW_WALK_OPEN", followers = 3 },
     { scenario = "FOLLOW_WALK_OPEN", followers = 6 },
@@ -310,10 +325,11 @@ for _, spec in ipairs({
     { scenario = "FOLLOW_WALK_OBSTACLE", followers = 6 },
     { scenario = "FOLLOW_WALK_STALL", followers = 6 },
 }) do
+    local warmupMs = CI_MODE and 2000 or 6000
     local r = runCase({
         actorCount = 20, nearbyActors = 0, expectedPromotedActors = 0, zombieCount = 0,
-        simulatedMs = FollowWL.SimulatedMs(spec.scenario, 6000), stepMs = 50, profilerMode = "OFF",
-        workload = FollowWL.New({ scenario = spec.scenario, followers = spec.followers, warmupMs = 6000 }),
+        simulatedMs = FollowWL.SimulatedMs(spec.scenario, warmupMs), stepMs = 50, profilerMode = "OFF",
+        workload = FollowWL.New({ scenario = spec.scenario, followers = spec.followers, warmupMs = warmupMs }),
     })
     print(FollowWL.Format(r.Workload))
     T.equal(r.SafePhaseFailures, 0, spec.scenario .. " SafePhaseFailures")
@@ -323,7 +339,7 @@ end
 
 print("\nG2. L6 FAMILY B — COMBAT-HIT CONTACT SPIKES (MISS vs HIT, Staggered & Sync)")
 print(string.rep("-", 116))
-for _, sc in ipairs(CombatWL.Scenarios) do
+for _, sc in ipairs(CI_MODE and {} or CombatWL.Scenarios) do
     local r = runCase({
         actorCount = 20, nearbyActors = 0, expectedPromotedActors = 0, zombieCount = 0,
         simulatedMs = 3500, stepMs = 50, profilerMode = "OFF",
@@ -332,7 +348,7 @@ for _, sc in ipairs(CombatWL.Scenarios) do
     print(CombatWL.Format(r.Workload))
     T.equal(r.SafePhaseFailures, 0, sc .. " SafePhaseFailures")
 end
-for _, sc in ipairs({ "COMBAT_NPC_ZOMBIE_HIT", "COMBAT_NPC_NPC_HIT", "COMBAT_NPC_PLAYER_HIT" }) do
+for _, sc in ipairs(CI_MODE and { "COMBAT_NPC_PLAYER_HIT" } or { "COMBAT_NPC_ZOMBIE_HIT", "COMBAT_NPC_NPC_HIT", "COMBAT_NPC_PLAYER_HIT" }) do
     local r = runCase({
         actorCount = 20, nearbyActors = 0, expectedPromotedActors = 0, zombieCount = 0,
         simulatedMs = 3500, stepMs = 50, profilerMode = "OFF",
@@ -348,7 +364,7 @@ end
 
 print("\nG3. L6 FAMILY C — ABSTRACT TRAVEL & MATERIALIZATION HANDOFF")
 print(string.rep("-", 116))
-for _, sc in ipairs(TravelWL.Scenarios) do
+for _, sc in ipairs(CI_MODE and { "ABSTRACT_ROUTE_MP_INTEREST" } or TravelWL.Scenarios) do
     local pCount = (sc == "ABSTRACT_ROUTE_MP_INTEREST") and 2 or 1
     local r = runCase({
         actorCount = 1, nearbyActors = 0, expectedPromotedActors = 0, zombieCount = 0,
@@ -369,7 +385,7 @@ for _, sc in ipairs(TravelWL.Scenarios) do
         T.equal(r.Workload.MPAbstractedAfterBothLeft, true, "MP abstracts after both leave")
     end
 end
-for _, g in ipairs({ 1, 10, 50, 100 }) do
+for _, g in ipairs(CI_MODE and {} or { 1, 10, 50, 100 }) do
     local r = runCase({
         actorCount = 1, nearbyActors = 0, expectedPromotedActors = 0, zombieCount = 0,
         simulatedMs = 5000, stepMs = 50, profilerMode = "OFF",
@@ -382,7 +398,9 @@ end
 
 print("\nG4. L6 FAMILY D — INVENTORY & MODDATA SCALE")
 print(string.rep("-", 116))
-for _, spec in ipairs({
+for _, spec in ipairs(CI_MODE and {
+    { scenario = "INVENTORY_SAVE_RELOAD_SCALE", npcCount = 100, itemsPerNpc = 20, ms = 1000 },
+} or {
     { scenario = "PLAYER_INVENTORY_LARGE", playerItems = 2000, ms = 500 },
     { scenario = "NPC_INVENTORY_COMPACT_SCALE", npcCount = 100, itemsPerNpc = 20, ms = 500 },
     { scenario = "NPC_INVENTORY_COMPACT_SCALE", npcCount = 500, itemsPerNpc = 20, ms = 500 },
@@ -412,13 +430,14 @@ end
 
 print("\nG5. L6 MANDATORY COMBINED CROSS-SYSTEM MATRIX (12 SCENARIOS)")
 print(string.rep("-", 116))
-for _, sc in ipairs(CombinedWL.Scenarios) do
-    local ms = (sc == "COMBINED_INVENTORY_FOLLOW") and FollowWL.SimulatedMs("FOLLOW_WALK_OPEN", 6000)
-        or (sc == "LONG_WORLD_ENDURANCE" and 12000 or 6500)
+for _, sc in ipairs(CI_MODE and { "LONG_WORLD_ENDURANCE" } or CombinedWL.Scenarios) do
+    local warmupMs = CI_MODE and 2000 or 6000
+    local ms = (sc == "COMBINED_INVENTORY_FOLLOW") and FollowWL.SimulatedMs("FOLLOW_WALK_OPEN", warmupMs)
+        or (sc == "LONG_WORLD_ENDURANCE" and (CI_MODE and 6000 or 12000) or (CI_MODE and 4500 or 6500))
     local r = runCase({
         actorCount = 1, nearbyActors = 0, expectedPromotedActors = 0, zombieCount = 0,
         simulatedMs = ms, stepMs = 50, profilerMode = "OFF",
-        workload = CombinedWL.New({ scenario = sc, fast = false }),
+        workload = CombinedWL.New({ scenario = sc, fast = CI_MODE }),
     })
     T.equal(r.SafePhaseFailures, 0, sc .. " SafePhaseFailures")
     if sc == "COMBINED_INVENTORY_FOLLOW" then

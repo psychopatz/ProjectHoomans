@@ -121,6 +121,21 @@ function Internal.logMoveWarning(record, zombie, lane, event, reason, extra)
         .. tostring(lane and lane.phase or "nil")
         .. "|"
         .. tostring(lane and lane.ownerMode or "none")
+    local npcKey = tostring(event or "unknown") .. "|" .. tostring(reason or "none")
+    local runtime = record and record.runtime or nil
+    if runtime then
+        runtime._moveWarnAtByKey = runtime._moveWarnAtByKey or {}
+        local lastForNpc = tonumber(runtime._moveWarnAtByKey[npcKey]) or 0
+        if lastForNpc > 0 and (now - lastForNpc) < 15000 then
+            return
+        end
+        local npcKeyCount = 0
+        for _ in pairs(runtime._moveWarnAtByKey) do npcKeyCount = npcKeyCount + 1 end
+        if npcKeyCount >= 24 then
+            runtime._moveWarnAtByKey = {}
+        end
+        runtime._moveWarnAtByKey[npcKey] = now
+    end
     if lane then
         lane.lastWarnAtByKey = lane.lastWarnAtByKey or {}
         local lastForKey = tonumber(lane.lastWarnAtByKey[key]) or 0

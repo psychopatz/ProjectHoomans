@@ -216,8 +216,10 @@ local function handleRanged(context, debugMode, stopFactor)
         and retreatState.goalX ~= nil
         and retreatState.goalY ~= nil
         and now < (tonumber(retreatState.lockUntil) or 0)
+    local heldAimBeforeTry = false
     if not activeReposition and context.distance <= rangedRange then
         holdRangedAim(context)
+        heldAimBeforeTry = true
     end
     attacked, reason = Combat.TryRanged(
         context.record,
@@ -231,7 +233,7 @@ local function handleRanged(context, debugMode, stopFactor)
         setDebug(context, "attacking_ranged", debugMode)
         return true
     end
-    if holdRangedAction(context, reason, debugMode) then
+    if holdRangedAction(context, reason, debugMode, activeReposition, heldAimBeforeTry) then
         return true
     end
     if activateRangedFallback(context, reason) then
@@ -252,9 +254,10 @@ local function handleRanged(context, debugMode, stopFactor)
     end
     -- Fire/aim arbitration comes first. Spacing is a cooldown recovery action,
     -- not a reason to replace every rapid-fire shot with a 650ms retreat lock
-    -- while the target is still at safe shooting distance.
-    if reason == "cooldown_active"
-        and (tonumber(context.distance) or 0) < 3.4
+    -- while the target is still at safe shooting distance. Once a disengage
+    -- lock is already active, allow it to finish while aiming builds.
+    if (reason == "cooldown_active" or (activeReposition and reason == "aiming"))
+        and (activeReposition or (tonumber(context.distance) or 0) < 3.4)
         and maintainRangedSpacing(context)
     then
         return true

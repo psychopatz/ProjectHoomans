@@ -186,9 +186,17 @@ function LiveBodyControl.EnforceManagedSafety(zombie, source, verifiedManaged)
             LiveBodyControl.ResetPresentationNativeMovementState(zombie)
         end
     end
+    if (not wasUseless and not keepEngineMovementActive)
+        and not hadTarget
+        and not hadTeeth
+        and not hadNativeCorpseDragFlag
+    then
+        if Diagnostics then
+            Diagnostics.Increment("Body.UselessRestored")
+        end
+    end
     if (
             hadTarget
-            or (not wasUseless and not keepEngineMovementActive)
             or hadTeeth
             or hadNativeCorpseDragFlag
         )

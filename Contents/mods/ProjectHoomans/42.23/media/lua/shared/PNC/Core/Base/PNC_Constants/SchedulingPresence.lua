@@ -74,6 +74,7 @@ Const.ZOMBIE_AGGRO_ACTIVE_TTL_MS = 1500
 Const.ZOMBIE_AGGRO_CLOSE_INTERVAL_MS = 60
 Const.ZOMBIE_AGGRO_MAX_PER_TICK = 24
 Const.ZOMBIE_AGGRO_PATH_REQUESTS_PER_TICK = 4
+Const.ZOMBIE_AGGRO_MAX_TICK_MS = 8
 -- Strategic jobs can each be bounded internally yet still align on the same
 -- world-time frame. Spread due jobs across frames to prevent aggregate hitches.
 Const.SCHEDULER_MAX_JOBS_PER_TICK = 1

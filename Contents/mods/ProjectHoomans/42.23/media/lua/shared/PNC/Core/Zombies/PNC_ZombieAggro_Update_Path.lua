@@ -67,16 +67,21 @@ local function refreshPursuitPath(zombie, npcBody, now, npcId, closeBlocked, mod
         return false
     end
     elapsed = lastAt and (now - lastAt) or math.huge
-    local hasPath2 = zombie.getPath2 and zombie:getPath2() ~= nil or false
     local backoffMs = modData and tonumber(modData.PNC_AggroBackoffMs) or 0
     local effectiveRefreshMs = stateLost and 150 or math.max(refreshMs, backoffMs)
-    local effectiveStableMs = (closeBlocked == true and hasPath2)
-        and math.max(stableRetryMs, 1500, backoffMs)
-        or math.max(stableRetryMs, backoffMs)
+    local effectiveStableMs = math.max(stableRetryMs, backoffMs)
+    local effectiveRefreshDistance = refreshDistance
+    if closeBlocked == true then
+        -- Indoors behind walls/closed doors, avoid hammering A* every 350ms
+        -- whenever an NPC shifts slightly while kiting.
+        effectiveRefreshMs = math.max(effectiveRefreshMs, 1200)
+        effectiveStableMs = math.max(effectiveStableMs, 3000)
+        effectiveRefreshDistance = math.max(effectiveRefreshDistance, 1.5)
+    end
     if modData and lastAt and not targetChanged and not levelChanged and (
         elapsed < effectiveRefreshMs
         or (not stateLost
-            and movedSq < (refreshDistance * refreshDistance)
+            and movedSq < (effectiveRefreshDistance * effectiveRefreshDistance)
             and elapsed < effectiveStableMs)
     ) then
         if isPursuitAuditEnabled and isPursuitAuditEnabled() then
@@ -95,15 +100,15 @@ local function refreshPursuitPath(zombie, npcBody, now, npcId, closeBlocked, mod
         end
         return false
     end
-    if not closeWalkFast then
-        if ZombieAggro.ConsumePathRequestBudget
-            and not ZombieAggro.ConsumePathRequestBudget()
-        then
-            if Diagnostics then
-                Diagnostics.Increment("ZombieAggro.PathRequestsDeferred")
-            end
-            return false
+    if ZombieAggro.ConsumePathRequestBudget
+        and not ZombieAggro.ConsumePathRequestBudget()
+    then
+        if Diagnostics then
+            Diagnostics.Increment("ZombieAggro.PathRequestsDeferred")
         end
+        return false
+    end
+    if not closeWalkFast then
         if policy and policy.CanAdmitAStar
             and not policy.CanAdmitAStar(
                 zombie, now, targetChanged or levelChanged,

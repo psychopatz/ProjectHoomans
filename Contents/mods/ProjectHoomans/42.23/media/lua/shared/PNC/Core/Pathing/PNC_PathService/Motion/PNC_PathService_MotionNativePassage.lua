@@ -126,13 +126,24 @@ function Internal.tryNativeStallPassage(
     lane.noProgressCount = 0
     lane.nativeStallRecoveryCount = 0
     lane.nativeBackoffUntil = 0
-    Internal.logMoveWarning(
-        record,
-        zombie,
-        lane,
-        "native_stall_recovery",
-        kind or "passage",
-        "goal=" .. Internal.describeGoal(lane.goal)
-    )
+    if kind == "door_open" then
+        Internal.logMoveDebug(
+            record,
+            zombie,
+            lane,
+            "native_stall_recovery",
+            kind,
+            "goal=" .. Internal.describeGoal(lane.goal)
+        )
+    else
+        Internal.logMoveWarning(
+            record,
+            zombie,
+            lane,
+            "native_stall_recovery",
+            kind or "passage",
+            "goal=" .. Internal.describeGoal(lane.goal)
+        )
+    end
     return true, kind or "passage_interact"
 end

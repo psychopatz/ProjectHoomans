@@ -34,6 +34,12 @@ local function hasActivePoseOwner(record, zombie, now)
     then
         return true
     end
+    -- An expired lease inside IsBumpActionActive() hands off to FinishBump(),
+    -- arming PNC_BumpReleasePending before returning false. Let PumpBumpRelease
+    -- finish cleanly instead of logging a false orphaned_bumped_state warning.
+    if modData and modData.PNC_BumpReleasePending == true then
+        return true
+    end
     if not runtime then return false end
     if runtime.attackAction ~= nil then return true end
     if runtime.animationScene ~= nil then return true end

@@ -184,6 +184,35 @@ local function isIntentionallyOnFurniture(record, fromX, fromY, floorZ)
     return false
 end
 
+local function isStairSquare(sq)
+    return sq ~= nil and type(sq.HasStairs) == "function" and sq:HasStairs() == true
+end
+
+local function isOnOrNearStairs(fromX, fromY, floorZ)
+    local cell = type(getCell) == "function" and getCell() or nil
+    if not cell or type(cell.getGridSquare) ~= "function" then
+        return false
+    end
+    local bx = math.floor(tonumber(fromX) or 0)
+    local by = math.floor(tonumber(fromY) or 0)
+    local bz = math.floor(tonumber(floorZ) or 0)
+    if isStairSquare(cell:getGridSquare(bx, by, bz)) then
+        return true
+    end
+    if bz > 0 and isStairSquare(cell:getGridSquare(bx, by, bz - 1)) then
+        return true
+    end
+    -- Check cardinal neighbors for seam transitions onto/off stair landings.
+    if isStairSquare(cell:getGridSquare(bx - 1, by, bz))
+        or isStairSquare(cell:getGridSquare(bx + 1, by, bz))
+        or isStairSquare(cell:getGridSquare(bx, by - 1, bz))
+        or isStairSquare(cell:getGridSquare(bx, by + 1, bz))
+    then
+        return true
+    end
+    return false
+end
+
 local function findSameRoomOccupable(query, fromX, fromY, fromZ, maxRadius)
     local cell = type(getCell) == "function" and getCell() or nil
     if not cell or type(cell.getGridSquare) ~= "function" then return nil end
@@ -199,7 +228,7 @@ local function findSameRoomOccupable(query, fromX, fromY, fromZ, maxRadius)
                 if math.abs(dx) == r or math.abs(dy) == r then
                     local tx, ty = bx + dx, by + dy
                     local sq = cell:getGridSquare(tx, ty, bz)
-                    if sq then
+                    if sq and not isStairSquare(sq) then
                         local sameOutside = originOutside == nil
                             or (sq.isOutside and sq:isOutside() == originOutside)
                         local sameRoom = originRoom == nil
@@ -271,6 +300,9 @@ function Internal.repairInvalidBodyPosition(record, zombie, lane, now)
         lane.solidTransCheckY = nil
         if not hasFractionalBedZ then
             return false, reason
+        end
+        if isOnOrNearStairs(fromX, fromY, floorZ) then
+            return false, "on_stairs"
         end
         reason = "fractional_furniture_z"
     elseif reason == "solid_trans" then

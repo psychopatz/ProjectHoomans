@@ -40,8 +40,9 @@ function Internal.recoverScriptedBodyState(zombie, record, lane, now)
                 false
             )
         end
-        if lane.lastSuppressedWarnState ~= suppressedState
-            or (now - (tonumber(lane.lastSuppressedWarnAt) or 0)) >= 15000
+        if (tonumber(lane.recoveryCount) or 0) >= 3
+            and (lane.lastSuppressedWarnState ~= suppressedState
+                or (now - (tonumber(lane.lastSuppressedWarnAt) or 0)) >= 15000)
         then
             lane.lastSuppressedWarnState = suppressedState
             lane.lastSuppressedWarnAt = now
