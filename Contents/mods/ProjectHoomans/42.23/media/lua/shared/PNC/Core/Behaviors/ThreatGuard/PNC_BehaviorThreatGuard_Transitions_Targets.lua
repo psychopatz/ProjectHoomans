@@ -258,14 +258,19 @@ function Internal.RefreshTarget(record, state, threatContext, now)
         end
     end
     if PNC.Perception and PNC.Perception.FindAllyThreatAlert then
+        local allowIndoorAssist = Internal.AttackEnabled
+            and Internal.AttackEnabled(record) == true
+            or (tostring(record.attackType or Const.ATTACK_TYPE_AUTO or "auto")
+                ~= tostring(Const.ATTACK_TYPE_NONE or "none"))
         candidate = PNC.Perception.FindAllyThreatAlert(
             record,
             threatContext.radius,
-            false
+            allowIndoorAssist
         )
         if Internal.IsThreat(candidate, threatContext) then
             auditDecision("target_acquired", record, nil, candidate,
-                "ally_threat_warning")
+                candidate.indoorAssist == true
+                    and "ally_indoor_assist" or "ally_threat_warning")
             return candidate
         end
     end

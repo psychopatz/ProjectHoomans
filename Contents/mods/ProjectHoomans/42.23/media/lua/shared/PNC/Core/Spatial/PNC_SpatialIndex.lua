@@ -159,6 +159,7 @@ function Spatial.Rebuild(now, force)
     local i
     local lastRebuildAt = tonumber(Spatial.LastRebuildAt)
     now = tonumber(now) or Core.Now()
+    Spatial.LastRebuildAttemptAt = now
     if force ~= true
         and lastRebuildAt ~= nil
         and now - lastRebuildAt

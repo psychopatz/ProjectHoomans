@@ -138,10 +138,45 @@ function Internal.EngageTarget(record, zombie, target, threatContext)
     return false
 end
 
+function Internal.ShouldHoldAlertOnly(record, target)
+    if not target or target.alertOnly ~= true then
+        return false
+    end
+    if not Internal.AttackEnabled(record) then
+        return true
+    end
+    local confirmedAlly = target.indoorAssist == true
+        or target.viaAllyWarning == true
+        or target.groupAlert == true
+    if not confirmedAlly or not Internal.CanAttackTarget(record, target) then
+        return true
+    end
+    local rz = tonumber(record and record.z) or 0
+    local tz = tonumber(target.z)
+    if tz ~= nil and math.abs(tz - rz) >= 1 then
+        return true
+    end
+    local assistRange = tonumber(Const and Const.INDOOR_ASSIST_RANGE) or 12
+    local dSq = tonumber(target.distSq)
+    if dSq == nil and record and record.x ~= nil and record.y ~= nil
+        and target.x ~= nil and target.y ~= nil
+    then
+        local dx = (tonumber(target.x) or 0) - (tonumber(record.x) or 0)
+        local dy = (tonumber(target.y) or 0) - (tonumber(record.y) or 0)
+        dSq = (dx * dx) + (dy * dy)
+    end
+    if dSq == nil or dSq > (assistRange * assistRange) then
+        return true
+    end
+    target.alertOnly = false
+    target.indoorAssist = true
+    return false
+end
+
 function Internal.Engage(record, zombie, state, target, threatContext)
     local scene = record.runtime and record.runtime.animationScene or nil
     local runtime = record.runtime or {}
-    if target.alertOnly == true then
+    if Internal.ShouldHoldAlertOnly(record, target) then
         return Internal.AlertTarget(record, zombie, state, target)
     end
     if not Internal.CanAttackTarget(record, target) then

@@ -245,6 +245,10 @@ local function makeBenchZombie(opts)
     function z:isZombiesDontAttack() return true end
     function z:setCollidable() end
     function z:setIgnoreMovement() end
+    function z:isRunning() return self.running == true end
+    function z:setRunning(v) self.running = v == true end
+    function z:isSprinting() return self.sprinting == true end
+    function z:setSprinting(v) self.sprinting = v == true end
     function z:playSound(s) self.sounds[#self.sounds + 1] = s end
     function z:setCriticalHit() end
     function z:testDotSide() return self.dotSide end
@@ -1093,6 +1097,436 @@ do
     check(forceGapHits == 0, "hitForce must never land in the 0.4 AnimSet dead gap")
     check(prematureWipes == 0, "active hitreaction zombies must never have HitReaction('') wiped early")
     check(stillStuck == 0, "PumpAll watchdog must recover 100% of wedged hitreaction/staggerback zombies")
+end
+
+--------------------------------------------------------------------------------
+-- SCENARIO 5: Walled Indoor Teammate Assist, Bandaging Fence Guard & 15x170 Load
+--------------------------------------------------------------------------------
+do
+    print("\n[Scenario 5] Walled Teammate Assist + Doorway Crowd + Bandaging Fence Guard + 15x170 Perception")
+    nowMs = 500000
+    wallMs = 500000
+    localClientFlag = true
+    remoteClientsFlag = false
+
+    local losCalls = 0
+    LosUtil = {
+        lineClear = function(_, x1, y1, z1, x2, y2, z2)
+            losCalls = losCalls + 1
+            -- Wall at x == 100 separates room A (x < 100) from room B (x >= 100)
+            if (x1 < 100 and x2 >= 100) or (x1 >= 100 and x2 < 100) then
+                return "Blocked"
+            end
+            return "Clear"
+        end,
+    }
+
+    local liveBodies = {}
+    local npcRecords = {}
+    local wildZombies = {}
+    local spatialRebuildCount = 0
+
+    getCell = function()
+        return {
+            getZombieList = function()
+                return makeJavaList(wildZombies)
+            end,
+            getGridSquare = function(_, x, y, z)
+                return {
+                    getX = function() return x end,
+                    getY = function() return y end,
+                    getZ = function() return z end,
+                    getObjects = function() return makeJavaList({}) end,
+                }
+            end,
+        }
+    end
+
+    PNC = {
+        Core = {
+            Now = function() return nowMs end,
+            IsAuthority = function() return true end,
+            IsManagedNPCBody = function(b) return b and b._isNPC == true or false end,
+            DistanceSq = function(x1, y1, x2, y2)
+                local dx, dy = (x2 or 0) - (x1 or 0), (y2 or 0) - (y1 or 0)
+                return dx * dx + dy * dy
+            end,
+            GenerateID = function(prefix)
+                return tostring(prefix or "id") .. "_" .. tostring(math.random(100000, 999999))
+            end,
+            ForEachPlayer = function() end,
+            LogWarn = function() end,
+            LogInfo = function() end,
+        },
+        Const = {
+            SPATIAL_CELL_SIZE = 12,
+            SPATIAL_REBUILD_MS = 100,
+            PRESENCE_LIVE = "live",
+            ATTACK_TYPE_AUTO = "auto",
+            ATTACK_TYPE_NONE = "none",
+            INDOOR_ASSIST_RANGE = 12,
+            ZOMBIE_TARGET_RADIUS = 12,
+            ROAM_TARGET_RADIUS = 12,
+            COMBAT_HORDE_RADIUS = 5.5,
+            PERCEPTION_LOS_MAX_CANDIDATES = 6,
+            PERCEPTION_LOS_TICK_BUDGET = 24,
+            PERCEPTION_LOS_CACHE_MS = 250,
+            PERCEPTION_FRAME_MS = 400,
+        },
+        Registry = {
+            LiveByID = liveBodies,
+            Get = function(id) return npcRecords[id] end,
+            GetLiveZombie = function(id) return liveBodies[id] end,
+            ForEach = function(fn)
+                for _, rec in pairs(npcRecords) do fn(rec) end
+            end,
+            ForEachLive = function(fn)
+                for id, body in pairs(liveBodies) do
+                    if npcRecords[id] then fn(npcRecords[id], body) end
+                end
+            end,
+        },
+        PerformanceScalingDiagnostics = {
+            Increment = function() end,
+            SetGauge = function() end,
+            BeginTiming = function() return nil, 0 end,
+            EndTiming = function() end,
+        },
+    }
+
+    T.load("ProjectHoomans", "shared", "PNC/Core/Spatial/PNC_SpatialIndex.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception_Frame.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/Visibility.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ImmediateEnemy.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/ZombieRanking.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/AllyThreatAlert.lua")
+
+    -- Populate 15 indoor NPCs (some in room A at x=97..99, some in room B at x=101..103)
+    for i = 1, 15 do
+        local id = "indoor_npc_" .. tostring(i)
+        local nx = (i <= 8) and (97 + (i % 3)) or (101 + (i % 3))
+        local ny = 50 + (i % 4)
+        local body = makeBenchZombie({ x = nx, y = ny, z = 0, onlineID = 7000 + i })
+        body._isNPC = true
+        liveBodies[id] = body
+        npcRecords[id] = {
+            id = id,
+            x = nx,
+            y = ny,
+            z = 0,
+            alive = true,
+            presenceState = "live",
+            attackType = (i == 2) and "none" or "auto",
+            runtime = {},
+        }
+    end
+
+    -- Populate 170 indoor zombies clustered in room B (x=101..108, y=48..56)
+    for i = 1, 170 do
+        local z = makeBenchZombie({
+            x = 101 + (i % 8),
+            y = 48 + (i % 9),
+            z = 0,
+            onlineID = 8000 + i,
+        })
+        z.modData.PNC_ZombieID = "indoor_z_" .. tostring(i)
+        wildZombies[i] = z
+    end
+
+    PNC.SpatialIndex.Rebuild(nowMs, true)
+    PNC.Perception.ResetSharedLOSCache()
+
+    -- 5A: Walled indoor teammate assist vs non-combatant / ambient alertOnly
+    local combatNpc = npcRecords["indoor_npc_1"] -- room A (x=98, y=51), walled off from room B
+    local pacifistNpc = npcRecords["indoor_npc_2"] -- room A, attackType="none"
+    local roomBZombie = wildZombies[1] -- room B (x=102, y=49), dist ~4.5 tiles behind wall
+
+    combatNpc.runtime.zombieAlert = {
+        zombieId = roomBZombie.modData.PNC_ZombieID,
+        x = roomBZombie.x,
+        y = roomBZombie.y,
+        z = 0,
+        observedAt = nowMs,
+        expiresAt = nowMs + 1800,
+        sequence = 1,
+        sourceId = "indoor_npc_9",
+        distSq = 20,
+    }
+    pacifistNpc.runtime.zombieAlert = {
+        zombieId = roomBZombie.modData.PNC_ZombieID,
+        x = roomBZombie.x,
+        y = roomBZombie.y,
+        z = 0,
+        observedAt = nowMs,
+        expiresAt = nowMs + 1800,
+        sequence = 1,
+        sourceId = "indoor_npc_9",
+        distSq = 20,
+    }
+    local assistTarget = PNC.Perception.FindProximityZombieAlert(combatNpc, 12)
+    local pacifistTarget = PNC.Perception.FindProximityZombieAlert(pacifistNpc, 12)
+
+    check(assistTarget ~= nil and assistTarget.indoorAssist == true and assistTarget.alertOnly == false,
+        "combat-capable NPC with confirmed walled group alert <=12 tiles must route to indoor assist (not alertOnly)")
+    check(pacifistTarget ~= nil and pacifistTarget.alertOnly == true,
+        "non-combatant NPC (attackType='none') must stay in alertOnly stationary hold")
+
+    -- Verify ThreatGuard.Internal.ShouldHoldAlertOnly + AllyThreatAlert unseen indoor assist
+    PNC.Perception.CanAllyEngageThreat = function(_, alert)
+        return true, roomBZombie, "ok"
+    end
+    PNC.Perception.Internal.AllyWarningCoord = function(obj, method, fallback)
+        if obj and obj[method] then return obj[method](obj) end
+        return fallback
+    end
+    combatNpc.runtime.allyThreatAlert = {
+        kind = "zombie",
+        zombieId = roomBZombie.modData.PNC_ZombieID,
+        x = roomBZombie.x,
+        y = roomBZombie.y,
+        z = 0,
+        expiresAt = nowMs + 6000,
+        viaAllyWarning = true,
+        alertRadius = 16,
+    }
+    combatNpc.runtime.allyThreatAlertCheckAt = 0
+    local allyAssist = PNC.Perception.FindAllyThreatAlert(combatNpc, 12, true)
+    local allyStrict = PNC.Perception.FindAllyThreatAlert(combatNpc, 12, false)
+    check(allyAssist ~= nil and allyAssist.indoorAssist == true and allyAssist.visible == false and allyAssist.alertOnly == false,
+        "FindAllyThreatAlert(allowUnseen=true) must return indoorAssist target for combat-capable NPC <=12 tiles")
+    check(allyStrict == nil,
+        "FindAllyThreatAlert(allowUnseen=false) must preserve strict LOS gating")
+
+    -- 5B: Doorway threshold stall relaxation when angled against closed unlocked door
+    PNC.PathService = { Internal = {} }
+    PNC.TraversalQuery = { IsDoor = function(o) return o and o.__class == "IsoDoor" end }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_PathService/Interactions/PNC_PathService_PassageDoors.lua")
+    local PI = PNC.PathService.Internal
+    local doorOpened = false
+    local doorFaced = false
+    PI.INTERACTION_STALL_MS = 350
+    PI.passageObstacleSquareKey = function() return "100,51,0" end
+    PI.describeSquare = function() return "100,51,0" end
+    PI.describePoint = function() return "102,49,0" end
+    PI.shouldSuppressSpecialAction = function() return false end
+    PI.rememberSpecialAction = function() end
+    PI.logMoveDebug = function() end
+    PI.logTraversalReject = function() end
+    PI.passageIsObstacleAhead = function() return false end -- off-angle crowd member
+    PI.passageImprovesGoalDistance = function() return false end
+    PI.openDoorForNPC = function()
+        doorOpened = true
+        return true
+    end
+    local doorSq = { getX = function() return 100 end, getY = function() return 51 end, getZ = function() return 0 end }
+    local closedDoor = {
+        __class = "IsoDoor",
+        IsOpen = function() return false end,
+        isLocked = function() return false end,
+        isLockedByKey = function() return false end,
+        isBarricaded = function() return false end,
+        getSquare = function() return doorSq end,
+    }
+    local crowdedBody = makeBenchZombie({ x = 99.6, y = 51.2, z = 0, onlineID = 7099 })
+    crowdedBody.isFacingObject = function(_, _, threshold)
+        return (threshold or 0.5) <= -0.2 -- angled sideways in doorway crowd
+    end
+    crowdedBody.faceThisObject = function() doorFaced = true end
+    local doorCtx = {
+        record = combatNpc,
+        zombie = crowdedBody,
+        lane = { noProgressCount = 1, lastGoalProgressAt = nowMs - 400 },
+        now = nowMs,
+        collided = false,
+        blockedPassage = nil,
+        fromX = 99.6,
+        fromY = 51.2,
+        fromPoint = "99.6,51.2,0",
+        goalX = 102,
+        goalY = 49,
+        goalZ = 0,
+    }
+    local handledDoor, doorReason, doorDecided = PI.tryDoorPassageCandidate(
+        doorCtx, closedDoor, { index = 2, x = 100, y = 51, z = 0 }
+    )
+    check(handledDoor == true and doorReason == "door_open" and doorDecided == true and doorOpened == true,
+        "crowded NPC angled against closed unlocked door blocking goal must open it instead of stalling")
+
+    -- Locked (unbarricaded) door must also enter the relaxed lane so OpenDoorForNPC can open it inside-out
+    doorOpened = false
+    local lockedHouseDoor = {
+        __class = "IsoDoor",
+        IsOpen = function() return false end,
+        isLocked = function() return true end,
+        isLockedByKey = function() return true end,
+        isBarricaded = function() return false end,
+        getSquare = function() return doorSq end,
+    }
+    local handledLocked, lockedReason = PI.tryDoorPassageCandidate(
+        doorCtx, lockedHouseDoor, { index = 2, x = 100, y = 51, z = 0 }
+    )
+    check(handledLocked == true and lockedReason == "door_open" and doorOpened == true,
+        "crowded indoor NPC angled against locked (unbarricaded) door must reach OpenDoorForNPC for inside-out unlock")
+
+    -- 5A.2: Active ThreatGuard tick promotes alertOnly confirmed group alert via ShouldHoldAlertOnly
+    local tickActiveAlerted = 0
+    local tickActiveEngaged = 0
+    PNC.BehaviorCommon = {
+        ClearCombatTarget = function() end,
+        SetCombatTarget = function() return true end,
+        SetCombatDebug = function() end,
+        HaltMovement = function() end,
+    }
+    PNC.BehaviorThreatGuard = { Internal = {} }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Behaviors/ThreatGuard/PNC_BehaviorThreatGuard_Transitions_Combat.lua")
+    local tgInternal = PNC.BehaviorThreatGuard.Internal
+    tgInternal.ResolveContext = function()
+        return { token = "ctx_1", radius = 12 }
+    end
+    local activeAlertTarget = {
+        kind = "zombie",
+        zombieId = roomBZombie.modData.PNC_ZombieID,
+        x = roomBZombie.x,
+        y = roomBZombie.y,
+        z = 0,
+        distSq = 20,
+        visible = false,
+        groupAlert = true,
+        alertOnly = true,
+    }
+    tgInternal.RefreshTarget = function() return activeAlertTarget end
+    tgInternal.AlertTarget = function()
+        tickActiveAlerted = tickActiveAlerted + 1
+        return true
+    end
+    tgInternal.EngageTarget = function()
+        tickActiveEngaged = tickActiveEngaged + 1
+        return true
+    end
+    tgInternal.LogTransition = function() end
+    T.load("ProjectHoomans", "shared", "PNC/Core/Behaviors/ThreatGuard/PNC_BehaviorThreatGuard_Lifecycle.lua")
+    local activeState = { active = true, token = "ctx_1", phase = "alerted", lastThreatAt = nowMs }
+    PNC.BehaviorThreatGuard.Internal.ActiveTick.Run(
+        combatNpc, liveBodies["indoor_npc_1"], activeState, nowMs
+    )
+    check(tickActiveEngaged == 1 and tickActiveAlerted == 0
+        and activeState.phase == "engaged"
+        and combatNpc.activeBehavior == "CombatGuard:engaged",
+        "ThreatGuard TickActive must promote confirmed <=12-tile alertOnly target via ShouldHoldAlertOnly instead of staying alerted")
+
+    -- 5C: Central ClimbOverFenceState guard during SelfBandage + clears setRunning/setSprinting
+    PNC.LiveBodyControl = {
+        Internal = {
+            VANILLA_PASSAGE_GUARD_LOGGED = {},
+            passageMovementState = function(s) return s == "pathfind" or s == "walktoward" end,
+            isClosedPassageDoor = function() return false end,
+            openPassageDoorAhead = function() return false end,
+            isClientState = function() return false end,
+            clearVanillaIntent = function(z)
+                z:setVariable("bPathfind", false)
+                z:setVariable("bMoving", false)
+            end,
+        },
+        GetVanillaPassageAhead = function() return nil, nil end, -- rotated away from fence during bandage
+        GetActionStateName = function(z) return string.lower(tostring(z:getActionStateName() or "")) end,
+        GetActionContextStateName = function(z) return string.lower(tostring(z:getActionStateName() or "")) end,
+        IsTraversalBumpType = function() return false end,
+        IsNativeMoving = function() return false end,
+        IsHoppableLowDoor = function() return false end,
+        ResetNativePassageActionContext = function(z) z.actionState = "idle" return true end,
+        ResetNativeMovementState = function(z) z:changeState(ZombieIdleState.instance()) return true end,
+    }
+    T.load("ProjectHoomans", "shared", "PNC/Core/Pathing/PNC_LiveBodyControl/PNC_LiveBodyControl_State_Passage_Guard.lua")
+
+    local bandagingNpc = makeBenchZombie({ x = 98, y = 52, z = 0, onlineID = 7100, actionState = "climbfence" })
+    bandagingNpc.currentState = ClimbOverFenceState.instance()
+    bandagingNpc.modData.PNC_BumpRequestedType = "PNC_BandageRightLeg"
+    bandagingNpc.modData.PNC_BumpActionLease = true
+    bandagingNpc:setRunning(true)
+    bandagingNpc:setSprinting(true)
+    bandagingNpc:setVariable("ClimbingFence", true)
+    bandagingNpc:setVariable("VaultOverRun", true)
+    local fenceBlocked, fenceKind = PNC.LiveBodyControl.BlockVanillaPassage(bandagingNpc, {}, nowMs)
+    check(fenceBlocked == true and fenceKind == "fence",
+        "central passage guard must intercept active/pending climbfence during SelfBandage")
+    check(bandagingNpc:getVariableBoolean("ClimbingFence") == false
+        and bandagingNpc:getVariableBoolean("VaultOverRun") == false
+        and bandagingNpc:isRunning() == false
+        and bandagingNpc:isSprinting() == false
+        and bandagingNpc:getCurrentState() == ZombieIdleState.instance(),
+        "central passage guard must clear ClimbingFence/VaultOverRun/running/sprinting and return shell to ZombieIdleState")
+
+    -- 5D: 15-NPC x 170-zombie indoor perception load benchmark (opt-in speculative budget + authoritative immunity)
+    PNC.Perception.ResetSharedLOSCache()
+    losCalls = 0
+    local loadT0 = os.clock()
+    for i = 1, 15 do
+        local rec = npcRecords["indoor_npc_" .. tostring(i)]
+        rec.runtime.perceptionFrame = nil
+        PNC.Perception.GetVisibleZombieEntries(rec, 12)
+        PNC.Perception.FindImmediateEnemyZombie(rec, 6)
+        PNC.Perception.FindZombieByID("nonexistent_stale_z_" .. tostring(i))
+    end
+    local loadElapsedMs = msSince(loadT0)
+    local sharedCache = PNC.Perception.SharedLOSCache
+    local perCallerCaches = 0
+    for i = 1, 15 do
+        local rec = npcRecords["indoor_npc_" .. tostring(i)]
+        if rec.runtime.perceptionVisibilityCache ~= nil then
+            perCallerCaches = perCallerCaches + 1
+        end
+    end
+
+    -- Speculative budget is now exhausted (24 probes used):
+    -- (a) A fresh NPC on an uncached room B tile gets deferred cleanly with an
+    --     UNSEALED perceptionFrame (visibleEntries == nil) so the very next tick
+    --     (50ms later, still within the 400ms frame TTL) immediately sees threats.
+    local freshBody = makeBenchZombie({ x = 110, y = 55, z = 0, onlineID = 7116 })
+    freshBody._isNPC = true
+    liveBodies["indoor_npc_deferred"] = freshBody
+    local deferredNpc = {
+        id = "indoor_npc_deferred",
+        x = 110, y = 55, z = 0,
+        alive = true, presenceState = "live", attackType = "auto",
+        runtime = {},
+    }
+    npcRecords["indoor_npc_deferred"] = deferredNpc
+    local deferredEntries = PNC.Perception.GetVisibleZombieEntries(deferredNpc, 12)
+    local deferredFrameUnsealed = deferredNpc.runtime.perceptionFrame ~= nil
+        and deferredNpc.runtime.perceptionFrame.visibleEntries == nil
+    check(#deferredEntries == 0 and deferredFrameUnsealed == true,
+        "budget-deferred empty frame must stay unsealed so next tick retries instead of blinding NPC for 400ms")
+
+    -- (b) While budget is still exhausted on the same tick, authoritative LOS
+    --     (HasBiteLane / isActionTargetVisible / WorldTargetResolver) MUST still resolve.
+    local authTarget = makeBenchZombie({ x = 109, y = 59, z = 0, onlineID = 8999 })
+    local authVis, authKind = PNC.Perception.CanSeeWorldObject(npcRecords["indoor_npc_9"], authTarget)
+    check(authVis == true and authKind == "clear",
+        "authoritative CanSeeWorldObject (HasBiteLane / attack visibility) must never fail with los_budget_deferred")
+
+    -- (c) Advance 50ms (new tick, still inside 400ms frame TTL): deferred NPC now sees room B zombies.
+    local specLosCalls = losCalls - 1
+    nowMs = nowMs + 50
+    local nextTickEntries = PNC.Perception.GetVisibleZombieEntries(deferredNpc, 12)
+    check(#nextTickEntries > 0,
+        "deferred NPC must immediately resolve visible zombies on the next tick without waiting 400ms")
+
+    print(string.format(
+        "  15 NPCs x 170 zombies perception: %.3f ms | specLosCalls=%d (budget=24) | cacheHits=%d | deferred=%d | unsealed=%s | nextTickVis=%d | authLOS=%s(%s)",
+        loadElapsedMs,
+        specLosCalls,
+        sharedCache.hitsThisTick or 0,
+        sharedCache.deferredThisTick or 0,
+        tostring(deferredFrameUnsealed),
+        #nextTickEntries,
+        tostring(authVis),
+        tostring(authKind)
+    ))
+
+    check(specLosCalls <= 24, "15-NPC x 170-zombie speculative scans must cap uncached LosUtil.lineClear probes at <= 24")
+    check(perCallerCaches == 0, "must have 0 per-caller perceptionVisibilityCache tables")
+    check(loadElapsedMs < 25.0, "15-NPC x 170-zombie perception load must stay well under 25ms")
 end
 
 if #failures > 0 then

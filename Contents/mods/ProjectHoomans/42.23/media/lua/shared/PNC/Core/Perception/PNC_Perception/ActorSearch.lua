@@ -11,6 +11,7 @@ local Registry = PNC.Registry
 local Relationships = PNC.Relationships
 local CompatibilityTargeting = PNC.Compatibility
     and PNC.Compatibility.Targeting
+local BUDGETED_LOS_OPTS = { budgeted = true }
 
 local function recordVisibleNPC(observer, target, candidate)
     local semantics = PNC.Semantics
@@ -60,7 +61,8 @@ function Perception.FindNearestEnemyPlayer(record, radius)
                     bypassCone = isEngaged == true,
                 })
             if inCone then
-                visible, visibilityKind = Perception.CanSeeWorldObject(record, player)
+                visible, visibilityKind = Perception.CanSeeWorldObject(record, player, BUDGETED_LOS_OPTS)
+                if visibilityKind == "los_budget_deferred" then break end
             end
         end
         local factionEnemy = not PNC.Factions
@@ -146,7 +148,8 @@ function Perception.FindNearestEnemyNPC(record, radius)
                     bypassCone = isEngaged,
                 })
             if inCone then
-                visible, visibilityKind = Perception.CanSeeWorldObject(record, targetZombie)
+                visible, visibilityKind = Perception.CanSeeWorldObject(record, targetZombie, BUDGETED_LOS_OPTS)
+                if visibilityKind == "los_budget_deferred" then break end
             end
         end
         if target and target.alive ~= false and targetZombie

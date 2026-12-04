@@ -8,10 +8,13 @@ local Perception = PNC.Perception
 local Core = PNC.Core
 local Const = PNC.Const
 local CoreUtil = PsychopatzCore and PsychopatzCore.Util or nil
+local BUDGETED_LOS_OPTS = { budgeted = true }
 
 local function compareEntriesByDistSq(left, right)
     return left.distSq < right.distSq
 end
+
+local sortScratch = {}
 
 local function sortEntriesByDistSq(entries)
     local util = CoreUtil or (PsychopatzCore and PsychopatzCore.Util) or nil
@@ -20,14 +23,59 @@ local function sortEntriesByDistSq(entries)
         return util.sort(entries, compareEntriesByDistSq)
     end
     local n = #entries
-    for i = 2, n do
-        local current = entries[i]
-        local j = i - 1
-        while j >= 1 and current.distSq < entries[j].distSq do
-            entries[j + 1] = entries[j]
-            j = j - 1
+    if n <= 1 then return entries end
+    -- Small arrays: insertion sort; larger arrays (e.g. 170 indoor zombies):
+    -- iterative bottom-up merge sort (O(n log n), Kahlua2-safe, zero allocs).
+    if n <= 16 then
+        for i = 2, n do
+            local current = entries[i]
+            local j = i - 1
+            while j >= 1 and current.distSq < entries[j].distSq do
+                entries[j + 1] = entries[j]
+                j = j - 1
+            end
+            entries[j + 1] = current
         end
-        entries[j + 1] = current
+        return entries
+    end
+    local width = 1
+    while width < n do
+        local left = 1
+        while left <= n do
+            local mid = math.min(left + width - 1, n)
+            local right = math.min(left + (width * 2) - 1, n)
+            local i = left
+            local j = mid + 1
+            local k = left
+            while i <= mid and j <= right do
+                if entries[i].distSq <= entries[j].distSq then
+                    sortScratch[k] = entries[i]
+                    i = i + 1
+                else
+                    sortScratch[k] = entries[j]
+                    j = j + 1
+                end
+                k = k + 1
+            end
+            while i <= mid do
+                sortScratch[k] = entries[i]
+                i = i + 1
+                k = k + 1
+            end
+            while j <= right do
+                sortScratch[k] = entries[j]
+                j = j + 1
+                k = k + 1
+            end
+            for idx = left, right do
+                entries[idx] = sortScratch[idx]
+            end
+            left = left + (width * 2)
+        end
+        width = width * 2
+    end
+    for idx = n + 1, #sortScratch do
+        sortScratch[idx] = nil
     end
     return entries
 end
@@ -87,16 +135,19 @@ end
 local function buildFrame(record, radius, now)
     local tolerance = tonumber(Const.PERCEPTION_FRAME_MOVE_TOLERANCE) or 1.5
     local frameMs = tonumber(Const.PERCEPTION_FRAME_MS) or 400
-    local cacheKey = "frame:" .. tostring(record.id or record)
+    local cellX = math.floor((tonumber(record.x) or 0) / 4)
+    local cellY = math.floor((tonumber(record.y) or 0) / 4)
+    local cellZ = math.floor(tonumber(record.z) or 0)
+    local cacheKey = "cell:" .. tostring(cellX) .. ":" .. tostring(cellY) .. ":" .. tostring(cellZ)
     local candidates = Perception.GetZombieCandidatesAt
         and Perception.GetZombieCandidatesAt(
-            record.x,
-            record.y,
-            record.z,
-            radius,
+            (cellX + 0.5) * 4,
+            (cellY + 0.5) * 4,
+            cellZ,
+            radius + 3,
             cacheKey,
             frameMs,
-            tolerance,
+            math.max(tolerance, 3),
             now
         ) or {}
     local scratch = ensureScratch(record)
@@ -156,7 +207,6 @@ end
 function Perception.InvalidateFrame(record)
     if record and record.runtime then
         record.runtime.perceptionFrame = nil
-        record.runtime.perceptionVisibilityCache = nil
     end
 end
 
@@ -241,6 +291,7 @@ local function ensureVisibleEntries(record, frame)
         local useConeFilter = svc
             and type(svc.PassesBodyVisionCone) == "function"
         local totalEntries = #frame.entries
+        local budgetDeferred = false
         lastChecked = startIndex - 1
         while checked < totalEntries and losCount < limit do
             i = ((startIndex + checked - 1) % totalEntries) + 1
@@ -269,8 +320,14 @@ local function ensureVisibleEntries(record, frame)
                 losCount = losCount + 1
                 visible, visibilityKind = Perception.CanSeeWorldObject(
                     record,
-                    entry.zombie
+                    entry.zombie,
+                    BUDGETED_LOS_OPTS
                 )
+                if visibilityKind == "los_budget_deferred" then
+                    budgetDeferred = true
+                    lastChecked = i - 1
+                    break
+                end
                 if visible then
                     outCount = outCount + 1
                     local visEntry = visiblePool[outCount]
@@ -287,7 +344,7 @@ local function ensureVisibleEntries(record, frame)
         end
         frame.coneRejectedCount = coneRejected
         if outCount <= 0 and totalEntries > 0 and lastChecked < totalEntries then
-            record.runtime.perceptionLosCursor = lastChecked + 1
+            record.runtime.perceptionLosCursor = math.max(1, lastChecked + 1)
         else
             record.runtime.perceptionLosCursor = 1
         end
@@ -326,6 +383,11 @@ local function ensureVisibleEntries(record, frame)
         end
         for idx = #output, outCount + 1, -1 do
             output[idx] = nil
+        end
+        -- Do not seal an empty visibleEntries result for 400ms when the scan
+        -- was cut short by the per-tick LOS budget; let the next tick retry.
+        if budgetDeferred and outCount == 0 then
+            return output
         end
         frame.visibleEntries = output
     end

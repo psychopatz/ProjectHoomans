@@ -256,6 +256,8 @@ function ZombieAggro.Pump(now)
     if not Core.IsAuthority() then
         return 0
     end
+    local wallClock = type(getTimestampMs) == "function" and getTimestampMs or nil
+    local startedWallMs = wallClock and wallClock() or nil
     if ZombieReaction and ZombieReaction.PumpAll then
         ZombieReaction.PumpAll(now)
     end
@@ -268,10 +270,10 @@ function ZombieAggro.Pump(now)
     end
 
     if ZombieAggro.RefreshActiveSet then
-        ZombieAggro.RefreshActiveSet(now, false)
+        ZombieAggro.RefreshActiveSet(now, false, startedWallMs)
     end
     if ZombieAggro.PumpActiveSet then
-        return ZombieAggro.PumpActiveSet(now, processZombie)
+        return ZombieAggro.PumpActiveSet(now, processZombie, startedWallMs)
     end
     return 0
 end

@@ -17,6 +17,7 @@ local function isAuthority()
 end
 
 local groupAlertNPCScratch = {}
+local BUDGETED_LOS_OPTS = { budgeted = true }
 
 local function alertId(zombie)
     local modData = zombie and zombie.getModData
@@ -159,25 +160,53 @@ function Perception.PublishZombieGroupAlert(record, zombie, now, radius)
     )
 end
 
-local function buildAlertOnlyTarget(alert)
-    local zombie = Perception.FindZombieByID
-        and Perception.FindZombieByID(alert.zombieId)
-        or nil
+local function isCombatCapable(record)
+    if not record then return false end
+    return tostring(record.attackType or (Const and Const.ATTACK_TYPE_AUTO) or "auto")
+        ~= tostring((Const and Const.ATTACK_TYPE_NONE) or "none")
+end
+
+local function buildAlertOnlyTarget(record, alert, resolvedZombie)
+    local zombie = resolvedZombie
+    if zombie == nil and Perception.FindZombieByID then
+        zombie = Perception.FindZombieByID(alert.zombieId)
+    end
     if zombie and not Perception.IsActualZombieBody(zombie) then
         return nil
     end
+    local aliveZombie = zombie ~= nil and not (zombie.isDead and zombie:isDead())
+    local tx = aliveZombie and zombie.getX and zombie:getX() or tonumber(alert.x) or 0
+    local ty = aliveZombie and zombie.getY and zombie:getY() or tonumber(alert.y) or 0
+    local tz = aliveZombie and zombie.getZ and zombie:getZ() or tonumber(alert.z) or 0
+    local rz = record and tonumber(record.z) or tz
+    local dSq = tonumber(alert.distSq) or math.huge
+    if record and record.x ~= nil and record.y ~= nil and Core and Core.DistanceSq then
+        dSq = Core.DistanceSq(record.x, record.y, tx, ty)
+    end
+    local assistRange = tonumber(Const and Const.INDOOR_ASSIST_RANGE) or 12
+    local assistRangeSq = assistRange * assistRange
+    local confirmedGroupAlert = alert.sourceId ~= nil and aliveZombie
+    local sameFloor = math.abs(tz - rz) < 1
+    local canIndoorAssist = isCombatCapable(record)
+        and confirmedGroupAlert
+        and sameFloor
+        and dSq <= assistRangeSq
+    local now = Core and Core.Now and Core.Now() or tonumber(alert.observedAt) or 0
     return {
         kind = "zombie",
         zombieId = alert.zombieId,
-        x = tonumber(alert.x) or 0,
-        y = tonumber(alert.y) or 0,
-        z = tonumber(alert.z) or 0,
-        distSq = tonumber(alert.distSq) or math.huge,
+        x = tx,
+        y = ty,
+        z = tz,
+        distSq = dSq,
         visible = false,
-        visibilityKind = "group_alert",
-        lastSeenAt = tonumber(alert.observedAt) or 0,
+        visibilityKind = canIndoorAssist and "group_indoor_assist" or "group_alert",
+        lastSeenAt = canIndoorAssist and now or (tonumber(alert.observedAt) or 0),
         proximityAlert = true,
-        alertOnly = true,
+        groupAlert = true,
+        alertRadius = canIndoorAssist and assistRange or nil,
+        indoorAssist = canIndoorAssist == true,
+        alertOnly = not canIndoorAssist,
         alertSequence = alert.sequence,
     }
 end
@@ -217,7 +246,7 @@ function Perception.FindProximityZombieAlert(record, radius)
     if alert and now < (tonumber(alert.expiresAt) or 0) then
         nextAlertCheckAt = tonumber(runtime.zombieAlertCheckAt) or 0
         if now < nextAlertCheckAt then
-            return buildAlertOnlyTarget(alert)
+            return buildAlertOnlyTarget(record, alert)
         end
         runtime.zombieAlertCheckAt = now + (
             tonumber(Const.ZOMBIE_ALERT_LOS_RECHECK_MS) or 250
@@ -242,7 +271,7 @@ function Perception.FindProximityZombieAlert(record, radius)
                     return target
                 end
             end
-            return buildAlertOnlyTarget(alert)
+            return buildAlertOnlyTarget(record, alert, zombie)
         end
         runtime.zombieAlert = nil
     elseif alert then
@@ -299,16 +328,28 @@ function Perception.FindImmediateEnemyZombie(record, radius)
     then
         return nil
     end
+    local maxProbes = math.max(1, math.floor(
+        tonumber(Const and Const.PERCEPTION_LOS_MAX_CANDIDATES) or 6
+    ))
+    local probes = 0
     frame = Perception.GetZombieFrame(record, limit)
     entries = frame and frame.entries or nil
     for i = 1, #(entries or {}) do
         entry = entries[i]
         if entry and entry.zombie and entry.distSq <= limitSq then
+            if probes >= maxProbes then
+                break
+            end
+            probes = probes + 1
             visible, visibilityKind =
                 Perception.CanSeeWorldObject(
                     record,
-                    entry.zombie
+                    entry.zombie,
+                    BUDGETED_LOS_OPTS
                 )
+            if visibilityKind == "los_budget_deferred" then
+                break
+            end
             if visible then
                 return Internal.BuildZombieTarget(
                     record,

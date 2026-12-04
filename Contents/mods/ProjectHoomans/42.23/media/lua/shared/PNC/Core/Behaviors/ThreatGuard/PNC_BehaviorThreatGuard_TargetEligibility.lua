@@ -12,7 +12,10 @@ function Internal.IsThreat(target, threatContext)
     then
         return false
     end
-    if target.visible == false and target.proximityAlert ~= true then
+    if target.visible == false
+        and target.proximityAlert ~= true
+        and target.indoorAssist ~= true
+    then
         return false
     end
     if target.immediateSelfDefense == true then return true end

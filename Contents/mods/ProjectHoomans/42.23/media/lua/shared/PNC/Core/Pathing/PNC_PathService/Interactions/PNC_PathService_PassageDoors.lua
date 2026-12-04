@@ -59,12 +59,38 @@ function Internal.tryBlockedDoorPassage(context)
     return nil, nil, false
 end
 
+-- Allow closed locked doors into the relaxed crowd-opening lane so NPCs inside
+-- a locked house can open them from the inside via OpenDoorForNPC's
+-- canClearLockFromInside / holdsDoorKey / DOOR_REFUSED_UNTIL checks.
+local function isClosedUnbarricadedDoor(object)
+    if not isDoor(object) then return false end
+    if (object.IsOpen and object:IsOpen() == true)
+        or (object.isOpen and object:isOpen() == true)
+    then
+        return false
+    end
+    if object.isBarricaded and object:isBarricaded() == true then
+        return false
+    end
+    return true
+end
+
 function Internal.tryDoorPassageCandidate(context, object, candidate)
     if not isDoor(object) then return nil, nil, false end
     local zombie = context.zombie
+    local objectSquare = object.getSquare and object:getSquare() or nil
+    local closeAdjacent = candidate ~= nil and (tonumber(candidate.index) or 99) <= 4
+    local laneStalled = context.lane
+        and ((tonumber(context.lane.noProgressCount) or 0) >= 1
+            or (tonumber(context.now) or 0) - (tonumber(context.lane.lastGoalProgressAt) or tonumber(context.now) or 0)
+                >= (tonumber(Internal.INTERACTION_STALL_MS) or 350))
+        or false
+    local pressedClosedDoor = isClosedUnbarricadedDoor(object)
+        and (object == context.blockedPassage
+            or (closeAdjacent and (context.collided == true or laneStalled)))
     local facing = zombie.isFacingObject
-        and zombie:isFacingObject(object, 0.5)
-    if not facing and object == context.blockedPassage
+        and zombie:isFacingObject(object, pressedClosedDoor and -0.25 or 0.5)
+    if not facing and (object == context.blockedPassage or pressedClosedDoor)
         and zombie.faceThisObject
     then
         zombie:faceThisObject(object)
@@ -72,10 +98,11 @@ function Internal.tryDoorPassageCandidate(context, object, candidate)
     end
     if not facing then return nil, nil, false end
 
-    local objectSquare = object:getSquare()
     local objectKey = Internal.passageObstacleSquareKey(objectSquare)
-    if object ~= context.blockedPassage
-        and not (context.collided and candidate.index <= 4)
+    local relaxAngle = object == context.blockedPassage
+        or pressedClosedDoor
+        or (context.collided and closeAdjacent)
+    if not relaxAngle
         and not Internal.passageIsObstacleAhead(
             zombie,
             objectSquare,
@@ -92,8 +119,7 @@ function Internal.tryDoorPassageCandidate(context, object, candidate)
         )
         objectSquare = nil
     end
-    if objectSquare and object ~= context.blockedPassage
-        and not (context.collided and candidate.index <= 4)
+    if objectSquare and not relaxAngle
         and not Internal.passageImprovesGoalDistance(
             context.fromX,
             context.fromY,

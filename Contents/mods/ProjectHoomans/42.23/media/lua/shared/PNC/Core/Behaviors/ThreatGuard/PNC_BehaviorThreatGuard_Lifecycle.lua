@@ -37,6 +37,7 @@ Internal.ActiveTick = {
     ResolveContext = Internal.ResolveContext,
     ClearState = Internal.ClearState,
     RefreshTarget = Internal.RefreshTarget,
+    ShouldHoldAlertOnly = Internal.ShouldHoldAlertOnly,
     AlertTarget = Internal.AlertTarget,
     AttackEnabled = Internal.AttackEnabled,
     EnterAvoidance = Internal.EnterAvoidance,

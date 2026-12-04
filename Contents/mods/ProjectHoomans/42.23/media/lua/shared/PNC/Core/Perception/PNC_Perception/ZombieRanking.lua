@@ -96,7 +96,7 @@ function Perception.FindZombieByID(zombieId)
     end
     if Spatial.Rebuild then
         local now = Core and Core.Now and Core.Now() or 0
-        if Spatial.LastRebuildAt ~= now then
+        if Spatial.LastRebuildAt ~= now and Spatial.LastRebuildAttemptAt ~= now then
             Spatial.Rebuild(now, false)
             return Spatial.FindZombieByID(zombieId)
         end

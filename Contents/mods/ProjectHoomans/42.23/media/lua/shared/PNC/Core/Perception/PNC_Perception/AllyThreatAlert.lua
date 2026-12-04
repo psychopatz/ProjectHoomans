@@ -117,14 +117,32 @@ function Perception.FindAllyThreatAlert(record, radius, allowUnseen)
         if Perception.CanSeeWorldObject then visible, kind = Perception.CanSeeWorldObject(record, losObj) end
         runtime.allyThreatAlertVisible, runtime.allyThreatAlertVisibilityKind = visible == true, kind
     end
-    if runtime.allyThreatAlertVisible ~= true then
-        return nil
+    local isVisible = runtime.allyThreatAlertVisible == true
+    local indoorAssist = false
+    if not isVisible then
+        local Const = PNC.Const
+        local attackType = tostring(record.attackType or (Const and Const.ATTACK_TYPE_AUTO) or "auto")
+        local attackNone = tostring((Const and Const.ATTACK_TYPE_NONE) or "none")
+        local assistRange = tonumber(Const and Const.INDOOR_ASSIST_RANGE) or 12
+        if allowUnseen == true
+            and alert.viaAllyWarning == true
+            and attackType ~= attackNone
+            and dSq <= (assistRange * assistRange)
+        then
+            indoorAssist = true
+        else
+            return nil
+        end
     end
 
     local target = {
-        kind = alert.kind, x = tx, y = ty, z = tz, distSq = dSq, visible = true,
-        visibilityKind = runtime.allyThreatAlertVisibilityKind or "ally_warning",
-        lastSeenAt = now, threatening = true, viaAllyWarning = true, groupAlert = true, alertRadius = limit,
+        kind = alert.kind, x = tx, y = ty, z = tz, distSq = dSq, visible = isVisible,
+        visibilityKind = isVisible
+            and (runtime.allyThreatAlertVisibilityKind or "ally_warning")
+            or "ally_indoor_assist",
+        lastSeenAt = now, threatening = true, viaAllyWarning = true, groupAlert = true,
+        indoorAssist = indoorAssist, alertOnly = false,
+        alertRadius = indoorAssist and math.max(limit, 12) or limit,
     }
     if alert.kind == "zombie" then target.zombieId = alert.zombieId
     elseif alert.kind == "npc" then target.id = alert.id

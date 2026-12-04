@@ -137,7 +137,7 @@ function ZombieAggro.Activate(zombie, now, reason, ttl, skipForeignCheck)
     return true
 end
 
-function ZombieAggro.RefreshActiveSet(now, force)
+function ZombieAggro.RefreshActiveSet(now, force, startedWallMs)
     local state = ZombieAggro.ActiveSet
     local candidates
     local i
@@ -151,6 +151,8 @@ function ZombieAggro.RefreshActiveSet(now, force)
     local cellZ
     local cellKey
     local queryRadius
+    local wallClock = type(getTimestampMs) == "function" and getTimestampMs or nil
+    local maxTickMs = tonumber(Const.ZOMBIE_AGGRO_MAX_TICK_MS) or 8
     now = tonumber(now) or Core.Now()
     if force ~= true and now - (tonumber(state.lastRefreshAt) or 0)
         < (tonumber(Const.ZOMBIE_AGGRO_ACTIVE_REFRESH_MS) or 250)
@@ -165,10 +167,13 @@ function ZombieAggro.RefreshActiveSet(now, force)
         return true
     end
     state._queryCache = state._queryCache or {}
+    state._queryCachePool = state._queryCachePool or {}
     state._queryBuffer = state._queryBuffer or {}
     state._seenForeign = state._seenForeign or {}
     state._activatedThisRefresh = state._activatedThisRefresh or {}
     queryCache = state._queryCache
+    local queryCachePool = state._queryCachePool
+    local poolUsed = 0
     local seenForeign = state._seenForeign
     local activatedThisRefresh = state._activatedThisRefresh
     for k in pairs(queryCache) do queryCache[k] = nil end
@@ -184,18 +189,29 @@ function ZombieAggro.RefreshActiveSet(now, force)
     if Diagnostics then
         Diagnostics.Increment("ZombieAggro.AggroRefreshes")
     end
-    if Registry and Registry.ForEachLive and Spatial and Spatial.QueryZombies then
+    if Spatial and Spatial.Rebuild and Spatial.LastRebuildAttemptAt ~= now then
+        Spatial.Rebuild(now, false)
+    end
+    if Registry and Spatial and Spatial.QueryZombies then
         local offScreenDistSq = (tonumber(Const.ZOMBIE_AGGRO_OFFSCREEN_DIST) or 22)
         offScreenDistSq = offScreenDistSq * offScreenDistSq
         local offScreenIntervalMs = tonumber(Const.ZOMBIE_AGGRO_OFFSCREEN_REFRESH_MS) or 1000
-        Registry.ForEachLive(function(record, body)
+        local function processLiveRecord(record, body)
+            if startedWallMs ~= nil and wallClock and maxTickMs > 0
+                and (wallClock() - startedWallMs) >= maxTickMs
+            then
+                if Diagnostics then
+                    Diagnostics.Increment("ZombieAggro.TimeBudgetYields")
+                end
+                return false
+            end
             if record and body and record.alive ~= false then
                 local rt = record.runtime
                 local nearestDistSq = rt and tonumber(rt.nearestPlayerDistSq) or nil
                 if nearestDistSq ~= nil and nearestDistSq > offScreenDistSq then
                     local lastOffAt = tonumber(rt._lastOffScreenAggroRefreshAt) or 0
                     if now >= lastOffAt and (now - lastOffAt) < offScreenIntervalMs then
-                        return
+                        return true
                     end
                     rt._lastOffScreenAggroRefreshAt = now
                 end
@@ -221,15 +237,20 @@ function ZombieAggro.RefreshActiveSet(now, force)
                     end
                     local queryX = (cellX + 0.5) * cellSize
                     local queryY = (cellY + 0.5) * cellSize
+                    poolUsed = poolUsed + 1
+                    candidates = queryCachePool[poolUsed]
+                    if not candidates then
+                        candidates = {}
+                        queryCachePool[poolUsed] = candidates
+                    end
                     local rawCandidates = Spatial.QueryZombies(
                         queryX,
                         queryY,
                         queryRadius,
-                        state._queryBuffer
+                        candidates
                     )
-                    candidates = {}
-                    for ci = 1, #rawCandidates do
-                        candidates[ci] = rawCandidates[ci]
+                    if type(rawCandidates) == "table" and rawCandidates ~= candidates then
+                        candidates = rawCandidates
                     end
                     queryCache[cellKey] = candidates
                 end
@@ -264,7 +285,23 @@ function ZombieAggro.RefreshActiveSet(now, force)
                     end
                 end
             end
-        end)
+            return true
+        end
+        if Registry.ForEachLive then
+            local timedOut = false
+            Registry.ForEachLive(function(record, body)
+                if timedOut then return end
+                if processLiveRecord(record, body) == false then
+                    timedOut = true
+                end
+            end)
+        elseif type(Registry.LiveByID) == "table" and type(Registry.Get) == "function" then
+            for npcId, body in pairs(Registry.LiveByID) do
+                if processLiveRecord(Registry.Get(npcId), body) == false then
+                    break
+                end
+            end
+        end
     end
     if state.holes >= 8 and state.holes * 2 >= #state.order then
         compact()
@@ -272,13 +309,13 @@ function ZombieAggro.RefreshActiveSet(now, force)
     return true
 end
 
-function ZombieAggro.PumpActiveSet(now, callback)
+function ZombieAggro.PumpActiveSet(now, callback, startedWallMsOverride)
     local state = ZombieAggro.ActiveSet
     local budget = math.max(1,
         math.floor(tonumber(Const.ZOMBIE_AGGRO_MAX_PER_TICK) or 24))
     local maxTickMs = tonumber(Const.ZOMBIE_AGGRO_MAX_TICK_MS) or 8
     local wallClock = type(getTimestampMs) == "function" and getTimestampMs or nil
-    local startedWallMs = wallClock and wallClock() or nil
+    local startedWallMs = startedWallMsOverride or (wallClock and wallClock() or nil)
     local orderCount = #state.order
     local visited = 0
     local processed = 0

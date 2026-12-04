@@ -21,7 +21,10 @@ function H.Run(record, zombie, state, now)
     if target then
         state.lastThreatAt = now
         state.target = target
-        if target.alertOnly == true then
+        local holdAlertOnly = H.ShouldHoldAlertOnly
+            and H.ShouldHoldAlertOnly(record, target)
+            or (not H.ShouldHoldAlertOnly and target.alertOnly == true)
+        if holdAlertOnly then
             return H.AlertTarget(record, zombie, state, target)
         end
         if state.phase == "avoid" and not H.AttackEnabled(record) then

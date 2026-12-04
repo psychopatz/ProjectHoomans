@@ -7,10 +7,11 @@ local function shouldProbeNativePassage(zombie, lane, now)
     local collided = Internal.isDoorCollision
         and Internal.isDoorCollision(zombie) or false
     local fresh = lane and lane.nextPassageProbeAt == nil
+    local noProgress = lane and (tonumber(lane.noProgressCount) or 0) >= 1
     local stalled = lane
         and now - (tonumber(lane.lastGoalProgressAt) or now)
             >= Internal.INTERACTION_STALL_MS
-    if not blocked and not collided and not fresh and not stalled then
+    if not blocked and not collided and not fresh and not noProgress and not stalled then
         return false
     end
     return not Internal.PassageProbeAllowed
@@ -99,13 +100,23 @@ function Internal.tryNativeStallPassage(
     then
         return nil
     end
+    local _, passage = nil, nil
+    if Internal.hasClosedPassageToward then
+        _, passage = Internal.hasClosedPassageToward(
+            zombie,
+            lane.goal.x,
+            lane.goal.y,
+            lane.goal.z
+        )
+    end
     local interacted, kind = Internal.tryDoorOrWindowInteraction(
         zombie,
         record,
         lane,
         lane.goal.x,
         lane.goal.y,
-        lane.goal.z
+        lane.goal.z,
+        passage
     )
     if not interacted then
         return nil
