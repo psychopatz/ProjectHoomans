@@ -90,3 +90,30 @@ Replace visual `PNC.Perception.CanSeeWorldObject(rec, p)` inside `Transport.CanH
 - Zero bare `table.sort` — use `PC_Util.sort` / `PNC.Core.Sort` with static module-level comparator functions.
 - Zero per-tick closure allocations or debug string building when `BeatsAuditEnabled ~= true`.
 - Active caps: `MAX_THREADS = 16`, `MAX_BUBBLES = 16`, `MAX_RECENT_LINES_PER_SPEAKER = 16`, `MAX_TRACE_RING = 64` (allocated/written only when audit/debug is enabled).
+
+---
+
+## 4. Phase C Consolidation Contracts (`C1`–`C5`)
+
+### G. Single Paced-Turn Queue (`DialogueBeats` as Sole Server Turn Scheduler)
+- `DialogueBeats` (`PNC_SemanticDialogueBeats.lua`) is the **only** server-side pending-turn scheduler:
+  - **Combat Ally Replies (`CombatTargetCallouts`):** Submit follow-up ally replies into `DialogueBeats` (`allowInCombat = true`, `channel = "combat"`, custom `deliver` hook for `DispatchPendingReply`) instead of maintaining a separate `CombatTargetCallouts.PendingReplies` array and `server_finish.ally_warn_replies` pump.
+  - **Interactive Multi-Step Scenes (`SceneAdopters`):** Submit Steps 2..N into `DialogueBeats` (`lane = "scene"`, `allowInCombat = (social.topic == "COMBAT")`, custom `deliver` hook calling `SceneTransport`) so Steps 2–3 automatically inherit live death/combat/acoustic-separation checks and `ShockingEventBus` interruption handling instead of running a separate `pendingSceneSteps` queue.
+
+### H. Single Speech Transport & Bubble-Floor Discipline
+- All spoken NPC lines (`DialogueBeats`, `CombatTargetCallouts`, `CombatReactionService`, `StreetInteraction`, `SocialGreetingService_TryGreet`, `DamageAdapter`, `Treatment`, `LeaderLoss`, `FollowerAbandonment`) route speech delivery through `PNC_SemanticSpeechTransport.Deliver` (preserving relationship-summary updates without sending duplicate packets).
+- Every `Beats.NotifyExternalSpeech` call passes `(now, holdMs, x, y)` so combat/social lines reserve only the local 24-tile bubble floor.
+
+### I. `.convo`-Backed Street Interactions & Unified Combat/Ambient Arbiter
+- Street acts (`GREET`, `AGREE`, `PRAISE`, `ANTAGONIZE`, `CRITICIZE`, `DISAGREE`, `DEFUSE`, `PACIFY`) are authored in `common/media/translation/EN/ConvoBlocks/social/street_interactions.convo` (`dialogue semantic.social.street`), mapped in `Reaction_Pools.lua`, with zero hardcoded English fallback prose in `PNC_DialogueMicroBeatDirector.lua`.
+- `CombatBanterArbiter` stream/team coalescing and priority-hold state folds into `PNC_ConversationDirector.lua` (keeping `CombatBanterArbiter.lua` as a thin zero-state delegating facade only if external callers/tests require its entry points).
+
+### J. Event-Driven Needs & Room-Transition World Objects
+- `PNC_NeedsScheduler.lua` notifies `DialogueBeats` when a live local companion's need crosses a hysteresis threshold, retiring blind 10s spatial polling in `CheckCompanionNeeds` and `CheckGroupItemShare`.
+- `PNC_SemanticBeats_WorldObjects.lua` caches each anchor's last `(room/building, quantizedTile)` so stationary NPCs perform **0** `IsoGridSquare` scans; scans run only on room entry or `>= 4`-tile movement.
+- `PNC_SemanticBeats_HouseAlarm.lua` tracks `activeAlarmCount` for an O(1) skip when no alarms are ringing.
+
+### K. Dynamic Turn-2 Responder Selection, Seamless Player Handoff & Unified Speech Performance
+- `DialogueBeats` supports an optional `resolveNextTurn(thread, now)` callback invoked when Turn $N+1$ becomes due—allowing multi-NPC banter/world threads to dynamically pick the best live calm nearby responder and stance (`ConversationDirector.SelectSuggestionForNPC`) at delivery time rather than freezing Turn 2–4 at `T = 0`.
+- `PNC_SemanticSpeechPerformance.Perform` is the single animation + base-game `VoiceMale*`/`VoiceFemale*` + `SecondaryChannel` bark coordinator so greetings, combat callouts, and beats never double-fire audio or gesture animations.
+- Player-directed ambient beats (exposure advice, companion need requests, post-chopper debriefs) attach bounded `offerIDs` for non-modal inline quick-replies that promote cleanly into an interactive `sceneID` only if the player responds.

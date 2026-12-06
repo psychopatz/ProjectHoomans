@@ -291,23 +291,10 @@ function H.FinishTick(now)
         safeOptional("server_finish.perception_los", PNC.PerceptionService,
             "PumpLOSQueue", nil, now)
     end
-    local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
-    if callouts and (tonumber(callouts.PendingReplyCount) or 0) > 0
-        and (callouts.NextReplyDueAt == nil or now >= (tonumber(callouts.NextReplyDueAt) or 0))
-        and type(callouts.PumpPendingReplies) == "function"
-    then
-        safeOptional("server_finish.ally_warn_replies", callouts,
-            "PumpPendingReplies", nil, now)
-    end
     local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
-    local sceneAdopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters or nil
-    local sceneStepsPending = sceneAdopters
-        and type(sceneAdopters.PendingStepCount) == "function"
-        and (tonumber(sceneAdopters.PendingStepCount()) or 0) > 0
     local beatsDue = beats and (
         ((tonumber(beats.PendingCount) or 0) > 0
             and (beats.NextDueAt == nil or now >= (tonumber(beats.NextDueAt) or 0)))
-        or sceneStepsPending
         or now >= (tonumber(beats.NextEnvCheckAt) or 0)
     ) and type(beats.Pump) == "function"
     if beatsDue then

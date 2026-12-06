@@ -288,4 +288,34 @@ function Transport.Deliver(rec, now, opts)
     return sent
 end
 
+local _singlePlayerTarget = nil
+local function matchSinglePlayer(p)
+    return p == _singlePlayerTarget
+end
+
+-- Single-player convenience entry for emitters that already resolved their target
+-- player (CombatReactionService, SocialGreeting, SocialEventHooks) so they still
+-- share acoustic CanHear, recent-line LRU, bubble-floor reservation, and BeatsAudit.
+function Transport.DeliverToPlayer(player, rec, now, opts)
+    if player == nil or type(rec) ~= "table" then return 0 end
+    opts = type(opts) == "table" and copyShallow(opts) or {}
+    if opts.checkCanHear ~= false and not canHear(player, rec, opts.witnessRadius, opts) then
+        local diag = PNC.PerformanceScalingDiagnostics
+        if diag and diag.BeatsAuditEnabled == true then
+            logTransportAudit(diag, "transport_drop", {
+                "npc=" .. tostring(rec.id or ""),
+                "eventType=" .. tostring(opts.eventType or "social_beat"),
+                "reason=can_hear_false",
+            })
+        end
+        return 0
+    end
+    local prev = _singlePlayerTarget
+    _singlePlayerTarget = player
+    opts.audienceFilter = matchSinglePlayer
+    local sent = Transport.Deliver(rec, now, opts)
+    _singlePlayerTarget = prev
+    return sent
+end
+
 return Transport

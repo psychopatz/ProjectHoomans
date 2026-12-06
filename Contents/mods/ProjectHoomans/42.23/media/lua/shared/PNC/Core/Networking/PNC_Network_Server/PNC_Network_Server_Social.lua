@@ -281,6 +281,26 @@ local function notifyExternalBubbleFloor(targetPlayer, npcID, context, rec)
     end
     local holdMs = tonumber(context.ambientFlavor.holdMs) or 1600
     beats.NotifyExternalSpeech(nil, holdMs, x, y)
+    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    if dir and type(dir.RecordRecentRealization) == "function" then
+        local spId = tostring(npcID or "")
+        local af = context.ambientFlavor
+        if af.realizationID ~= nil and tostring(af.realizationID) ~= "" then
+            dir.RecordRecentRealization(spId, tostring(af.realizationID))
+        end
+        if type(af.text) == "string" and af.text ~= "" then
+            dir.RecordRecentRealization(spId, af.text)
+        end
+    end
+    local diag = PNC.PerformanceScalingDiagnostics
+    if diag and diag.BeatsAuditEnabled == true and type(beats.AuditLog) == "function" then
+        beats.AuditLog("transport_deliver", {
+            "npc=" .. tostring(npcID or ""),
+            "eventType=" .. tostring(context.ambientFlavor.eventType or "external_speech"),
+            "poolID=" .. tostring(context.ambientFlavor.poolID or "external"),
+            "sent=1",
+        })
+    end
 end
 
 -- do not want to recreate presentation formatting locally.

@@ -929,15 +929,110 @@ function Beats.Emit(eventName, payload, now)
     return false, lastFailReason or "no_beat_selected"
 end
 
+function Beats.SchedulePacedStep(spec)
+    if type(spec) ~= "table" then return nil, false, "invalid_spec" end
+    local now = nowMs(spec.now)
+    local dueAt = tonumber(spec.dueAt) or (now + (tonumber(spec.delayMs) or 650))
+    local expiresAt = tonumber(spec.expiresAt) or (dueAt + (tonumber(spec.ttlMs) or 10000))
+    local tid = tostring(spec.threadID or spec.sceneID or ("paced:" .. tostring(Beats._seq + 1)))
+    local reg = PNC.Registry
+    local hasRegGet = reg and type(reg.Get) == "function"
+    local sp = type(spec.speaker) == "table" and spec.speaker or nil
+    local addr = type(spec.addressee) == "table" and spec.addressee or nil
+    while #Beats.PendingTurns >= MAX_Q do table.remove(Beats.PendingTurns, 1) end
+    Beats.PendingTurns[#Beats.PendingTurns + 1] = {
+        tag = tostring(spec.tag or "paced"),
+        lane = spec.lane == "scene" and "scene" or "beat",
+        threadID = tid,
+        family = spec.family,
+        dueAt = dueAt,
+        expiresAt = expiresAt,
+        allowInCombat = spec.allowInCombat == true,
+        checkPairRange = spec.checkPairRange ~= false and spec.allowInCombat ~= true,
+        speaker = sp,
+        addressee = addr,
+        speakerRegistered = (sp and sp.id ~= nil and hasRegGet) and (reg.Get(sp.id) ~= nil) or false,
+        addresseeRegistered = (addr and addr.id ~= nil and hasRegGet) and (reg.Get(addr.id) ~= nil) or false,
+        deliver = type(spec.deliver) == "function" and spec.deliver or nil,
+        payload = spec.payload,
+        turn = spec.turn or {
+            speaker = sp,
+            addressee = addr,
+            inCombat = spec.allowInCombat == true,
+        },
+        ctx = spec.ctx,
+    }
+    syncMeta()
+    return tid, true, nil
+end
+
+function Beats.CountPendingByTag(tag)
+    tag = tostring(tag or "")
+    local count, minDue = 0, nil
+    for i = 1, #Beats.PendingTurns do
+        local e = Beats.PendingTurns[i]
+        if tag == "" or e.tag == tag then
+            count = count + 1
+            local d = tonumber(e.dueAt)
+            if d and (minDue == nil or d < minDue) then minDue = d end
+        end
+    end
+    return count, minDue
+end
+
+function Beats.CancelPendingByTag(tag, threadID)
+    tag = tostring(tag or "")
+    local tid = threadID ~= nil and tostring(threadID) or nil
+    local list, rem, cancelled = Beats.PendingTurns, {}, 0
+    for i = 1, #list do
+        local e = list[i]
+        local tagMatch = (tag == "" or e.tag == tag)
+        local tidMatch = (tid == nil or tostring(e.threadID or "") == tid
+            or (type(e.payload) == "table" and tostring(e.payload.eventRef or "") == tid))
+        if tagMatch and tidMatch then
+            cancelled = cancelled + 1
+        else
+            rem[#rem + 1] = e
+        end
+    end
+    Beats.PendingTurns = rem
+    syncMeta()
+    return cancelled
+end
+
+function Beats.PumpByTag(tag, now)
+    now = nowMs(now)
+    tag = tostring(tag or "")
+    if (tonumber(Beats.PendingCount) or 0) <= 0 then return 0 end
+    local reg, rem, fired = PNC.Registry, {}, 0
+    for i = 1, #Beats.PendingTurns do
+        local e = Beats.PendingTurns[i]
+        if tag ~= "" and e.tag ~= tag then
+            rem[#rem + 1] = e
+        elseif now < e.dueAt then
+            rem[#rem + 1] = e
+        elseif now < (e.expiresAt or math.huge) then
+            local sp = e.speaker or (e.turn and e.turn.speaker)
+            local spOk, resolvedSp = true, sp
+            if type(sp) == "table" and sp.id ~= nil then
+                spOk, resolvedSp = isActorAvailable(sp, e.speakerRegistered, reg)
+            end
+            if spOk and type(e.deliver) == "function" then
+                if e.deliver(e, resolvedSp, now) ~= false then
+                    fired = fired + 1
+                end
+            end
+        end
+    end
+    Beats.PendingTurns = rem
+    syncMeta()
+    return fired
+end
+
 function Beats.Pump(now)
     now = nowMs(now)
     if SpeechPerf and type(SpeechPerf.Pump) == "function" and SpeechPerf.ActiveCount() > 0 then
         SpeechPerf.Pump(now)
-    end
-    local adopters = PNC.ConvoEngine
-        and (PNC.ConvoEngine.InteractionSceneAdopters or PNC.ConvoEngine.SceneAdopters) or nil
-    if adopters and type(adopters.Pump) == "function" then
-        adopters.Pump(now)
     end
     local fired = 0
     if (tonumber(Beats.PendingCount) or 0) > 0 then
@@ -950,23 +1045,36 @@ function Beats.Pump(now)
             local threadActive = (not abortedThreads[e.threadID])
                 and ((thread == nil)
                     or (thread.status == "active" and now < (thread.expiresAt or math.huge)))
-            local spOk, resolvedSpeaker = isActorAvailable(e.turn.speaker, e.speakerRegistered, reg)
-            local addrOk, resolvedAddressee = true, e.turn.addressee
-            if type(e.turn.addressee) == "table"
-                and e.turn.addresseeIsPlayer ~= true
-                and e.turn.addressee.isPlayer ~= true
+            local sp = e.speaker or (e.turn and e.turn.speaker)
+            local spOk, resolvedSpeaker = true, sp
+            if type(sp) == "table" and sp.id ~= nil then
+                spOk, resolvedSpeaker = isActorAvailable(sp, e.speakerRegistered, reg)
+            end
+            local rawAddr = e.addressee or (e.turn and e.turn.addressee)
+            local addrOk, resolvedAddressee = true, rawAddr
+            if type(rawAddr) == "table"
+                and (not e.turn or e.turn.addresseeIsPlayer ~= true)
+                and rawAddr.isPlayer ~= true
+                and rawAddr.id ~= nil
             then
-                addrOk, resolvedAddressee = isActorAvailable(e.turn.addressee, e.addresseeRegistered, reg)
+                addrOk, resolvedAddressee = isActorAvailable(rawAddr, e.addresseeRegistered, reg)
             end
             if threadActive and spOk and addrOk and now < (e.expiresAt or math.huge) then
                 if now < e.dueAt then
                     rem[#rem + 1] = e
                 else
+                    local allowCombat = e.allowInCombat == true or (e.turn and e.turn.inCombat == true)
                     -- Live safety & acoustic proximity re-check before firing Turn N+1
-                    if e.turn.inCombat ~= true and isInActiveCombat(resolvedSpeaker) then
+                    if not allowCombat and isInActiveCombat(resolvedSpeaker) then
                         abortedThreads[e.threadID] = "combat_abort"
-                    elseif not areSpeakersWithinAcousticPairRange(resolvedSpeaker, resolvedAddressee) then
+                    elseif e.checkPairRange ~= false and not allowCombat
+                        and not areSpeakersWithinAcousticPairRange(resolvedSpeaker, resolvedAddressee)
+                    then
                         abortedThreads[e.threadID] = "separated"
+                    elseif type(e.deliver) == "function" then
+                        if e.deliver(e, resolvedSpeaker, now) ~= false then
+                            fired = fired + 1
+                        end
                     else
                         e.turn.speaker = resolvedSpeaker
                         if resolvedAddressee ~= nil then e.turn.addressee = resolvedAddressee end

@@ -326,13 +326,52 @@ local function sendReaction(
         end
         return false, reason
     end
-    local ok, sent = pcall(
-        Network.SendConversationRelationshipForNPC,
-        player,
-        record.id,
-        eventType,
-        payload
-    )
+    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local ok, sent
+    if transport and type(transport.DeliverToPlayer) == "function"
+        and type(payload.ambientFlavor) == "table"
+    then
+        local af = payload.ambientFlavor
+        local nSent = transport.DeliverToPlayer(player, record, now, {
+            eventType = eventType,
+            eventRef = eventID,
+            speechEventID = af.speechEventID,
+            text = af.text,
+            act = af.act or "REACT",
+            domain = af.domain or "combat",
+            topic = af.topic or "combat",
+            channel = "combat",
+            lane = af.lane or "beat",
+            family = family,
+            priority = af.priority or 60,
+            weight = af.weight,
+            holdMs = af.holdMs,
+            ttlMs = af.ttlMs,
+            cooldownMs = 0,
+            familyCooldownMs = 0,
+            presentationClass = af.presentationClass or "BARK",
+            responsePlanID = payload.responsePlanID,
+            realizationID = payload.realizationID,
+            poolID = payload.poolID,
+            realizationFamily = payload.realizationFamily,
+            flowID = payload.flowID,
+            factRefs = payload.factRefs,
+            offerIDs = payload.offerIDs,
+            semanticEventFacts = payload.semanticEventFacts,
+            lightweightBark = payload.lightweightBark ~= false,
+            meaningful = payload.meaningful == true,
+            context = af.context,
+        })
+        ok, sent = true, (tonumber(nSent) or 0) > 0
+    else
+        ok, sent = pcall(
+            Network.SendConversationRelationshipForNPC,
+            player,
+            record.id,
+            eventType,
+            payload
+        )
+    end
     local delivered = ok and sent == true
     if Arbiter and type(Arbiter.RecordPresentation) == "function" then
         Arbiter.RecordPresentation({

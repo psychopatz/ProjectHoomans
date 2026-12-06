@@ -38,7 +38,8 @@
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
-      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
     ],
     "factions_communities": [
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
@@ -424,6 +425,7 @@
     "00_PsychopatzCore_Init": [
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
       "tests/domains/presence_body/presence_body_charlie_test.lua",
@@ -609,6 +611,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/presence_body/presence_body_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
     ],
@@ -658,6 +661,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/presence_body/presence_body_bravo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
@@ -739,6 +743,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
     ],
     "PC_RuntimeRole": [
@@ -746,6 +751,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
@@ -760,6 +766,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
     ],
     "PC_Transport": [
@@ -767,6 +774,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
     ],
     "PC_Util": [
@@ -774,6 +782,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_delta_test.lua"
@@ -995,6 +1004,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
@@ -1314,7 +1324,8 @@
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
-      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
     ],
     "PNC_Network_Server_DebugPayloads": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -1324,6 +1335,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "PNC_Network_Server_Transport": [
@@ -1483,6 +1495,9 @@
     "PNC_SemanticCombatTargetCallouts": [
       "tests/domains/health_medical/health_medical_charlie_test.lua"
     ],
+    "PNC_SemanticCombatTargetCallouts_AllyReplies": [
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
+    ],
     "PNC_SemanticCombatTargetCallouts_InjuryScene": [
       "tests/domains/health_medical/health_medical_charlie_test.lua"
     ],
@@ -1526,6 +1541,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
       "tests/domains/presence_body/presence_body_india_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
@@ -2157,6 +2173,9 @@
       "tests/domains/presence_body/presence_body_charlie_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
+    "PsychopatzShockingEventBus": [
+      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+    ],
     "PsychopatzSocial": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
@@ -2344,7 +2363,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
     ],
     "SceneAdopters": [
-      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
     ],
     "SceneObservatory": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
@@ -2375,7 +2395,8 @@
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
-      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
     ],
     "Spawn({\n            id = ": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
@@ -2415,6 +2436,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/presence_body/presence_body_bravo_test.lua",
       "tests/domains/presence_body/presence_body_charlie_test.lua",
@@ -2643,6 +2665,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
@@ -3102,6 +3125,13 @@
         "end": 724
       }
     ],
+    "ally_replies_and_scene_steps_share_dialogue_beats_queue_sp_and_mp": [
+      {
+        "file": "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
+        "start": 113,
+        "end": 191
+      }
+    ],
     "ally_threat_warning": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
@@ -3386,7 +3416,7 @@
       {
         "file": "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
         "start": 307,
-        "end": 360
+        "end": 371
       }
     ],
     "behavior_script_compiler": [

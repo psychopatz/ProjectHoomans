@@ -251,47 +251,86 @@ function Service.TryGreet(player, target, at, actorKey)
             }
         )
     end
-    if Network and Network.SendConversationRelationshipForNPC then
-        Network.SendConversationRelationshipForNPC(
-            player,
-            npcID,
-            "proximity_greeting",
-            {
-                source = "proximity_greeting",
-                eventID = presentationEventID,
-                relationshipBefore = before,
-                relationshipAfter = after,
-                relationshipDelta = delta,
-                npcID = npcID,
-            }
-        )
-    end
-    if Network and Network.SendSocialGreeting then
-        Network.SendSocialGreeting(player, {
-            eventID = presentationEventID,
-            npcID = npcID,
+    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    if transport and type(transport.DeliverToPlayer) == "function"
+        and Network and type(Network.SendConversationRelationshipForNPC) == "function"
+    then
+        -- Unified single-packet greeting delivery via SpeechTransport (acoustic CanHear,
+        -- recent-line LRU, bubble floor, BeatsAudit, and relationship summary in one send).
+        local nowMsVal = PNC.Core and type(PNC.Core.Now) == "function"
+            and tonumber(PNC.Core.Now()) or (tonumber(at) or 0) * 3600000
+        transport.DeliverToPlayer(player, record, nowMsVal, {
+            eventType = "proximity_greeting",
+            eventRef = presentationEventID,
+            speechEventID = realization.realizationID or "proximity_greeting",
+            text = realization.fallback,
+            act = realization.semanticAct or "GREET",
+            domain = "social",
+            topic = realization.topic or "social.greeting",
+            channel = "social",
+            lane = "beat",
+            family = "proximity_greeting",
+            priority = 45,
+            cooldownMs = 0,
+            familyCooldownMs = 0,
+            lightweightBark = false,
+            meaningful = true,
             poolID = realization.realizationFamily,
-            resolvedText = realization.fallback,
-            semanticAct = realization.semanticAct,
-            topic = realization.topic,
             responsePlanID = realization.responsePlanID,
             realizationFamily = realization.realizationFamily,
             realizationID = realization.realizationID,
             factRefs = realization.groundedFactRefs,
-            npcType = npcType,
-            relationshipTier = tier,
-            greetingState = greetingState,
-            greetingDay = day,
-            relationshipBefore = before,
-            relationshipAfter = after,
-            relationshipDelta = delta,
-            applied = true,
-            memoryID = details and details.memoryID or nil,
-            memoryType = details and details.memoryType
-                or definition.targetMemory.type,
-            interactionType = definition.id,
-            interaction = interaction,
+            context = {
+                source = "proximity_greeting",
+                npcType = npcType,
+                relationshipTier = tier,
+                greetingState = greetingState,
+                greetingDay = day,
+            },
         })
+    else
+        if Network and Network.SendConversationRelationshipForNPC then
+            Network.SendConversationRelationshipForNPC(
+                player,
+                npcID,
+                "proximity_greeting",
+                {
+                    source = "proximity_greeting",
+                    eventID = presentationEventID,
+                    relationshipBefore = before,
+                    relationshipAfter = after,
+                    relationshipDelta = delta,
+                    npcID = npcID,
+                }
+            )
+        end
+        if Network and Network.SendSocialGreeting then
+            Network.SendSocialGreeting(player, {
+                eventID = presentationEventID,
+                npcID = npcID,
+                poolID = realization.realizationFamily,
+                resolvedText = realization.fallback,
+                semanticAct = realization.semanticAct,
+                topic = realization.topic,
+                responsePlanID = realization.responsePlanID,
+                realizationFamily = realization.realizationFamily,
+                realizationID = realization.realizationID,
+                factRefs = realization.groundedFactRefs,
+                npcType = npcType,
+                relationshipTier = tier,
+                greetingState = greetingState,
+                greetingDay = day,
+                relationshipBefore = before,
+                relationshipAfter = after,
+                relationshipDelta = delta,
+                applied = true,
+                memoryID = details and details.memoryID or nil,
+                memoryType = details and details.memoryType
+                    or definition.targetMemory.type,
+                interactionType = definition.id,
+                interaction = interaction,
+            })
+        end
     end
     return true, {
         npcID = npcID,

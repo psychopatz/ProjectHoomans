@@ -137,7 +137,7 @@ function S.OnTargetChanged(event, record)
     if sent > 0 and PNC.Semantics and PNC.Semantics.DialogueBeats
         and type(PNC.Semantics.DialogueBeats.NotifyExternalSpeech) == "function"
     then
-        PNC.Semantics.DialogueBeats.NotifyExternalSpeech(now, 1500)
+        PNC.Semantics.DialogueBeats.NotifyExternalSpeech(now, 1500, record.x, record.y)
     end
 
     local sec = PNC and PNC.SecondaryChannel or nil

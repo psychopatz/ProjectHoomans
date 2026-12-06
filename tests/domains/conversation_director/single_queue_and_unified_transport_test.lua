@@ -1,0 +1,192 @@
+-- Phase C1 real-runtime verification: single paced-turn queue in DialogueBeats for
+-- CombatTargetCallouts ally replies + SceneAdopters Steps 2-3 (with live death/combat abort),
+-- and bubble-scoped floor isolation for combat callouts across SP loopback and Dedicated MP.
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
+
+local function setupRealC1Stack(topology)
+    T.addPackagePaths()
+
+    local isSrv = topology == "mp_server"
+    isServer = function() return isSrv end
+    isClient = function() return false end
+
+    local clockMs = 300000
+    getTimeInMillis = function() return clockMs end
+    getTimestampMs = function() return clockMs end
+    getGameTime = function()
+        return { getWorldAgeHours = function() return 48.0 end }
+    end
+
+    local players = {}
+    local sentCommands = {}
+
+    getOnlinePlayers = function()
+        return {
+            size = function() return #players end,
+            get = function(_, idx) return players[idx + 1] end,
+        }
+    end
+    getNumActivePlayers = function() return #players end
+    getSpecificPlayer = function(idx) return players[(idx or 0) + 1] end
+    getPlayer = function() return players[1] end
+
+    sendServerCommand = function(player, modId, cmd, args)
+        sentCommands[#sentCommands + 1] = { mode = "mp_socket", player = player, modId = modId, cmd = cmd, args = args }
+    end
+    Events = Events or {}
+    triggerEvent = function(evName, modId, cmd, args)
+        if evName == "OnServerCommand" then
+            sentCommands[#sentCommands + 1] = { mode = "sp_loopback", modId = modId, cmd = cmd, args = args }
+        end
+    end
+
+    local resetModules = {
+        "PsychopatzCore/Runtime/PC_RuntimeRole",
+        "PsychopatzCore/Runtime/PC_Players",
+        "PsychopatzCore/Runtime/PC_Transport",
+        "PsychopatzCore/Events/PC_TickBus",
+        "PNC/Core/Base/PNC_Core",
+        "PNC/Core/Networking/PNC_Network_Core",
+        "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social",
+        "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
+        "PNC/Semantics/PNC_SemanticSpeechTransport",
+        "PNC/Semantics/PNC_SemanticDialogueBeats",
+        "PNC/Semantics/PNC_SemanticCombatTargetCallouts_AllyReplies",
+        "PNC/ConvoEngine/Interaction/SceneAdopters",
+    }
+    for i = 1, #resetModules do package.loaded[resetModules[i]] = nil end
+
+    require("PsychopatzCore/Collections/PC_Util")
+    require("PsychopatzCore/Events/PC_TickBus")
+    require("PsychopatzCore/Runtime/PC_RuntimeRole")
+    require("PsychopatzCore/Runtime/PC_Players")
+    local PCTransport = require("PsychopatzCore/Runtime/PC_Transport")
+
+    require("PNC/Core/Base/PNC_Core")
+    require("PNC/Core/Networking/PNC_Network_Core")
+    require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
+    require("PNC/ConvoEngine/TokenFormatter")
+    require("PNC/ConvoEngine/Lexicon")
+    require("PNC/ConvoEngine/GrammarJoin")
+    require("PNC/ConvoEngine/SocialReactions")
+
+    local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
+    local Callouts = require("PNC/Semantics/PNC_SemanticCombatTargetCallouts_AllyReplies")
+    local Adopters = require("PNC/ConvoEngine/Interaction/SceneAdopters")
+
+    Beats.ResetRuntime()
+    Callouts.ResetRuntime()
+    Adopters.ResetForTests()
+
+    return {
+        Beats = Beats,
+        Callouts = Callouts,
+        Adopters = Adopters,
+        players = players,
+        sentCommands = sentCommands,
+        getClock = function() return clockMs end,
+        advanceClock = function(d) clockMs = clockMs + d end,
+        flushLoopback = function()
+            if PCTransport and type(PCTransport.FlushLoopback) == "function" then
+                PCTransport.FlushLoopback()
+            elseif PsychopatzCore and PsychopatzCore.TickBus and type(PsychopatzCore.TickBus.Tick) == "function" then
+                PsychopatzCore.TickBus.Tick(clockMs)
+            end
+        end,
+    }
+end
+
+local function makePlayer(id, x, y, z)
+    return {
+        getOnlineID = function() return id end,
+        getUsername = function() return "player_" .. tostring(id) end,
+        getX = function() return x end,
+        getY = function() return y end,
+        getZ = function() return z end,
+        isDead = function() return false end,
+        isLocalPlayer = function() return not isServer() end,
+        getCurrentSquare = function() return nil end,
+    }
+end
+
+T.suite("conversation_director.single_queue_and_unified_transport", function()
+    T.test("ally_replies_and_scene_steps_share_dialogue_beats_queue_sp_and_mp", function()
+        for _, topology in ipairs({ "sp_loopback", "mp_server" }) do
+            local env = setupRealC1Stack(topology)
+            local Beats = env.Beats
+            local Callouts = env.Callouts
+            local Adopters = env.Adopters
+
+            env.players[1] = makePlayer(1, 100, 100, 0)
+            local ally = { id = "npc_ally_1", name = "Glenn", x = 102, y = 100, z = 0, alive = true, runtime = { target = { id = "z1" } } }
+            local caller = { id = "npc_caller_1", name = "Rick", x = 103, y = 100, z = 0, alive = true }
+
+            -- 1. CombatTargetCallouts ally reply schedules into DialogueBeats.PendingTurns (zero duplicate queue)
+            local queued = Callouts.EnqueueCustomReply({
+                speaker = ally,
+                addressee = caller,
+                now = env.getClock(),
+                delayMs = 600,
+                eventRef = "c1_ally_" .. topology,
+                threadID = "c1_ally_" .. topology,
+            })
+            assert(queued == 1, topology .. ": EnqueueCustomReply must queue 1 reply")
+            assert(#Callouts.PendingReplies == 0, topology .. ": legacy Callouts.PendingReplies must stay empty")
+            assert(Beats.CountPendingByTag("ally_reply") == 1, topology .. ": ally_reply must live in DialogueBeats queue")
+            assert(Beats.PendingCount >= 1, topology .. ": Beats.PendingCount must reflect ally_reply")
+
+            -- Drains via Beats.Pump(now) even while ally is in active combat (allowInCombat = true)
+            env.advanceClock(700)
+            local fired = Beats.Pump(env.getClock())
+            assert(fired >= 1, topology .. ": Beats.Pump(now) must drain combat ally reply")
+            assert(Beats.CountPendingByTag("ally_reply") == 0, topology .. ": ally_reply drained")
+
+            -- 2. SceneAdopters multi-step social scene schedules into DialogueBeats and aborts on speaker death
+            local npcA = { id = "npc_sa", kind = "npc", name = "Alice", x = 101, y = 100, z = 0, alive = true }
+            local npcB = { id = "npc_sb", kind = "npc", name = "Bob", x = 102, y = 100, z = 0, alive = true }
+            local npcC = { id = "npc_sc", kind = "npc", name = "Cara", x = 103, y = 100, z = 0, alive = true }
+            local okSub = Adopters.SubmitSocial({
+                id = "c1-scene-" .. topology,
+                motive = "REACT",
+                relevance = 0.9,
+                priority = 55,
+                eventType = "DANGER_CHANGED",
+                eventID = "ev-c1-" .. topology,
+                intent = "POST_COMBAT_CLEAR",
+                speechAct = "INFORM",
+                subject = "ZOMBIE_HORDE",
+                topic = "NEWS",
+                speakerID = "npc_sa",
+                recipientID = "npc_sb",
+                participants = { npcA, npcB, npcC },
+                audience = {
+                    { actorID = "npc_sa", kind = "npc" },
+                    { actorID = "npc_sb", kind = "npc" },
+                    { actorID = "npc_sc", kind = "npc" },
+                },
+                at = env.getClock(),
+                maxSocialSteps = 3,
+            })
+            assert(okSub == true, topology .. ": SubmitSocial must succeed")
+            assert(Adopters.PendingStepCount() > 0, topology .. ": SceneAdopters must queue follow-up steps into DialogueBeats")
+            assert(Adopters.PendingStepCount() == Beats.CountPendingByTag("scene_step"),
+                topology .. ": Adopters.PendingStepCount must delegate to DialogueBeats scene_step tag")
+
+            -- Kill speakers mid-scene -> Beats.Pump must drop dead-speaker scene steps cleanly
+            npcA.alive = false
+            npcB.alive = false
+            npcC.alive = false
+            env.advanceClock(10000)
+            local firedDead = Beats.Pump(env.getClock())
+            assert(firedDead == 0, topology .. ": dead speakers must not fire SceneAdopters steps")
+            assert(Adopters.PendingStepCount() == 0, topology .. ": dead-speaker scene steps cleaned up")
+
+            -- 3. Bubble-scoped floor isolation for combat callouts
+            local bA = Beats.ResolveBubbleKey(100, 100)
+            local bB = Beats.ResolveBubbleKey(900, 900)
+            Beats.NotifyExternalSpeech(env.getClock(), 1500, 100, 100)
+            assert((Beats.FloorByBubble[bA] or 0) > env.getClock(), topology .. ": Bubble A floor reserved")
+            assert((Beats.FloorByBubble[bB] or 0) == 0, topology .. ": Bubble B floor must remain untouched")
+        end
+    end)
+end)

@@ -83,8 +83,7 @@ function Adopters.SocialConversation()
     return socialConversation
 end
 
-local pendingSceneSteps = {}
-local MAX_PENDING_SCENE_STEPS = 24
+local SCENE_STEP_TAG = "scene_step"
 
 local function sceneNowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -92,6 +91,14 @@ local function sceneNowMs(at)
         return tonumber(PNC.Core.Now()) or 0
     end
     return 0
+end
+
+local function getDialogueBeats()
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if beats and type(beats.SchedulePacedStep) == "function" then
+        return beats
+    end
+    return nil
 end
 
 local function stepTextLength(step)
@@ -125,6 +132,37 @@ local function deliverSingleStep(scene, social, audience, step)
     SceneTransport.Deliver(scene, step.result, audience)
 end
 
+local function deliverPacedSceneStep(entry, _, now)
+    local p = type(entry) == "table" and entry.payload or nil
+    if type(p) ~= "table" then return false end
+    deliverSingleStep(p.scene, p.social, p.audience, p.step)
+    local beats = getDialogueBeats()
+    if beats and type(beats.NotifyExternalSpeech) == "function" then
+        local sp = entry.speaker
+        beats.NotifyExternalSpeech(now, computeSceneStepPaceMs(p.step), sp and sp.x, sp and sp.y)
+    end
+    return true
+end
+
+local function resolveStepActor(actorID, scene)
+    local id = tostring(actorID or "")
+    if id == "" then return nil end
+    local reg = PNC.Registry
+    if reg and type(reg.Get) == "function" then
+        local rec = reg.Get(id)
+        if type(rec) == "table" then return rec end
+    end
+    if type(scene) == "table" and type(scene.participants) == "table" then
+        for i = 1, #scene.participants do
+            local p = scene.participants[i]
+            if type(p) == "table" and tostring(p.id or p.actorID or "") == id then
+                return type(p.actor) == "table" and p.actor or p
+            end
+        end
+    end
+    return nil
+end
+
 local function deliverConversationSteps(scene, social, audience, conversation, immediate, at)
     local steps = type(conversation) == "table"
         and type(conversation.steps) == "table"
@@ -138,56 +176,60 @@ local function deliverConversationSteps(scene, social, audience, conversation, i
     end
     if #emitSteps == 0 then return 0 end
 
-    if immediate == true or #emitSteps == 1 then
+    local beats = getDialogueBeats()
+    if immediate == true or #emitSteps == 1 or not beats then
         for i = 1, #emitSteps do
             deliverSingleStep(scene, social, audience, emitSteps[i])
         end
         return #emitSteps
     end
 
-    -- Step 1 delivers immediately; steps 2..N are paced turn-by-turn via Adopters.Pump(now)
+    -- Step 1 delivers immediately; steps 2..N schedule into the single DialogueBeats
+    -- paced-turn queue so they inherit live death/combat/separation & shock checks.
     deliverSingleStep(scene, social, audience, emitSteps[1])
     local now = sceneNowMs(at)
+    local allowCombat = type(social) == "table" and tostring(social.topic or "") == "COMBAT"
     local dueAt = now + computeSceneStepPaceMs(emitSteps[1])
     for i = 2, #emitSteps do
-        while #pendingSceneSteps >= MAX_PENDING_SCENE_STEPS do
-            table.remove(pendingSceneSteps, 1)
-        end
-        pendingSceneSteps[#pendingSceneSteps + 1] = {
-            scene = scene,
-            social = social,
-            audience = audience,
-            step = emitSteps[i],
+        local st = emitSteps[i]
+        local spRec = resolveStepActor(st.decision and st.decision.actorID, scene)
+        local addrRec = resolveStepActor(st.decision and st.decision.targetID, scene)
+        beats.SchedulePacedStep({
+            tag = SCENE_STEP_TAG,
+            lane = "scene",
+            threadID = scene and scene.id or nil,
+            speaker = spRec,
+            addressee = addrRec,
+            allowInCombat = allowCombat,
             dueAt = dueAt,
             expiresAt = dueAt + 12000,
-        }
-        dueAt = dueAt + computeSceneStepPaceMs(emitSteps[i])
+            payload = {
+                scene = scene,
+                social = social,
+                audience = audience,
+                step = st,
+            },
+            deliver = deliverPacedSceneStep,
+        })
+        dueAt = dueAt + computeSceneStepPaceMs(st)
     end
     return 1
 end
 
 function Adopters.Pump(at)
-    if #pendingSceneSteps == 0 then return 0 end
-    local now = sceneNowMs(at)
-    local rem = {}
-    local delivered = 0
-    for i = 1, #pendingSceneSteps do
-        local entry = pendingSceneSteps[i]
-        if now >= (entry.expiresAt or math.huge) then
-            -- expired
-        elseif now < entry.dueAt then
-            rem[#rem + 1] = entry
-        else
-            deliverSingleStep(entry.scene, entry.social, entry.audience, entry.step)
-            delivered = delivered + 1
-        end
+    local beats = getDialogueBeats()
+    if beats and type(beats.PumpByTag) == "function" then
+        return beats.PumpByTag(SCENE_STEP_TAG, at)
     end
-    pendingSceneSteps = rem
-    return delivered
+    return 0
 end
 
 function Adopters.PendingStepCount()
-    return #pendingSceneSteps
+    local beats = getDialogueBeats()
+    if beats and type(beats.CountPendingByTag) == "function" then
+        return beats.CountPendingByTag(SCENE_STEP_TAG)
+    end
+    return 0
 end
 
 function Adopters.SubmitSocial(spec)
@@ -292,7 +334,10 @@ function Adopters.Snapshot()
 end
 
 function Adopters.ResetForTests(runtime)
-    pendingSceneSteps = {}
+    local beats = getDialogueBeats()
+    if beats and type(beats.CancelPendingByTag) == "function" then
+        beats.CancelPendingByTag(SCENE_STEP_TAG, nil)
+    end
     metrics.actorQueries = 0
     metrics.hordeEvents = 0
     metrics.postCombatEvents = 0

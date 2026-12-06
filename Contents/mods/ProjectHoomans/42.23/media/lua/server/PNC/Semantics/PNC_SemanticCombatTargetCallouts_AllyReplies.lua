@@ -17,8 +17,23 @@ S.NextReplyDueAt = S.NextReplyDueAt
 
 local MAX_Q, MAX_R = 32, 3
 local ROLES = { "lead", "wingman", "anchor" }
+local ALLY_REPLY_TAG = "ally_reply"
+
+local function getBeats()
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if beats and type(beats.SchedulePacedStep) == "function" then
+        return beats
+    end
+    return nil
+end
 
 local function syncMeta()
+    local beats = getBeats()
+    if beats then
+        local count, minDue = beats.CountPendingByTag(ALLY_REPLY_TAG)
+        S.PendingReplyCount, S.NextReplyDueAt = count, minDue
+        return
+    end
     local list, minDue = S.PendingReplies, nil
     for i = 1, #list do
         local d = tonumber(list[i].dueAt)
@@ -27,7 +42,37 @@ local function syncMeta()
     S.PendingReplyCount, S.NextReplyDueAt = #list, minDue
 end
 
+local function dispatchPacedAllyReply(stepEntry, resolvedSpeaker, now)
+    local e = stepEntry and stepEntry.payload or nil
+    if type(e) ~= "table" then return false end
+    local reg, perc, sec = PNC.Registry, PNC.Perception, PNC.SecondaryChannel
+    local rec = resolvedSpeaker
+        or (reg and type(reg.Get) == "function" and reg.Get(e.allyId))
+        or e.allyRecord
+    if type(rec) ~= "table" or rec.alive == false then return false end
+    S.DispatchPendingReply(e, rec, now, reg, perc, sec)
+    syncMeta()
+    return true
+end
+
 local function pushPendingReply(entry)
+    local beats = getBeats()
+    if beats then
+        beats.SchedulePacedStep({
+            tag = ALLY_REPLY_TAG,
+            lane = "beat",
+            allowInCombat = true,
+            checkPairRange = false,
+            threadID = entry.threadID or entry.eventRef,
+            speaker = entry.allyRecord,
+            addressee = entry.addresseeRecord or entry.callerRecord,
+            dueAt = entry.dueAt,
+            expiresAt = entry.expiresAt,
+            payload = entry,
+            deliver = dispatchPacedAllyReply,
+        })
+        return
+    end
     while #S.PendingReplies >= MAX_Q do table.remove(S.PendingReplies, 1) end
     S.PendingReplies[#S.PendingReplies + 1] = entry
 end
@@ -90,9 +135,16 @@ function S.EnqueueAllyReplies(caller, wr, now, eventRef)
 end
 
 function S.PumpPendingReplies(now)
+    syncMeta()
     if (tonumber(S.PendingReplyCount) or 0) <= 0 then return 0 end
     now = S.Finite(now) or (PNC.Core and PNC.Core.Now and S.Finite(PNC.Core.Now())) or 0
     if S.NextReplyDueAt ~= nil and now < S.NextReplyDueAt then return 0 end
+    local beats = getBeats()
+    if beats then
+        local fired = beats.PumpByTag(ALLY_REPLY_TAG, now)
+        syncMeta()
+        return fired
+    end
     local reg, perc, sec, rem, fired = PNC.Registry, PNC.Perception, PNC.SecondaryChannel, {}, 0
     for i = 1, #S.PendingReplies do
         local e = S.PendingReplies[i]
@@ -112,7 +164,14 @@ end
 
 function S.CancelPendingRepliesForThread(threadID)
     local tid = tostring(threadID or "")
-    if tid == "" or (tonumber(S.PendingReplyCount) or 0) <= 0 then return 0 end
+    if tid == "" then return 0 end
+    local beats = getBeats()
+    if beats then
+        local cancelled = beats.CancelPendingByTag(ALLY_REPLY_TAG, tid)
+        syncMeta()
+        return cancelled
+    end
+    if (tonumber(S.PendingReplyCount) or 0) <= 0 then return 0 end
     local rem, cancelled = {}, 0
     for i = 1, #S.PendingReplies do
         local e = S.PendingReplies[i]
@@ -128,6 +187,10 @@ function S.CancelPendingRepliesForThread(threadID)
 end
 
 function S.ResetRuntime()
+    local beats = getBeats()
+    if beats then
+        beats.CancelPendingByTag(ALLY_REPLY_TAG, nil)
+    end
     S.PendingReplies, S.PendingReplyCount, S.NextReplyDueAt = {}, 0, nil
     if type(S.ResetStaminaCallouts) == "function" then S.ResetStaminaCallouts() end
     if type(S.ResetWoundCallouts) == "function" then S.ResetWoundCallouts() end
