@@ -73,6 +73,26 @@ function Model.RecordExecution(entry)
     end
 end
 
+local function compareBeatID(a, b)
+    return a.id < b.id
+end
+
+local function safeSort(list, cmp)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then return PNC.Core.Sort(list, cmp) end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then return pcUtil.sort(list, cmp) end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
+
 function Model.ListBeats(filterText)
     local catalog = getCatalog()
     local pools = catalog and (catalog.POOLS or catalog.Pools or catalog.pools or (catalog.GetPools and catalog.GetPools())) or {}
@@ -92,7 +112,27 @@ function Model.ListBeats(filterText)
             }
         end
     end
-    table.sort(out, function(a, b) return a.id < b.id end)
+    safeSort(out, compareBeatID)
+    return out
+end
+
+function Model.CollectDecisionTraces(limit)
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not beats or type(beats.GetDecisionTraces) ~= "function" then return {} end
+    local raw = beats.GetDecisionTraces(limit or 24)
+    local out = {}
+    for i = 1, #raw do
+        local t = raw[i]
+        local scorePart = t.score ~= nil and ("score=" .. tostring(t.score) .. "/" .. tostring(t.threshold or "?")) or ""
+        local dropPart = t.dropReason ~= nil and (" | drop=" .. tostring(t.dropReason)) or ""
+        out[#out + 1] = {
+            label = tostring(t.signal or "?") .. " -> " .. tostring(t.pool or "none") .. " [" .. tostring(t.turnState or "eval") .. "]",
+            detail = (scorePart ~= "" and (scorePart .. " | ") or "")
+                .. "listeners=" .. tostring(t.acousticListeners or 0)
+                .. " | floorWait=" .. tostring(t.floorWaitMs or 0) .. "ms"
+                .. dropPart,
+        }
+    end
     return out
 end
 
@@ -144,7 +184,18 @@ function Model.BuildOverview()
         kv[#kv + 1] = { label = "Saved Actor Logs", value = tostring(countTable(view.session.historyByActor)) }
     end
 
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if type(beats) == "table" then
+        kv[#kv + 1] = { label = "Active Paced Threads", value = tostring(countTable(beats.ActiveThreads)) }
+        kv[#kv + 1] = { label = "Pending Beat Turns", value = tostring(tonumber(beats.PendingCount) or 0) }
+        kv[#kv + 1] = { label = "Active Bubble Floors", value = tostring(countTable(beats.FloorByBubble)) }
+    end
+
     local recent = {}
+    local traces = Model.CollectDecisionTraces(20)
+    for i = 1, #traces do
+        recent[#recent + 1] = traces[i]
+    end
     for i = 1, #Model.history do
         local h = Model.history[i]
         recent[#recent + 1] = {
@@ -153,7 +204,7 @@ function Model.BuildOverview()
         }
     end
     if #recent == 0 then
-        recent[1] = { label = "No beats executed yet", detail = "Use the BEAT TESTER tab to trigger a beat." }
+        recent[1] = { label = "No beats executed yet", detail = "Enable BeatsAudit or use BEAT TESTER to trace decisions." }
     end
     return kv, recent
 end

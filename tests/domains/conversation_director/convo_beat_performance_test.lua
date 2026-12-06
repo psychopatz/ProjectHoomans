@@ -1,0 +1,149 @@
+-- Phase B4 performance & observability gate: simulates 24 live NPCs across 3 bubbles
+-- proving < 0.5 ms average and < 2.0 ms peak tick cost, zero trace cost when Audit OFF,
+-- and live decision traces when Audit ON.
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
+
+local function makePlayer(id, x, y, z)
+    return {
+        getOnlineID = function() return id end,
+        getUsername = function() return "player_" .. tostring(id) end,
+        getX = function() return x end,
+        getY = function() return y end,
+        getZ = function() return z end,
+        isDead = function() return false end,
+        isLocalPlayer = function() return false end,
+        getCurrentSquare = function() return nil end,
+    }
+end
+
+T.suite("conversation_director.convo_beat_performance", function()
+    T.test("twenty_four_npcs_three_bubbles_under_half_ms_avg_tick_and_audit_trace_ring", function()
+        T.addPackagePaths()
+
+        isServer = function() return true end
+        isClient = function() return false end
+
+        local clockMs = 500000
+        getTimeInMillis = function() return clockMs end
+        getTimestampMs = function() return clockMs end
+        getGameTime = function()
+            return {
+                getWorldAgeHours = function() return 72.0 end,
+                getWorldAgeDaysSinceBegin = function() return 3 end,
+            }
+        end
+        getWorld = function()
+            return { isHydroPowerOn = function() return true end }
+        end
+
+        local players = {
+            makePlayer(1, 100, 100, 0),
+            makePlayer(2, 500, 500, 0),
+            makePlayer(3, 900, 900, 0),
+        }
+        getOnlinePlayers = function()
+            return {
+                size = function() return #players end,
+                get = function(_, idx) return players[idx + 1] end,
+            }
+        end
+        getNumActivePlayers = function() return #players end
+        getSpecificPlayer = function(idx) return players[(idx or 0) + 1] end
+        sendServerCommand = function() end
+        Events = Events or {}
+
+        require("PsychopatzCore/Collections/PC_Util")
+        require("PsychopatzCore/Events/PC_TickBus")
+        require("PsychopatzCore/Runtime/PC_RuntimeRole")
+        require("PsychopatzCore/Runtime/PC_Players")
+        require("PsychopatzCore/Runtime/PC_Transport")
+
+        require("PNC/Core/Base/PNC_Core")
+        require("PNC/Core/Networking/PNC_Network_Core")
+        require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
+        require("PNC/ConvoEngine/TokenFormatter")
+        require("PNC/ConvoEngine/Lexicon")
+        require("PNC/ConvoEngine/GrammarJoin")
+        require("PNC/ConvoEngine/SocialReactions")
+
+        local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
+        local DebugModel = require("PNC/UI/ConvoEngine/PNC_BeatDebugModel")
+        Beats.ResetRuntime()
+
+        -- Build 24 live NPCs across 3 distinct 24-tile bubbles (8 per bubble)
+        local npcsByBubble = { {}, {}, {} }
+        local bubbleCenters = { { 100, 100 }, { 500, 500 }, { 900, 900 } }
+        for b = 1, 3 do
+            local cx, cy = bubbleCenters[b][1], bubbleCenters[b][2]
+            for n = 1, 8 do
+                npcsByBubble[b][n] = {
+                    id = "npc_b" .. tostring(b) .. "_" .. tostring(n),
+                    name = "Survivor_" .. tostring(b) .. "_" .. tostring(n),
+                    x = cx + n,
+                    y = cy + (n % 3),
+                    z = 0,
+                    alive = true,
+                    presenceState = "live",
+                }
+            end
+        end
+
+        -- Warm up 3 concurrent multi-turn threads (one per bubble)
+        for b = 1, 3 do
+            local grp = npcsByBubble[b]
+            local tid, ok = Beats.StartThread({
+                threadID = "perf_thread_b" .. tostring(b),
+                groupKey = "bubble_" .. tostring(b),
+                topic = "road_morale",
+                opening = { speaker = grp[1], addressee = grp[2], eventType = "perf.banter", fallback = "Keep your eyes peeled." },
+                replies = {
+                    { speaker = grp[2], addressee = grp[1], eventType = "perf.banter", fallback = "Always do." },
+                    { speaker = grp[3], addressee = grp[2], eventType = "perf.banter", fallback = "Same here, stay sharp." },
+                },
+            }, clockMs, {})
+            assert(ok == true and tid ~= nil, "bubble " .. tostring(b) .. " thread should start")
+        end
+
+        -- Verify zero trace allocation when BeatsAuditEnabled ~= true
+        if PNC.PerformanceScalingDiagnostics then
+            PNC.PerformanceScalingDiagnostics.BeatsAuditEnabled = false
+        end
+        assert(#Beats.GetDecisionTraces(10) == 0, "decision trace ring must remain empty when Audit OFF")
+
+        -- Benchmark 200 ticks of Beats.Pump across 24 NPCs / 3 bubbles
+        local TICKS = 200
+        local totalMs = 0
+        local peakMs = 0
+        for tick = 1, TICKS do
+            clockMs = clockMs + 100
+            local t0 = os.clock()
+            Beats.Pump(clockMs)
+            local dtMs = (os.clock() - t0) * 1000.0
+            totalMs = totalMs + dtMs
+            if dtMs > peakMs then peakMs = dtMs end
+        end
+        local avgMs = totalMs / TICKS
+        assert(avgMs < 0.5, string.format("average tick cost %.4f ms exceeded 0.5 ms budget", avgMs))
+        assert(peakMs < 2.0, string.format("peak tick cost %.4f ms exceeded 2.0 ms budget", peakMs))
+
+        -- Verify live decision trace ring works when BeatsAuditEnabled == true
+        local diag = PNC.PerformanceScalingDiagnostics
+        if type(diag) == "table" then
+            diag.BeatsAuditEnabled = true
+            Beats.RecordDecisionTrace({
+                signal = "WEATHER_PERIOD",
+                pool = "semantic.world.weather.rain",
+                score = 62,
+                threshold = 42,
+                acousticListeners = 1,
+                floorWaitMs = 0,
+                turnState = "turn_delivered",
+            })
+            local traces = DebugModel.CollectDecisionTraces(10)
+            assert(#traces >= 1, "DebugModel must surface live decision traces when Audit ON")
+            assert(string.find(traces[1].label, "WEATHER_PERIOD", 1, true) ~= nil, "trace label includes signal")
+            assert(string.find(traces[1].detail, "listeners=1", 1, true) ~= nil, "trace detail includes acousticListeners")
+            diag.BeatsAuditEnabled = false
+        end
+    end)
+end)

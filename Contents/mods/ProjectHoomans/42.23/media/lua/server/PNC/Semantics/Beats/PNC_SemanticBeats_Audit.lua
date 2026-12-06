@@ -11,7 +11,10 @@ local Beats = PNC.Semantics.DialogueBeats or {}
 PNC.Semantics.DialogueBeats = Beats
 
 local SNAPSHOT_INTERVAL_MS = 30000
+local MAX_TRACE_RING = 64
 local lastPeriodicSnapshotAt = -SNAPSHOT_INTERVAL_MS
+local traceRing = nil
+local traceCount = 0
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -33,9 +36,61 @@ function Beats.IsAuditEnabled()
     return diag ~= nil and diag.BeatsAuditEnabled == true
 end
 
+function Beats.RecordDecisionTrace(entry)
+    if not Beats.IsAuditEnabled() or type(entry) ~= "table" then return false end
+    if traceRing == nil then traceRing = {} end
+    traceCount = traceCount + 1
+    table.insert(traceRing, 1, {
+        seq = traceCount,
+        ts = tonumber(entry.ts) or nowMs(nil),
+        signal = tostring(entry.signal or entry.eventName or "unknown"),
+        pool = tostring(entry.pool or entry.poolID or "none"),
+        score = entry.score,
+        threshold = entry.threshold,
+        acousticListeners = tonumber(entry.acousticListeners) or tonumber(entry.sent) or 0,
+        floorWaitMs = tonumber(entry.floorWaitMs) or tonumber(entry.deferredMs) or 0,
+        turnState = tostring(entry.turnState or entry.event or "eval"),
+        dropReason = entry.dropReason or entry.reason,
+    })
+    while #traceRing > MAX_TRACE_RING do
+        table.remove(traceRing)
+    end
+    return true
+end
+
+function Beats.GetDecisionTraces(limit)
+    if type(traceRing) ~= "table" or #traceRing == 0 then return {} end
+    local cap = math.min(#traceRing, tonumber(limit) or MAX_TRACE_RING)
+    local out = {}
+    for i = 1, cap do
+        out[i] = traceRing[i]
+    end
+    return out
+end
+
 function Beats.AuditLog(eventName, fields)
     local diag = diagnostics()
     if not diag or diag.BeatsAuditEnabled ~= true then return false end
+    if type(fields) == "table" then
+        local trace = {
+            ts = nowMs(nil),
+            signal = tostring(eventName or "audit"),
+            turnState = tostring(eventName or "audit"),
+        }
+        for i = 1, #fields do
+            local kv = tostring(fields[i] or "")
+            local k, v = string.match(kv, "^([^=]+)=(.*)$")
+            if k == "eventName" or k == "eventType" then trace.signal = v
+            elseif k == "poolID" or k == "hook" then trace.pool = v
+            elseif k == "score" then trace.score = tonumber(v)
+            elseif k == "threshold" then trace.threshold = tonumber(v)
+            elseif k == "sent" then trace.acousticListeners = tonumber(v) or 0
+            elseif k == "deferredMs" then trace.floorWaitMs = tonumber(v) or 0
+            elseif k == "reason" or k == "dropCode" then trace.dropReason = v
+            end
+        end
+        Beats.RecordDecisionTrace(trace)
+    end
     if type(diag.LogBeatsAudit) == "function" then
         return diag.LogBeatsAudit(eventName, fields)
     end
@@ -271,6 +326,8 @@ end
 
 function Beats.ResetAuditRuntime()
     lastPeriodicSnapshotAt = -SNAPSHOT_INTERVAL_MS
+    traceRing = nil
+    traceCount = 0
 end
 
 return Beats
