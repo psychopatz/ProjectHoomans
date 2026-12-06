@@ -238,9 +238,19 @@ function Service.TryGreet(player, target, at, actorKey)
             end
         end
     end
-    if PresentationAnimations and PresentationAnimations.Request then
-        -- This greeting is authoritative but has no conversation lease, so
-        -- keep it on the server-owned presentation path.
+    local nowMsVal = PNC.Core and type(PNC.Core.Now) == "function"
+        and tonumber(PNC.Core.Now()) or (tonumber(at) or 0) * 3600000
+    local speechPerf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    if speechPerf and type(speechPerf.Perform) == "function" then
+        speechPerf.Perform(record, {
+            anim = "greeting.wavehi",
+            voice = "greet",
+            faceX = player and type(player.getX) == "function" and tonumber(player:getX()) or nil,
+            faceY = player and type(player.getY) == "function" and tonumber(player:getY()) or nil,
+            reason = "proximity_greeting",
+        }, nowMsVal)
+    elseif PresentationAnimations and PresentationAnimations.Request then
+        -- Fallback when SpeechPerformance is unavailable in isolated unit tests.
         PresentationAnimations.Request(
             record,
             target.body,
@@ -257,8 +267,6 @@ function Service.TryGreet(player, target, at, actorKey)
     then
         -- Unified single-packet greeting delivery via SpeechTransport (acoustic CanHear,
         -- recent-line LRU, bubble floor, BeatsAudit, and relationship summary in one send).
-        local nowMsVal = PNC.Core and type(PNC.Core.Now) == "function"
-            and tonumber(PNC.Core.Now()) or (tonumber(at) or 0) * 3600000
         transport.DeliverToPlayer(player, record, nowMsVal, {
             eventType = "proximity_greeting",
             eventRef = presentationEventID,

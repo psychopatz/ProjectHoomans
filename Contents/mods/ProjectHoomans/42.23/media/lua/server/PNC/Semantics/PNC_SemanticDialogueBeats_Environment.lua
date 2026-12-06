@@ -249,6 +249,63 @@ Beats.FindCalmGroupsNearPoint = findCalmGroupsNearPoint
 Beats.FindCalmGroupsNearPlayer = findCalmGroupsNearPlayer
 Beats.FindNearestPlayerName = findNearestPlayerName
 
+function Beats.BuildDynamicResponderResolver(spec)
+    spec = type(spec) == "table" and spec or {}
+    local maxDynamicTurns = math.max(1, tonumber(spec.maxDynamicTurns) or 1)
+    local emittedDynamic = 0
+    return function(thread, now)
+        if emittedDynamic >= maxDynamicTurns then return nil end
+        local lastSpk = type(thread) == "table" and thread.lastSpeaker or nil
+        if type(lastSpk) ~= "table" or lastSpk.x == nil or lastSpk.y == nil then return nil end
+        local sp = PNC.SpatialIndex
+        if not sp or type(sp.QueryNPCs) ~= "function" then return nil end
+        local near = sp.QueryNPCs(tonumber(lastSpk.x), tonumber(lastSpk.y), tonumber(spec.radius) or 12) or {}
+        local best, bestDistSq = nil, math.huge
+        local lz = tonumber(lastSpk.z) or 0
+        for i = 1, #near do
+            local cand = near[i]
+            local rt = type(cand) == "table" and type(cand.runtime) == "table" and cand.runtime or nil
+            if type(cand) == "table" and cand.id ~= nil and tostring(cand.id) ~= tostring(lastSpk.id)
+                and cand.alive ~= false and (not rt or (rt.target == nil and rt.attackAction == nil))
+                and math.abs((tonumber(cand.z) or 0) - lz) < 1
+            then
+                local dx = (tonumber(cand.x) or 0) - tonumber(lastSpk.x)
+                local dy = (tonumber(cand.y) or 0) - tonumber(lastSpk.y)
+                local dSq = dx * dx + dy * dy
+                if dSq < bestDistSq then
+                    best, bestDistSq = cand, dSq
+                end
+            end
+        end
+        if not best then return nil end
+        emittedDynamic = emittedDynamic + 1
+        local act = spec.replyAct or "REACT"
+        local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+        if Dir and type(Dir.SelectSuggestionForNPC) == "function" and type(spec.frontier) == "table" then
+            local chosen = Dir.SelectSuggestionForNPC(best, lastSpk, spec.frontier, { now = now })
+            if type(chosen) == "table" and chosen.speechAct then
+                act = chosen.speechAct
+            end
+        end
+        return {
+            speaker = best,
+            addressee = lastSpk,
+            poolID = spec.poolID,
+            eventType = spec.eventType or "social_beat",
+            domain = spec.domain or "world",
+            channel = spec.channel or spec.domain or "world",
+            topic = spec.topic or "world_event",
+            act = act,
+            role = spec.replyRole,
+            family = spec.family,
+            priority = tonumber(spec.priority) or 35,
+            holdMs = tonumber(spec.holdMs) or 1800,
+            fallback = spec.fallback,
+            eventRef = tostring(thread.threadID or "dyn") .. ":dyn" .. tostring(emittedDynamic),
+        }
+    end
+end
+
 function Beats.BuildWorldThread(a, b, spec)
     if type(a) ~= "table" or a.alive == false or a.id == nil then return nil end
     local art = type(a.runtime) == "table" and a.runtime or nil
@@ -293,6 +350,10 @@ function Beats.BuildWorldThread(a, b, spec)
         end
         return c
     end
+    local openingOfferIDs = spec.offerIDs
+    if openingOfferIDs == nil and spec.enablePlayerOffers == true and (not b) and playerName ~= nil then
+        openingOfferIDs = { "ambient.reply.ack", "ambient.reply.follow_up" }
+    end
     local plan = {
         threadID = ref,
         family = spec.family,
@@ -300,6 +361,8 @@ function Beats.BuildWorldThread(a, b, spec)
         topic = spec.topic or "world_event",
         groupKey = spec.groupKey,
         bubbleKey = spec.bubbleKey,
+        resolveNextTurn = spec.resolveNextTurn
+            or (spec.dynamicResponder == true and Beats.BuildDynamicResponderResolver(spec) or nil),
         opening = {
             speaker = a,
             addressee = b,
@@ -318,6 +381,7 @@ function Beats.BuildWorldThread(a, b, spec)
             delayMs = tonumber(spec.openingDelayMs) or 0,
             clientCooldowns = cds,
             eventRef = ref,
+            offerIDs = openingOfferIDs,
             tokens = openTokens,
             context = buildTurnContext(nil),
         },

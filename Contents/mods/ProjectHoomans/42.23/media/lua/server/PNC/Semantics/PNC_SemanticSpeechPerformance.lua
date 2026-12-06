@@ -171,9 +171,22 @@ end
 function Perf.Perform(record, spec, at)
     if type(record) ~= "table" or type(spec) ~= "table" then return false, "invalid_args" end
     local now = nowMs(at)
+    local sc = PNC.SecondaryChannel
+    if sc and type(sc.RequestGaze) == "function"
+        and tonumber(spec.faceX) ~= nil and tonumber(spec.faceY) ~= nil
+    then
+        sc.RequestGaze(record, tonumber(spec.faceX), tonumber(spec.faceY), clampDuration(spec.animDurationMs), now)
+    end
     local voiceOK, voiceRes = false, nil
     if spec.voice ~= nil then
         voiceOK, voiceRes = Perf.PlayVoice(record, spec.voice, spec, now)
+    end
+    -- Coordinate SecondaryChannel bark inside the single performance seam so
+    -- voice cues and posture barks never double-fire on the same utterance.
+    if not voiceOK and sc and type(sc.RequestBark) == "function"
+        and type(spec.barkId) == "string" and spec.barkId ~= ""
+    then
+        sc.RequestBark(record, spec.barkId, now)
     end
 
     local animID = type(spec.anim) == "string" and spec.anim ~= "" and spec.anim or nil

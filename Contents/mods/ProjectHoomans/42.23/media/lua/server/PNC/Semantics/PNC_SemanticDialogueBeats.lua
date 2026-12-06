@@ -143,6 +143,7 @@ local function registerThread(tid, now, expiresAt, participants, meta)
         family = meta.family,
         steps = meta.steps or {},
         stepIndex = tonumber(meta.stepIndex) or 1,
+        resolveNextTurn = type(meta.resolveNextTurn) == "function" and meta.resolveNextTurn or nil,
         pauseCount = 0,
         ctx = meta.ctx,
         lastSpeaker = meta.lastSpeaker,
@@ -291,16 +292,14 @@ local function deliverTurn(t, tid, now, ctx)
         end
         return false
     end
-    if t.barkId and PNC.SecondaryChannel and PNC.SecondaryChannel.RequestBark then
-        PNC.SecondaryChannel.RequestBark(sp, t.barkId, now)
-    end
     if SpeechPerf then
         local cue = nil
-        if t.anim ~= nil or t.voice ~= nil then
+        if t.anim ~= nil or t.voice ~= nil or t.barkId ~= nil then
             cue = {
                 anim = t.anim,
                 animDurationMs = t.animDurationMs,
                 voice = t.voice,
+                barkId = t.barkId,
                 allowInCombat = t.allowInCombat == true,
             }
         elseif type(SpeechPerf.ResolveCue) == "function" then
@@ -312,14 +311,20 @@ local function deliverTurn(t, tid, now, ctx)
             })
         end
         if cue then
+            local addr = type(t.addressee) == "table" and t.addressee or nil
             SpeechPerf.Perform(sp, {
                 anim = cue.anim,
                 animDurationMs = cue.animDurationMs,
                 voice = cue.voice,
+                barkId = cue.barkId or t.barkId,
+                faceX = addr and tonumber(addr.x) or nil,
+                faceY = addr and tonumber(addr.y) or nil,
                 allowInCombat = cue.allowInCombat == true,
                 reason = tostring(t.role or ev or "beat_turn"),
             }, now)
         end
+    elseif t.barkId and PNC.SecondaryChannel and PNC.SecondaryChannel.RequestBark then
+        PNC.SecondaryChannel.RequestBark(sp, t.barkId, now)
     end
     local lane = (t.lane == "scene") and "scene" or "beat"
     local deliveredCtx = {}
@@ -476,11 +481,20 @@ local function scheduleNextThreadStep(tid, now, prevLineText)
     if not thread or thread.status ~= "active" then return false end
     local steps = thread.steps
     local idx = tonumber(thread.stepIndex) or 1
-    if type(steps) ~= "table" or idx > #steps then
+    local nextTurn = nil
+    if type(steps) == "table" and idx <= #steps then
+        nextTurn = steps[idx]
+        thread.stepIndex = idx + 1
+    elseif type(thread.resolveNextTurn) == "function" then
+        nextTurn = thread.resolveNextTurn(thread, now, prevLineText)
+        if type(nextTurn) ~= "table" then
+            thread.resolveNextTurn = nil
+            return false
+        end
+        thread.stepIndex = idx + 1
+    else
         return false
     end
-    local nextTurn = steps[idx]
-    thread.stepIndex = idx + 1
     if type(nextTurn) ~= "table" or type(nextTurn.speaker) ~= "table" or nextTurn.speaker.id == nil then
         return scheduleNextThreadStep(tid, now, prevLineText)
     end
@@ -617,7 +631,7 @@ function Beats.StartThread(plan, now, ctx)
         end
     end
 
-    local hasFollowUps = #validReplies > 0
+    local hasFollowUps = (#validReplies > 0) or (type(plan.resolveNextTurn) == "function")
     local deliveredOrQueued = (ok == true) or hasFollowUps
     if not deliveredOrQueued then
         syncMeta()
@@ -634,6 +648,7 @@ function Beats.StartThread(plan, now, ctx)
             family = plan.family or (type(plan.opening) == "table" and plan.opening.family),
             steps = validReplies,
             stepIndex = 1,
+            resolveNextTurn = plan.resolveNextTurn,
             ctx = ctx,
             lastSpeaker = openingSpeaker,
         })

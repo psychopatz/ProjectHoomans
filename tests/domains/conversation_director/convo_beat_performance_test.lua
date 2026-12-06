@@ -167,5 +167,30 @@ T.suite("conversation_director.convo_beat_performance", function()
             assert(sawTransportDrop == true, "real SpeechTransport CAN_HEAR_RANGE drop must appear in traces")
             diag.BeatsAuditEnabled = false
         end
+
+        -- Verify Phase C5 dynamic Turn-2 responder selection & contextual player offerIDs
+        require("PNC/Core/Spatial/PNC_SpatialIndex")
+        local dynA = { id = "npc_dyn_a", name = "Alice", x = 102, y = 100, z = 0, alive = true, presenceState = "live" }
+        local dynBusy = { id = "npc_dyn_busy", name = "BusyBob", x = 103, y = 100, z = 0, alive = true, presenceState = "live", runtime = { target = { id = "z1" } } }
+        local dynCalm = { id = "npc_dyn_calm", name = "CalmCara", x = 104, y = 100, z = 0, alive = true, presenceState = "live" }
+        PNC.SpatialIndex.Upsert(dynA)
+        PNC.SpatialIndex.Upsert(dynBusy)
+        PNC.SpatialIndex.Upsert(dynCalm)
+
+        local dynPlan = Beats.BuildWorldThread(dynA, nil, {
+            refPrefix = "c5_dyn",
+            eventType = "perf.dyn",
+            dynamicResponder = true,
+            enablePlayerOffers = true,
+            fallback = "Quiet stretch on this road.",
+        })
+        assert(type(dynPlan.opening.offerIDs) == "table" and #dynPlan.opening.offerIDs >= 1,
+            "player-directed ambient beat with enablePlayerOffers must attach contextual offerIDs")
+        assert(type(dynPlan.resolveNextTurn) == "function",
+            "dynamicResponder must attach resolveNextTurn callback")
+        local dynTid, dynOk = Beats.StartThread(dynPlan, clockMs + 5000, {})
+        assert(dynOk == true and dynTid ~= nil, "dynamic responder thread must start")
+        local firedDyn = Beats.Pump(clockMs + 10000)
+        assert(firedDyn >= 1, "dynamic Turn-2 responder (CalmCara) must fire via resolveNextTurn")
     end)
 end)
