@@ -49,7 +49,13 @@ T.suite("conversation_director.convo_beat_performance", function()
         end
         getNumActivePlayers = function() return #players end
         getSpecificPlayer = function(idx) return players[(idx or 0) + 1] end
-        sendServerCommand = function() end
+        local capturePackets = false
+        local capturedPackets = {}
+        sendServerCommand = function(player, mod, cmd, args)
+            if capturePackets then
+                capturedPackets[#capturedPackets + 1] = { mod = mod, cmd = cmd, args = args }
+            end
+        end
         Events = Events or {}
 
         require("PsychopatzCore/Collections/PC_Util")
@@ -58,13 +64,14 @@ T.suite("conversation_director.convo_beat_performance", function()
         require("PsychopatzCore/Runtime/PC_Players")
         require("PsychopatzCore/Runtime/PC_Transport")
 
+        require("PNC/Core/Base/PNC_Constants")
         require("PNC/Core/Base/PNC_Core")
-        require("PNC/Core/Networking/PNC_Network_Core")
+        require("PNC/Core/Networking/PNC_Network")
         require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
         require("PNC/ConvoEngine/TokenFormatter")
         require("PNC/ConvoEngine/Lexicon")
         require("PNC/ConvoEngine/GrammarJoin")
-        require("PNC/ConvoEngine/SocialReactions")
+        require("PNC/ConvoEngine/Social/Reaction")
 
         local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
         local DebugModel = require("PNC/UI/ConvoEngine/PNC_BeatDebugModel")
@@ -178,25 +185,21 @@ T.suite("conversation_director.convo_beat_performance", function()
             validBlueprints[choiceId] = true
         end
 
-        local capturedPackets = {}
-        local prevSend = sendServerCommand
-        sendServerCommand = function(player, mod, cmd, args)
-            capturedPackets[#capturedPackets + 1] = { mod = mod, cmd = cmd, args = args }
-        end
+        capturePackets = true
 
         require("PNC/Core/Spatial/PNC_SpatialIndex")
         local dynA = { id = "npc_dyn_a", name = "Alice", x = 102, y = 100, z = 0, alive = true, presenceState = "live" }
         local dynBusy = { id = "npc_dyn_busy", name = "BusyBob", x = 103, y = 100, z = 0, alive = true, presenceState = "live", runtime = { target = { id = "z1" } } }
         local dynCalm = { id = "npc_dyn_calm", name = "CalmCara", x = 104, y = 100, z = 0, alive = true, presenceState = "live" }
-        PNC.SpatialIndex.Upsert(dynA)
-        PNC.SpatialIndex.Upsert(dynBusy)
-        PNC.SpatialIndex.Upsert(dynCalm)
+        PNC.SpatialIndex.UpdateNPC(dynA)
+        PNC.SpatialIndex.UpdateNPC(dynBusy)
+        PNC.SpatialIndex.UpdateNPC(dynCalm)
 
         -- 1. Production ambient.group_banter hook: real blueprint offers + dynamic Turn-2 responder (CalmCara)
         local banterOk, banterTid = Beats.Emit("ambient.group_banter", {
             anchor = dynA,
             topic = "road_morale",
-        }, clockMs + 5000)
+        }, clockMs + 12000)
         assert(banterOk == true and banterTid ~= nil, "production ambient.group_banter hook must emit")
         local banterThread = Beats.ActiveThreads[banterTid]
         assert(type(banterThread) == "table" and type(banterThread.resolveNextTurn) == "function",
@@ -204,8 +207,13 @@ T.suite("conversation_director.convo_beat_performance", function()
         local banterOpenOffers = nil
         for i = 1, #capturedPackets do
             local a = capturedPackets[i].args
-            if type(a) == "table" and tostring(a.speakerID or "") == "npc_dyn_a" and type(a.offerIDs) == "table" then
-                banterOpenOffers = a.offerIDs
+            local af = type(a) == "table" and type(a.ambientFlavor) == "table" and a.ambientFlavor or nil
+            local sp = type(a) == "table" and (a.npcID or a.speakerID or (af and af.npcID)) or nil
+            local offs = (af and type(af.offerIDs) == "table" and #af.offerIDs > 0 and af.offerIDs)
+                or (type(a) == "table" and type(a.offerIDs) == "table" and #a.offerIDs > 0 and a.offerIDs)
+                or nil
+            if tostring(sp or "") == "npc_dyn_a" and offs then
+                banterOpenOffers = offs
             end
         end
         assert(type(banterOpenOffers) == "table" and #banterOpenOffers >= 1,
@@ -215,12 +223,14 @@ T.suite("conversation_director.convo_beat_performance", function()
                 "banter offerID '" .. tostring(banterOpenOffers[i]) .. "' must exist in suggest_blueprints.convo")
         end
 
-        local firedDyn = Beats.Pump(clockMs + 10000)
+        local firedDyn = Beats.Pump(clockMs + 18000)
         assert(firedDyn >= 1, "production ambient.group_banter dynamic Turn-2 responder (CalmCara) must fire")
         local sawCalmCara = false
         for i = 1, #capturedPackets do
             local a = capturedPackets[i].args
-            if type(a) == "table" and tostring(a.speakerID or "") == "npc_dyn_calm" then
+            local af = type(a) == "table" and type(a.ambientFlavor) == "table" and a.ambientFlavor or nil
+            local sp = type(a) == "table" and (a.npcID or a.speakerID or (af and af.npcID)) or nil
+            if tostring(sp or "") == "npc_dyn_calm" then
                 sawCalmCara = true
             end
         end
@@ -231,14 +241,16 @@ T.suite("conversation_director.convo_beat_performance", function()
         local expOk, expTid = Beats.Emit("environment.player_exposure", {
             anchor = dynA,
             condition = "exposed_rain",
-        }, clockMs + 16000)
+        }, clockMs + 26000)
         assert(expOk == true and expTid ~= nil, "production environment.player_exposure hook must emit")
         local expOffers = nil
         for i = expBefore + 1, #capturedPackets do
             local a = capturedPackets[i].args
-            if type(a) == "table" and type(a.offerIDs) == "table" then
-                expOffers = a.offerIDs
-            end
+            local af = type(a) == "table" and type(a.ambientFlavor) == "table" and a.ambientFlavor or nil
+            local offs = (af and type(af.offerIDs) == "table" and #af.offerIDs > 0 and af.offerIDs)
+                or (type(a) == "table" and type(a.offerIDs) == "table" and #a.offerIDs > 0 and a.offerIDs)
+                or nil
+            if offs then expOffers = offs end
         end
         assert(type(expOffers) == "table" and #expOffers >= 1,
             "production environment.player_exposure must emit weather blueprint offerIDs")
@@ -246,6 +258,8 @@ T.suite("conversation_director.convo_beat_performance", function()
             assert(validBlueprints[expOffers[i]] == true,
                 "exposure offerID '" .. tostring(expOffers[i]) .. "' must exist in suggest_blueprints.convo")
         end
-        sendServerCommand = prevSend
+        capturePackets = false
     end)
 end)
+
+return T.finish("conversation_director.convo_beat_performance")

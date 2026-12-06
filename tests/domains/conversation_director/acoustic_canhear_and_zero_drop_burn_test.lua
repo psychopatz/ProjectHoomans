@@ -65,7 +65,7 @@ local function setupRealBeatStack(topology)
         "PsychopatzCore/Runtime/PC_Transport",
         "PsychopatzCore/Events/PC_TickBus",
         "PNC/Core/Base/PNC_Core",
-        "PNC/Core/Networking/PNC_Network_Core",
+        "PNC/Core/Networking/PNC_Network",
         "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social",
         "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
         "PNC/Semantics/PNC_SemanticSpeechTransport",
@@ -82,26 +82,20 @@ local function setupRealBeatStack(topology)
     require("PsychopatzCore/Runtime/PC_Players")
     local PCTransport = require("PsychopatzCore/Runtime/PC_Transport")
 
+    require("PNC/Core/Base/PNC_Constants")
     require("PNC/Core/Base/PNC_Core")
-    require("PNC/Core/Networking/PNC_Network_Core")
+    require("PNC/Core/Networking/PNC_Network")
     require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
     require("PNC/ConvoEngine/TokenFormatter")
     require("PNC/ConvoEngine/Lexicon")
     require("PNC/ConvoEngine/GrammarJoin")
-    require("PNC/ConvoEngine/SocialReactions")
+    require("PNC/ConvoEngine/Social/Reaction")
 
     local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
     local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
     local Director = require("PNC/Semantics/PNC_ConversationDirector")
 
-    Transport.ResetRuntime()
-    Beats.NextFloorAt = 0
-    Beats.PendingTurns = {}
-    Beats.PendingCount = 0
-    Beats.ActiveThreads = {}
-    if type(Director.Reset) == "function" then
-        Director.Reset()
-    end
+    Beats.ResetRuntime()
 
     return {
         Transport = Transport,
@@ -250,3 +244,5 @@ T.suite("conversation_director.acoustic_canhear_and_zero_drop_burn", function()
         end
     end)
 end)
+
+return T.finish("conversation_director.acoustic_canhear_and_zero_drop_burn")

@@ -45,6 +45,7 @@ local function setupRealStack(topology)
     Events.OnServerCommand = {
         Add = function(fn) serverCmdHandlers[#serverCmdHandlers + 1] = fn end,
     }
+    Events.OnInitGlobalModData = Events.OnInitGlobalModData or { Add = function() end }
     triggerEvent = function(evName, modId, cmd, args)
         if evName == "OnServerCommand" then
             sentCommands[#sentCommands + 1] = {
@@ -84,13 +85,14 @@ local function setupRealStack(topology)
     require("PsychopatzCore/Runtime/PC_Players")
     local PCTransport = require("PsychopatzCore/Runtime/PC_Transport")
 
+    require("PNC/Core/Base/PNC_Constants")
     require("PNC/Core/Base/PNC_Core")
-    require("PNC/Core/Networking/PNC_Network_Core")
+    require("PNC/Core/Networking/PNC_Network")
     require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
     require("PNC/ConvoEngine/TokenFormatter")
     require("PNC/ConvoEngine/Lexicon")
     require("PNC/ConvoEngine/GrammarJoin")
-    require("PNC/ConvoEngine/SocialReactions")
+    require("PNC/ConvoEngine/Social/Reaction")
 
     local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
     local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
@@ -273,10 +275,25 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
 
             require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
             local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
-            local loadOk, loadRes = ConvoDSL.LoadText(convoSource, "social/street_interactions.convo")
-            assert(loadOk == true, topology .. ": street_interactions.convo must parse with 0 errors: " .. tostring(loadRes))
+            local parsedScript, parseErrs = ConvoDSL.ParseText(convoSource, "social/street_interactions.convo")
+            assert(type(parsedScript) == "table" and (parseErrs == nil or #parseErrs == 0),
+                topology .. ": street_interactions.convo must parse with 0 errors")
+            ConvoDSL.ApplyScripts({ parsedScript })
             assert(PNC.ConvoEngine.SocialReactions.PoolFor({ eventType = "street.greet" }) == "semantic.social.street",
                 topology .. ": street.* must map to semantic.social.street in Reaction_Pools")
+
+            require("PNC/Core/Registry/PNC_Registry")
+            require("PNC/Core/Relationships/PNC_EntityRef")
+            require("PNC/Core/Relationships/PNC_RelationshipConstants")
+            require("PNC/Core/Relationships/PNC_RelationshipTypes")
+            require("PNC/Core/Relationships/PNC_RelationshipStates")
+            require("PNC/Core/Relationships/PNC_RelationshipMath")
+            require("PNC/Social/PNC_RelationshipService")
+            local function registerTestNPC(rec)
+                if PNC.Registry and type(PNC.Registry.AddRecord) == "function" then
+                    PNC.Registry.AddRecord(rec)
+                end
+            end
 
             local player = makePlayer(1, 100, 100, 0)
             env.players[1] = player
@@ -284,6 +301,7 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                 id = "npc_street", name = "Rick", x = 103, y = 100, z = 0, alive = true,
                 social = { personality = { socialStyle = "guarded" } },
             }
+            registerTestNPC(target)
 
             local utterances = {}
             for _, act in ipairs({ "GREET", "ANTAGONIZE", "DEFUSE" }) do
@@ -313,23 +331,15 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             assert(GREET_GUARDED[utterances.GREET] == true,
                 topology .. ": guarded NPC on GREET must select greet_guarded variant, got '" .. tostring(utterances.GREET) .. "'")
 
-            -- Load real RelationshipService + Registry so trusted standing flows through real PNC.Relationships.Get
-            require("PNC/Core/Registry/PNC_Registry")
-            require("PNC/Social/PNC_RelationshipService")
             env.advanceClock(5000)
             local warmTarget = {
                 id = "npc_street_warm", name = "Glenn", x = 103, y = 100, z = 0, alive = true,
                 social = { personality = { socialStyle = "neutral" } },
             }
-            if PNC.Registry and type(PNC.Registry.Upsert) == "function" then
-                PNC.Registry.Upsert(warmTarget)
-            elseif PNC.Registry and type(PNC.Registry.Records) == "table" then
-                PNC.Registry.Records[warmTarget.id] = warmTarget
-            end
+            registerTestNPC(warmTarget)
             if PNC.Relationships and type(PNC.Relationships.SetInitialBaseline) == "function" then
-                PNC.Relationships.SetInitialBaseline("npc_street_warm", "player:player_1", "trusted", 48)
-                PNC.Relationships.SetInitialBaseline("npc_street_warm", "player:1", "trusted", 48)
-                PNC.Relationships.SetInitialBaseline("npc_street_warm", "player_1", "trusted", 48)
+                local warmStanding = { approval = 75, respect = 70, familiarity = 75 }
+                PNC.Relationships.SetInitialBaseline("npc_street_warm", "actor:player_1", warmStanding, 48)
             end
             local okWarm, resWarm = Street.HandleStreetAct(player, warmTarget, "GREET", { at = env.getClock() })
             assert(okWarm == true and type(resWarm) == "table", topology .. ": warm GREET failed")
@@ -345,6 +355,7 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                 id = "npc_street_hostile", name = "Negan", x = 103, y = 100, z = 0, alive = true,
                 social = { personality = { socialStyle = "hostile" } },
             }
+            registerTestNPC(hostileTarget)
             local okHost, resHost = Street.HandleStreetAct(player, hostileTarget, "ANTAGONIZE", { at = env.getClock() })
             assert(okHost == true and type(resHost) == "table", topology .. ": hostile ANTAGONIZE failed")
             local ANTAGONIZE_HOSTILE = {
@@ -378,12 +389,33 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
         -- Verify resolveShockingBus unpacks real 2-return PsychopatzCore.Require("core.shocking_events")
         require("PsychopatzCore/00_PsychopatzCore_Init")
         require("PsychopatzCore/Events/PsychopatzShockingEventBus")
-        local origBus = PsychopatzCore.ShockingEventBus
-        PsychopatzCore.ShockingEventBus = nil
+        require("PsychopatzCore/Kernel/PC_Kernel")
+        require("PsychopatzCore/Kernel/PC_CapabilityCatalog")
+        require("PsychopatzCore/Composition/PC_SharedComposition")
         local subOk, subBus = Beats.EnsureShockingBusSubscribed()
-        PsychopatzCore.ShockingEventBus = origBus
         assert(subOk == true and type(subBus) == "table" and type(subBus.Subscribe) == "function",
             "resolveShockingBus must unpack (true, bus) from real PsychopatzCore.Require cleanly")
+
+        local Providers = require("PNC/ConvoEngine/Interaction/Providers")
+        local Catalog = require("PNC/ConvoEngine/Interaction/Catalog")
+        local SocialDirector = require("PNC/ConvoEngine/Social/Director")
+        Catalog.ResetDraftOverlay()
+        local regOk, regErr = Catalog.Behaviors.RegisterDraft({
+            id = "behavior.test.social_paced_3step",
+            owner = "PacedRunnerTest",
+            act = "ACKNOWLEDGE",
+            mode = "one_shot",
+            stimuli = { "AMBIENT_SOCIAL_OPPORTUNITY", "NPC_SEMANTIC_ACT" },
+            requiredCapabilities = { "speech" },
+            outputs = {
+                speech = { dialogueAct = "ACKNOWLEDGE", contentTemplateID = "social.acknowledged" },
+            },
+            continuation = { mode = "emit", target = "source", expectedResponse = "ANSWER_OR_ACK" },
+            baseRelevance = 1,
+            modifiers = {},
+        })
+        assert(regOk == true, "RegisterDraft must succeed: " .. tostring(regErr))
+        SocialDirector.RegisterProvider()
 
         package.loaded["PNC/ConvoEngine/Interaction/SceneAdopters"] = nil
         local Adopters = require("PNC/ConvoEngine/Interaction/SceneAdopters")
@@ -391,12 +423,28 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             "SceneAdopters must register under PNC.ConvoEngine.InteractionSceneAdopters")
         Adopters.ResetForTests()
 
+        local function makeProjection(id)
+            return {
+                actor = Providers.NormalizeActor({
+                    id = id,
+                    capabilities = { speech = true, emote = true, movement = true },
+                    disposition = { aggression = 0.4, confidence = 0.5, forgiveness = 0.5, sociability = 0.6, empathy = 0.5, riskTolerance = 0.5 },
+                    condition = { panic = 0, stress = 0 },
+                    activity = { currentTask = "idle", idle = true },
+                }, "paced.runner.test"),
+                relationship = Providers.NormalizeRelationship({ state = "neutral", familiarity = 2, approval = 0, respect = 0 }, "paced.runner.test"),
+                knowledge = Providers.NormalizeKnowledge({ available = true, factRefs = {} }, "paced.runner.test"),
+                evidence = { schemaVersion = 1, rows = {}, providers = {}, truncated = false, matched = 0 },
+                provenance = { actor = "paced.runner.test", relationship = "paced.runner.test", knowledge = "paced.runner.test" },
+            }
+        end
+
         local p1 = makePlayer(1, 100, 100, 0)
         env.players[1] = p1
         local participants = {
-            { id = "npc_a", kind = "npc", name = "Alice", x = 101, y = 100, z = 0 },
-            { id = "npc_b", kind = "npc", name = "Bob", x = 102, y = 100, z = 0 },
-            { id = "npc_c", kind = "npc", name = "Cara", x = 103, y = 100, z = 0 },
+            { id = "npc_a", kind = "npc", name = "Alice", x = 101, y = 100, z = 0, alive = true, projection = makeProjection("npc_a") },
+            { id = "npc_b", kind = "npc", name = "Bob", x = 102, y = 100, z = 0, alive = true, projection = makeProjection("npc_b") },
+            { id = "npc_c", kind = "npc", name = "Cara", x = 103, y = 100, z = 0, alive = true, projection = makeProjection("npc_c") },
         }
         local audience = {
             { actorID = "npc_a", kind = "npc" },
@@ -406,19 +454,21 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
 
         local okSub, subReason = Adopters.SubmitSocial({
             id = "b4r2-social-1",
-            motive = "REACT",
+            motive = "SOCIALIZE",
             relevance = 0.9,
             priority = 55,
-            eventType = "DANGER_CHANGED",
+            eventType = "AMBIENT_SOCIAL_OPPORTUNITY",
             eventID = "ev-b4r2-1",
-            intent = "POST_COMBAT_CLEAR",
+            intent = "SOCIAL_TEST_PACED",
             speechAct = "INFORM",
-            subject = "ZOMBIE_HORDE",
-            topic = "COMBAT",
+            topic = "NEWS",
             speakerID = "npc_a",
             recipientID = "npc_b",
             participants = participants,
             audience = audience,
+            areaKey = "camp-b4r2",
+            perceived = false,
+            maxTurns = 3,
             at = env.getClock(),
             maxSocialSteps = 3,
         })
@@ -437,3 +487,5 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             .. tostring(Adopters.PendingStepCount()))
     end)
 end)
+
+return T.finish("conversation_director.paced_runner_bubble_floor_and_street_convo")

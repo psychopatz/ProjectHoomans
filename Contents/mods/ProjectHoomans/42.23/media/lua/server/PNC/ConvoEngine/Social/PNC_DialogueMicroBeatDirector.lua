@@ -240,8 +240,20 @@ end
 resolveStreetUtterance = function(scene, act, speechAct, responderRec)
     local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
     local lowerAct = string.lower(tostring(act or "greet"))
-    local rel = PNC.Relationships and type(PNC.Relationships.Get) == "function"
-        and PNC.Relationships.Get(scene.responderId, scene.speakerId) or nil
+    local rel = nil
+    if PNC.Relationships and type(PNC.Relationships.Get) == "function" then
+        rel = PNC.Relationships.Get(scene.responderId, scene.speakerId)
+        if not rel and scene.speakerId ~= nil then
+            local sid = tostring(scene.speakerId)
+            local ref = PNC.EntityRef
+            if ref and type(ref.ForActor) == "function" then
+                rel = PNC.Relationships.Get(scene.responderId, ref.ForActor(sid))
+            end
+            if not rel and ref and type(ref.ForNPC) == "function" then
+                rel = PNC.Relationships.Get(scene.responderId, ref.ForNPC(sid))
+            end
+        end
+    end
     local personality = type(responderRec) == "table" and type(responderRec.social) == "table"
         and type(responderRec.social.personality) == "table" and responderRec.social.personality or nil
     local style = string.lower(tostring(
@@ -249,7 +261,18 @@ resolveStreetUtterance = function(scene, act, speechAct, responderRec)
         or (type(responderRec) == "table" and responderRec.socialStyle)
         or "neutral"
     ))
-    local relTier = string.lower(tostring((type(rel) == "table" and (rel.tier or rel.state)) or "stranger"))
+    local rawRelTier = string.lower(tostring((type(rel) == "table" and (rel.tier or rel.state)) or "stranger"))
+    local REL_TIER_MAP = {
+        friend = "friendly",
+        close_friend = "trusted",
+        confidant = "trusted",
+        trusted_ally = "ally",
+        enemy = "hostile",
+        rival = "hostile",
+        distrusted = "wary",
+        neutral = "stranger",
+    }
+    local relTier = REL_TIER_MAP[rawRelTier] or rawRelTier
     local moodPrimary = string.lower(tostring(
         (type(responderRec) == "table" and type(responderRec.mood) == "table" and responderRec.mood.primary)
         or "calm"

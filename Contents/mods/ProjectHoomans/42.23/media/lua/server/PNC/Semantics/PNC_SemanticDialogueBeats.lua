@@ -674,7 +674,7 @@ function Beats.CancelThread(threadID, opts)
     local hadThread = active ~= nil
     local hasRemainingSteps = active and type(active.steps) == "table"
         and (tonumber(active.stepIndex) or 1) <= #active.steps
-    if removed > 0 or hasRemainingSteps then
+    if removed > 0 or hasRemainingSteps or (type(opts) == "table" and opts.abortedTurn == true) then
         local topic = (type(opts) == "table" and opts.topic) or (active and active.topic) or nil
         local speakerID = (type(opts) == "table" and opts.speakerID)
             or (active and active.lastSpeaker and active.lastSpeaker.id) or nil
@@ -1170,7 +1170,7 @@ function Beats.Pump(now)
         end
         Beats.PendingTurns = rem
         for tid, reason in pairs(abortedThreads) do
-            Beats.CancelThread(tid, { reason = reason, at = now })
+            Beats.CancelThread(tid, { reason = reason, at = now, abortedTurn = true })
         end
         for i = 1, #toSchedule do
             scheduleNextThreadStep(toSchedule[i].tid, now, toSchedule[i].lineText)

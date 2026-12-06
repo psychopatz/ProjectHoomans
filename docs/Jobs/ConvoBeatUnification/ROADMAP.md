@@ -1,4 +1,4 @@
-# Roadmap: Convo & Beat Unification (`B0`–`B4R2` & `C1`–`C5R1` Complete)
+# Roadmap: Convo & Beat Unification (`B0`–`B4R2` & `C1`–`C5R2` Complete)
 
 ## Parent Goal
 Make Project Hoomans' conversation and beat system trigger reliably, sound coherent and immersive across SP and Dedicated MP, eliminate split dialogue directors, duplicate queues, and polling overhead, and maintain `< 0.5 ms` average tick cost — strictly by improving the existing `ConvoDSL` + `PC_EngineSignals` + `DialogueBeats` + `ConversationDirector` + `SpeechTransport` + `SocialFlavorClient` architecture in place (zero CodeBuilder, zero vanilla file patches, zero parallel systems).
@@ -61,4 +61,4 @@ Make Project Hoomans' conversation and beat system trigger reliably, sound coher
   - Attach contextual reply `offerIDs` on player-directed ambient beats (exposure suggestions, companion need requests, post-chopper debriefs) so players can respond seamlessly from the inline bar and promote into an interactive `sceneID` only when they engage.
   - Update `convo_beat_performance_test.lua` (24 live NPCs / 3 bubbles, `< 0.5 ms` avg / `< 2.0 ms` peak), run full `python3 tests/run_tests.py --suite all` + `--tier 0` across `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading`, reconcile `docs/01_SYSTEM_MAP.md` and `docs/Jobs/ConvoBeatUnification/*`, and commit locally on `main`.
 - **Acceptance Gate:** All 3 repos 100% green, zero split queues/arbiters/fallback prose remaining, `< 0.5 ms` average tick cost verified, `git diff --check` clean, `READY FOR USER LIVE TEST`.
-- **Completed SHAs:** `C1 @ 785cf4a80`, `C2 @ 105e5fc16`, `C3 @ a84ec9934`, `C4 @ cfe89aa84`, `C5 @ 2c5caee8e`, `C5R1` post-audit 5-item repair closure committed on `main`.
+- **Completed SHAs:** `C1 @ 785cf4a80`, `C2 @ 105e5fc16`, `C3 @ a84ec9934`, `C4 @ cfe89aa84`, `C5 @ 2c5caee8e`, `C5R1 @ 0cfdca879`, `C5R2` (`psychopatzCore @ 94bbe0d4`, `ProjectHoomans` closure commit on `main`).

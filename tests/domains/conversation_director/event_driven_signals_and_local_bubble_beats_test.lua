@@ -100,13 +100,14 @@ local function setupRealB3Stack()
     require("PsychopatzCore/Runtime/PC_Players")
     local PCTransport = require("PsychopatzCore/Runtime/PC_Transport")
 
+    require("PNC/Core/Base/PNC_Constants")
     require("PNC/Core/Base/PNC_Core")
-    require("PNC/Core/Networking/PNC_Network_Core")
+    require("PNC/Core/Networking/PNC_Network")
     require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
     require("PNC/ConvoEngine/TokenFormatter")
     require("PNC/ConvoEngine/Lexicon")
     require("PNC/ConvoEngine/GrammarJoin")
-    require("PNC/ConvoEngine/SocialReactions")
+    require("PNC/ConvoEngine/Social/Reaction")
 
     local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
     Beats._UtilitiesElectricityHooked = nil
@@ -170,7 +171,7 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         -- Verify WEATHER_PERIOD updates Beats.LastWeather immediately on OnWeatherPeriodStart
         assert(Beats.LastWeather == nil, "LastWeather starts nil on fresh world boot")
         env.hooks.OnWeatherPeriodStart[1]({
-            isRaining = function() return true end,
+            getCurrentStageID = function() return 1 end,
             getCurrentStrength = function() return 0.7 end,
         })
         assert(Beats.LastWeather == "rain", "WEATHER_PERIOD signal immediately updates Beats.LastWeather to rain")
@@ -204,8 +205,8 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
 
         -- Load real SpatialIndex and register our two NPCs
         require("PNC/Core/Spatial/PNC_SpatialIndex")
-        PNC.SpatialIndex.Upsert(npcA)
-        PNC.SpatialIndex.Upsert(npcB)
+        PNC.SpatialIndex.UpdateNPC(npcA)
+        PNC.SpatialIndex.UpdateNPC(npcB)
 
         -- 1. Establish hydro power ON first, then transition true -> false -> fires once!
         env.setHydro(true)
@@ -239,8 +240,8 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         local npcB = { id = "npc_wx_b", name = "Bob", x = 104, y = 100, z = 0, alive = true, presenceState = "live" }
 
         require("PNC/Core/Spatial/PNC_SpatialIndex")
-        PNC.SpatialIndex.Upsert(npcA)
-        PNC.SpatialIndex.Upsert(npcB)
+        PNC.SpatialIndex.UpdateNPC(npcA)
+        PNC.SpatialIndex.UpdateNPC(npcB)
 
         local seenEvents = {}
         local origEmitForGroups = Beats.EmitForNearbyGroups
@@ -288,7 +289,7 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         env.players[1] = player
         local npcA = { id = "npc_stat_a", name = "Alice", x = 102, y = 100, z = 0, alive = true, presenceState = "live", needs = { hunger = 0.2, thirst = 0.2, fatigue = 0.2 } }
         require("PNC/Core/Spatial/PNC_SpatialIndex")
-        PNC.SpatialIndex.Upsert(npcA)
+        PNC.SpatialIndex.UpdateNPC(npcA)
 
         local currentRoomName = "livingroom"
         local getGridSquareCalls = 0
@@ -330,7 +331,7 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
 
         -- 3. Moving >= 4 tiles triggers a new grid scan
         npcA.x = 108
-        PNC.SpatialIndex.Upsert(npcA)
+        PNC.SpatialIndex.UpdateNPC(npcA)
         env.advanceClock(20000)
         Beats.CheckNearbyWorldObjects(env.getClock())
         assert(Beats.WorldObjectGridScans == scansBefore + 1, "moving >= 4 tiles must trigger a new scan")
@@ -386,7 +387,7 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         }
         require("PNC/Core/Behaviors/PNC_Behavior_Common")
         require("PNC/Core/Spatial/PNC_SpatialIndex")
-        PNC.SpatialIndex.Upsert(companion)
+        PNC.SpatialIndex.UpdateNPC(companion)
 
         -- Calm companion never crosses into a need band on OnCompanionNeedUpdated
         Beats.ResetCompanionNeedsRuntime()
@@ -401,7 +402,8 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         local sawMoodleSuggest = false
         for i = before + 1, #env.sentCommands do
             local cmd = env.sentCommands[i]
-            if cmd and cmd.args and tostring(cmd.args.speakerID or "") == "npc_calm_care" then
+            local sp = cmd and cmd.args and (cmd.args.npcID or cmd.args.speakerID or (cmd.args.ambientFlavor and cmd.args.ambientFlavor.npcID))
+            if tostring(sp or "") == "npc_calm_care" then
                 sawMoodleSuggest = true
                 break
             end
@@ -410,3 +412,5 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
             "calm well-fed companion must still react to hungry player moodle on CheckEnvironment")
     end)
 end)
+
+return T.finish("conversation_director.event_driven_signals_and_local_bubble_beats")
