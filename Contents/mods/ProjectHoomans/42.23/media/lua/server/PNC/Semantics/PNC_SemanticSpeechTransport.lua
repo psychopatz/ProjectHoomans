@@ -77,7 +77,7 @@ function Transport.Deliver(rec, now, opts)
         if type(opts.audienceFilter) == "function" then
             if opts.audienceFilter(p, rec) ~= true then
                 if beatAudit then
-                    logTransportAudit(diag,"transport_drop", {
+                    logTransportAudit(diag, "transport_drop", {
                         "npc=" .. npcId,
                         "eventType=" .. tostring(ev),
                         "poolID=" .. tostring(opts.poolID or "nil"),
@@ -98,7 +98,7 @@ function Transport.Deliver(rec, now, opts)
                         and math.floor(math.sqrt((px - nx) * (px - nx) + (py - ny) * (py - ny)) * 10 + 0.5) / 10
                         or -1
                     local zDiff = (pz and nz) and math.abs(pz - nz) or -1
-                    logTransportAudit(diag,"transport_drop", {
+                    logTransportAudit(diag, "transport_drop", {
                         "npc=" .. npcId,
                         "eventType=" .. tostring(ev),
                         "poolID=" .. tostring(opts.poolID or "nil"),
@@ -115,7 +115,7 @@ function Transport.Deliver(rec, now, opts)
         local aud = playerKey(p)
         if not aud then
             if beatAudit then
-                logTransportAudit(diag,"transport_drop", {
+                logTransportAudit(diag, "transport_drop", {
                     "npc=" .. npcId,
                     "eventType=" .. tostring(ev),
                     "reason=no_player_key",
@@ -126,7 +126,7 @@ function Transport.Deliver(rec, now, opts)
         if type(opts.preDeliver) == "function" then
             if opts.preDeliver(rec, aud, now, opts) ~= true then
                 if beatAudit then
-                    logTransportAudit(diag,"transport_drop", {
+                    logTransportAudit(diag, "transport_drop", {
                         "npc=" .. npcId,
                         "eventType=" .. tostring(ev),
                         "aud=" .. tostring(aud),
@@ -137,7 +137,7 @@ function Transport.Deliver(rec, now, opts)
             end
         elseif not reserveNeutralCooldown(streamKey, fam, npcId, aud, now, cd, famCd) then
             if beatAudit then
-                logTransportAudit(diag,"transport_drop", {
+                logTransportAudit(diag, "transport_drop", {
                     "npc=" .. npcId,
                     "eventType=" .. tostring(ev),
                     "aud=" .. tostring(aud),
@@ -248,7 +248,7 @@ function Transport.Deliver(rec, now, opts)
                 local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
                 local deliveryMode = (role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(p))
                     and "LOOPBACK_QUEUED" or "SOCKET_SENT"
-                logTransportAudit(diag,"transport_deliver", {
+                logTransportAudit(diag, "transport_deliver", {
                     "npc=" .. npcId,
                     "eventType=" .. tostring(ev),
                     "aud=" .. tostring(aud),
@@ -256,7 +256,7 @@ function Transport.Deliver(rec, now, opts)
                 })
             end
         elseif beatAudit then
-            logTransportAudit(diag,"transport_drop", {
+            logTransportAudit(diag, "transport_drop", {
                 "npc=" .. npcId,
                 "eventType=" .. tostring(ev),
                 "aud=" .. tostring(aud),
@@ -278,7 +278,7 @@ function Transport.Deliver(rec, now, opts)
     end
 
     if beatAudit and playerCount == 0 then
-        logTransportAudit(diag,"transport_drop", {
+        logTransportAudit(diag, "transport_drop", {
             "npc=" .. npcId,
             "eventType=" .. tostring(ev),
             "reason=no_players",

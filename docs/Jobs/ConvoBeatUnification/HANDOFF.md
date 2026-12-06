@@ -2,10 +2,10 @@
 
 ## Session Baton
 - **Status:** **`READY FOR USER LIVE TEST`** — Phases `B0`–`B4` and post-audit repair `B4R1` (all 6 audit defects) are complete, verified across `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading`, and committed locally on `main` (zero pushes, zero branches, zero unrelated dirty files touched).
-- **Final Multi-Repo Verification Evidence (`B4R1`):**
-  - `psychopatzCore @ 30ca1229`: `PASS 22/22 lua | py=3/3 | tier0=13/13` (25.68s)
-  - `ProjectHoomans`: `PASS 82/82 lua | py=1/1 | tier0=13/13` (70.86s)
-  - `DynamicTrading @ ff9abeee`: `PASS 11/11 lua | tier0=13/13` (1.90s)
+- **Final Multi-Repo Verification Evidence (`B4R1`/`B4R2`):**
+  - `psychopatzCore @ 30ca1229`: `PASS 22/22 lua | py=3/3 | tier0=13/13` (26.05s)
+  - `ProjectHoomans`: `PASS 82/82 lua | py=1/1 | tier0=13/13` (51.78s)
+  - `DynamicTrading @ ff9abeee`: `PASS 11/11 lua | tier0=13/13` (1.81s)
 
 ## B4R1 Repaired Defects (All 6 Closed)
 1. **`PC_EngineSignals.HandleWeatherPeriod` (`psychopatzCore @ 30ca1229`):** Reads real Build 42 `WeatherPeriod` Java methods (`getCurrentStageID`, `getCurrentStrength`, `getPrecipitationFinal`, `isBlizzard`, `isThunderStorm`, `isTropicalStorm`, `hasHeavyRain`, `hasStorm`, `hasBlizzard`, `hasTropical`) and maps Build 42 stage IDs cleanly (`rain`/`snow`/`storm`/`blizzard`/`fog`).

@@ -1064,14 +1064,21 @@ local function resolveShockingBus()
         return PsychopatzCore.ShockingEventBus
     end
     if PsychopatzCore and type(PsychopatzCore.Require) == "function" then
-        return PsychopatzCore.Require("core.shocking_events", "PNC_SemanticDialogueBeats")
+        local ok, bus = PsychopatzCore.Require("core.shocking_events", "PNC_SemanticDialogueBeats")
+        if ok and type(bus) == "table" then return bus end
     end
     return nil
 end
 
-local _shockBus = resolveShockingBus()
-if _shockBus and type(_shockBus.Subscribe) == "function" then
-    _shockBus.Subscribe("*", Beats.HandleShockingEvent, "PNC.DialogueBeats")
+function Beats.EnsureShockingBusSubscribed()
+    local bus = resolveShockingBus()
+    if bus and type(bus.Subscribe) == "function" then
+        bus.Subscribe("*", Beats.HandleShockingEvent, "PNC.DialogueBeats")
+        return true, bus
+    end
+    return false, nil
 end
+
+Beats.EnsureShockingBusSubscribed()
 
 return Beats

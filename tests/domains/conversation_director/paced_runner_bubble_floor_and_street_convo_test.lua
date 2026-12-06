@@ -308,32 +308,65 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
         local env = setupRealStack("sp_loopback")
         local Beats = env.Beats
 
+        -- Verify resolveShockingBus unpacks real 2-return PsychopatzCore.Require("core.shocking_events")
+        require("PsychopatzCore/00_PsychopatzCore_Init")
+        require("PsychopatzCore/Events/PsychopatzShockingEventBus")
+        local origBus = PsychopatzCore.ShockingEventBus
+        PsychopatzCore.ShockingEventBus = nil
+        local subOk, subBus = Beats.EnsureShockingBusSubscribed()
+        PsychopatzCore.ShockingEventBus = origBus
+        assert(subOk == true and type(subBus) == "table" and type(subBus.Subscribe) == "function",
+            "resolveShockingBus must unpack (true, bus) from real PsychopatzCore.Require cleanly")
+
         package.loaded["PNC/ConvoEngine/Interaction/SceneAdopters"] = nil
         local Adopters = require("PNC/ConvoEngine/Interaction/SceneAdopters")
         assert(PNC.ConvoEngine.InteractionSceneAdopters == Adopters,
             "SceneAdopters must register under PNC.ConvoEngine.InteractionSceneAdopters")
         Adopters.ResetForTests()
 
-        local okSub = Adopters.SubmitSocial({
-            topic = "supplies",
-            actorID = "npc_a",
-            targetID = "npc_b",
+        local p1 = makePlayer(1, 100, 100, 0)
+        env.players[1] = p1
+        local participants = {
+            { id = "npc_a", kind = "npc", name = "Alice", x = 101, y = 100, z = 0 },
+            { id = "npc_b", kind = "npc", name = "Bob", x = 102, y = 100, z = 0 },
+            { id = "npc_c", kind = "npc", name = "Cara", x = 103, y = 100, z = 0 },
+        }
+        local audience = {
+            { actorID = "npc_a", kind = "npc" },
+            { actorID = "npc_b", kind = "npc" },
+            { actorID = "npc_c", kind = "npc" },
+        }
+
+        local okSub, subReason = Adopters.SubmitSocial({
+            id = "b4r2-social-1",
+            motive = "REACT",
+            relevance = 0.9,
+            priority = 55,
+            eventType = "DANGER_CHANGED",
+            eventID = "ev-b4r2-1",
+            intent = "POST_COMBAT_CLEAR",
+            speechAct = "INFORM",
+            subject = "ZOMBIE_HORDE",
+            topic = "COMBAT",
+            speakerID = "npc_a",
+            recipientID = "npc_b",
+            participants = participants,
+            audience = audience,
             at = env.getClock(),
             maxSocialSteps = 3,
         })
-        if okSub and Adopters.PendingStepCount() > 0 then
-            local beforePending = Adopters.PendingStepCount()
-            env.advanceClock(4000)
+        assert(okSub == true, "SubmitSocial must admit valid 3-NPC social scene, got: " .. tostring(subReason))
+        assert(Adopters.PendingStepCount() > 0,
+            "multi-step social scene must queue follow-up steps (PendingStepCount > 0), got: "
+            .. tostring(Adopters.PendingStepCount()))
+
+        -- Advance clock and pump ONLY through Beats.Pump(now) (never Adopters.Pump directly)
+        for _ = 1, 5 do
+            env.advanceClock(3500)
             Beats.Pump(env.getClock())
-            env.advanceClock(4000)
-            Beats.Pump(env.getClock())
-            assert(Adopters.PendingStepCount() < beforePending,
-                "Beats.Pump must advance InteractionSceneAdopters pending steps")
-        else
-            -- Verify Beats.Pump cleanly reaches InteractionSceneAdopters.Pump with zero errors
-            assert(type(Adopters.Pump) == "function" and type(Adopters.PendingStepCount) == "function",
-                "InteractionSceneAdopters must expose Pump and PendingStepCount")
-            assert(Beats.Pump(env.getClock() + 100) >= 0, "Beats.Pump executes cleanly with InteractionSceneAdopters wired")
         end
+        assert(Adopters.PendingStepCount() == 0,
+            "Beats.Pump(now) must drain all InteractionSceneAdopters pending steps to 0, remaining="
+            .. tostring(Adopters.PendingStepCount()))
     end)
 end)
