@@ -189,4 +189,52 @@ T.suite("conversation_director.single_queue_and_unified_transport", function()
             assert((Beats.FloorByBubble[bB] or 0) == 0, topology .. ": Bubble B floor must remain untouched")
         end
     end)
+
+    T.test("combat_banter_arbiter_delegates_to_conversation_director_and_traces_audit", function()
+        local env = setupRealC1Stack("sp_loopback")
+        local Beats = env.Beats
+        local Director = require("PNC/Semantics/PNC_ConversationDirector")
+        local Arbiter = require("PNC/ConvoEngine/CombatBanterArbiter")
+        Director.ResetRuntime()
+        Beats.ResetAuditRuntime()
+
+        -- CombatBanterArbiter is a zero-state facade (no duplicated Streams/Speakers/Families/Teams maps)
+        assert(Arbiter.Streams == nil and Arbiter.Speakers == nil and Arbiter.Families == nil and Arbiter.Teams == nil,
+            "CombatBanterArbiter must not hold duplicated state maps")
+
+        -- Zero audit trace overhead when BeatsAuditEnabled ~= true
+        require("PNC/Core/Diagnostics/PNC_PerformanceScalingDiagnostics")
+        local diag = PNC.PerformanceScalingDiagnostics
+        diag.BeatsAuditEnabled = false
+        local ok1, reason1 = Arbiter.Reserve({
+            streamKey = "combat:c3:stream1",
+            now = env.getClock(),
+            cooldownMs = 5000,
+            speakerID = "npc_c3_1",
+            audienceKey = "p1",
+            family = "combat_kill_self",
+            priority = 60,
+        })
+        assert(ok1 == true and reason1 == "speak", "first combat reservation must succeed")
+        assert(#Beats.GetDecisionTraces(10) == 0, "no audit traces written when BeatsAuditEnabled is false")
+
+        -- When BeatsAuditEnabled == true, suppression emits structured BeatsAudit trace
+        diag.BeatsAuditEnabled = true
+        local ok2, reason2 = Arbiter.Reserve({
+            streamKey = "combat:c3:stream1",
+            now = env.getClock() + 500,
+            cooldownMs = 5000,
+            speakerID = "npc_c3_2",
+            audienceKey = "p1",
+            family = "combat_kill_self",
+            priority = 60,
+        })
+        assert(ok2 == false and reason2 == "stream_cooldown", "stream cooldown must suppress rapid repeat")
+        local traces = Beats.GetDecisionTraces(10)
+        assert(#traces >= 1 and traces[1].dropReason == "stream_cooldown",
+            "ConversationDirector combat arbiter must emit BeatsAudit trace on suppression when Audit ON")
+        local snap = Director.CombatArbiterSnapshot(8)
+        assert(snap.decisionSequence >= 2, "ConversationDirector owns the combat arbiter snapshot")
+        diag.BeatsAuditEnabled = false
+    end)
 end)

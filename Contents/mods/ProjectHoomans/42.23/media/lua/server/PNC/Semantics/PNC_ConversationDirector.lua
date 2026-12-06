@@ -854,9 +854,13 @@ function Director.ResetRuntime()
     evalCount, admittedCount, suppressedCount, relationshipDeltaCount = 0, 0, 0, 0
     local st = PNC.Semantics and PNC.Semantics.StanceAlignment or nil
     if st and type(st.ResetRuntime) == "function" then st.ResetRuntime() end
+    if type(Director.ResetCombatArbiterRuntime) == "function" then
+        Director.ResetCombatArbiterRuntime()
+    end
 end
 
 require "PNC/Semantics/PNC_StanceAlignmentService"
+require "PNC/Semantics/PNC_ConversationDirector_CombatArbiter"
 
 function Director.RegisterTopicAxis(topic, axis)
     local st = PNC.Semantics and PNC.Semantics.StanceAlignment or nil

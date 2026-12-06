@@ -1,8 +1,8 @@
 # Progress: Convo & Beat Unification (`ConvoBeatUnification`)
 
-- **Parent Goal:** `IN_PROGRESS` (Phase C2 complete; advancing to Phase C3)
-- **Current Phase:** `Phase C3 — Unify CombatBanterArbiter Into ConversationDirector`
-- **Active Next Chunk:** Fold combat stream coalescing, max-speakers-per-moment, team priority-hold, and burst tracking into `PNC_ConversationDirector.lua` and reduce `shared/PNC/ConvoEngine/CombatBanterArbiter.lua` to a thin zero-state delegating facade.
+- **Parent Goal:** `IN_PROGRESS` (Phase C3 complete; advancing to Phase C4)
+- **Current Phase:** `Phase C4 — True Event-Driven Needs & Room-Transition World Objects`
+- **Active Next Chunk:** Add O(1) `activeAlarmCount == 0` fast-path in `HouseAlarm`, fix bare `table.sort` in `PNC_NeedsScheduler.lua:54` + emit `Beats.OnCompanionNeedUpdated(record, now)` on need threshold crossings (retiring blind 10s polling in `CheckEnvironment`), and gate `CheckNearbyWorldObjects` on room/building or `>= 4`-tile movement delta.
 
 ## Verified Repo State
 | Repository | Branch | HEAD | Test Suite Verification | Unrelated Dirty Files (Preserved Untouched) |
@@ -16,6 +16,6 @@
 - `[x]` **C0 — Phase C Split-System Audit:** Complete (`AUDIT_PHASE_C.md`).
 - `[x]` **C1 — Single Paced-Turn Queue & Unified Speech Transport:** Complete (`ProjectHoomans`: `PASS 83/83 lua | py=1/1 | tier0=13/13`, 53.73s).
 - `[x]` **C2 — Move Street Acts Into `.convo` & Slim `DialogueMicroBeatDirector`:** Complete (`ProjectHoomans`: `PASS 83/83 lua | py=1/1 | tier0=13/13`, 53.00s; `street_interactions.convo` loads with 0 schema/parse errors).
-- `[ ]` **C3 — Unify `CombatBanterArbiter` Into `ConversationDirector`:** Next.
-- `[ ]` **C4 — True Event-Driven Needs & Room-Transition World Objects:** Pending.
+- `[x]` **C3 — Unify `CombatBanterArbiter` Into `ConversationDirector`:** Complete (`ProjectHoomans`: `PASS 83/83 lua | py=1/1 | tier0=13/13`, 53.50s).
+- `[ ]` **C4 — True Event-Driven Needs & Room-Transition World Objects:** Next.
 - `[ ]` **C5 — Dynamic Turn-2 Selection, Unified Speech Performance & Multi-Repo Closure:** Pending.
