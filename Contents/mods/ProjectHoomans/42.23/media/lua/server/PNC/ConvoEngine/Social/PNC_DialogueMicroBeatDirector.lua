@@ -158,6 +158,8 @@ local function normalizeActMapping(rawAct)
     return act, "GREET", "GREET", "first_contact"
 end
 
+local buildRealProjection, resolveStreetUtterance
+
 local function selectBeatAndBehavior(scene, actInput, opts)
     opts = type(opts) == "table" and opts or {}
     local rawAct = actInput.act or scene.lastAct or "GREET"
@@ -198,19 +200,9 @@ local function selectBeatAndBehavior(scene, actInput, opts)
                 confidence = 0.9,
             },
         }
+        local projection, responderRec = buildRealProjection(scene)
         local preview = interactionDirector.PreviewStimulus(stim, { sequence = scene.turnCount }, {
-            interactionProjection = {
-                actor = {
-                    capabilities = { speech = true },
-                    disposition = { confidence = 0.7, aggression = scene.tension / 100, forgiveness = 0.7 },
-                    condition = { panic = 0 },
-                },
-                relationship = {
-                    approval = 0,
-                    familiarity = scene.firstContact == true and 0 or 30,
-                },
-                world = { immediateDanger = false },
-            },
+            interactionProjection = projection,
             semanticDialogueContext = {
                 director = scene.directorSnapshot,
             },
@@ -274,7 +266,8 @@ local function selectBeatAndBehavior(scene, actInput, opts)
         end
     end
 
-    local canonicalText = tostring(act)
+    local responderRec = getRecord(scene.responderId)
+    local canonicalText = resolveStreetUtterance(scene, act, actInput.speechAct or speechAct, responderRec)
     if type(opts.surfaceRephraser) == "function" then
         -- Non-authoritative surface phrasing ONLY: never overrides beat/behavior selection.
         local rephrased = opts.surfaceRephraser({
@@ -298,6 +291,104 @@ local function selectBeatAndBehavior(scene, actInput, opts)
         directorIndexUsed = idx ~= nil,
         llmCalls = 0,
     }
+end
+
+local STREET_ACT_FALLBACKS = {
+    GREET = "Hey there. Keeping it together?",
+    AGREE = "Yeah, that makes sense.",
+    PRAISE = "Good work out here.",
+    ANTAGONIZE = "Watch yourself. Don't push me.",
+    CRITICIZE = "That wasn't smart. Do better.",
+    DISAGREE = "I don't see it that way.",
+    DEFUSE = "Easy now. No need to escalate.",
+    PACIFY = "Alright, let's cool it down.",
+}
+
+local function compareStringID(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
+local function safeSort(list, cmp)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, cmp)
+    end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then
+        return pcUtil.sort(list, cmp)
+    end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
+
+buildRealProjection = function(scene)
+    local responderRec = getRecord(scene.responderId)
+    local personality = type(responderRec) == "table" and type(responderRec.social) == "table"
+        and type(responderRec.social.personality) == "table" and responderRec.social.personality or nil
+    local rt = type(responderRec) == "table" and type(responderRec.runtime) == "table"
+        and responderRec.runtime or nil
+    local needs = type(responderRec) == "table" and type(responderRec.needs) == "table"
+        and responderRec.needs or nil
+    local rel = PNC.Relationships and type(PNC.Relationships.Get) == "function"
+        and PNC.Relationships.Get(scene.responderId, scene.speakerId) or nil
+
+    local confidence = tonumber(personality and personality.confidence)
+        or tonumber(personality and personality.bravery) or 0.55
+    local forgiveness = tonumber(personality and personality.forgiveness)
+        or tonumber(personality and personality.empathy) or 0.55
+    local panic = tonumber(needs and needs.panic) or tonumber(rt and rt.panic) or 0
+    local immediateDanger = (rt and (rt.target ~= nil or rt.inCombat == true)) == true
+    local approval = tonumber(rel and rel.approval) or 0
+    local familiarity = tonumber(rel and rel.familiarity) or (scene.firstContact == true and 0 or 20)
+
+    return {
+        actor = {
+            capabilities = { speech = true },
+            disposition = {
+                confidence = confidence,
+                aggression = math.max(0, math.min(1, (tonumber(scene.tension) or 0) / 100)),
+                forgiveness = forgiveness,
+            },
+            condition = { panic = panic },
+        },
+        relationship = {
+            approval = approval,
+            familiarity = familiarity,
+        },
+        world = { immediateDanger = immediateDanger },
+    }, responderRec
+end
+
+resolveStreetUtterance = function(scene, act, speechAct, responderRec)
+    local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    if responderRec and Transport and type(Transport.ResolveLine) == "function" then
+        local lowerAct = string.lower(tostring(act or "greet"))
+        local lineText = Transport.ResolveLine(responderRec, {
+            eventType = "street." .. lowerAct,
+            eventID = tostring(scene.sceneId or "street") .. ":" .. tostring(scene.turnCount or 1),
+            act = speechAct or act,
+            topic = scene.topic or ("social." .. lowerAct),
+            domain = "social",
+            role = lowerAct .. "_reply",
+            context = {
+                streetAct = act,
+                tension = scene.tension,
+                firstContact = scene.firstContact == true,
+            },
+        })
+        if type(lineText) == "string" and lineText ~= "" then
+            return lineText
+        end
+    end
+    return STREET_ACT_FALLBACKS[act] or "Hold on a second."
 end
 
 local function isFatalMixin(mixin)
@@ -677,7 +768,7 @@ function Director.SweepTimeouts(at)
     for id in pairs(Director.ActiveScenes) do
         ids[#ids + 1] = id
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    safeSort(ids, compareStringID)
     local closedCount = 0
     for i = 1, #ids do
         local scene = Director.ActiveScenes[ids[i]]
@@ -724,7 +815,7 @@ local function onShockingEvent(ev)
     for id in pairs(Director.ActiveScenes) do
         ids[#ids + 1] = id
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    safeSort(ids, compareStringID)
     local ex = tonumber(ev.x)
     local ey = tonumber(ev.y)
     local ez = tonumber(ev.z) or 0
@@ -778,7 +869,7 @@ function Director.Reset()
     for id in pairs(Director.ActiveScenes) do
         ids[#ids + 1] = id
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    safeSort(ids, compareStringID)
     for i = 1, #ids do
         local scene = Director.ActiveScenes[ids[i]]
         if scene then

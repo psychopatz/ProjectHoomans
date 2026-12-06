@@ -253,6 +253,18 @@ function Transport.Deliver(rec, now, opts)
         end
     end)
 
+    if sent > 0 then
+        local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+        if dir and type(dir.RecordRecentRealization) == "function" then
+            if opts.realizationID ~= nil and tostring(opts.realizationID) ~= "" then
+                dir.RecordRecentRealization(npcId, tostring(opts.realizationID))
+            end
+            if type(opts.text) == "string" and opts.text ~= "" then
+                dir.RecordRecentRealization(npcId, opts.text)
+            end
+        end
+    end
+
     if beatAudit and playerCount == 0 then
         diag.LogBeatsAudit("transport_drop", {
             "npc=" .. npcId,

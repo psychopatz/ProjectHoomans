@@ -270,6 +270,52 @@ function Service.HandleStreetAct(sourceOrId, targetNpcOrId, rawAct, opts)
         end
     end
 
+    -- 3b. Deliver real spoken .convo reply through unified SpeechTransport
+    local deliveredCount = 0
+    local utteranceText = scene and scene.utteranceText or nil
+    local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    if Transport and type(Transport.Deliver) == "function" then
+        local lowerAct = string.lower(act)
+        if type(utteranceText) ~= "string" or utteranceText == "" or utteranceText == act then
+            if type(Transport.ResolveLine) == "function" then
+                utteranceText = Transport.ResolveLine(target, {
+                    eventType = "street." .. lowerAct,
+                    eventID = "street:" .. lowerAct .. ":" .. tostring(target.id) .. ":" .. tostring(current),
+                    act = spec.speechAct,
+                    topic = spec.socialType,
+                    domain = "social",
+                    role = lowerAct .. "_reply",
+                    addressee = source.record,
+                    context = {
+                        streetAct = act,
+                        tension = scene and scene.tension or nil,
+                        firstContact = opts.firstContact == true,
+                    },
+                })
+            end
+        end
+        if type(utteranceText) == "string" and utteranceText ~= "" then
+            local sent = Transport.Deliver(target, current, {
+                eventType = "street." .. lowerAct,
+                eventRef = "street:" .. lowerAct .. ":" .. tostring(target.id) .. ":" .. tostring(current),
+                act = spec.speechAct,
+                domain = "social",
+                topic = spec.socialType,
+                channel = "social",
+                lane = "beat",
+                family = "street_interaction",
+                threadID = scene and scene.sceneId or ("street:" .. tostring(target.id)),
+                priority = act == "ANTAGONIZE" and 55 or 45,
+                text = utteranceText,
+                context = {
+                    streetAct = act,
+                    tension = scene and scene.tension or nil,
+                },
+            })
+            deliveredCount = (sent == true) and 1 or (tonumber(sent) or 0)
+        end
+    end
+
     -- 4. Witness-only PsychopatzSocial memory recording (zero leaks to non-witnesses)
     local witnessRes = nil
     if PNC.SocialWitness and type(PNC.SocialWitness.RecordWitnessedEvent) == "function" then
@@ -311,6 +357,8 @@ function Service.HandleStreetAct(sourceOrId, targetNpcOrId, rawAct, opts)
         beatId = scene and scene.beatId or nil,
         behaviorId = scene and scene.behaviorId or nil,
         tension = scene and scene.tension or nil,
+        utteranceText = utteranceText,
+        deliveredCount = deliveredCount,
         bark = barkResult,
         witnessCount = witnessRes and witnessRes.recordedCount or 0,
         excludedCount = witnessRes and #(witnessRes.excluded or {}) or 0,

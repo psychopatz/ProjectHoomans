@@ -205,6 +205,10 @@ function Transport.ResolveLine(rec, opts)
     end
     if opts.inCombat ~= nil then context.inCombat = opts.inCombat == true end
 
+    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local hasRecent = dir and type(dir.HasRecentRealization) == "function" and dir.HasRecentRealization or nil
+    local speakerID = tostring(rec.id)
+
     local res
     if opts.templateID ~= nil or opts.fallback ~= nil then
         res = {
@@ -215,21 +219,59 @@ function Transport.ResolveLine(rec, opts)
         }
     else
         res = react.Resolve({
-            eventType = evType, eventID = ref, npcID = tostring(rec.id),
+            eventType = evType, eventID = ref, npcID = speakerID,
             act = act, topic = topic, poolID = opts.poolID, context = context,
         })
+        if type(res) == "table" and hasRecent then
+            local candKey = tostring(res.realizationID or res.fallback or res.text or "")
+            if candKey ~= "" and hasRecent(speakerID, candKey) then
+                for attempt = 1, 3 do
+                    local altRes = react.Resolve({
+                        eventType = evType,
+                        eventID = tostring(ref) .. ":alt" .. tostring(attempt),
+                        npcID = speakerID,
+                        act = act,
+                        topic = topic,
+                        poolID = opts.poolID,
+                        context = context,
+                    })
+                    if type(altRes) == "table" then
+                        local altKey = tostring(altRes.realizationID or altRes.fallback or altRes.text or "")
+                        if altKey ~= "" and not hasRecent(speakerID, altKey) then
+                            res = altRes
+                            break
+                        end
+                    end
+                end
+            end
+        end
     end
     if type(res) ~= "table" then return nil, nil end
 
     local raw = res.fallback or res.text
     sr = sr or (PNC.ConvoEngine and PNC.ConvoEngine.SpeechRealization)
     if sr and type(sr.Apply) == "function" then
+        local baseSalt = tostring(ref or "") .. ":" .. speakerID
         local ap = sr.Apply(
             { selectionID = res.realizationID, templateID = res.templateID, fallback = raw },
-            { npcID = tostring(rec.id), phraseSalt = tostring(ref or "") .. ":" .. tostring(rec.id) }
+            { npcID = speakerID, phraseSalt = baseSalt }
         )
         if type(ap) == "table" and type(ap.fallback) == "string" and ap.fallback ~= "" then
             raw = ap.fallback
+            if hasRecent and hasRecent(speakerID, raw) then
+                for attempt = 1, 3 do
+                    local altAp = sr.Apply(
+                        { selectionID = res.realizationID, templateID = res.templateID, fallback = res.fallback or res.text },
+                        { npcID = speakerID, phraseSalt = baseSalt .. ":alt" .. tostring(attempt) }
+                    )
+                    if type(altAp) == "table" and type(altAp.fallback) == "string"
+                        and altAp.fallback ~= "" and not hasRecent(speakerID, altAp.fallback)
+                    then
+                        raw = altAp.fallback
+                        break
+                    end
+                end
+            end
         end
     end
     if type(raw) ~= "string" or raw == "" then return nil, nil end

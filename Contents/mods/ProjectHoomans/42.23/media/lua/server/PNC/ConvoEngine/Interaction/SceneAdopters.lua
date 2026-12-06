@@ -83,30 +83,111 @@ function Adopters.SocialConversation()
     return socialConversation
 end
 
-local function deliverConversationSteps(scene, social, audience, conversation)
-    for _, step in ipairs(
-        type(conversation) == "table"
-            and type(conversation.steps) == "table"
-            and conversation.steps or {}
-    ) do
+local pendingSceneSteps = {}
+local MAX_PENDING_SCENE_STEPS = 24
+
+local function sceneNowMs(at)
+    if at ~= nil then return tonumber(at) or 0 end
+    if PNC.Core and type(PNC.Core.Now) == "function" then
+        return tonumber(PNC.Core.Now()) or 0
+    end
+    return 0
+end
+
+local function stepTextLength(step)
+    local res = type(step) == "table" and step.result or nil
+    local text = (type(res) == "table" and (res.text or res.utterance or res.fallback)) or ""
+    return #(tostring(text))
+end
+
+local function computeSceneStepPaceMs(step)
+    local readHold = 1200 + stepTextLength(step) * 22
+    if readHold < 1600 then readHold = 1600 end
+    if readHold > 3600 then readHold = 3600 end
+    return readHold + 450
+end
+
+local function deliverSingleStep(scene, social, audience, step)
+    SceneTransport.DeliverAffordance(
+        scene,
+        step.selected,
+        {
+            speakerID = step.decision and step.decision.actorID,
+            recipientID = step.decision and step.decision.targetID,
+            topic = social and social.topic,
+            factRefs = step.request and step.request.factRefs,
+            eventRefs = step.request and step.request.eventRefs,
+            sequence = step.result.semanticHistoryEvent
+                and step.result.semanticHistoryEvent.sequence,
+        },
+        audience
+    )
+    SceneTransport.Deliver(scene, step.result, audience)
+end
+
+local function deliverConversationSteps(scene, social, audience, conversation, immediate, at)
+    local steps = type(conversation) == "table"
+        and type(conversation.steps) == "table"
+        and conversation.steps or {}
+    local emitSteps = {}
+    for i = 1, #steps do
+        local step = steps[i]
         if step.mode == "emit" and step.selected and step.result then
-            SceneTransport.DeliverAffordance(
-                scene,
-                step.selected,
-                {
-                    speakerID = step.decision and step.decision.actorID,
-                    recipientID = step.decision and step.decision.targetID,
-                    topic = social and social.topic,
-                    factRefs = step.request and step.request.factRefs,
-                    eventRefs = step.request and step.request.eventRefs,
-                    sequence = step.result.semanticHistoryEvent
-                        and step.result.semanticHistoryEvent.sequence,
-                },
-                audience
-            )
-            SceneTransport.Deliver(scene, step.result, audience)
+            emitSteps[#emitSteps + 1] = step
         end
     end
+    if #emitSteps == 0 then return 0 end
+
+    if immediate == true or #emitSteps == 1 then
+        for i = 1, #emitSteps do
+            deliverSingleStep(scene, social, audience, emitSteps[i])
+        end
+        return #emitSteps
+    end
+
+    -- Step 1 delivers immediately; steps 2..N are paced turn-by-turn via Adopters.Pump(now)
+    deliverSingleStep(scene, social, audience, emitSteps[1])
+    local now = sceneNowMs(at)
+    local dueAt = now + computeSceneStepPaceMs(emitSteps[1])
+    for i = 2, #emitSteps do
+        while #pendingSceneSteps >= MAX_PENDING_SCENE_STEPS do
+            table.remove(pendingSceneSteps, 1)
+        end
+        pendingSceneSteps[#pendingSceneSteps + 1] = {
+            scene = scene,
+            social = social,
+            audience = audience,
+            step = emitSteps[i],
+            dueAt = dueAt,
+            expiresAt = dueAt + 12000,
+        }
+        dueAt = dueAt + computeSceneStepPaceMs(emitSteps[i])
+    end
+    return 1
+end
+
+function Adopters.Pump(at)
+    if #pendingSceneSteps == 0 then return 0 end
+    local now = sceneNowMs(at)
+    local rem = {}
+    local delivered = 0
+    for i = 1, #pendingSceneSteps do
+        local entry = pendingSceneSteps[i]
+        if now >= (entry.expiresAt or math.huge) then
+            -- expired
+        elseif now < entry.dueAt then
+            rem[#rem + 1] = entry
+        else
+            deliverSingleStep(entry.scene, entry.social, entry.audience, entry.step)
+            delivered = delivered + 1
+        end
+    end
+    pendingSceneSteps = rem
+    return delivered
+end
+
+function Adopters.PendingStepCount()
+    return #pendingSceneSteps
 end
 
 function Adopters.SubmitSocial(spec)
@@ -142,7 +223,7 @@ function Adopters.SubmitSocial(spec)
         { maxSteps = math.min(3, tonumber(spec.maxSocialSteps) or 3) }
     )
     result.socialConversation = conversation
-    deliverConversationSteps(result.scene, social, audience, conversation)
+    deliverConversationSteps(result.scene, social, audience, conversation, spec.immediateDelivery == true, spec.at)
 
     if result.scene.status ~= "active"
         and type(socialConversation.ForgetScene) == "function"
@@ -211,6 +292,7 @@ function Adopters.Snapshot()
 end
 
 function Adopters.ResetForTests(runtime)
+    pendingSceneSteps = {}
     metrics.actorQueries = 0
     metrics.hordeEvents = 0
     metrics.postCombatEvents = 0

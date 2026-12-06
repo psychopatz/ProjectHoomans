@@ -297,6 +297,9 @@ function Beats.BuildWorldThread(a, b, spec)
         threadID = ref,
         family = spec.family,
         eventRef = ref,
+        topic = spec.topic or "world_event",
+        groupKey = spec.groupKey,
+        bubbleKey = spec.bubbleKey,
         opening = {
             speaker = a,
             addressee = b,

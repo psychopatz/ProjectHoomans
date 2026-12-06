@@ -24,6 +24,8 @@ local STORY_TTL_MS = 12 * 60 * 1000
 local MAX_PAIR_BUDGET_KEYS = 64
 local MAX_INTERRUPTED_GROUPS = 16
 local INTERRUPTION_TTL_MS = 60000
+local MAX_RECENT_LINE_SPEAKERS = 64
+local MAX_RECENT_LINES_PER_SPEAKER = 16
 local MAX_APPROVAL_PER_HOUR = 6
 local MAX_RESPECT_PER_HOUR = 4
 
@@ -32,6 +34,7 @@ local saturation, saturationOrder = {}, {}
 local storyMoments, storyGroupOrder = {}, {}
 local groupChronicles, chronicleGroupOrder = {}, {}
 local interruptedThreads, interruptedOrder = {}, {}
+local recentLinesBySpeaker, recentLineSpeakerOrder = {}, {}
 local recentSpeakerAt = {}
 local pairDeltaBudgets, pairBudgetOrder = {}, {}
 local evalSeq = 0
@@ -780,12 +783,63 @@ function Director.ConsumeInterruption(groupKey, at)
     return entry
 end
 
+function Director.RecordRecentRealization(speakerID, lineKey)
+    speakerID = tostring(speakerID or "")
+    lineKey = tostring(lineKey or "")
+    if speakerID == "" or lineKey == "" then return false end
+    local bucket = recentLinesBySpeaker[speakerID]
+    if not bucket then
+        while #recentLineSpeakerOrder >= MAX_RECENT_LINE_SPEAKERS do
+            local oldest = table.remove(recentLineSpeakerOrder, 1)
+            recentLinesBySpeaker[oldest] = nil
+        end
+        bucket = { order = {}, set = {} }
+        recentLinesBySpeaker[speakerID] = bucket
+        recentLineSpeakerOrder[#recentLineSpeakerOrder + 1] = speakerID
+    end
+    if bucket.set[lineKey] then
+        for i = #bucket.order, 1, -1 do
+            if bucket.order[i] == lineKey then
+                table.remove(bucket.order, i)
+                break
+            end
+        end
+    else
+        while #bucket.order >= MAX_RECENT_LINES_PER_SPEAKER do
+            local evicted = table.remove(bucket.order, 1)
+            bucket.set[evicted] = nil
+        end
+        bucket.set[lineKey] = true
+    end
+    bucket.order[#bucket.order + 1] = lineKey
+    return true
+end
+
+function Director.HasRecentRealization(speakerID, lineKey)
+    speakerID = tostring(speakerID or "")
+    lineKey = tostring(lineKey or "")
+    if speakerID == "" or lineKey == "" then return false end
+    local bucket = recentLinesBySpeaker[speakerID]
+    return bucket ~= nil and bucket.set[lineKey] == true
+end
+
+function Director.GetRecentRealizations(speakerID)
+    local bucket = recentLinesBySpeaker[tostring(speakerID or "")]
+    if not bucket then return {} end
+    local out = {}
+    for i = 1, #bucket.order do
+        out[i] = bucket.order[i]
+    end
+    return out
+end
+
 function Director.ResetRuntime()
     voiceCache, voiceOrder = {}, {}
     saturation, saturationOrder = {}, {}
     storyMoments, storyGroupOrder = {}, {}
     groupChronicles, chronicleGroupOrder = {}, {}
     interruptedThreads, interruptedOrder = {}, {}
+    recentLinesBySpeaker, recentLineSpeakerOrder = {}, {}
     recentSpeakerAt = {}
     pairDeltaBudgets, pairBudgetOrder = {}, {}
     evalSeq = 0

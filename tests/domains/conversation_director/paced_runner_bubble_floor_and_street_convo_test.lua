@@ -1,0 +1,286 @@
+-- Phase B2 real-runtime verification: turn-by-turn paced beat runner, bubble-scoped speech floors,
+-- combat abort -> StoryRecall interruption, non-fatal shock pause/resume, recent-realization LRU,
+-- and StreetInteraction .convo delivery across SP loopback and Dedicated MP.
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
+
+local function setupRealStack(topology)
+    T.addPackagePaths()
+
+    local isSrv = topology == "mp_server"
+    isServer = function() return isSrv end
+    isClient = function() return false end
+
+    local clockMs = 100000
+    getTimeInMillis = function() return clockMs end
+    getTimestampMs = function() return clockMs end
+    getGameTime = function()
+        return { getWorldAgeHours = function() return 36.0 end }
+    end
+
+    local players = {}
+    local sentCommands = {}
+
+    getOnlinePlayers = function()
+        return {
+            size = function() return #players end,
+            get = function(_, idx) return players[idx + 1] end,
+        }
+    end
+    getNumActivePlayers = function() return #players end
+    getSpecificPlayer = function(idx) return players[(idx or 0) + 1] end
+    getPlayer = function() return players[1] end
+
+    sendServerCommand = function(player, modId, cmd, args)
+        sentCommands[#sentCommands + 1] = {
+            mode = "mp_socket",
+            player = player,
+            modId = modId,
+            cmd = cmd,
+            args = args,
+        }
+    end
+
+    Events = Events or {}
+    local serverCmdHandlers = {}
+    Events.OnServerCommand = {
+        Add = function(fn) serverCmdHandlers[#serverCmdHandlers + 1] = fn end,
+    }
+    triggerEvent = function(evName, modId, cmd, args)
+        if evName == "OnServerCommand" then
+            sentCommands[#sentCommands + 1] = {
+                mode = "sp_loopback",
+                modId = modId,
+                cmd = cmd,
+                args = args,
+            }
+            for i = 1, #serverCmdHandlers do
+                serverCmdHandlers[i](modId, cmd, args)
+            end
+        end
+    end
+
+    local resetModules = {
+        "PsychopatzCore/Runtime/PC_RuntimeRole",
+        "PsychopatzCore/Runtime/PC_Players",
+        "PsychopatzCore/Runtime/PC_Transport",
+        "PsychopatzCore/Events/PC_TickBus",
+        "PNC/Core/Base/PNC_Core",
+        "PNC/Core/Networking/PNC_Network_Core",
+        "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social",
+        "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
+        "PNC/Semantics/PNC_SemanticSpeechTransport",
+        "PNC/Semantics/PNC_SemanticDialogueBeats",
+        "PNC/Semantics/PNC_ConversationDirector",
+        "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector",
+        "PNC/ConvoEngine/Social/PNC_StreetInteractionService",
+    }
+    for i = 1, #resetModules do
+        package.loaded[resetModules[i]] = nil
+    end
+
+    require("PsychopatzCore/Collections/PC_Util")
+    require("PsychopatzCore/Events/PC_TickBus")
+    require("PsychopatzCore/Runtime/PC_RuntimeRole")
+    require("PsychopatzCore/Runtime/PC_Players")
+    local PCTransport = require("PsychopatzCore/Runtime/PC_Transport")
+
+    require("PNC/Core/Base/PNC_Core")
+    require("PNC/Core/Networking/PNC_Network_Core")
+    require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
+    require("PNC/ConvoEngine/TokenFormatter")
+    require("PNC/ConvoEngine/Lexicon")
+    require("PNC/ConvoEngine/GrammarJoin")
+    require("PNC/ConvoEngine/SocialReactions")
+
+    local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
+    local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
+    local Director = require("PNC/Semantics/PNC_ConversationDirector")
+    local MicroBeat = require("PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector")
+    local Street = require("PNC/ConvoEngine/Social/PNC_StreetInteractionService")
+
+    Transport.ResetRuntime()
+    Beats.ResetRuntime()
+    if type(Director.ResetRuntime) == "function" then Director.ResetRuntime() end
+    if type(MicroBeat.Reset) == "function" then MicroBeat.Reset() end
+
+    return {
+        Transport = Transport,
+        Beats = Beats,
+        Director = Director,
+        MicroBeat = MicroBeat,
+        Street = Street,
+        players = players,
+        sentCommands = sentCommands,
+        flushLoopback = function()
+            if PCTransport and type(PCTransport.FlushLoopback) == "function" then
+                PCTransport.FlushLoopback()
+            elseif PsychopatzCore and PsychopatzCore.TickBus and type(PsychopatzCore.TickBus.Tick) == "function" then
+                PsychopatzCore.TickBus.Tick(clockMs)
+            end
+        end,
+        getClock = function() return clockMs end,
+        advanceClock = function(delta) clockMs = clockMs + delta end,
+    }
+end
+
+local function makePlayer(id, x, y, z)
+    return {
+        getOnlineID = function() return id end,
+        getUsername = function() return "player_" .. tostring(id) end,
+        getX = function() return x end,
+        getY = function() return y end,
+        getZ = function() return z end,
+        isDead = function() return false end,
+        isLocalPlayer = function() return not isServer() end,
+        getCurrentSquare = function() return nil end,
+    }
+end
+
+T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", function()
+    T.test("turn_by_turn_pacing_combat_abort_and_non_fatal_shock_pause", function()
+        local env = setupRealStack("sp_loopback")
+        local Beats = env.Beats
+        local Director = env.Director
+
+        env.players[1] = makePlayer(1, 100, 100, 0)
+        local npcA = { id = "npc_a", name = "Alice", x = 102, y = 100, z = 0, alive = true }
+        local npcB = { id = "npc_b", name = "Bob", x = 104, y = 100, z = 0, alive = true }
+        local npcC = { id = "npc_c", name = "Cara", x = 105, y = 100, z = 0, alive = true }
+
+        -- 1. 3-turn paced beat: only 1 pending turn at a time, advancing turn-by-turn
+        local tid, ok = Beats.StartThread({
+            threadID = "paced_3turn",
+            groupKey = "squad_alpha",
+            topic = "rain_shelter",
+            opening = { speaker = npcA, addressee = npcB, eventType = "test.paced", fallback = "Sky is turning dark." },
+            replies = {
+                { speaker = npcB, addressee = npcA, eventType = "test.paced", fallback = "We should check the roof before it pours." },
+                { speaker = npcC, addressee = npcB, eventType = "test.paced", fallback = "I already grabbed the tarps." },
+            },
+        }, env.getClock(), {})
+        assert(ok == true and tid == "paced_3turn", "3-turn thread should start")
+        env.flushLoopback()
+        assert(#env.sentCommands == 1, "only turn 1 should deliver immediately")
+        assert(Beats.PendingCount == 1, "only next single turn (turn 2) should be queued")
+
+        -- Too early (+500ms): Turn 2 must NOT fire yet
+        env.advanceClock(500)
+        Beats.Pump(env.getClock())
+        env.flushLoopback()
+        assert(#env.sentCommands == 1, "turn 2 must wait for speech hold + breath gap")
+
+        -- After hold + breath gap (+2200ms more = 2700ms): Turn 2 delivers and queues Turn 3
+        env.advanceClock(2200)
+        Beats.Pump(env.getClock())
+        env.flushLoopback()
+        assert(#env.sentCommands == 2, "turn 2 should deliver after hold + breath gap")
+        assert(Beats.PendingCount == 1, "turn 3 should now be queued")
+
+        -- Non-fatal shock pauses Turn 3 by +2200ms
+        local paused = Beats.HandleShockingEvent({
+            x = 104, y = 100, z = 0, radius = 15, severity = "low", eventType = "noise",
+        }, env.getClock())
+        assert(paused == 1, "non-fatal shock should pause active thread")
+
+        -- At original turn 3 time (+2700ms): still paused!
+        env.advanceClock(2700)
+        Beats.Pump(env.getClock())
+        env.flushLoopback()
+        assert(#env.sentCommands == 2, "turn 3 must stay paused during non-fatal shock")
+
+        -- After shock pause elapses (+2500ms more): Turn 3 resumes and delivers!
+        env.advanceClock(2500)
+        Beats.Pump(env.getClock())
+        env.flushLoopback()
+        assert(#env.sentCommands == 3, "turn 3 should resume and deliver after non-fatal shock pause")
+        assert(Beats.PendingCount == 0, "thread should complete cleanly")
+
+        -- 2. Mid-conversation combat aborts Turn 2 and records StoryRecall interruption
+        env.advanceClock(5000)
+        local tid2, ok2 = Beats.StartThread({
+            threadID = "combat_abort_thread",
+            groupKey = "squad_alpha",
+            topic = "camp_supplies",
+            opening = { speaker = npcA, addressee = npcB, eventType = "test.combat", fallback = "How much food is left?" },
+            replies = {
+                { speaker = npcB, addressee = npcA, eventType = "test.combat", fallback = "Enough for two days." },
+            },
+        }, env.getClock(), {})
+        assert(ok2 == true and tid2 ~= nil, "second thread should start")
+        env.flushLoopback()
+        assert(#env.sentCommands == 4, "turn 1 of second thread should deliver")
+
+        -- Speaker B enters combat before Turn 2 fires
+        npcB.runtime = { target = { id = "zed_1" } }
+        env.advanceClock(3000)
+        Beats.Pump(env.getClock())
+        env.flushLoopback()
+        assert(#env.sentCommands == 4, "turn 2 must abort when speaker enters combat")
+        assert(Beats.PendingCount == 0, "aborted thread must have 0 pending turns")
+
+        local interruption = Director.ConsumeInterruption("squad_alpha", env.getClock())
+        assert(type(interruption) == "table" and interruption.topic == "camp_supplies"
+            and interruption.reason == "combat_abort",
+            "combat abort must record StoryRecall interruption")
+    end)
+
+    T.test("bubble_scoped_floor_isolation_and_recent_realization_lru", function()
+        local env = setupRealStack("mp_server")
+        local Beats = env.Beats
+        local Director = env.Director
+
+        -- Two distant players in two separate 24-tile bubbles
+        env.players[1] = makePlayer(1, 100, 100, 0)
+        env.players[2] = makePlayer(2, 1000, 1000, 0)
+
+        local npcBubbleA = { id = "npc_ba", name = "A", x = 102, y = 100, z = 0, alive = true }
+        local npcBubbleB = { id = "npc_bb", name = "B", x = 1002, y = 1000, z = 0, alive = true }
+
+        local tidA, okA = Beats.StartThread({
+            threadID = "bubble_a_thread",
+            opening = { speaker = npcBubbleA, eventType = "test.bubble", fallback = "Bubble A speaking." },
+        }, env.getClock(), {})
+        assert(okA == true and tidA ~= nil, "Bubble A should deliver immediately")
+
+        -- Bubble B speaks at the EXACT same timestamp: must NOT be deferred by Bubble A's floor!
+        local tidB, okB = Beats.StartThread({
+            threadID = "bubble_b_thread",
+            opening = { speaker = npcBubbleB, eventType = "test.bubble", fallback = "Bubble B speaking." },
+        }, env.getClock(), {})
+        assert(okB == true and tidB ~= nil, "Bubble B should deliver immediately without Bubble A deferral")
+        assert(Beats.PendingCount == 0, "neither bubble should have been deferred")
+        assert(#env.sentCommands == 2, "both bubbles delivered independently on same tick")
+
+        -- Per-speaker recent-realization LRU cap (16 entries)
+        for i = 1, 20 do
+            Director.RecordRecentRealization("npc_ba", "line_" .. tostring(i))
+        end
+        assert(Director.HasRecentRealization("npc_ba", "line_20") == true, "most recent line retained")
+        assert(Director.HasRecentRealization("npc_ba", "line_5") == true, "16th recent line retained")
+        assert(Director.HasRecentRealization("npc_ba", "line_1") == false, "oldest line evicted past LRU cap 16")
+    end)
+
+    T.test("street_interaction_emits_real_spoken_lines_in_sp_and_mp", function()
+        for _, topology in ipairs({ "sp_loopback", "mp_server" }) do
+            local env = setupRealStack(topology)
+            local Street = env.Street
+
+            local player = makePlayer(1, 100, 100, 0)
+            env.players[1] = player
+            local target = { id = "npc_street", name = "Rick", x = 103, y = 100, z = 0, alive = true }
+
+            for _, act in ipairs({ "GREET", "ANTAGONIZE", "DEFUSE" }) do
+                env.advanceClock(5000)
+                local before = #env.sentCommands
+                local ok, res = Street.HandleStreetAct(player, target, act, { at = env.getClock() })
+                assert(ok == true and type(res) == "table", topology .. ": HandleStreetAct(" .. act .. ") failed")
+                assert(type(res.utteranceText) == "string" and res.utteranceText ~= "" and res.utteranceText ~= act,
+                    topology .. ": utteranceText must be real spoken text, not raw act '" .. tostring(res.utteranceText) .. "'")
+                assert((tonumber(res.deliveredCount) or 0) >= 1,
+                    topology .. ": HandleStreetAct(" .. act .. ") must deliver through SpeechTransport")
+                env.flushLoopback()
+                assert(#env.sentCommands > before, topology .. ": packet must reach transport for " .. act)
+            end
+        end
+    end)
+end)

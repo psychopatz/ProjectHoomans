@@ -22,14 +22,18 @@ Beats.PendingCount = tonumber(Beats.PendingCount) or #Beats.PendingTurns
 Beats.NextDueAt = Beats.NextDueAt
 Beats.NextEnvCheckAt = tonumber(Beats.NextEnvCheckAt) or 0
 Beats.NextFloorAt = tonumber(Beats.NextFloorAt) or 0
+Beats.FloorByBubble = Beats.FloorByBubble or {}
 Beats.FLOOR_GAP_MS = 1650
 Beats.URGENT_PRIORITY = 60
 Beats.LastWeather = Beats.LastWeather
 Beats._seq = tonumber(Beats._seq) or 0
 Beats.ActiveThreads = Beats.ActiveThreads or {}
 
-local MAX_Q, MAX_THREADS = 32, 32
-local hooks, hookCooldowns, threadOrder = {}, {}, {}
+local MAX_Q, MAX_THREADS, MAX_BUBBLES = 32, 16, 16
+local BUBBLE_TILE_SIZE = 24
+local MAX_TURN_PAIR_DIST_SQ = 12 * 12
+local SHOCK_PAUSE_MS = 2200
+local hooks, hookCooldowns, threadOrder, floorBubbleOrder = {}, {}, {}, {}
 
 local function safeSort(list, cmp)
     if PNC.Core and type(PNC.Core.Sort) == "function" then
@@ -117,7 +121,8 @@ local function purgeTurnsForThread(tid)
     return removed
 end
 
-local function registerThread(tid, now, expiresAt, participants)
+local function registerThread(tid, now, expiresAt, participants, meta)
+    meta = type(meta) == "table" and meta or {}
     if not Beats.ActiveThreads[tid] then
         while #threadOrder >= MAX_THREADS do
             local oldest = table.remove(threadOrder, 1)
@@ -132,6 +137,15 @@ local function registerThread(tid, now, expiresAt, participants)
         expiresAt = expiresAt,
         participants = participants,
         status = "active",
+        bubbleKey = meta.bubbleKey or "global",
+        groupKey = meta.groupKey,
+        topic = meta.topic,
+        family = meta.family,
+        steps = meta.steps or {},
+        stepIndex = tonumber(meta.stepIndex) or 1,
+        pauseCount = 0,
+        ctx = meta.ctx,
+        lastSpeaker = meta.lastSpeaker,
     }
 end
 
@@ -370,31 +384,158 @@ local function deliverTurn(t, tid, now, ctx)
     if okSent and type(t.onDelivered) == "function" then
         pcall(t.onDelivered, t, tid, now, ctx)
     end
-    return okSent
+    return okSent, lineText
 end
 
-function Beats.NotifyExternalSpeech(now, holdMs)
+function Beats.ResolveBubbleKey(x, y, explicitKey)
+    if explicitKey ~= nil and tostring(explicitKey) ~= "" then
+        return tostring(explicitKey)
+    end
+    local nx, ny = tonumber(x), tonumber(y)
+    if nx ~= nil and ny ~= nil and nx == nx and ny == ny then
+        return "b:" .. tostring(math.floor(nx / BUBBLE_TILE_SIZE))
+            .. ":" .. tostring(math.floor(ny / BUBBLE_TILE_SIZE))
+    end
+    return "global"
+end
+
+local function setBubbleFloor(bubbleKey, untilAt)
+    local key = tostring(bubbleKey or "global")
+    if Beats.FloorByBubble[key] == nil then
+        while #floorBubbleOrder >= MAX_BUBBLES do
+            local oldest = table.remove(floorBubbleOrder, 1)
+            Beats.FloorByBubble[oldest] = nil
+        end
+        floorBubbleOrder[#floorBubbleOrder + 1] = key
+    end
+    Beats.FloorByBubble[key] = untilAt
+    if key == "global" or untilAt > (tonumber(Beats.NextFloorAt) or 0) then
+        Beats.NextFloorAt = untilAt
+    end
+end
+
+local function getBubbleFloor(bubbleKey)
+    local key = tostring(bubbleKey or "global")
+    if key == "global" then
+        return math.max(tonumber(Beats.FloorByBubble[key]) or 0, tonumber(Beats.NextFloorAt) or 0)
+    end
+    return tonumber(Beats.FloorByBubble[key]) or 0
+end
+
+local function computeTurnPaceMs(lineText, holdMs)
+    local len = #(tostring(lineText or ""))
+    local readHold = 1200 + len * 22
+    if readHold < 1600 then readHold = 1600 end
+    if readHold > 3600 then readHold = 3600 end
+    local explicitHold = tonumber(holdMs)
+    if explicitHold and explicitHold > readHold then
+        readHold = math.min(3600, explicitHold)
+    end
+    return readHold + 450
+end
+
+local function isInActiveCombat(rec)
+    if type(rec) ~= "table" then return false end
+    local rt = type(rec.runtime) == "table" and rec.runtime or nil
+    if rt and (rt.target ~= nil or rt.attackAction ~= nil) then
+        return true
+    end
+    return false
+end
+
+local function areSpeakersWithinAcousticPairRange(speaker, addressee)
+    if type(speaker) ~= "table" or type(addressee) ~= "table" then return true end
+    if addressee.isPlayer == true then return true end
+    local sx, sy, sz = tonumber(speaker.x), tonumber(speaker.y), tonumber(speaker.z)
+    local ax, ay, az = tonumber(addressee.x), tonumber(addressee.y), tonumber(addressee.z)
+    if not sx or not sy or not ax or not ay then return true end
+    if sz and az and math.abs(sz - az) >= 1 then return false end
+    local dx, dy = sx - ax, sy - ay
+    return (dx * dx + dy * dy) <= MAX_TURN_PAIR_DIST_SQ
+end
+
+local function enqueueSinglePendingTurn(tid, turn, dueAt, family, ctx, reg, hasRegGet)
+    while #Beats.PendingTurns >= MAX_Q do table.remove(Beats.PendingTurns, 1) end
+    local expAt = dueAt + (tonumber(turn.ttlMs) or 10000)
+    Beats.PendingTurns[#Beats.PendingTurns + 1] = {
+        turn = turn,
+        threadID = tid,
+        family = family or turn.family,
+        dueAt = dueAt,
+        expiresAt = expAt,
+        speakerRegistered = hasRegGet and reg.Get(turn.speaker.id) ~= nil or false,
+        addresseeRegistered = (type(turn.addressee) == "table" and turn.addressee.id ~= nil and hasRegGet)
+            and (reg.Get(turn.addressee.id) ~= nil) or false,
+        ctx = ctx,
+    }
+    return expAt
+end
+
+local function scheduleNextThreadStep(tid, now, prevLineText)
+    local thread = Beats.ActiveThreads[tid]
+    if not thread or thread.status ~= "active" then return false end
+    local steps = thread.steps
+    local idx = tonumber(thread.stepIndex) or 1
+    if type(steps) ~= "table" or idx > #steps then
+        return false
+    end
+    local nextTurn = steps[idx]
+    thread.stepIndex = idx + 1
+    if type(nextTurn) ~= "table" or type(nextTurn.speaker) ~= "table" or nextTurn.speaker.id == nil then
+        return scheduleNextThreadStep(tid, now, prevLineText)
+    end
+    local paceMs
+    local explicitDelay = tonumber(nextTurn.delayMs)
+    if explicitDelay ~= nil then
+        local prevDelay = tonumber(thread.lastDelayMs) or 0
+        paceMs = math.max(450, explicitDelay - prevDelay)
+        thread.lastDelayMs = explicitDelay
+    else
+        paceMs = computeTurnPaceMs(prevLineText, nextTurn.holdMs)
+    end
+    local dueAt = now + paceMs
+    local bKey = thread.bubbleKey or Beats.ResolveBubbleKey(nextTurn.speaker.x, nextTurn.speaker.y, nil)
+    -- Reserve the bubble floor through this continuation so unrelated threads
+    -- in the same bubble wait, without stalling this thread's own turn cadence.
+    local floorEnd = dueAt + Beats.FLOOR_GAP_MS
+    if floorEnd > getBubbleFloor(bKey) then
+        setBubbleFloor(bKey, floorEnd)
+    end
+    local reg = PNC.Registry
+    local hasRegGet = reg and type(reg.Get) == "function"
+    local expAt = enqueueSinglePendingTurn(tid, nextTurn, dueAt, thread.family, thread.ctx, reg, hasRegGet)
+    if expAt > (tonumber(thread.expiresAt) or 0) then
+        thread.expiresAt = expAt
+    end
+    thread.nextTurnAt = dueAt
+    return true
+end
+
+function Beats.NotifyExternalSpeech(now, holdMs, x, y, bubbleKey)
     now = nowMs(now)
     local gap = math.max(900, math.min(2400, tonumber(holdMs) or 1500))
     local untilAt = now + gap
-    if untilAt > (tonumber(Beats.NextFloorAt) or 0) then
-        Beats.NextFloorAt = untilAt
+    local key = Beats.ResolveBubbleKey(x, y, bubbleKey)
+    local cur = getBubbleFloor(key)
+    if untilAt > cur then
+        setBubbleFloor(key, untilAt)
     end
-    return Beats.NextFloorAt
+    return getBubbleFloor(key)
 end
 
-function Beats.ReserveSpeechFloor(desiredAt, priority, holdMs, interrupt)
+function Beats.ReserveSpeechFloor(desiredAt, priority, holdMs, interrupt, bubbleKey)
     local desired = tonumber(desiredAt) or nowMs(nil)
     local pri = tonumber(priority) or 30
     local gap = math.max(Beats.FLOOR_GAP_MS, math.min(2400, tonumber(holdMs) or 1800))
-    local floorAt = tonumber(Beats.NextFloorAt) or 0
+    local key = tostring(bubbleKey or "global")
+    local floorAt = getBubbleFloor(key)
     if interrupt == true or pri >= Beats.URGENT_PRIORITY then
         local untilAt = desired + math.max(900, math.min(2000, tonumber(holdMs) or 1400))
-        if untilAt > floorAt then Beats.NextFloorAt = untilAt end
+        if untilAt > floorAt then setBubbleFloor(key, untilAt) end
         return desired, 0
     end
     local slot = desired >= floorAt and desired or floorAt
-    Beats.NextFloorAt = slot + gap
+    setBubbleFloor(key, slot + gap)
     return slot, slot - desired
 end
 
@@ -407,11 +548,32 @@ function Beats.StartThread(plan, now, ctx)
     local hasRegGet = reg and type(reg.Get) == "function"
     local participants = {}
     local maxExpires = now + (tonumber(plan.ttlMs) or 14000)
-    local queuedReplies = 0
     local openingDelay = (type(plan.opening) == "table" and tonumber(plan.opening.delayMs) or 0)
     if openingDelay < 0 then openingDelay = 0 end
     local ok = false
+    local openingLineText = nil
     local anchorTime = now + openingDelay
+
+    local openingSpeaker = type(plan.opening) == "table" and plan.opening.speaker or nil
+    local bubbleKey = Beats.ResolveBubbleKey(
+        openingSpeaker and openingSpeaker.x,
+        openingSpeaker and openingSpeaker.y,
+        plan.bubbleKey or (type(plan.opening) == "table" and plan.opening.bubbleKey)
+    )
+
+    -- Collect valid follow-up reply steps for dynamic turn-by-turn pacing
+    local validReplies = {}
+    for _, r in ipairs(type(plan.replies) == "table" and plan.replies or {}) do
+        if type(r) == "table" and type(r.speaker) == "table" and r.speaker.id ~= nil then
+            validReplies[#validReplies + 1] = r
+            participants[tostring(r.speaker.id)] = r.speaker
+            if type(r.addressee) == "table" and r.addressee.id ~= nil then
+                participants[tostring(r.addressee.id)] = r.addressee
+            end
+        end
+    end
+
+    local openingDeferred = false
     if type(plan.opening) == "table" then
         if type(plan.opening.speaker) == "table" and plan.opening.speaker.id ~= nil then
             participants[tostring(plan.opening.speaker.id)] = plan.opening.speaker
@@ -419,85 +581,69 @@ function Beats.StartThread(plan, now, ctx)
         if type(plan.opening.addressee) == "table" and plan.opening.addressee.id ~= nil then
             participants[tostring(plan.opening.addressee.id)] = plan.opening.addressee
         end
-        local prevFloorAt = Beats.NextFloorAt
+        local prevBubbleFloor = getBubbleFloor(bubbleKey)
+        local prevGlobalFloor = Beats.NextFloorAt
         local slot, deferredMs = Beats.ReserveSpeechFloor(
             anchorTime,
             plan.opening.priority,
             plan.opening.holdMs or 1800,
-            plan.opening.interrupt == true
+            plan.opening.interrupt == true,
+            bubbleKey
         )
         anchorTime = slot
         if deferredMs > 0 and type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true then
             Beats.AuditLog("floor_deferred", {
                 "threadID=" .. tid,
+                "bubble=" .. bubbleKey,
                 "speaker=" .. tostring(plan.opening.speaker and plan.opening.speaker.id or ""),
                 "deferredMs=" .. tostring(math.floor(deferredMs)),
             })
         end
         if slot > now and type(plan.opening.speaker) == "table" and plan.opening.speaker.id ~= nil then
-            while #Beats.PendingTurns >= MAX_Q do table.remove(Beats.PendingTurns, 1) end
-            local expAt = slot + (tonumber(plan.opening.ttlMs) or 10000)
+            local expAt = enqueueSinglePendingTurn(tid, plan.opening, slot, plan.family, ctx, reg, hasRegGet)
             if expAt > maxExpires then maxExpires = expAt end
-            Beats.PendingTurns[#Beats.PendingTurns + 1] = {
-                turn = plan.opening,
-                threadID = tid,
-                family = plan.family or plan.opening.family,
-                dueAt = slot,
-                expiresAt = expAt,
-                speakerRegistered = hasRegGet and reg.Get(plan.opening.speaker.id) ~= nil or false,
-                addresseeRegistered = (type(plan.opening.addressee) == "table" and plan.opening.addressee.id ~= nil and hasRegGet)
-                    and (reg.Get(plan.opening.addressee.id) ~= nil) or false,
-                ctx = ctx,
-            }
-            queuedReplies = queuedReplies + 1
+            openingDeferred = true
             ok = true
         else
-            ok = deliverTurn(plan.opening, tid, now, ctx)
+            ok, openingLineText = deliverTurn(plan.opening, tid, now, ctx)
             if not ok then
                 -- Zero burn-on-drop: roll back floor reservation and do not
                 -- enqueue dependent replies when the opening never delivered.
-                Beats.NextFloorAt = prevFloorAt
+                Beats.FloorByBubble[bubbleKey] = prevBubbleFloor
+                Beats.NextFloorAt = prevGlobalFloor
                 syncMeta()
                 return nil, false, "opening_not_delivered"
             end
         end
     end
-    for _, r in ipairs(type(plan.replies) == "table" and plan.replies or {}) do
-        if type(r) == "table" and type(r.speaker) == "table" and r.speaker.id ~= nil then
-            while #Beats.PendingTurns >= MAX_Q do table.remove(Beats.PendingTurns, 1) end
-            local replyDue = anchorTime + (tonumber(r.delayMs) or 1200)
-            local replyEnd = replyDue + Beats.FLOOR_GAP_MS
-            if replyEnd > (tonumber(Beats.NextFloorAt) or 0) then
-                Beats.NextFloorAt = replyEnd
-            end
-            local expAt = replyDue + (tonumber(r.ttlMs) or 10000)
-            if expAt > maxExpires then maxExpires = expAt end
-            participants[tostring(r.speaker.id)] = r.speaker
-            if type(r.addressee) == "table" and r.addressee.id ~= nil then
-                participants[tostring(r.addressee.id)] = r.addressee
-            end
-            Beats.PendingTurns[#Beats.PendingTurns + 1] = {
-                turn = r,
-                threadID = tid,
-                family = plan.family or r.family,
-                dueAt = replyDue,
-                expiresAt = expAt,
-                speakerRegistered = hasRegGet and reg.Get(r.speaker.id) ~= nil or false,
-                addresseeRegistered = (type(r.addressee) == "table" and r.addressee.id ~= nil and hasRegGet)
-                    and (reg.Get(r.addressee.id) ~= nil) or false,
-                ctx = ctx,
-            }
-            queuedReplies = queuedReplies + 1
-        end
-    end
-    local deliveredOrQueued = (ok == true) or (queuedReplies > 0)
+
+    local hasFollowUps = #validReplies > 0
+    local deliveredOrQueued = (ok == true) or hasFollowUps
     if not deliveredOrQueued then
         syncMeta()
         return nil, false, "no_valid_turns"
     end
-    if queuedReplies > 0 then
-        registerThread(tid, now, maxExpires, participants)
+
+    if openingDeferred or hasFollowUps then
+        local topic = plan.topic or (type(plan.opening) == "table" and plan.opening.topic) or nil
+        local groupKey = plan.groupKey or (type(ctx) == "table" and ctx.groupKey) or nil
+        registerThread(tid, now, maxExpires, participants, {
+            bubbleKey = bubbleKey,
+            groupKey = groupKey,
+            topic = topic,
+            family = plan.family or (type(plan.opening) == "table" and plan.opening.family),
+            steps = validReplies,
+            stepIndex = 1,
+            ctx = ctx,
+            lastSpeaker = openingSpeaker,
+        })
+        -- If opening was delivered immediately (or replies-only plan), schedule Turn 2 now;
+        -- if opening was deferred, Turn 2 will be scheduled dynamically once Turn 1 delivers.
+        if not openingDeferred and hasFollowUps then
+            scheduleNextThreadStep(tid, now, openingLineText)
+        end
     end
+
     syncMeta()
     return tid, true, nil
 end
@@ -508,10 +654,20 @@ function Beats.CancelThread(threadID, opts)
     local removed = purgeTurnsForThread(tid)
     local active = Beats.ActiveThreads[tid]
     local hadThread = active ~= nil
-    if removed > 0 and string.sub(tid, 1, 7) == "banter:" then
-        local topic, speakerID = string.match(tid, "^banter:([^:]+):(.+)$")
+    local hasRemainingSteps = active and type(active.steps) == "table"
+        and (tonumber(active.stepIndex) or 1) <= #active.steps
+    if removed > 0 or hasRemainingSteps then
+        local topic = (type(opts) == "table" and opts.topic) or (active and active.topic) or nil
+        local speakerID = (type(opts) == "table" and opts.speakerID)
+            or (active and active.lastSpeaker and active.lastSpeaker.id) or nil
+        if not topic and string.sub(tid, 1, 7) == "banter:" then
+            local bTopic, bSpk = string.match(tid, "^banter:([^:]+):(.+)$")
+            topic = topic or bTopic
+            speakerID = speakerID or bSpk
+        end
         local groupKey = (type(opts) == "table" and opts.groupKey)
             or (active and active.groupKey)
+            or (active and active.bubbleKey)
             or nil
         local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
         if topic and groupKey and Dir and type(Dir.RecordInterruption) == "function" then
@@ -519,13 +675,80 @@ function Beats.CancelThread(threadID, opts)
                 topic = topic,
                 speakerID = speakerID,
                 reason = (type(opts) == "table" and opts.reason) or "cancelled",
-            }, nowMs(nil))
+            }, nowMs(type(opts) == "table" and opts.at or nil))
         end
     end
     Beats.ActiveThreads[tid] = nil
     removeOrder(tid)
     syncMeta()
     return (removed > 0 or hadThread) and math.max(removed, 1) or 0
+end
+
+function Beats.HandleShockingEvent(ev, at)
+    if type(ev) ~= "table" or #threadOrder == 0 then return 0 end
+    local now = nowMs(at or ev.at)
+    local sev = string.lower(tostring(ev.severity or ""))
+    local isFatal = ev.fatal == true or sev == "high" or sev == "critical"
+    local ex, ey, ez = tonumber(ev.x), tonumber(ev.y), tonumber(ev.z) or 0
+    local radius = math.max(12, tonumber(ev.radius) or 18)
+    local r2 = radius * radius
+    local affectedCount = 0
+
+    for i = #threadOrder, 1, -1 do
+        local tid = threadOrder[i]
+        local thread = Beats.ActiveThreads[tid]
+        if thread and thread.status == "active" then
+            local affected = false
+            local affectedSpeaker = nil
+            for _, actor in pairs(type(thread.participants) == "table" and thread.participants or {}) do
+                if type(actor) == "table" then
+                    if ev.targetId ~= nil and tostring(ev.targetId) == tostring(actor.id) then
+                        affected = true
+                        affectedSpeaker = actor
+                        break
+                    elseif ex and ey and actor.x ~= nil and actor.y ~= nil
+                        and math.abs((tonumber(actor.z) or 0) - ez) <= 1
+                    then
+                        local dx = tonumber(actor.x) - ex
+                        local dy = tonumber(actor.y) - ey
+                        if dx * dx + dy * dy <= r2 then
+                            affected = true
+                            affectedSpeaker = actor
+                            break
+                        end
+                    end
+                end
+            end
+            if affected then
+                affectedCount = affectedCount + 1
+                if isFatal then
+                    Beats.CancelThread(tid, { reason = "fatal_shock", at = now })
+                elseif (tonumber(thread.pauseCount) or 0) < 1 then
+                    thread.pauseCount = (tonumber(thread.pauseCount) or 0) + 1
+                    thread.expiresAt = (tonumber(thread.expiresAt) or now) + SHOCK_PAUSE_MS
+                    thread.nextTurnAt = math.max(tonumber(thread.nextTurnAt) or now, now) + SHOCK_PAUSE_MS
+                    for p = 1, #Beats.PendingTurns do
+                        local pt = Beats.PendingTurns[p]
+                        if pt.threadID == tid then
+                            pt.dueAt = math.max(pt.dueAt, now) + SHOCK_PAUSE_MS
+                            pt.expiresAt = (tonumber(pt.expiresAt) or pt.dueAt) + SHOCK_PAUSE_MS
+                        end
+                    end
+                    local sc = PNC.SecondaryChannel
+                    if sc and affectedSpeaker then
+                        if ex and ey and type(sc.RequestGaze) == "function" then
+                            sc.RequestGaze(affectedSpeaker, ex, ey, SHOCK_PAUSE_MS, now)
+                        end
+                        if type(sc.RequestBark) == "function" then
+                            sc.RequestBark(affectedSpeaker, "bark.whisper_check", now)
+                        end
+                    end
+                    syncMeta()
+                end
+            end
+        end
+    end
+    return affectedCount
 end
 
 function Beats.OnActorUnavailable(actorID)
@@ -711,32 +934,64 @@ function Beats.Pump(now)
     if SpeechPerf and type(SpeechPerf.Pump) == "function" and SpeechPerf.ActiveCount() > 0 then
         SpeechPerf.Pump(now)
     end
+    local adopters = PNC.ConvoEngine and PNC.ConvoEngine.SceneAdopters or nil
+    if adopters and type(adopters.Pump) == "function" then
+        adopters.Pump(now)
+    end
     local fired = 0
     if (tonumber(Beats.PendingCount) or 0) > 0 then
-        local reg, rem = PNC.Registry, {}
-        for i = 1, #Beats.PendingTurns do
-            local e = Beats.PendingTurns[i]
-            local threadActive = (Beats.ActiveThreads[e.threadID] == nil)
-                or (Beats.ActiveThreads[e.threadID].status == "active"
-                    and now < (Beats.ActiveThreads[e.threadID].expiresAt or math.huge))
+        local reg, rem, toSchedule = PNC.Registry, {}, {}
+        local pending = Beats.PendingTurns
+        local abortedThreads = {}
+        for i = 1, #pending do
+            local e = pending[i]
+            local thread = Beats.ActiveThreads[e.threadID]
+            local threadActive = (not abortedThreads[e.threadID])
+                and ((thread == nil)
+                    or (thread.status == "active" and now < (thread.expiresAt or math.huge)))
             local spOk, resolvedSpeaker = isActorAvailable(e.turn.speaker, e.speakerRegistered, reg)
-            local addrOk = (type(e.turn.addressee) ~= "table")
-                or e.turn.addresseeIsPlayer == true
-                or e.turn.addressee.isPlayer == true
-                or isActorAvailable(e.turn.addressee, e.addresseeRegistered, reg)
+            local addrOk, resolvedAddressee = true, e.turn.addressee
+            if type(e.turn.addressee) == "table"
+                and e.turn.addresseeIsPlayer ~= true
+                and e.turn.addressee.isPlayer ~= true
+            then
+                addrOk, resolvedAddressee = isActorAvailable(e.turn.addressee, e.addresseeRegistered, reg)
+            end
             if threadActive and spOk and addrOk and now < (e.expiresAt or math.huge) then
                 if now < e.dueAt then
                     rem[#rem + 1] = e
                 else
-                    e.turn.speaker = resolvedSpeaker
-                    if deliverTurn(e.turn, e.threadID, now, e.ctx) then
-                        fired = fired + 1
+                    -- Live safety & acoustic proximity re-check before firing Turn N+1
+                    if e.turn.inCombat ~= true and isInActiveCombat(resolvedSpeaker) then
+                        abortedThreads[e.threadID] = "combat_abort"
+                    elseif not areSpeakersWithinAcousticPairRange(resolvedSpeaker, resolvedAddressee) then
+                        abortedThreads[e.threadID] = "separated"
+                    else
+                        e.turn.speaker = resolvedSpeaker
+                        if resolvedAddressee ~= nil then e.turn.addressee = resolvedAddressee end
+                        local okDel, lineText = deliverTurn(e.turn, e.threadID, now, e.ctx)
+                        if okDel then
+                            fired = fired + 1
+                            local bKey = (thread and thread.bubbleKey)
+                                or Beats.ResolveBubbleKey(resolvedSpeaker.x, resolvedSpeaker.y, e.turn.bubbleKey)
+                            setBubbleFloor(bKey, now + math.max(Beats.FLOOR_GAP_MS, math.min(2400, tonumber(e.turn.holdMs) or 1800)))
+                            if thread then
+                                thread.lastSpeaker = resolvedSpeaker
+                                toSchedule[#toSchedule + 1] = { tid = e.threadID, lineText = lineText }
+                            end
+                        end
                     end
                 end
             end
         end
         Beats.PendingTurns = rem
-        if fired == 0 and #rem == 0 and (tonumber(Beats.NextFloorAt) or 0) > now then
+        for tid, reason in pairs(abortedThreads) do
+            Beats.CancelThread(tid, { reason = reason, at = now })
+        end
+        for i = 1, #toSchedule do
+            scheduleNextThreadStep(toSchedule[i].tid, now, toSchedule[i].lineText)
+        end
+        if fired == 0 and #Beats.PendingTurns == 0 and (tonumber(Beats.NextFloorAt) or 0) > now then
             Beats.NextFloorAt = now
         end
         pruneCompletedThreads(now)
@@ -756,6 +1011,7 @@ end
 function Beats.ResetRuntime()
     Beats.PendingTurns, Beats.PendingCount, Beats.NextDueAt = {}, 0, nil
     Beats.NextEnvCheckAt, Beats.NextFloorAt, Beats.LastWeather, hookCooldowns = 0, 0, nil, {}
+    Beats.FloorByBubble, floorBubbleOrder = {}, {}
     Beats.ActiveThreads, threadOrder = {}, {}
     Transport.ResetRuntime()
     local BC = PNC.Semantics and PNC.Semantics.BeatContext or nil
@@ -801,5 +1057,11 @@ require "PNC/Semantics/Beats/PNC_SemanticBeats_FinalKill"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_BaseSetup"
 require "PNC/Semantics/Beats/PNC_BroadcastRules_StoriesAndOpenBand"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_Audit"
+
+if PsychopatzCore and PsychopatzCore.ShockingEventBus
+    and type(PsychopatzCore.ShockingEventBus.Subscribe) == "function"
+then
+    PsychopatzCore.ShockingEventBus.Subscribe("*", Beats.HandleShockingEvent, "PNC.DialogueBeats")
+end
 
 return Beats

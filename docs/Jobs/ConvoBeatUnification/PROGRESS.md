@@ -1,23 +1,23 @@
 # Progress: Convo & Beat Unification (`ConvoBeatUnification`)
 
-- **Parent Goal:** `IN_PROGRESS` (Phase B1 complete; advancing to Phase B2)
-- **Current Phase:** `Phase B2 — Turn-by-Turn Paced Runner, Bubble Floor, Non-Repetition & Director Consolidation`
-- **Active Next Chunk:** Implement B2 in `ProjectHoomans`:
-  1. Bubble-scoped speech floors (`floorByBubble`) + turn-by-turn paced runner in `PNC_SemanticDialogueBeats.lua` & `..._Environment.lua` (speech-length hold + breath gap, live combat/proximity re-check, non-fatal `ShockingEventBus` pause/resume via `SecondaryChannel`, fatal abort → `ConversationDirector.RecordInterruption`).
-  2. Bounded per-speaker recent-realization LRU in `PNC_ConversationDirector.lua` / `PNC_SemanticSpeechTransport_Resolve.lua`.
-  3. Pace `SceneAdopters.lua` (`SocialConversation`) turn-by-turn instead of synchronous 3-step dump.
-  4. Wire `PNC_StreetInteractionService.lua` (`GREET`/`ANTAGONIZE`/`DEFUSE`, etc.) to real `.convo` realization + `SpeechTransport.Deliver` using real actor disposition/relationship, retiring the stubbed `canonicalText = tostring(act)` path in `PNC_DialogueMicroBeatDirector.lua`.
+- **Parent Goal:** `IN_PROGRESS` (Phase B2 complete; advancing to Phase B3)
+- **Current Phase:** `Phase B3 — Retire Polling Watchers, Eliminate O(N)/O(L²) Scans & Unify Direct Emitters`
+- **Active Next Chunk:** Implement B3 in `ProjectHoomans`:
+  1. Dismantle the `1ms × 10s` 9-task `CheckEnvironment` carousel and `Beats.LastWeather ~= nil` startup deadlock in `PNC_SemanticDialogueBeats_Environment.lua`.
+  2. Subscribe `Utilities` and `WeatherAndExposure` directly to `PC_EngineSignals` (`ELECTRICITY_CHANGED`, `WEATHER_PERIOD`, `WEATHER_THUNDER`); move water shutoff, exposure dwell/relief, and helicopter check onto one lightweight `Events.EveryTenMinutes` handler.
+  3. Eliminate all `Registry.ForEach` scans in `CompanionNeeds`, `GroupItemShare`, and `WorldObjects` in favor of bounded local player-bubble `SpatialIndex` queries; remove bare `table.sort` calls and hot-path closures across touched files.
+  4. Audit direct `SendConversationRelationshipForNPC` emitters so they notify the bubble speech floor or route through `SpeechTransport`.
 
 ## Verified Repo State
 | Repository | Branch | HEAD | Unrelated Dirty Files (MUST PRESERVE) |
 | :--- | :--- | :--- | :--- |
 | `psychopatzCore` | `main` | `5a5b4435` | `M IdentityFacets.lua`, `M PsychopatzSemanticIntentClassifier.lua` |
-| `ProjectHoomans` | `main` | `b9b162b22` (B1 commit pending) | `M PNC_SemanticTelemetryPrompt_Window.lua`, `M IntentDataset_EN.lua` |
+| `ProjectHoomans` | `main` | `9018d0ed8` (B2 commit pending) | `M PNC_SemanticTelemetryPrompt_Window.lua`, `M IntentDataset_EN.lua` |
 | `DynamicTrading` | `main` | `ff9abeee` | Clean (`ahead 19`) |
 
 ## Phase Status Ledger
-- `[x]` **B0 — Live Forensic Audit & Plan Freeze:** Complete (`README.md`, `AUDIT.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `PROGRESS.md`, `HANDOFF.md`, `AGENT_RUNBOOK.md`).
-- `[x]` **B1 — Kill Silent Drops, Acoustic `CanHear` & Native Build 42 Signals:** Complete (`psychopatzCore @ 5a5b4435`; all 3 repos green: Core 22/22 Lua + 3/3 Py + 13/13 Tier 0, Hoomans 79/79 Lua + 1/1 Py + 13/13 Tier 0, DynamicTrading 11/11 Lua + 13/13 Tier 0).
-- `[ ]` **B2 — Turn-by-Turn Paced Runner, Bubble Floor, Non-Repetition & Director Consolidation:** In progress.
-- `[ ]` **B3 — Retire Polling Watchers, Eliminate O(N)/O(L²) Scans & Unify Direct Emitters:** Pending.
+- `[x]` **B0 — Live Forensic Audit & Plan Freeze:** Complete.
+- `[x]` **B1 — Kill Silent Drops, Acoustic `CanHear` & Native Build 42 Signals:** Complete (`psychopatzCore @ 5a5b4435`, `ProjectHoomans @ 9018d0ed8`).
+- `[x]` **B2 — Turn-by-Turn Paced Runner, Bubble Floor, Non-Repetition & Director Consolidation:** Complete (`ProjectHoomans`: `PASS 80/80 lua | py=1/1 | tier0=13/13`, 44.39s).
+- `[ ]` **B3 — Retire Polling Watchers, Eliminate O(N)/O(L²) Scans & Unify Direct Emitters:** In progress.
 - `[ ]` **B4 — Debug Observatory, Full Multi-Repo Acceptance & Performance Gate:** Pending.
