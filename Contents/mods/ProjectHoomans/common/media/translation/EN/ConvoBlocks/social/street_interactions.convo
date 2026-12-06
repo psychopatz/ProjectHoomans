@@ -1,0 +1,94 @@
+# Subject: STREET INTERACTION REPLIES (GREET / AGREE / PRAISE / ANTAGONIZE / CRITICIZE / DISAGREE / DEFUSE / PACIFY).
+language EN
+namespace hoomans
+
+dialogue semantic.social.street
+  # --- GREET ---
+  say [role=greet_reply, rel.tier=friendly|trusted|ally] as greet_warm:
+    "Hey there, {?addressee.name}. Good to see a familiar face on this road."
+    "Still breathing, {?addressee.name}? Glad we crossed paths."
+    "Hey! Always better running into someone I actually trust."
+  say [role=greet_reply, actor.social_style=guarded|withdrawn|hostile] as greet_guarded:
+    "Keep your hands where I can see 'em. What do you need?"
+    "Hey. Don't get too close."
+    "Yeah, hello. Make it quick."
+  say [role=greet_reply, mood.primary=panicked|stressed|in_pain] as greet_stressed:
+    "Hey—keep your voice down, I've got a bad feeling about this block."
+    "Yeah, hey. Just trying to hold it together out here."
+  say [role=greet_reply] as greet_default:
+    "Hey there. Keeping your head above water?"
+    "Afternoon. Roads been quiet your way?"
+    "Hey. Good to see somebody still kicking."
+
+  # --- AGREE ---
+  say [role=agree_reply, actor.social_style=warm|friendly] as agree_warm:
+    "You read my mind. Glad we're on the same page."
+    "Couldn't have said it better myself."
+  say [role=agree_reply] as agree_default:
+    "Yeah, that makes sense to me."
+    "Fair enough. I'm with you on that."
+    "Right. Sounds like the smart play."
+
+  # --- PRAISE ---
+  say [role=praise_reply, rel.tier=friendly|trusted|ally] as praise_close:
+    "Appreciate that. Means a lot coming from you."
+    "Thanks—just trying to pull my weight out here."
+  say [role=praise_reply, actor.social_style=guarded|withdrawn] as praise_guarded:
+    "Save the flattery. Just doing what keeps us alive."
+    "Huh. Alright, thanks I guess."
+  say [role=praise_reply] as praise_default:
+    "Appreciate the kind word. Don't hear many of those lately."
+    "Thanks. Somebody's gotta keep things moving."
+    "Good to hear. Trying my best out here."
+
+  # --- ANTAGONIZE ---
+  say [role=antagonize_reply, actor.style=hostile|aggressive] as antagonize_hostile:
+    "Say that again and see how fast your day goes south."
+    "You're barking up the wrong tree, pal. Back off!"
+    "Keep running your mouth and we're gonna have a real problem."
+  say [role=antagonize_reply, mood.primary=panicked|stressed] as antagonize_shaken:
+    "Look, I don't want trouble—just leave me alone!"
+    "Back off! I've got enough to deal with already."
+  say [role=antagonize_reply] as antagonize_default:
+    "Watch yourself. Don't push your luck with me."
+    "What's your problem? Keep walking."
+    "Easy with the mouth. Nobody's in the mood for this."
+
+  # --- CRITICIZE ---
+  say [role=criticize_reply, actor.style=hostile|aggressive] as criticize_hostile:
+    "Oh, you think you can do better? Be my guest."
+    "Keep your lectures to yourself before I lose my patience."
+  say [role=criticize_reply] as criticize_default:
+    "Yeah, well, it's easy to talk from the sidelines."
+    "Noted. Everybody's a critic after the fact."
+    "I heard you. I'm doing the best I can with what we've got."
+
+  # --- DISAGREE ---
+  say [role=disagree_reply, actor.style=tactical|cold] as disagree_practical:
+    "I don't see it that way. Too much risk for too little gain."
+    "Gonna have to push back on that one. The math doesn't work."
+  say [role=disagree_reply] as disagree_default:
+    "I don't buy it, sorry."
+    "We're just gonna have to disagree on that."
+    "Doesn't sit right with me, no."
+
+  # --- DEFUSE ---
+  say [role=defuse_reply, actor.style=hostile|aggressive] as defuse_reluctant:
+    "Fine. Just keep your distance and we're square."
+    "Alright, alright. Drop it and move along."
+  say [role=defuse_reply, rel.tier=friendly|trusted|ally] as defuse_warm:
+    "Yeah, you're right—no sense snapping at each other out here."
+    "Sorry, nerves are shot. Let's shake it off."
+  say [role=defuse_reply] as defuse_default:
+    "Easy now. No need to make a scene in the street."
+    "Alright, let's cool it down. We've got dead to worry about."
+    "Fair enough. Let's just take a breath and leave it there."
+
+  # --- PACIFY ---
+  say [role=pacify_reply] as pacify_default:
+    "Okay, okay—we're good. No hard feelings."
+    "Alright, I'm calm. Let's keep moving."
+    "Yeah, you're right. Not worth the noise."
+
+  say [default] as default:
+    "Hold on a second. Keep your eyes on the street."

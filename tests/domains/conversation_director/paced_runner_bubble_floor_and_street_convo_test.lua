@@ -261,13 +261,29 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
     end)
 
     T.test("street_interaction_emits_real_spoken_lines_in_sp_and_mp", function()
+        -- Load and parse real street_interactions.convo through ConvoDSL (0 parse errors)
+        local convoPath = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/street_interactions.convo"
+        local fh = assert(io.open(convoPath, "r"), "street_interactions.convo must exist")
+        local convoSource = fh:read("*a")
+        fh:close()
+
         for _, topology in ipairs({ "sp_loopback", "mp_server" }) do
             local env = setupRealStack(topology)
             local Street = env.Street
 
+            require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
+            local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+            local loadOk, loadRes = ConvoDSL.LoadText(convoSource, "social/street_interactions.convo")
+            assert(loadOk == true, topology .. ": street_interactions.convo must parse with 0 errors: " .. tostring(loadRes))
+            assert(PNC.ConvoEngine.SocialReactions.PoolFor({ eventType = "street.greet" }) == "semantic.social.street",
+                topology .. ": street.* must map to semantic.social.street in Reaction_Pools")
+
             local player = makePlayer(1, 100, 100, 0)
             env.players[1] = player
-            local target = { id = "npc_street", name = "Rick", x = 103, y = 100, z = 0, alive = true }
+            local target = {
+                id = "npc_street", name = "Rick", x = 103, y = 100, z = 0, alive = true,
+                social = { personality = { socialStyle = "guarded" } },
+            }
 
             local utterances = {}
             for _, act in ipairs({ "GREET", "ANTAGONIZE", "DEFUSE" }) do
@@ -276,7 +292,7 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                 local ok, res = Street.HandleStreetAct(player, target, act, { at = env.getClock() })
                 assert(ok == true and type(res) == "table", topology .. ": HandleStreetAct(" .. act .. ") failed")
                 assert(type(res.utteranceText) == "string" and res.utteranceText ~= "" and res.utteranceText ~= act,
-                    topology .. ": utteranceText must be real spoken text, not raw act '" .. tostring(res.utteranceText) .. "'")
+                    topology .. ": utteranceText must be real .convo spoken text, got '" .. tostring(res.utteranceText) .. "'")
                 assert((tonumber(res.deliveredCount) or 0) >= 1,
                     topology .. ": HandleStreetAct(" .. act .. ") must deliver through SpeechTransport")
                 env.flushLoopback()
@@ -284,9 +300,9 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                 utterances[act] = res.utteranceText
             end
             assert(utterances.GREET ~= utterances.ANTAGONIZE,
-                topology .. ": GREET and ANTAGONIZE must produce distinct spoken utterances")
+                topology .. ": GREET and ANTAGONIZE must produce distinct .convo utterances")
             assert(utterances.ANTAGONIZE ~= utterances.DEFUSE,
-                topology .. ": ANTAGONIZE and DEFUSE must produce distinct spoken utterances")
+                topology .. ": ANTAGONIZE and DEFUSE must produce distinct .convo utterances")
 
             -- Verify opts.surfaceRephraser flows from DialogueMicroBeatDirector -> StreetInteractionService -> SpeechTransport
             env.advanceClock(5000)

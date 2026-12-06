@@ -73,6 +73,9 @@ function Reactions.PoolFor(spec)
         end
         return "semantic.combat.assault.react"
     end
+    if string.sub(eventType, 1, 7) == "street." then
+        return "semantic.social.street"
+    end
     if eventType == "world_event_beat" then
         local role = tostring(context.combatReactionRole or "")
         if string.sub(role, 1, 11) == "house_alarm" then

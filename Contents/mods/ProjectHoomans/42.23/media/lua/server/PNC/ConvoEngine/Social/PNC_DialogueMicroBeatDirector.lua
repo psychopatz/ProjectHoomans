@@ -158,112 +158,31 @@ local function normalizeActMapping(rawAct)
     return act, "GREET", "GREET", "first_contact"
 end
 
-local buildRealProjection, resolveStreetUtterance
+local resolveStreetUtterance
 
 local function selectBeatAndBehavior(scene, actInput, opts)
     opts = type(opts) == "table" and opts or {}
     local rawAct = actInput.act or scene.lastAct or "GREET"
-    local act, intent, speechAct, hint = normalizeActMapping(rawAct)
-    local stimulusType = tostring(actInput.stimulusType or "HUMAN_UTTERANCE")
-    local idx = resolveDirectorIndex()
-    local catalog = resolveCatalog()
-    local entries = idx and idx.entries or {}
-    local stimIds = (idx and idx.byStimulus and idx.byStimulus[stimulusType]) or {}
+    local act, intent, speechAct = normalizeActMapping(rawAct)
 
-    local preferredBeatId = nil
-    local preferredBehaviorId = nil
+    local beatId = nil
+    local behaviorId = nil
     if act == "ANTAGONIZE" or act == "INSULT" or act == "THREATEN" or act == "HOSTILE_REMARK" then
-        preferredBeatId = "beat.argument_escalation"
-        preferredBehaviorId = scene.tension >= 55 and "behavior.retaliate_verbally" or "behavior.warn"
+        beatId = "beat.argument_escalation"
+        behaviorId = (tonumber(scene.tension) or 0) >= 55 and "behavior.retaliate_verbally" or "behavior.warn"
     elseif act == "DEFUSE" or act == "PACIFY" or act == "APOLOGIZE" then
-        preferredBeatId = "beat.reconciliation"
-        preferredBehaviorId = act == "DEFUSE" and "behavior.deescalate" or "behavior.reconcile"
+        beatId = "beat.reconciliation"
+        behaviorId = act == "DEFUSE" and "behavior.deescalate" or "behavior.reconcile"
     elseif act == "GREET" or act == "PRAISE" or act == "AGREE" then
         if scene.firstContact == true then
-            preferredBeatId = "beat.suspicious_first_contact"
-            preferredBehaviorId = "behavior.challenge"
+            beatId = "beat.suspicious_first_contact"
+            behaviorId = "behavior.challenge"
         else
-            preferredBehaviorId = "behavior.acknowledge_reply"
+            behaviorId = "behavior.acknowledge_reply"
         end
-    end
-
-    local interactionDirector = resolveInteractionDirector()
-    if interactionDirector and type(interactionDirector.PreviewStimulus) == "function" then
-        local stim = {
-            type = stimulusType,
-            source = { kind = actInput.sourceIsPlayer == false and "npc" or "human", actorID = scene.speakerId },
-            targets = { scene.responderId },
-            semantic = {
-                intent = actInput.intent or intent,
-                speechAct = actInput.speechAct or speechAct,
-                topic = scene.topic,
-                confidence = 0.9,
-            },
-        }
-        local projection, responderRec = buildRealProjection(scene)
-        local preview = interactionDirector.PreviewStimulus(stim, { sequence = scene.turnCount }, {
-            interactionProjection = projection,
-            semanticDialogueContext = {
-                director = scene.directorSnapshot,
-            },
-        })
-        if type(preview) == "table" and type(preview.interactionPlan) == "table" then
-            if preview.selectedBeat and preview.selectedBeat.id then
-                preferredBeatId = preferredBeatId or preview.selectedBeat.id
-            end
-            if preview.selectedBehavior and preview.selectedBehavior.id then
-                preferredBehaviorId = preferredBehaviorId or preview.selectedBehavior.id
-            end
-        end
-    end
-
-    -- Verify/resolve against canonical compiled DIRECTOR_INDEX + InteractionCatalog
-    local selectedBeat = preferredBeatId and entries[preferredBeatId] or nil
-    if selectedBeat and containsValue(stimIds, selectedBeat.id) == false and #stimIds > 0 then
-        selectedBeat = nil
-    end
-    if not selectedBeat and #stimIds > 0 then
-        local bestScore = -1
-        for i = 1, #stimIds do
-            local e = entries[stimIds[i]]
-            if type(e) == "table" and e.kind == "beat" then
-                local score = tonumber(e.baseRelevance) or 0
-                if e.domainPath == ("social/" .. tostring(hint)) then
-                    score = score + 1.0
-                end
-                if score > bestScore or (score == bestScore and tostring(e.id) < tostring(selectedBeat and selectedBeat.id or "~")) then
-                    selectedBeat = e
-                    bestScore = score
-                end
-            end
-        end
-    end
-
-    local selectedBehavior = preferredBehaviorId and entries[preferredBehaviorId] or nil
-    if not selectedBehavior and #stimIds > 0 then
-        local bestScore = -1
-        for i = 1, #stimIds do
-            local e = entries[stimIds[i]]
-            if type(e) == "table" and e.kind == "behavior" then
-                local score = tonumber(e.baseRelevance) or 0
-                if score > bestScore or (score == bestScore and tostring(e.id) < tostring(selectedBehavior and selectedBehavior.id or "~")) then
-                    selectedBehavior = e
-                    bestScore = score
-                end
-            end
-        end
-    end
-
-    local beatId = (selectedBeat and selectedBeat.id) or preferredBeatId
-    local behaviorId = (selectedBehavior and selectedBehavior.id) or preferredBehaviorId
-
-    if catalog then
-        if beatId and catalog.Beats and catalog.Beats.Get and not catalog.Beats.Get(beatId) and not entries[beatId] then
-            beatId = nil
-        end
-        if behaviorId and catalog.Behaviors and catalog.Behaviors.Get and not catalog.Behaviors.Get(behaviorId) and not entries[behaviorId] then
-            behaviorId = nil
-        end
+    elseif act == "CRITICIZE" or act == "DISAGREE" then
+        beatId = "beat.argument_escalation"
+        behaviorId = "behavior.warn"
     end
 
     local responderRec = getRecord(scene.responderId)
@@ -288,21 +207,10 @@ local function selectBeatAndBehavior(scene, actInput, opts)
         beatId = beatId,
         behaviorId = behaviorId,
         utteranceText = canonicalText,
-        directorIndexUsed = idx ~= nil,
+        directorIndexUsed = false,
         llmCalls = 0,
     }
 end
-
-local STREET_ACT_FALLBACKS = {
-    GREET = "Hey there. Keeping it together?",
-    AGREE = "Yeah, that makes sense.",
-    PRAISE = "Good work out here.",
-    ANTAGONIZE = "Watch yourself. Don't push me.",
-    CRITICIZE = "That wasn't smart. Do better.",
-    DISAGREE = "I don't see it that way.",
-    DEFUSE = "Easy now. No need to escalate.",
-    PACIFY = "Alright, let's cool it down.",
-}
 
 local function compareStringID(a, b)
     if type(a) == "number" and type(b) == "number" then return a < b end
@@ -329,66 +237,56 @@ local function safeSort(list, cmp)
     return list
 end
 
-buildRealProjection = function(scene)
-    local responderRec = getRecord(scene.responderId)
-    local personality = type(responderRec) == "table" and type(responderRec.social) == "table"
-        and type(responderRec.social.personality) == "table" and responderRec.social.personality or nil
-    local rt = type(responderRec) == "table" and type(responderRec.runtime) == "table"
-        and responderRec.runtime or nil
-    local needs = type(responderRec) == "table" and type(responderRec.needs) == "table"
-        and responderRec.needs or nil
-    local rel = PNC.Relationships and type(PNC.Relationships.Get) == "function"
-        and PNC.Relationships.Get(scene.responderId, scene.speakerId) or nil
-
-    local confidence = tonumber(personality and personality.confidence)
-        or tonumber(personality and personality.bravery) or 0.55
-    local forgiveness = tonumber(personality and personality.forgiveness)
-        or tonumber(personality and personality.empathy) or 0.55
-    local panic = tonumber(needs and needs.panic) or tonumber(rt and rt.panic) or 0
-    local immediateDanger = (rt and (rt.target ~= nil or rt.inCombat == true)) == true
-    local approval = tonumber(rel and rel.approval) or 0
-    local familiarity = tonumber(rel and rel.familiarity) or (scene.firstContact == true and 0 or 20)
-
-    return {
-        actor = {
-            capabilities = { speech = true },
-            disposition = {
-                confidence = confidence,
-                aggression = math.max(0, math.min(1, (tonumber(scene.tension) or 0) / 100)),
-                forgiveness = forgiveness,
-            },
-            condition = { panic = panic },
-        },
-        relationship = {
-            approval = approval,
-            familiarity = familiarity,
-        },
-        world = { immediateDanger = immediateDanger },
-    }, responderRec
-end
-
 resolveStreetUtterance = function(scene, act, speechAct, responderRec)
     local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local lowerAct = string.lower(tostring(act or "greet"))
+    local rel = PNC.Relationships and type(PNC.Relationships.Get) == "function"
+        and PNC.Relationships.Get(scene.responderId, scene.speakerId) or nil
+    local personality = type(responderRec) == "table" and type(responderRec.social) == "table"
+        and type(responderRec.social.personality) == "table" and responderRec.social.personality or nil
+    local style = string.lower(tostring(
+        (personality and (personality.socialStyle or personality.style))
+        or (type(responderRec) == "table" and responderRec.socialStyle)
+        or "neutral"
+    ))
+    local relTier = string.lower(tostring((type(rel) == "table" and (rel.tier or rel.state)) or "stranger"))
+    local moodPrimary = string.lower(tostring(
+        (type(responderRec) == "table" and type(responderRec.mood) == "table" and responderRec.mood.primary)
+        or "calm"
+    ))
+    local ctx = {
+        streetAct = act,
+        role = lowerAct .. "_reply",
+        beatRole = lowerAct .. "_reply",
+        tension = scene.tension,
+        firstContact = scene.firstContact == true,
+        ["rel.tier"] = relTier,
+        ["actor.style"] = style,
+        ["mood.primary"] = moodPrimary,
+    }
     if responderRec and Transport and type(Transport.ResolveLine) == "function" then
-        local lowerAct = string.lower(tostring(act or "greet"))
         local lineText = Transport.ResolveLine(responderRec, {
+            poolID = "semantic.social.street",
             eventType = "street." .. lowerAct,
             eventID = tostring(scene.sceneId or "street") .. ":" .. tostring(scene.turnCount or 1),
             act = speechAct or act,
             topic = scene.topic or ("social." .. lowerAct),
             domain = "social",
             role = lowerAct .. "_reply",
-            context = {
-                streetAct = act,
-                tension = scene.tension,
-                firstContact = scene.firstContact == true,
-            },
+            context = ctx,
         })
         if type(lineText) == "string" and lineText ~= "" then
             return lineText
         end
     end
-    return STREET_ACT_FALLBACKS[act] or "Hold on a second."
+    local catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+    if catalog and type(catalog.Select) == "function" then
+        local v = catalog.Select("semantic.social.street", ctx, tostring(scene.sceneId or "street"))
+        if type(v) == "table" and type(v.fallback) == "string" and v.fallback ~= "" then
+            return v.fallback
+        end
+    end
+    return nil
 end
 
 local function isFatalMixin(mixin)
