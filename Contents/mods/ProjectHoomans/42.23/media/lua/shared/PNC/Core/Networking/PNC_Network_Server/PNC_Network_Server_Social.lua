@@ -262,6 +262,27 @@ end
 -- Builds the same player-facing relationship summary used by the conversation
 -- request and sends it through Network.SendConversationRelationship.  Callers
 -- should use this after an authoritative mutation when they have an NPC id but
+local function notifyExternalBubbleFloor(targetPlayer, npcID, context, rec)
+    if type(context) ~= "table" or type(context.ambientFlavor) ~= "table" then return end
+    if context.ambientFlavor.lane == "beat" then return end
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not beats or type(beats.NotifyExternalSpeech) ~= "function" then return end
+    local x, y = nil, nil
+    if type(rec) == "table" and rec.x ~= nil and rec.y ~= nil then
+        x, y = rec.x, rec.y
+    else
+        local reg = PNC.Registry
+        local found = reg and type(reg.Get) == "function" and reg.Get(tostring(npcID or "")) or nil
+        if type(found) == "table" and found.x ~= nil and found.y ~= nil then
+            x, y = found.x, found.y
+        elseif targetPlayer and type(targetPlayer.getX) == "function" and type(targetPlayer.getY) == "function" then
+            x, y = targetPlayer:getX(), targetPlayer:getY()
+        end
+    end
+    local holdMs = tonumber(context.ambientFlavor.holdMs) or 1600
+    beats.NotifyExternalSpeech(nil, holdMs, x, y)
+end
+
 -- do not want to recreate presentation formatting locally.
 function Network.SendConversationRelationshipForNPC(
     targetPlayer,
@@ -289,6 +310,9 @@ function Network.SendConversationRelationshipForNPC(
             reason or "combat_bark",
             context
         )
+        if sent == true then
+            notifyExternalBubbleFloor(targetPlayer, id, context, rec)
+        end
         return sent == true, sent and nil or "relationship_transport_unavailable",
             summary
     end
@@ -310,6 +334,9 @@ function Network.SendConversationRelationshipForNPC(
         reason or "relationship_changed",
         context
     )
+    if sent == true then
+        notifyExternalBubbleFloor(targetPlayer, context.npcID, context, nil)
+    end
     return sent == true, sent and nil or "relationship_transport_unavailable",
         summary
 end

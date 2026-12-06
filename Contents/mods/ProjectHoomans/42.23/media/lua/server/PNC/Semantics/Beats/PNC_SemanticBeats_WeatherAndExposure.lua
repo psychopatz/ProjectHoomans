@@ -510,7 +510,47 @@ function Beats.ResetWeatherExposureRuntime()
     lastEvaluatedCondition = "none"
 end
 
-if Events and Events.OnThunderEvent and not Beats._ThunderEventHooked then
+function Beats.OnWeatherPeriodSignal(sig, at)
+    if type(sig) ~= "table" then return false end
+    local now = nowMs(at)
+    local cur = tostring(sig.weather or "clear")
+    local prev = Beats.LastWeather or "clear"
+    Beats.LastWeather = cur
+    if sig.phase == "complete" or sig.phase == "stop" or not WEATHER_HOOK_SPECS[cur] then
+        return false
+    end
+    local lastAt = tonumber(lastWeatherByKey[cur]) or -math.huge
+    if (now - lastAt) < WEATHER_CONDITION_COOLDOWN_MS then
+        return false
+    end
+    local ok = Beats.EmitForNearbyGroups("environment.weather_changed", {
+        weather = cur,
+        previous = prev,
+        env = sig,
+        usePlayerProximity = true,
+    }, now, 16, 2)
+    if ok then
+        lastWeatherByKey[cur] = now
+    end
+    return ok == true
+end
+
+local function onThunderSignal(sig)
+    if type(sig) ~= "table" then return end
+    Beats.OnThunderEvent(sig.x, sig.y, sig.doStrike, sig.doLightning, sig.doRumble)
+end
+
+local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+if signals and type(signals.Subscribe) == "function" then
+    if not Beats._WeatherPeriodHooked then
+        signals.Subscribe("WEATHER_PERIOD", "pnc.beats.weather_period", Beats.OnWeatherPeriodSignal, 40)
+        Beats._WeatherPeriodHooked = true
+    end
+    if not Beats._ThunderEventHooked then
+        signals.Subscribe("WEATHER_THUNDER", "pnc.beats.weather_thunder", onThunderSignal, 40)
+        Beats._ThunderEventHooked = true
+    end
+elseif Events and Events.OnThunderEvent and not Beats._ThunderEventHooked then
     Events.OnThunderEvent.Add(function(x, y, doStrike, doLightning, doRumble)
         Beats.OnThunderEvent(x, y, doStrike, doLightning, doRumble)
     end)

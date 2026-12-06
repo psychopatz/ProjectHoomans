@@ -347,10 +347,23 @@ local function pickSmartTopic(groupKey, members, aud, now)
     end
     addTopic("road_morale", 50)
 
-    table.sort(scored, function(a, b)
+    local function compareScoredTopic(a, b)
         if a.score ~= b.score then return a.score > b.score end
         return a.topic < b.topic
-    end)
+    end
+    if PNC.Core and type(PNC.Core.Sort) == "function" then
+        PNC.Core.Sort(scored, compareScoredTopic)
+    else
+        for si = 2, #scored do
+            local key = scored[si]
+            local sj = si - 1
+            while sj >= 1 and compareScoredTopic(key, scored[sj]) do
+                scored[sj + 1] = scored[sj]
+                sj = sj - 1
+            end
+            scored[sj + 1] = key
+        end
+    end
     local top = scored[1] and scored[1].topic or "road_morale"
     return top, storyRecallTopics[top] == true, storyRecallMeta[top]
 end
@@ -453,12 +466,25 @@ function Beats.CheckGroupBanter(at, frame)
             if Dir and type(Dir.ResolveVoiceProfile) == "function" and #members > 1 then
                 ordered = {}
                 for mi = 1, #members do ordered[mi] = members[mi] end
-                table.sort(ordered, function(m1, m2)
+                local function compareMemberChat(m1, m2)
                     local c1 = Dir.ResolveVoiceProfile(m1, now).chattiness or 1.0
                     local c2 = Dir.ResolveVoiceProfile(m2, now).chattiness or 1.0
                     if c1 ~= c2 then return c1 > c2 end
                     return tostring(m1.id or "") < tostring(m2.id or "")
-                end)
+                end
+                if PNC.Core and type(PNC.Core.Sort) == "function" then
+                    PNC.Core.Sort(ordered, compareMemberChat)
+                else
+                    for oi = 2, #ordered do
+                        local key = ordered[oi]
+                        local oj = oi - 1
+                        while oj >= 1 and compareMemberChat(key, ordered[oj]) do
+                            ordered[oj + 1] = ordered[oj]
+                            oj = oj - 1
+                        end
+                        ordered[oj + 1] = key
+                    end
+                end
             end
             local offset = (banterSeq % #ordered)
             local a = ordered[(offset % #ordered) + 1]

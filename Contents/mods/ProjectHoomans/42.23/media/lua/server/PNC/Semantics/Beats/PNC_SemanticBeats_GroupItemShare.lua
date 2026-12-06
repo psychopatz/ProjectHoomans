@@ -740,8 +740,10 @@ function Beats.TryProvisionFromTeammate(recipient, ruleID, at, opts)
     if #findMatchingItems(recipient, needKind) > 0 then
         return false, "recipient_has_item"
     end
-    local reg = PNC.Registry
-    if not reg or type(reg.ForEach) ~= "function" then return false, "registry_unavailable" end
+    local sp = PNC.SpatialIndex
+    if not sp or type(sp.QueryNPCs) ~= "function" then return false, "spatial_index_unavailable" end
+    local rx, ry = tonumber(recipient.x), tonumber(recipient.y)
+    if not rx or not ry then return false, "invalid_recipient_coords" end
 
     local need = detectShareableNeed(recipient)
     local intensity = (need and need.kind == needKind and need.intensity) or "medium"
@@ -750,9 +752,11 @@ function Beats.TryProvisionFromTeammate(recipient, ruleID, at, opts)
     if isPoseLocked(recipient) and needKind ~= "bleed" then
         return false, "recipient_pose_locked"
     end
-    reg.ForEach(function(donor)
-        if shared then return end
-        if donor.id ~= recipient.id
+    local near = sp.QueryNPCs(rx, ry, SHARE_RADIUS) or {}
+    for i = 1, #near do
+        if shared then break end
+        local donor = near[i]
+        if type(donor) == "table" and donor.id ~= recipient.id
             and isEligibleNPC(donor, now)
             and not isPoseLocked(donor)
             and isSameGroup(donor, recipient)
@@ -781,7 +785,7 @@ function Beats.TryProvisionFromTeammate(recipient, ruleID, at, opts)
                 end
             end
         end
-    end)
+    end
     if shared then return true, result end
     return false, "no_willing_teammate_donor"
 end
@@ -794,26 +798,30 @@ function Beats.ForceShareItemFromDonor(donor, opts)
         return false, "invalid_donor"
     end
     local now = nowMs(opts.now)
-    local reg = PNC.Registry
-    if not reg or type(reg.ForEach) ~= "function" then
-        return false, "registry_unavailable"
+    local sp = PNC.SpatialIndex
+    if not sp or type(sp.QueryNPCs) ~= "function" then
+        return false, "spatial_index_unavailable"
     end
-    local dz = tonumber(donor.z) or 0
+    local dx0, dy0, dz = tonumber(donor.x), tonumber(donor.y), tonumber(donor.z) or 0
+    if not dx0 or not dy0 then return false, "invalid_donor_coords" end
     local bestRecipient, bestScore = nil, -math.huge
-    reg.ForEach(function(other)
-        if type(other) ~= "table" or other.id == nil or tostring(other.id) == tostring(donor.id) then
-            return
+    local near = sp.QueryNPCs(dx0, dy0, 14) or {}
+    for i = 1, #near do
+        local other = near[i]
+        if type(other) == "table" and other.id ~= nil and tostring(other.id) ~= tostring(donor.id)
+            and isEligibleNPC(other, now)
+            and math.abs((tonumber(other.z) or 0) - dz) < 1
+        then
+            local dSq = distSq(donor, other)
+            if dSq <= (14 * 14) then
+                local need = detectShareableNeed(other)
+                local score = (isSameGroup(donor, other) and 1000 or 100) + (need and 200 or 0) - dSq
+                if score > bestScore then
+                    bestRecipient, bestScore = other, score
+                end
+            end
         end
-        if not isEligibleNPC(other, now) then return end
-        if math.abs((tonumber(other.z) or 0) - dz) >= 1 then return end
-        local dSq = distSq(donor, other)
-        if dSq > (14 * 14) then return end
-        local need = detectShareableNeed(other)
-        local score = (isSameGroup(donor, other) and 1000 or 100) + (need and 200 or 0) - dSq
-        if score > bestScore then
-            bestRecipient, bestScore = other, score
-        end
-    end)
+    end
     if not bestRecipient then
         if PNC.Core and type(PNC.Core.LogInfo) == "function" then
             PNC.Core.LogInfo("[Provision][ItemShare][Debug] force_share_item skipped: no nearby NPC for donor=" .. tostring(donor.id))
@@ -869,6 +877,36 @@ function Beats.ForceShareItemFromDonor(donor, opts)
     return ok, res
 end
 
+local function queryLocalBubbleNPCs(radius, cap)
+    if type(Beats.QueryLocalBubbleNPCs) == "function" then
+        return Beats.QueryLocalBubbleNPCs(radius, cap)
+    end
+    local sp, core = PNC.SpatialIndex, PNC.Core
+    if not sp or type(sp.QueryNPCs) ~= "function" then return {} end
+    local out, seen, limit = {}, {}, tonumber(cap) or 24
+    if core and type(core.ForEachPlayer) == "function" then
+        core.ForEachPlayer(function(p)
+            if #out >= limit then return end
+            local px = p and type(p.getX) == "function" and tonumber(p:getX()) or nil
+            local py = p and type(p.getY) == "function" and tonumber(p:getY()) or nil
+            if not px or not py then return end
+            local near = sp.QueryNPCs(px, py, radius or 22) or {}
+            for i = 1, #near do
+                if #out >= limit then break end
+                local r = near[i]
+                if type(r) == "table" and r.id ~= nil and not seen[r.id] then
+                    seen[r.id] = true
+                    out[#out + 1] = r
+                end
+            end
+        end)
+    else
+        local near = sp.QueryNPCs(0, 0, radius or 22) or {}
+        for i = 1, math.min(limit, #near) do out[i] = near[i] end
+    end
+    return out
+end
+
 function Beats.CheckGroupItemShare(at, opts)
     local now = nowMs(at)
     if not (opts and opts.force) and now < (lastCheckAt + SHARE_CHECK_INTERVAL_MS) then
@@ -876,15 +914,16 @@ function Beats.CheckGroupItemShare(at, opts)
     end
     lastCheckAt = now
 
-    local reg = PNC.Registry
-    if not reg or type(reg.ForEach) ~= "function" then return false end
+    local localNPCs = queryLocalBubbleNPCs(22, 24)
+    if #localNPCs == 0 then return false end
 
     local liveList = {}
-    reg.ForEach(function(rec)
+    for i = 1, #localNPCs do
+        local rec = localNPCs[i]
         if isEligibleNPC(rec, now) and not isPoseLocked(rec) then
             liveList[#liveList + 1] = rec
         end
-    end)
+    end
 
     for i = 1, #liveList do
         local recipient = liveList[i]

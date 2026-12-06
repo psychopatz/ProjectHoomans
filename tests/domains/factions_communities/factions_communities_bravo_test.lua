@@ -2930,8 +2930,12 @@ T.suite("factions_communities.factions_communities_bravo", function()
             Core = {
                 Now = function() return simNow end,
                 NowWorldAgeHours = function() return 24.0 end,
+                ForEachPlayer = function(fn) fn({ getX = function() return 10 end, getY = function() return 10 end }) end,
             },
             Const = { PRESENCE_LIVE = "live" },
+            SpatialIndex = {
+                QueryNPCs = function() return allRecords end,
+            },
             Registry = {
                 Get = function(id)
                     for _, r in ipairs(allRecords) do

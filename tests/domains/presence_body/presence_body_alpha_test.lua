@@ -638,12 +638,12 @@ T.suite("presence_body.presence_body_alpha", function()
         end
         T.equal(endedOpen, 2, "Both nearby groups should react when house alarm finishes")
 
-        -- 3. Helicopter start + ended lifecycle beats.
+        -- 3. Helicopter start + ended lifecycle beats (driven by Events.EveryTenMinutes).
         delivered = {}
         heliActive = true
         heliAction = "started"
         nowMs = nowMs + 15000
-        Beats.CheckEnvironment(nowMs)
+        Beats.OnEveryTenMinutes(nowMs)
         for step = 1, 14 do
             nowMs = nowMs + 900
             Beats.Pump(nowMs)
@@ -660,7 +660,7 @@ T.suite("presence_body.presence_body_alpha", function()
         heliActive = false
         heliAction = "ended"
         nowMs = nowMs + 15000
-        Beats.CheckEnvironment(nowMs)
+        Beats.OnEveryTenMinutes(nowMs)
         for step = 1, 14 do
             nowMs = nowMs + 900
             Beats.Pump(nowMs)

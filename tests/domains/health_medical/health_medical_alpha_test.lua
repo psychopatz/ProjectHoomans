@@ -1523,6 +1523,9 @@ T.suite("health_medical.health_medical_alpha", function()
                 NowWorldAgeHours = function() return 12.5 end,
             },
             Const = { PRESENCE_LIVE = "live", ORDER_FOLLOW = "follow" },
+            SpatialIndex = {
+                QueryNPCs = function() return allRecords end,
+            },
             Registry = {
                 Get = function(id)
                     for _, r in ipairs(allRecords) do

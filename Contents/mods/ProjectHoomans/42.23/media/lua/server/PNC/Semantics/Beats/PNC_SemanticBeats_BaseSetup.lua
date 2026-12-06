@@ -53,8 +53,30 @@ local function collectSpeakers(colonyId, factionId)
             end
         end
     end
-    table.sort(out, function(a, b) return tostring(a.id or "") < tostring(b.id or "") end)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then
+        PNC.Core.Sort(out, function(a, b) return tostring(a.id or "") < tostring(b.id or "") end)
+    end
     return out
+end
+
+local function compareRecID(a, b)
+    return tostring(a.id or "") < tostring(b.id or "")
+end
+
+local function safeSort(list, cmp)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then return PNC.Core.Sort(list, cmp) end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then return pcUtil.sort(list, cmp) end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
 end
 
 local function dispatchBaseBeat(baseId, rolePrefix, speakers, now, extraCooldownMap, cooldownMs)

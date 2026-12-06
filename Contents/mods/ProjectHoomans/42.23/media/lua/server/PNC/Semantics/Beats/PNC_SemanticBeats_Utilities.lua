@@ -105,8 +105,9 @@ local function syncCoreUtilities()
     end
 end
 
-function Beats.CheckUtilities(now)
+function Beats.CheckUtilities(now, opts)
     now = nowMs(now)
+    opts = type(opts) == "table" and opts or nil
     syncCoreUtilities()
     local BC = PNC.Semantics and PNC.Semantics.BeatContext or nil
     if not BC or type(BC.GetWorldUtilities) ~= "function" then
@@ -119,25 +120,29 @@ function Beats.CheckUtilities(now)
     local day = tonumber(u.currentDay) or 0
     local emitted = false
 
-    local powerFell = (lastPowerState == true and u.powerOn == false)
-        or (u.powerOutToday == true)
-    lastPowerState = u.powerOn
-    if powerFell and emittedPowerDay ~= day then
-        local ok = tryEmitUtilityEvent("environment.power_shutoff", day, u, now)
-        if ok then
-            emittedPowerDay = day
-            emitted = true
+    if not (opts and opts.waterOnly == true) then
+        local powerFell = (lastPowerState == true and u.powerOn == false)
+            or (u.powerOutToday == true)
+        lastPowerState = u.powerOn
+        if powerFell and emittedPowerDay ~= day then
+            local ok = tryEmitUtilityEvent("environment.power_shutoff", day, u, now)
+            if ok then
+                emittedPowerDay = day
+                emitted = true
+            end
         end
     end
 
-    local waterFell = (lastWaterState == true and u.waterOn == false)
-        or (u.waterOutToday == true)
-    lastWaterState = u.waterOn
-    if waterFell and emittedWaterDay ~= day then
-        local ok = tryEmitUtilityEvent("environment.water_shutoff", day, u, now)
-        if ok then
-            emittedWaterDay = day
-            emitted = true
+    if not (opts and opts.powerOnly == true) then
+        local waterFell = (lastWaterState == true and u.waterOn == false)
+            or (u.waterOutToday == true)
+        lastWaterState = u.waterOn
+        if waterFell and emittedWaterDay ~= day then
+            local ok = tryEmitUtilityEvent("environment.water_shutoff", day, u, now)
+            if ok then
+                emittedWaterDay = day
+                emitted = true
+            end
         end
     end
 
@@ -160,18 +165,37 @@ function Beats.GetUtilitiesAuditState()
     }
 end
 
-local function onElectricityChanged()
+function Beats.OnElectricityChangedSignal(sig, at)
     local BC = PNC.Semantics and PNC.Semantics.BeatContext or nil
-    local now = nowMs(nil)
+    local now = nowMs(at)
     syncCoreUtilities()
     if BC and type(BC.GetWorldUtilities) == "function" then
         BC.GetWorldUtilities(now, true)
     end
-    Beats.CheckUtilities(now)
+    if type(sig) == "table" and sig.hydroPowerOn == false then
+        if lastPowerState == nil then lastPowerState = true end
+        local ok = Beats.CheckUtilities(now, { powerOnly = true })
+        if ok then return true end
+        local day = math.floor((tonumber(sig.worldAgeHours) or 0) / 24)
+        if emittedPowerDay ~= day then
+            local emitted = tryEmitUtilityEvent("environment.power_shutoff", day, { powerOn = false, currentDay = day }, now)
+            if emitted then
+                emittedPowerDay = day
+                lastPowerState = false
+                return true
+            end
+        end
+        return false
+    end
+    return Beats.CheckUtilities(now, { powerOnly = true })
 end
 
-if Events and Events.OnElectricityChanged and not Beats._UtilitiesElectricityHooked then
-    Events.OnElectricityChanged.Add(onElectricityChanged)
+local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+if signals and type(signals.Subscribe) == "function" and not Beats._UtilitiesElectricityHooked then
+    signals.Subscribe("ELECTRICITY_CHANGED", "pnc.beats.utilities", Beats.OnElectricityChangedSignal, 40)
+    Beats._UtilitiesElectricityHooked = true
+elseif Events and Events.OnElectricityChanged and not Beats._UtilitiesElectricityHooked then
+    Events.OnElectricityChanged.Add(function(sq) Beats.OnElectricityChangedSignal(sq) end)
     Beats._UtilitiesElectricityHooked = true
 end
 

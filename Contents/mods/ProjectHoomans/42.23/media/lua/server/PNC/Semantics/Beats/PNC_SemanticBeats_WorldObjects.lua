@@ -28,17 +28,35 @@ local deviceTextBucketCount = 0
 local nextObjectScanAt = 0
 local globalObjectBeatCooldownUntil = 0
 
+local function compareHookPriority(a, b)
+    if a.priority ~= b.priority then
+        return a.priority > b.priority
+    end
+    return a.id < b.id
+end
+
+local function safeSort(list, cmp)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then return PNC.Core.Sort(list, cmp) end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then return pcUtil.sort(list, cmp) end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
+
 local function rebuildSorted(byId)
     local list = {}
     for _, hook in pairs(byId) do
         list[#list + 1] = hook
     end
-    table.sort(list, function(a, b)
-        if a.priority ~= b.priority then
-            return a.priority > b.priority
-        end
-        return a.id < b.id
-    end)
+    safeSort(list, compareHookPriority)
     return list
 end
 
@@ -424,7 +442,7 @@ function Beats.OnDeviceTextEvent(guid, codes, x, y, z, line, device, now)
             if Dir and type(Dir.ResolveVoiceProfile) == "function" and #m > 1 then
                 local sorted = {}
                 for mi = 1, #m do sorted[mi] = m[mi] end
-                table.sort(sorted, function(m1, m2)
+                safeSort(sorted, function(m1, m2)
                     local c1 = Dir.ResolveVoiceProfile(m1, now).chattiness or 1.0
                     local c2 = Dir.ResolveVoiceProfile(m2, now).chattiness or 1.0
                     if c1 ~= c2 then return c1 > c2 end
@@ -455,7 +473,7 @@ function Beats.OnDeviceTextEvent(guid, codes, x, y, z, line, device, now)
         end
         if #idle > 0 then
             if Dir and type(Dir.ResolveVoiceProfile) == "function" and #idle > 1 then
-                table.sort(idle, function(m1, m2)
+                safeSort(idle, function(m1, m2)
                     local c1 = Dir.ResolveVoiceProfile(m1, now).chattiness or 1.0
                     local c2 = Dir.ResolveVoiceProfile(m2, now).chattiness or 1.0
                     if c1 ~= c2 then return c1 > c2 end

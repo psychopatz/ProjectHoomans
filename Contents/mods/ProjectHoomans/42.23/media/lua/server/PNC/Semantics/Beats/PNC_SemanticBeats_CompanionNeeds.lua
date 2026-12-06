@@ -552,27 +552,31 @@ local function isHostilePair(a, b)
 end
 
 local function findNearbyReassurancePartners(rec, now)
-    local reg = PNC.Registry
-    if not reg or type(reg.ForEach) ~= "function" then return nil, nil end
-    local rz = tonumber(rec.z) or 0
+    local sp = PNC.SpatialIndex
+    if not sp or type(sp.QueryNPCs) ~= "function" then return nil, nil end
+    local rx, ry, rz = tonumber(rec.x), tonumber(rec.y), tonumber(rec.z) or 0
+    if not rx or not ry then return nil, nil end
+    local near = sp.QueryNPCs(rx, ry, 12) or {}
     local primary, primaryScore = nil, -1
     local secondary, secondaryScore = nil, -1
-    reg.ForEach(function(other)
-        if type(other) ~= "table" or other.id == nil or tostring(other.id) == tostring(rec.id) then
-            return
+    for i = 1, #near do
+        local other = near[i]
+        if type(other) == "table" and other.id ~= nil and tostring(other.id) ~= tostring(rec.id)
+            and isCalmNPC(other, now) and not isHostilePair(rec, other)
+            and math.abs((tonumber(other.z) or 0) - rz) < 1
+        then
+            local dSq = distanceSq(rx, ry, other.x, other.y)
+            if dSq <= (12 * 12) then
+                local score = (isSameTeam(rec, other) and 1000 or 100) - dSq
+                if score > primaryScore then
+                    secondary, secondaryScore = primary, primaryScore
+                    primary, primaryScore = other, score
+                elseif score > secondaryScore then
+                    secondary, secondaryScore = other, score
+                end
+            end
         end
-        if not isCalmNPC(other, now) or isHostilePair(rec, other) then return end
-        if math.abs((tonumber(other.z) or 0) - rz) >= 1 then return end
-        local dSq = distanceSq(rec.x, rec.y, other.x, other.y)
-        if dSq > (12 * 12) then return end
-        local score = (isSameTeam(rec, other) and 1000 or 100) - dSq
-        if score > primaryScore then
-            secondary, secondaryScore = primary, primaryScore
-            primary, primaryScore = other, score
-        elseif score > secondaryScore then
-            secondary, secondaryScore = other, score
-        end
-    end)
+    end
     return primary, secondary
 end
 
@@ -1076,17 +1080,47 @@ local function checkWatchedPlayerMoodles(leader, now)
     return false
 end
 
+local function queryLocalBubbleNPCs(radius, cap)
+    if type(Beats.QueryLocalBubbleNPCs) == "function" then
+        return Beats.QueryLocalBubbleNPCs(radius, cap)
+    end
+    local sp, core = PNC.SpatialIndex, PNC.Core
+    if not sp or type(sp.QueryNPCs) ~= "function" then return {} end
+    local out, seen, limit = {}, {}, tonumber(cap) or 32
+    if core and type(core.ForEachPlayer) == "function" then
+        core.ForEachPlayer(function(p)
+            if #out >= limit then return end
+            local px = p and type(p.getX) == "function" and tonumber(p:getX()) or nil
+            local py = p and type(p.getY) == "function" and tonumber(p:getY()) or nil
+            if not px or not py then return end
+            local near = sp.QueryNPCs(px, py, radius or 22) or {}
+            for i = 1, #near do
+                if #out >= limit then break end
+                local r = near[i]
+                if type(r) == "table" and r.id ~= nil and not seen[r.id] then
+                    seen[r.id] = true
+                    out[#out + 1] = r
+                end
+            end
+        end)
+    else
+        local near = sp.QueryNPCs(0, 0, radius or 22) or {}
+        for i = 1, math.min(limit, #near) do out[i] = near[i] end
+    end
+    return out
+end
+
 function Beats.CheckCompanionNeeds(at)
     local now = nowMs(at)
     if now < (lastCheckAt + CHECK_COOLDOWN_MS) then return false end
     lastCheckAt = now
 
-    local reg = PNC.Registry
-    if not reg or type(reg.ForEach) ~= "function" then return false end
+    local localNPCs = queryLocalBubbleNPCs(22, 32)
+    if #localNPCs == 0 then return false end
     local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
 
     local acted = false
-    reg.ForEach(function(rec)
+    local function inspectRec(rec)
         if not isCalmNPC(rec, now) then return end
         -- Frequent Knox symptom SFX/animations (sneeze -> heavy sneeze/cough -> zombie growl)
         local knoxTier = readNPCKnoxStage(rec)
@@ -1353,7 +1387,10 @@ function Beats.CheckCompanionNeeds(at)
             end
             acted = true
         end
-    end)
+    end
+    for i = 1, #localNPCs do
+        inspectRec(localNPCs[i])
+    end
     return acted
 end
 

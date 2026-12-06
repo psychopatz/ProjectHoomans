@@ -230,16 +230,16 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.equal(#delivered, beforeCount + 1, "Meta gunshot 200 tiles away should trigger beat for nearby calm NPC")
         T.equal(lastResolvedContext and lastResolvedContext.topic, "meta_gunshot", "ResolveLine must populate context.topic")
 
-        -- 7. Rain transition triggers for a SOLO calm NPC (no longer requires a pair).
+        -- 7. Rain transition triggers for a SOLO calm NPC (via EveryTenMinutes / WEATHER_PERIOD).
         nowMs = nowMs + 60000
         isRainingNow = false
         rainIntensityNow = 0
-        Beats.CheckEnvironment(nowMs)
+        Beats.OnEveryTenMinutes(nowMs)
         nowMs = nowMs + 15000
         isRainingNow = true
         rainIntensityNow = 0.6
         beforeCount = #delivered
-        Beats.CheckEnvironment(nowMs)
+        Beats.OnEveryTenMinutes(nowMs)
         T.equal(#delivered, beforeCount + 1, "Solo calm NPC should react when rain starts")
     end)
 

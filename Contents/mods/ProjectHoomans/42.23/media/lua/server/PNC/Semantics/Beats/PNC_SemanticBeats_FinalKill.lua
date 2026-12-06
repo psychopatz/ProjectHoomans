@@ -175,8 +175,6 @@ local function findNearbyAllies(teamKey, anchorX, anchorY, anchorZ, excludeId)
     end
     if list then
         for i = 1, #list do consider(list[i]) end
-    elseif PNC.Registry and type(PNC.Registry.ForEach) == "function" then
-        PNC.Registry.ForEach(consider)
     end
     return out
 end

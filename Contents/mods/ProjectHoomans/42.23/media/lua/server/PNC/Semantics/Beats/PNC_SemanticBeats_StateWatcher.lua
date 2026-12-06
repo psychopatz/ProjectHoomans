@@ -400,6 +400,27 @@ function Beats.CheckStateWatchers(now, frame)
     return anyEmitted
 end
 
+local function compareKeyAsc(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
+local function safeSort(list, cmp)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then return PNC.Core.Sort(list, cmp) end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then return pcUtil.sort(list, cmp) end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
+
 function Beats.GetStateWatcherAuditState()
     local armedList = {}
     local activeList = {}
@@ -407,8 +428,8 @@ function Beats.GetStateWatcherAuditState()
         if entry.armed then armedList[#armedList + 1] = k end
         if entry.active then activeList[#activeList + 1] = k end
     end
-    table.sort(armedList, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
-    table.sort(activeList, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    safeSort(armedList, compareKeyAsc)
+    safeSort(activeList, compareKeyAsc)
     return {
         registeredCount = #watcherOrder,
         trackedEntries = #stateOrder,

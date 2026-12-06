@@ -3678,6 +3678,9 @@ print("PY_VOICE_GUARD_OK")
         _G.PNC = {
             Core = { Now = function() return simNow end, NowWorldAgeHours = function() return 24 end },
             Const = { PRESENCE_LIVE = "live" },
+            SpatialIndex = {
+                QueryNPCs = function() return allRecords end,
+            },
             Registry = {
                 Get = function(id)
                     for _, r in ipairs(allRecords) do
