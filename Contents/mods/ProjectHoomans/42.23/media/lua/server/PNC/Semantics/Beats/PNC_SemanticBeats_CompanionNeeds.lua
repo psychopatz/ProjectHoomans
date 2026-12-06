@@ -30,6 +30,7 @@ local INTENSITY_RANK = {
 }
 
 local lastCheckAt = 0
+local lastMoodleKnoxCheckAt = 0
 local suggestCooldowns, suggestOrder = {}, {}
 local requestCooldowns, requestOrder = {}, {}
 local selfNeedCooldowns, selfNeedOrder = {}, {}
@@ -1110,6 +1111,104 @@ local function queryLocalBubbleNPCs(radius, cap)
     return out
 end
 
+local function tryLeaderMoodleCare(rec, leader, now)
+    -- 1) Check if leader followed through on a previous companion suggestion
+    if checkWatchedPlayerMoodles(leader, now) then
+        return true
+    end
+
+    -- 2) Companion observes leader's moodles & suggests an action
+    if not pendingSuggestions[leader.key] then
+        local moodleHit = Beats.InspectLeaderMoodles(leader)
+        if moodleHit then
+            local cdKey = tostring(rec.id) .. ":" .. leader.key .. ":" .. moodleHit.need
+            if cooldownAllows(suggestCooldowns, cdKey, moodleHit.intensity, now) then
+                local ok = speakCompanionLine(
+                    rec,
+                    leader.kind == "npc" and leader.actor or nil,
+                    "semantic.companion.moodle_suggest",
+                    "suggest_" .. moodleHit.need,
+                    "SUGGEST",
+                    "companion_moodle_care",
+                    leader.name,
+                    now,
+                    {
+                        family = "companion_moodle_suggest",
+                        need = moodleHit.need,
+                        intensity = moodleHit.intensity,
+                        priority = moodleHit.intensity == "critical" and 58 or 52,
+                    }
+                )
+                if ok then
+                    local cd = moodleHit.intensity == "critical" and NEED_CRITICAL_COOLDOWN_MS or SUGGEST_COOLDOWN_MS
+                    setIntensityCooldown(suggestCooldowns, suggestOrder, cdKey, now + cd, moodleHit.intensity)
+                    if leader.kind == "npc" and leader.id ~= nil then
+                        setIntensityCooldown(
+                            selfNeedCooldowns, selfNeedOrder,
+                            tostring(leader.id) .. ":" .. moodleHit.need,
+                            now + cd, moodleHit.intensity
+                        )
+                    end
+                    pendingSuggestions[leader.key] = {
+                        advisorId = rec.id,
+                        leaderName = leader.name,
+                        need = moodleHit.need,
+                        initialSeverity = moodleHit.severity,
+                        intensity = moodleHit.intensity,
+                        suggestedAt = now,
+                        expiresAt = now + SUGGEST_WATCH_TTL_MS,
+                    }
+                    if type(Beats.AuditLog) == "function" then
+                        Beats.AuditLog("companion_need_suggest", {
+                            "speaker=" .. tostring(rec.id),
+                            "leader=" .. tostring(leader.key),
+                            "need=" .. tostring(moodleHit.need),
+                            "intensity=" .. tostring(moodleHit.intensity),
+                        })
+                    end
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Lightweight local-bubble-only watcher for player moodle care and Knox symptom FX.
+-- Strictly avoids scanning NPC self-needs or GroupItemShare (which are event-driven
+-- from PNC_NeedsScheduler via Beats.OnCompanionNeedUpdated).
+function Beats.CheckLeaderMoodlesAndKnoxFX(at)
+    local now = nowMs(at)
+    if now < (lastMoodleKnoxCheckAt + CHECK_COOLDOWN_MS) then return false end
+    lastMoodleKnoxCheckAt = now
+
+    local localNPCs = queryLocalBubbleNPCs(12, 16)
+    if #localNPCs == 0 then return false end
+
+    local acted = false
+    for i = 1, #localNPCs do
+        local rec = localNPCs[i]
+        if isCalmNPC(rec, now) then
+            local knoxTier = readNPCKnoxStage(rec)
+            if knoxTier then
+                pumpKnoxSymptomFX(rec, knoxTier, now)
+            end
+            if not acted then
+                local leader = Beats.ResolveLeaderForCompanion(rec)
+                if leader and leader.kind == "player" and leader.key
+                    and math.abs((tonumber(rec.z) or 0) - (tonumber(leader.z) or 0)) < 1
+                    and distanceSq(rec.x, rec.y, leader.x, leader.y) <= (12 * 12)
+                then
+                    if tryLeaderMoodleCare(rec, leader, now) then
+                        acted = true
+                    end
+                end
+            end
+        end
+    end
+    return acted
+end
+
 function Beats.CheckCompanionNeeds(at)
     local now = nowMs(at)
     if now < (lastCheckAt + CHECK_COOLDOWN_MS) then return false end
@@ -1133,66 +1232,9 @@ function Beats.CheckCompanionNeeds(at)
             if math.abs((tonumber(rec.z) or 0) - (tonumber(leader.z) or 0)) < 1
                 and distanceSq(rec.x, rec.y, leader.x, leader.y) <= (12 * 12)
             then
-                -- 1) Check if leader followed through on a previous companion suggestion
-                if checkWatchedPlayerMoodles(leader, now) then
+                if tryLeaderMoodleCare(rec, leader, now) then
                     acted = true
                     return
-                end
-
-                -- 2) Companion observes leader's moodles & suggests an action
-                if not pendingSuggestions[leader.key] then
-                    local moodleHit = Beats.InspectLeaderMoodles(leader)
-                    if moodleHit then
-                        local cdKey = tostring(rec.id) .. ":" .. leader.key .. ":" .. moodleHit.need
-                        if cooldownAllows(suggestCooldowns, cdKey, moodleHit.intensity, now) then
-                            local ok = speakCompanionLine(
-                                rec,
-                                leader.kind == "npc" and leader.actor or nil,
-                                "semantic.companion.moodle_suggest",
-                                "suggest_" .. moodleHit.need,
-                                "SUGGEST",
-                                "companion_moodle_care",
-                                leader.name,
-                                now,
-                                {
-                                    family = "companion_moodle_suggest",
-                                    need = moodleHit.need,
-                                    intensity = moodleHit.intensity,
-                                    priority = moodleHit.intensity == "critical" and 58 or 52,
-                                }
-                            )
-                            if ok then
-                                local cd = moodleHit.intensity == "critical" and NEED_CRITICAL_COOLDOWN_MS or SUGGEST_COOLDOWN_MS
-                                setIntensityCooldown(suggestCooldowns, suggestOrder, cdKey, now + cd, moodleHit.intensity)
-                                if leader.kind == "npc" and leader.id ~= nil then
-                                    setIntensityCooldown(
-                                        selfNeedCooldowns, selfNeedOrder,
-                                        tostring(leader.id) .. ":" .. moodleHit.need,
-                                        now + cd, moodleHit.intensity
-                                    )
-                                end
-                                pendingSuggestions[leader.key] = {
-                                    advisorId = rec.id,
-                                    leaderName = leader.name,
-                                    need = moodleHit.need,
-                                    initialSeverity = moodleHit.severity,
-                                    intensity = moodleHit.intensity,
-                                    suggestedAt = now,
-                                    expiresAt = now + SUGGEST_WATCH_TTL_MS,
-                                }
-                                if type(Beats.AuditLog) == "function" then
-                                    Beats.AuditLog("companion_need_suggest", {
-                                        "speaker=" .. tostring(rec.id),
-                                        "leader=" .. tostring(leader.key),
-                                        "need=" .. tostring(moodleHit.need),
-                                        "intensity=" .. tostring(moodleHit.intensity),
-                                    })
-                                end
-                                acted = true
-                                return
-                            end
-                        end
-                    end
                 end
 
                 -- 3) Companion has their own need -> requests permission from leader (Yes / No branching)
@@ -1445,6 +1487,7 @@ end
 function Beats.ResetCompanionNeedsRuntime()
     needBandByNPC, needBandOrder = {}, {}
     lastCheckAt = 0
+    lastMoodleKnoxCheckAt = 0
     suggestCooldowns, suggestOrder = {}, {}
     requestCooldowns, requestOrder = {}, {}
     selfNeedCooldowns, selfNeedOrder = {}, {}

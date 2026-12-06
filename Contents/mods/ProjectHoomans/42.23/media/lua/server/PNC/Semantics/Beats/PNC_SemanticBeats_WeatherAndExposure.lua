@@ -231,6 +231,7 @@ Beats.RegisterHook("environment.weather_condition", {
             priority = spec.priority,
             delayMs = 950,
             chimeDelayMs = 2200,
+            offerIDs = (not b) and { "weather.find_shelter", "weather.keep_moving" } or nil,
         })
     end,
 })
@@ -293,6 +294,7 @@ Beats.RegisterHook("environment.player_exposure", {
             priority = 31,
             delayMs = 1050,
             chimeDelayMs = 2300,
+            offerIDs = { "weather.find_shelter", "weather.keep_moving" },
         })
     end,
 })

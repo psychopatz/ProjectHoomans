@@ -181,6 +181,41 @@ T.suite("conversation_director.single_queue_and_unified_transport", function()
             assert(firedDead == 0, topology .. ": dead speakers must not fire SceneAdopters steps")
             assert(Adopters.PendingStepCount() == 0, topology .. ": dead-speaker scene steps cleaned up")
 
+            -- 2b. Fatal ShockingEvent near a non-combat SceneAdopters participant cancels pending scene_step turns
+            local npcD = { id = "npc_sd", kind = "npc", name = "Dave", x = 101, y = 100, z = 0, alive = true }
+            local npcE = { id = "npc_se", kind = "npc", name = "Eve", x = 102, y = 100, z = 0, alive = true }
+            local npcF = { id = "npc_sf", kind = "npc", name = "Frank", x = 103, y = 100, z = 0, alive = true }
+            local okShockSub = Adopters.SubmitSocial({
+                id = "c5r1-shock-scene-" .. topology,
+                motive = "REACT",
+                relevance = 0.9,
+                priority = 55,
+                eventType = "DANGER_CHANGED",
+                eventID = "ev-c5r1-shock-" .. topology,
+                intent = "POST_COMBAT_CLEAR",
+                speechAct = "INFORM",
+                subject = "ZOMBIE_HORDE",
+                topic = "NEWS",
+                speakerID = "npc_sd",
+                recipientID = "npc_se",
+                participants = { npcD, npcE, npcF },
+                audience = {
+                    { actorID = "npc_sd", kind = "npc" },
+                    { actorID = "npc_se", kind = "npc" },
+                    { actorID = "npc_sf", kind = "npc" },
+                },
+                at = env.getClock(),
+                maxSocialSteps = 3,
+            })
+            assert(okShockSub == true, topology .. ": shock SubmitSocial must succeed")
+            assert(Adopters.PendingStepCount() > 0, topology .. ": shock scene must queue scene_step entries")
+            local shockAffected = Beats.HandleShockingEvent({
+                x = 101, y = 100, z = 0, radius = 15, fatal = true, severity = "critical", eventType = "explosion",
+            }, env.getClock())
+            assert(shockAffected >= 1, topology .. ": fatal shock must affect standalone SceneAdopters entries")
+            assert(Adopters.PendingStepCount() == 0 and Beats.CountPendingByTag("scene_step") == 0,
+                topology .. ": fatal shock must cancel pending SceneAdopters scene_step turns cleanly")
+
             -- 3. Bubble-scoped floor isolation for combat callouts
             local bA = Beats.ResolveBubbleKey(100, 100)
             local bB = Beats.ResolveBubbleKey(900, 900)
@@ -235,6 +270,31 @@ T.suite("conversation_director.single_queue_and_unified_transport", function()
             "ConversationDirector combat arbiter must emit BeatsAudit trace on suppression when Audit ON")
         local snap = Director.CombatArbiterSnapshot(8)
         assert(snap.decisionSequence >= 2, "ConversationDirector owns the combat arbiter snapshot")
+
+        -- Combat admission feeds ConversationDirector's 15s ambient recent-speaker penalty
+        local _, scoreRecent = Director.EvaluateCandidate({
+            scopeKey = "recency_check",
+            topic = "group_banter:road",
+            speaker = { id = "npc_c3_1" },
+            salience = 60,
+            silenceThreshold = 0,
+            deterministic = true,
+            markOnAdmit = false,
+            now = env.getClock() + 1000,
+        })
+        local _, scoreFresh = Director.EvaluateCandidate({
+            scopeKey = "recency_check",
+            topic = "group_banter:road",
+            speaker = { id = "npc_c3_fresh" },
+            salience = 60,
+            silenceThreshold = 0,
+            deterministic = true,
+            markOnAdmit = false,
+            now = env.getClock() + 1000,
+        })
+        assert(tonumber(scoreRecent) < tonumber(scoreFresh),
+            "admitted combat speaker must incur ConversationDirector recent-speaker penalty ("
+            .. tostring(scoreRecent) .. " vs " .. tostring(scoreFresh) .. ")")
         diag.BeatsAuditEnabled = false
     end)
 end)

@@ -228,6 +228,7 @@ Beats.RegisterHook("environment.house_alarm", {
             priority = 42,
             delayMs = 950,
             chimeDelayMs = 2100,
+            offerIDs = (not b) and { "alarm.move_out", "alarm.hold_ground" } or nil,
         })
     end,
 })

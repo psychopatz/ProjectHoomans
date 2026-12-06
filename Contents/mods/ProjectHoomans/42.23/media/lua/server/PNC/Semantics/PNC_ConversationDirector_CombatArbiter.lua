@@ -259,6 +259,9 @@ function Director.ConsiderCombatSpeaker(gate, spec)
         speaker.nextEligibleAt = now + math.max(0, tonumber(spec.speakerCooldownMs) or 0)
         speaker.lastFamily = family
         speaker.lastAcceptedAt = now
+        if type(Director.TouchRecentSpeaker) == "function" then
+            Director.TouchRecentSpeaker(speakerID, now)
+        end
     end
     familyState.nextEligibleAt = now + math.max(0, tonumber(spec.familyCooldownMs) or 0)
     familyState.lastAcceptedAt = now

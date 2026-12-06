@@ -655,7 +655,10 @@ function Beats.StartThread(plan, now, ctx)
         -- If opening was delivered immediately (or replies-only plan), schedule Turn 2 now;
         -- if opening was deferred, Turn 2 will be scheduled dynamically once Turn 1 delivers.
         if not openingDeferred and hasFollowUps then
-            scheduleNextThreadStep(tid, now, openingLineText)
+            if not scheduleNextThreadStep(tid, now, openingLineText) then
+                Beats.ActiveThreads[tid] = nil
+                removeOrder(tid)
+            end
         end
     end
 
@@ -699,8 +702,25 @@ function Beats.CancelThread(threadID, opts)
     return (removed > 0 or hadThread) and math.max(removed, 1) or 0
 end
 
+local function isActorAffectedByShock(actor, ev, ex, ey, ez, r2)
+    if type(actor) ~= "table" then return false end
+    if ev.targetId ~= nil and tostring(ev.targetId) == tostring(actor.id) then
+        return true
+    end
+    if ex and ey and actor.x ~= nil and actor.y ~= nil
+        and math.abs((tonumber(actor.z) or 0) - ez) <= 1
+    then
+        local dx = tonumber(actor.x) - ex
+        local dy = tonumber(actor.y) - ey
+        if dx * dx + dy * dy <= r2 then
+            return true
+        end
+    end
+    return false
+end
+
 function Beats.HandleShockingEvent(ev, at)
-    if type(ev) ~= "table" or #threadOrder == 0 then return 0 end
+    if type(ev) ~= "table" or (#threadOrder == 0 and #Beats.PendingTurns == 0) then return 0 end
     local now = nowMs(at or ev.at)
     local sev = string.lower(tostring(ev.severity or ""))
     local isFatal = ev.fatal == true or sev == "high" or sev == "critical"
@@ -716,22 +736,10 @@ function Beats.HandleShockingEvent(ev, at)
             local affected = false
             local affectedSpeaker = nil
             for _, actor in pairs(type(thread.participants) == "table" and thread.participants or {}) do
-                if type(actor) == "table" then
-                    if ev.targetId ~= nil and tostring(ev.targetId) == tostring(actor.id) then
-                        affected = true
-                        affectedSpeaker = actor
-                        break
-                    elseif ex and ey and actor.x ~= nil and actor.y ~= nil
-                        and math.abs((tonumber(actor.z) or 0) - ez) <= 1
-                    then
-                        local dx = tonumber(actor.x) - ex
-                        local dy = tonumber(actor.y) - ey
-                        if dx * dx + dy * dy <= r2 then
-                            affected = true
-                            affectedSpeaker = actor
-                            break
-                        end
-                    end
+                if isActorAffectedByShock(actor, ev, ex, ey, ez, r2) then
+                    affected = true
+                    affectedSpeaker = actor
+                    break
                 end
             end
             if affected then
@@ -761,6 +769,58 @@ function Beats.HandleShockingEvent(ev, at)
                     syncMeta()
                 end
             end
+        end
+    end
+
+    -- Also cover standalone SchedulePacedStep entries (e.g., SceneAdopters steps)
+    -- that live in Beats.PendingTurns without an entry in Beats.ActiveThreads.
+    if #Beats.PendingTurns > 0 then
+        local rem, mutated = {}, false
+        for p = 1, #Beats.PendingTurns do
+            local pt = Beats.PendingTurns[p]
+            local isStandalone = (pt.threadID == nil or Beats.ActiveThreads[pt.threadID] == nil)
+            local allowCombat = pt.allowInCombat == true or (type(pt.turn) == "table" and pt.turn.inCombat == true)
+            if isStandalone and not allowCombat then
+                local sp = pt.speaker or (type(pt.turn) == "table" and pt.turn.speaker or nil)
+                local addr = pt.addressee or (type(pt.turn) == "table" and pt.turn.addressee or nil)
+                local hitActor = nil
+                if isActorAffectedByShock(sp, ev, ex, ey, ez, r2) then
+                    hitActor = sp
+                elseif isActorAffectedByShock(addr, ev, ex, ey, ez, r2) then
+                    hitActor = addr
+                end
+                if hitActor then
+                    affectedCount = affectedCount + 1
+                    if isFatal then
+                        mutated = true
+                    else
+                        if (tonumber(pt.pauseCount) or 0) < 1 then
+                            pt.pauseCount = 1
+                            pt.dueAt = math.max(tonumber(pt.dueAt) or now, now) + SHOCK_PAUSE_MS
+                            pt.expiresAt = (tonumber(pt.expiresAt) or pt.dueAt) + SHOCK_PAUSE_MS
+                            mutated = true
+                            local sc = PNC.SecondaryChannel
+                            if sc and hitActor then
+                                if ex and ey and type(sc.RequestGaze) == "function" then
+                                    sc.RequestGaze(hitActor, ex, ey, SHOCK_PAUSE_MS, now)
+                                end
+                                if type(sc.RequestBark) == "function" then
+                                    sc.RequestBark(hitActor, "bark.whisper_check", now)
+                                end
+                            end
+                        end
+                        rem[#rem + 1] = pt
+                    end
+                else
+                    rem[#rem + 1] = pt
+                end
+            else
+                rem[#rem + 1] = pt
+            end
+        end
+        if mutated then
+            Beats.PendingTurns = rem
+            syncMeta()
         end
     end
     return affectedCount

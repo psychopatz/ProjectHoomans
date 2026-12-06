@@ -168,7 +168,22 @@ T.suite("conversation_director.convo_beat_performance", function()
             diag.BeatsAuditEnabled = false
         end
 
-        -- Verify Phase C5 dynamic Turn-2 responder selection & contextual player offerIDs
+        -- Verify Phase C5/C5R1 production GroupBanter dynamicResponder + real .convo blueprint offerIDs
+        local bpPath = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/blueprints/suggest_blueprints.convo"
+        local bpFh = assert(io.open(bpPath, "r"), "suggest_blueprints.convo must exist")
+        local bpSrc = bpFh:read("*a")
+        bpFh:close()
+        local validBlueprints = {}
+        for choiceId in string.gmatch(bpSrc, "choice%s+([%w_%.]+)%s*:") do
+            validBlueprints[choiceId] = true
+        end
+
+        local capturedPackets = {}
+        local prevSend = sendServerCommand
+        sendServerCommand = function(player, mod, cmd, args)
+            capturedPackets[#capturedPackets + 1] = { mod = mod, cmd = cmd, args = args }
+        end
+
         require("PNC/Core/Spatial/PNC_SpatialIndex")
         local dynA = { id = "npc_dyn_a", name = "Alice", x = 102, y = 100, z = 0, alive = true, presenceState = "live" }
         local dynBusy = { id = "npc_dyn_busy", name = "BusyBob", x = 103, y = 100, z = 0, alive = true, presenceState = "live", runtime = { target = { id = "z1" } } }
@@ -177,20 +192,60 @@ T.suite("conversation_director.convo_beat_performance", function()
         PNC.SpatialIndex.Upsert(dynBusy)
         PNC.SpatialIndex.Upsert(dynCalm)
 
-        local dynPlan = Beats.BuildWorldThread(dynA, nil, {
-            refPrefix = "c5_dyn",
-            eventType = "perf.dyn",
-            dynamicResponder = true,
-            enablePlayerOffers = true,
-            fallback = "Quiet stretch on this road.",
-        })
-        assert(type(dynPlan.opening.offerIDs) == "table" and #dynPlan.opening.offerIDs >= 1,
-            "player-directed ambient beat with enablePlayerOffers must attach contextual offerIDs")
-        assert(type(dynPlan.resolveNextTurn) == "function",
-            "dynamicResponder must attach resolveNextTurn callback")
-        local dynTid, dynOk = Beats.StartThread(dynPlan, clockMs + 5000, {})
-        assert(dynOk == true and dynTid ~= nil, "dynamic responder thread must start")
+        -- 1. Production ambient.group_banter hook: real blueprint offers + dynamic Turn-2 responder (CalmCara)
+        local banterOk, banterTid = Beats.Emit("ambient.group_banter", {
+            anchor = dynA,
+            topic = "road_morale",
+        }, clockMs + 5000)
+        assert(banterOk == true and banterTid ~= nil, "production ambient.group_banter hook must emit")
+        local banterThread = Beats.ActiveThreads[banterTid]
+        assert(type(banterThread) == "table" and type(banterThread.resolveNextTurn) == "function",
+            "production ambient.group_banter must wire dynamicResponder resolveNextTurn")
+        local banterOpenOffers = nil
+        for i = 1, #capturedPackets do
+            local a = capturedPackets[i].args
+            if type(a) == "table" and tostring(a.speakerID or "") == "npc_dyn_a" and type(a.offerIDs) == "table" then
+                banterOpenOffers = a.offerIDs
+            end
+        end
+        assert(type(banterOpenOffers) == "table" and #banterOpenOffers >= 1,
+            "solo production ambient.group_banter must emit real blueprint offerIDs")
+        for i = 1, #banterOpenOffers do
+            assert(validBlueprints[banterOpenOffers[i]] == true,
+                "banter offerID '" .. tostring(banterOpenOffers[i]) .. "' must exist in suggest_blueprints.convo")
+        end
+
         local firedDyn = Beats.Pump(clockMs + 10000)
-        assert(firedDyn >= 1, "dynamic Turn-2 responder (CalmCara) must fire via resolveNextTurn")
+        assert(firedDyn >= 1, "production ambient.group_banter dynamic Turn-2 responder (CalmCara) must fire")
+        local sawCalmCara = false
+        for i = 1, #capturedPackets do
+            local a = capturedPackets[i].args
+            if type(a) == "table" and tostring(a.speakerID or "") == "npc_dyn_calm" then
+                sawCalmCara = true
+            end
+        end
+        assert(sawCalmCara == true, "dynamic Turn-2 responder must resolve CalmCara (skipping BusyBob)")
+
+        -- 2. Production environment.player_exposure hook: real weather blueprint offerIDs
+        local expBefore = #capturedPackets
+        local expOk, expTid = Beats.Emit("environment.player_exposure", {
+            anchor = dynA,
+            condition = "exposed_rain",
+        }, clockMs + 16000)
+        assert(expOk == true and expTid ~= nil, "production environment.player_exposure hook must emit")
+        local expOffers = nil
+        for i = expBefore + 1, #capturedPackets do
+            local a = capturedPackets[i].args
+            if type(a) == "table" and type(a.offerIDs) == "table" then
+                expOffers = a.offerIDs
+            end
+        end
+        assert(type(expOffers) == "table" and #expOffers >= 1,
+            "production environment.player_exposure must emit weather blueprint offerIDs")
+        for i = 1, #expOffers do
+            assert(validBlueprints[expOffers[i]] == true,
+                "exposure offerID '" .. tostring(expOffers[i]) .. "' must exist in suggest_blueprints.convo")
+        end
+        sendServerCommand = prevSend
     end)
 end)

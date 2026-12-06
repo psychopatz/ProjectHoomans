@@ -304,6 +304,57 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             assert(utterances.ANTAGONIZE ~= utterances.DEFUSE,
                 topology .. ": ANTAGONIZE and DEFUSE must produce distinct .convo utterances")
 
+            -- Prove compiled Lua context keys fire conditional .convo variants (not *_default fallbacks)
+            local GREET_GUARDED = {
+                ["Keep your hands where I can see 'em. What do you need?"] = true,
+                ["Hey. Don't get too close."] = true,
+                ["Yeah, hello. Make it quick."] = true,
+            }
+            assert(GREET_GUARDED[utterances.GREET] == true,
+                topology .. ": guarded NPC on GREET must select greet_guarded variant, got '" .. tostring(utterances.GREET) .. "'")
+
+            -- Load real RelationshipService + Registry so trusted standing flows through real PNC.Relationships.Get
+            require("PNC/Core/Registry/PNC_Registry")
+            require("PNC/Social/PNC_RelationshipService")
+            env.advanceClock(5000)
+            local warmTarget = {
+                id = "npc_street_warm", name = "Glenn", x = 103, y = 100, z = 0, alive = true,
+                social = { personality = { socialStyle = "neutral" } },
+            }
+            if PNC.Registry and type(PNC.Registry.Upsert) == "function" then
+                PNC.Registry.Upsert(warmTarget)
+            elseif PNC.Registry and type(PNC.Registry.Records) == "table" then
+                PNC.Registry.Records[warmTarget.id] = warmTarget
+            end
+            if PNC.Relationships and type(PNC.Relationships.SetInitialBaseline) == "function" then
+                PNC.Relationships.SetInitialBaseline("npc_street_warm", "player:player_1", "trusted", 48)
+                PNC.Relationships.SetInitialBaseline("npc_street_warm", "player:1", "trusted", 48)
+                PNC.Relationships.SetInitialBaseline("npc_street_warm", "player_1", "trusted", 48)
+            end
+            local okWarm, resWarm = Street.HandleStreetAct(player, warmTarget, "GREET", { at = env.getClock() })
+            assert(okWarm == true and type(resWarm) == "table", topology .. ": warm GREET failed")
+            local warmLine = tostring(resWarm.utteranceText or "")
+            local isGreetWarm = warmLine:find("familiar face on this road", 1, true) ~= nil
+                or warmLine:find("Glad we crossed paths", 1, true) ~= nil
+                or warmLine:find("someone I actually trust", 1, true) ~= nil
+            assert(isGreetWarm,
+                topology .. ": trusted NPC on GREET must select greet_warm variant, got '" .. warmLine .. "'")
+
+            env.advanceClock(5000)
+            local hostileTarget = {
+                id = "npc_street_hostile", name = "Negan", x = 103, y = 100, z = 0, alive = true,
+                social = { personality = { socialStyle = "hostile" } },
+            }
+            local okHost, resHost = Street.HandleStreetAct(player, hostileTarget, "ANTAGONIZE", { at = env.getClock() })
+            assert(okHost == true and type(resHost) == "table", topology .. ": hostile ANTAGONIZE failed")
+            local ANTAGONIZE_HOSTILE = {
+                ["Say that again and see how fast your day goes south."] = true,
+                ["You're barking up the wrong tree, pal. Back off!"] = true,
+                ["Keep running your mouth and we're gonna have a real problem."] = true,
+            }
+            assert(ANTAGONIZE_HOSTILE[tostring(resHost.utteranceText or "")] == true,
+                topology .. ": hostile NPC on ANTAGONIZE must select antagonize_hostile variant, got '" .. tostring(resHost.utteranceText) .. "'")
+
             -- Verify opts.surfaceRephraser flows from DialogueMicroBeatDirector -> StreetInteractionService -> SpeechTransport
             env.advanceClock(5000)
             local beforeRephrase = #env.sentCommands

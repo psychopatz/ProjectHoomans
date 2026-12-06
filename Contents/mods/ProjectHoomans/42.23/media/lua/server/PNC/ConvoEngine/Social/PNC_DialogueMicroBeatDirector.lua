@@ -258,11 +258,13 @@ resolveStreetUtterance = function(scene, act, speechAct, responderRec)
         streetAct = act,
         role = lowerAct .. "_reply",
         beatRole = lowerAct .. "_reply",
+        combatReactionRole = lowerAct .. "_reply",
+        relationshipTier = relTier,
+        socialStyle = style,
+        speakerStyle = style,
+        moodPrimary = moodPrimary,
         tension = scene.tension,
         firstContact = scene.firstContact == true,
-        ["rel.tier"] = relTier,
-        ["actor.style"] = style,
-        ["mood.primary"] = moodPrimary,
     }
     if responderRec and Transport and type(Transport.ResolveLine) == "function" then
         local lineText = Transport.ResolveLine(responderRec, {

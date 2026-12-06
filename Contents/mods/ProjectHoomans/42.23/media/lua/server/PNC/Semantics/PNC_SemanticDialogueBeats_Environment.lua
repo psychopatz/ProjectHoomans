@@ -352,7 +352,7 @@ function Beats.BuildWorldThread(a, b, spec)
     end
     local openingOfferIDs = spec.offerIDs
     if openingOfferIDs == nil and spec.enablePlayerOffers == true and (not b) and playerName ~= nil then
-        openingOfferIDs = { "ambient.reply.ack", "ambient.reply.follow_up" }
+        openingOfferIDs = { "checkin.ask_wellbeing", "checkin.ask_needs" }
     end
     local plan = {
         threadID = ref,
@@ -598,6 +598,9 @@ function Beats.CheckEnvironment(now)
     if type(Beats.CheckHouseAlarmEnded) == "function" then
         Beats.CheckHouseAlarmEnded(now)
     end
+    if type(Beats.CheckLeaderMoodlesAndKnoxFX) == "function" then
+        Beats.CheckLeaderMoodlesAndKnoxFX(now)
+    end
     if type(Beats.CheckGroupBanter) == "function" then
         ensureEnvFrameWeather()
         Beats.CheckGroupBanter(now, frame)
@@ -639,6 +642,7 @@ Beats.RegisterHook("environment.weather_rain", {
             priority = isStorm and 33 or 30,
             delayMs = 900,
             chimeDelayMs = 2100,
+            offerIDs = (not b) and { "weather.find_shelter", "weather.keep_moving" } or nil,
         })
     end,
 })
@@ -780,6 +784,7 @@ Beats.RegisterHook("environment.helicopter_start", {
             priority = 46,
             delayMs = 950,
             chimeDelayMs = 2100,
+            offerIDs = (not payload.partner) and { "alarm.move_out", "alarm.hold_ground" } or nil,
         })
     end,
 })

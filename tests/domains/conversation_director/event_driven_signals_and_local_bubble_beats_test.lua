@@ -355,4 +355,58 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         Beats.ResetHouseAlarmRuntime()
         assert(Beats.CheckHouseAlarmEnded(env.getClock()) == false, "CheckHouseAlarmEnded returns false in O(1) when idle")
     end)
+
+    T.test("calm_companion_still_reacts_to_hungry_player_moodle_on_check_environment", function()
+        local env = setupRealB3Stack()
+        local Beats = env.Beats
+
+        local player = makePlayer(1, 100, 100, 0)
+        player.isDead = function() return false end
+        player.getMoodles = function()
+            return {
+                getMoodleLevel = function(_, key)
+                    if tostring(key) == "Hungry" then return 3 end
+                    return 0
+                end,
+            }
+        end
+        env.players[1] = player
+
+        local companion = {
+            id = "npc_calm_care",
+            name = "Maggie",
+            x = 103, y = 100, z = 0,
+            alive = true,
+            presenceState = "live",
+            ownerOnlineID = 1,
+            ownerUsername = "player_1",
+            needs = { hunger = 0, thirst = 0, fatigue = 0 },
+            orderSpec = { kind = "follow", ownerOnlineID = 1, ownerUsername = "player_1" },
+            runtime = { followOrderActive = true },
+        }
+        require("PNC/Core/Behaviors/PNC_Behavior_Common")
+        require("PNC/Core/Spatial/PNC_SpatialIndex")
+        PNC.SpatialIndex.Upsert(companion)
+
+        -- Calm companion never crosses into a need band on OnCompanionNeedUpdated
+        Beats.ResetCompanionNeedsRuntime()
+        assert(Beats.OnCompanionNeedUpdated(companion, env.getClock()) == false,
+            "well-fed companion must not trigger OnCompanionNeedUpdated")
+
+        -- Yet CheckEnvironment still catches the hungry player moodle via CheckLeaderMoodlesAndKnoxFX
+        local before = #env.sentCommands
+        Beats.NextEnvCheckAt = 0
+        Beats.CheckEnvironment(env.getClock() + 15000)
+
+        local sawMoodleSuggest = false
+        for i = before + 1, #env.sentCommands do
+            local cmd = env.sentCommands[i]
+            if cmd and cmd.args and tostring(cmd.args.speakerID or "") == "npc_calm_care" then
+                sawMoodleSuggest = true
+                break
+            end
+        end
+        assert(sawMoodleSuggest == true,
+            "calm well-fed companion must still react to hungry player moodle on CheckEnvironment")
+    end)
 end)

@@ -246,6 +246,11 @@ function Director.MarkSpoken(scopeKey, topic, tier, at, speakerId)
     end
 end
 
+function Director.TouchRecentSpeaker(speakerId, at)
+    if speakerId == nil then return end
+    recentSpeakerAt[tostring(speakerId)] = nowMs(at)
+end
+
 function Director.PromoteToChronicle(groupKey, moment, at)
     if type(moment) ~= "table" then return false end
     local gKey = tostring(groupKey or "global")
@@ -513,7 +518,8 @@ function Director.EvaluateCandidate(spec)
     local playerBonus = spec.includesPlayer == true and 8 or 0
     local recentPenalty = 0
     local spId = spec.speaker and spec.speaker.id and tostring(spec.speaker.id) or nil
-    if spId and recentSpeakerAt[spId] and (now - recentSpeakerAt[spId]) < 15000 then
+    local isCombatCandidate = (spec.inCombat == true) or (string.sub(topic, 1, 7) == "combat_")
+    if not isCombatCandidate and spId and recentSpeakerAt[spId] and (now - recentSpeakerAt[spId]) < 15000 then
         recentPenalty = 14
     end
 
