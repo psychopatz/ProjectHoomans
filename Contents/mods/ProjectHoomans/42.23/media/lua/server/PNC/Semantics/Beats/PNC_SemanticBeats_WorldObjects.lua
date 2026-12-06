@@ -27,6 +27,11 @@ local deviceTextBucketCount = 0
 
 local nextObjectScanAt = 0
 local globalObjectBeatCooldownUntil = 0
+local lastScanAnchorState = {}
+local lastScanAnchorOrder = {}
+local MAX_SCAN_ANCHORS = 32
+local SCAN_MOVE_THRESHOLD_SQ = 4 * 4
+Beats.WorldObjectGridScans = tonumber(Beats.WorldObjectGridScans) or 0
 
 local _sortDir, _sortNow = nil, 0
 
@@ -278,6 +283,31 @@ function Beats.CheckNearbyWorldObjects(now)
     local ax = math.floor(tonumber(anchor.x) or 0)
     local ay = math.floor(tonumber(anchor.y) or 0)
     local az = math.floor(tonumber(anchor.z) or 0)
+
+    -- Gate IsoGridSquare scanning on room/building change or >= 4-tile movement so
+    -- stationary NPCs execute 0 object scans across repeated ticks.
+    local anchorKey = tostring(anchor.id or "anchor")
+    local curSq = cell:getGridSquare(ax, ay, az)
+    local curRoom = curSq and safeCall(curSq, "getRoom") or nil
+    local curRoomName = curRoom and tostring(safeCall(curRoom, "getName") or curRoom) or ""
+    local curBld = curSq and safeCall(curSq, "getBuilding") or nil
+    local roomKey = curRoomName .. "|" .. tostring(curBld or "")
+    local prevScan = lastScanAnchorState[anchorKey]
+    if prevScan and prevScan.z == az and prevScan.roomKey == roomKey then
+        local dx, dy = ax - prevScan.x, ay - prevScan.y
+        if (dx * dx + dy * dy) < SCAN_MOVE_THRESHOLD_SQ then
+            return false
+        end
+    end
+    if not prevScan then
+        while #lastScanAnchorOrder >= MAX_SCAN_ANCHORS do
+            local oldest = table.remove(lastScanAnchorOrder, 1)
+            lastScanAnchorState[oldest] = nil
+        end
+        lastScanAnchorOrder[#lastScanAnchorOrder + 1] = anchorKey
+    end
+    lastScanAnchorState[anchorKey] = { x = ax, y = ay, z = az, roomKey = roomKey }
+    Beats.WorldObjectGridScans = (tonumber(Beats.WorldObjectGridScans) or 0) + 1
     -- Skip world-object banter scans for off-screen NPCs (> 16 tiles from players).
     local nearestDistSq = anchor.runtime and tonumber(anchor.runtime.nearestPlayerDistSq) or nil
     if nearestDistSq ~= nil and nearestDistSq > (16 * 16) then
@@ -543,6 +573,9 @@ end
 function Beats.ResetWorldObjectRuntime()
     nextObjectScanAt = 0
     globalObjectBeatCooldownUntil = 0
+    lastScanAnchorState = {}
+    lastScanAnchorOrder = {}
+    Beats.WorldObjectGridScans = 0
     objectHookCooldowns = {}
     deviceHookCooldowns = {}
     deviceTextBuckets = {}

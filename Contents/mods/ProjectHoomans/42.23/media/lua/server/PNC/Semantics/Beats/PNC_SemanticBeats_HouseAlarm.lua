@@ -21,6 +21,7 @@ local seenBucketCount = 0
 local retryBuckets = {}
 local retryBucketCount = 0
 local activeAlarms = {}
+local activeAlarmCount = 0
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -128,6 +129,9 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
     if ok then
         seenBuckets, seenBucketCount = markBucket(seenBuckets, seenBucketCount, key, now)
         retryBuckets[key] = nil
+        if activeAlarms[key] == nil then
+            activeAlarmCount = activeAlarmCount + 1
+        end
         activeAlarms[key] = {
             x = nx,
             y = ny,
@@ -154,6 +158,7 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
 end
 
 function Beats.CheckHouseAlarmEnded(at)
+    if activeAlarmCount <= 0 then return false end
     local now = nowMs(at)
     local endedAny = false
     local doneKeys = {}
@@ -167,6 +172,7 @@ function Beats.CheckHouseAlarmEnded(at)
         local key = doneKeys[i]
         local info = activeAlarms[key]
         activeAlarms[key] = nil
+        activeAlarmCount = math.max(0, activeAlarmCount - 1)
         if info and type(Beats.EmitForNearbyGroups) == "function" then
             local ok, res, count = Beats.EmitForNearbyGroups("environment.house_alarm_ended", {
                 x = info.x,
@@ -193,6 +199,7 @@ function Beats.ResetHouseAlarmRuntime()
     retryBuckets = {}
     retryBucketCount = 0
     activeAlarms = {}
+    activeAlarmCount = 0
 end
 
 Beats.RegisterHook("environment.house_alarm", {

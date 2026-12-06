@@ -538,12 +538,6 @@ function Beats.CheckEnvironment(now)
         ensureEnvFrameWeather()
         Beats.CheckGroupBanter(now, frame)
     end
-    if type(Beats.CheckCompanionNeeds) == "function" then
-        Beats.CheckCompanionNeeds(now)
-    end
-    if type(Beats.CheckGroupItemShare) == "function" then
-        Beats.CheckGroupItemShare(now)
-    end
     if type(Beats.CheckNearbyWorldObjects) == "function" then
         Beats.CheckNearbyWorldObjects(now)
     end

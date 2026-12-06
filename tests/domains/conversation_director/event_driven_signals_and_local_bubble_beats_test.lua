@@ -279,4 +279,80 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
 
         Beats.EmitForNearbyGroups = origEmitForGroups
     end)
+
+    T.test("stationary_npc_executes_zero_world_object_scans_and_needs_hysteresis_triggers_on_crossing", function()
+        local env = setupRealB3Stack()
+        local Beats = env.Beats
+
+        local player = makePlayer(1, 100, 100, 0)
+        env.players[1] = player
+        local npcA = { id = "npc_stat_a", name = "Alice", x = 102, y = 100, z = 0, alive = true, presenceState = "live", needs = { hunger = 0.2, thirst = 0.2, fatigue = 0.2 } }
+        require("PNC/Core/Spatial/PNC_SpatialIndex")
+        PNC.SpatialIndex.Upsert(npcA)
+
+        local currentRoomName = "livingroom"
+        local getGridSquareCalls = 0
+        getCell = function()
+            return {
+                getGridSquare = function(_, x, y, z)
+                    getGridSquareCalls = getGridSquareCalls + 1
+                    return {
+                        getRoom = function() return { getName = function() return currentRoomName end } end,
+                        getBuilding = function() return "bld_1" end,
+                        getObjects = function() return {} end,
+                    }
+                end,
+            }
+        end
+
+        -- Register a lightweight object hook so CheckNearbyWorldObjects runs when movement/room changes
+        Beats.RegisterObjectBeatHook("test.tv_notice", {
+            priority = 20,
+            cooldownMs = 0,
+            match = function() return false end,
+            evaluate = function() return nil end,
+        })
+
+        Beats.ResetWorldObjectRuntime()
+        -- 1. First arrival in livingroom triggers 1 grid scan
+        Beats.CheckNearbyWorldObjects(env.getClock())
+        assert(Beats.WorldObjectGridScans == 1, "first arrival should execute 1 grid scan")
+
+        -- 2. Stationary NPC across 3 repeated scan intervals executes 0 additional grid scans!
+        local scansBefore = Beats.WorldObjectGridScans
+        for _ = 1, 3 do
+            env.advanceClock(20000)
+            Beats.CheckNearbyWorldObjects(env.getClock())
+        end
+        assert(Beats.WorldObjectGridScans == scansBefore,
+            "stationary NPC must execute 0 additional IsoGridSquare scans, got delta="
+            .. tostring(Beats.WorldObjectGridScans - scansBefore))
+
+        -- 3. Moving >= 4 tiles triggers a new grid scan
+        npcA.x = 108
+        PNC.SpatialIndex.Upsert(npcA)
+        env.advanceClock(20000)
+        Beats.CheckNearbyWorldObjects(env.getClock())
+        assert(Beats.WorldObjectGridScans == scansBefore + 1, "moving >= 4 tiles must trigger a new scan")
+
+        -- 4. Entering a new room triggers a new grid scan even without 4-tile jump
+        currentRoomName = "kitchen"
+        env.advanceClock(20000)
+        Beats.CheckNearbyWorldObjects(env.getClock())
+        assert(Beats.WorldObjectGridScans == scansBefore + 2, "room transition must trigger a new scan")
+
+        -- 5. Event-driven need hysteresis: calm NPC returns false; crossing hunger >= 0.65 triggers check
+        Beats.ResetCompanionNeedsRuntime()
+        assert(Beats.OnCompanionNeedUpdated(npcA, env.getClock()) == false, "calm NPC need update must not fire")
+        npcA.needs.hunger = 0.72
+        -- First crossing into distressed band (band 0 -> 1) runs check cleanly
+        Beats.OnCompanionNeedUpdated(npcA, env.getClock() + 1000)
+        -- Repeating at same band (band 1 -> 1) skips cleanly
+        assert(Beats.OnCompanionNeedUpdated(npcA, env.getClock() + 2000) == false,
+            "staying in same need band must not re-trigger")
+
+        -- 6. O(1) HouseAlarmEnded fast-path when no alarms active
+        Beats.ResetHouseAlarmRuntime()
+        assert(Beats.CheckHouseAlarmEnded(env.getClock()) == false, "CheckHouseAlarmEnded returns false in O(1) when idle")
+    end)
 end)

@@ -9934,6 +9934,13 @@
         "end": 2553
       }
     ],
+    "stationary_npc_executes_zero_world_object_scans_and_needs_hysteresis_triggers_on_crossing": [
+      {
+        "file": "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+        "start": 283,
+        "end": 357
+      }
+    ],
     "stealth_discovery_server": [
       {
         "file": "tests/domains/presence_body/presence_body_india_test.lua",

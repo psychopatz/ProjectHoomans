@@ -36,6 +36,31 @@ local function sliceExhausted(startedAt, processed, maxBatch)
     return clockNow(startedAt) - startedAt >= budget
 end
 
+local function compareID(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
+local function safeSortIDs(list)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, compareID)
+    end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then
+        return pcUtil.sort(list, compareID)
+    end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and compareID(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
+
 local function refreshIndividuals()
     local ids = Scheduler.IndividualIDs
     if type(ids) ~= "table" then
@@ -52,7 +77,7 @@ local function refreshIndividuals()
     for index = #ids, count + 1, -1 do
         ids[index] = nil
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    safeSortIDs(ids)
     Scheduler.IndividualCursor = 1
 end
 
@@ -179,6 +204,13 @@ function Scheduler.Pump(now)
                         PNC.NeedFacilityTriggers.PreferFacility(
                             record, "recreation")
                     end
+                end
+                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                if beats and type(beats.OnCompanionNeedUpdated) == "function"
+                    and (record.presenceState == nil
+                        or tostring(record.presenceState) == tostring(PNC.Const and PNC.Const.PRESENCE_LIVE or "live"))
+                then
+                    beats.OnCompanionNeedUpdated(record, now)
                 end
                 if profiling then Scheduler.Profile.individualUpdates = Scheduler.Profile.individualUpdates + 1 end
                 count = count + 1

@@ -1394,7 +1394,56 @@ function Beats.CheckCompanionNeeds(at)
     return acted
 end
 
+local needBandByNPC = {}
+local needBandOrder = {}
+local MAX_NEED_BAND_CACHE = 64
+
+local function computeNeedBand(rec)
+    if type(rec) ~= "table" then return 0 end
+    local n = type(rec.needs) == "table" and rec.needs or nil
+    local h = tonumber(n and n.hunger) or 0
+    local t = tonumber(n and n.thirst) or 0
+    local f = tonumber(n and n.fatigue) or 0
+    local bleeding = type(rec.health) == "table" and rec.health.bleeding == true
+    local knox = readNPCKnoxStage(rec) ~= nil
+    if bleeding or knox or h >= 0.85 or t >= 0.85 or f >= 0.85 then
+        return 2 -- critical
+    end
+    if h >= 0.65 or t >= 0.65 or f >= 0.65 then
+        return 1 -- distressed
+    end
+    return 0 -- calm
+end
+
+-- Event-driven entry called by PNC_NeedsScheduler when a live NPC's needs update.
+-- Triggers CompanionNeeds / GroupItemShare only when crossing upward into a
+-- distressed or critical hysteresis band (retiring blind 10s spatial polling).
+function Beats.OnCompanionNeedUpdated(record, at)
+    if type(record) ~= "table" or record.id == nil or record.alive == false then return false end
+    local id = tostring(record.id)
+    local curBand = computeNeedBand(record)
+    local prevBand = needBandByNPC[id]
+    if prevBand == nil then
+        while #needBandOrder >= MAX_NEED_BAND_CACHE do
+            local oldest = table.remove(needBandOrder, 1)
+            needBandByNPC[oldest] = nil
+        end
+        needBandOrder[#needBandOrder + 1] = id
+    end
+    needBandByNPC[id] = curBand
+    if curBand <= 0 or (prevBand ~= nil and curBand <= prevBand) then
+        return false
+    end
+    local now = nowMs(at)
+    local acted = Beats.CheckCompanionNeeds(now) == true
+    if type(Beats.CheckGroupItemShare) == "function" then
+        if Beats.CheckGroupItemShare(now) == true then acted = true end
+    end
+    return acted
+end
+
 function Beats.ResetCompanionNeedsRuntime()
+    needBandByNPC, needBandOrder = {}, {}
     lastCheckAt = 0
     suggestCooldowns, suggestOrder = {}, {}
     requestCooldowns, requestOrder = {}, {}
