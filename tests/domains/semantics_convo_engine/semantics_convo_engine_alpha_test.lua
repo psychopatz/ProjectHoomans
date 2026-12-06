@@ -1355,17 +1355,18 @@ beat semantic.broken.demo
         T.equal(sawCooldown, true, "BeatsAudit logged structured COOLDOWN drop")
 
         PNC.Semantics.SpeechTransport.ResetRuntime()
-        PNC.Perception._canSee = false
+        local origNpcX = npcRec.x
+        npcRec.x = origNpcX + 50
         auditEntries = {}
         PNC.Semantics.SpeechTransport.Deliver(npcRec, 62000, {
-            eventRef = "ev_los_1", eventType = "social_beat", text = "Hidden", lightweightBark = true,
+            eventRef = "ev_range_1", eventType = "social_beat", text = "TooFar", lightweightBark = true,
         })
-        local sawLOS = false
+        npcRec.x = origNpcX
+        local sawRangeDrop = false
         for i = 1, #auditEntries do
-            if string.find(auditEntries[i].fields, "dropCode=CAN_HEAR_LOS", 1, true) then sawLOS = true end
+            if string.find(auditEntries[i].fields, "dropCode=CAN_HEAR_RANGE", 1, true) then sawRangeDrop = true end
         end
-        T.equal(sawLOS, true, "BeatsAudit logged structured CAN_HEAR_LOS drop")
-        PNC.Perception._canSee = true
+        T.equal(sawRangeDrop, true, "BeatsAudit logged structured CAN_HEAR_RANGE drop")
 
         -- 4. EngineSignals SP OnWorldSound(Alarm) vs MP OnAmbientSound("burglar2") house-alarm parity
         PNC.Semantics.DialogueBeats._emitted = {}

@@ -31,6 +31,36 @@ Beats.ActiveThreads = Beats.ActiveThreads or {}
 local MAX_Q, MAX_THREADS = 32, 32
 local hooks, hookCooldowns, threadOrder = {}, {}, {}
 
+local function safeSort(list, cmp)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, cmp)
+    end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then
+        return pcUtil.sort(list, cmp)
+    end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
+
+local function compareHookID(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
+local function compareHookPriority(a, b)
+    if a.priority ~= b.priority then return a.priority > b.priority end
+    return a.id < b.id
+end
+
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
     return PNC.Core and type(PNC.Core.Now) == "function" and tonumber(PNC.Core.Now()) or 0
@@ -147,7 +177,7 @@ end
 function Beats.ListHooks()
     local out = {}
     for id in pairs(hooks) do out[#out + 1] = id end
-    table.sort(out, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    safeSort(out, compareHookID)
     return out
 end
 
@@ -163,10 +193,7 @@ function Beats.GetHookAuditEntries(at)
             cooldownRemainingMs = math.max(0, untilAt - now),
         }
     end
-    table.sort(out, function(a, b)
-        if a.priority ~= b.priority then return a.priority > b.priority end
-        return a.id < b.id
-    end)
+    safeSort(out, compareHookPriority)
     return out
 end
 
@@ -328,7 +355,7 @@ local function deliverTurn(t, tid, now, ctx)
         meaningful = t.meaningful == true,
         context = deliveredCtx,
     })
-    local okSent = (tonumber(sent) or 0) > 0
+    local okSent = (sent == true) or ((tonumber(sent) or 0) > 0)
     if audit then
         Beats.AuditLog(okSent and "turn_delivered" or "turn_drop", {
             "threadID=" .. tostring(tid or ""),
@@ -372,7 +399,7 @@ function Beats.ReserveSpeechFloor(desiredAt, priority, holdMs, interrupt)
 end
 
 function Beats.StartThread(plan, now, ctx)
-    if type(plan) ~= "table" then return nil end
+    if type(plan) ~= "table" then return nil, false, "invalid_plan" end
     now = nowMs(now)
     Beats._seq = Beats._seq + 1
     local tid = tostring(plan.threadID or ("beat:" .. tostring(plan.eventRef or Beats._seq)))
@@ -392,6 +419,7 @@ function Beats.StartThread(plan, now, ctx)
         if type(plan.opening.addressee) == "table" and plan.opening.addressee.id ~= nil then
             participants[tostring(plan.opening.addressee.id)] = plan.opening.addressee
         end
+        local prevFloorAt = Beats.NextFloorAt
         local slot, deferredMs = Beats.ReserveSpeechFloor(
             anchorTime,
             plan.opening.priority,
@@ -425,6 +453,13 @@ function Beats.StartThread(plan, now, ctx)
             ok = true
         else
             ok = deliverTurn(plan.opening, tid, now, ctx)
+            if not ok then
+                -- Zero burn-on-drop: roll back floor reservation and do not
+                -- enqueue dependent replies when the opening never delivered.
+                Beats.NextFloorAt = prevFloorAt
+                syncMeta()
+                return nil, false, "opening_not_delivered"
+            end
         end
     end
     for _, r in ipairs(type(plan.replies) == "table" and plan.replies or {}) do
@@ -455,11 +490,16 @@ function Beats.StartThread(plan, now, ctx)
             queuedReplies = queuedReplies + 1
         end
     end
+    local deliveredOrQueued = (ok == true) or (queuedReplies > 0)
+    if not deliveredOrQueued then
+        syncMeta()
+        return nil, false, "no_valid_turns"
+    end
     if queuedReplies > 0 then
         registerThread(tid, now, maxExpires, participants)
     end
     syncMeta()
-    return tid, ok
+    return tid, true, nil
 end
 
 function Beats.CancelThread(threadID, opts)
@@ -609,7 +649,7 @@ function Beats.Emit(eventName, payload, now)
         end
         return false, "no_matching_hook"
     end
-    table.sort(m, function(a, b) return a.priority ~= b.priority and a.priority > b.priority or a.id < b.id end)
+    safeSort(m, compareHookPriority)
     local BC = PNC.Semantics and PNC.Semantics.BeatContext or nil
     local ctx = BC and BC.Build and BC.Build(payload.anchor or payload.speaker, payload.partner or payload.addressee, {
         now = now,
@@ -618,23 +658,35 @@ function Beats.Emit(eventName, payload, now)
         addresseeIsPlayer = payload.addresseeIsPlayer == true,
         earnedDelta = payload.earnedDelta,
     }) or { now = now, actor = {}, partner = {}, relationship = {}, env = payload.env or {}, tokens = {} }
+    local lastFailReason = nil
     for i = 1, #m do
         local h = m[i]
         local ok, plan = pcall(h.evaluate, eventName, payload, ctx)
         if ok and type(plan) == "table" and (plan.opening or plan.replies) then
-            hookCooldowns[h.id] = now + h.cooldownMs
-            local tid, openOk = Beats.StartThread(plan, now, ctx)
-            if audit then
-                Beats.AuditLog("emit_selected", {
-                    "eventName=" .. eventName,
-                    "hook=" .. tostring(h.id),
-                    "threadID=" .. tostring(tid or "nil"),
-                    "openingDelivered=" .. tostring(openOk == true),
-                    "replyCount=" .. tostring(type(plan.replies) == "table" and #plan.replies or 0),
-                    "cooldownMs=" .. tostring(h.cooldownMs),
-                })
+            local tid, deliveredOrQueued, failReason = Beats.StartThread(plan, now, ctx)
+            if deliveredOrQueued == true and tid ~= nil then
+                hookCooldowns[h.id] = now + h.cooldownMs
+                if audit then
+                    Beats.AuditLog("emit_selected", {
+                        "eventName=" .. eventName,
+                        "hook=" .. tostring(h.id),
+                        "threadID=" .. tostring(tid),
+                        "openingDelivered=true",
+                        "replyCount=" .. tostring(type(plan.replies) == "table" and #plan.replies or 0),
+                        "cooldownMs=" .. tostring(h.cooldownMs),
+                    })
+                end
+                return true, tid
+            else
+                lastFailReason = failReason or "not_delivered"
+                if audit then
+                    Beats.AuditLog("emit_dropped_no_cooldown", {
+                        "eventName=" .. eventName,
+                        "hook=" .. tostring(h.id),
+                        "reason=" .. tostring(lastFailReason),
+                    })
+                end
             end
-            return tid ~= nil, tid
         elseif audit then
             Beats.AuditLog("emit_hook_skip", {
                 "eventName=" .. eventName,
@@ -647,11 +699,11 @@ function Beats.Emit(eventName, payload, now)
     if audit then
         Beats.AuditLog("emit_rejected", {
             "eventName=" .. eventName,
-            "reason=no_beat_selected",
+            "reason=" .. tostring(lastFailReason or "no_beat_selected"),
             "matchedHooks=" .. tostring(#m),
         })
     end
-    return false, "no_beat_selected"
+    return false, lastFailReason or "no_beat_selected"
 end
 
 function Beats.Pump(now)

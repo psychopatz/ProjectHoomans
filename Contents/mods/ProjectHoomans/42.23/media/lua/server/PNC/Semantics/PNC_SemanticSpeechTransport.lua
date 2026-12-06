@@ -48,7 +48,11 @@ function Transport.Deliver(rec, now, opts)
     local convID = cleanText(opts.conversationID) or (lane == "scene" and sid or nil)
     local cCds = opts.clientCooldowns or Transport.DefaultCooldowns(2500, 2500, 700)
     local streamKey = cleanText(opts.streamKey) or (channel .. ":" .. npcId)
-    local witnessRadius = tonumber(opts.witnessRadius) or 12
+    local acousticClass = cleanText(opts.acousticClass)
+    local isShout = (acousticClass == "shout") or (pri >= 60)
+    local witnessRadius = tonumber(opts.witnessRadius)
+        or (isShout and 22 or (acousticClass == "whisper" and 8 or 14))
+    local hearOpts = { priority = pri, acousticClass = acousticClass }
     local tts = opts.tts ~= false
     local act = opts.act or "REACT"
     local sent = 0
@@ -70,38 +74,31 @@ function Transport.Deliver(rec, now, opts)
                 end
                 return
             end
-        elseif not canHear(p, rec, witnessRadius) then
-            if beatAudit then
-                local px = p and p.getX and finite(p:getX())
-                local py = p and p.getY and finite(p:getY())
-                local pz = p and p.getZ and finite(p:getZ())
-                local nx, ny, nz = finite(rec.x), finite(rec.y), finite(rec.z)
-                local dist = (px and py and nx and ny)
-                    and math.floor(math.sqrt((px - nx) * (px - nx) + (py - ny) * (py - ny)) * 10 + 0.5) / 10
-                    or -1
-                local zDiff = (pz and nz) and math.abs(pz - nz) or -1
-                local perc = PNC.Perception
-                local canSee = perc and type(perc.CanSeeWorldObject) == "function"
-                    and perc.CanSeeWorldObject(rec, p) == true or false
-                local dropReason = "CAN_HEAR_LOS"
-                if zDiff < 0 or zDiff >= 1 then
-                    dropReason = "CAN_HEAR_Z"
-                elseif dist < 0 or dist > witnessRadius then
-                    dropReason = "CAN_HEAR_RANGE"
+        else
+            local heard, hearDropCode = canHear(p, rec, witnessRadius, hearOpts)
+            if not heard then
+                if beatAudit then
+                    local px = p and p.getX and finite(p:getX())
+                    local py = p and p.getY and finite(p:getY())
+                    local pz = p and p.getZ and finite(p:getZ())
+                    local nx, ny, nz = finite(rec.x), finite(rec.y), finite(rec.z)
+                    local dist = (px and py and nx and ny)
+                        and math.floor(math.sqrt((px - nx) * (px - nx) + (py - ny) * (py - ny)) * 10 + 0.5) / 10
+                        or -1
+                    local zDiff = (pz and nz) and math.abs(pz - nz) or -1
+                    diag.LogBeatsAudit("transport_drop", {
+                        "npc=" .. npcId,
+                        "eventType=" .. tostring(ev),
+                        "poolID=" .. tostring(opts.poolID or "nil"),
+                        "reason=can_hear_false",
+                        "dropCode=" .. tostring(hearDropCode or "CAN_HEAR_RANGE"),
+                        "dist=" .. tostring(dist),
+                        "witnessRadius=" .. tostring(witnessRadius),
+                        "zDiff=" .. tostring(zDiff),
+                    })
                 end
-                diag.LogBeatsAudit("transport_drop", {
-                    "npc=" .. npcId,
-                    "eventType=" .. tostring(ev),
-                    "poolID=" .. tostring(opts.poolID or "nil"),
-                    "reason=can_hear_false",
-                    "dropCode=" .. dropReason,
-                    "dist=" .. tostring(dist),
-                    "witnessRadius=" .. tostring(witnessRadius),
-                    "zDiff=" .. tostring(zDiff),
-                    "canSee=" .. tostring(canSee),
-                })
+                return
             end
-            return
         end
         local aud = playerKey(p)
         if not aud then

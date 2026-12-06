@@ -77,17 +77,87 @@ local function coord(o, m)
     return (o and type(o[m]) == "function") and finite(o[m](o)) or nil
 end
 
-function Transport.CanHear(p, rec, radius)
+local function squareBuilding(sq)
+    if sq == nil then return nil end
+    if type(sq.getBuilding) == "function" then
+        return sq:getBuilding()
+    end
+    if type(sq) == "table" then
+        return sq.building
+    end
+    return nil
+end
+
+local function resolvePlayerBuilding(p)
+    if p == nil then return nil end
+    if type(p.getCurrentSquare) == "function" then
+        return squareBuilding(p:getCurrentSquare())
+    end
+    if type(p) == "table" then
+        if p.building ~= nil then return p.building end
+        if p.square ~= nil then return squareBuilding(p.square) end
+    end
+    return nil
+end
+
+local function resolveSpeakerBuilding(rec, nx, ny, nz)
+    if type(rec) ~= "table" then return nil end
+    if rec.building ~= nil then return rec.building end
+    local actor = rec.actor or rec.isoPlayer or rec.body
+    if actor ~= nil and type(actor.getCurrentSquare) == "function" then
+        return squareBuilding(actor:getCurrentSquare())
+    end
+    if rec.square ~= nil then
+        return squareBuilding(rec.square)
+    end
+    if type(getCell) == "function" then
+        local cell = getCell()
+        if cell ~= nil and type(cell.getGridSquare) == "function" then
+            return squareBuilding(cell:getGridSquare(nx, ny, nz))
+        end
+    end
+    return nil
+end
+
+function Transport.CanHear(p, rec, radius, opts)
     local px, py, pz = coord(p, "getX"), coord(p, "getY"), coord(p, "getZ")
     local nx, ny, nz = finite(rec and rec.x), finite(rec and rec.y), finite(rec and rec.z)
-    if not px or not py or not pz or not nx or not ny or not nz or math.abs(pz - nz) >= 1 then
-        return false
+    if not px or not py or not pz or not nx or not ny or not nz then
+        return false, "CAN_HEAR_COORDS"
     end
-    local rad, dx, dy = tonumber(radius) or 12, px - nx, py - ny
-    if (dx * dx + dy * dy) > rad * rad then return false end
-    local perc = PNC.Perception
-    return perc and type(perc.CanSeeWorldObject) == "function"
-        and perc.CanSeeWorldObject(rec, p) == true or false
+    local acousticClass = type(opts) == "table" and opts.acousticClass or nil
+    local priority = type(opts) == "table" and tonumber(opts.priority) or 0
+    local isShout = (acousticClass == "shout") or (priority >= 60)
+    local isWhisper = (acousticClass == "whisper")
+    local zDiff = math.abs(pz - nz)
+    if isShout then
+        if zDiff > 1 then return false, "CAN_HEAR_Z" end
+    else
+        if zDiff >= 1 then return false, "CAN_HEAR_Z" end
+    end
+    local baseRadius = tonumber(radius)
+    if baseRadius == nil then
+        baseRadius = isShout and 22 or (isWhisper and 8 or 14)
+    end
+    local dx, dy = px - nx, py - ny
+    local distSq = dx * dx + dy * dy
+    if distSq > baseRadius * baseRadius then
+        return false, "CAN_HEAR_RANGE"
+    end
+    -- Building/room boundary muffling instead of strict visual tile LOS:
+    -- NPCs behind counters, shelves, or interior doorways in the same building
+    -- (or both outdoors) are heard at full baseRadius; cross-building speech is
+    -- acoustically attenuated to 0.55x (min 7 tiles normal, 14 tiles shout).
+    local pBld = resolvePlayerBuilding(p)
+    local nBld = resolveSpeakerBuilding(rec, nx, ny, nz)
+    if pBld ~= nBld then
+        local minMuffled = isShout and 14 or 7
+        local muffledRadius = math.max(minMuffled, baseRadius * 0.55)
+        if distSq > muffledRadius * muffledRadius then
+            return false, "CAN_HEAR_MUFFLED"
+        end
+    end
+    return true, nil
 end
 
 local function setBoundedCooldown(map, order, key, untilAt)

@@ -204,17 +204,19 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.contains(joined, "beats_audit event=emit_selected", "emit_selected logged")
         T.contains(joined, "beats_audit event=turn_delivered", "turn_delivered logged")
 
-        -- 5. Verify transport_drop logs exact CanHear failure details (canSee=false).
+        -- 5. Verify transport_drop logs exact acoustic CanHear failure details (out-of-range / floor).
         logs = {}
         Beats.ResetRuntime()
         nowMs = nowMs + 70000
-        canSeePlayer = false
+        local origZ = npcA.z
+        npcA.z = 2
         worldSoundHandlers[1](105, 100, 0, 600, 600, alarmUserdata)
-        T.equal(#delivered, 1, "No delivery when CanSeeWorldObject is false")
+        npcA.z = origZ
+        T.equal(#delivered, 1, "No delivery when NPC is two floors away (acoustic Z gate)")
         joined = table.concat(logs, "\n")
         T.contains(joined, "beats_audit event=transport_drop", "transport_drop logged")
         T.contains(joined, "reason=can_hear_false", "can_hear_false reason logged")
-        T.contains(joined, "canSee=false", "canSee=false logged")
+        T.contains(joined, "dropCode=CAN_HEAR_Z", "CAN_HEAR_Z dropCode logged")
 
         -- 6. Meta ambient gunshot (200 tiles away) triggers ambient.world_event.react
         --    and populates context.topic = "meta_gunshot" for ConvoDSL variant matching.

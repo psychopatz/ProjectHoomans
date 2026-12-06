@@ -31,6 +31,7 @@
       "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
     ],
     "conversation_director": [
+      "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
@@ -714,6 +715,7 @@
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
     ],
     "PC_RuntimeRole": [
+      "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
@@ -1447,6 +1449,7 @@
       "tests/domains/health_medical/health_medical_charlie_test.lua"
     ],
     "PNC_SemanticDialogueBeats": [
+      "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
@@ -1494,6 +1497,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
     ],
     "PNC_SemanticSpeechTransport": [
+      "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
@@ -2536,6 +2540,7 @@
       "tests/domains/companion_orders/companion_orders_bravo_test.lua",
       "tests/domains/companion_orders/companion_orders_charlie_test.lua",
       "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
+      "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
@@ -2931,6 +2936,13 @@
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
         "start": 1098,
         "end": 1284
+      }
+    ],
+    "acoustic_canhear_handles_interior_walls_building_muffling_and_z_bands": [
+      {
+        "file": "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
+        "start": 120,
+        "end": 158
       }
     ],
     "action_props": [
@@ -10743,6 +10755,13 @@
         "file": "tests/domains/presence_body/presence_body_lima_test.lua",
         "start": 537,
         "end": 852
+      }
+    ],
+    "zero_cooldown_and_floor_burn_on_drop_sp_and_mp": [
+      {
+        "file": "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
+        "start": 160,
+        "end": 230
       }
     ],
     "zombie_aggro_budget": [
