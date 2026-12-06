@@ -300,9 +300,14 @@ function H.FinishTick(now)
             "PumpPendingReplies", nil, now)
     end
     local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local sceneAdopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters or nil
+    local sceneStepsPending = sceneAdopters
+        and type(sceneAdopters.PendingStepCount) == "function"
+        and (tonumber(sceneAdopters.PendingStepCount()) or 0) > 0
     local beatsDue = beats and (
         ((tonumber(beats.PendingCount) or 0) > 0
             and (beats.NextDueAt == nil or now >= (tonumber(beats.NextDueAt) or 0)))
+        or sceneStepsPending
         or now >= (tonumber(beats.NextEnvCheckAt) or 0)
     ) and type(beats.Pump) == "function"
     if beatsDue then

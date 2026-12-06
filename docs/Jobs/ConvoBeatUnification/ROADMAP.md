@@ -69,3 +69,7 @@ Make Project Hoomans' conversation and beat system trigger reliably, sound coher
   - Run full canonical test suites (`python3 tests/run_tests.py --suite all`) across `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading` (Standalone + Expanded), plus `--tier 0` static/Kahlua checks.
   - Reconcile `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md`, and `docs/01_SYSTEM_MAP.md` to `READY FOR USER LIVE TEST`.
 - **Acceptance Gate:** All 3 repos green, benchmark under budget, `git diff --check` clean, local phase commits complete, and concise user SP/MP live test checklist delivered.
+
+### Phase B4R1 — Post-Audit Repair Closure (`COMPLETE`)
+- Closed all 6 post-B4 audit defects across `psychopatzCore @ 30ca1229` and `ProjectHoomans` (real Build 42 `WeatherPeriod` Java methods & stage IDs, `InteractionSceneAdopters` pump & server tick wake, `StreetInteractionService` `scene.lastUtterance` wiring, `Utilities` generator-toggle false-trigger guard, `WeatherAndExposure` `weather_condition_changed` routing, live `director_eval`/`transport_drop` trace capture & hoisted module-scope sort comparators).
+- **Acceptance Gate:** `psychopatzCore` 22/22 Lua + 3/3 Py + 13/13 Tier 0; `ProjectHoomans` 82/82 Lua + 1/1 Py + 13/13 Tier 0; `DynamicTrading` 11/11 Lua + 13/13 Tier 0. `READY FOR USER LIVE TEST`.

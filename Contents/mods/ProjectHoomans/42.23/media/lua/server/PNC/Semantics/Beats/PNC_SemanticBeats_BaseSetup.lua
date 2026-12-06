@@ -41,24 +41,6 @@ local function isAvailableColonist(record, colonyId, factionId)
     return false
 end
 
-local function collectSpeakers(colonyId, factionId)
-    local out = {}
-    local records = PNC.Registry and PNC.Registry.Records or nil
-    if type(records) ~= "table" then return out end
-    for _, rec in pairs(records) do
-        if isAvailableColonist(rec, colonyId, factionId) then
-            local live = PNC.Registry.GetLiveZombie and PNC.Registry.GetLiveZombie(rec.id) or nil
-            if live or rec.presenceState == (PNC.Const and PNC.Const.PRESENCE_LIVE or "live") then
-                out[#out + 1] = rec
-            end
-        end
-    end
-    if PNC.Core and type(PNC.Core.Sort) == "function" then
-        PNC.Core.Sort(out, function(a, b) return tostring(a.id or "") < tostring(b.id or "") end)
-    end
-    return out
-end
-
 local function compareRecID(a, b)
     return tostring(a.id or "") < tostring(b.id or "")
 end
@@ -77,6 +59,22 @@ local function safeSort(list, cmp)
         list[j + 1] = key
     end
     return list
+end
+
+local function collectSpeakers(colonyId, factionId)
+    local out = {}
+    local records = PNC.Registry and PNC.Registry.Records or nil
+    if type(records) ~= "table" then return out end
+    for _, rec in pairs(records) do
+        if isAvailableColonist(rec, colonyId, factionId) then
+            local live = PNC.Registry.GetLiveZombie and PNC.Registry.GetLiveZombie(rec.id) or nil
+            if live or rec.presenceState == (PNC.Const and PNC.Const.PRESENCE_LIVE or "live") then
+                out[#out + 1] = rec
+            end
+        end
+    end
+    safeSort(out, compareRecID)
+    return out
 end
 
 local function dispatchBaseBeat(baseId, rolePrefix, speakers, now, extraCooldownMap, cooldownMs)

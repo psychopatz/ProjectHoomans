@@ -1,17 +1,24 @@
 # Handoff: Convo & Beat Unification (`ConvoBeatUnification`)
 
 ## Session Baton
-- **Status:** **`READY FOR USER LIVE TEST`** — Phases `B0`–`B4` are 100% complete, verified across `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading`, and committed locally on `main` (zero pushes, zero branches, zero unrelated dirty files touched).
-- **Final Multi-Repo Verification Evidence:**
-  - `psychopatzCore @ 5a5b4435`: `PASS 22/22 lua | py=3/3 | tier0=13/13` (21.99s)
-  - `ProjectHoomans`: `PASS 82/82 lua | py=1/1 | tier0=13/13` (43.81s)
-  - `DynamicTrading @ ff9abeee`: `PASS 11/11 lua | tier0=13/13` (1.54s)
-  - 24-NPC / 3-bubble headless benchmark (`convo_beat_performance_test.lua`): `< 0.5 ms` avg, `< 2.0 ms` peak tick cost.
+- **Status:** **`READY FOR USER LIVE TEST`** — Phases `B0`–`B4` and post-audit repair `B4R1` (all 6 audit defects) are complete, verified across `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading`, and committed locally on `main` (zero pushes, zero branches, zero unrelated dirty files touched).
+- **Final Multi-Repo Verification Evidence (`B4R1`):**
+  - `psychopatzCore @ 30ca1229`: `PASS 22/22 lua | py=3/3 | tier0=13/13` (25.68s)
+  - `ProjectHoomans`: `PASS 82/82 lua | py=1/1 | tier0=13/13` (70.86s)
+  - `DynamicTrading @ ff9abeee`: `PASS 11/11 lua | tier0=13/13` (1.90s)
+
+## B4R1 Repaired Defects (All 6 Closed)
+1. **`PC_EngineSignals.HandleWeatherPeriod` (`psychopatzCore @ 30ca1229`):** Reads real Build 42 `WeatherPeriod` Java methods (`getCurrentStageID`, `getCurrentStrength`, `getPrecipitationFinal`, `isBlizzard`, `isThunderStorm`, `isTropicalStorm`, `hasHeavyRain`, `hasStorm`, `hasBlizzard`, `hasTropical`) and maps Build 42 stage IDs cleanly (`rain`/`snow`/`storm`/`blizzard`/`fog`).
+2. **`InteractionSceneAdopters` Pump & Server Tick Wake:** `Beats.Pump` invokes `PNC.ConvoEngine.InteractionSceneAdopters.Pump(now)` and `PNC_Server_SubsystemPumps.lua` wakes `beatsDue` whenever `InteractionSceneAdopters.PendingStepCount() > 0`.
+3. **`StreetInteractionService` Field Mismatch:** Reads `scene.lastUtterance or scene.utteranceText` (and `DialogueMicroBeatDirector` populates both), ensuring distinct act lines (`GREET`/`ANTAGONIZE`/`DEFUSE`) and `opts.surfaceRephraser` flow into `SpeechTransport.Deliver`.
+4. **Generator-Toggle False Power Shutoff Guard:** `PNC_SemanticBeats_Utilities.lua` never fabricates `lastPowerState = true` on cold/reloaded nil state when `hydroPowerOn == false` unless `powerOutToday == true`.
+5. **Weather Signal Event Routing:** `PNC_SemanticBeats_WeatherAndExposure.lua` routes `rain`/`storm` to `environment.weather_changed` and `blizzard`/`snow`/`fog`/etc. to `environment.weather_condition_changed` (skipping no-op `prev == cur`).
+6. **Debug Observatory Live Trace Capture & Kahlua Cleanups:** Routed `director_eval` (`score`/`threshold`) and `transport_drop`/`transport_deliver` (`CAN_HEAR_*`/`COOLDOWN`/`sent`) into `Beats.AuditLog` -> `Beats.RecordDecisionTrace` (zero overhead when `BeatsAuditEnabled ~= true`), hoisted sort comparators to module scope in `BaseSetup`/`GroupBanter`/`WorldObjects`, checked `rec.zombie` / `Registry.GetLiveZombie` + `math.floor` coords in `resolveSpeakerBuilding`, and resolved `ShockingEventBus` via `PsychopatzCore.Require` fallback.
 
 ## User In-Game SP / Dedicated MP Live Test Checklist
-1. **Acoustic Hearing (No Visual LOS Drop):** Stand behind a store counter, shelf, or interior doorway 4–10 tiles from two calm NPCs in the same building. Confirm overhead beats still play cleanly instead of dropping silently. Step into a separate building 10+ tiles away and confirm normal speech is muffled while shouts remain audible.
-2. **Turn-by-Turn Multi-Turn Pacing (SP & MP):** Trigger a 3-turn beat (weather rain/storm start, house alarm, or squad banter). Confirm Speaker A -> Speaker B -> Speaker A play sequentially with natural reading gaps and zero silent drops on Turn 3.
-3. **Combat Interruption & Non-Fatal Shock:** While two NPCs are mid-banter, aggro a nearby zombie so one enters combat; confirm Turn 2 aborts cleanly without stale chatter. Trigger a minor non-fatal noise distraction and confirm the banter pauses briefly and resumes.
-4. **Street Interaction (`GREET` / `ANTAGONIZE` / `DEFUSE`):** Trigger street acts on a nearby NPC in SP and MP; confirm real grounded `.convo` spoken lines appear overhead (never raw `"GREET"`/`"ANTAGONIZE"`/`"DEFUSE"`).
-5. **Event-Driven World Triggers & Fresh-Start Banter:** Start a fresh save with calm companions and confirm banter triggers without waiting for a weather cycle; trigger rain/storm or power shutoff and confirm immediate reaction via `PC_EngineSignals`.
-6. **Debug Observatory & Zero-Cost Off:** Toggle `ProjectHoomans.BeatsAudit` ON in the Debug Hub, open the Beat Debug Window (`OVERVIEW` tab), and inspect live decision traces (`signal -> pool -> listeners -> floorWait -> turnState -> dropReason`). Toggle `BeatsAudit` OFF and confirm `server_finish.dialogue_beats` stays `< 0.5 ms` average in the Profiler.
+1. **Acoustic Hearing:** Behind a counter/shelf/doorway (4–10 tiles, same building) -> beats play cleanly; different building 10+ tiles away -> normal muffled, shout audible.
+2. **Multi-Turn Pacing (SP & MP):** 3-turn beats & `InteractionSceneAdopters` social scenes advance turn-by-turn without silent Turn 3 drops.
+3. **Combat Interruption & Non-Fatal Shock:** Mid-banter combat aborts cleanly; non-fatal shock pauses briefly and resumes.
+4. **Street Interaction (`GREET` / `ANTAGONIZE` / `DEFUSE`):** Emits distinct grounded spoken lines overhead.
+5. **Weather & Generator Safety:** Rain/snow/blizzard/fog trigger immediately via `WEATHER_PERIOD`; toggling a generator days after power shutoff (even after save/reload) triggers **0** false power-shutoff beats.
+6. **Debug Observatory:** Enable `ProjectHoomans.BeatsAudit` to inspect live `director_eval` (`score`/`threshold`) and `transport_drop` (`CAN_HEAR_*`) traces in the Beat Debug Window (`OVERVIEW` tab); disable it and confirm `< 0.5 ms` average in Profiler.

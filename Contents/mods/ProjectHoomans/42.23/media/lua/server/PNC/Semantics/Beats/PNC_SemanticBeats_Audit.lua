@@ -80,12 +80,15 @@ function Beats.AuditLog(eventName, fields)
         for i = 1, #fields do
             local kv = tostring(fields[i] or "")
             local k, v = string.match(kv, "^([^=]+)=(.*)$")
-            if k == "eventName" or k == "eventType" then trace.signal = v
+            if k == "eventName" or k == "eventType" or k == "topic" then
+                trace.signal = v
+                if trace.pool == nil and k == "topic" then trace.pool = v end
             elseif k == "poolID" or k == "hook" then trace.pool = v
             elseif k == "score" then trace.score = tonumber(v)
             elseif k == "threshold" then trace.threshold = tonumber(v)
             elseif k == "sent" then trace.acousticListeners = tonumber(v) or 0
             elseif k == "deferredMs" then trace.floorWaitMs = tonumber(v) or 0
+            elseif k == "decision" then trace.turnState = tostring(eventName or "eval") .. ":" .. v
             elseif k == "reason" or k == "dropCode" then trace.dropReason = v
             end
         end

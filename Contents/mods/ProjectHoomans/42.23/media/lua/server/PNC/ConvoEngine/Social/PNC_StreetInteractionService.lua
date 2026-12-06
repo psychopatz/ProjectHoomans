@@ -272,7 +272,7 @@ function Service.HandleStreetAct(sourceOrId, targetNpcOrId, rawAct, opts)
 
     -- 3b. Deliver real spoken .convo reply through unified SpeechTransport
     local deliveredCount = 0
-    local utteranceText = scene and scene.utteranceText or nil
+    local utteranceText = scene and (scene.lastUtterance or scene.utteranceText) or nil
     local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
     if Transport and type(Transport.Deliver) == "function" then
         local lowerAct = string.lower(act)

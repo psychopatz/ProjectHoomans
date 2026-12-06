@@ -126,23 +126,45 @@ T.suite("conversation_director.convo_beat_performance", function()
         assert(avgMs < 0.5, string.format("average tick cost %.4f ms exceeded 0.5 ms budget", avgMs))
         assert(peakMs < 2.0, string.format("peak tick cost %.4f ms exceeded 2.0 ms budget", peakMs))
 
-        -- Verify live decision trace ring works when BeatsAuditEnabled == true
+        -- Verify real ConversationDirector.EvaluateCandidate and Transport.Deliver drops populate
+        -- DebugModel.CollectDecisionTraces() when BeatsAuditEnabled == true
+        local Director = require("PNC/Semantics/PNC_ConversationDirector")
+        local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
         local diag = PNC.PerformanceScalingDiagnostics
+        if type(diag) ~= "table" then
+            require("PNC/Core/Diagnostics/PNC_PerformanceScalingDiagnostics")
+            diag = PNC.PerformanceScalingDiagnostics
+        end
         if type(diag) == "table" then
             diag.BeatsAuditEnabled = true
-            Beats.RecordDecisionTrace({
-                signal = "WEATHER_PERIOD",
-                pool = "semantic.world.weather.rain",
-                score = 62,
-                threshold = 42,
-                acousticListeners = 1,
-                floorWaitMs = 0,
-                turnState = "turn_delivered",
+            Beats.ResetAuditRuntime()
+            -- Real Director evaluation (populates score/threshold trace)
+            Director.EvaluateCandidate({
+                scopeKey = "perf_scope",
+                topic = "group_banter",
+                speaker = npcsByBubble[1][1],
+                salience = 65,
+                silenceThreshold = 42,
+                deterministic = true,
+            }, clockMs)
+            -- Real Transport drop (out-of-range speaker -> populates CAN_HEAR_RANGE trace)
+            Transport.Deliver({ id = "npc_far_trace", x = 5000, y = 5000, z = 0, alive = true }, clockMs, {
+                eventRef = "trace_drop_1",
+                eventType = "perf.trace_drop",
+                poolID = "semantic.world.weather.rain",
+                text = "Far away line",
+                lane = "beat",
             })
             local traces = DebugModel.CollectDecisionTraces(10)
-            assert(#traces >= 1, "DebugModel must surface live decision traces when Audit ON")
-            assert(string.find(traces[1].label, "WEATHER_PERIOD", 1, true) ~= nil, "trace label includes signal")
-            assert(string.find(traces[1].detail, "listeners=1", 1, true) ~= nil, "trace detail includes acousticListeners")
+            assert(#traces >= 2, "DebugModel must capture real director_eval and transport_drop traces when Audit ON")
+            local sawDirectorScore = false
+            local sawTransportDrop = false
+            for i = 1, #traces do
+                if string.find(traces[i].detail, "score=", 1, true) ~= nil then sawDirectorScore = true end
+                if string.find(traces[i].detail, "drop=CAN_HEAR_RANGE", 1, true) ~= nil then sawTransportDrop = true end
+            end
+            assert(sawDirectorScore == true, "real ConversationDirector.EvaluateCandidate score/threshold must appear in traces")
+            assert(sawTransportDrop == true, "real SpeechTransport CAN_HEAR_RANGE drop must appear in traces")
             diag.BeatsAuditEnabled = false
         end
     end)

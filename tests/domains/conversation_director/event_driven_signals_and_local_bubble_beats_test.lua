@@ -192,4 +192,91 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         assert((Beats.FloorByBubble[bubbleKey] or 0) > env.getClock(),
             "direct SendConversationRelationshipForNPC must reserve local bubble speech floor")
     end)
+
+    T.test("generator_toggle_after_shutoff_does_not_false_trigger_power_outage", function()
+        local env = setupRealB3Stack()
+        local Beats = env.Beats
+
+        local player = makePlayer(1, 100, 100, 0)
+        env.players[1] = player
+        local npcA = { id = "npc_util_a", name = "Alice", x = 102, y = 100, z = 0, alive = true, presenceState = "live" }
+        local npcB = { id = "npc_util_b", name = "Bob", x = 104, y = 100, z = 0, alive = true, presenceState = "live" }
+
+        -- Load real SpatialIndex and register our two NPCs
+        require("PNC/Core/Spatial/PNC_SpatialIndex")
+        PNC.SpatialIndex.Upsert(npcA)
+        PNC.SpatialIndex.Upsert(npcB)
+
+        -- 1. Establish hydro power ON first, then transition true -> false -> fires once!
+        env.setHydro(true)
+        env.hooks.OnElectricityChanged[1]()
+        local beforeShutoff = #env.sentCommands
+
+        env.setHydro(false)
+        env.advanceClock(2000)
+        env.hooks.OnElectricityChanged[1]()
+        env.flushLoopback()
+        assert(#env.sentCommands > beforeShutoff, "genuine true->false hydro power shutoff must fire once")
+
+        -- 2. Simulate save/reload (lastPowerState = nil) days later (powerOutToday = false),
+        --    then player toggles a generator -> OnElectricityChanged fires with hydroPowerOn = false.
+        Beats.ResetUtilitiesRuntime()
+        local beforeGenToggle = #env.sentCommands
+        env.advanceClock(60000)
+        env.hooks.OnElectricityChanged[1]()
+        env.flushLoopback()
+        assert(#env.sentCommands == beforeGenToggle,
+            "generator toggle after reload with hydroPowerOn=false and powerOutToday=false must fire 0 power_shutoff beats")
+    end)
+
+    T.test("weather_period_routes_blizzard_and_fog_to_weather_condition_changed", function()
+        local env = setupRealB3Stack()
+        local Beats = env.Beats
+
+        local player = makePlayer(1, 100, 100, 0)
+        env.players[1] = player
+        local npcA = { id = "npc_wx_a", name = "Alice", x = 102, y = 100, z = 0, alive = true, presenceState = "live" }
+        local npcB = { id = "npc_wx_b", name = "Bob", x = 104, y = 100, z = 0, alive = true, presenceState = "live" }
+
+        require("PNC/Core/Spatial/PNC_SpatialIndex")
+        PNC.SpatialIndex.Upsert(npcA)
+        PNC.SpatialIndex.Upsert(npcB)
+
+        local seenEvents = {}
+        local origEmitForGroups = Beats.EmitForNearbyGroups
+        Beats.EmitForNearbyGroups = function(eventName, payload, ...)
+            seenEvents[#seenEvents + 1] = { eventName = eventName, weather = payload and payload.weather }
+            return origEmitForGroups(eventName, payload, ...)
+        end
+
+        -- Blizzard via strict Build 42 WeatherPeriod stageID=7
+        env.hooks.OnWeatherPeriodStart[1]({
+            getCurrentStageID = function() return 7 end,
+            getCurrentStrength = function() return 0.9 end,
+            isBlizzard = function() return true end,
+        })
+        assert(#seenEvents >= 1 and seenEvents[1].eventName == "environment.weather_condition_changed"
+            and seenEvents[1].weather == "blizzard",
+            "blizzard must route to environment.weather_condition_changed")
+
+        -- Fog via ClimateManager fogIntensity
+        getClimateManager = function()
+            return {
+                getRainIntensity = function() return 0 end,
+                getSnowIntensity = function() return 0 end,
+                getFogIntensity = function() return 0.6 end,
+                getTemperature = function() return 8 end,
+            }
+        end
+        env.advanceClock(5000)
+        env.hooks.OnWeatherPeriodStage[1]({
+            getCurrentStageID = function() return 0 end,
+            getCurrentStrength = function() return 0.2 end,
+        })
+        assert(#seenEvents >= 2 and seenEvents[2].eventName == "environment.weather_condition_changed"
+            and seenEvents[2].weather == "fog",
+            "fog must route to environment.weather_condition_changed")
+
+        Beats.EmitForNearbyGroups = origEmitForGroups
+    end)
 end)

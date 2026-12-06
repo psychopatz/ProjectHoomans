@@ -934,7 +934,8 @@ function Beats.Pump(now)
     if SpeechPerf and type(SpeechPerf.Pump) == "function" and SpeechPerf.ActiveCount() > 0 then
         SpeechPerf.Pump(now)
     end
-    local adopters = PNC.ConvoEngine and PNC.ConvoEngine.SceneAdopters or nil
+    local adopters = PNC.ConvoEngine
+        and (PNC.ConvoEngine.InteractionSceneAdopters or PNC.ConvoEngine.SceneAdopters) or nil
     if adopters and type(adopters.Pump) == "function" then
         adopters.Pump(now)
     end
@@ -1058,10 +1059,19 @@ require "PNC/Semantics/Beats/PNC_SemanticBeats_BaseSetup"
 require "PNC/Semantics/Beats/PNC_BroadcastRules_StoriesAndOpenBand"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_Audit"
 
-if PsychopatzCore and PsychopatzCore.ShockingEventBus
-    and type(PsychopatzCore.ShockingEventBus.Subscribe) == "function"
-then
-    PsychopatzCore.ShockingEventBus.Subscribe("*", Beats.HandleShockingEvent, "PNC.DialogueBeats")
+local function resolveShockingBus()
+    if PsychopatzCore and PsychopatzCore.ShockingEventBus then
+        return PsychopatzCore.ShockingEventBus
+    end
+    if PsychopatzCore and type(PsychopatzCore.Require) == "function" then
+        return PsychopatzCore.Require("core.shocking_events", "PNC_SemanticDialogueBeats")
+    end
+    return nil
+end
+
+local _shockBus = resolveShockingBus()
+if _shockBus and type(_shockBus.Subscribe) == "function" then
+    _shockBus.Subscribe("*", Beats.HandleShockingEvent, "PNC.DialogueBeats")
 end
 
 return Beats

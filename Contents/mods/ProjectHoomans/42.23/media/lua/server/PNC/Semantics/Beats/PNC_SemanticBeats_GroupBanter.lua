@@ -10,6 +10,36 @@ PNC.Semantics = PNC.Semantics or {}
 local Beats = PNC.Semantics.DialogueBeats or {}
 PNC.Semantics.DialogueBeats = Beats
 
+local _sortDir, _sortNow = nil, 0
+
+local function compareScoredTopic(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return a.topic < b.topic
+end
+
+local function compareMemberChat(m1, m2)
+    local c1 = _sortDir.ResolveVoiceProfile(m1, _sortNow).chattiness or 1.0
+    local c2 = _sortDir.ResolveVoiceProfile(m2, _sortNow).chattiness or 1.0
+    if c1 ~= c2 then return c1 > c2 end
+    return tostring(m1.id or "") < tostring(m2.id or "")
+end
+
+local function safeSort(list, cmp)
+    if PNC.Core and type(PNC.Core.Sort) == "function" then return PNC.Core.Sort(list, cmp) end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then return pcUtil.sort(list, cmp) end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
+
 local GROUP_BANTER_COOLDOWN_MS = 55000
 local SOLO_BANTER_COOLDOWN_MS = 70000
 local GLOBAL_BANTER_COOLDOWN_MS = 28000
@@ -347,23 +377,7 @@ local function pickSmartTopic(groupKey, members, aud, now)
     end
     addTopic("road_morale", 50)
 
-    local function compareScoredTopic(a, b)
-        if a.score ~= b.score then return a.score > b.score end
-        return a.topic < b.topic
-    end
-    if PNC.Core and type(PNC.Core.Sort) == "function" then
-        PNC.Core.Sort(scored, compareScoredTopic)
-    else
-        for si = 2, #scored do
-            local key = scored[si]
-            local sj = si - 1
-            while sj >= 1 and compareScoredTopic(key, scored[sj]) do
-                scored[sj + 1] = scored[sj]
-                sj = sj - 1
-            end
-            scored[sj + 1] = key
-        end
-    end
+    safeSort(scored, compareScoredTopic)
     local top = scored[1] and scored[1].topic or "road_morale"
     return top, storyRecallTopics[top] == true, storyRecallMeta[top]
 end
@@ -466,25 +480,9 @@ function Beats.CheckGroupBanter(at, frame)
             if Dir and type(Dir.ResolveVoiceProfile) == "function" and #members > 1 then
                 ordered = {}
                 for mi = 1, #members do ordered[mi] = members[mi] end
-                local function compareMemberChat(m1, m2)
-                    local c1 = Dir.ResolveVoiceProfile(m1, now).chattiness or 1.0
-                    local c2 = Dir.ResolveVoiceProfile(m2, now).chattiness or 1.0
-                    if c1 ~= c2 then return c1 > c2 end
-                    return tostring(m1.id or "") < tostring(m2.id or "")
-                end
-                if PNC.Core and type(PNC.Core.Sort) == "function" then
-                    PNC.Core.Sort(ordered, compareMemberChat)
-                else
-                    for oi = 2, #ordered do
-                        local key = ordered[oi]
-                        local oj = oi - 1
-                        while oj >= 1 and compareMemberChat(key, ordered[oj]) do
-                            ordered[oj + 1] = ordered[oj]
-                            oj = oj - 1
-                        end
-                        ordered[oj + 1] = key
-                    end
-                end
+                _sortDir, _sortNow = Dir, now
+                safeSort(ordered, compareMemberChat)
+                _sortDir = nil
             end
             local offset = (banterSeq % #ordered)
             local a = ordered[(offset % #ordered) + 1]

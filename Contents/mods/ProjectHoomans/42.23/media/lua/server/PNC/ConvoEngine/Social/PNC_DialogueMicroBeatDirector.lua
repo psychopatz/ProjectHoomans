@@ -413,6 +413,7 @@ local function runBodyAndMixinStages(scene, actInput, opts, at)
     scene.beatId = decision.beatId
     scene.behaviorId = decision.behaviorId
     scene.lastUtterance = decision.utteranceText
+    scene.utteranceText = decision.utteranceText
     scene.llmCalls = 0
 
     local jointLease = PNC.JointSceneLease

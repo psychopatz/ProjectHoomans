@@ -171,23 +171,27 @@ function Beats.OnElectricityChangedSignal(sig, at)
     syncCoreUtilities()
     if BC and type(BC.GetWorldUtilities) == "function" then
         BC.GetWorldUtilities(now, true)
+        return Beats.CheckUtilities(now, { powerOnly = true })
     end
-    if type(sig) == "table" and sig.hydroPowerOn == false then
-        if lastPowerState == nil then lastPowerState = true end
-        local ok = Beats.CheckUtilities(now, { powerOnly = true })
-        if ok then return true end
-        local day = math.floor((tonumber(sig.worldAgeHours) or 0) / 24)
-        if emittedPowerDay ~= day then
-            local emitted = tryEmitUtilityEvent("environment.power_shutoff", day, { powerOn = false, currentDay = day }, now)
-            if emitted then
-                emittedPowerDay = day
-                lastPowerState = false
-                return true
+    -- Fallback when BeatContext is unavailable: only fire on a verified
+    -- true -> false transition (never fabricate lastPowerState=true on reload,
+    -- since IsoGenerator toggles fire OnElectricityChanged days after shutoff).
+    if type(sig) == "table" and sig.hydroPowerOn ~= nil then
+        local powerOn = sig.hydroPowerOn == true
+        local powerFell = (lastPowerState == true and powerOn == false)
+        lastPowerState = powerOn
+        if powerFell then
+            local day = math.floor((tonumber(sig.worldAgeHours) or 0) / 24)
+            if emittedPowerDay ~= day then
+                local emitted = tryEmitUtilityEvent("environment.power_shutoff", day, { powerOn = false, currentDay = day }, now)
+                if emitted then
+                    emittedPowerDay = day
+                    return true
+                end
             end
         end
-        return false
     end
-    return Beats.CheckUtilities(now, { powerOnly = true })
+    return false
 end
 
 local signals = PsychopatzCore and PsychopatzCore.EngineSignals or nil

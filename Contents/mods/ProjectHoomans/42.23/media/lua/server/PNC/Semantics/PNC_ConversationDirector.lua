@@ -492,7 +492,10 @@ function Director.EvaluateCandidate(spec)
     if isSat and urgency < 85 then
         suppressedCount = suppressedCount + 1
         if audit and PNC.PerformanceScalingDiagnostics.LogBeatsAudit then
-            PNC.PerformanceScalingDiagnostics.LogBeatsAudit("director_eval", {
+            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            local logFn = (beats and type(beats.AuditLog) == "function") and beats.AuditLog
+                or PNC.PerformanceScalingDiagnostics.LogBeatsAudit
+            logFn("director_eval", {
                 "decision=suppress",
                 "reason=" .. satReason,
                 "topic=" .. topic,
@@ -533,17 +536,22 @@ function Director.EvaluateCandidate(spec)
     if admit and spec.markOnAdmit ~= false then
         Director.MarkSpoken(scopeKey, topic, tier, now, spId)
     end
-    if audit and PNC.PerformanceScalingDiagnostics.LogBeatsAudit then
-        PNC.PerformanceScalingDiagnostics.LogBeatsAudit("director_eval", {
-            "decision=" .. (admit and "admit" or "suppress"),
-            "topic=" .. topic,
-            "speaker=" .. tostring(spId or "nil"),
-            "style=" .. tostring(voice.socialStyle),
-            "chattiness=" .. tostring(math.floor(voice.chattiness * 100) / 100),
-            "score=" .. tostring(math.floor(score * 10) / 10),
-            "threshold=" .. tostring(math.floor(effectiveThreshold * 10) / 10),
-            "density=" .. tostring(density.name),
-        })
+    if audit then
+        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local logFn = (beats and type(beats.AuditLog) == "function") and beats.AuditLog
+            or (PNC.PerformanceScalingDiagnostics and PNC.PerformanceScalingDiagnostics.LogBeatsAudit)
+        if type(logFn) == "function" then
+            logFn("director_eval", {
+                "decision=" .. (admit and "admit" or "suppress"),
+                "topic=" .. topic,
+                "speaker=" .. tostring(spId or "nil"),
+                "style=" .. tostring(voice.socialStyle),
+                "chattiness=" .. tostring(math.floor(voice.chattiness * 100) / 100),
+                "score=" .. tostring(math.floor(score * 10) / 10),
+                "threshold=" .. tostring(math.floor(effectiveThreshold * 10) / 10),
+                "density=" .. tostring(density.name),
+            })
+        end
     end
     return admit, {
         reason = admit and "admitted" or "below_silence_threshold",

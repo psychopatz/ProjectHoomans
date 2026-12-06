@@ -103,7 +103,10 @@ end
 local function resolveSpeakerBuilding(rec, nx, ny, nz)
     if type(rec) ~= "table" then return nil end
     if rec.building ~= nil then return rec.building end
-    local actor = rec.actor or rec.isoPlayer or rec.body
+    local actor = rec.zombie or rec.actor or rec.isoPlayer or rec.body
+    if actor == nil and rec.id ~= nil and PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function" then
+        actor = PNC.Registry.GetLiveZombie(rec.id)
+    end
     if actor ~= nil and type(actor.getCurrentSquare) == "function" then
         return squareBuilding(actor:getCurrentSquare())
     end
@@ -113,7 +116,7 @@ local function resolveSpeakerBuilding(rec, nx, ny, nz)
     if type(getCell) == "function" then
         local cell = getCell()
         if cell ~= nil and type(cell.getGridSquare) == "function" then
-            return squareBuilding(cell:getGridSquare(nx, ny, nz))
+            return squareBuilding(cell:getGridSquare(math.floor(nx), math.floor(ny), math.floor(nz)))
         end
     end
     return nil

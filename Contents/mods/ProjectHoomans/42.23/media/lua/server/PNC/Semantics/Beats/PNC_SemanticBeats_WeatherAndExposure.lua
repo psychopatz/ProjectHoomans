@@ -514,18 +514,25 @@ function Beats.OnWeatherPeriodSignal(sig, at)
     if type(sig) ~= "table" then return false end
     local now = nowMs(at)
     local cur = tostring(sig.weather or "clear")
-    local prev = Beats.LastWeather or "clear"
+    local prev = Beats.LastWeather
     Beats.LastWeather = cur
     if sig.phase == "complete" or sig.phase == "stop" or not WEATHER_HOOK_SPECS[cur] then
+        return false
+    end
+    if prev == cur then
         return false
     end
     local lastAt = tonumber(lastWeatherByKey[cur]) or -math.huge
     if (now - lastAt) < WEATHER_CONDITION_COOLDOWN_MS then
         return false
     end
-    local ok = Beats.EmitForNearbyGroups("environment.weather_changed", {
+    local eventName = (cur == "rain" or cur == "storm")
+        and "environment.weather_changed"
+        or "environment.weather_condition_changed"
+    local ok = Beats.EmitForNearbyGroups(eventName, {
         weather = cur,
-        previous = prev,
+        condition = cur,
+        previous = prev or "clear",
         env = sig,
         usePlayerProximity = true,
     }, now, 16, 2)

@@ -28,6 +28,15 @@ local deviceTextBucketCount = 0
 local nextObjectScanAt = 0
 local globalObjectBeatCooldownUntil = 0
 
+local _sortDir, _sortNow = nil, 0
+
+local function compareMemberChat(m1, m2)
+    local c1 = _sortDir.ResolveVoiceProfile(m1, _sortNow).chattiness or 1.0
+    local c2 = _sortDir.ResolveVoiceProfile(m2, _sortNow).chattiness or 1.0
+    if c1 ~= c2 then return c1 > c2 end
+    return tostring(m1.id or "") < tostring(m2.id or "")
+end
+
 local function compareHookPriority(a, b)
     if a.priority ~= b.priority then
         return a.priority > b.priority
@@ -442,12 +451,9 @@ function Beats.OnDeviceTextEvent(guid, codes, x, y, z, line, device, now)
             if Dir and type(Dir.ResolveVoiceProfile) == "function" and #m > 1 then
                 local sorted = {}
                 for mi = 1, #m do sorted[mi] = m[mi] end
-                safeSort(sorted, function(m1, m2)
-                    local c1 = Dir.ResolveVoiceProfile(m1, now).chattiness or 1.0
-                    local c2 = Dir.ResolveVoiceProfile(m2, now).chattiness or 1.0
-                    if c1 ~= c2 then return c1 > c2 end
-                    return tostring(m1.id or "") < tostring(m2.id or "")
-                end)
+                _sortDir, _sortNow = Dir, now
+                safeSort(sorted, compareMemberChat)
+                _sortDir = nil
                 m = sorted
             end
             teamKey = groups[1].teamKey
@@ -473,12 +479,9 @@ function Beats.OnDeviceTextEvent(guid, codes, x, y, z, line, device, now)
         end
         if #idle > 0 then
             if Dir and type(Dir.ResolveVoiceProfile) == "function" and #idle > 1 then
-                safeSort(idle, function(m1, m2)
-                    local c1 = Dir.ResolveVoiceProfile(m1, now).chattiness or 1.0
-                    local c2 = Dir.ResolveVoiceProfile(m2, now).chattiness or 1.0
-                    if c1 ~= c2 then return c1 > c2 end
-                    return tostring(m1.id or "") < tostring(m2.id or "")
-                end)
+                _sortDir, _sortNow = Dir, now
+                safeSort(idle, compareMemberChat)
+                _sortDir = nil
             end
             anchor, partner, third, fourth = idle[1], idle[2], idle[3], idle[4]
             local perc = PNC.Perception

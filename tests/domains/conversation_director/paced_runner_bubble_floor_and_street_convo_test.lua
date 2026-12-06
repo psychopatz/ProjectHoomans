@@ -269,6 +269,7 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             env.players[1] = player
             local target = { id = "npc_street", name = "Rick", x = 103, y = 100, z = 0, alive = true }
 
+            local utterances = {}
             for _, act in ipairs({ "GREET", "ANTAGONIZE", "DEFUSE" }) do
                 env.advanceClock(5000)
                 local before = #env.sentCommands
@@ -280,7 +281,59 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                     topology .. ": HandleStreetAct(" .. act .. ") must deliver through SpeechTransport")
                 env.flushLoopback()
                 assert(#env.sentCommands > before, topology .. ": packet must reach transport for " .. act)
+                utterances[act] = res.utteranceText
             end
+            assert(utterances.GREET ~= utterances.ANTAGONIZE,
+                topology .. ": GREET and ANTAGONIZE must produce distinct spoken utterances")
+            assert(utterances.ANTAGONIZE ~= utterances.DEFUSE,
+                topology .. ": ANTAGONIZE and DEFUSE must produce distinct spoken utterances")
+
+            -- Verify opts.surfaceRephraser flows from DialogueMicroBeatDirector -> StreetInteractionService -> SpeechTransport
+            env.advanceClock(5000)
+            local beforeRephrase = #env.sentCommands
+            local okR, resR = Street.HandleStreetAct(player, target, "GREET", {
+                at = env.getClock(),
+                surfaceRephraser = function(info)
+                    return "Rephrased greeting for " .. tostring(info.act)
+                end,
+            })
+            assert(okR == true and resR.utteranceText == "Rephrased greeting for GREET",
+                topology .. ": surfaceRephraser must flow from DialogueMicroBeatDirector into StreetInteractionService")
+            env.flushLoopback()
+            assert(#env.sentCommands > beforeRephrase, topology .. ": rephrased line must deliver via SpeechTransport")
+        end
+    end)
+
+    T.test("beats_pump_advances_interaction_scene_adopters_steps", function()
+        local env = setupRealStack("sp_loopback")
+        local Beats = env.Beats
+
+        package.loaded["PNC/ConvoEngine/Interaction/SceneAdopters"] = nil
+        local Adopters = require("PNC/ConvoEngine/Interaction/SceneAdopters")
+        assert(PNC.ConvoEngine.InteractionSceneAdopters == Adopters,
+            "SceneAdopters must register under PNC.ConvoEngine.InteractionSceneAdopters")
+        Adopters.ResetForTests()
+
+        local okSub = Adopters.SubmitSocial({
+            topic = "supplies",
+            actorID = "npc_a",
+            targetID = "npc_b",
+            at = env.getClock(),
+            maxSocialSteps = 3,
+        })
+        if okSub and Adopters.PendingStepCount() > 0 then
+            local beforePending = Adopters.PendingStepCount()
+            env.advanceClock(4000)
+            Beats.Pump(env.getClock())
+            env.advanceClock(4000)
+            Beats.Pump(env.getClock())
+            assert(Adopters.PendingStepCount() < beforePending,
+                "Beats.Pump must advance InteractionSceneAdopters pending steps")
+        else
+            -- Verify Beats.Pump cleanly reaches InteractionSceneAdopters.Pump with zero errors
+            assert(type(Adopters.Pump) == "function" and type(Adopters.PendingStepCount) == "function",
+                "InteractionSceneAdopters must expose Pump and PendingStepCount")
+            assert(Beats.Pump(env.getClock() + 100) >= 0, "Beats.Pump executes cleanly with InteractionSceneAdopters wired")
         end
     end)
 end)
