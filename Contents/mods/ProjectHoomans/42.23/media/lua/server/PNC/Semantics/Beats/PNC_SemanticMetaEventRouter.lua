@@ -173,6 +173,47 @@ function Router.Dispatch(semanticType, spec, now)
         return false, "route_cooldown"
     end
 
+    -- Route building/road discovery events through unified ConvoSession when calm nearby NPCs exist.
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if sessionSvc and type(sessionSvc.StartCircle) == "function"
+        and (string.sub(tostring(route.topic or ""), 1, 9) == "building_"
+            or string.sub(tostring(route.topic or ""), 1, 5) == "road_")
+    then
+        local reg = PNC.Registry
+        local all = reg and type(reg.GetAll) == "function" and reg.GetAll() or nil
+        if type(all) == "table" and x and y then
+            local rSq = (route.radius or 28) * (route.radius or 28)
+            local nearby = {}
+            for _, rec in pairs(all) do
+                if type(rec) == "table" and rec.alive ~= false and rec.x and rec.y then
+                    local dx, dy = rec.x - x, rec.y - y
+                    if (dx * dx + dy * dy) <= rSq then
+                        nearby[#nearby + 1] = rec
+                        if #nearby >= 4 then break end
+                    end
+                end
+            end
+            if #nearby >= 1 then
+                local locLabel = tostring(spec.label or nearby[1].roomName or nearby[1].zoneName or "this place")
+                local started = sessionSvc.StartCircle({
+                    storyID = "convo.event.world_discovery",
+                    topic = route.topic,
+                    subject = "WORLD_DISCOVERY",
+                    urgent = route.urgentWitness == true,
+                    maxTurns = 4,
+                    participants = nearby,
+                    location = locLabel,
+                    tokens = { ["scene.location"] = locLabel },
+                    now = now,
+                })
+                if started == true then
+                    Router._cooldownUntil[cdKey] = now + (tonumber(route.cooldownMs) or 45000)
+                    return true, "convo_session_discovery"
+                end
+            end
+        end
+    end
+
     local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
     if not beats or type(beats.OnWorldEventNearNPCs) ~= "function" then
         return false, "dialogue_beats_unavailable"

@@ -155,10 +155,46 @@ local function deliverLine(session, speakerID, targetID, text, offers, dialogueA
     return tonumber(delivered) or 0, pace
 end
 
+local function recordSessionTopicMemory(session)
+    if type(session) ~= "table" then return end
+    local playerUUID = session.playerUUID
+    if not playerUUID then
+        for _, p in pairs(session.participants or {}) do
+            if p and p.isPlayer == true and type(p.actor) == "table" then
+                playerUUID = p.actor.characterUUID or p.actor.uuid
+                if playerUUID then break end
+            end
+        end
+    end
+    if not playerUUID or tostring(playerUUID) == "" then return end
+    local memory = PNC.Conversation and PNC.Conversation.Memory or nil
+    local events = memory and memory.Events or nil
+    if not events or type(events.RecordConversationTopics) ~= "function" then return end
+    local mask = 0
+    if type(events.ConversationTopicMaskForValues) == "function" then
+        mask = tonumber(events.ConversationTopicMaskForValues({ session.topic, session.subject })) or 0
+    elseif type(memory._registry) == "table" and type(memory._registry.conversationTopicByAlias) == "table" then
+        local norm = events.Internal and events.Internal.NormalizeConversationTopicText
+        local key = type(norm) == "function" and norm(session.topic) or string.lower(tostring(session.topic or ""))
+        local entry = key and memory._registry.conversationTopicByAlias[key] or nil
+        if type(entry) == "table" and tonumber(entry.mask) then mask = tonumber(entry.mask) end
+    end
+    if mask <= 0 then return end
+    for pid, p in pairs(session.participants or {}) do
+        if p and not p.isPlayer then
+            local rec = resolveRecord(pid)
+            if rec then
+                pcall(events.RecordConversationTopics, rec, mask, tostring(playerUUID))
+            end
+        end
+    end
+end
+
 local function cleanupSession(sessionID)
     local entry = Service._sessions[sessionID]
     if not entry then return end
     Service._sessions[sessionID] = nil
+    recordSessionTopicMemory(entry.session)
     local lock = getSceneLock()
     for pid in pairs(entry.session.participants or {}) do
         if Service._sessionByActor[pid] == sessionID then
@@ -383,6 +419,9 @@ function Service.SubmitPlayerInput(sessionID, playerID, choiceIDOrIR, opts)
     end
 
     local now = nowMs(opts and opts.now)
+    if opts and opts.playerUUID then
+        entry.session.playerUUID = tostring(opts.playerUUID)
+    end
     local step, reason = entry.session:SubmitChoice(tostring(playerID), choiceIDOrIR, opts)
     if not step then return nil, reason end
 

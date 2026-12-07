@@ -9,36 +9,20 @@ local Const = PNC.Const
 
 TollConvo.ActiveDemand = TollConvo.ActiveDemand or nil
 
-local PLAYER_DECISION_LINES = {
-    pay = {
-        "Fine, take it. Now let me pass.",
-        "Here. Take what you want and let me go.",
-    },
-    leave = {
-        "Easy. I'm backing out.",
-        "Alright, I'm turning around. Keep your distance.",
-    },
-    intimidate = {
-        "Back off. You really don't want to try me.",
-        "Walk away while you still can.",
-    },
-    refuse = {
-        "Forget it. You're not getting a damn thing.",
-        "No deal. Come and take it if you think you can.",
-    },
-    spare = {
-        "Get out of here. Don't let me see you again.",
-        "Grab your people and run. Now.",
-    },
-    drop_gear = {
-        "Drop your gear and get out of here.",
-        "Leave the supplies and walk away.",
-    },
-    no_mercy = {
-        "Too late for mercy.",
-        "You started this. I'm finishing it.",
-    },
-}
+local function activeStoryID(demand)
+    if type(demand) == "table" and demand.kind == "surrender_mercy" then
+        return "convo.combat.surrender_mercy"
+    end
+    return "convo.faction.looter_toll"
+end
+
+local function resolveStoryOffers(demand)
+    local flowReg = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.FlowRegistry or nil
+    if not flowReg or type(flowReg.GetNode) ~= "function" then return nil end
+    local node = flowReg.GetNode(activeStoryID(demand))
+    return type(node) == "table" and type(node.branchOffers) == "table" and node.branchOffers or nil
+end
 
 local function resolvePlayerDecisionLine(choice, demand, opts)
     if type(opts) == "table" and type(opts.spokenText) == "string" and opts.spokenText ~= "" then
@@ -51,11 +35,19 @@ local function resolvePlayerDecisionLine(choice, demand, opts)
             return "Drop $" .. tostring(math.floor(tonumber(demand.demandCash))) .. " and get out of here."
         end
     end
-    local pool = PLAYER_DECISION_LINES[choice]
-    if type(pool) ~= "table" or #pool == 0 then return nil end
-    local seed = (getTimestampMs and tonumber(getTimestampMs()) or 0) + #tostring(demand and demand.demandID or "")
-    local idx = (math.floor(seed) % #pool) + 1
-    return pool[idx]
+    local offers = resolveStoryOffers(demand)
+    local nlp = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.ConvoSessionNLP or nil
+    if offers and nlp and type(nlp.MatchOffer) == "function" then
+        local matched = nlp.MatchOffer(offers, tostring(choice or ""))
+        if type(matched) == "table" then
+            local line = matched.utteranceFallback or matched.say or matched.labelFallback
+            if type(line) == "string" and line ~= "" then
+                return line
+            end
+        end
+    end
+    return nil
 end
 
 local function speakPlayerDecisionLine(player, demandID, choice, line)

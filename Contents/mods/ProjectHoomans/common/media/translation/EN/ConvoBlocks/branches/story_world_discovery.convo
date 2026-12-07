@@ -1,0 +1,74 @@
+# Closed branching stories for World / Building / Vehicle Discoveries.
+# Reused by players (remappable '/' talk key + insult.png) and 2..N NPCs via ConvoSession.
+language EN
+namespace hoomans
+
+story convo.event.world_discovery
+  trigger intent=INFORM, subject=WORLD_DISCOVERY
+
+  say [topic=building_siege]:
+    "Look at the barricades on {scene.location}—folks made a last stand in there."
+  say [topic=building_safehouse]:
+    "Somebody boarded up {scene.location} tight. Might still be supplies left inside."
+  say [topic=building_burnt]:
+    "Whole shell of {scene.location} burned out. Nothing good happened here."
+  say [topic=building_looted_trashed]:
+    "Someone already tore through {scene.location}. Place is picked clean."
+  say [topic=road_crash_horde]:
+    "Pileup ahead—wrecked cars blocking the road and {noun.zombie|plural} all over it."
+  say [topic=road_medical_wreck]:
+    "Medical wreck up ahead—might still be bandages or meds inside if we're quick."
+  say [default]:
+    "Hold up—look at {scene.location}. Something went down here."
+
+    choice check_supplies (intent=SUGGEST, subject=SCAVENGE, utility=materialism, ai_bias=materialism+|bravery+|sociability+, tone=warm):
+      label: "Check it carefully for supplies"
+      say: "Worth a quick sweep—stay close and see if anything useful's left."
+
+      reply [actor.style=tactical|brave]:
+        "Copy that, {listener.name}. I'll cover the doors while we check inside."
+        do guard_perimeter
+        do relationship.respect +2
+        end
+
+      reply [actor.style=shaken]:
+        "Just make it fast, {listener.name}—this place gives me the creeps."
+        do follow
+        end
+
+      reply [default]:
+        "Right behind you, {listener.name}. Let's grab what we need and move."
+        do follow
+        do relationship.approval +1
+        end
+
+    choice stay_clear (intent=SUGGEST, subject=CAMP, utility=caution, ai_bias=caution+|guarded+|shaken+|tired+, tone=neutral):
+      label: "Keep our distance — not worth the risk"
+      say: "Leave it alone. Places like this are traps waiting to spring."
+
+      reply [actor.style=tactical|cold]:
+        "Agreed, {listener.name}. No point bleeding for scraps."
+        do relationship.respect +2
+        do mood.calm
+        end
+
+      reply [default]:
+        "Smart call, {listener.name}. Let's skirt around and keep moving."
+        do relationship.familiarity +1
+        end
+
+    choice clear_area (intent=SUGGEST, subject=GUARD, utility=assertive, ai_bias=aggression+|bravery+|loyalty+, tone=guarded):
+      label: "Clear the area first"
+      say: "Weapons up—let's clear out anything lurking around here before we step in."
+
+      reply [actor.style=tactical|brave]:
+        "Now you're talking, {listener.name}. Moving in on your lead."
+        do guard_perimeter
+        do relationship.respect +2
+        do morale +1
+        end
+
+      reply [default]:
+        "Got your six, {listener.name}. Let's make sure the perimeter's dead quiet."
+        do guard_perimeter
+        end
