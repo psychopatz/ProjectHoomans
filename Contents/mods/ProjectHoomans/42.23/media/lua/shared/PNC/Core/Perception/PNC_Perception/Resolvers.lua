@@ -176,6 +176,11 @@ function Perception.ResolveCompanionProtectionTarget(record, ownerEngaged)
 end
 
 function Perception.ResolveHostileTarget(record)
+    if type(record) == "table" and type(record.fleeState) == "table"
+        and record.fleeState.active == true
+    then
+        return nil
+    end
     local hostileConfig = record and record.hostility or {}
     local factionID = PNC.Factions
         and PNC.Factions.GetFactionID
@@ -226,6 +231,11 @@ function Perception.ResolveHostileTarget(record)
 end
 
 function Perception.ResolveRoamingTarget(record, radius)
+    if type(record) == "table" and type(record.fleeState) == "table"
+        and record.fleeState.active == true
+    then
+        return nil
+    end
     local hostility = record and record.hostility or {}
     local factionID = PNC.Factions
         and PNC.Factions.GetFactionID

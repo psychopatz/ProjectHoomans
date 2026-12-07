@@ -180,11 +180,14 @@ function Behavior.ApplyNPC(record, reason)
                 record.runtime.factionSelfDefenseUntil = nil
             end
         else
+            local preserve = PNC.ConflictPolicy
+                and type(PNC.ConflictPolicy.ShouldReconciliationPreserveState) == "function"
+                and PNC.ConflictPolicy.ShouldReconciliationPreserveState(record, Core.Now()) == true
             local provoked = type(record.hostility) == "table"
                 and record.hostility.provokedByPlayer == true
             local selfDefenseActive = type(record.runtime) == "table"
                 and (tonumber(record.runtime.factionSelfDefenseUntil) or 0) > Core.Now()
-            if provoked or selfDefenseActive then
+            if preserve or provoked or selfDefenseActive then
                 return false, "provoked_retaliation_preserved"
             end
         end

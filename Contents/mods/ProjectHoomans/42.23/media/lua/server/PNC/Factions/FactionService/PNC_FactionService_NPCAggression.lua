@@ -173,6 +173,10 @@ function Factions.OnNPCAttackPlayer(
 end
 
 function Factions.CanNPCTargetPlayer(record, player)
+    local policy = PNC.ConflictPolicy
+    if policy and type(policy.CanAttack) == "function" then
+        return policy.CanAttack(record, player) == true
+    end
     if PNC.FactionBehavior
         and PNC.FactionBehavior.ResolveIntent
     then
