@@ -191,24 +191,32 @@ function Hints.Enumerate(context, options)
         end
     end
 
-    Geometry.EnumerateRooms(cell, function(room, building)
-        if #output >= maxRooms then return end
-        local site = Geometry.DescribeRoom(room, building, cell, origin, {
-            -- Dynamic Camp navigation discovers every valid loaded room.
-            -- The literal fallback "room" is a name filter and rejects
-            -- real room names such as HALLWAY when no query was supplied.
-            query = options.query,
+    -- Discover nearby rooms spatially around the player first instead of slicing
+    -- the first `maxRooms` entries of `cell:getRoomList()` in arbitrary cell order.
+    if type(Geometry.FindNearbyRooms) == "function" then
+        local nearby = Geometry.FindNearbyRooms(cell, origin, options.query, {
+            radius = Hints.MAX_RADIUS,
+            maxRooms = maxRooms,
+            maxBuildings = options.maxBuildings or 16,
         })
-        appendRoom(site)
-    end, {
-        maxRooms = maxRooms,
-        maxBuildings = options.maxBuildings or 16,
-    })
+        for index = 1, #(nearby or {}) do
+            appendRoom(nearby[index])
+        end
+    end
 
-    -- The loaded cell's room/building index is presentation assistance only
-    -- and is not guaranteed to include the room containing the player. Reuse
-    -- the existing room-first resolver before falling back to campfires so a
-    -- valid current hallway/room is still offered in the semantic branch.
+    if #output == 0 then
+        Geometry.EnumerateRooms(cell, function(room, building)
+            if #output >= maxRooms then return end
+            local site = Geometry.DescribeRoom(room, building, cell, origin, {
+                query = options.query,
+            })
+            appendRoom(site)
+        end, {
+            maxRooms = Geometry.MAX_ROOMS or 128,
+            maxBuildings = options.maxBuildings or 64,
+        })
+    end
+
     if #output == 0 and origin
         and type(Geometry.FindNearestRoom) == "function"
     then
@@ -232,6 +240,20 @@ function Hints.Enumerate(context, options)
                     seen[key] = true
                     output[#output + 1] = candidate
                 end
+            end
+        end
+    elseif #output == 0 then
+        local campfireHint = Projection.Campfire(
+            { radius = Hints.MAX_RADIUS },
+            context, origin, timestamp, cell, Hints, CampSite, WorldHints
+        )
+        if campfireHint then
+            local key = (campfireHint.siteID or "") .. "|" .. (campfireHint.campfireID or "")
+            if key ~= "|" and not seen[key]
+                and withinServerRange(campfireHint, origin, campfireHint.radius or Hints.MAX_RADIUS)
+            then
+                seen[key] = true
+                output[#output + 1] = campfireHint
             end
         end
     end

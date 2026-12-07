@@ -57,13 +57,14 @@ function Projection.Campfire(
     then
         return nil, "world_hint_unavailable"
     end
+    local radius = target and target.radius or 16
     local hint, reason = worldHints.Resolve({
         kind = "campfire",
         category = "CAMPFIRE",
         concept = "CAMPFIRE",
         text = "campfire",
-        radius = target and target.radius or 16,
-    }, context, { origin = origin, cell = cell })
+        radius = radius,
+    }, context, { origin = origin, cell = cell, radius = radius })
     if not hint then return nil, reason end
     return {
         version = hints.VERSION,
