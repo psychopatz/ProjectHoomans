@@ -17,6 +17,12 @@ dialogue semantic.combat.surrender
     "Ceasefire! Hands up, {listener.name}—I surrender, don't shoot!"
     "Hold your fire! I'm putting my hands up—we don't have to die here!"
 
+  say [role=surrender_accept_looter_reply] as surrender_accept_looter_reply:
+    "Heh—smart move putting those hands up. Back out slow before I change my mind!"
+    "Lucky day, {listener.name}. We're letting you breathe—now move before I get itchy."
+  say [role=surrender_accept_looter_loot_reply] as surrender_accept_looter_loot_reply:
+    "Drop the gear and scramble! Touch anything else and you're dead where you stand!"
+    "Leave your pack on the dirt and run—that's the only mercy you're getting from us!"
   say [role=surrender_accept_reply, actor.style=aggressive] as surrender_accept_aggressive:
     "Tch—lucky for you I'm feeling generous. Drop your stance and get out of my sight—you get ONE pass!"
   say [role=surrender_accept_reply, actor.style=tactical] as surrender_accept_tactical:
@@ -26,11 +32,21 @@ dialogue semantic.combat.surrender
   say [role=surrender_accept_chime] as surrender_accept_chime:
     "Keep an eye on them until they're clear of the block."
 
+  say [role=surrender_looter_no_mercy_execute] as surrender_looter_no_mercy_execute:
+    "No mercy! Put 'em in the dirt and strip the body!"
+    "Begging won't save you—waste 'em and take everything they're carrying!"
+    "Wrong crew to surrender to, {listener.name}. Finish 'em!"
+  say [role=surrender_reject_looter_reply] as surrender_reject_looter_reply:
+    "Hands up? Doesn't mean squat to us—drop 'em!"
+    "Too late to play nice! Gun 'em down and loot what's left!"
   say [role=surrender_reject_reply, actor.style=aggressive] as surrender_reject_aggressive:
     "Too late for hands up—you don't get to walk away from this!"
   say [role=surrender_reject_reply] as surrender_reject_default:
     "No deal! Not trusting a word you say—keep fighting!"
 
+  say [role=surrender_revoked_looter_reply] as surrender_revoked_looter_reply:
+    "You refused our toll and now you're begging?! No mercy—kill 'em!"
+    "Should've paid when you had the chance! Shoot 'em down!"
   say [role=surrender_revoked_reply] as surrender_revoked_reply:
     "Save it! You already burned your chance when you provoked us—no ceasefire!"
     "Hands up won't save you now—you broke our terms! Finish it!"

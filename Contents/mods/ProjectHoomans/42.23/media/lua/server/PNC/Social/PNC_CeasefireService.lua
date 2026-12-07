@@ -237,20 +237,32 @@ local function ensureSurrenderBeatHookRegistered(Beats)
 end
 
 local function mapSurrenderRole(speaker, role)
+    local isLooter = PNC.FactionTolls and type(PNC.FactionTolls.IsLooterRecord) == "function"
+        and PNC.FactionTolls.IsLooterRecord(speaker) == true
     if role == "surrender_plea" then
         if type(speaker) == "table" and speaker.health and speaker.health.state == "incapacitated" then
             return "surrender_plea_grounded_open"
         end
-        if PNC.FactionTolls and type(PNC.FactionTolls.IsLooterRecord) == "function"
-            and PNC.FactionTolls.IsLooterRecord(speaker) == true
-        then
+        if isLooter then
             return "surrender_plea_looter_open"
         end
         return "surrender_plea_open"
     end
-    if role == "surrender_accept" then return "surrender_accept_reply" end
-    if role == "surrender_reject" then return "surrender_reject_reply" end
-    if role == "surrender_revoked" then return "surrender_revoked_reply" end
+    if role == "surrender_accept" then
+        return isLooter and "surrender_accept_looter_reply" or "surrender_accept_reply"
+    end
+    if role == "surrender_accept_loot" then
+        return "surrender_accept_looter_loot_reply"
+    end
+    if role == "surrender_reject" then
+        return isLooter and "surrender_reject_looter_reply" or "surrender_reject_reply"
+    end
+    if role == "surrender_revoked" then
+        return isLooter and "surrender_revoked_looter_reply" or "surrender_revoked_reply"
+    end
+    if role == "surrender_looter_no_mercy" then
+        return "surrender_looter_no_mercy_execute"
+    end
     if role == "surrender_no_mercy" then return "surrender_no_mercy_reply" end
     return tostring(role or "surrender_plea_open")
 end
@@ -354,11 +366,11 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
     local st = getOrCreateConflict(key)
 
     if st.revoked then
-        emitSurrenderBeat(surrenderer, primaryOpp, "surrender_revoked", now)
+        emitSurrenderBeat(primaryOpp, surrenderer, "surrender_revoked", now)
         return false, "ceasefire_revoked"
     end
     if st.attempted then
-        emitSurrenderBeat(surrenderer, primaryOpp, "surrender_reject", now)
+        emitSurrenderBeat(primaryOpp, surrenderer, "surrender_reject", now)
         return false, "ceasefire_already_used"
     end
 
@@ -430,6 +442,7 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         end
         st.activeUntil = hours + CEASEFIRE_DURATION_HOURS
         clearCombatTargets(surrenderer)
+        local pacifiedFactions = {}
         for i = 1, #validOpponents do
             local opp = validOpponents[i]
             clearCombatTargets(opp)
@@ -444,6 +457,16 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
                     fst.attempted = true
                     fst.activeUntil = math.max(tonumber(fst.activeUntil) or 0, hours + CEASEFIRE_DURATION_HOURS)
                 end
+                if surrenderer.isPlayer == true and not pacifiedFactions[tostring(fid)]
+                    and PNC.Factions and type(PNC.Factions.PacifyForPlayer) == "function"
+                then
+                    pacifiedFactions[tostring(fid)] = true
+                    PNC.Factions.PacifyForPlayer(fid, surrKey, {
+                        worldAgeHours = hours,
+                        durationHours = CEASEFIRE_DURATION_HOURS,
+                        reason = "surrender_ceasefire",
+                    })
+                end
             end
             if opp.id then
                 local nst = getOrCreateConflict(conflictKey(surrKey, tostring(opp.id)))
@@ -453,16 +476,7 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
                 end
             end
         end
-        local oppFid = primaryFid
-        if surrenderer.isPlayer == true and PNC.Factions and type(PNC.Factions.PacifyForPlayer) == "function"
-            and oppFid
-        then
-            PNC.Factions.PacifyForPlayer(oppFid, surrKey, {
-                worldAgeHours = hours,
-                durationHours = CEASEFIRE_DURATION_HOURS,
-                reason = "surrender_ceasefire",
-            })
-        elseif surrenderer.isPlayer ~= true and PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
+        if surrenderer.isPlayer ~= true and PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
             PNC.BehaviorFlee.StartFlee(surrenderer, {
                 threatX = primaryOpp.x,
                 threatY = primaryOpp.y,
@@ -470,11 +484,15 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
                 sparedRescue = true,
             }, now)
         end
-        emitSurrenderBeat(surrenderer, primaryOpp, "surrender_accept", now)
+        local acceptRole = aiDecision == "drop_gear" and "surrender_accept_loot" or "surrender_accept"
+        emitSurrenderBeat(primaryOpp, surrenderer, acceptRole, now)
         return true, aiDecision == "drop_gear" and "ceasefire_accepted_loot" or "ceasefire_accepted"
     end
 
-    emitSurrenderBeat(surrenderer, primaryOpp, "surrender_reject", now)
+    local rejectRole = (PNC.FactionTolls and type(PNC.FactionTolls.IsLooterRecord) == "function"
+        and PNC.FactionTolls.IsLooterRecord(primaryOpp) == true)
+        and "surrender_looter_no_mercy" or "surrender_reject"
+    emitSurrenderBeat(primaryOpp, surrenderer, rejectRole, now)
     return false, "ceasefire_rejected_roll"
 end
 

@@ -150,20 +150,32 @@ function Policy.EvaluateRelation(observer, target, opts)
     local obsFid = factionIDOf(observer)
     local tgtFid = targetIsPlayer and playerDiplomacyFactionID(target) or factionIDOf(target)
 
-    -- 2.5. Active one-shot surrender ceasefire holds fire on BOTH sides until broken/expired.
+    -- 2.5. Active one-shot surrender ceasefire holds fire on BOTH sides (player & NPC-vs-NPC) until broken/expired.
     if PNC.CeasefireService and type(PNC.CeasefireService.IsCeasefireActive) == "function" then
+        local cf = PNC.CeasefireService
         local playerKey = playerEntityKeyOf(target)
         if playerKey then
-            if (obsFid and PNC.CeasefireService.IsCeasefireActive(playerKey, obsFid) == true)
-                or (observer.id and PNC.CeasefireService.IsCeasefireActive(playerKey, tostring(observer.id)) == true)
+            if (obsFid and cf.IsCeasefireActive(playerKey, obsFid) == true)
+                or (observer.id and cf.IsCeasefireActive(playerKey, tostring(observer.id)) == true)
             then
                 return "neutral", "active_ceasefire"
             end
         end
         local obsPlayerKey = playerEntityKeyOf(observer)
         if obsPlayerKey and not targetIsPlayer then
-            if (tgtFid and PNC.CeasefireService.IsCeasefireActive(obsPlayerKey, tgtFid) == true)
-                or (target.id and PNC.CeasefireService.IsCeasefireActive(obsPlayerKey, tostring(target.id)) == true)
+            if (tgtFid and cf.IsCeasefireActive(obsPlayerKey, tgtFid) == true)
+                or (target.id and cf.IsCeasefireActive(obsPlayerKey, tostring(target.id)) == true)
+            then
+                return "neutral", "active_ceasefire"
+            end
+        end
+        if not targetIsPlayer and not obsPlayerKey then
+            local obsId = observer.id and tostring(observer.id) or nil
+            local tgtId = target.id and tostring(target.id) or nil
+            if (obsId and tgtId and cf.IsCeasefireActive(obsId, tgtId) == true)
+                or (obsId and tgtFid and cf.IsCeasefireActive(obsId, tgtFid) == true)
+                or (tgtId and obsFid and cf.IsCeasefireActive(tgtId, obsFid) == true)
+                or (obsFid and tgtFid and obsFid ~= tgtFid and cf.IsCeasefireActive(obsFid, tgtFid) == true)
             then
                 return "neutral", "active_ceasefire"
             end
