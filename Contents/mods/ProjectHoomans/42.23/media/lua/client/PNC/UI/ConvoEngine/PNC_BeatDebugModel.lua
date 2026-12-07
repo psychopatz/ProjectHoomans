@@ -273,6 +273,44 @@ function Model.BuildOverview()
         kv[#kv + 1] = { label = "Active Bubble Floors", value = tostring(countTable(beats.FloorByBubble)) }
     end
 
+    local coreSceneLock = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SceneLock or nil
+    if coreSceneLock and type(coreSceneLock.ListActive) == "function" then
+        local nowVal = (PNC.Core and type(PNC.Core.Now) == "function" and PNC.Core.Now()) or 0
+        local locks = coreSceneLock.ListActive(nowVal) or {}
+        if #locks == 0 then
+            kv[#kv + 1] = { label = "Active Scene Locks", value = "0" }
+        else
+            local summaries = {}
+            for i = 1, math.min(3, #locks) do
+                local l = locks[i]
+                local sec = math.floor(((tonumber(l.remainingMs) or 0) / 1000) + 0.5)
+                summaries[#summaries + 1] = tostring(l.ownerFamily or l.sceneKey)
+                    .. "(npcs=" .. tostring(l.actorCount or 0)
+                    .. ",blk=" .. tostring(l.blockedCount or 0)
+                    .. "," .. tostring(sec) .. "s)"
+            end
+            kv[#kv + 1] = {
+                label = "Active Scene Locks",
+                value = tostring(#locks) .. " — " .. table.concat(summaries, "; "),
+            }
+        end
+    end
+    local tokFmt = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil
+    if type(tokFmt) == "table" then
+        local leakCount = tonumber(tokFmt.UnresolvedTokenCount) or 0
+        local leakList = type(tokFmt.RecentUnresolvedTokens) == "table" and tokFmt.RecentUnresolvedTokens or {}
+        local leakText = tostring(leakCount)
+        if leakCount > 0 and #leakList > 0 then
+            local tail = {}
+            for i = math.max(1, #leakList - 2), #leakList do
+                tail[#tail + 1] = "{" .. tostring(leakList[i]) .. "}"
+            end
+            leakText = leakText .. " (" .. table.concat(tail, ", ") .. ")"
+        end
+        kv[#kv + 1] = { label = "Unresolved Token Leaks", value = leakText }
+    end
+
     local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
     if dir and type(dir.GetSandboxTuning) == "function" then
         local t = dir.GetSandboxTuning()

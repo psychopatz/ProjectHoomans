@@ -186,7 +186,21 @@ function Formatter.Format(text, tokens, opts)
             if optional then return "" end
             return "{" .. expr .. "}"
         end)
-        out = collapseMissingTokens(out)
+        local diag = PNC and PNC.PerformanceScalingDiagnostics or nil
+    if diag ~= nil and diag.BeatsAuditEnabled == true and string.find(out, "{", 1, true) then
+        Formatter.UnresolvedTokenCount = tonumber(Formatter.UnresolvedTokenCount) or 0
+        Formatter.RecentUnresolvedTokens = Formatter.RecentUnresolvedTokens or {}
+        for leaked in string.gmatch(out, "{([^}]+)}") do
+            if string.sub(leaked, 1, 1) ~= "?" then
+                Formatter.UnresolvedTokenCount = Formatter.UnresolvedTokenCount + 1
+                Formatter.RecentUnresolvedTokens[#Formatter.RecentUnresolvedTokens + 1] = leaked
+                while #Formatter.RecentUnresolvedTokens > 12 do
+                    table.remove(Formatter.RecentUnresolvedTokens, 1)
+                end
+            end
+        end
+    end
+    out = collapseMissingTokens(out)
         if type(Formatter.CleanPunctuation) == "function" then
             out = Formatter.CleanPunctuation(out)
         else

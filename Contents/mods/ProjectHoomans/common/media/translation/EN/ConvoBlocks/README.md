@@ -191,6 +191,9 @@ You never need to write `(priority ...)` numbers:
 - `{noun.zombie|count:slot.count}` — Smart count phrase (`0` → `"no walkers"`, `1` → `"a walker"`, `5` → `"5 walkers"`).
 - `{slot.count|approx}` — Natural spoken estimate (`0` → `"none"`, `1` → `"one"`, `2–3` → `"a couple"`, `4–6` → `"a few"`, `7–10` → `"several"`, `11–15` → `"about a dozen"`, `16+` → `"a whole pack"`).
 - `{slot.toll.amount|money}` / `{slot.count|commas}` — Comma-formatted currency/numbers (`1250` → `"$1,250"` / `"1,250"`).
+- `{slot.hours|duration}` — Natural time duration (`0.5` → `"half an hour"`, `1` → `"an hour"`, `24` → `"a day"`, `72` → `"3 days"`).
+- `{slot.rank|ordinal}` — Ordinal numbers (`1` → `"first"`, `2` → `"second"`, `21` → `"21st"`).
+- `{listener.name|possessive}` — Smart possessive (`Elena` → `"Elena's"`, `Marcus` → `"Marcus'"`).
 - `{act|verb:listener}` / `{act|verb:slot.count}` — Present-tense verb agreement for either an actor prefix or a numeric count.
 - `{adj.fight|a}` — Add `a`/`an` (`ugly` → `an ugly`, `rough` → `a rough`).
 - `{opener.relief|cap}` / `{word|lower}` — Capitalize or lowercase first letter.

@@ -41,6 +41,20 @@ function Transport.ReleaseSceneLock(sceneKey)
     return CoreSceneLock.Release(sceneKey)
 end
 
+function Transport.ExtendSceneLock(sceneKey, ttlMs, now)
+    if not CoreSceneLock or type(CoreSceneLock.Extend) ~= "function" then return false end
+    local core = PNC.Core
+    now = finite(now) or (core and type(core.Now) == "function" and finite(core.Now())) or 0
+    return CoreSceneLock.Extend(sceneKey, ttlMs, now)
+end
+
+function Transport.ListActiveSceneLocks(now)
+    if not CoreSceneLock or type(CoreSceneLock.ListActive) ~= "function" then return {} end
+    local core = PNC.Core
+    now = finite(now) or (core and type(core.Now) == "function" and finite(core.Now())) or 0
+    return CoreSceneLock.ListActive(now)
+end
+
 function Transport.GetActiveSceneLock(npcId, now)
     if not CoreSceneLock or type(CoreSceneLock.Get) ~= "function" then return nil end
     local core = PNC.Core

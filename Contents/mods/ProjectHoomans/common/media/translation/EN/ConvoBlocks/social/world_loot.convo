@@ -87,10 +87,10 @@ dialogue semantic.social.world_loot
   # --- STEALING: Safe-zone witness confrontation (knowledge-gated name + pronouns) ---
   say [role=theft_witness_challenge, actor.social_style=hostile|guarded|withdrawn] as theft_challenge_guarded:
     "Hey, {listener.name}! Drop that {slot.item} right now! Stop {target.him_her}—{target.he_she}'s raiding our stash!"
-    "Get your hands off our {slot.item}, {listener.name}! {thief.Subj}'s stealing from {slot.source}!"
+    "Get your hands off our {slot.item}, {listener.name}! {target.he_she|cap}'s stealing from {slot.source}!"
   say [role=theft_witness_challenge, actor.social_style=warm|friendly|protective] as theft_challenge_warm:
     "Hold on, {listener.name}—that {slot.item} belongs to us! Somebody stop {target.him_her} before {target.he_she} cleans us out!"
-    "Hey! {thief.Subj}'s taking our {slot.item} from {slot.source}! Put it back, {listener.name}!"
+    "Hey! {target.he_she|cap}'s taking our {slot.item} from {slot.source}! Put it back, {listener.name}!"
   say [role=theft_witness_challenge] as theft_challenge_default:
     "Thief! {listener.name}, drop that {slot.item}! Stop {target.him_her}—{target.he_she}'s stealing our supplies!"
     "Hey! {target.name} is looting our safe zone—don't let {target.him_her} get away with {target.his_her} haul!"
