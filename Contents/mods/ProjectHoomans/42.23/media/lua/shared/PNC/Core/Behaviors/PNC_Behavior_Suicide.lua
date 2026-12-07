@@ -137,7 +137,7 @@ function Suicide.BuildPronounTokens(record, liveZombie, observer)
     if ref and type(ref.BuildTokens) == "function" then
         -- When no explicit observer is passed (e.g. unit test inspecting raw pronouns),
         -- pass record itself as observer so pronouns + own name resolve cleanly.
-        return ref.BuildTokens(observer or record, record, "victim", {
+        return ref.BuildTokens(observer or record, record, "target", {
             liveBody = liveZombie,
             role = "reference",
             unknownReference = "stranger",
@@ -154,7 +154,7 @@ function Suicide.BuildPronounTokens(record, liveZombie, observer)
         ["target.him_her"] = female and "her" or "him",
         ["target.his_her"] = female and "her" or "his",
         ["target.himself_herself"] = female and "herself" or "himself",
-        ["victim.gender"] = female and "female" or "male",
+        ["target.gender"] = female and "female" or "male",
     }
 end
 
@@ -1373,9 +1373,9 @@ function Suicide.OnBondedNPCDeath(deceasedRecord, at, opts)
             force = opts.force,
             extraTokens = {
                 ["target.name"] = lostName,
-                ["target.him_her"] = lostPronouns.obj,
-                ["target.he_she"] = lostPronouns.subj,
-                ["target.his_her"] = lostPronouns.poss,
+                ["target.him_her"] = lostPronouns.him_her,
+                ["target.he_she"] = lostPronouns.he_she,
+                ["target.his_her"] = lostPronouns.his_her,
             },
         })
         if ok then triggered = true end

@@ -166,6 +166,8 @@ local function frameToRequest(frame, actorID, targetID, currentResult, social)
             socialMotive = social.motive,
             semanticStrategy = dynamic.strategy,
             selectedBy = "social_choice_policy",
+            storyID = frame.storyID,
+            storyNodeID = frame.targetNodeID,
         },
         providerID = "semantic.social_conversation",
     }
@@ -298,14 +300,16 @@ function Conversation.New(options)
             or (affordanceContext.sceneResponsePlan and affordanceContext.sceneResponsePlan.storyID)
             or nil
         local storyOffers = nil
+        local storyNode = nil
         if storyID and offerRealizer and type(offerRealizer.PickAutonomous) == "function" then
-            local flowReg = PNC.ConvoEngine
-                and (PNC.ConvoEngine.DialogueFlowRegistry or PNC.ConvoEngine.FlowRegistry) or nil
-            local nodeID = social.storyNodeID or "start"
+            local flowReg = PNC.ConvoEngine and PNC.ConvoEngine.DialogueFlowRegistry or nil
             if flowReg and type(flowReg.GetNode) == "function" then
-                local node = flowReg.GetNode(storyID, nodeID)
-                if type(node) == "table" and type(node.branchOffers) == "table" and #node.branchOffers > 0 then
-                    storyOffers = node.branchOffers
+                storyNode = flowReg.GetNode(storyID, social.storyNodeID)
+                if type(storyNode) == "table"
+                    and type(storyNode.branchOffers) == "table"
+                    and #storyNode.branchOffers > 0
+                then
+                    storyOffers = storyNode.branchOffers
                 end
             end
         end
@@ -317,22 +321,50 @@ function Conversation.New(options)
                 seed = tostring(scene.id or "") .. ":" .. tostring(actorID) .. ":" .. tostring(#self:History(scene.id)),
             })
             if type(picked) == "table" then
+                local rawUtterance = picked.utteranceFallback or picked.say or picked.utterance or picked.labelFallback or picked.label or ""
+                if string.find(rawUtterance, "{", 1, true) then
+                    local tokens = {
+                        ["listener.name"] = actorName(scene.participants and scene.participants[targetID], nil),
+                        ["term.address"] = "friend",
+                        ["scene.location"] = "nearby",
+                    }
+                    local lex = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil
+                    if type(lex) == "table" and type(lex.Expand) == "function" then
+                        rawUtterance = lex.Expand(rawUtterance, projected, tokens, {
+                            salt = tostring(scene.id or "") .. ":" .. tostring(actorID),
+                        })
+                    end
+                    local fmt = PNC.Semantics and PNC.Semantics.TokenFormatter or nil
+                    if type(fmt) == "table" and type(fmt.Format) == "function" then
+                        rawUtterance = fmt.Format(rawUtterance, tokens)
+                    end
+                end
+                local pickedFrame = type(picked.frame) == "table" and picked.frame or {}
+                local pickedIntent = pickedFrame.intent or picked.intent or "CHAT"
+                local pickedSpeechAct = pickedFrame.speechAct or picked.speechAct or pickedIntent
+                local pickedSubject = pickedFrame.subject or picked.subject or social.subject
+                local nextNodeID = (storyNode and type(storyNode.choiceTargets) == "table"
+                    and storyNode.choiceTargets[picked.id])
+                    or picked.targetNodeID or nil
+                if nextNodeID and nextNodeID ~= "" then
+                    social.storyNodeID = nextNodeID
+                end
                 return {
                     selected = {
                         id = picked.id,
-                        strategy = picked.intent or picked.speechAct or "CHAT",
-                        stance = picked.stance or "NEUTRAL",
+                        strategy = pickedIntent,
+                        stance = picked.tone or picked.stance or "NEUTRAL",
                         display = {
-                            utterance = picked.say or picked.utterance or picked.label,
-                            label = picked.label,
+                            utterance = rawUtterance,
+                            label = picked.labelFallback or picked.label,
                         },
                         frame = {
-                            intent = picked.intent or "CHAT",
-                            speechAct = picked.speechAct or picked.intent or "CHAT",
-                            subject = picked.subject or social.subject,
+                            intent = pickedIntent,
+                            speechAct = pickedSpeechAct,
+                            subject = pickedSubject,
                             topic = social.topic,
                             storyID = storyID,
-                            targetNodeID = picked.targetNodeID or picked.id,
+                            targetNodeID = nextNodeID or picked.id,
                         },
                     },
                     selectedScore = tonumber(pickedScore) or 0.75,

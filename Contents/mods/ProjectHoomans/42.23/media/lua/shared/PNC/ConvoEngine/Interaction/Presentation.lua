@@ -149,10 +149,98 @@ local function realizeContent(
     return realized
 end
 
-function Presentation.Build(plan, policy, projection, actorID)
+local function expandStoryText(rawText, projection, actorID, options)
+    local text = tostring(rawText or "")
+    if text == "" or not string.find(text, "{", 1, true) then
+        return text
+    end
+    local actor = type(projection) == "table" and type(projection.actor) == "table"
+        and projection.actor or {}
+    local tokens = {
+        ["speaker.name"] = actor.name or actor.displayName or "someone",
+        ["slot.gossip_time"] = (type(options) == "table" and options.gossipTime) or "earlier",
+        ["scene.location"] = (type(options) == "table" and options.locationLabel) or "nearby",
+        ["term.address"] = "friend",
+    }
+    local lex = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil
+    if type(lex) == "table" and type(lex.Expand) == "function" then
+        text = lex.Expand(text, { actor = actor }, tokens, {
+            salt = tostring(actorID or "") .. ":story_open",
+        })
+    end
+    local fmt = PNC.Semantics and PNC.Semantics.TokenFormatter or nil
+    if type(fmt) == "table" and type(fmt.Format) == "function" then
+        text = fmt.Format(text, tokens)
+    end
+    return text
+end
+
+local function realizeStoryNode(storyID, nodeID, dialogueAct, projection, actorID, options)
+    if type(storyID) ~= "string" or storyID == "" then return nil end
+    local dsl = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+    if type(dsl) == "table" and type(dsl.EnsureActiveLanguage) == "function" then
+        pcall(dsl.EnsureActiveLanguage)
+    end
+    local flowReg = PNC.ConvoEngine and PNC.ConvoEngine.DialogueFlowRegistry or nil
+    if type(flowReg) ~= "table" or type(flowReg.GetNode) ~= "function" then
+        return nil
+    end
+    local node = flowReg.GetNode(storyID, nodeID)
+    if type(node) ~= "table" then return nil end
+    local selectCtx = {
+        topic = type(options) == "table" and options.topic or nil,
+        actor = type(projection) == "table" and projection.actor or nil,
+    }
+    local salt = tostring(actorID or "story") .. ":" .. storyID .. ":" .. tostring(node.id or "start")
+    local rawFallback, variantID, templateID, familyID = nil, nil, nil, nil
+    if type(node.responsePool) == "string" and node.responsePool ~= "" then
+        local catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+        if type(catalog) == "table" and type(catalog.Select) == "function" then
+            local variant = catalog.Select(node.responsePool, selectCtx, salt)
+            if type(variant) == "table" and type(variant.fallback) == "string" and variant.fallback ~= "" then
+                rawFallback = variant.fallback
+                variantID = variant.id
+                templateID = variant.templateID or node.responsePool
+                familyID = node.responsePool
+            end
+        end
+    end
+    if not rawFallback and type(dsl) == "table" and type(dsl.ResolveReaction) == "function" then
+        local reaction = dsl.ResolveReaction(storyID, node.id, selectCtx, { seed = salt })
+        if type(reaction) == "table" and type(reaction.line) == "string" and reaction.line ~= "" then
+            rawFallback = reaction.line
+            variantID = reaction.reactionID or node.id
+            templateID = "story." .. storyID .. "." .. tostring(node.id)
+            familyID = templateID
+        end
+    end
+    if not rawFallback then return nil end
+    local rendered = expandStoryText(rawFallback, projection, actorID, options)
+    if rendered == "" then return nil end
+    local response = {
+        templateID = templateID or ("story." .. storyID),
+        fallback = rendered,
+        args = {},
+        selectionID = "interaction.story:" .. storyID .. ":" .. tostring(variantID or "1"),
+        selectionSource = "interaction_story_node",
+        realizationFamily = familyID or ("story." .. storyID),
+        phraseID = variantID,
+        storyID = storyID,
+        storyNodeID = node.id,
+    }
+    local plan = ResponsePlan.Attach(response, dialogueAct or "INFORM", nil)
+    if type(plan) == "table" then
+        plan.storyID = storyID
+        plan.storyNodeID = node.id
+    end
+    return response
+end
+
+function Presentation.Build(plan, policy, projection, actorID, options)
     plan = type(plan) == "table" and plan or {}
     policy = type(policy) == "table" and policy or {}
     projection = type(projection) == "table" and projection or {}
+    options = type(options) == "table" and options or nil
     local actor = type(projection.actor) == "table"
         and projection.actor or {}
     local capabilities = type(actor.capabilities) == "table"
@@ -173,13 +261,27 @@ function Presentation.Build(plan, policy, projection, actorID)
     local speech = outputs.speech
     if type(speech) == "table" then
         if policy.speech == true and capabilities.speech == true then
-            local realized, reason = realizeContent(
-                speech.contentTemplateID,
-                speech.dialogueAct,
-                projection,
-                actorID,
-                "interaction.speech"
-            )
+            local realized, reason = nil, nil
+            local storyID = options and options.storyID or nil
+            if type(storyID) == "string" and storyID ~= "" then
+                realized = realizeStoryNode(
+                    storyID,
+                    options.storyNodeID,
+                    speech.dialogueAct,
+                    projection,
+                    actorID,
+                    options
+                )
+            end
+            if not realized then
+                realized, reason = realizeContent(
+                    speech.contentTemplateID,
+                    speech.dialogueAct,
+                    projection,
+                    actorID,
+                    "interaction.speech"
+                )
+            end
             if realized then
                 result.speech = decorateTacticalSpeech(
                     realized, plan, projection

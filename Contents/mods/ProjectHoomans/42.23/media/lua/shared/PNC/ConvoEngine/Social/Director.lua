@@ -204,6 +204,8 @@ function Director.Normalize(spec)
         participants = participantRows,
         audience = copy(spec.audience) or {},
         topic = topic,
+        storyID = cleanID(spec.storyID, 128),
+        storyNodeID = cleanID(spec.storyNodeID, 96),
         intent = intent,
         speechAct = speechAct,
         subject = cleanID(spec.subject, 96),
@@ -277,6 +279,13 @@ function Director.RegisterProvider()
             then
                 return {}
             end
+            local stimModifiers = copy(social.modifiers) or {}
+            if social.storyID and stimModifiers.storyID == nil then
+                stimModifiers.storyID = social.storyID
+            end
+            if social.storyNodeID and stimModifiers.storyNodeID == nil then
+                stimModifiers.storyNodeID = social.storyNodeID
+            end
             return {
                 id = social.id,
                 dedupeKey = social.id,
@@ -302,7 +311,7 @@ function Director.RegisterProvider()
                     eventID = social.eventID,
                     factRefs = social.factRefs,
                     eventRefs = social.eventRefs,
-                    modifiers = social.modifiers,
+                    modifiers = stimModifiers,
                 },
             }
         end,

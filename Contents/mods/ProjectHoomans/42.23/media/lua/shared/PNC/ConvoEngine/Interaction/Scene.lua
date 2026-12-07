@@ -343,7 +343,8 @@ local function process(
         preview.interactionPlan,
         handled.realization,
         projection,
-        responderID
+        responderID,
+        stimulus.semantic and stimulus.semantic.modifiers or nil
     )
     local history = appendHistory(
         scene, stimulus, preview, sourceID, responderID

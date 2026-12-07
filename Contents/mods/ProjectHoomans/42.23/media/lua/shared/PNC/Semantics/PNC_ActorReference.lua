@@ -15,6 +15,11 @@ PNC.ActorReference = PNC.Semantics.ActorReference
 
 local Ref = PNC.Semantics.ActorReference
 
+local _okCorePronouns, CorePronouns = pcall(require, "PsychopatzCore/ConvoEngine/Pronouns")
+if not _okCorePronouns or type(CorePronouns) ~= "table" then
+    CorePronouns = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Pronouns or nil
+end
+
 local FAMILIARITY_NAME_THRESHOLD = 5
 
 local PLACEHOLDER_NAMES = {
@@ -87,15 +92,32 @@ end
 
 function Ref.Pronouns(actor, liveBody)
     local female = Ref.IsFemale(actor, liveBody)
+    local gender = female and "female" or "male"
+    if CorePronouns and type(CorePronouns.ForGender) == "function" then
+        local cp = CorePronouns.ForGender(gender)
+        return {
+            isFemale = female,
+            gender = gender,
+            he_she = cp.he_she,
+            him_her = cp.him_her,
+            his_her = cp.his_her,
+            his_hers = cp.his_hers,
+            himself_herself = cp.himself_herself,
+            is_are = cp.is_are,
+            was_were = cp.was_were,
+            personNoun = female and "woman" or "man",
+        }
+    end
     return {
         isFemale = female,
-        gender = female and "female" or "male",
-        subj = female and "she" or "he",
-        Subj = female and "She" or "He",
-        obj = female and "her" or "him",
-        poss = female and "her" or "his",
-        Poss = female and "Her" or "His",
-        refl = female and "herself" or "himself",
+        gender = gender,
+        he_she = female and "she" or "he",
+        him_her = female and "her" or "him",
+        his_her = female and "her" or "his",
+        his_hers = female and "hers" or "his",
+        himself_herself = female and "herself" or "himself",
+        is_are = "is",
+        was_were = "was",
         personNoun = female and "woman" or "man",
     }
 end
@@ -296,7 +318,7 @@ function Ref.NameFor(observer, target, opts)
     return tostring(opts.unknownAddress or "stranger"), false
 end
 
--- Builds a complete token set under `prefix` (e.g. "victim" or "addressee")
+-- Builds a complete token set under `prefix` (e.g. "target" or "listener")
 -- from `observer`'s epistemic perspective of `target`.
 function Ref.BuildTokens(observer, target, prefix, opts)
     opts = type(opts) == "table" and opts or {}
@@ -306,12 +328,13 @@ function Ref.BuildTokens(observer, target, prefix, opts)
     return {
         [prefix .. ".name"] = name,
         [prefix .. ".known"] = known and "true" or "false",
-        [prefix .. ".subj"] = p.subj,
-        [prefix .. ".Subj"] = p.Subj,
-        [prefix .. ".obj"] = p.obj,
-        [prefix .. ".poss"] = p.poss,
-        [prefix .. ".Poss"] = p.Poss,
-        [prefix .. ".refl"] = p.refl,
+        [prefix .. ".he_she"] = p.he_she,
+        [prefix .. ".him_her"] = p.him_her,
+        [prefix .. ".his_her"] = p.his_her,
+        [prefix .. ".his_hers"] = p.his_hers,
+        [prefix .. ".himself_herself"] = p.himself_herself,
+        [prefix .. ".is_are"] = p.is_are,
+        [prefix .. ".was_were"] = p.was_were,
         [prefix .. ".gender"] = p.gender,
     }, known
 end

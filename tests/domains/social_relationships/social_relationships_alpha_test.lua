@@ -176,9 +176,9 @@ T.suite("social_relationships.social_relationships_alpha", function()
         T.equal(Ref.NameFor(stranger, colonist, { role = "vocative", unknownAddress = "friend" }), "friend",
             "stranger addressing unknown colonist must use fallback")
 
-        local strangerTokens = Ref.BuildTokens(colonist, stranger, "victim", { role = "reference" })
-        T.equal(strangerTokens["target.name"], "stranger", "victim.name must not leak 'Catalina'")
-        T.equal(strangerTokens["victim.known"], "false", "victim.known must be false")
+        local strangerTokens = Ref.BuildTokens(colonist, stranger, "target", { role = "reference" })
+        T.equal(strangerTokens["target.name"], "stranger", "target.name must not leak 'Catalina'")
+        T.equal(strangerTokens["target.known"], "false", "target.known must be false")
         T.equal(strangerTokens["target.he_she"], "she", "pronouns must remain visually accurate")
         T.equal(strangerTokens["target.his_her"], "her", "possessive pronoun must remain visually accurate")
 

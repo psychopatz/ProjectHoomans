@@ -469,13 +469,11 @@ function Beats.EmitWorldLootTheft(witness, thief, itemFullType, nowMs, target)
         ["listener.name"] = "thief",
         ["target.name"] = "that thief",
         ["target.he_she"] = "they",
-        ["thief.Subj"] = "They",
         ["target.him_her"] = "them",
         ["target.his_her"] = "their",
-        ["thief.Poss"] = "Their",
     }
     if ref and type(ref.BuildTokens) == "function" then
-        local built = ref.BuildTokens(witness, thief, "thief", {
+        local built = ref.BuildTokens(witness, thief, "target", {
             role = "reference",
             unknownReference = "that thief",
         })

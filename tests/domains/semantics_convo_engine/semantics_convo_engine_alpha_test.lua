@@ -212,7 +212,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
             "{speaker.name} tells {listener.name} about {target.name}.",
             {
                 speaker = {name = "Alice"},
-                addressee = {name = "One"},
+                listener = {name = "One"},
                 target = {name = "the old mill"},
             }
         )

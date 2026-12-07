@@ -61,6 +61,15 @@ function Registry.Get(flowID)
     return Registry.Flows[flowID]
 end
 
+function Registry.GetNode(flowID, nodeID)
+    local flow = Registry.Flows[flowID]
+    if type(flow) ~= "table" or type(flow.nodes) ~= "table" then
+        return nil
+    end
+    local key = (type(nodeID) == "string" and nodeID ~= "") and nodeID or flow.initial
+    return flow.nodes[key]
+end
+
 function Registry.List()
     local output = {}
     for index = 1, #Registry.FlowOrder do
