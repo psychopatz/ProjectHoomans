@@ -30,6 +30,12 @@ Service.STEP_TAG = "convo_session_step"
 
 Service._sessions = Service._sessions or {}
 Service._sessionByActor = Service._sessionByActor or {}
+Service._metrics = Service._metrics or {
+    started = 0,
+    completed = 0,
+    pivoted = 0,
+    playerTurns = 0,
+}
 
 local function nowMs(explicit)
     if tonumber(explicit) then return tonumber(explicit) end
@@ -423,6 +429,7 @@ function Service.StartSession(spec)
         openedAt = now,
         pendingStepKey = nil,
     }
+    Service._metrics.started = (Service._metrics.started or 0) + 1
     for pid in pairs(session.participants) do
         Service._sessionByActor[pid] = session.id
     end
@@ -534,9 +541,107 @@ function Service.HasRecentlyDiscussed(actorID, topic, maxAgeHours)
     return SessionMemory.HasRecentlyDiscussed(actorID, topic, worldAgeHours(), maxAgeHours)
 end
 
+function Service.ActiveCount()
+    local n = 0
+    for _ in pairs(Service._sessions) do n = n + 1 end
+    return n
+end
+
+function Service.Snapshot()
+    local active = {}
+    for sid, entry in pairs(Service._sessions) do
+        local s = entry.session
+        active[#active + 1] = {
+            id = sid,
+            storyID = s.storyID,
+            nodeID = s.nodeID,
+            topic = s.topic,
+            mode = s.mode,
+            turnCount = s.turnCount,
+            participants = #(s.participantOrder or {}),
+        }
+    end
+    return {
+        schemaVersion = Service.VERSION,
+        activeCount = #active,
+        active = active,
+        metrics = {
+            started = Service._metrics.started or 0,
+            completed = Service._metrics.completed or 0,
+            pivoted = Service._metrics.pivoted or 0,
+            playerTurns = Service._metrics.playerTurns or 0,
+        },
+    }
+end
+
+function Service.OnWorldKnowledgeFact(spec)
+    spec = type(spec) == "table" and spec or {}
+    local reg = PNC.Registry
+    local all = reg and type(reg.GetAll) == "function" and reg.GetAll() or nil
+    if type(all) ~= "table" then return false, "registry_unavailable" end
+    local x, y = tonumber(spec.x), tonumber(spec.y)
+    local rSq = (tonumber(spec.radius) or 18) ^ 2
+    local nearby = {}
+    for _, rec in pairs(all) do
+        if type(rec) == "table" and rec.alive ~= false and rec.x and rec.y then
+            if not x or not y or ((rec.x - x) ^ 2 + (rec.y - y) ^ 2) <= rSq then
+                nearby[#nearby + 1] = rec
+                if #nearby >= 4 then break end
+            end
+        end
+    end
+    if #nearby < 2 then return false, "scene_fact_no_local_pair" end
+    return Service.StartCircle({
+        storyID = spec.storyID or "convo.gossip.world",
+        topic = spec.topic or spec.kind or "world_gossip",
+        subject = spec.kind or "WORLD_EVENT",
+        maxTurns = 4,
+        participants = nearby,
+        location = spec.location or nearby[1].roomName or nearby[1].zoneName or "nearby",
+        tokens = {
+            ["scene.location"] = spec.location or nearby[1].roomName or nearby[1].zoneName or "nearby",
+        },
+        now = spec.now,
+    })
+end
+
+function Service.OnHordeTransition(record, spec)
+    spec = type(spec) == "table" and spec or {}
+    if type(record) ~= "table" or record.alive == false then return false, "actor_unavailable" end
+    if tostring(spec.phase or "") ~= "cleared" then
+        return false, "horde_start_handled_by_callouts"
+    end
+    local reg = PNC.Registry
+    local all = reg and type(reg.GetAll) == "function" and reg.GetAll() or nil
+    local nearby = { record }
+    if type(all) == "table" and record.x and record.y then
+        for _, rec in pairs(all) do
+            if type(rec) == "table" and rec ~= record and rec.alive ~= false and rec.x and rec.y then
+                local dx, dy = rec.x - record.x, rec.y - record.y
+                if (dx * dx + dy * dy) <= 196 then
+                    nearby[#nearby + 1] = rec
+                    if #nearby >= 4 then break end
+                end
+            end
+        end
+    end
+    if #nearby < 2 then return false, "no_local_teammate" end
+    return Service.StartCircle({
+        storyID = "combat.aftermath.debrief_exchange",
+        topic = "post_combat_relief",
+        subject = "COMBAT_AFTERMATH",
+        maxTurns = 4,
+        participants = nearby,
+        location = record.roomName or record.zoneName or "nearby",
+        tokens = { ["scene.location"] = record.roomName or record.zoneName or "nearby" },
+        now = spec.now,
+    })
+end
+
 function Service.ResetForTests()
     Service._sessions = {}
     Service._sessionByActor = {}
+    Service._metrics = { started = 0, completed = 0, pivoted = 0, playerTurns = 0 }
     SessionMemory.ResetAll()
 end
 

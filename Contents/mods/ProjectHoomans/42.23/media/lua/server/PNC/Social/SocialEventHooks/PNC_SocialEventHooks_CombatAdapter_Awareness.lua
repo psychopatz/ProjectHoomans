@@ -99,12 +99,12 @@ function Hooks.ObserveZombieHorde(record, count, threshold, now, source)
             if EncounterIntent and type(EncounterIntent.OnHordeTransition) == "function" then
                 EncounterIntent.OnHordeTransition(record, "cleared", clearedEpisodeID, now)
             end
-            local sceneAdopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters or nil
-            if sceneAdopters
-                and type(sceneAdopters.OnHordeTransition) == "function"
+            local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+            if sessionSvc
+                and type(sessionSvc.OnHordeTransition) == "function"
                 and not hasActiveTeamSkirmish(record, now)
             then
-                sceneAdopters.OnHordeTransition(record, {
+                sessionSvc.OnHordeTransition(record, {
                     phase = "cleared", episodeID = clearedEpisodeID, eventID = clearedEpisodeID,
                     pressureBand = band, nearbyCount = count,
                     source = source or "zombie_observation", now = now,
@@ -132,9 +132,9 @@ function Hooks.ObserveZombieHorde(record, count, threshold, now, source)
             and EncounterIntent.IsPromptSpeaker(record, state.episodeID) == true
         local skirmishActive = tacticalPrompt ~= true and hasActiveTeamSkirmish(record, now)
         local tacticalSpatial = Facts.BuildHordeSpatial(record, now, state.episodeID)
-        local sceneAdopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters or nil
-        if sceneAdopters and type(sceneAdopters.OnHordeTransition) == "function" and not skirmishActive then
-            sceneAdopters.OnHordeTransition(record, {
+        local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+        if sessionSvc and type(sessionSvc.OnHordeTransition) == "function" and not skirmishActive then
+            sessionSvc.OnHordeTransition(record, {
                 phase = "started", episodeID = state.episodeID, eventID = eventID,
                 pressureBand = band, nearbyCount = count,
                 source = source or "zombie_observation", now = now, spatial = tacticalSpatial,

@@ -353,9 +353,9 @@ local function deliverMilestoneBeat(record, milestone, fact, nowMs, opts)
     end
 
     if milestone.sceneFollowUp == true and opts.triggerScene ~= false then
-        local adopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters
-        if adopters and type(adopters.OnWorldKnowledgeFact) == "function" and fact then
-            local ok = adopters.OnWorldKnowledgeFact({
+        local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+        if sessionSvc and type(sessionSvc.OnWorldKnowledgeFact) == "function" and fact then
+            local ok = sessionSvc.OnWorldKnowledgeFact({
                 factID = fact.factID,
                 eventID = fact.eventID,
                 kind = fact.kind,

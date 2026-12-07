@@ -2917,7 +2917,7 @@ beat semantic.broken.demo
                         }
                     end,
                 },
-                InteractionSceneAdopters = {
+                ConvoSessionService = {
                     OnHordeTransition = function(_record, spec)
                         sceneSpec = spec
                         return true

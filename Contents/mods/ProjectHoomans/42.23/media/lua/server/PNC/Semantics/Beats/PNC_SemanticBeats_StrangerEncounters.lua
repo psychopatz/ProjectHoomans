@@ -537,48 +537,26 @@ function Beats.ResolveStrangerEncounterChoice(listenerKey, decision, opts)
 end
 
 local function trySubmitSocialEncounter(a, b, encSpec, now)
-    local adopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters or nil
-    if not adopters or type(adopters.SubmitSocial) ~= "function" then
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if not sessionSvc or type(sessionSvc.StartCircle) ~= "function" then
         return false, nil
     end
     if isPlayerActor(a) or isPlayerActor(b) then
         return false, nil
     end
-    local okCtx, ctxMod = pcall(require, "PNC/ConvoEngine/Interaction/SceneAdopters_Context")
-    if not okCtx or type(ctxMod) ~= "table" then return false, nil end
-    local pA = ctxMod.Participant(a)
-    local pB = ctxMod.Participant(b)
-    if not pA or not pB then return false, nil end
-    local ax, ay, az = tonumber(a.x) or 0, tonumber(a.y) or 0, tonumber(a.z) or 0
-    local players = {}
-    if PsychopatzCore and PsychopatzCore.Players and type(PsychopatzCore.Players.List) == "function" then
-        players = PsychopatzCore.Players.List() or {}
-    end
-    local audience = ctxMod.AudienceFromPlayers(players, ax, ay, az, 16)
-    local accepted, reason, res = adopters.SubmitSocial({
+    local loc = a.roomName or a.zoneName or "nearby"
+    local started, sid = sessionSvc.StartCircle({
         id = tostring(encSpec.id or ("encounter:" .. pairKey(a.id, b.id) .. ":" .. tostring(math.floor(now / 1000)))),
-        motive = tostring(encSpec.motive or "SOCIALIZE"),
-        relevance = tonumber(encSpec.relevance) or 0.78,
-        priority = tonumber(encSpec.priority) or 54,
-        eventType = "AMBIENT_SOCIAL_OPPORTUNITY",
-        intent = tostring(encSpec.intent or "SOCIAL_GREET"),
-        speechAct = tostring(encSpec.speechAct or "GREET"),
+        storyID = tostring(encSpec.storyID or "convo.gossip.world"),
+        topic = tostring(encSpec.topic or "world_gossip"),
         subject = tostring(encSpec.subject or "STRANGER"),
-        topic = tostring(encSpec.topic or "SOCIAL"),
-        speakerID = tostring(a.id),
-        recipientID = tostring(b.id),
-        participants = { pA, pB },
-        audience = audience,
-        perceived = true,
-        ttlMs = 18000,
         maxTurns = 4,
-        maxSocialSteps = 3,
-        cooldownMs = tonumber(encSpec.cooldownMs) or 45000,
-        areaKey = "encounter:" .. pairKey(a.id, b.id),
-        modifiers = encSpec.modifiers,
-        at = now,
+        participants = { a, b },
+        location = loc,
+        tokens = { ["scene.location"] = loc },
+        now = now,
     })
-    return accepted == true, res or reason
+    return started == true, sid
 end
 
 function Beats.TryCrossFactionEncounter(groups, now, density, audit)
@@ -654,7 +632,7 @@ function Beats.TryCrossFactionEncounter(groups, now, density, audit)
                                 cooldownMs = REUNION_COOLDOWN_MS,
                                 modifiers = { rumor = rumor, encounterKind = "reunion" },
                             }, now)
-                            if not ok and not (PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters) then
+                            if not ok and not (PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService) then
                                 ok, res = Beats.Emit("ambient.stranger_reunion", {
                                     anchor = a,
                                     partner = b,
@@ -770,7 +748,7 @@ function Beats.TryCrossFactionEncounter(groups, now, density, audit)
                                     ["slot.weapon"] = firearmA.weaponLabel or "gun",
                                 }
                                 local ok, res
-                                if not bIsPlayer and (PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters) then
+                                if not bIsPlayer and (PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService) then
                                     ok, res = trySubmitSocialEncounter(a, b, {
                                         id = "standoff:" .. pKey .. ":" .. tostring(math.floor(now / 1000)),
                                         motive = "DISPUTE",
@@ -905,7 +883,7 @@ function Beats.TryCrossFactionEncounter(groups, now, density, audit)
                                     ["slot.need"] = needLabel,
                                 }
                                 local ok, res
-                                if not bIsPlayer and (PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters) then
+                                if not bIsPlayer and (PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService) then
                                     ok, res = trySubmitSocialEncounter(a, b, {
                                         id = "aid:" .. pKey .. ":" .. tostring(math.floor(now / 1000)),
                                         motive = "REQUEST",

@@ -145,11 +145,9 @@ function Adapter.PublishDeath(record, damageEvent, reason, at)
         source = "faction_death_record", acquisitionPath = "faction",
         confidence = known and 0.95 or 0.7, learnedAt = at,
     }) end
-    local sceneAdopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters or nil
-    if sceneAdopters
-        and type(sceneAdopters.OnWorldKnowledgeFact) == "function"
-    then
-        sceneAdopters.OnWorldKnowledgeFact({
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if sessionSvc and type(sessionSvc.OnWorldKnowledgeFact) == "function" then
+        sessionSvc.OnWorldKnowledgeFact({
             factID = fact.factID,
             eventID = fact.eventID,
             kind = fact.kind,
