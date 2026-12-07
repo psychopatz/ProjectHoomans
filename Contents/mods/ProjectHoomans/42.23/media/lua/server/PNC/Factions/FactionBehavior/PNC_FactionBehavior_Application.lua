@@ -160,7 +160,9 @@ function Behavior.ApplyNPC(record, reason)
         return apply(record, "player_owned", owner, reason, faction)
     end
     local territorialToll =
-        Factions.IsTerritorialTollFaction(faction)
+        (Factions.IsLooterTollFaction
+            and Factions.IsLooterTollFaction(faction))
+        or Factions.IsTerritorialTollFaction(faction)
     aggressive = (
         faction.archetypeID == "looter"
             and not territorialToll

@@ -125,6 +125,31 @@ function Behavior.ResolveIntent(observerRecord, target, context)
         observerRecord,
         targetKey
     )
+    local isLooterToll = (Factions.IsLooterTollFaction
+        and Factions.IsLooterTollFaction(observerFaction))
+        or Factions.IsTerritorialTollFaction(observerFaction)
+    local mobileTollInRange = false
+    if Factions.IsMobileTollFaction
+        and Factions.IsMobileTollFaction(observerFaction)
+        and observerRecord and target
+    then
+        local ox = tonumber(observerRecord.x)
+        local oy = tonumber(observerRecord.y)
+        local tx = target.getX and tonumber(target:getX()) or tonumber(target.x)
+        local ty = target.getY and tonumber(target:getY()) or tonumber(target.y)
+        if ox and oy and tx and ty then
+            local dx, dy = ox - tx, oy - ty
+            mobileTollInRange = (dx * dx + dy * dy) <= (14 * 14)
+        end
+    end
+    local npcTollPacified = targetRecord ~= nil
+        and PNC.FactionTolls
+        and type(PNC.FactionTolls.IsTargetPacified) == "function"
+        and PNC.FactionTolls.IsTargetPacified(
+            "faction:" .. tostring(observerFactionID),
+            PNC.FactionTolls.VictimGroupKey(targetRecord),
+            at
+        ) == true
     local spec = {
         archetypeID = observerFaction.archetypeID,
         policy = observerFaction.policy,
@@ -133,11 +158,12 @@ function Behavior.ResolveIntent(observerRecord, target, context)
         samePlayerOwnedFaction = samePlayerOwnedFaction,
         targetIsOwner = targetIsOwner,
         commandable = commandable,
-        playerPacified = pacification ~= nil,
+        playerPacified = pacification ~= nil or npcTollPacified,
         playerPacifiedUntil = pacification
             and pacification.untilWorldAgeHours or 0,
         playerPacificationReason = pacification
-            and pacification.reason or nil,
+            and pacification.reason
+            or (npcTollPacified and "npc_toll_paid" or nil),
         atWar = relation and relation.atWar == true,
         allied = relation and relation.allied == true,
         activeTruce = relation
@@ -151,16 +177,15 @@ function Behavior.ResolveIntent(observerRecord, target, context)
             or runtimeSelfDefense,
         observerStrength = context.observerStrength,
         targetStrength = context.targetStrength,
-        territorialToll =
-            Factions.IsTerritorialTollFaction(
-                observerFaction
-            ),
+        territorialToll = isLooterToll,
         targetInsideTerritory =
-            not targetRecord
-            and insideFactionCommunity(
-                observerFactionID,
-                target
-            ) or false,
+            (not targetRecord
+                and insideFactionCommunity(
+                    observerFactionID,
+                    target
+                ))
+            or mobileTollInRange
+            or false,
     }
     local resolved = context.returnDebugTrace == true
         and PNC.FactionIntent.ResolveWithTrace(spec)

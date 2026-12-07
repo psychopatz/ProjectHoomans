@@ -90,9 +90,12 @@ function H.DemandAmount(community)
 end
 
 function H.Eligible(faction, playerFaction, key, at)
+    local tollFaction = (Factions.IsLooterTollFaction
+        and Factions.IsLooterTollFaction(faction))
+        or Factions.IsTerritorialTollFaction(faction)
     if not faction
         or faction.status ~= "active"
-        or not Factions.IsTerritorialTollFaction(faction)
+        or not tollFaction
         or playerFaction and playerFaction.id == faction.id
     then
         return false

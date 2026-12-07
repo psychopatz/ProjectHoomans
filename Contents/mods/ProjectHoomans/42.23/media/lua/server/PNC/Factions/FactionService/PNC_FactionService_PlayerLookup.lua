@@ -134,6 +134,26 @@ function Factions.IsTerritorialTollFaction(factionOrID)
         and faction.tags.territorialToll == true
 end
 
+function Factions.IsMobileTollFaction(factionOrID)
+    local faction = type(factionOrID) == "table"
+        and factionOrID or Internal.registryRecord(factionOrID)
+    if type(faction) ~= "table" or faction.archetypeID ~= "looter" then
+        return false
+    end
+    if type(faction.tags) == "table" and faction.tags.noToll == true then
+        return false
+    end
+    if type(faction.tags) == "table" and faction.tags.mobileToll == true then
+        return true
+    end
+    return type(faction.mobile) == "table"
+end
+
+function Factions.IsLooterTollFaction(factionOrID)
+    return Factions.IsTerritorialTollFaction(factionOrID)
+        or Factions.IsMobileTollFaction(factionOrID)
+end
+
 function Factions.MarkTerritorialTollFaction(factionID, reason)
     local faction
     if not Internal.authority() then return false, "not_authority" end

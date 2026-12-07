@@ -34,6 +34,10 @@ function Tolls.Pump(now)
         return tostring(left.id) < tostring(right.id)
     end)
     local created = 0
+    local mobileInsideByPlayer = {}
+    if type(Tolls.PumpMobileAndNPCEncounters) == "function" then
+        created = created + (tonumber(Tolls.PumpMobileAndNPCEncounters(now, at, mobileInsideByPlayer)) or 0)
+    end
     if not Core.ForEachPlayer then return created end
     Core.ForEachPlayer(function(player)
         local key = H.PlayerKey(player, at)
@@ -48,6 +52,9 @@ function Tolls.Pump(now)
         local previous =
             Tolls.InsideByPlayerKey[key] or {}
         local current = {}
+        for mobileFid, active in pairs(mobileInsideByPlayer[key] or {}) do
+            if active == true then current[mobileFid] = true end
+        end
         local playerFaction =
             Factions.GetDiplomacyFactionForPlayerKey(key)
         for _, community in ipairs(communities) do

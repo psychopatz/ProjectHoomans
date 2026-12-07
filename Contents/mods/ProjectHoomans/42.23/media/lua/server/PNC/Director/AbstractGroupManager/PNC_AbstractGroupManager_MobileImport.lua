@@ -81,6 +81,12 @@ function Groups.ImportMobileFaction(factionOrID, options)
     if #ids == 0 then
         return nil, "empty_mobile_faction"
     end
+    if faction.archetypeID == "looter" then
+        faction.tags = type(faction.tags) == "table" and faction.tags or {}
+        if faction.tags.noToll ~= true then
+            faction.tags.mobileToll = true
+        end
+    end
     local group, createReason = Groups.Create({
         id = options.groupID
             or ("agroup_" .. tostring(faction.id)),
