@@ -9,6 +9,8 @@ story convo.camp_rest_break
   say [mood.tired]:
     "I'm beat, {term.address}. Think we can set up camp here for a bit?"
     "Running on fumes, {term.address}—mind if we hold up here and rest?"
+  say [default]:
+    "Been on our feet a while, {term.address}. Think we should set up camp and take a breather?"
 
     choice 1 (intent=ACCEPT, subject=REST, tone=warm):
       label: "Sure, let's camp here"

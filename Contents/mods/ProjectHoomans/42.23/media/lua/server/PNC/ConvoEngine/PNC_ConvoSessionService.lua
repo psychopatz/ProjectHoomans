@@ -73,45 +73,73 @@ local function paceMsForText(text)
     return ms
 end
 
-local function resolveRecord(actorID)
+local function resolveRecord(actorID, session)
     if actorID == nil then return nil end
     local reg = PNC.Registry
     if reg and type(reg.Get) == "function" then
-        return reg.Get(actorID)
+        local found = reg.Get(actorID)
+        if found ~= nil then return found end
+    end
+    if type(session) == "table" and type(session.participants) == "table" then
+        local p = session.participants[tostring(actorID)]
+        if type(p) == "table" and type(p.actor) == "table" then
+            return p.actor
+        end
     end
     return nil
 end
 
 local function buildOfferResponsePlan(session, text, dialogueAct, offers)
+    local offerIDs = {}
+    if type(offers) == "table" then
+        for i = 1, #offers do
+            if offers[i] and offers[i].id then
+                offerIDs[#offerIDs + 1] = offers[i].id
+            end
+        end
+    end
     local response = {
         templateID = "story." .. tostring(session.storyID) .. "." .. tostring(session.nodeID),
         fallback = text,
         args = {},
     }
     local plan = ResponsePlan.Attach(response, dialogueAct or "INFORM", response.templateID)
-    local offerIDs = {}
-    if type(plan) == "table" then
-        plan.storyID = session.storyID
-        plan.storyNodeID = session.nodeID
-        plan.sessionID = session.id
-        if type(offers) == "table" and #offers > 0 and type(plan.turns) == "table" and type(plan.turns[1]) == "table" then
-            plan.turns[1].offers = offers
-            for i = 1, #offers do
-                if offers[i] and offers[i].id then
-                    offerIDs[#offerIDs + 1] = offers[i].id
-                end
-            end
-        end
+    if type(plan) ~= "table" then
+        plan = {
+            dialogueAct = dialogueAct or "INFORM",
+            sourcePoolID = response.templateID,
+            turns = {
+                {
+                    id = "turn_1",
+                    segments = {
+                        {
+                            kind = "translation",
+                            templateID = response.templateID,
+                            fallback = text,
+                            args = {},
+                        },
+                    },
+                    offers = {},
+                },
+            },
+        }
+    end
+    plan.storyID = session.storyID
+    plan.storyNodeID = session.nodeID
+    plan.sessionID = session.id
+    if type(offers) == "table" and #offers > 0 and type(plan.turns) == "table" and type(plan.turns[1]) == "table" then
+        plan.turns[1].offers = offers
     end
     return plan, offerIDs
 end
 
 local function deliverLine(session, speakerID, targetID, text, offers, dialogueAct, roleTag, now)
+    local fallbackPace = paceMsForText(text)
     local transport = getTransport()
-    if not transport or type(transport.Deliver) ~= "function" then return 0 end
-    local rec = resolveRecord(speakerID)
-    if not rec or rec.alive == false then return 0 end
-    local targetRec = targetID and resolveRecord(targetID) or nil
+    if not transport or type(transport.Deliver) ~= "function" then return 0, fallbackPace end
+    local rec = resolveRecord(speakerID, session)
+    if not rec or rec.alive == false then return 0, fallbackPace end
+    local targetRec = targetID and resolveRecord(targetID, session) or nil
 
     local plan, offerIDs = buildOfferResponsePlan(session, text, dialogueAct, offers)
     local lane = (session.mode == "encounter" or session.urgent == true) and "scene" or "beat"
@@ -221,12 +249,12 @@ local function scheduleNextAutonomous(sessionID, delayMs, now)
 
     local stepKey = Service.STEP_TAG .. ":" .. sessionID
     entry.pendingStepKey = stepKey
-    local anchorRec = resolveRecord(entry.session.working.lastSpeakerID or entry.session.initiatorID)
+    local anchorRec = resolveRecord(entry.session.working.lastSpeakerID or entry.session.initiatorID, entry.session)
     local partnerRec = nil
     for i = 1, #(entry.session.participantOrder or {}) do
         local pid = entry.session.participantOrder[i]
         if pid ~= (entry.session.working.lastSpeakerID or entry.session.initiatorID) then
-            local cand = resolveRecord(pid)
+            local cand = resolveRecord(pid, entry.session)
             if cand and cand.alive ~= false then partnerRec = cand; break end
         end
     end
@@ -265,8 +293,8 @@ local function scheduleNextAutonomous(sessionID, delayMs, now)
                 stepNow
             )
             if step.replyText and step.replyText ~= "" then
-                local respRec = resolveRecord(step.responderID)
-                local actRec = resolveRecord(step.actorID)
+                local respRec = resolveRecord(step.responderID, active.session)
+                local actRec = resolveRecord(step.actorID, active.session)
                 beats.SchedulePacedStep({
                     tag = Service.STEP_TAG,
                     threadID = sid,

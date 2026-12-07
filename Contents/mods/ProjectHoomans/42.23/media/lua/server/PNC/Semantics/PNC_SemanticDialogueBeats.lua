@@ -1112,8 +1112,10 @@ function Beats.PumpByTag(tag, now)
     tag = tostring(tag or "")
     if (tonumber(Beats.PendingCount) or 0) <= 0 then return 0 end
     local reg, rem, fired = PNC.Registry, {}, 0
-    for i = 1, #Beats.PendingTurns do
-        local e = Beats.PendingTurns[i]
+    local queue = Beats.PendingTurns
+    Beats.PendingTurns = {}
+    for i = 1, #queue do
+        local e = queue[i]
         if tag ~= "" and e.tag ~= tag then
             rem[#rem + 1] = e
         elseif now < e.dueAt then
@@ -1131,6 +1133,9 @@ function Beats.PumpByTag(tag, now)
             end
         end
     end
+    for j = 1, #Beats.PendingTurns do
+        rem[#rem + 1] = Beats.PendingTurns[j]
+    end
     Beats.PendingTurns = rem
     syncMeta()
     return fired
@@ -1145,6 +1150,7 @@ function Beats.Pump(now)
     if (tonumber(Beats.PendingCount) or 0) > 0 then
         local reg, rem, toSchedule = PNC.Registry, {}, {}
         local pending = Beats.PendingTurns
+        Beats.PendingTurns = {}
         local abortedThreads = {}
         for i = 1, #pending do
             local e = pending[i]
@@ -1199,6 +1205,9 @@ function Beats.Pump(now)
                     end
                 end
             end
+        end
+        for j = 1, #Beats.PendingTurns do
+            rem[#rem + 1] = Beats.PendingTurns[j]
         end
         Beats.PendingTurns = rem
         for tid, reason in pairs(abortedThreads) do
