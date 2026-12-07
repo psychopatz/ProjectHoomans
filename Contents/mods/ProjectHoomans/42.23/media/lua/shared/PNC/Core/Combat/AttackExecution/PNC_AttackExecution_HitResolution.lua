@@ -242,6 +242,9 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
             return false, attackReason or "invalid_player_target"
         end
         if target.kind == "npc" then
+            local prof = Diagnostics and Diagnostics.Enabled == true
+            local clk = prof and (getTimeInMillis or getTimestampMs) or nil
+            local t0 = clk and clk() or 0
             attackApplied, attackReason, attackDetail = applyTargetDamage(
                 record,
                 zombie,
@@ -254,13 +257,26 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
                     weaponFullType = weaponFullType,
                 }
             )
+            local tDmg = clk and (clk() - t0) or 0
             if attackApplied then
+                local t1 = clk and clk() or 0
                 commitMeleeImpactAudio(record, action, target)
+                local tAud = clk and (clk() - t1) or 0
+                local t2 = clk and clk() or 0
                 AttackExecution.applyWeaponWear(record, zombie, weaponItem)
                 if Stamina and Stamina.SpendAttack then
                     Stamina.SpendAttack(record, "melee", action.skillID, weaponItem)
                 end
+                local tWear = clk and (clk() - t2) or 0
+                local t3 = clk and clk() or 0
                 awardMeleeHitXP(record, action)
+                local tXp = clk and (clk() - t3) or 0
+                if prof and record.runtime and (tDmg + tAud + tWear + tXp) >= 20 then
+                    record.runtime._cbtSub = "dmg=" .. tostring(tDmg)
+                        .. ",aud=" .. tostring(tAud)
+                        .. ",wear=" .. tostring(tWear)
+                        .. ",xp=" .. tostring(tXp)
+                end
                 return true, attackReason or "hit_npc", attackDetail
             end
             return false, attackReason or "npc_damage_rejected", attackDetail

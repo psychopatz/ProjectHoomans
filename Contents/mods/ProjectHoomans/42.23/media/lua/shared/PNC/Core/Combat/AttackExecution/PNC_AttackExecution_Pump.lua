@@ -91,8 +91,8 @@ function Combat.PumpAttackAction(record, zombie)
         return false, "target_lost_or_dead"
     end
     if target
-        and not AttackExecution.isActionTargetVisible(record, target)
         and not (action.attackType == "melee" and AttackExecution.isCommittedMeleeTargetInRange(zombie, target))
+        and not AttackExecution.isActionTargetVisible(record, target)
     then
         Internal.finishAttackAction(record, zombie)
         return false, "target_not_visible"

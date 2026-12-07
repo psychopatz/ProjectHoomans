@@ -78,10 +78,13 @@ local function stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, 
     if not prof or not record or not record.runtime then return end
     local total = ownClockMs() - tStart
     if total >= 40 then
+        local cbtDetail = record.runtime._cbtSub
+            and ("[" .. tostring(record.runtime._cbtSub) .. "]") or ""
+        record.runtime._cbtSub = nil
         local tgDetail = record.runtime._tgSub
             and ("[" .. tostring(record.runtime._tgSub) .. "]") or ""
         record.runtime._ownSub = "fire=" .. tostring(tFire)
-            .. ",cbt=" .. tostring(tCbt or 0)
+            .. ",cbt=" .. tostring(tCbt or 0) .. cbtDetail
             .. ",tg=" .. tostring(tTg) .. tgDetail
             .. ",trt=" .. tostring(tTrt)
             .. ",loot=" .. tostring(tLoot)

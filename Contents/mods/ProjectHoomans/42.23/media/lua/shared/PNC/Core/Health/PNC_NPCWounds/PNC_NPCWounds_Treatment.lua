@@ -10,6 +10,7 @@ Wounds.GetBandageReturnType = Dressing.ReturnType
 
 local function isTreatable(wound, options)
     if not wound or wound.dressingHealed then return false end
+    if wound.type == "bruise" and (tonumber(wound.bleedingRate) or 0) <= 0 then return false end
     if wound.bandageDirty == true then return true end
     if wound.type == "fracture" and wound.splinted == true then return false end
     if wound.bandaged ~= true then return true end
