@@ -144,6 +144,18 @@ function H.CreateDemand(
             playerHasWeapon = true
         end
     end
+    local isMobile = community and community.mobile == true
+    local allowLeave = not isMobile
+    local px = player and player.getX and tonumber(player:getX()) or nil
+    local py = player and player.getY and tonumber(player:getY()) or nil
+    local initialLeaderDist = nil
+    local leaderRec = leaderNPCID and PNC.Registry and type(PNC.Registry.Get) == "function"
+        and PNC.Registry.Get(leaderNPCID) or nil
+    if px and py and leaderRec and tonumber(leaderRec.x) and tonumber(leaderRec.y) then
+        local dx = px - tonumber(leaderRec.x)
+        local dy = py - tonumber(leaderRec.y)
+        initialLeaderDist = math.sqrt(dx * dx + dy * dy)
+    end
     local demand = {
         id = table.concat({
             faction.id,
@@ -156,6 +168,8 @@ function H.CreateDemand(
         communityID = community.id,
         communityName = community.name,
         leaderNPCID = leaderNPCID,
+        isMobile = isMobile,
+        allowLeave = allowLeave,
         amount = demandAmount,
         cashAvailable = cashAvailable,
         canAfford = canAfford,
@@ -170,8 +184,9 @@ function H.CreateDemand(
         expiresAt = at + DEMAND_LIFETIME_HOURS,
         createdAtMs = now,
         expiresAtMs = now + DEMAND_TIMEOUT_MS,
-        originX = player and player.getX and tonumber(player:getX()) or nil,
-        originY = player and player.getY and tonumber(player:getY()) or nil,
+        originX = px,
+        originY = py,
+        initialLeaderDist = initialLeaderDist,
     }
     Tolls.PendingByPlayerKey[key] = demand
     H.Send(player, {
@@ -182,6 +197,8 @@ function H.CreateDemand(
         communityID = demand.communityID,
         communityName = demand.communityName,
         leaderNPCID = demand.leaderNPCID,
+        isMobile = demand.isMobile,
+        allowLeave = demand.allowLeave,
         timeoutMs = DEMAND_TIMEOUT_MS,
         amount = demand.amount,
         cashAvailable = demand.cashAvailable,

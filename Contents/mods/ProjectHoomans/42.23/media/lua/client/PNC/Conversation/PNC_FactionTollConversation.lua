@@ -127,10 +127,12 @@ function TollConvo.ParseFreeTextDecision(text)
     then
         return "refuse"
     end
-    if string.find(s, "leave", 1, true) or string.find(s, "leaving", 1, true)
+    local allowLeave = not (type(TollConvo.ActiveDemand) == "table"
+        and (TollConvo.ActiveDemand.allowLeave == false or TollConvo.ActiveDemand.isMobile == true))
+    if allowLeave and (string.find(s, "leave", 1, true) or string.find(s, "leaving", 1, true)
         or string.find(s, "back out", 1, true) or string.find(s, "backing out", 1, true)
         or string.find(s, "walk away", 1, true) or string.find(s, "turning around", 1, true)
-        or string.find(s, "sorry", 1, true)
+        or string.find(s, "sorry", 1, true))
     then
         return "leave"
     end
@@ -189,12 +191,15 @@ function TollConvo.BuildChoices(demand)
     if canAfford == false then
         payTooltip = "You can't afford this ($" .. tostring(cashAvail or 0) .. " / $" .. tostring(amt) .. ")"
     end
-    return {
+    local choices = {
         { id = "pay", label = payLabel, enabled = canAfford ~= false, tooltip = payTooltip, intent = "ACCEPT", subject = "TOLL" },
-        { id = "leave", label = "Back out of their territory", enabled = true, intent = "WITHDRAW", subject = "TOLL" },
-        { id = "intimidate", label = "Intimidate — tell them to back off", enabled = true, intent = "THREATEN", subject = "TOLL" },
-        { id = "refuse", label = "Refuse — stand your ground", enabled = true, intent = "REFUSE", subject = "TOLL" },
     }
+    if demand.allowLeave ~= false and demand.isMobile ~= true then
+        choices[#choices + 1] = { id = "leave", label = "Back out of their territory", enabled = true, intent = "WITHDRAW", subject = "TOLL" }
+    end
+    choices[#choices + 1] = { id = "intimidate", label = "Intimidate — tell them to back off", enabled = true, intent = "THREATEN", subject = "TOLL" }
+    choices[#choices + 1] = { id = "refuse", label = "Refuse — stand your ground", enabled = true, intent = "REFUSE", subject = "TOLL" }
+    return choices
 end
 
 local function resolveSpeakerEntry(args)

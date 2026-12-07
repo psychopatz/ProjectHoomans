@@ -29,6 +29,8 @@ local Factions = PNC.Factions
 
 local MOBILE_TOLL_RANGE = 14
 local MOBILE_TOLL_RANGE_SQ = MOBILE_TOLL_RANGE * MOBILE_TOLL_RANGE
+local PLAYER_MOBILE_TOLL_RANGE = 10
+local PLAYER_MOBILE_TOLL_RANGE_SQ = PLAYER_MOBILE_TOLL_RANGE * PLAYER_MOBILE_TOLL_RANGE
 local ENCOUNTER_COOLDOWN_MS = 15000
 local PAID_PACIFICATION_HOURS = 24
 local STANDOFF_REPLY_DELAY_MS = 2800
@@ -224,6 +226,20 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
             unknownAddress = "stranger",
         }) or "stranger"
     end
+    local isVictimFemale = false
+    if type(tributeOrDemand) == "table" and tributeOrDemand.victimFemale ~= nil then
+        isVictimFemale = tributeOrDemand.victimFemale == true
+    elseif type(partner) == "table" then
+        if type(partner.isFemale) == "function" then
+            local okF, fem = pcall(partner.isFemale, partner)
+            isVictimFemale = okF and fem == true
+        else
+            isVictimFemale = partner.female == true or partner.isFemale == true
+        end
+    elseif partner ~= nil and type(partner.isFemale) == "function" then
+        local okF, fem = pcall(partner.isFemale, partner)
+        isVictimFemale = okF and fem == true
+    end
     -- Interrupt any lower-priority ambient/gossip speech on the speaker so toll demands win.
     local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
     if Perf and type(Perf.Interrupt) == "function" and type(speaker) == "table" then
@@ -242,6 +258,9 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
             ["slot.toll.amount"] = tostring(amount),
             ["slot.item.name"] = tostring(itemName),
             ["addressee.name"] = partnerName,
+            ["victim.obj_pronoun"] = isVictimFemale and "her" or "him",
+            ["victim.poss_pronoun"] = isVictimFemale and "her" or "his",
+            ["victim.subj_pronoun"] = isVictimFemale and "she" or "he",
         },
         allowInCombat = true,
     }, now)
@@ -389,6 +408,15 @@ local function finalizeStandoff(standoff, now, at)
         if paid then
             Tolls.PacifyTargetPair(standoff.looterKey, standoff.victimKey, at, PAID_PACIFICATION_HOURS)
             Tolls.EmitTollConvoBeat(looter, victim, "toll_paid_open", tribute, now)
+            local _, looterSquad = countNearbySquadMembers(
+                looter,
+                function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
+                16
+            )
+            Tolls.EmitTollConvoBeat(looter, victim, "toll_gloat_leader", tribute, now)
+            if type(looterSquad) == "table" and looterSquad[2] then
+                Tolls.EmitTollConvoBeat(looterSquad[2], victim, "toll_gloat_mate", tribute, now)
+            end
             return "npc_toll_paid"
         end
         -- Victim couldn't actually hand over the demanded tribute -> looter turns aggro!
@@ -397,6 +425,14 @@ local function finalizeStandoff(standoff, now, at)
 
     if decision == "flee" then
         Tolls.EmitTollConvoBeat(looter, victim, "toll_flee_chase_open", tribute, now)
+        local _, looterSquad = countNearbySquadMembers(
+            looter,
+            function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
+            16
+        )
+        if type(looterSquad) == "table" and looterSquad[2] then
+            Tolls.EmitTollConvoBeat(looterSquad[2], victim, "toll_flee_chase_mate", tribute, now)
+        end
         local _, victimMembers = countNearbySquadMembers(victim, Tolls.VictimGroupKey, 16)
         if PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
             for i = 1, #victimMembers do
@@ -602,7 +638,7 @@ end
 local SNEAK_TOLL_RANGE_SQ = 6 * 6
 local BUDGETED_LOS_OPTS = { budgeted = true }
 
-local function canLooterPerceiveTarget(looter, target)
+local function canLooterPerceiveTarget(looter, target, maxRangeSqOverride)
     local lx = looter and (looter.getX and tonumber(looter:getX()) or tonumber(looter.x)) or nil
     local ly = looter and (looter.getY and tonumber(looter:getY()) or tonumber(looter.y)) or nil
     local lz = looter and (looter.getZ and tonumber(looter:getZ()) or tonumber(looter.z)) or 0
@@ -615,7 +651,8 @@ local function canLooterPerceiveTarget(looter, target)
     local dy = ly - ty
     local dSq = dx * dx + dy * dy
     local isSneaking = target.isSneaking and target:isSneaking() == true
-    local maxSq = isSneaking and SNEAK_TOLL_RANGE_SQ or MOBILE_TOLL_RANGE_SQ
+    local baseSq = tonumber(maxRangeSqOverride) or MOBILE_TOLL_RANGE_SQ
+    local maxSq = isSneaking and math.min(SNEAK_TOLL_RANGE_SQ, baseSq) or baseSq
     if dSq > maxSq then return false, dSq end
 
     -- Respect PNC.Perception shared budgeted LOS cache so players hiding
@@ -710,7 +747,7 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                             end
                         end
                     else
-                        local perceived, dSq = canLooterPerceiveTarget(looter, player)
+                        local perceived, dSq = canLooterPerceiveTarget(looter, player, PLAYER_MOBILE_TOLL_RANGE_SQ)
                         if perceived then
                             if type(insideByPlayer) == "table" then
                                 insideByPlayer[key] = insideByPlayer[key] or {}
@@ -849,6 +886,7 @@ function Tolls.ResetEncounters()
     Tolls.EncounterCooldownByPair = {}
     Tolls.ActiveStandoffs = {}
     Tolls.ActiveStandoffCount = 0
+    Tolls.PostRobberyByPlayerKey = {}
 end
 
 return Tolls

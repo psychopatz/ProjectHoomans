@@ -166,12 +166,32 @@ function Tolls.HandleResponse(player, args)
             }
         )
         Tolls.PendingByPlayerKey[key] = nil
+        local now = Core.Now and Core.Now() or 0
         local leader = demand.leaderNPCID and PNC.Registry and PNC.Registry.Get
             and PNC.Registry.Get(demand.leaderNPCID) or nil
         if leader and type(Tolls.EmitTollConvoBeat) == "function" then
-            Tolls.EmitTollConvoBeat(leader, player, "toll_paid_open", demand, Core.Now and Core.Now() or 0)
+            Tolls.EmitTollConvoBeat(leader, player, "toll_paid_open", demand, now)
         end
         setSquadHoldUpStance(leader, false)
+        if leader then
+            local victimFemale = false
+            if player and type(player.isFemale) == "function" then
+                local okF, fem = pcall(player.isFemale, player)
+                victimFemale = okF and fem == true
+            end
+            Tolls.PostRobberyByPlayerKey = Tolls.PostRobberyByPlayerKey or {}
+            Tolls.PostRobberyByPlayerKey[key] = {
+                factionID = demand.factionID,
+                leaderNPCID = demand.leaderNPCID,
+                demand = demand,
+                paidAtMs = now,
+                victimFemale = victimFemale,
+                gloatLeaderSent = false,
+                gloatMateSent = false,
+                lingerMockSent = false,
+                lingerStartedAtMs = nil,
+            }
+        end
         return H.Result(
             player,
             true,
@@ -295,6 +315,9 @@ function Tolls.HandleResponse(player, args)
         return H.Result(player, true, "toll_intimidate_failed_war", demand)
     end
     if response == "leave" then
+        if demand.allowLeave == false or demand.isMobile == true then
+            return H.Result(player, false, "leave_not_allowed", demand, { reopen = true })
+        end
         Tolls.PendingByPlayerKey[key] = nil
         Tolls.InsideByPlayerKey[key] = Tolls.InsideByPlayerKey[key] or {}
         Tolls.InsideByPlayerKey[key][demand.factionID] = true

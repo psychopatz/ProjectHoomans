@@ -19,7 +19,53 @@ local DEMAND_LIFETIME_HOURS = 0.05
 local DEPARTURE_GRACE_HOURS = 0.02
 local PAID_PACIFICATION_HOURS = 24
 
-local FLEE_ESCALATE_DIST_SQ = 20 * 20
+local FLEE_MIN_ORIGIN_MOVE_SQ = 6 * 6
+local FLEE_FALLBACK_ORIGIN_SQ = 12 * 12
+local FLEE_MIN_ELAPSED_MS = 1500
+local FLEE_MIN_LEADER_DIST = 12
+local FLEE_DELTA_BEYOND_INITIAL = 5
+local LINGER_RADIUS_SQ = 11 * 11
+local LINGER_CLEAR_RADIUS_SQ = 18 * 18
+local GLOAT_LEADER_DELAY_MS = 3500
+local GLOAT_MATE_DELAY_MS = 6000
+local LINGER_GRACE_AFTER_PAY_MS = 8000
+local LINGER_MOCK_DELAY_MS = 6000
+local LINGER_HOSTILE_DELAY_MS = 16000
+
+Tolls.PostRobberyByPlayerKey = Tolls.PostRobberyByPlayerKey or {}
+
+local function hasPlayerFledStandoff(player, pending, leader, now)
+    if not player or not pending or not pending.originX or not pending.originY then
+        return false
+    end
+    if not player.getX or not player.getY then return false end
+    local px = tonumber(player:getX())
+    local py = tonumber(player:getY())
+    if not px or not py then return false end
+    local odx = px - pending.originX
+    local ody = py - pending.originY
+    local movedOriginSq = (odx * odx) + (ody * ody)
+    -- Player must have actually moved away from where the standoff began
+    -- (prevents false positives when starting slightly far or standing still).
+    if movedOriginSq < FLEE_MIN_ORIGIN_MOVE_SQ then
+        return false
+    end
+    local createdMs = tonumber(pending.createdAtMs) or 0
+    if (now - createdMs) < FLEE_MIN_ELAPSED_MS and movedOriginSq < FLEE_FALLBACK_ORIGIN_SQ then
+        return false
+    end
+    if leader and tonumber(leader.x) and tonumber(leader.y) then
+        local ldx = px - tonumber(leader.x)
+        local ldy = py - tonumber(leader.y)
+        local curLeaderDist = math.sqrt((ldx * ldx) + (ldy * ldy))
+        local initDist = tonumber(pending.initialLeaderDist)
+        local threshold = initDist
+            and math.max(FLEE_MIN_LEADER_DIST, initDist + FLEE_DELTA_BEYOND_INITIAL)
+            or FLEE_MIN_LEADER_DIST
+        return curLeaderDist >= threshold
+    end
+    return movedOriginSq >= FLEE_FALLBACK_ORIGIN_SQ
+end
 
 local function settledCommunityPerceivesPlayer(community, player)
     if type(Tolls.CanLooterPerceiveTarget) ~= "function" then
@@ -240,11 +286,97 @@ local function escalatePlayerDemand(player, key, pending, reason, beatRole, at, 
         and PNC.Registry.Get(pending.leaderNPCID) or nil
     if leader and type(Tolls.EmitTollConvoBeat) == "function" then
         Tolls.EmitTollConvoBeat(leader, player, beatRole, pending, now)
+        if reason == "toll_flee_war" then
+            local mate = pickSquadmateForBanter(leader, nil)
+            if mate then
+                Tolls.EmitTollConvoBeat(mate, player, "toll_flee_chase_mate", pending, now)
+            end
+        end
     end
     if leader and type(Tolls.ActivateSquadAggro) == "function" then
         Tolls.ActivateSquadAggro(leader, now)
     end
     H.Result(player, true, reason, pending)
+end
+
+local function pumpPostRobberyAndLinger(player, key, at, now)
+    local post = Tolls.PostRobberyByPlayerKey and Tolls.PostRobberyByPlayerKey[key] or nil
+    if type(post) ~= "table" then return end
+    local leader = post.leaderNPCID and PNC.Registry and PNC.Registry.Get
+        and PNC.Registry.Get(post.leaderNPCID) or nil
+    if not leader or leader.alive == false
+        or (leader.health and leader.health.state == "incapacitated")
+    then
+        Tolls.PostRobberyByPlayerKey[key] = nil
+        return
+    end
+    local px = player and player.getX and tonumber(player:getX()) or nil
+    local py = player and player.getY and tonumber(player:getY()) or nil
+    local lx = tonumber(leader.x)
+    local ly = tonumber(leader.y)
+    if not px or not py or not lx or not ly then
+        Tolls.PostRobberyByPlayerKey[key] = nil
+        return
+    end
+    local dx = px - lx
+    local dy = py - ly
+    local dSq = (dx * dx) + (dy * dy)
+    if dSq > LINGER_CLEAR_RADIUS_SQ then
+        Tolls.PostRobberyByPlayerKey[key] = nil
+        return
+    end
+    local elapsed = now - (tonumber(post.paidAtMs) or now)
+    local beatCtx = {
+        amount = post.demand and post.demand.amount or 0,
+        itemName = post.demand and post.demand.itemName or "gear",
+        victimFemale = post.victimFemale == true,
+    }
+    if elapsed >= GLOAT_LEADER_DELAY_MS and not post.gloatLeaderSent then
+        post.gloatLeaderSent = true
+        if type(Tolls.EmitTollConvoBeat) == "function" then
+            Tolls.EmitTollConvoBeat(leader, player, "toll_gloat_leader", beatCtx, now)
+        end
+    end
+    if elapsed >= GLOAT_MATE_DELAY_MS and not post.gloatMateSent then
+        post.gloatMateSent = true
+        local mate = pickSquadmateForBanter(leader, nil)
+        if mate and type(Tolls.EmitTollConvoBeat) == "function" then
+            Tolls.EmitTollConvoBeat(mate, player, "toll_gloat_mate", beatCtx, now)
+        end
+    end
+    if elapsed < LINGER_GRACE_AFTER_PAY_MS then return end
+    if dSq <= LINGER_RADIUS_SQ then
+        if not post.lingerStartedAtMs then
+            post.lingerStartedAtMs = now
+        end
+        local lingerElapsed = now - post.lingerStartedAtMs
+        if lingerElapsed >= LINGER_MOCK_DELAY_MS and not post.lingerMockSent then
+            post.lingerMockSent = true
+            if type(Tolls.EmitTollConvoBeat) == "function" then
+                Tolls.EmitTollConvoBeat(leader, player, "toll_linger_mock_open", beatCtx, now)
+                local mate = pickSquadmateForBanter(leader, nil)
+                if mate then
+                    Tolls.EmitTollConvoBeat(mate, player, "toll_linger_mock_mate", beatCtx, now)
+                end
+            end
+        elseif lingerElapsed >= LINGER_HOSTILE_DELAY_MS then
+            Tolls.PostRobberyByPlayerKey[key] = nil
+            if Factions and type(Factions.ClearPlayerPacification) == "function" then
+                pcall(Factions.ClearPlayerPacification, post.factionID, key)
+            end
+            escalatePlayerDemand(
+                player,
+                key,
+                post.demand or { factionID = post.factionID, leaderNPCID = post.leaderNPCID },
+                "toll_linger_war",
+                "toll_linger_hostile_open",
+                at,
+                now
+            )
+        end
+    else
+        post.lingerStartedAtMs = nil
+    end
 end
 
 function Tolls.Pump(now)
@@ -278,16 +410,9 @@ function Tolls.Pump(now)
         if pending then
             local timedOut = (pending.expiresAtMs ~= nil and now >= pending.expiresAtMs)
                 or (pending.expiresAt ~= nil and pending.expiresAt <= at)
-            local fledOutOfRange = false
-            if not timedOut and pending.originX and pending.originY
-                and player and player.getX and player.getY
-            then
-                local dx = (tonumber(player:getX()) or 0) - pending.originX
-                local dy = (tonumber(player:getY()) or 0) - pending.originY
-                fledOutOfRange = (dx * dx + dy * dy) > FLEE_ESCALATE_DIST_SQ
-            end
             local leader = pending.leaderNPCID and PNC.Registry and PNC.Registry.Get
                 and PNC.Registry.Get(pending.leaderNPCID) or nil
+            local fledOutOfRange = (not timedOut) and hasPlayerFledStandoff(player, pending, leader, now)
             if timedOut then
                 escalatePlayerDemand(player, key, pending, "toll_timeout_war", "toll_timeout_open", at, now)
             elseif fledOutOfRange then
@@ -302,6 +427,8 @@ function Tolls.Pump(now)
             else
                 pumpPlayerStandoffBanter(player, pending, now)
             end
+        else
+            pumpPostRobberyAndLinger(player, key, at, now)
         end
         local previous =
             Tolls.InsideByPlayerKey[key] or {}

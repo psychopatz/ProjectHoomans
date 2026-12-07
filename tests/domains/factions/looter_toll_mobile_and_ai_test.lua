@@ -220,13 +220,15 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.falsy(openedLegacyUI, "legacy ISPNCFactionTollWindow must NOT open")
         T.truthy(type(openedInlineEntry) == "table" and openedInlineEntry.id == "looter_1", "headless InlineChat opened on looter speaker entry")
         local quickChoices = PNC.FactionTollConversation.BuildChoices(PNC.FactionTollConversation.ActiveDemand)
-        T.equal(#quickChoices, 4, "InlineChat exposes 4 toll quick-reply buttons (pay, leave, intimidate, refuse)")
+        T.equal(#quickChoices, 3, "mobile looter ambush exposes 3 quick-reply buttons (pay, intimidate, refuse — no leave)")
         T.equal(quickChoices[1].id, "pay", "first quick-reply chip is pay")
         T.falsy(quickChoices[1].enabled, "pay chip disabled when player has $0")
         T.truthy(quickChoices[1].tooltip ~= nil, "disabled pay chip explains unaffordable cost")
-        T.equal(quickChoices[2].id, "leave", "second quick-reply chip is leave")
-        T.equal(quickChoices[3].id, "intimidate", "third quick-reply chip is intimidate")
-        T.equal(quickChoices[4].id, "refuse", "fourth quick-reply chip is refuse")
+        T.equal(quickChoices[2].id, "intimidate", "second quick-reply chip is intimidate")
+        T.equal(quickChoices[3].id, "refuse", "third quick-reply chip is refuse")
+        local settledChoices = PNC.FactionTollConversation.BuildChoices({ amount = 25, allowLeave = true })
+        T.equal(#settledChoices, 4, "settled territory toll still includes leave chip")
+        T.equal(settledChoices[2].id, "leave", "settled toll second chip is leave")
     end)
 
     T.test("respects_perception_los_hiding_and_never_demands_zero_dollars", function()
@@ -459,6 +461,85 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.truthy(okIntim, "intimidate response succeeded")
         T.equal(intimReason, "toll_intimidated", "looters backed down on intimidation")
         T.truthy(guard.fleeState and guard.fleeState.active == true, "intimidated looter entered BehaviorFlee")
+    end)
+
+    T.test("post_robbery_gender_gloat_linger_escalation_and_safe_flee_threshold", function()
+        local env = bootstrapTollEnv()
+        env.addFaction({ id = "fac_gloat", name = "Road Rats", archetypeID = "looter", status = "active", tags = { mobileToll = true } })
+        env.addFaction({ id = "fac_player_g", name = "Player", archetypeID = "community", status = "active", tags = { playerDiplomacy = true }, playerKey = "player_g" })
+        local leader = { id = "l_lead", name = "Sarge", alive = true, presenceState = "live", factionID = "fac_gloat", x = 100, y = 100, z = 0, health = { state = "normal" }, runtime = {} }
+        local mate = { id = "l_mate", name = "Biff", alive = true, presenceState = "live", factionID = "fac_gloat", x = 102, y = 100, z = 0, health = { state = "normal" }, runtime = {} }
+        env.addNPC(leader)
+        env.addNPC(mate)
+
+        -- Player starts at 13 tiles from leader (11 from mate) -> outside 10-tile player mobile hold-up range
+        local px, py = 113, 100
+        local player = {
+            _username = "player_g",
+            getX = function() return px end,
+            getY = function() return py end,
+            getZ = function() return 0 end,
+            isFemale = function() return true end,
+            getInventory = function() return { getItems = function() return { size = function() return 0 end } end } end,
+        }
+        env.addPlayer(player)
+        T.equal(PNC.FactionTolls.Pump(6000), 0, "looter does NOT shout off-camera at 12 tiles")
+
+        -- Move within 8 tiles -> hold-up triggers cleanly
+        px = 108
+        env.setNow(8000)
+        T.equal(PNC.FactionTolls.Pump(8000), 1, "looter triggers hold-up within 10-tile on-screen range")
+        local pKey, demand = nil, nil
+        for k, v in pairs(PNC.FactionTolls.PendingByPlayerKey) do
+            pKey, demand = k, v
+            break
+        end
+        T.truthy(demand ~= nil, "pending demand created")
+        T.falsy(demand.allowLeave, "mobile looter ambush disallows leave")
+
+        -- Standing still (or stepping 2 tiles) must NOT mistrigger flee
+        px = 110
+        PNC.FactionTolls.Pump(10500)
+        T.truthy(PNC.FactionTolls.PendingByPlayerKey[pKey] ~= nil, "stepping 2 tiles must NOT falsely trigger flee")
+
+        -- Paying triggers gender-aware gloating ('her') and lingering escalation
+        demand.amount = 0
+        demand.itemFullType = nil
+        env.setNow(11000)
+        local okPay, payReason = PNC.FactionTolls.HandleResponse(player, { demandID = demand.id, response = "pay" })
+        T.truthy(okPay and payReason == "toll_paid", "player paid demand")
+
+        -- +4s -> leader gloats with feminine pronoun ('her')
+        PNC.FactionTolls.Pump(15000)
+        local sawGloatLeader = false
+        for i = 1, #env.beats do
+            if env.beats[i].role == "toll_gloat_leader" then
+                sawGloatLeader = true
+                T.equal(env.beats[i].tokens["victim.poss_pronoun"], "her", "female victim gets 'her' pronoun")
+            end
+        end
+        T.truthy(sawGloatLeader, "leader emitted post-robbery gloat")
+
+        -- +7s -> squadmate chimes in
+        PNC.FactionTolls.Pump(18000)
+        local sawGloatMate = false
+        for i = 1, #env.beats do
+            if env.beats[i].role == "toll_gloat_mate" then sawGloatMate = true end
+        end
+        T.truthy(sawGloatMate, "squadmate emitted post-robbery gloat")
+
+        -- Still lingering at +15s -> linger mock warning, then +26s -> hostility!
+        PNC.FactionTolls.Pump(20000) -- starts linger timer
+        PNC.FactionTolls.Pump(26500) -- +6.5s linger -> mock
+        local sawLingerMock = false
+        for i = 1, #env.beats do
+            if env.beats[i].role == "toll_linger_mock_open" then sawLingerMock = true end
+        end
+        T.truthy(sawLingerMock, "lingering player triggers mocking warning")
+
+        PNC.FactionTolls.Pump(36500) -- +16.5s linger -> hostile escalation
+        T.truthy(PNC.Factions.AreAtWar("fac_gloat", "fac_player") or PNC.Factions.AreAtWar("fac_gloat", "fac_player_g"), "lingering past mock triggers hostility/war")
+        T.truthy(leader.isHostile == true, "lingering past mock activates squad aggro")
     end)
 end)
 
