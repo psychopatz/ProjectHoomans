@@ -1,0 +1,41 @@
+# Subject: BYSTANDER PLAYER ENCOUNTERS LOOTERS FIGHTING A NEUTRAL SURVIVOR.
+# Neutral pleads for help; looter warns the bystander to stay out of it;
+# player chooses via buttons (insult.png / `/` keybind) or free-text NLU.
+language EN
+namespace hoomans
+
+story convo.faction.looter_ambush_bystander
+  trigger intent=ALERT, subject=AMBUSH
+  guard safe_to_talk
+
+  say [default]:
+    "Hey! Over here—these raiders jumped me! Give me a hand before they kill me!"
+    "Help! They're trying to rob me—please, back me up!"
+    "Don't just stand there—these looters ambushed me! Help me out!"
+
+    choice help_neutral (intent=THREATEN, subject=AMBUSH, utility=compassion, ai_bias=compassion+|bravery+|loyalty+, tone=assertive):
+      label: "Back off — I'm helping them!"
+      say: "Leave them alone—you're dealing with me now!"
+
+      reply [default]:
+        "Big mistake playing hero! Forget the mark—light 'em both up!"
+        "You want a piece of this too?! Fine—drop the hero first!"
+        end
+
+    choice stay_out (intent=REFUSE, subject=AMBUSH, utility=caution, ai_bias=caution+|materialism+, tone=guarded):
+      label: "Not my fight — I'm walking away"
+      say: "Not my problem. I'm keeping my head down and walking."
+
+      reply [default]:
+        "Smart choice, stranger. Keep moving and don't look back."
+        "Yeah, that's right—mind your own business and you keep breathing."
+        end
+
+    choice intimidate (intent=DEMAND, subject=AMBUSH, utility=assertive, ai_bias=bravery+|confidence+|aggression+, tone=assertive):
+      label: "Drop your weapons and beat it"
+      say: "Drop your guns and walk away—last warning."
+
+      reply [default]:
+        "Tough talk! Let's see if you've got the spine to back it up!"
+        "Think you're scary?! You just bought yourself a bullet!"
+        end

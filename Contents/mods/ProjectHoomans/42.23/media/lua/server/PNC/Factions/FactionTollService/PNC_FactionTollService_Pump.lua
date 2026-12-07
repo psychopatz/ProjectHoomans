@@ -302,6 +302,102 @@ local function escalatePlayerDemand(player, key, pending, reason, beatRole, at, 
     H.Result(player, true, reason, pending)
 end
 
+local bystanderAmbushCooldownByPlayer = {}
+
+local function resolveNPCCombatTargetRecord(looter)
+    if type(looter) ~= "table" or type(looter.runtime) ~= "table" then return nil end
+    local tgt = looter.runtime.combatTarget or looter.runtime.target
+    if type(tgt) ~= "table" or tgt.isPlayer == true or tgt.alive == false then return nil end
+    if tgt.id ~= nil then
+        local reg = PNC.Registry
+        if reg and type(reg.Get) == "function" then
+            local rec = reg.Get(tgt.id)
+            if type(rec) == "table" and rec.alive ~= false then return rec end
+        end
+        return tgt
+    end
+    return nil
+end
+
+local function pumpBystanderAmbushEncounter(player, playerKey, at, now)
+    local nextAllowed = tonumber(bystanderAmbushCooldownByPlayer[playerKey]) or 0
+    if now < nextAllowed then return end
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if not sessionSvc or type(sessionSvc.StartEncounter) ~= "function" then return end
+    local spatial = PNC.SpatialIndex
+    if not spatial or type(spatial.QueryNPCs) ~= "function" then return end
+    local px = player and player.getX and tonumber(player:getX()) or nil
+    local py = player and player.getY and tonumber(player:getY()) or nil
+    local pz = player and player.getZ and tonumber(player:getZ()) or 0
+    if not px or not py then return end
+
+    local nearby = spatial.QueryNPCs(px, py, 16) or {}
+    local foundLooter, foundVictim = nil, nil
+    for i = 1, #nearby do
+        local rec = nearby[i]
+        if type(rec) == "table" and rec.alive ~= false
+            and math.abs((tonumber(rec.z) or 0) - pz) < 1.0
+            and type(Tolls.IsLooterRecord) == "function"
+            and Tolls.IsLooterRecord(rec) == true
+        then
+            local provoked = (type(rec.hostility) == "table" and rec.hostility.provokedByPlayer == true)
+                or (type(rec.runtime) == "table" and rec.runtime.provokedByPlayer == true)
+            if not provoked then
+                local victim = resolveNPCCombatTargetRecord(rec)
+                if victim and not Tolls.IsLooterRecord(victim) then
+                    foundLooter, foundVictim = rec, victim
+                    break
+                end
+            end
+        end
+    end
+    if not foundLooter or not foundVictim then return end
+
+    bystanderAmbushCooldownByPlayer[playerKey] = now + 45000
+    local looterFid = (Factions and type(Factions.GetFactionID) == "function"
+        and Factions.GetFactionID(foundLooter)) or foundLooter.factionID or foundLooter.factionId
+    local uname = player and player.getUsername and tostring(player:getUsername() or "") or playerKey
+    sessionSvc.StartEncounter({
+        id = "ambush_bystander:" .. tostring(foundLooter.id) .. ":" .. tostring(math.floor(now / 1000)),
+        storyID = "convo.faction.looter_ambush_bystander",
+        topic = "looter_ambush_bystander",
+        subject = "AMBUSH",
+        urgent = true,
+        maxTurns = 4,
+        participants = { foundVictim, foundLooter, { id = playerKey, name = uname, isPlayer = true, actor = player } },
+        now = now,
+        hooks = {
+            onChoice = function(_, choice)
+                local cid = tostring(type(choice) == "table" and choice.id or choice or "")
+                if cid == "help_neutral" or cid == "intimidate" then
+                    foundLooter.hostility = foundLooter.hostility or {}
+                    foundLooter.hostility.provokedByPlayer = true
+                    foundLooter.runtime = foundLooter.runtime or {}
+                    foundLooter.runtime.provokedByPlayer = true
+                    if cid == "help_neutral" and PNC.Relationships
+                        and type(PNC.Relationships.ApplyConversationEffect) == "function"
+                    then
+                        pcall(PNC.Relationships.ApplyConversationEffect, tostring(foundVictim.id), playerKey, {
+                            interactionType = "helped_in_ambush",
+                            approval = 15,
+                            trust = 10,
+                            worldAgeHours = at,
+                        })
+                    end
+                elseif cid == "stay_out" and looterFid and Factions
+                    and type(Factions.PacifyForPlayer) == "function"
+                then
+                    pcall(Factions.PacifyForPlayer, looterFid, playerKey, {
+                        worldAgeHours = at,
+                        durationHours = 2,
+                        reason = "bystander_stayed_out",
+                    })
+                end
+            end,
+        },
+    })
+end
+
 local function pumpPostRobberyAndLinger(player, key, at, now)
     local post = Tolls.PostRobberyByPlayerKey and Tolls.PostRobberyByPlayerKey[key] or nil
     if type(post) ~= "table" then return end
@@ -434,6 +530,7 @@ function Tolls.Pump(now)
                 pumpPlayerStandoffBanter(player, pending, now)
             end
         else
+            pumpBystanderAmbushEncounter(player, key, at, now)
             pumpPostRobberyAndLinger(player, key, at, now)
         end
         local previous =

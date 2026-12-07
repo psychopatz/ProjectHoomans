@@ -94,7 +94,24 @@ local function isPeacefulTollLooter(record, otherActor, otherFid)
 
     local now = nowMs()
     local rt = record.runtime
-    if type(rt) == "table" then
+    local otherIsPlayer = isPlayerObject(otherActor)
+    if otherIsPlayer then
+        -- A looter already engaged with a neutral NPC must NOT short-circuit
+        -- onto an uninvolved bystander player. Only break bystander/toll hold-fire
+        -- against the player if the player actually provoked or is already the
+        -- active target of this looter (or their faction is at war).
+        local provoked = (type(record.hostility) == "table" and record.hostility.provokedByPlayer == true)
+            or (type(rt) == "table" and rt.provokedByPlayer == true)
+        if provoked then
+            return false
+        end
+        if type(rt) == "table" then
+            local curTarget = rt.combatTarget or rt.target
+            if curTarget ~= nil and isPlayerObject(curTarget) then
+                return false
+            end
+        end
+    elseif type(rt) == "table" then
         if (tonumber(rt.factionSelfDefenseUntil) or 0) > now then
             return false
         end
