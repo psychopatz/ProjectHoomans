@@ -65,19 +65,6 @@ local function abstractFleeingActor(record, st, at)
     if fleeRescue and type(fleeRescue.OnCarrierReachedSafety) == "function" then
         fleeRescue.OnCarrierReachedSafety(record, "flee_safe_arrival")
     end
-    local Traversal = PNC.AbstractTraversal
-    local group = record.abstractGroupId and PNC.AbstractGroups
-        and PNC.AbstractGroups.Get and PNC.AbstractGroups.Get(record.abstractGroupId) or nil
-    local migrated = false
-    if group and Traversal and type(Traversal.BeginFarMigration) == "function" then
-        local ok = Traversal.BeginFarMigration(group, {
-            threatX = st.threatX,
-            threatY = st.threatY,
-            minDistance = DEFAULT_MIGRATE_MIN_DIST,
-            maxDistance = DEFAULT_MIGRATE_MAX_DIST,
-        }, at)
-        migrated = ok == true
-    end
     if PNC.Presence and type(PNC.Presence.Abstract) == "function" then
         if carriedPassenger and carriedPassenger.alive ~= false
             and not isPlayerOwnedRecord(carriedPassenger)
@@ -86,7 +73,33 @@ local function abstractFleeingActor(record, st, at)
         end
         pcall(PNC.Presence.Abstract, record, "fled_to_safety")
     end
-    return true, migrated and "far_migration_started" or "flee_safe_abstracted"
+    local Traversal = PNC.AbstractTraversal
+    local group = record.abstractGroupId and PNC.AbstractGroups
+        and PNC.AbstractGroups.Get and PNC.AbstractGroups.Get(record.abstractGroupId) or nil
+    local regroupReason = nil
+    if group and Traversal and type(Traversal.BeginRendezvousRegroup) == "function" then
+        local ok, reason = Traversal.BeginRendezvousRegroup(group, {
+            memberId = record.id,
+            passengerId = carriedPassenger and carriedPassenger.id or nil,
+            memberX = record.x,
+            memberY = record.y,
+            memberZ = record.z,
+            threatX = st.threatX,
+            threatY = st.threatY,
+            minDistance = DEFAULT_MIGRATE_MIN_DIST,
+            maxDistance = DEFAULT_MIGRATE_MAX_DIST,
+        })
+        if ok then regroupReason = reason end
+    elseif group and Traversal and type(Traversal.BeginFarMigration) == "function" then
+        local ok = Traversal.BeginFarMigration(group, {
+            threatX = st.threatX,
+            threatY = st.threatY,
+            minDistance = DEFAULT_MIGRATE_MIN_DIST,
+            maxDistance = DEFAULT_MIGRATE_MAX_DIST,
+        })
+        if ok then regroupReason = "far_migration_started" end
+    end
+    return true, regroupReason or "flee_safe_abstracted"
 end
 
 local function nowMs(at)

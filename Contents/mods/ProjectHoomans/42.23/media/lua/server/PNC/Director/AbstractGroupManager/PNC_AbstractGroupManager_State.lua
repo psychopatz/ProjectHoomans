@@ -97,6 +97,133 @@ function Groups.SynchronizeMembersAtLocation(group)
     return updated
 end
 
+local function isPlayerOwnedMember(record)
+    if type(record) ~= "table" then return true end
+    if record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "" then return true end
+    if record.ownerID ~= nil and tostring(record.ownerID) ~= "" then return true end
+    if record.isCompanion == true then return true end
+    return false
+end
+
+local function hasActiveMemberWounds(record)
+    if type(record) ~= "table" or type(record.wounds) ~= "table" then return false end
+    local parts = record.wounds.parts
+    if type(parts) ~= "table" then return false end
+    for _, part in pairs(parts) do
+        if type(part) == "table" then
+            if (tonumber(part.damage) or 0) > 0.5
+                or (tonumber(part.bleedTime) or 0) > 0
+                or part.scratched == true
+                or part.cut == true
+                or part.deepWounded == true
+                or part.bitten == true
+                or part.bruised == true
+            then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Simulates multi-day abstract recovery for injured non-player group members
+-- using the canonical group.resources.medical and group.resources.food pools.
+-- Recovery pauses whenever either pool is depleted until the group resupplies.
+function Groups.TickAbstractRecovery(groupOrID, at)
+    local group = type(groupOrID) == "table" and groupOrID or Groups.Get(groupOrID)
+    if not group or type(group.memberIds) ~= "table" then return 0 end
+    at = tonumber(at) or Store.WorldAgeHours()
+    local resources = type(group.resources) == "table" and group.resources or nil
+    local healedCount = 0
+
+    for i = 1, #group.memberIds do
+        local npcID = group.memberIds[i]
+        local record = PNC.Registry and type(PNC.Registry.Get) == "function"
+            and PNC.Registry.Get(npcID) or nil
+        local live = record and PNC.Registry.GetLiveZombie
+            and PNC.Registry.GetLiveZombie(npcID) or nil
+        if record and record.alive ~= false
+            and not live
+            and record.presenceState ~= Const.PRESENCE_LIVE
+            and not isPlayerOwnedMember(record)
+        then
+            local health = type(record.health) == "table" and record.health or nil
+            if health then
+                local maxHp = math.max(1, tonumber(health.max) or 100)
+                local curHp = tonumber(health.current) or maxHp
+                local incapacitated = health.state == "incapacitated"
+                local injured = incapacitated or curHp < (maxHp - 0.5) or hasActiveMemberWounds(record)
+                if not injured then
+                    health.abstractRecoveryHours = nil
+                    health.abstractRecoveryTargetHours = nil
+                    health.lastAbstractRecoveryAt = nil
+                    health.abstractRecoveryStalled = nil
+                else
+                    local lastAt = tonumber(health.lastAbstractRecoveryAt)
+                    if not lastAt then
+                        health.lastAbstractRecoveryAt = at
+                        if not tonumber(health.abstractRecoveryTargetHours) then
+                            local ratio = curHp / maxHp
+                            health.abstractRecoveryTargetHours =
+                                (incapacitated or ratio < 0.40) and 72
+                                or (ratio < 0.75 and 48 or 24)
+                        end
+                    else
+                        local elapsed = math.max(0, at - lastAt)
+                        if elapsed >= 1.0 then
+                            health.lastAbstractRecoveryAt = at
+                            local med = resources and (tonumber(resources.medical) or 0) or 0
+                            local food = resources and (tonumber(resources.food) or 0) or 0
+                            if med <= 0 or food <= 0 then
+                                health.abstractRecoveryStalled = (med <= 0) and "no_medical" or "no_food"
+                            else
+                                health.abstractRecoveryStalled = nil
+                                local targetHours = math.max(24, tonumber(health.abstractRecoveryTargetHours)
+                                    or ((incapacitated or (curHp / maxHp) < 0.40) and 72 or 48))
+                                health.abstractRecoveryTargetHours = targetHours
+                                local nextHours = (tonumber(health.abstractRecoveryHours) or 0) + elapsed
+                                health.abstractRecoveryHours = nextHours
+
+                                local dayFrac = elapsed / 24
+                                resources.medical = math.max(0, med - (dayFrac * 1.5))
+                                resources.food = math.max(0, food - (dayFrac * 2.0))
+
+                                if nextHours >= targetHours then
+                                    if PNC.NPCWounds and type(PNC.NPCWounds.Clear) == "function" then
+                                        pcall(PNC.NPCWounds.Clear, record)
+                                    end
+                                    if PNC.Health and type(PNC.Health.Recover) == "function" then
+                                        pcall(PNC.Health.Recover, record, nil)
+                                    else
+                                        health.current = maxHp
+                                        health.state = "normal"
+                                    end
+                                    health.abstractRecoveryHours = nil
+                                    health.abstractRecoveryTargetHours = nil
+                                    health.lastAbstractRecoveryAt = nil
+                                    health.abstractRecoveryStalled = nil
+                                else
+                                    local frac = math.min(1, elapsed / targetHours)
+                                    local nextHp = math.min(maxHp, curHp + (maxHp - curHp) * frac)
+                                    health.current = nextHp
+                                    if PNC.NPCWounds and type(PNC.NPCWounds.SetOverallHealth) == "function" then
+                                        pcall(PNC.NPCWounds.SetOverallHealth, record, nextHp)
+                                    end
+                                end
+                                if PNC.Registry.MarkDirty then
+                                    PNC.Registry.MarkDirty(record, "abstract_recovery")
+                                end
+                                healedCount = healedCount + 1
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return healedCount
+end
+
 function Groups.Remove(groupID, reason)
     if not H.Authority() then return false, "not_authority" end
     local group = Groups.Get(groupID)

@@ -35,6 +35,9 @@ function H.RunBatch(at, budget, cursorName, predicate)
                     PNC.AbstractAftermathService.MaybePublishSighting(group, at)
                 end
             end
+            if type(Groups.TickAbstractRecovery) == "function" then
+                Groups.TickAbstractRecovery(group, at)
+            end
             Traversal.Advance(group, at)
             processed = processed + 1
         end
@@ -51,7 +54,8 @@ function Traversal.AdvanceTravelBatch(at, budget)
     end
     return H.RunBatch(at, budget, "TravelCursor",
         function(group) return group.state == "TRAVELING"
-            or group.state == "ACTIVE" end)
+            or group.state == "ACTIVE"
+            or type(group.rendezvous) == "table" end)
 end
 
 function Traversal.DecideBatch(at, budget)

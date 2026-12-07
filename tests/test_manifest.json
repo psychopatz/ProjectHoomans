@@ -50,7 +50,8 @@
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
     ],
     "factions": [
-      "tests/domains/factions/looter_toll_mobile_and_ai_test.lua"
+      "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+      "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
     ],
     "factions_communities": [
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
@@ -355,6 +356,9 @@
     ],
     ")\n\n        print(": [
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    ")\n\n    -- Set up an active toll demand and submit ": [
+      "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
     ],
     ")\n                end,\n            },\n        }\n\n        local Integration = require ": [
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
@@ -839,8 +843,14 @@
     "PERSISTENCE_VERSION, 16,\n            ": [
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
     ],
+    "PNC_AbstractGroupManager_State": [
+      "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
+    ],
     "PNC_AbstractTraversal_Destinations": [
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
+    ],
+    "PNC_AbstractTraversal_Travel": [
+      "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
     ],
     "PNC_AbstractWorldTypes": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
@@ -1163,6 +1173,7 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
     "PNC_FactionTollConversation": [
+      "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua",
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
     ],
     "PNC_FactionTollService_Money": [
@@ -1207,6 +1218,9 @@
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_InlineChatSession": [
+      "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
     ],
     "PNC_InteractionTargetResolver": [
       "tests/domains/presence_body/presence_body_india_test.lua",
@@ -2789,6 +2803,7 @@
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+      "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
@@ -3163,6 +3178,13 @@
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
         "start": 328,
         "end": 483
+      }
+    ],
+    "abstract_recovery_heals_over_days_and_stalls_without_medical_or_food": [
+      {
+        "file": "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua",
+        "start": 200,
+        "end": 304
       }
     ],
     "abstract_world_foundation": [
@@ -4597,7 +4619,7 @@
       {
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
         "start": 151,
-        "end": 222
+        "end": 230
       }
     ],
     "companion_mirror_sit_and_needs": [
@@ -5783,6 +5805,13 @@
         "end": 2115
       }
     ],
+    "fleeing_group_rendezvous_regroups_before_far_migration": [
+      {
+        "file": "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua",
+        "start": 79,
+        "end": 198
+      }
+    ],
     "flow_preflight": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
@@ -6410,7 +6439,7 @@
       {
         "file": "tests/domains/combat/combat_retaliation_morale_test.lua",
         "start": 145,
-        "end": 164
+        "end": 189
       }
     ],
     "leader_loss_pipeline": [
@@ -8061,8 +8090,8 @@
     "player_timeout_and_player_flee_escalate_to_aggro": [
       {
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
-        "start": 282,
-        "end": 311
+        "start": 290,
+        "end": 338
       }
     ],
     "population_director": [
@@ -8551,8 +8580,8 @@
     "respects_perception_los_hiding_and_never_demands_zero_dollars": [
       {
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
-        "start": 224,
-        "end": 280
+        "start": 232,
+        "end": 288
       }
     ],
     "response_catalog_integrity": [
@@ -9895,8 +9924,8 @@
     "settled_community_toll_respects_perception_los_when_guards_present": [
       {
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
-        "start": 380,
-        "end": 425
+        "start": 407,
+        "end": 462
       }
     ],
     "settlement_foundation": [
@@ -10112,8 +10141,8 @@
     "staged_convo_ai_vs_ai_marketsense_pay_flee_and_refuse": [
       {
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
-        "start": 313,
-        "end": 378
+        "start": 340,
+        "end": 405
       }
     ],
     "stale_shell_corpse_cleanup": [
@@ -10466,6 +10495,13 @@
         "end": 2117
       }
     ],
+    "toll_decision_speaks_contextual_reply_and_closes_without_farewell": [
+      {
+        "file": "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua",
+        "start": 15,
+        "end": 77
+      }
+    ],
     "toll_surrender_flee_migration": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
@@ -10700,8 +10736,8 @@
     "unified_conflict_policy_prevents_flee_overwrite_and_handles_npc_vs_npc": [
       {
         "file": "tests/domains/combat/combat_retaliation_morale_test.lua",
-        "start": 166,
-        "end": 227
+        "start": 191,
+        "end": 316
       }
     ],
     "unified_disposition_projection": [

@@ -29,6 +29,9 @@ local SILENT_CLOSE_REASONS = {
     semantic_farewell = true,
     inline_silent_close = true,
     inline_group_silent_close = true,
+    toll_response = true,
+    toll_decision_submitted = true,
+    toll_result = true,
 }
 
 local function nowMs()

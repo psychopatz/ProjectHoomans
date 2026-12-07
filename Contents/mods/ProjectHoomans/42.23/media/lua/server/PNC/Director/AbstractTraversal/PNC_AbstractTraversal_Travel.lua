@@ -255,6 +255,131 @@ function Traversal.BeginFarMigration(groupOrID, opts, at)
     return ok, ok and (pickReason or reason) or reason
 end
 
+local function syncMemberToRendezvous(memberId, rv)
+    if not memberId or type(rv) ~= "table" then return end
+    local rec = PNC.Registry and type(PNC.Registry.Get) == "function"
+        and PNC.Registry.Get(memberId) or nil
+    if not rec or rec.alive == false then return end
+    local live = PNC.Registry.GetLiveZombie and PNC.Registry.GetLiveZombie(memberId) or nil
+    if live or rec.presenceState == (PNC.Const and PNC.Const.PRESENCE_LIVE or "LIVE") then
+        return
+    end
+    rec.x, rec.y, rec.z = rv.x, rv.y, rv.z or 0
+    rec.anchorX, rec.anchorY, rec.anchorZ = rv.x, rv.y, rv.z or 0
+    if PNC.SpatialIndex and type(PNC.SpatialIndex.UpdateNPC) == "function" then
+        PNC.SpatialIndex.UpdateNPC(rec)
+    end
+    if PNC.Registry.MarkDirty then
+        PNC.Registry.MarkDirty(rec, "abstract_rendezvous_regroup")
+    end
+end
+
+function Traversal.CompleteRendezvousRegroup(groupOrID, at)
+    local group = type(groupOrID) == "table" and groupOrID or Groups.Get(groupOrID)
+    at = tonumber(at) or Store.WorldAgeHours()
+    if not group or type(group.rendezvous) ~= "table" then
+        return false, "no_rendezvous"
+    end
+    local rv = group.rendezvous
+    group.rendezvous = nil
+    group.location = {
+        id = "rendezvous:" .. tostring(group.id),
+        type = "RENDEZVOUS",
+        name = "Rendezvous",
+        x = rv.x,
+        y = rv.y,
+        z = rv.z or 0,
+    }
+    if Groups.SynchronizeMembersAtLocation then
+        Groups.SynchronizeMembersAtLocation(group)
+    end
+    Store.Emit("ABSTRACT_GROUP_REGROUPED", {
+        groupId = group.id,
+        x = rv.x,
+        y = rv.y,
+        z = rv.z or 0,
+    })
+    return Traversal.BeginFarMigration(group, {
+        threatX = rv.threatX,
+        threatY = rv.threatY,
+        minDistance = rv.minDistance,
+        maxDistance = rv.maxDistance,
+    }, at)
+end
+
+-- Coordinates fleeing squadmates into a shared rendezvous before resuming
+-- grouped abstract traversal so squads regroup instead of migrating piecemeal.
+function Traversal.BeginRendezvousRegroup(groupOrID, opts, at)
+    local group = type(groupOrID) == "table" and groupOrID or Groups.Get(groupOrID)
+    opts = type(opts) == "table" and opts or {}
+    at = tonumber(at) or Store.WorldAgeHours()
+    if not group then return false, "invalid_group" end
+
+    local rv = group.rendezvous
+    if type(rv) ~= "table" then
+        if group.state == "TRAVELING" and group.journey and CoreGroupTravel and CoreGroupTravel.Cancel then
+            CoreGroupTravel.Cancel(group, "rerouted_rendezvous_regroup")
+            group.targetLocation = nil
+        end
+        local baseX = tonumber(opts.memberX) or (group.location and tonumber(group.location.x)) or 0
+        local baseY = tonumber(opts.memberY) or (group.location and tonumber(group.location.y)) or 0
+        local baseZ = tonumber(opts.memberZ) or (group.location and tonumber(group.location.z)) or 0
+        local tx = tonumber(opts.threatX)
+        local ty = tonumber(opts.threatY)
+        local rx, ry = baseX, baseY
+        if tx ~= nil and ty ~= nil then
+            local dx, dy = baseX - tx, baseY - ty
+            local dist = math.sqrt(dx * dx + dy * dy)
+            local targetDist = 65
+            if dist < targetDist then
+                local ux, uy = 1, 0
+                if dist > 0.01 then ux, uy = dx / dist, dy / dist end
+                rx = math.floor(tx + ux * targetDist + 0.5)
+                ry = math.floor(ty + uy * targetDist + 0.5)
+            end
+        end
+        local timeoutHours = math.max(0.25, tonumber(opts.timeoutHours) or 1.5)
+        rv = {
+            x = rx,
+            y = ry,
+            z = baseZ,
+            threatX = tx or baseX,
+            threatY = ty or baseY,
+            minDistance = opts.minDistance,
+            maxDistance = opts.maxDistance,
+            startedAt = at,
+            timeoutAt = at + timeoutHours,
+            membersArrived = {},
+        }
+        group.rendezvous = rv
+        group.location = {
+            id = "rendezvous:" .. tostring(group.id),
+            type = "RENDEZVOUS",
+            name = "Rendezvous",
+            x = rx,
+            y = ry,
+            z = baseZ,
+        }
+        Groups.SetMission(group, "REGROUP", at, true)
+        Groups.SetState(group, "WAITING", at, rv.timeoutAt)
+    end
+
+    if opts.memberId then
+        rv.membersArrived[tostring(opts.memberId)] = true
+        syncMemberToRendezvous(opts.memberId, rv)
+    end
+    if opts.passengerId then
+        rv.membersArrived[tostring(opts.passengerId)] = true
+        syncMemberToRendezvous(opts.passengerId, rv)
+    end
+
+    if not Groups.HasLiveMembers(group) then
+        local ok, reason = Traversal.CompleteRendezvousRegroup(group, at)
+        return ok, ok and "rendezvous_regrouped_migrating" or reason
+    end
+    return true, "rendezvous_waiting"
+end
+
 function Traversal.Arrive(groupOrID, at)
     local group = type(groupOrID) == "table" and groupOrID
         or Groups.Get(groupOrID)
@@ -405,6 +530,12 @@ end
 
 function Traversal.Advance(group, at)
     at = tonumber(at) or Store.WorldAgeHours()
+    if type(group) == "table" and type(group.rendezvous) == "table" then
+        if not Groups.HasLiveMembers(group) or at >= (tonumber(group.rendezvous.timeoutAt) or 0) then
+            return Traversal.CompleteRendezvousRegroup(group, at)
+        end
+        return false, "rendezvous_regrouping"
+    end
     local lod = Groups.RefreshLOD(group, at)
     if lod == "ACTIVE" then
         -- Pause the abstract Core journey while members are live/materialized so

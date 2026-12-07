@@ -55,7 +55,7 @@ Config.GROUP_TYPES = {
 Config.MISSIONS = {
     IDLE = true, SCAVENGE = true, REST = true, PATROL = true,
     RETURN_HOME = true, SEEK_PLAYER = true, SEARCH_AREA = true,
-    FLEE = true, MIGRATE = true, RAID = true, EXTORT = true,
+    FLEE = true, REGROUP = true, MIGRATE = true, RAID = true, EXTORT = true,
     TRADE = true, EXPLORE = true, REINFORCE = true,
 }
 

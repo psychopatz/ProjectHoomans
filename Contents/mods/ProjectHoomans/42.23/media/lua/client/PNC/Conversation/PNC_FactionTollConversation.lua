@@ -9,16 +9,81 @@ local Const = PNC.Const
 
 TollConvo.ActiveDemand = TollConvo.ActiveDemand or nil
 
-local function sendTollDecision(demandID, decision, demand)
+local PLAYER_DECISION_LINES = {
+    pay = {
+        "Fine, take it. Now let me pass.",
+        "Here. Take what you want and let me go.",
+    },
+    leave = {
+        "Easy. I'm backing out.",
+        "Alright, I'm turning around. Keep your distance.",
+    },
+    intimidate = {
+        "Back off. You really don't want to try me.",
+        "Walk away while you still can.",
+    },
+    refuse = {
+        "Forget it. You're not getting a damn thing.",
+        "No deal. Come and take it if you think you can.",
+    },
+    spare = {
+        "Get out of here. Don't let me see you again.",
+        "Grab your people and run. Now.",
+    },
+    drop_gear = {
+        "Drop your gear and get out of here.",
+        "Leave the supplies and walk away.",
+    },
+    no_mercy = {
+        "Too late for mercy.",
+        "You started this. I'm finishing it.",
+    },
+}
+
+local function resolvePlayerDecisionLine(choice, demand, opts)
+    if type(opts) == "table" and type(opts.spokenText) == "string" and opts.spokenText ~= "" then
+        return opts.spokenText
+    end
+    if choice == "drop_gear" and type(demand) == "table" then
+        if demand.demandItemName and tostring(demand.demandItemName) ~= "" then
+            return "Drop that " .. tostring(demand.demandItemName) .. " and get out of here."
+        elseif (tonumber(demand.demandCash) or 0) > 0 then
+            return "Drop $" .. tostring(math.floor(tonumber(demand.demandCash))) .. " and get out of here."
+        end
+    end
+    local pool = PLAYER_DECISION_LINES[choice]
+    if type(pool) ~= "table" or #pool == 0 then return nil end
+    local seed = (getTimestampMs and tonumber(getTimestampMs()) or 0) + #tostring(demand and demand.demandID or "")
+    local idx = (math.floor(seed) % #pool) + 1
+    return pool[idx]
+end
+
+local function speakPlayerDecisionLine(player, demandID, choice, line)
+    if not player or type(line) ~= "string" or line == "" then return end
+    if PNC.PlayerSpeech and type(PNC.PlayerSpeech.Speak) == "function" then
+        pcall(PNC.PlayerSpeech.Speak, player, line, {
+            commandID = "faction_toll_decision",
+            eventID = "toll_decision:" .. tostring(demandID or "toll") .. ":" .. tostring(choice),
+            suppressSocialReaction = true,
+        })
+        return
+    end
+    if type(player.Say) == "function" then
+        pcall(player.Say, player, line)
+    end
+end
+
+local function sendTollDecision(demandID, decision, demand, opts)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
     if not player or not sendClientCommand or not demandID then return false end
     local choice = tostring(decision or "leave")
     local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
     if Perf and type(Perf.PerformForPlayer) == "function" then
         local act = (choice == "pay" or choice == "spare") and "ACCEPT"
-            or ((choice == "refuse" or choice == "no_mercy") and "REFUSE" or "DEPART")
+            or ((choice == "refuse" or choice == "no_mercy" or choice == "intimidate") and "REFUSE" or "DEPART")
         Perf.PerformForPlayer(player, { act = act })
     end
+    speakPlayerDecisionLine(player, demandID, choice, resolvePlayerDecisionLine(choice, demand, opts))
     sendClientCommand(player, Const.MODULE, Const.CMD_FACTION_TOLL_RESPONSE, {
         kind = demand and demand.kind or "demand",
         demandID = demandID,
@@ -78,16 +143,16 @@ function TollConvo.ParseFreeTextDecision(text)
     return nil
 end
 
-function TollConvo.SubmitDecision(decision)
+function TollConvo.SubmitDecision(decision, opts)
     local d = TollConvo.ActiveDemand
     if not d or not d.demandID then return false end
-    return sendTollDecision(d.demandID, decision, d)
+    return sendTollDecision(d.demandID, decision, d, opts)
 end
 
 function TollConvo.SubmitFreeText(text)
     local decision = TollConvo.ParseFreeTextDecision(text)
     if not decision then return false end
-    return TollConvo.SubmitDecision(decision)
+    return TollConvo.SubmitDecision(decision, { spokenText = tostring(text or "") })
 end
 
 function TollConvo.BuildChoices(demand)
