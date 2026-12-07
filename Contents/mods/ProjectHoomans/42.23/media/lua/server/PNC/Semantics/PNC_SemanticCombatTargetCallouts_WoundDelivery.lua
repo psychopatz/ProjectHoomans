@@ -161,7 +161,25 @@ function I.EmitWoundDialogue(record, evType, roleVariant, profile, hitDesc, now,
             topic = "combat_injury",
             clientCooldowns = WOUND_BARK_OPTS.clientCooldowns,
         }
+        local KINSHIP_VOCATIVE = { mother = "Mom", father = "Dad", sister = "sis", brother = "bro" }
+        local function bondVocativeFor(allyRec, injuredRec)
+            local rels = PNC.Relationships
+            local k = "npc:" .. tostring(injuredRec and injuredRec.id or "")
+            local row = rels and type(rels.Get) == "function"
+                and (rels.Get(allyRec.id, k) or rels.Get(allyRec.id, tostring(injuredRec and injuredRec.id or "")))
+                or nil
+            if type(row) ~= "table" and type(allyRec.social) == "table" and type(allyRec.social.relationships) == "table" then
+                row = allyRec.social.relationships[k] or allyRec.social.relationships[tostring(injuredRec and injuredRec.id or "")]
+            end
+            local kind = type(row) == "table" and type(row.bond) == "table"
+                and string.lower(tostring(row.bond.kind or "")) or ""
+            if KINSHIP_VOCATIVE[kind] then return KINSHIP_VOCATIVE[kind] end
+            local full = tostring(injuredRec and (injuredRec.name or injuredRec.displayName) or "hey")
+            return string.match(full, "^([^%s]+)") or full
+        end
         for idx, entry in ipairs(responders) do
+            local allyTokens = buildWoundTokens(record, profile)
+            allyTokens["slot.bond.vocative"] = bondVocativeFor(entry.ally, record)
             S.EnqueueCustomReply({
                 speaker = entry.ally,
                 skipLOSCheck = true,
@@ -181,7 +199,7 @@ function I.EmitWoundDialogue(record, evType, roleVariant, profile, hitDesc, now,
                 delayMs = idx == 1 and 650 or 1350,
                 eventRef = ref .. ":ally" .. tostring(idx),
                 threadID = ref,
-                extraTokens = buildWoundTokens(record, profile),
+                extraTokens = allyTokens,
                 extraContext = {
                     injuryProfile = profile,
                     participantBand = pBand,

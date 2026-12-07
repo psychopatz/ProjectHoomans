@@ -125,6 +125,7 @@ local function setupRealStack()
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_chopper.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_ambient_reactions.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/player_sight.convo",
+        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/social_generic_reactions.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/combat/combat_wound_callouts.convo",
     }
     local scripts = {}
@@ -374,7 +375,7 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
             local victim = { id = "npc_victim", name = "Lenny Burrell", x = 102, y = 100, z = 0, alive = false }
             local sibling = {
                 id = "npc_sibling", name = "Kristy Burrell", x = 104, y = 100, z = 0, alive = true,
-                social = { relationships = { ["npc:npc_victim"] = { bond = { class = "family", kind = "sibling" }, approval = 10 } } },
+                social = { relationships = { ["npc:npc_victim"] = { bond = { class = "family", kind = "brother" }, approval = 10 } } },
             }
             local squadmate = {
                 id = "npc_squad", name = "Vance Holcomb", x = 103, y = 100, z = 0, alive = true,
@@ -383,13 +384,15 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
             PNC.SpatialIndex.UpdateNPC(sibling)
             PNC.SpatialIndex.UpdateNPC(squadmate)
 
-            -- 1. Zombie reanimation prioritizes family witness over closer squadmate and resolves real .convo
+            -- 1. Zombie reanimation prioritizes family witness over closer squadmate and uses natural kinship ("bro"/"my brother")
             local okReanim = env.Beats.OnNPCReanimated(victim, nil, 200000)
             assert(okReanim == true, "OnNPCReanimated must emit reaction when loved one turns near player")
             assert(#env.sentCommands >= 1, "Reanimation opening turn must deliver immediately")
             assert(env.sentCommands[1].npcId == "npc_sibling", "Family member must be prioritized as speaker 1")
-            assert(string.find(env.sentCommands[1].text, "Lenny", 1, true) ~= nil,
-                "Reanimation line must name the turning loved one, got: " .. tostring(env.sentCommands[1].text))
+            assert(string.find(env.sentCommands[1].text, "bro", 1, true) ~= nil,
+                "Reanimation line must use natural kinship term (bro/my brother), got: " .. tostring(env.sentCommands[1].text))
+            assert(string.find(env.sentCommands[1].text, "my family", 1, true) == nil,
+                "Reanimation line must never say robotic 'my family'")
 
             -- 2. WoundArbitration reads rel.bond.class for family/lover instead of falling back to robotic tactical lines
             local cand = WoundArb.ScoreWoundResponderCandidate(sibling, victim, {

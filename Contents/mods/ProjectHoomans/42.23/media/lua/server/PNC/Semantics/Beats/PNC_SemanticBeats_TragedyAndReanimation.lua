@@ -51,8 +51,27 @@ local function firstNameOf(rec)
     return (first and first ~= "") and first or full
 end
 
+local KINSHIP_TERMS = {
+    mother  = { vocative = "Mom",  noun = "my mom" },
+    father  = { vocative = "Dad",  noun = "my dad" },
+    sister  = { vocative = "sis",  noun = "my sister" },
+    brother = { vocative = "bro",  noun = "my brother" },
+}
+
+local function resolveBondTerms(bondClass, bondKind, victim)
+    local kind = string.lower(tostring(bondKind or ""))
+    if KINSHIP_TERMS[kind] then
+        return KINSHIP_TERMS[kind].vocative, KINSHIP_TERMS[kind].noun
+    end
+    local name = firstNameOf(victim)
+    if bondClass == "friend" then
+        return name, "my friend"
+    end
+    return name, name
+end
+
 local function resolveBondTier(witness, victim)
-    if type(witness) ~= "table" or type(victim) ~= "table" then return "default", 0 end
+    if type(witness) ~= "table" or type(victim) ~= "table" then return "default", 0, "" end
     local rels = PNC.Relationships
     local key = "npc:" .. tostring(victim.id or "")
     local row = nil
@@ -64,25 +83,26 @@ local function resolveBondTier(witness, victim)
     then
         row = witness.social.relationships[key] or witness.social.relationships[tostring(victim.id or "")]
     end
-    local bondClass = type(row) == "table" and type(row.bond) == "table"
-        and string.lower(tostring(row.bond.class or "")) or ""
+    local bond = type(row) == "table" and type(row.bond) == "table" and row.bond or nil
+    local bondClass = bond and string.lower(tostring(bond.class or "")) or ""
+    local bondKind = bond and string.lower(tostring(bond.kind or "")) or ""
     local relState = type(row) == "table"
         and string.lower(tostring(row.state or row.category or "")) or ""
     local approval = type(row) == "table" and (tonumber(row.approval) or 0) or 0
 
-    if bondClass == "family" or relState == "family" then return "family", 100 end
-    if bondClass == "lover" or relState == "lover" then return "lover", 95 end
-    if bondClass == "friend" or relState == "friend" or approval >= 35 then return "friend", 75 end
+    if bondClass == "family" or relState == "family" then return "family", 100, bondKind end
+    if bondClass == "lover" or relState == "lover" then return "lover", 95, bondKind end
+    if bondClass == "friend" or relState == "friend" or approval >= 35 then return "friend", 75, bondKind end
 
     local fW = witness.affiliation and witness.affiliation.factionID or witness.factionID
     local fV = victim.affiliation and victim.affiliation.factionID or victim.factionID
     if fW and fV and tostring(fW) == tostring(fV) then
-        return "squad", 45
+        return "squad", 45, ""
     end
     if witness.ownerOnlineID ~= nil and witness.ownerOnlineID == victim.ownerOnlineID then
-        return "squad", 45
+        return "squad", 45, ""
     end
-    return "default", 15
+    return "default", 15, ""
 end
 
 local function pickWitnesses(victim, vx, vy, vz, now)
@@ -92,7 +112,7 @@ local function pickWitnesses(victim, vx, vy, vz, now)
     elseif PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
         list = PNC.SpatialIndex.QueryNPCs(vx, vy, TRAGEDY_WITNESS_RADIUS) or {}
     end
-    local best, bestScore, bestTier = nil, -1, "default"
+    local best, bestScore, bestTier, bestKind = nil, -1, "default", ""
     local second, secondScore = nil, -1
     local vid = tostring(victim and victim.id or "")
     for i = 1, #list do
@@ -100,17 +120,17 @@ local function pickWitnesses(victim, vx, vy, vz, now)
         if type(rec) == "table" and rec.alive ~= false and tostring(rec.id or "") ~= vid then
             local rz = tonumber(rec.z) or 0
             if math.abs(rz - vz) <= 1 then
-                local tier, score = resolveBondTier(rec, victim)
+                local tier, score, kind = resolveBondTier(rec, victim)
                 if score > bestScore then
                     second, secondScore = best, bestScore
-                    best, bestScore, bestTier = rec, score, tier
+                    best, bestScore, bestTier, bestKind = rec, score, tier, kind
                 elseif score > secondScore then
                     second, secondScore = rec, score
                 end
             end
         end
     end
-    return best, second, bestTier
+    return best, second, bestTier, bestKind
 end
 
 Beats.RegisterHook("combat.ally_reanimated", {
@@ -124,10 +144,10 @@ Beats.RegisterHook("combat.ally_reanimated", {
         return Beats.BuildWorldThread(a, b, {
             refPrefix = "reanimated:" .. tostring(payload.victimID or "npc"),
             family = "combat_ally_reanimated",
-            poolID = "combat.ally.reanimated",
+            poolID = "semantic.corpse.reanimated",
             eventType = "combat_ally_reanimated",
-            domain = "combat",
-            channel = "combat",
+            domain = "social",
+            channel = "social",
             topic = tostring(payload.bondTier or "default"),
             openAct = "WARN",
             replyAct = "REACT",
@@ -139,6 +159,8 @@ Beats.RegisterHook("combat.ally_reanimated", {
             acousticClass = "shout",
             tokens = {
                 ["slot.victim.name"] = tostring(payload.victimName or "them"),
+                ["slot.bond.vocative"] = tostring(payload.bondVocative or payload.victimName or "them"),
+                ["slot.bond.noun"] = tostring(payload.bondNoun or payload.victimName or "them"),
             },
         })
     end,
@@ -155,10 +177,10 @@ Beats.RegisterHook("combat.ally_death_witness", {
         return Beats.BuildWorldThread(a, b, {
             refPrefix = "death:" .. tostring(payload.victimID or "npc"),
             family = "combat_ally_death_witness",
-            poolID = "combat.ally.death_witness",
+            poolID = "semantic.corpse.death_witness",
             eventType = "combat_ally_death_witness",
-            domain = "combat",
-            channel = "combat",
+            domain = "social",
+            channel = "social",
             topic = tostring(payload.bondTier or "default"),
             openAct = "REACT",
             replyAct = "COMFORT",
@@ -170,6 +192,8 @@ Beats.RegisterHook("combat.ally_death_witness", {
             acousticClass = "shout",
             tokens = {
                 ["slot.victim.name"] = tostring(payload.victimName or "them"),
+                ["slot.bond.vocative"] = tostring(payload.bondVocative or payload.victimName or "them"),
+                ["slot.bond.noun"] = tostring(payload.bondNoun or payload.victimName or "them"),
             },
         })
     end,
@@ -190,8 +214,9 @@ local function emitTragedyBeat(eventName, storyKind, victim, at)
         return false, "out_of_player_range"
     end
 
-    local anchor, partner, bondTier = pickWitnesses(victim, vx, vy, vz, now)
+    local anchor, partner, bondTier, bondKind = pickWitnesses(victim, vx, vy, vz, now)
     if not anchor then return false, "no_witness" end
+    local vocative, noun = resolveBondTerms(bondTier, bondKind, victim)
 
     local ok, res = Beats.Emit(eventName, {
         anchor = anchor,
@@ -199,6 +224,8 @@ local function emitTragedyBeat(eventName, storyKind, victim, at)
         victimID = tostring(victim.id),
         victimName = firstNameOf(victim),
         bondTier = bondTier,
+        bondVocative = vocative,
+        bondNoun = noun,
     }, now)
     if ok then
         markDeduped(key, now)

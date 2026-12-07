@@ -70,14 +70,14 @@ dialogue combat.injury.visible_observation
 
 dialogue combat.wound.ally_reaction
   say [topic=family_bite_lethal] as family_bite_lethal:
-    "NO! {addressee.name}, tell me it didn't break skin—please! I can't lose you too!"
-    "God, no, not you, {addressee.name}! Stay right beside me, I'm not letting go!"
+    "NO! {slot.bond.vocative}, tell me it didn't break skin—please! I can't lose you!"
+    "God, no, not you, {slot.bond.vocative}! Stay right beside me, I'm not letting go!"
   say [topic=family_critical] as family_critical:
-    "{addressee.name}!! Oh God, you're bleeding so bad—hold on to me, I'm not losing my family!"
-    "Stay awake, {addressee.name}! Keep pressure on your {slot.wound.part}—I've got you, don't you dare go!"
+    "{slot.bond.vocative}!! Oh God, you're bleeding so bad—hold on to me, don't you dare go!"
+    "Stay awake, {slot.bond.vocative}! Keep pressure on your {slot.wound.part}—I've got you!"
   say [topic=family_wounded] as family_wounded:
-    "{addressee.name}, you're hurt! Get behind me right now, let me look at your {slot.wound.part}!"
-    "Dammit, it got your {slot.wound.part}, {addressee.name}! Stick to my shoulder, I'm not letting anything touch you!"
+    "{slot.bond.vocative}, you're hurt! Get behind me right now, let me look at your {slot.wound.part}!"
+    "Dammit, it got your {slot.wound.part}, {slot.bond.vocative}! Stick to my shoulder!"
   say [topic=lover_bite_lethal] as lover_bite_lethal:
     "No, no, no—{addressee.name}, look at me! Please tell me it's just a scratch, I can't do this without you!"
     "Don't you say goodbye to me, {addressee.name}! Stay with me—we'll figure something out!"
@@ -285,59 +285,3 @@ dialogue combat.injury.pain_reaction
     "Agh, another hard hit on my {slot.wound.part}! I'm taking too many wounds!"
   say [default] as default:
     "Gah, took a hit to my {slot.wound.part}!"
-
-dialogue combat.ally.reanimated
-  say [topic=family, role=open] as family_reanimated_open:
-    "NO—God, no! {slot.victim.name} is turning!! Somebody help me, I can't—that's my family!"
-    "{slot.victim.name}?! Oh God, they're getting back up—please, don't make me do this!"
-  say [topic=family, role=reply] as family_reanimated_reply:
-    "Get back! That's not {slot.victim.name} anymore—let me handle it, don't look!"
-    "I'm so sorry—step behind me, we have to put them down before they bite someone!"
-  say [topic=lover, role=open] as lover_reanimated_open:
-    "No, no, no—{slot.victim.name} is coming back! Oh God, I can't shoot them—somebody help!"
-    "{slot.victim.name}, please—they're gone, they're turning! God, why?!"
-  say [topic=lover, role=reply] as lover_reanimated_reply:
-    "Move back, I'll do it—don't watch! That's not {slot.victim.name} anymore!"
-    "Step back right now! I'm sorry, I've got this—just get clear!"
-  say [topic=friend, role=open] as friend_reanimated_open:
-    "Aw hell, {slot.victim.name} turned!! Back off—they're not with us anymore!"
-    "Shit—{slot.victim.name} is getting back up! I hate this, watch out!"
-  say [topic=friend, role=reply] as friend_reanimated_reply:
-    "Put 'em to rest quick—they wouldn't want to walk around like that."
-    "Dammit... stay clear, I'll end it fast."
-  say [role=open] as squad_reanimated_open:
-    "Watch out—{slot.victim.name} just turned! Put 'em down!"
-    "Shit! {slot.victim.name} is reanimating—weapons up!"
-  say [role=reply] as squad_reanimated_reply:
-    "Eyes sharp—don't hesitate, they're one of the dead now!"
-    "I've got 'em—keep your distance!"
-  say [default] as default_reanimated:
-    "Watch out—{slot.victim.name} turned into a walker! Put 'em down!"
-
-dialogue combat.ally.death_witness
-  say [topic=family, role=open] as family_death_open:
-    "NO!! {slot.victim.name}!! Get up, please get up—don't leave me out here!"
-    "Oh God, no—{slot.victim.name} is gone!! Somebody help them, please!!"
-  say [topic=family, role=reply] as family_death_reply:
-    "I'm so sorry—we have to keep moving or they'll get us too! Stay with me!"
-    "Hold on to me—there's nothing left we can do for {slot.victim.name}, we can't die here too!"
-  say [topic=lover, role=open] as lover_death_open:
-    "{slot.victim.name}!! No, no, no—wake up! You promised we'd make it out of this!"
-    "Oh God, {slot.victim.name}... please don't go—not like this!"
-  say [topic=lover, role=reply] as lover_death_reply:
-    "I know, I know—I'm so sorry. Let's get you clear of the dead first!"
-    "Come on, stay on your feet—{slot.victim.name} wouldn't want you going down next!"
-  say [topic=friend, role=open] as friend_death_open:
-    "Dammit, we lost {slot.victim.name}!! Rest easy, friend—we'll make 'em pay!"
-    "No—{slot.victim.name} is down for good! Shit, I can't believe it!"
-  say [topic=friend, role=reply] as friend_death_reply:
-    "Keep your head up—we honor {slot.victim.name} by making it through this."
-    "Damn shame... stay sharp, don't let them take another one of us."
-  say [role=open] as squad_death_open:
-    "{slot.victim.name} is down! We lost one—watch your flanks!"
-    "Shit, {slot.victim.name} didn't make it! Tighten up!"
-  say [role=reply] as squad_death_reply:
-    "Keep moving—don't freeze up on me now!"
-    "Eyes front! We mourn when we're safe!"
-  say [default] as default_death:
-    "{slot.victim.name} is down! Watch your flank!"
