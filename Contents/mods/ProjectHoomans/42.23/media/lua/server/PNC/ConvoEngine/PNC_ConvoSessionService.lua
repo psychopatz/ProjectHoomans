@@ -114,26 +114,30 @@ local function deliverLine(session, speakerID, targetID, text, offers, dialogueA
     local targetRec = targetID and resolveRecord(targetID) or nil
 
     local plan, offerIDs = buildOfferResponsePlan(session, text, dialogueAct, offers)
-    local lane = (session.mode == "encounter" or session.urgent == true) and "scene" or "ambient"
+    local lane = (session.mode == "encounter" or session.urgent == true) and "scene" or "beat"
     local pace = paceMsForText(text)
     local lock = getSceneLock()
-    if lock and type(lock.Acquire) == "function" then
+    if lane == "scene" and lock and type(lock.Acquire) == "function" then
         lock.Acquire(tostring(speakerID), session.id, lane, pace + 1200, now)
     end
     if targetRec and SceneStaging and type(SceneStaging.StageTurn) == "function" then
         SceneStaging.StageTurn(rec, targetRec, pace + 600, now)
     end
 
+    local ref = session.id .. ":" .. tostring(session.turnCount) .. ":" .. tostring(roleTag or "turn")
     local delivered = transport.Deliver(rec, now, {
         eventType = "convo_session_" .. tostring(roleTag or "turn"),
-        speechEventID = session.id .. ":" .. tostring(session.turnCount),
+        eventRef = ref,
+        speechEventID = ref,
         act = dialogueAct or "INFORM",
         topic = session.topic,
         text = text,
         poolID = "story." .. tostring(session.storyID) .. "." .. tostring(session.nodeID),
         threadID = session.id,
-        lane = lane,
         sceneID = session.id,
+        sceneKey = session.id,
+        streamKey = "convo_session:" .. tostring(speakerID),
+        lane = lane,
         priority = lane == "scene" and 85 or 35,
         ttlMs = pace + 2500,
         offerIDs = #offerIDs > 0 and offerIDs or nil,
@@ -217,12 +221,27 @@ local function scheduleNextAutonomous(sessionID, delayMs, now)
 
     local stepKey = Service.STEP_TAG .. ":" .. sessionID
     entry.pendingStepKey = stepKey
+    local anchorRec = resolveRecord(entry.session.working.lastSpeakerID or entry.session.initiatorID)
+    local partnerRec = nil
+    for i = 1, #(entry.session.participantOrder or {}) do
+        local pid = entry.session.participantOrder[i]
+        if pid ~= (entry.session.working.lastSpeakerID or entry.session.initiatorID) then
+            local cand = resolveRecord(pid)
+            if cand and cand.alive ~= false then partnerRec = cand; break end
+        end
+    end
+    local stepLane = (entry.session.mode == "encounter" or entry.session.urgent == true) and "scene" or "beat"
     beats.SchedulePacedStep({
         tag = Service.STEP_TAG,
-        key = stepKey,
-        runAt = now + (tonumber(delayMs) or Service.TURN_PACE_MIN_MS),
+        threadID = sessionID,
+        sceneID = sessionID,
+        lane = stepLane,
+        speaker = partnerRec or anchorRec,
+        addressee = anchorRec,
+        dueAt = now + (tonumber(delayMs) or Service.TURN_PACE_MIN_MS),
+        ttlMs = 15000,
         payload = { sessionID = sessionID },
-        deliverFn = function(stepEntry, _, stepNow)
+        deliver = function(stepEntry, _, stepNow)
             local sid = stepEntry and stepEntry.payload and stepEntry.payload.sessionID
             local active = sid and Service._sessions[sid] or nil
             if not active or active.session.status ~= "active" then
@@ -246,10 +265,17 @@ local function scheduleNextAutonomous(sessionID, delayMs, now)
                 stepNow
             )
             if step.replyText and step.replyText ~= "" then
+                local respRec = resolveRecord(step.responderID)
+                local actRec = resolveRecord(step.actorID)
                 beats.SchedulePacedStep({
                     tag = Service.STEP_TAG,
-                    key = Service.STEP_TAG .. ":" .. sid .. ":reply",
-                    runAt = stepNow + choicePace,
+                    threadID = sid,
+                    sceneID = sid,
+                    lane = stepLane,
+                    speaker = respRec or actRec,
+                    addressee = actRec,
+                    dueAt = stepNow + choicePace,
+                    ttlMs = 15000,
                     payload = {
                         sessionID = sid,
                         responderID = step.responderID,
@@ -258,7 +284,7 @@ local function scheduleNextAutonomous(sessionID, delayMs, now)
                         offers = step.offers,
                         terminal = step.terminal == true,
                     },
-                    deliverFn = function(replyEntry, _, replyNow)
+                    deliver = function(replyEntry, _, replyNow)
                         local rp = replyEntry and replyEntry.payload or nil
                         local cur = rp and Service._sessions[rp.sessionID] or nil
                         if not cur then return false end

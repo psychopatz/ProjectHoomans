@@ -450,7 +450,7 @@ local function resolveSkirmish(skirmish, now)
                 local sFlavor = Beats.ResolveArchetypeFlavor(slayer)
                 local sRole = resolveSlayerReplyRole(sFlavor, intensity)
                 local replyTokens = {
-                    ["listener.name"] = tostring(ally1.name or ally1.fullName or "friend"),
+                    ["listener.name"] = firstToken(ally1.name or ally1.fullName, "friend"),
                     ["slot.kill.count"] = tokens["slot.kill.count"],
                     ["slot.injured.name"] = tokens["slot.injured.name"],
                 }
