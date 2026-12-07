@@ -177,11 +177,22 @@ function Behavior.Tick(record, zombie, now)
                 end
                 local orderKind = tostring(record.orderSpec and record.orderSpec.kind or "")
                 local travelKind = tostring(Const.ORDER_TRAVEL or "travel")
+                local activeLease = PNC.TaskLeaseService and type(PNC.TaskLeaseService.ForNPC) == "function"
+                    and PNC.TaskLeaseService.ForNPC(record.id) or nil
+                local busyWithMedicalOrWorldItem = activeLease ~= nil
+                    and (activeLease.sourceDomain == "medical" or activeLease.sourceDomain == "world_item")
                 if orderKind ~= travelKind
+                    and not busyWithMedicalOrWorldItem
                     and PNC.WorldItemService and PNC.WorldItemService.RequestBandageRip
                 then
                     PNC.WorldItemService.RequestBandageRip(record, {
                         urgent = true,
+                        radius = 5,
+                        maxSquares = 48,
+                        maxSources = 16,
+                        maxItems = 48,
+                        maxTimeMs = 2,
+                        cooldownMs = 10000,
                         targetCount = 1,
                         source = "wounded_no_bandage",
                     })

@@ -71,8 +71,15 @@ local function buildParticipantsAndAudience(record, peerRecords, roleMap, radius
 
     local audience = {}
     local players = {}
-    if PsychopatzCore and PsychopatzCore.Players and type(PsychopatzCore.Players.List) == "function" then
-        players = PsychopatzCore.Players.List() or {}
+    if PsychopatzCore and PsychopatzCore.Players then
+        if type(PsychopatzCore.Players.List) == "function" then
+            players = PsychopatzCore.Players.List() or {}
+        elseif type(PsychopatzCore.Players.ForEachAuthorityPlayer) == "function" then
+            PsychopatzCore.Players.ForEachAuthorityPlayer(function(p) players[#players + 1] = p end)
+        end
+    elseif type(getSpecificPlayer) == "function" then
+        local p0 = getSpecificPlayer(0)
+        if p0 then players[1] = p0 end
     end
     local ax, ay, az = tonumber(record.x) or 0, tonumber(record.y) or 0, tonumber(record.z) or 0
     if okCtx and type(ctxMod) == "table" and type(ctxMod.AudienceFromPlayers) == "function" then
@@ -570,8 +577,15 @@ function Service.TryTriggerAmbientBubble(at, opts)
     local players = {}
     if opts.player then
         players = { opts.player }
-    elseif PsychopatzCore and PsychopatzCore.Players and type(PsychopatzCore.Players.List) == "function" then
-        players = PsychopatzCore.Players.List() or {}
+    elseif PsychopatzCore and PsychopatzCore.Players then
+        if type(PsychopatzCore.Players.List) == "function" then
+            players = PsychopatzCore.Players.List() or {}
+        elseif type(PsychopatzCore.Players.ForEachAuthorityPlayer) == "function" then
+            PsychopatzCore.Players.ForEachAuthorityPlayer(function(p) players[#players + 1] = p end)
+        end
+    elseif type(getSpecificPlayer) == "function" then
+        local p0 = getSpecificPlayer(0)
+        if p0 then players[1] = p0 end
     end
     local anchorPlayer = players[1]
     if not anchorPlayer then

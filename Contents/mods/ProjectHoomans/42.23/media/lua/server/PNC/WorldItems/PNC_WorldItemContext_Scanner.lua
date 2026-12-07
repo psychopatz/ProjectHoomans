@@ -100,7 +100,13 @@ local function inspectSource(source, npcId, filter, options, distSq, now)
     local inspectOpts = source.sourceType == "corpse"
         and { sourceType = "corpse", allowEquipped = true }
         or options
+    local deadlineCheck = type(options.isTimedOut) == "function" and options.isTimedOut or nil
+    local inspectedCount = 0
     for i = 1, limit do
+        if deadlineCheck and (i % 16 == 1) and deadlineCheck() then
+            break
+        end
+        inspectedCount = inspectedCount + 1
         local entry = raw[i]
         local key = Claims.MakeKey(source.sourceType, source.x, source.y, source.z, entry.item)
         if not Claims.IsClaimedByOther(key, npcId, now) then
@@ -119,7 +125,7 @@ local function inspectSource(source, npcId, filter, options, distSq, now)
             end
         end
     end
-    return best, limit
+    return best, inspectedCount
 end
 
 function Scanner.FindBestCandidate(record, options)
@@ -152,13 +158,19 @@ function Scanner.FindBestCandidate(record, options)
     local timedOut = false
     local best, maxRing, buckets = nil, radius, {}
 
+    local function isTimedOut()
+        if timedOut then return true end
+        if startedWallMs ~= nil and ((tonumber(wallClock()) or startedWallMs) - startedWallMs) >= maxTimeMs then
+            timedOut = true
+            return true
+        end
+        return false
+    end
+
     local function visit(dx, dy)
         if timedOut or visitedSq >= maxSquares or visitedSrc >= maxSources or inspected >= maxItems then return true end
-        if startedWallMs ~= nil and visitedSq > 0 and (visitedSq % 8 == 0) then
-            if ((tonumber(wallClock()) or startedWallMs) - startedWallMs) >= maxTimeMs then
-                timedOut = true
-                return true
-            end
+        if visitedSq > 0 and (visitedSq % 4 == 0) and isTimedOut() then
+            return true
         end
         local distSq = dx * dx + dy * dy
         if distSq > radiusSq then return false end
@@ -177,11 +189,12 @@ function Scanner.FindBestCandidate(record, options)
         if not sqEntry then return false end
 
         for i = 1, #sqEntry.entries do
-            if visitedSrc >= maxSources or inspected >= maxItems then break end
+            if timedOut or visitedSrc >= maxSources or inspected >= maxItems or isTimedOut() then break end
             visitedSrc = visitedSrc + 1
             local cand, count = inspectSource(sqEntry.entries[i], npcId, filter, {
                 sourceTypes = options.sourceTypes, hasScissors = options.hasScissors,
                 maxItems = maxItems - inspected,
+                isTimedOut = isTimedOut,
             }, distSq, now)
             inspected = inspected + count
             Scanner.Metrics.itemsInspected = Scanner.Metrics.itemsInspected + count
@@ -192,18 +205,22 @@ function Scanner.FindBestCandidate(record, options)
                 end
             end
         end
-        return false
+        return timedOut
     end
 
     for ring = 0, radius do
-        if ring > maxRing then Scanner.Metrics.earlyExits = Scanner.Metrics.earlyExits + 1; break end
+        if timedOut or ring > maxRing then
+            if ring > maxRing and not timedOut then Scanner.Metrics.earlyExits = Scanner.Metrics.earlyExits + 1 end
+            break
+        end
         if ring == 0 then
             if visit(0, 0) then break end
         else
             for dx = -ring, ring do if visit(dx, -ring) or visit(dx, ring) then break end end
+            if timedOut then break end
             for dy = -ring + 1, ring - 1 do if visit(-ring, dy) or visit(ring, dy) then break end end
         end
-        if visitedSq >= maxSquares or visitedSrc >= maxSources or inspected >= maxItems then break end
+        if timedOut or visitedSq >= maxSquares or visitedSrc >= maxSources or inspected >= maxItems then break end
     end
 
     if best then Scanner.Metrics.candidatesFound = Scanner.Metrics.candidatesFound + 1; return best, nil end
