@@ -383,14 +383,16 @@ end
 
 function Beats.ProbeLocalBeat(at)
     local now = nowMs(at)
-    if type(Beats.CheckGroupBanter) == "function" then
-        local ok, res = Beats.CheckGroupBanter(now, { forceProbe = true })
+    local coPresence = PNC.CoPresenceService
+    if coPresence and type(coPresence.TryTriggerAmbientBubble) == "function" then
+        local ok, reason, res = coPresence.TryTriggerAmbientBubble(now, { forceProbe = true })
         if ok then
-            return { ok = true, reason = "probed_banter", threadID = tostring(res or "") }
+            local sceneID = type(res) == "table" and (res.sceneID or (res.scene and res.scene.id)) or res
+            return { ok = true, reason = "probed_social_scene", threadID = tostring(sceneID or "") }
         end
-        return { ok = false, reason = tostring(res or "NO_ELIGIBLE_PAIR") }
+        return { ok = false, reason = tostring(reason or "NO_ELIGIBLE_PAIR") }
     end
-    return { ok = false, reason = "group_banter_unavailable" }
+    return { ok = false, reason = "copresence_unavailable" }
 end
 
 function Beats.GetAuditAllocatedState()
@@ -427,6 +429,7 @@ function Beats.AuditLog(eventName, fields)
             elseif k == "reason" or k == "dropCode" then trace.dropReason = v
             elseif k == "speaker" then trace.speaker = v
             elseif k == "line" then trace.line = v
+            elseif k == "frontier" then trace.frontierCount = tonumber(v)
             end
         end
         Beats.RecordDecisionTrace(trace)
@@ -607,12 +610,11 @@ function Beats.LogAuditSnapshot(reason, at)
         })
     end
 
-    if type(Beats.GetGroupBanterAuditState) == "function" then
-        local gb = Beats.GetGroupBanterAuditState(now)
-        Beats.AuditLog("banter_state", {
-            "globalCooldownRemainingMs=" .. tostring(gb.globalCooldownRemainingMs or 0),
-            "trackedGroups=" .. tostring(gb.trackedGroups or 0),
-            "banterSeq=" .. tostring(gb.banterSeq or 0),
+    local coPresence = PNC.CoPresenceService
+    if coPresence then
+        local rem = math.max(0, (tonumber(coPresence.AmbientGlobalCooldownUntil) or 0) - now)
+        Beats.AuditLog("social_ambient_state", {
+            "globalCooldownRemainingMs=" .. tostring(rem),
         })
     end
 

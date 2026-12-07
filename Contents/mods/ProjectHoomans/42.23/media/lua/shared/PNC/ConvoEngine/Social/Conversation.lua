@@ -289,6 +289,59 @@ function Conversation.New(options)
         local frontier = Affordances.collectForResponder(
             affordanceContext, responder
         )
+        -- If the scene or response plan exposes compiled .convo story branchOffers,
+        -- score them through the actor-agnostic OfferRealizer.PickAutonomous engine
+        -- (7 personality axes, mood, traits, relationship) before falling back to
+        -- generic ChoicePolicy over generated affordances.
+        local offerRealizer = PNC.ConvoEngine and PNC.ConvoEngine.OfferRealizer or nil
+        local storyID = social.storyID
+            or (affordanceContext.sceneResponsePlan and affordanceContext.sceneResponsePlan.storyID)
+            or nil
+        local storyOffers = nil
+        if storyID and offerRealizer and type(offerRealizer.PickAutonomous) == "function" then
+            local flowReg = PNC.ConvoEngine and PNC.ConvoEngine.FlowRegistry or nil
+            local nodeID = social.storyNodeID or "start"
+            if flowReg and type(flowReg.GetNode) == "function" then
+                local node = flowReg.GetNode(storyID, nodeID)
+                if type(node) == "table" and type(node.branchOffers) == "table" and #node.branchOffers > 0 then
+                    storyOffers = node.branchOffers
+                end
+            end
+        end
+        if type(storyOffers) == "table" and #storyOffers > 0 then
+            local disposition = type(projected.disposition) == "table" and projected.disposition
+                or (type(actor.personality) == "table" and actor.personality)
+                or {}
+            local picked, pickedScore = offerRealizer.PickAutonomous(storyOffers, disposition, projected, {
+                seed = tostring(scene.id or "") .. ":" .. tostring(actorID) .. ":" .. tostring(#self:History(scene.id)),
+            })
+            if type(picked) == "table" then
+                return {
+                    selected = {
+                        id = picked.id,
+                        strategy = picked.intent or picked.speechAct or "CHAT",
+                        stance = picked.stance or "NEUTRAL",
+                        display = {
+                            utterance = picked.say or picked.utterance or picked.label,
+                            label = picked.label,
+                        },
+                        frame = {
+                            intent = picked.intent or "CHAT",
+                            speechAct = picked.speechAct or picked.intent or "CHAT",
+                            subject = picked.subject or social.subject,
+                            topic = social.topic,
+                            storyID = storyID,
+                            targetNodeID = picked.targetNodeID or picked.id,
+                        },
+                    },
+                    selectedScore = tonumber(pickedScore) or 0.75,
+                    reason = "story_offer_autonomous_pick",
+                    targetID = targetID,
+                    frontierCount = #storyOffers,
+                    actorID = actorID,
+                }
+            end
+        end
         local choice = ChoicePolicy.Select(frontier, {
             motive = social.motive,
             relevance = social.relevance,

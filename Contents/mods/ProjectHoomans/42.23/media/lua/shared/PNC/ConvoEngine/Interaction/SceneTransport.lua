@@ -219,12 +219,15 @@ function Transport.BuildPacket(scene, result, audience)
             }
         end
     else
-        -- Observers can render the already-selected line, but receive no
-        -- response plan, offers, lifecycle capsule, or scene-resume token.
+        -- Observers can render the already-selected line and see joinable scene
+        -- metadata (sceneID/topic/activeSpeakerID) so clicking either NPC or
+        -- opening inline chat lets them jump in, without forcibly opening UI.
         packet.offerIDs = {}
         packet.responsePlan = nil
         packet.interaction = nil
         packet.sceneHandoff = nil
+        packet.joinable = scene.status == "active"
+        packet.activeSpeakerID = packet.speakerID
     end
     return packet
 end
@@ -295,6 +298,8 @@ function Transport.BuildAffordancePacket(scene, selected, spec, audience)
         audienceRole = "observer",
         observerOnly = true,
         recipientKind = "npc",
+        joinable = scene.status == "active",
+        activeSpeakerID = speakerID,
     }
     return packet
 end

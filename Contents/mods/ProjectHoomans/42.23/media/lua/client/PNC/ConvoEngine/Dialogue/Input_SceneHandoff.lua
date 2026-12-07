@@ -56,8 +56,23 @@ end
 function Internal.SubmitSceneHandoffFrame(view, frame)
     local root = view and view.spec and view.spec.context or nil
     local handoff = root and root.sceneHandoff or nil
+    local joinScene = false
     if type(handoff) ~= "table" or handoff.waiting ~= true then
-        return false, nil, nil
+        local pres = PNC.Semantics and PNC.Semantics.InteractionScenePresentation or nil
+        local targetID = root and (root.npcID or root.targetID or (root.npc and root.npc.id)) or nil
+        local overheard = pres and type(pres.GetJoinableSceneForNPC) == "function"
+            and pres.GetJoinableSceneForNPC(targetID) or nil
+        if type(overheard) == "table" and overheard.sceneID then
+            handoff = {
+                sceneID = overheard.sceneID,
+                expectedSceneSequence = overheard.sequence,
+                npcID = targetID or overheard.speakerID,
+                waiting = true,
+            }
+            joinScene = true
+        else
+            return false, nil, nil
+        end
     end
     if type(frame) ~= "table"
         or tostring(frame.kind or "") ~= "semantic_click_frame"
@@ -106,6 +121,8 @@ function Internal.SubmitSceneHandoffFrame(view, frame)
             sceneID = handoff.sceneID,
             expectedSceneSequence = handoff.expectedSceneSequence,
             npcID = handoff.npcID,
+            responderID = handoff.npcID,
+            joinScene = joinScene,
             semantic = semantic,
         }
     )

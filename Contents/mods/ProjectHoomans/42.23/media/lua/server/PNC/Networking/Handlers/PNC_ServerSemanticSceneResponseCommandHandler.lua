@@ -80,6 +80,17 @@ local function handle(player, args)
         tonumber(args.expectedSceneSequence),
         semantic
     )
+    if not result
+        and args.joinScene == true
+        and (reason == "scene_player_not_participant" or reason == "scene_not_waiting_for_player")
+    then
+        result, reason = Runtime.JoinAndEmit(
+            sceneID,
+            { id = key, actor = player },
+            clean(args.responderID, 96),
+            semantic
+        )
+    end
     if not result then return false, reason end
 
     local scene = Runtime.Get(sceneID)

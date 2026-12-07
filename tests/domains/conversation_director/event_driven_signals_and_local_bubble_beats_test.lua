@@ -361,12 +361,19 @@ T.suite("conversation_director.event_driven_signals_and_local_bubble_beats", fun
         local env = setupRealB3Stack()
         local Beats = env.Beats
 
+        _G.MoodleType = _G.MoodleType or {
+            ENDURANCE = "ENDURANCE",
+            TIRED = "TIRED",
+            HUNGRY = "HUNGRY",
+            THIRST = "THIRST",
+            HEAVY_LOAD = "HEAVY_LOAD",
+        }
         local player = makePlayer(1, 100, 100, 0)
         player.isDead = function() return false end
         player.getMoodles = function()
             return {
                 getMoodleLevel = function(_, key)
-                    if tostring(key) == "Hungry" then return 3 end
+                    if string.upper(tostring(key)) == "HUNGRY" then return 3 end
                     return 0
                 end,
             }

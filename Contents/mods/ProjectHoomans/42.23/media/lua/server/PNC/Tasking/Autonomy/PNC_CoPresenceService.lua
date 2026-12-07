@@ -8,14 +8,136 @@ PNC.CoPresenceService = PNC.CoPresenceService or {}
 local Service = PNC.CoPresenceService
 local AutonomyAdRegistry = PNC.AutonomyAd and PNC.AutonomyAd.Registry
 if not AutonomyAdRegistry and type(require) == "function" then
-    AutonomyAdRegistry = require "PNC/AutonomyAd/Registry"
+    local okReg, loadedReg = pcall(require, "PNC/AutonomyAd/Registry")
+    AutonomyAdRegistry = okReg and loadedReg or nil
 end
 
 Service.MAX_NEIGHBORS = 16
 Service.DEFAULT_COOLDOWN_MS = 45000
+Service.AMBIENT_GLOBAL_COOLDOWN_MS = 18000
+Service.AMBIENT_PAIR_COOLDOWN_MS = 42000
+Service.AMBIENT_BUBBLE_RADIUS = 16
+Service.AMBIENT_PAIR_RADIUS = 10
+Service.CROSS_FACTION_COOLDOWN_MS = 90000
 Service.CooldownUntil = Service.CooldownUntil or {}
 Service.PairCooldownUntil = Service.PairCooldownUntil or {}
+Service.AmbientGlobalCooldownUntil = tonumber(Service.AmbientGlobalCooldownUntil) or 0
+Service.CrossFactionCooldownUntil = tonumber(Service.CrossFactionCooldownUntil) or 0
 Service.LastDiagnostics = Service.LastDiagnostics or {}
+
+local STORY_GOSSIP_ROTATION = {
+    { storyID = "story_gossip_world", topic = "world_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "WORLD_GOSSIP" },
+    { storyID = "story_gossip_radio", topic = "radio_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "RADIO_GOSSIP" },
+    { storyID = "story_gossip_media", topic = "media_gossip", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "MEDIA_GOSSIP" },
+    { storyID = "thematic_social", topic = "thematic_social", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "SOCIAL" },
+}
+local storyRotationSeq = 0
+
+local function resolveRecordById(npcId)
+    local reg = PNC.Registry
+    if reg and type(reg.Get) == "function" then
+        return reg.Get(npcId)
+    end
+    return nil
+end
+
+local function buildParticipantsAndAudience(record, peerRecords, roleMap, radius)
+    local okCtx, ctxMod = pcall(require, "PNC/ConvoEngine/Interaction/SceneAdopters_Context")
+    local participants = {}
+    local function makeRow(rec, role)
+        if type(rec) ~= "table" or not rec.id or rec.alive == false then return nil end
+        local row
+        if okCtx and type(ctxMod) == "table" and type(ctxMod.Participant) == "function" then
+            row = ctxMod.Participant(rec)
+        else
+            row = { id = tostring(rec.id), actor = rec, kind = "npc", adapterContext = {} }
+        end
+        if row then
+            row.role = role or "participant"
+        end
+        return row
+    end
+
+    local p1 = makeRow(record, roleMap and roleMap[tostring(record.id)] or "initiator")
+    if p1 then participants[#participants + 1] = p1 end
+    for i = 1, #(peerRecords or {}) do
+        local peer = peerRecords[i]
+        local row = makeRow(peer, roleMap and roleMap[tostring(peer.id)] or "responder")
+        if row then
+            participants[#participants + 1] = row
+            if #participants >= 4 then break end
+        end
+    end
+
+    local audience = {}
+    local players = {}
+    if PsychopatzCore and PsychopatzCore.Players and type(PsychopatzCore.Players.List) == "function" then
+        players = PsychopatzCore.Players.List() or {}
+    end
+    local ax, ay, az = tonumber(record.x) or 0, tonumber(record.y) or 0, tonumber(record.z) or 0
+    if okCtx and type(ctxMod) == "table" and type(ctxMod.AudienceFromPlayers) == "function" then
+        audience = ctxMod.AudienceFromPlayers(players, ax, ay, az, tonumber(radius) or Service.AMBIENT_BUBBLE_RADIUS)
+    end
+    return participants, audience
+end
+
+-- Topic priority (locked):
+-- 1. World-grounded (recent StoryMoments / WorldKnowledge)
+-- 2. Compiled .convo story gossip (story_gossip_world/radio/media/thematic_social)
+-- 3. General social check-in via GeneratedAffordanceProvider
+local function selectAmbientTopicSeed(record, sitId, now)
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    if Dir and type(Dir.GetRecentStoryMoment) == "function" then
+        local factionID = record.affiliation and record.affiliation.factionID or nil
+        local scopeKey = factionID and ("faction:" .. tostring(factionID)) or "world:nearby"
+        local okM, moment = pcall(Dir.GetRecentStoryMoment, scopeKey, now)
+        if okM and type(moment) == "table" and tostring(moment.topic or "") ~= "" then
+            return {
+                motive = "INFORM",
+                intent = "SHARE_GROUNDED_NEWS",
+                speechAct = "INFORM",
+                subject = tostring(moment.kind or "WORLD_EVENT"),
+                topic = tostring(moment.topic),
+                modifiers = { storyMomentKind = moment.kind, situationId = sitId },
+            }
+        end
+    end
+
+    local dsl = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+    local hasStories = dsl and type(dsl.ResolveReaction) == "function"
+    if hasStories then
+        storyRotationSeq = (storyRotationSeq % #STORY_GOSSIP_ROTATION) + 1
+        local pick = STORY_GOSSIP_ROTATION[storyRotationSeq]
+        return {
+            motive = pick.motive,
+            intent = pick.intent,
+            speechAct = pick.speechAct,
+            subject = pick.subject,
+            topic = pick.topic,
+            storyID = pick.storyID,
+            modifiers = { storyID = pick.storyID, situationId = sitId },
+        }
+    end
+
+    if sitId == "situation.lounge_hangout" then
+        return {
+            motive = "SOCIALIZE",
+            intent = "SOCIAL_BANTER",
+            speechAct = "CHAT",
+            subject = "CAMP_REST",
+            topic = "camp_rest",
+            modifiers = { situationId = sitId },
+        }
+    end
+    return {
+        motive = "CHECK",
+        intent = "SOCIAL_CHECKIN",
+        speechAct = "ASK",
+        subject = "WELLBEING",
+        topic = "social_checkin",
+        modifiers = { situationId = sitId },
+    }
+end
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -49,6 +171,7 @@ local function isParticipantEligible(candidate, at)
     local runtime = type(candidate.runtime) == "table" and candidate.runtime or nil
     if runtime then
         if runtime.combatTarget ~= nil
+            or runtime.target ~= nil
             or runtime.attackAction ~= nil
             or runtime.medicalCare ~= nil
             or runtime.treatment ~= nil
@@ -261,20 +384,52 @@ function Service.TryTriggerForNPC(record, at, opts)
                         end
                         local roleMap = {}
                         local roles = type(sitSpec.roles) == "table" and sitSpec.roles or {}
+                        local peerRecords = {}
                         for pIdx = 1, #participantIds do
                             local roleName = roles[pIdx] or roles[#roles] or "participant"
                             roleMap[participantIds[pIdx]] = roleName
+                            if pIdx >= 2 then
+                                local peerObj = peers[pIdx - 1] and peers[pIdx - 1].record
+                                    or resolveRecordById(participantIds[pIdx])
+                                if peerObj then
+                                    peerRecords[#peerRecords + 1] = peerObj
+                                end
+                            end
                         end
+                        local participants, audience = buildParticipantsAndAudience(
+                            record, peerRecords, roleMap, sitSpec.maxRadius or Service.AMBIENT_BUBBLE_RADIUS
+                        )
+                        local seed = selectAmbientTopicSeed(record, sitId, current)
+                        local recipientID = participantIds[2]
                         local ok, submitReason, submitResult = submitSocial({
-                            motive = sitId,
+                            id = "copresence:" .. pKey .. ":" .. tostring(math.floor(current / 1000)),
+                            motive = seed.motive,
+                            relevance = 0.72,
+                            priority = 24,
+                            eventType = "AMBIENT_SOCIAL_OPPORTUNITY",
+                            intent = seed.intent,
+                            speechAct = seed.speechAct,
+                            subject = seed.subject,
+                            topic = seed.topic,
+                            storyID = seed.storyID,
                             opportunityId = sitSpec.socialOpportunityId,
                             situationId = sitId,
                             convoFamilyId = sitSpec.convoFamilyId,
                             speakerID = npcId,
-                            participants = participantIds,
+                            recipientID = recipientID,
+                            participants = participants,
+                            audience = audience,
                             roles = roleMap,
+                            modifiers = seed.modifiers,
+                            perceived = true,
+                            ttlMs = 18000,
+                            maxTurns = 4,
+                            maxSocialSteps = 3,
+                            cooldownMs = tonumber(sitSpec.cooldownMs) or Service.DEFAULT_COOLDOWN_MS,
+                            areaKey = "copresence:" .. pKey,
                             source = "PNC.CoPresenceService",
                             now = current,
+                            at = current,
                         })
                         if ok == true then
                             local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
@@ -331,7 +486,192 @@ end
 function Service.Reset()
     Service.CooldownUntil = {}
     Service.PairCooldownUntil = {}
+    Service.AmbientGlobalCooldownUntil = 0
+    Service.CrossFactionCooldownUntil = 0
     Service.LastDiagnostics = {}
+end
+
+local function isHostilePair(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    local h = PNC.Hostility
+    if h and type(h.IsHostile) == "function" then
+        local ok, res = pcall(h.IsHostile, a, b)
+        if ok and res == true then return true end
+    end
+    local ma = string.lower(tostring(a.hostility and a.hostility.mode or ""))
+    local mb = string.lower(tostring(b.hostility and b.hostility.mode or ""))
+    return ma == "hostile" or mb == "hostile"
+end
+
+-- Unified player-bubble ambient conversation trigger (zero split emitters).
+-- Routes calm nearby NPC pairs/groups (roamers, neighbors, same-faction, companions)
+-- directly into SceneAdopters.SubmitSocial -> SocialConversation.
+function Service.TryTriggerAmbientBubble(at, opts)
+    opts = type(opts) == "table" and opts or {}
+    local current = nowMs(at)
+    local forceProbe = opts.forceProbe == true
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local tuning = Dir and type(Dir.GetSandboxTuning) == "function" and Dir.GetSandboxTuning() or nil
+    if not forceProbe and tuning and tuning.ambientEnabled == false then
+        return false, "SANDBOX_DISABLED"
+    end
+    local cdScale = (tuning and tonumber(tuning.cooldownScale)) or 1.0
+    if not forceProbe and current < (tonumber(Service.AmbientGlobalCooldownUntil) or 0) then
+        return false, "GLOBAL_COOLDOWN"
+    end
+
+    local submitSocial = resolveSubmitter(opts)
+    if not submitSocial then
+        return false, "SCENE_ADOPTERS_UNAVAILABLE"
+    end
+
+    local players = {}
+    if opts.player then
+        players = { opts.player }
+    elseif PsychopatzCore and PsychopatzCore.Players and type(PsychopatzCore.Players.List) == "function" then
+        players = PsychopatzCore.Players.List() or {}
+    end
+    local anchorPlayer = players[1]
+    if not anchorPlayer then
+        return false, "NO_ACTIVE_PLAYER"
+    end
+    local px = anchorPlayer.getX and tonumber(anchorPlayer:getX()) or tonumber(anchorPlayer.x)
+    local py = anchorPlayer.getY and tonumber(anchorPlayer:getY()) or tonumber(anchorPlayer.y)
+    local pz = anchorPlayer.getZ and tonumber(anchorPlayer:getZ()) or tonumber(anchorPlayer.z) or 0
+    if not px or not py then return false, "PLAYER_POS_MISSING" end
+
+    local bubbleRadius = tonumber(opts.radius) or Service.AMBIENT_BUBBLE_RADIUS
+    local pairRadius = tonumber(opts.pairRadius) or Service.AMBIENT_PAIR_RADIUS
+    local pairRadiusSq = pairRadius * pairRadius
+    local nearby = {}
+    if type(opts.candidates) == "table" then
+        nearby = opts.candidates
+    elseif PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
+        nearby = PNC.SpatialIndex.QueryNPCs(px, py, bubbleRadius) or {}
+    end
+
+    local calm = {}
+    for i = 1, #nearby do
+        local rec = nearby[i]
+        if isParticipantEligible(rec, current) then
+            local rz = tonumber(rec.z) or 0
+            if math.abs(rz - pz) < 1.0 then
+                calm[#calm + 1] = rec
+            end
+        end
+    end
+    if #calm < 2 then
+        return false, "INSUFFICIENT_CALM_NPCS"
+    end
+
+    -- Check cross-faction stranger encounters on a shared 90s cooldown so they never starve ambient chat.
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not forceProbe
+        and current >= (tonumber(Service.CrossFactionCooldownUntil) or 0)
+        and beats and type(beats.TryCrossFactionEncounter) == "function"
+        and type(beats.FindCalmGroupsNearPlayer) == "function"
+    then
+        local groups = beats.FindCalmGroupsNearPlayer(current, bubbleRadius)
+        if type(groups) == "table" and #groups >= 2 then
+            local encOk, encRes = beats.TryCrossFactionEncounter(groups, current, tuning, false)
+            if encOk == true then
+                Service.CrossFactionCooldownUntil = current + math.floor(Service.CROSS_FACTION_COOLDOWN_MS * cdScale)
+                Service.AmbientGlobalCooldownUntil = current + math.floor(Service.AMBIENT_GLOBAL_COOLDOWN_MS * cdScale)
+                return true, "CROSS_FACTION_SUBMITTED", encRes
+            end
+        end
+    end
+
+    local bestA, bestB, bestExtras, bestDistSq = nil, nil, nil, math.huge
+    for i = 1, #calm - 1 do
+        local a = calm[i]
+        local ax, ay = tonumber(a.x), tonumber(a.y)
+        if ax and ay then
+            for j = i + 1, #calm do
+                local b = calm[j]
+                local bx, by = tonumber(b.x), tonumber(b.y)
+                if bx and by and not isHostilePair(a, b) then
+                    local dx, dy = bx - ax, by - ay
+                    local dSq = dx * dx + dy * dy
+                    if dSq <= pairRadiusSq then
+                        local pKey = pairKey("ambient", { tostring(a.id), tostring(b.id) })
+                        local pairWait = tonumber(Service.PairCooldownUntil[pKey]) or 0
+                        if (forceProbe or current >= pairWait) and dSq < bestDistSq then
+                            bestA, bestB, bestDistSq = a, b, dSq
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    if not bestA or not bestB then
+        return false, "NO_ELIGIBLE_PAIR"
+    end
+
+    bestExtras = { bestB }
+    local ax, ay = tonumber(bestA.x) or 0, tonumber(bestA.y) or 0
+    for i = 1, #calm do
+        local c = calm[i]
+        if c ~= bestA and c ~= bestB and not isHostilePair(bestA, c) then
+            local cx, cy = tonumber(c.x) or 0, tonumber(c.y) or 0
+            local dx, dy = cx - ax, cy - ay
+            if (dx * dx + dy * dy) <= pairRadiusSq then
+                bestExtras[#bestExtras + 1] = c
+                if #bestExtras >= 3 then break end
+            end
+        end
+    end
+
+    local participantIds = { tostring(bestA.id) }
+    for i = 1, #bestExtras do
+        participantIds[#participantIds + 1] = tostring(bestExtras[i].id)
+    end
+    local pKey = pairKey("ambient", { tostring(bestA.id), tostring(bestB.id) })
+    local participants, audience = buildParticipantsAndAudience(bestA, bestExtras, nil, bubbleRadius)
+    local seed = selectAmbientTopicSeed(bestA, "ambient_bubble", current)
+    local ok, submitReason, submitResult = submitSocial({
+        id = "ambient:" .. pKey .. ":" .. tostring(math.floor(current / 1000)),
+        motive = seed.motive,
+        relevance = 0.72,
+        priority = 24,
+        eventType = "AMBIENT_SOCIAL_OPPORTUNITY",
+        intent = seed.intent,
+        speechAct = seed.speechAct,
+        subject = seed.subject,
+        topic = seed.topic,
+        storyID = seed.storyID,
+        speakerID = tostring(bestA.id),
+        recipientID = tostring(bestB.id),
+        participants = participants,
+        audience = audience,
+        modifiers = seed.modifiers,
+        perceived = true,
+        ttlMs = 18000,
+        maxTurns = 4,
+        maxSocialSteps = 3,
+        cooldownMs = math.floor(Service.AMBIENT_PAIR_COOLDOWN_MS * cdScale),
+        areaKey = "ambient:" .. pKey,
+        bypassBudget = forceProbe == true,
+        immediateDelivery = opts.immediateDelivery == true,
+        source = "PNC.CoPresenceService",
+        now = current,
+        at = current,
+    })
+    if ok == true then
+        Service.AmbientGlobalCooldownUntil = current + math.floor(Service.AMBIENT_GLOBAL_COOLDOWN_MS * cdScale)
+        Service.PairCooldownUntil[pKey] = current + math.floor(Service.AMBIENT_PAIR_COOLDOWN_MS * cdScale)
+        setDiagnostic(tostring(bestA.id), {
+            at = current,
+            situationId = "ambient_bubble",
+            triggered = true,
+            reason = "SUBMITTED",
+            participants = participantIds,
+            topic = seed.topic,
+        })
+        return true, "SUBMITTED", submitResult
+    end
+    return false, tostring(submitReason or "SUBMIT_REJECTED"), submitResult
 end
 
 -- Cooldown-gated player-proximity first-sight awareness (zero extra loop).

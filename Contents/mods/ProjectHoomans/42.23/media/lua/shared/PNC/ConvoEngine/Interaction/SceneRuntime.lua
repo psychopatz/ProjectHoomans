@@ -254,6 +254,84 @@ function Runtime.New(options)
         return result
     end
 
+    -- Actor-agnostic join-in: lets any nearby player step directly into an
+    -- active NPC-to-NPC scene, cancelling pending autonomous NPC turns so the
+    -- player takes the floor seamlessly.
+    function Methods:JoinAndEmit(id, playerSpec, responderID, semantic)
+        local scene, reason = self:Get(id)
+        if not scene then return nil, reason end
+        if scene.status ~= "active" then
+            return nil, "scene_not_active"
+        end
+        playerSpec = type(playerSpec) == "table" and playerSpec or {}
+        local playerID = cleanID(playerSpec.id or playerSpec.actorID)
+        if not playerID then return nil, "scene_player_id_invalid" end
+        semantic = type(semantic) == "table" and semantic or {}
+        if semantic.action ~= nil then
+            return nil, "scene_player_action_unsupported"
+        end
+        local intent = tostring(semantic.intent or "")
+        local speechAct = tostring(semantic.speechAct or semantic.intent or "")
+        if intent == "" or speechAct == "" then
+            return nil, "scene_player_semantic_act_required"
+        end
+
+        scene.participants = type(scene.participants) == "table" and scene.participants or {}
+        scene.participantOrder = type(scene.participantOrder) == "table" and scene.participantOrder or {}
+        if not scene.participants[playerID] then
+            scene.participants[playerID] = {
+                id = playerID,
+                actor = playerSpec.actor,
+                kind = "player",
+                isPlayer = true,
+                role = "player_join",
+            }
+            scene.participantOrder[#scene.participantOrder + 1] = playerID
+            scene.playerParticipant = true
+        end
+
+        local targetNPC = cleanID(responderID)
+        if not targetNPC or not scene.participants[targetNPC]
+            or scene.participants[targetNPC].isPlayer == true
+        then
+            local lastSpk = scene.lastTurn and cleanID(scene.lastTurn.targetActorID or scene.lastTurn.speakerID) or nil
+            if lastSpk and scene.participants[lastSpk] and scene.participants[lastSpk].isPlayer ~= true then
+                targetNPC = lastSpk
+            else
+                for _, pid in ipairs(scene.participantOrder) do
+                    local row = scene.participants[pid]
+                    if row and row.isPlayer ~= true then
+                        targetNPC = pid
+                        break
+                    end
+                end
+            end
+        end
+        if not targetNPC then
+            return nil, "scene_responder_unavailable"
+        end
+
+        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        if beats and type(beats.CancelPendingByTag) == "function" then
+            beats.CancelPendingByTag("scene_step", scene.id)
+        end
+
+        local result, emitReason = scene:EmitSemanticAct({
+            sourceID = playerID,
+            responderID = targetNPC,
+            intent = intent,
+            speechAct = speechAct,
+            subject = semantic.subject,
+            topic = semantic.topic or scene.topic,
+            factRefs = semantic.factRefs,
+            eventRefs = semantic.eventRefs,
+            modifiers = semantic.modifiers,
+            providerID = "interaction.scene.player_join",
+        })
+        if not result then return nil, emitReason end
+        return result
+    end
+
     function Methods:Sweep(at)
         at = tonumber(at) or self:Now()
         local expired = {}
@@ -362,6 +440,12 @@ end
 function Runtime.ResumePlayer(id, playerID, expectedSequence, semantic)
     return Runtime.Default():ResumePlayer(
         id, playerID, expectedSequence, semantic
+    )
+end
+
+function Runtime.JoinAndEmit(id, playerSpec, responderID, semantic)
+    return Runtime.Default():JoinAndEmit(
+        id, playerSpec, responderID, semantic
     )
 end
 

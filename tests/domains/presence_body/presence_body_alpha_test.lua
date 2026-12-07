@@ -673,30 +673,26 @@ T.suite("presence_body.presence_body_alpha", function()
         end
         T.equal(heliEndCount, 2, "Both groups should react when helicopter ends")
 
-        -- 4. Multi-NPC coherent 4-turn group banter (camp_life -> open, reply, chime, wrap).
+        -- 4. Multi-NPC ambient social submission via unified CoPresenceService.
         delivered = {}
         nowMs = nowMs + 60000
-        Beats.ResetGroupBanterRuntime()
+        local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+        CoPresence.Reset()
         if PNC.Semantics.ConversationDirector then PNC.Semantics.ConversationDirector.ResetRuntime() end
-        Beats.NextEnvCheckAt = nowMs + 10000
-        Beats.Pump(nowMs)
-        local banterOk = Beats.CheckGroupBanter(nowMs)
-        T.truthy(banterOk, "CheckGroupBanter should start a multi-NPC banter thread")
-        for step = 1, 14 do
-            nowMs = nowMs + 900
-            Beats.Pump(nowMs)
-        end
-        local banterRoles = {}
-        for i = 1, #delivered do
-            if delivered[i].poolID == "semantic.banter.group" then
-                banterRoles[#banterRoles + 1] = delivered[i].text
-            end
-        end
-        T.equal(#banterRoles, 4, "3-member group banter should deliver 4 coherent turns (open, reply, chime, wrap)")
-        T.contains(banterRoles[1], "camp_life|open", "Turn 1 should open camp_life banter")
-        T.contains(banterRoles[2], "camp_life|reply", "Turn 2 should reply")
-        T.contains(banterRoles[3], "camp_life|chime", "Turn 3 should chime in")
-        T.contains(banterRoles[4], "camp_life|wrap", "Turn 4 should wrap up")
+        local submittedSpec = nil
+        local ambOk, ambReason = CoPresence.TryTriggerAmbientBubble(nowMs, {
+            player = { x = g1a.x or 100, y = g1a.y or 100, z = g1a.z or 0 },
+            candidates = { g1a, g1b, g1c },
+            forceProbe = true,
+            submitSocial = function(spec)
+                submittedSpec = spec
+                return true, "social_scene_admitted", { accepted = true, sceneID = spec.id }
+            end,
+        })
+        T.truthy(ambOk and type(submittedSpec) == "table",
+            "CoPresenceService.TryTriggerAmbientBubble should submit multi-NPC social scene: " .. tostring(ambReason))
+        T.truthy(type(submittedSpec.participants) == "table" and #submittedSpec.participants >= 2,
+            "Multi-NPC social scene must include nearby group members")
 
         -- 5. Verify IsHelicopterShelterActive helper in MobileGroupDirector_Ambient_Objective.
         PNC.MobileGroupDirectorInternal = {
@@ -1046,16 +1042,18 @@ T.suite("presence_body.presence_body_alpha", function()
         T.equal(#delivered, 2, "Deferred second beat fires cleanly after floor gap")
         T.truthy((delivered[2].at - delivered[1].at) >= Beats.FLOOR_GAP_MS, "Turns spaced by at least FLOOR_GAP_MS")
 
-        -- 3. Solo companion + injured player triggers smart wellbeing_check banter addressed to Pat.
+        -- 3. Unified CoPresenceService requires at least 2 calm NPCs for NPC-to-NPC social scene.
         Beats.ResetRuntime()
-        delivered = {}
-        playerHealth = 55
-        queriedNPCs = { alex }
-        nowMs = nowMs + 70000
-        local ok = Beats.CheckGroupBanter(nowMs)
-        T.truthy(ok, "Solo companion with nearby player should initiate contextual banter")
-        T.equal(#delivered, 1, "Solo banter delivers opening line to player")
-        T.contains(delivered[1].text, "wellbeing_check|Pat", "Injured player triggers wellbeing_check addressed to Pat")
+        local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+        CoPresence.Reset()
+        local soloOk, soloReason = CoPresence.TryTriggerAmbientBubble(nowMs + 70000, {
+            player = { x = 100, y = 100, z = 0 },
+            candidates = { alex },
+            forceProbe = true,
+            submitSocial = function() return true, "ok" end,
+        })
+        T.equal(soloOk, false, "Solo NPC without peer should not open NPC-to-NPC social scene")
+        T.equal(soloReason, "INSUFFICIENT_CALM_NPCS", "Solo NPC returns INSUFFICIENT_CALM_NPCS")
     end)
 
     T.test("audit_cleanup_regression", function()

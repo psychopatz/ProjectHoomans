@@ -554,6 +554,14 @@ function Provider.Tick(lease)
         if not runtime.roamAmbient then
             return PNC.Tasking.Commands.Complete(lease.leaseId, "AUTONOMY_AMBIENT_COMPLETE")
         end
+        local holdUntil = tonumber(runtime.socialHoldUntil) or 0
+        if holdUntil > 0 then
+            if at < holdUntil and runtime.combatTarget == nil and runtime.attackAction == nil then
+                lease.lastProgressAt = at
+                return true
+            end
+            runtime.socialHoldUntil = nil
+        end
         local roamAmbient = executors().RoamAmbient
         if roamAmbient and type(roamAmbient.Tick) == "function" then
             roamAmbient.Tick(record, live, at)

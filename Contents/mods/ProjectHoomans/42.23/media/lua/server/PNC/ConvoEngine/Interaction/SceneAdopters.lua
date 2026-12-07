@@ -19,6 +19,7 @@ local SocialConversation = require "PNC/ConvoEngine/Social/Conversation"
 local SocialConsequences = require "PNC/ConvoEngine/Social/ConsequenceService"
 local SocialAudit = require "PNC/ConvoEngine/Social/DirectorAudit"
 local SceneTransport = require "PNC/ConvoEngine/Interaction/SceneTransport"
+local SceneStaging = require "PNC/ConvoEngine/Interaction/SceneStaging"
 local Context = require "PNC/ConvoEngine/Interaction/SceneAdopters_Context"
 local Providers = require "PNC/ConvoEngine/Interaction/SceneAdopters_Providers"
 local Triggers = require "PNC/ConvoEngine/Interaction/SceneAdopters_Triggers"
@@ -101,20 +102,205 @@ local function getDialogueBeats()
     return nil
 end
 
-local function stepTextLength(step)
-    local res = type(step) == "table" and step.result or nil
-    local text = (type(res) == "table" and (res.text or res.utterance or res.fallback)) or ""
-    return #(tostring(text))
-end
-
-local function computeSceneStepPaceMs(step)
-    local readHold = 1200 + stepTextLength(step) * 22
-    if readHold < 1600 then readHold = 1600 end
-    if readHold > 3600 then readHold = 3600 end
+local function textPaceMs(text)
+    local len = #(tostring(text or ""))
+    local readHold = 1350 + len * 24
+    if readHold < 1800 then readHold = 1800 end
+    if readHold > 3800 then readHold = 3800 end
     return readHold + 450
 end
 
-local function deliverSingleStep(scene, social, audience, step)
+local function extractResultText(res)
+    if type(res) ~= "table" then return "" end
+    local pres = type(res.presentation) == "table" and res.presentation or nil
+    local sp = pres and type(pres.speech) == "table" and pres.speech or nil
+    return tostring((sp and sp.fallback) or res.text or res.utterance or res.fallback or "")
+end
+
+local function extractChoiceText(selected)
+    if type(selected) ~= "table" then return "" end
+    local disp = type(selected.display) == "table" and selected.display or nil
+    return tostring((disp and (disp.utterance or disp.utteranceFallback or disp.label or disp.labelFallback)) or "")
+end
+
+local function resolveStepActor(actorID, scene)
+    local id = tostring(actorID or "")
+    if id == "" then return nil end
+    local reg = PNC.Registry
+    if reg and type(reg.Get) == "function" then
+        local rec = reg.Get(id)
+        if type(rec) == "table" then return rec end
+    end
+    if type(scene) == "table" and type(scene.participants) == "table" then
+        local direct = scene.participants[id]
+        if type(direct) == "table" then
+            return type(direct.actor) == "table" and direct.actor or direct
+        end
+        for i = 1, #scene.participants do
+            local p = scene.participants[i]
+            if type(p) == "table" and tostring(p.id or p.actorID or "") == id then
+                return type(p.actor) == "table" and p.actor or p
+            end
+        end
+    end
+    return nil
+end
+
+local function logSceneAudit(eventName, fields)
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if beats and type(beats.IsAuditEnabled) == "function" and beats.IsAuditEnabled() == true
+        and type(beats.AuditLog) == "function"
+    then
+        beats.AuditLog(eventName, fields)
+    end
+end
+
+local function scheduleLazyStep(payload, speakerRec, addresseeRec, allowCombat, dueAt)
+    local beats = getDialogueBeats()
+    if not beats then return false end
+    return beats.SchedulePacedStep({
+        tag = SCENE_STEP_TAG,
+        lane = "scene",
+        threadID = payload.scene and payload.scene.id or nil,
+        speaker = speakerRec,
+        addressee = addresseeRec,
+        allowInCombat = allowCombat,
+        dueAt = dueAt,
+        expiresAt = dueAt + 14000,
+        payload = payload,
+        deliver = payload.deliverFn,
+    })
+end
+
+local function deliverReactionPhase(entry, _, now)
+    local p = type(entry) == "table" and entry.payload or nil
+    if type(p) ~= "table" or not p.scene or not p.step then return false end
+    local scene = p.scene
+    if scene.status ~= "active" then
+        SceneStaging.ReleaseScene(scene)
+        return false
+    end
+    local step = p.step
+    local speakerID = step.decision and step.decision.targetID or nil
+    local addresseeID = step.decision and step.decision.actorID or nil
+    local spRec = resolveStepActor(speakerID, scene)
+    local addrRec = resolveStepActor(addresseeID, scene)
+    local text = extractResultText(step.result)
+    local pace = textPaceMs(text)
+
+    SceneTransport.Deliver(scene, step.result, p.audience)
+    SceneStaging.StageTurn(spRec, addrRec, pace + 600, now)
+    local beats = getDialogueBeats()
+    if beats and type(beats.NotifyExternalSpeech) == "function" then
+        beats.NotifyExternalSpeech(now, pace, spRec and spRec.x, spRec and spRec.y)
+    end
+    logSceneAudit("turn_delivered", {
+        "threadID=" .. tostring(scene.id or ""),
+        "speaker=" .. tostring(speakerID or ""),
+        "eventType=semantic_scene",
+        "poolID=" .. tostring(p.social and p.social.topic or "social"),
+        "role=scene_reaction",
+        "sent=1",
+        "line=" .. string.sub(text, 1, 96),
+    })
+
+    local remaining = (tonumber(p.remainingSteps) or 1) - 1
+    if step.terminal ~= true and remaining > 0 and scene.status == "active" then
+        scheduleLazyStep({
+            scene = scene,
+            social = p.social,
+            audience = p.audience,
+            lastResult = step.result,
+            remainingSteps = remaining,
+            allowCombat = p.allowCombat,
+            deliverFn = p.advanceFn,
+            advanceFn = p.advanceFn,
+        }, addrRec, spRec, p.allowCombat, now + pace)
+    else
+        SceneStaging.ReleaseScene(scene)
+        if scene.status ~= "active" and type(socialConversation.ForgetScene) == "function" then
+            socialConversation:ForgetScene(scene.id)
+        end
+    end
+    return true
+end
+
+local function deliverAdvancePhase(entry, _, now)
+    local p = type(entry) == "table" and entry.payload or nil
+    if type(p) ~= "table" or not p.scene or not p.lastResult then return false end
+    local scene = p.scene
+    if scene.status ~= "active" then
+        SceneStaging.ReleaseScene(scene)
+        return false
+    end
+    if type(socialConversation) ~= "table" or type(socialConversation.Advance) ~= "function" then
+        SceneStaging.ReleaseScene(scene)
+        return false
+    end
+
+    local step = socialConversation:Advance(scene, p.lastResult, p.social)
+    if type(step) ~= "table" or step.mode ~= "emit" or not step.selected or not step.result then
+        SceneStaging.ReleaseScene(scene)
+        if scene.status ~= "active" and type(socialConversation.ForgetScene) == "function" then
+            socialConversation:ForgetScene(scene.id)
+        end
+        return false
+    end
+
+    local speakerID = step.decision and step.decision.actorID or nil
+    local addresseeID = step.decision and step.decision.targetID or nil
+    local spRec = resolveStepActor(speakerID, scene)
+    local addrRec = resolveStepActor(addresseeID, scene)
+    local choiceText = extractChoiceText(step.selected)
+    local pace = textPaceMs(choiceText)
+
+    SceneTransport.DeliverAffordance(
+        scene,
+        step.selected,
+        {
+            speakerID = speakerID,
+            recipientID = addresseeID,
+            topic = p.social and p.social.topic,
+            factRefs = step.request and step.request.factRefs,
+            eventRefs = step.request and step.request.eventRefs,
+            sequence = step.result.semanticHistoryEvent
+                and step.result.semanticHistoryEvent.sequence,
+        },
+        p.audience
+    )
+    SceneStaging.StageTurn(spRec, addrRec, pace + 600, now)
+    local beats = getDialogueBeats()
+    if beats and type(beats.NotifyExternalSpeech) == "function" then
+        beats.NotifyExternalSpeech(now, pace, spRec and spRec.x, spRec and spRec.y)
+    end
+
+    local choice = step.decision and step.decision.choice or nil
+    logSceneAudit("turn_delivered", {
+        "threadID=" .. tostring(scene.id or ""),
+        "speaker=" .. tostring(speakerID or ""),
+        "eventType=semantic_scene_choice",
+        "poolID=" .. tostring(step.selected.strategy or p.social and p.social.topic or "social"),
+        "role=" .. tostring(step.selected.stance or "choice"),
+        "frontier=" .. tostring(choice and choice.frontierCount or 0),
+        "score=" .. tostring(choice and choice.selectedScore or 0),
+        "sent=1",
+        "line=" .. string.sub(choiceText, 1, 96),
+    })
+
+    scheduleLazyStep({
+        scene = scene,
+        social = p.social,
+        audience = p.audience,
+        step = step,
+        remainingSteps = p.remainingSteps,
+        allowCombat = p.allowCombat,
+        deliverFn = deliverReactionPhase,
+        advanceFn = deliverAdvancePhase,
+    }, addrRec, spRec, p.allowCombat, now + pace)
+    return true
+end
+
+local function deliverSingleStepImmediate(scene, social, audience, step)
     SceneTransport.DeliverAffordance(
         scene,
         step.selected,
@@ -132,88 +318,28 @@ local function deliverSingleStep(scene, social, audience, step)
     SceneTransport.Deliver(scene, step.result, audience)
 end
 
-local function deliverPacedSceneStep(entry, _, now)
-    local p = type(entry) == "table" and entry.payload or nil
-    if type(p) ~= "table" then return false end
-    deliverSingleStep(p.scene, p.social, p.audience, p.step)
-    local beats = getDialogueBeats()
-    if beats and type(beats.NotifyExternalSpeech) == "function" then
-        local sp = entry.speaker
-        beats.NotifyExternalSpeech(now, computeSceneStepPaceMs(p.step), sp and sp.x, sp and sp.y)
-    end
-    return true
-end
-
-local function resolveStepActor(actorID, scene)
-    local id = tostring(actorID or "")
-    if id == "" then return nil end
-    local reg = PNC.Registry
-    if reg and type(reg.Get) == "function" then
-        local rec = reg.Get(id)
-        if type(rec) == "table" then return rec end
-    end
-    if type(scene) == "table" and type(scene.participants) == "table" then
-        for i = 1, #scene.participants do
-            local p = scene.participants[i]
-            if type(p) == "table" and tostring(p.id or p.actorID or "") == id then
-                return type(p.actor) == "table" and p.actor or p
-            end
-        end
-    end
-    return nil
-end
-
-local function deliverConversationSteps(scene, social, audience, conversation, immediate, at)
-    local steps = type(conversation) == "table"
-        and type(conversation.steps) == "table"
-        and conversation.steps or {}
-    local emitSteps = {}
-    for i = 1, #steps do
-        local step = steps[i]
-        if step.mode == "emit" and step.selected and step.result then
-            emitSteps[#emitSteps + 1] = step
-        end
-    end
-    if #emitSteps == 0 then return 0 end
-
-    local beats = getDialogueBeats()
-    if immediate == true or #emitSteps == 1 or not beats then
-        for i = 1, #emitSteps do
-            deliverSingleStep(scene, social, audience, emitSteps[i])
-        end
-        return #emitSteps
-    end
-
-    -- Step 1 delivers immediately; steps 2..N schedule into the single DialogueBeats
-    -- paced-turn queue so they inherit live death/combat/separation & shock checks.
-    deliverSingleStep(scene, social, audience, emitSteps[1])
+local function startLazyConversation(scene, initialResult, social, audience, maxSteps, at)
     local now = sceneNowMs(at)
     local allowCombat = type(social) == "table" and tostring(social.topic or "") == "COMBAT"
-    local dueAt = now + computeSceneStepPaceMs(emitSteps[1])
-    for i = 2, #emitSteps do
-        local st = emitSteps[i]
-        local spRec = resolveStepActor(st.decision and st.decision.actorID, scene)
-        local addrRec = resolveStepActor(st.decision and st.decision.targetID, scene)
-        beats.SchedulePacedStep({
-            tag = SCENE_STEP_TAG,
-            lane = "scene",
-            threadID = scene and scene.id or nil,
-            speaker = spRec,
-            addressee = addrRec,
-            allowInCombat = allowCombat,
-            dueAt = dueAt,
-            expiresAt = dueAt + 12000,
-            payload = {
-                scene = scene,
-                social = social,
-                audience = audience,
-                step = st,
-            },
-            deliver = deliverPacedSceneStep,
-        })
-        dueAt = dueAt + computeSceneStepPaceMs(st)
+    local spRec = resolveStepActor(social and social.speakerID, scene)
+    local addrRec = resolveStepActor(social and social.recipientID, scene)
+    local openText = extractResultText(initialResult)
+    local openPace = textPaceMs(openText)
+    SceneStaging.StageTurn(spRec, addrRec, openPace + 600, now)
+    local beats = getDialogueBeats()
+    if beats and type(beats.NotifyExternalSpeech) == "function" then
+        beats.NotifyExternalSpeech(now, openPace, spRec and spRec.x, spRec and spRec.y)
     end
-    return 1
+    return scheduleLazyStep({
+        scene = scene,
+        social = social,
+        audience = audience,
+        lastResult = initialResult,
+        remainingSteps = math.max(1, tonumber(maxSteps) or 3),
+        allowCombat = allowCombat,
+        deliverFn = deliverAdvancePhase,
+        advanceFn = deliverAdvancePhase,
+    }, addrRec, spRec, allowCombat, now + openPace)
 end
 
 function Adopters.Pump(at)
@@ -258,14 +384,27 @@ function Adopters.SubmitSocial(spec)
         return true, "social_scene_admitted", result
     end
 
+    local maxSteps = math.min(3, tonumber(spec.maxSocialSteps) or 3)
+    local beats = getDialogueBeats()
+    if spec.immediateDelivery ~= true and beats ~= nil then
+        startLazyConversation(result.scene, result.initialResult, social, audience, maxSteps, spec.at)
+        return true, "social_scene_admitted", result
+    end
+
     local conversation = socialConversation:Run(
         result.scene,
         result.initialResult,
         social,
-        { maxSteps = math.min(3, tonumber(spec.maxSocialSteps) or 3) }
+        { maxSteps = maxSteps }
     )
     result.socialConversation = conversation
-    deliverConversationSteps(result.scene, social, audience, conversation, spec.immediateDelivery == true, spec.at)
+    local steps = type(conversation) == "table" and type(conversation.steps) == "table" and conversation.steps or {}
+    for i = 1, #steps do
+        local st = steps[i]
+        if st.mode == "emit" and st.selected and st.result then
+            deliverSingleStepImmediate(result.scene, social, audience, st)
+        end
+    end
 
     if result.scene.status ~= "active"
         and type(socialConversation.ForgetScene) == "function"
@@ -298,13 +437,25 @@ function Adopters.ResumeSocialAfterPlayer(scene, result, playerID)
         SceneTransport.Deliver(scene, result, otherAudience)
     end
 
+    local beats = getDialogueBeats()
+    if beats ~= nil then
+        startLazyConversation(scene, result, social, audience, 2, nil)
+        return { mode = "lazy_scheduled", steps = {} }, "social_scene_resumed"
+    end
+
     local conversation = socialConversation:Run(
         scene,
         result,
         social,
         { maxSteps = 3 }
     )
-    deliverConversationSteps(scene, social, audience, conversation)
+    local steps = type(conversation) == "table" and type(conversation.steps) == "table" and conversation.steps or {}
+    for i = 1, #steps do
+        local st = steps[i]
+        if st.mode == "emit" and st.selected and st.result then
+            deliverSingleStepImmediate(scene, social, audience, st)
+        end
+    end
     if scene.status ~= "active"
         and type(socialConversation.ForgetScene) == "function"
     then

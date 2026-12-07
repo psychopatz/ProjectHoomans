@@ -195,46 +195,22 @@ T.suite("conversation_director.convo_beat_performance", function()
         PNC.SpatialIndex.UpdateNPC(dynBusy)
         PNC.SpatialIndex.UpdateNPC(dynCalm)
 
-        -- 1. Production ambient.group_banter hook: real blueprint offers + dynamic Turn-2 responder (CalmCara)
-        local banterOk, banterTid = Beats.Emit("ambient.group_banter", {
-            anchor = dynA,
-            topic = "road_morale",
-        }, clockMs + 12000)
-        assert(banterOk == true and banterTid ~= nil, "production ambient.group_banter hook must emit")
-        local banterThread = Beats.ActiveThreads[banterTid]
-        assert(type(banterThread) == "table" and type(banterThread.resolveNextTurn) == "function",
-            "production ambient.group_banter must wire dynamicResponder resolveNextTurn")
-        local banterOpenOffers = nil
-        for i = 1, #capturedPackets do
-            local a = capturedPackets[i].args
-            local af = type(a) == "table" and type(a.ambientFlavor) == "table" and a.ambientFlavor or nil
-            local sp = type(a) == "table" and (a.npcID or a.speakerID or (af and af.npcID)) or nil
-            local offs = (af and type(af.offerIDs) == "table" and #af.offerIDs > 0 and af.offerIDs)
-                or (type(a) == "table" and type(a.offerIDs) == "table" and #a.offerIDs > 0 and a.offerIDs)
-                or nil
-            if tostring(sp or "") == "npc_dyn_a" and offs then
-                banterOpenOffers = offs
-            end
-        end
-        assert(type(banterOpenOffers) == "table" and #banterOpenOffers >= 1,
-            "solo production ambient.group_banter must emit real blueprint offerIDs")
-        for i = 1, #banterOpenOffers do
-            assert(validBlueprints[banterOpenOffers[i]] == true,
-                "banter offerID '" .. tostring(banterOpenOffers[i]) .. "' must exist in suggest_blueprints.convo")
-        end
-
-        local firedDyn = Beats.Pump(clockMs + 18000)
-        assert(firedDyn >= 1, "production ambient.group_banter dynamic Turn-2 responder (CalmCara) must fire")
-        local sawCalmCara = false
-        for i = 1, #capturedPackets do
-            local a = capturedPackets[i].args
-            local af = type(a) == "table" and type(a.ambientFlavor) == "table" and a.ambientFlavor or nil
-            local sp = type(a) == "table" and (a.npcID or a.speakerID or (af and af.npcID)) or nil
-            if tostring(sp or "") == "npc_dyn_calm" then
-                sawCalmCara = true
-            end
-        end
-        assert(sawCalmCara == true, "dynamic Turn-2 responder must resolve CalmCara (skipping BusyBob)")
+        -- 1. Unified CoPresenceService ambient trigger skips busy combat NPC (BusyBob) and pairs Alice + CalmCara
+        local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+        local capturedSocial = nil
+        local ambOk, ambReason = CoPresence.TryTriggerAmbientBubble(clockMs + 12000, {
+            player = { x = 100, y = 100, z = 0 },
+            candidates = { dynA, dynBusy, dynCalm },
+            forceProbe = true,
+            submitSocial = function(spec)
+                capturedSocial = spec
+                return true, "social_scene_admitted", { accepted = true, sceneID = spec.id }
+            end,
+        })
+        assert(ambOk == true and type(capturedSocial) == "table",
+            "unified CoPresenceService ambient bubble must emit: " .. tostring(ambReason))
+        assert(tostring(capturedSocial.speakerID) == "npc_dyn_a" and tostring(capturedSocial.recipientID) == "npc_dyn_calm",
+            "ambient bubble must pair Alice with CalmCara (skipping BusyBob)")
 
         -- 2. Production environment.player_exposure hook: real weather blueprint offerIDs
         local expBefore = #capturedPackets

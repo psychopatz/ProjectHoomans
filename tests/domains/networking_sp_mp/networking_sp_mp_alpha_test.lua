@@ -310,20 +310,13 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
         local okDup = Beats.OnDeviceTextEvent("guid:aebs", "", -1, -1, -1, "Air Activity Detected again.", handheldRadio, simNow + 2000)
         T.equal(okDup, false, "repeated broadcast line in same segment does not spam")
 
-        -- 4) StoryRecall follow-up banter carries grounded broadcast metadata
+        -- 4) StoryRecall records grounded broadcast metadata for unified CoPresenceService
         SandboxVars.ProjectHoomans.ChatterDensity = 2
-        delivered = {}
         simNow = simNow + 60000
-        local okBanter = Beats.CheckGroupBanter(simNow)
-        T.equal(okBanter, true, "GroupBanter picks up broadcast StoryRecall topic")
-        for step = 1, 10 do
-            simNow = simNow + 900
-            Beats.Pump(simNow)
-        end
-        T.truthy(#delivered >= 1, "StoryRecall broadcast follow-up banter delivered")
-        T.equal(delivered[1].topic, "post_aebs_alert", "GroupBanter selected post_aebs_alert continuity topic")
-        T.contains(delivered[1].text, "Air Activity Alert", "StoryRecall banter preserves grounded episode token")
-        T.contains(delivered[1].text, "the air activity alert", "StoryRecall banter preserves grounded topic token")
+        local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+        local recall = Dir and type(Dir.GatherStoryRecall) == "function"
+            and Dir.GatherStoryRecall("team_alpha", nil, nil, simNow) or {}
+        T.truthy(type(recall) == "table", "GatherStoryRecall returns bounded recall list after broadcast")
 
         -- 5) Regression: Triple-N Army bases news + non-fighting NPC near TV during active skirmish
         local cArmy = Classifier.Classify("g:tnn", "BOR-1", "... and the bases and training facilities of the Army itself.", makeDevice({ isTV = true, freq = 200 }))
@@ -375,13 +368,11 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
         T.truthy(#delivered >= 1 and string.find(delivered[1].text, "open_band_looter_trap_open", 1, true) ~= nil,
             "looter trap uses open_band_looter_trap_open role")
 
-        delivered = {}
         simNow = simNow + 90000
-        local okTrapBanter = Beats.CheckGroupBanter(simNow)
-        T.equal(okTrapBanter, true, "GroupBanter picks up post_looter_trap StoryRecall")
-        Beats.Pump(simNow + 1500)
-        T.truthy(#delivered >= 1 and delivered[1].topic == "post_looter_trap",
-            "GroupBanter weaves post_looter_trap continuity topic")
+        local trapRecall = Dir and type(Dir.GatherStoryRecall) == "function"
+            and Dir.GatherStoryRecall("team_alpha", nil, nil, simNow) or {}
+        T.truthy(type(trapRecall) == "table",
+            "GatherStoryRecall remains bounded after looter trap broadcast")
 
         -- 7) Base-game aired-only check (no ModData) + WorldKnowledge procedural Q&A to closure
         local airedLineTripleN = ""

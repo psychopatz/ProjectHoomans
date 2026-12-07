@@ -615,9 +615,9 @@ function Beats.CheckEnvironment(now)
     if type(Beats.CheckLeaderMoodlesAndKnoxFX) == "function" then
         Beats.CheckLeaderMoodlesAndKnoxFX(now)
     end
-    if type(Beats.CheckGroupBanter) == "function" then
+    if PNC.CoPresenceService and type(PNC.CoPresenceService.TryTriggerAmbientBubble) == "function" then
         ensureEnvFrameWeather()
-        Beats.CheckGroupBanter(now, frame)
+        PNC.CoPresenceService.TryTriggerAmbientBubble(now)
     end
     if type(Beats.CheckNearbyWorldObjects) == "function" then
         Beats.CheckNearbyWorldObjects(now)

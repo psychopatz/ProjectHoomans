@@ -111,7 +111,8 @@ local function setupRealStack()
     local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
     require("PNC/Semantics/PNC_SemanticDialogueBeats_Environment")
     require("PNC/Semantics/Beats/PNC_SemanticBeats_Audit")
-    require("PNC/Semantics/Beats/PNC_SemanticBeats_GroupBanter")
+    local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+    local Staging = require("PNC/ConvoEngine/Interaction/SceneStaging")
     local DebugModel = require("PNC/UI/ConvoEngine/PNC_BeatDebugModel")
 
     -- Load real .convo files needed for ambient beats
@@ -273,24 +274,93 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
                 affiliation = { factionID = "independent" },
                 socialStyle = "friendly",
             }
-            -- Load real SpatialIndex + real Perception.GetTeamKey (distinct team keys -> separate 1-member groups)
             require("PNC/Core/Spatial/PNC_SpatialIndex")
             require("PNC/Core/Perception/PNC_Perception/AllyThreatSkirmish")
             PNC.SpatialIndex.UpdateNPC(roamerA)
             PNC.SpatialIndex.UpdateNPC(roamerB)
 
-            local ok, tid = env.Beats.CheckGroupBanter(100000)
-            assert(ok == true and tid ~= nil, "Two calm nearby roamers must emit a passing neighbor exchange")
-            assert(#env.sentCommands == 1, "Turn 1 should deliver immediately")
-            assert(type(env.sentCommands[1].text) == "string" and #env.sentCommands[1].text > 0, "Turn 1 must have real .convo text")
-            assert((env.Beats.PendingCount or 0) >= 1, "Turn 2 reply must be queued in DialogueBeats")
+            local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+            local Staging = require("PNC/ConvoEngine/Interaction/SceneStaging")
+            local submittedSpec = nil
+            local ok, reason = CoPresence.TryTriggerAmbientBubble(100000, {
+                player = env.players[1],
+                submitSocial = function(spec)
+                    submittedSpec = spec
+                    return true, "social_scene_admitted", { accepted = true, sceneID = spec.id }
+                end,
+            })
+            assert(ok == true and type(submittedSpec) == "table",
+                "Two calm nearby roamers must submit a unified SocialScene: " .. tostring(reason))
+            assert(submittedSpec.speakerID ~= nil and submittedSpec.recipientID ~= nil
+                and submittedSpec.speakerID ~= submittedSpec.recipientID,
+                "SocialScene must assign distinct speakerID and recipientID")
+            assert(type(submittedSpec.participants) == "table" and #submittedSpec.participants == 2
+                and type(submittedSpec.participants[1]) == "table" and submittedSpec.participants[1].actor ~= nil,
+                "SocialScene must pass structured participant tables")
+            assert(submittedSpec.motive ~= nil and submittedSpec.intent ~= nil and submittedSpec.speechAct ~= nil,
+                "SocialScene must pass normalized motive, intent, and speechAct")
 
-            -- Advance clock past Turn 2 dueAt and pump
-            env.setClock(105000)
-            env.Beats.Pump(105000)
-            assert(#env.sentCommands >= 2, "Turn 2 partner reply must deliver after pacing delay")
-            assert(env.sentCommands[1].npcId ~= env.sentCommands[2].npcId, "Turn 2 must be spoken by the partner NPC")
-            assert(type(env.sentCommands[2].text) == "string" and #env.sentCommands[2].text > 0, "Turn 2 must have real .convo text")
+            -- Verify physical staging: RoamArea pauses + faces each other; FollowOwner keeps walking
+            local facedA, facedB = false, false
+            roamerA.job = "RoamArea"
+            roamerA.body = { faceLocation = function() facedA = true end }
+            roamerB.job = "RoamArea"
+            roamerB.body = { faceLocation = function() facedB = true end }
+            local follower = {
+                id = "follower_c",
+                name = "Lenny",
+                x = 104, y = 100, z = 0,
+                alive = true,
+                job = "FollowOwner",
+                runtime = {},
+                body = { faceLocation = function() end },
+            }
+            Staging.StageTurn(roamerA, roamerB, 3000, 100000)
+            assert(facedA == true and facedB == true, "RoamArea NPCs must face each other on turn")
+            assert((roamerA.runtime and roamerA.runtime.socialHoldUntil or 0) > 100000,
+                "RoamArea speaker must hold movement briefly during turn")
+            assert(Staging.CanHoldMovement(follower, 100000) == false,
+                "FollowOwner companion must keep walking while talking")
+
+            -- Verify actor-agnostic player join-in (ScenePresentation caches joinable overheard scene)
+            local ScenePres = require("PNC/Conversation/PNC_SemanticInteractionScenePresentation")
+            require("PNC/Conversation/PNC_SemanticSpeechPresentation")
+            pcall(ScenePres.Receive, {
+                kind = "semantic_scene_speech",
+                sceneID = "scene:overheard:1",
+                eventID = "scene:overheard:1:turn:1",
+                sequence = 1,
+                speakerID = "roamer_a",
+                recipientID = "roamer_b",
+                topic = "world_gossip",
+                text = "Heard a chopper south of town.",
+                observerOnly = true,
+                audienceRole = "observer",
+                joinable = true,
+            })
+            local joinable = ScenePres.GetJoinableSceneForNPC("roamer_a")
+            assert(type(joinable) == "table" and joinable.sceneID == "scene:overheard:1",
+                "Overheard joinable scene must be cached for clicking either conversing NPC")
+
+            -- Verify SocialDirector respects Sandbox ChatterDensity=0 (Off)
+            local SocialDirector = require("PNC/ConvoEngine/Social/Director")
+            local fakeMgr = { Admit = function() return { accepted = true, sceneID = "s1" } end }
+            local sDir = SocialDirector.New(fakeMgr, { clock = function() return 100000 end })
+            SandboxVars.ProjectHoomans.ChatterDensity = 0
+            local rej = sDir:Submit({
+                motive = "SOCIALIZE",
+                intent = "SOCIAL_BANTER",
+                speechAct = "CHAT",
+                speakerID = "roamer_a",
+                recipientID = "roamer_b",
+                participants = {
+                    { id = "roamer_a", actor = roamerA, kind = "npc" },
+                    { id = "roamer_b", actor = roamerB, kind = "npc" },
+                },
+            })
+            assert(rej.accepted == false and rej.reason == "social_sandbox_disabled",
+                "SocialDirector must honor Sandbox ChatterDensity=Off for ambient motives")
+            SandboxVars.ProjectHoomans.ChatterDensity = 2
     end)
 
     T.test("zero_empty_bubbles_and_faction_logging_reconciliation", function()

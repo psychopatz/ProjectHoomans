@@ -320,8 +320,11 @@ local function buildBeatsBrainSnapshot()
         and beats.GetFunnelSnapshot(8) or { funnel = {}, topDrops = {} }
     local monitor = beats and type(beats.GetDeliveryMonitor) == "function"
         and beats.GetDeliveryMonitor() or { byOrigin = {}, emptyTextCount = 0, duplicateCount = 0, recent = {} }
-    local banterState = beats and type(beats.GetGroupBanterAuditState) == "function"
-        and beats.GetGroupBanterAuditState(curNow) or {}
+    local coPresence = PNC.CoPresenceService
+    local banterState = {
+        globalCooldownRemainingMs = coPresence
+            and math.max(0, (tonumber(coPresence.AmbientGlobalCooldownUntil) or 0) - curNow) or 0,
+    }
     local tuning = dir and type(dir.GetSandboxTuning) == "function"
         and dir.GetSandboxTuning() or nil
     local localBubble = beats and type(beats.InspectLocalBubble) == "function"

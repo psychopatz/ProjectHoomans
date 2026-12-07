@@ -3107,12 +3107,23 @@ T.suite("conversation_director.conversation_director_alpha", function()
         local recall = Dir.GatherStoryRecall("team_alpha", { talkative, withdrawn }, nil, simNow + 5000)
         T.truthy(#recall >= 1 and recall[1].topic == "post_chopper", "GatherStoryRecall surfaces recent post_chopper story moment")
 
-        local emittedBanter = Beats.CheckGroupBanter(simNow + 10000)
-        T.equal(emittedBanter, true, "CheckGroupBanter emits continuity banter")
-        Beats.Pump(simNow + 10000)
-        Beats.Pump(simNow + 15000)
-        T.truthy(#delivered >= 1, "continuity banter delivered at least one turn")
-        T.equal(delivered[1].topic, "post_chopper", "group banter selected post_chopper continuity topic")
+        -- Unified CoPresenceService routes ambient bubble conversations through SocialScene
+        local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+        local submittedSpec = nil
+        local okAmb, ambReason = CoPresence.TryTriggerAmbientBubble(simNow + 10000, {
+            player = { id = "p1", x = 10, y = 10, z = 0 },
+            candidates = { talkative, withdrawn },
+            forceProbe = true,
+            submitSocial = function(spec)
+                submittedSpec = spec
+                return true, "social_scene_admitted", { accepted = true, sceneID = spec.id }
+            end,
+        })
+        T.equal(okAmb, true, "CoPresenceService.TryTriggerAmbientBubble submits unified social scene: " .. tostring(ambReason))
+        T.truthy(type(submittedSpec) == "table" and submittedSpec.speakerID ~= nil and submittedSpec.recipientID ~= nil,
+            "submitted social spec carries valid speakerID and recipientID")
+        T.truthy(type(submittedSpec.participants) == "table" and #submittedSpec.participants >= 2 and type(submittedSpec.participants[1]) == "table",
+            "submitted social spec carries structured participant tables")
 
         -- 5) Actor-agnostic NPC suggestion picker (positive, negative friction, 3rd-party defuse)
         local relState = {}
@@ -3208,12 +3219,12 @@ T.suite("conversation_director.conversation_director_alpha", function()
         for i = 1, #auditEvents do
             local ev = auditEvents[i].event
             if ev == "director_state" then sawDirectorState = true end
-            if ev == "banter_state" then sawBanterState = true end
+            if ev == "social_ambient_state" then sawBanterState = true end
             if ev == "director_story_moment" then sawStoryMoment = true end
             if ev == "director_suggestion" then sawSuggestion = true end
         end
         T.truthy(sawDirectorState, "BeatsAudit snapshot includes director_state")
-        T.truthy(sawBanterState, "BeatsAudit snapshot includes banter_state")
+        T.truthy(sawBanterState, "BeatsAudit snapshot includes social_ambient_state")
         T.truthy(sawStoryMoment, "BeatsAudit logs director_story_moment")
         T.truthy(sawSuggestion, "BeatsAudit logs director_suggestion")
 

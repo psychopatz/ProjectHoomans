@@ -168,10 +168,46 @@ local function resolvePersonalityReplyAct(partner, speaker, defaultAct, now)
     return tostring(defaultAct or "AGREE")
 end
 
+local BUBBLE_DEDUPE_MS = 15000
+local BUBBLE_CELL_SIZE = 24
+local bubbleDedupeUntil = {}
+local bubbleDedupeOrder = {}
+
+local function watcherBubbleKey(watcherID, phase, actor)
+    local ax = type(actor) == "table" and tonumber(actor.x) or nil
+    local ay = type(actor) == "table" and tonumber(actor.y) or nil
+    local cell = (ax and ay)
+        and (tostring(math.floor(ax / BUBBLE_CELL_SIZE)) .. ":" .. tostring(math.floor(ay / BUBBLE_CELL_SIZE)))
+        or "global"
+    return tostring(watcherID or "") .. ":" .. tostring(phase or "") .. ":" .. cell
+end
+
+local function isWatcherBubbleDeduped(key, now)
+    local untilAt = tonumber(bubbleDedupeUntil[key]) or 0
+    return now < untilAt
+end
+
+local function markWatcherBubbleDeduped(key, now)
+    if bubbleDedupeUntil[key] == nil then
+        while #bubbleDedupeOrder >= 48 do
+            local oldest = table.remove(bubbleDedupeOrder, 1)
+            bubbleDedupeUntil[oldest] = nil
+        end
+        bubbleDedupeOrder[#bubbleDedupeOrder + 1] = key
+    end
+    bubbleDedupeUntil[key] = now + BUBBLE_DEDUPE_MS
+end
+
 local function emitWatcherBeat(watcher, phase, phaseSpec, variantKey, group, actor, now)
     if type(phaseSpec) ~= "table" or not phaseSpec.poolID then return false, "no_spec" end
     local rolePrefix = tostring(phaseSpec.rolePrefix or variantKey or "")
     if rolePrefix == "" then return false, "no_role_prefix" end
+
+    local sampleActor = actor or (type(group) == "table" and type(group.members) == "table" and group.members[1]) or nil
+    local dedupeKey = watcherBubbleKey(watcher.id, phase, sampleActor)
+    if isWatcherBubbleDeduped(dedupeKey, now) then
+        return false, "bubble_dedupe"
+    end
 
     local basePayload = {
         watcherID = watcher.id,
@@ -210,6 +246,7 @@ local function emitWatcherBeat(watcher, phase, phaseSpec, variantKey, group, act
         end
         ok, reason = Beats.Emit("environment.state_watcher", basePayload, now)
         if ok then
+            markWatcherBubbleDeduped(dedupeKey, now)
             recordStoryMomentIfConfigured(phaseSpec, group.key, speaker, now)
         end
         return ok == true, reason
@@ -217,6 +254,7 @@ local function emitWatcherBeat(watcher, phase, phaseSpec, variantKey, group, act
 
     ok, reason = Beats.EmitForNearbyGroups("environment.state_watcher", basePayload, now, GROUP_SEARCH_RADIUS, 2)
     if ok then
+        markWatcherBubbleDeduped(dedupeKey, now)
         recordStoryMomentIfConfigured(phaseSpec, "world:nearby", speaker, now)
     end
     return ok == true, reason
@@ -444,6 +482,8 @@ end
 function Beats.ResetStateWatcherRuntime()
     states = {}
     stateOrder = {}
+    bubbleDedupeUntil = {}
+    bubbleDedupeOrder = {}
     transitionCount = 0
 end
 

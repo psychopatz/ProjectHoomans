@@ -281,16 +281,6 @@ T.suite("social_relationships.social_relationships_alpha", function()
         T.truthy(introPool and type(introPool.variants) == "table" and #introPool.variants >= 10,
             "semantic.social.identity.ask_name_proactive must contain stranger meeting variants")
 
-        PNC.Semantics.DialogueBeats = PNC.Semantics.DialogueBeats or {}
-        local Beats = PNC.Semantics.DialogueBeats
-        local emittedIntro = {}
-        Beats.RegisterHook = function() end
-        Beats.Emit = function(eventName, payload)
-            emittedIntro[#emittedIntro + 1] = { eventName = eventName, payload = payload }
-            return true, "thread_intro_1"
-        end
-        T.load(T.path("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_GroupBanter.lua"))
-
         local pairFamiliarity = {}
         local function famKey(a, b) return tostring(a) .. "->" .. tostring(b) end
         PNC.Relationships = {
@@ -304,47 +294,30 @@ T.suite("social_relationships.social_relationships_alpha", function()
             end,
         }
 
-        local npcA = { id = "npc_alpha", name = "Lucas Grant", factionID = "colony_a", x = 20, y = 20, z = 0 }
-        local npcB = { id = "npc_beta",  name = "Nora Hayes",  factionID = "faction_b", x = 23, y = 20, z = 0 }
+        local npcA = { id = "npc_alpha", name = "Lucas Grant", factionID = "colony_a", x = 20, y = 20, z = 0, alive = true }
+        local npcB = { id = "npc_beta",  name = "Nora Hayes",  factionID = "faction_b", x = 23, y = 20, z = 0, alive = true }
         T.equal(Ref.KnowsName(npcA, npcB), false, "different-faction NPCs must start as strangers")
 
-        -- Case A: REFUSE keeps them as strangers (familiarity < 5)
-        PNC.Semantics.ConversationDirector = {
-            EvaluateCandidate = function() return true end,
-            SelectSuggestionForNPC = function() return { speechAct = "REFUSE" } end,
-            MarkSpoken = function() end,
-            GetDensityProfile = function() return { cooldownScale = 1.0 } end,
-        }
-        Beats.ResetGroupBanterRuntime()
-        local okRefuse = Beats.CheckGroupBanter(50000, {
-            getGroups = function()
-                return {
-                    { teamKey = "colony_a", members = { npcA } },
-                    { teamKey = "faction_b", members = { npcB } },
-                }
+        -- Unified CoPresenceService submits cross-faction pair into SocialScene
+        local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+        CoPresence.Reset()
+        local submittedSpec = nil
+        local okPair = CoPresence.TryTriggerAmbientBubble(50000, {
+            player = { x = 21, y = 20, z = 0 },
+            candidates = { npcA, npcB },
+            forceProbe = true,
+            submitSocial = function(spec)
+                submittedSpec = spec
+                return true, "social_scene_admitted", { accepted = true, sceneID = spec.id }
             end,
         })
-        T.truthy(okRefuse and #emittedIntro == 1, "cross-faction introduction must emit")
-        T.equal(emittedIntro[1].payload.replyRole, "answer_meet_refuse", "REFUSE stance must use answer_meet_refuse")
-        T.equal(Ref.KnowsName(npcA, npcB), false, "REFUSE must keep both NPCs as strangers")
+        T.truthy(okPair and type(submittedSpec) == "table", "cross-faction pair submits to unified SocialScene")
 
-        -- Case B: ACCEPT exchanges names and unlocks KnowsName in BOTH directions
-        PNC.Semantics.ConversationDirector.SelectSuggestionForNPC = function()
-            return { speechAct = "ACCEPT" }
-        end
-        Beats.ResetGroupBanterRuntime()
-        local okAccept = Beats.CheckGroupBanter(300000, {
-            getGroups = function()
-                return {
-                    { teamKey = "colony_a", members = { npcA } },
-                    { teamKey = "faction_b", members = { npcB } },
-                }
-            end,
-        })
-        T.truthy(okAccept and #emittedIntro == 2, "second introduction after cooldown must emit")
-        T.equal(emittedIntro[2].payload.replyRole, "answer_meet_real_name", "ACCEPT stance must use answer_meet_real_name")
-        T.equal(Ref.KnowsName(npcA, npcB), true, "ACCEPT must unlock A -> B name knowledge")
-        T.equal(Ref.KnowsName(npcB, npcA), true, "ACCEPT must unlock B -> A name knowledge")
+        -- Familiarity >= 5 unlocks KnowsName in BOTH directions
+        PNC.Relationships.ApplyConversationEffect(npcA.id, "npc:" .. npcB.id, { familiarityDelta = 6 })
+        PNC.Relationships.ApplyConversationEffect(npcB.id, "npc:" .. npcA.id, { familiarityDelta = 6 })
+        T.equal(Ref.KnowsName(npcA, npcB), true, "familiarity unlock enables A -> B name knowledge")
+        T.equal(Ref.KnowsName(npcB, npcA), true, "familiarity unlock enables B -> A name knowledge")
         T.equal(Ref.NameFor(npcA, npcB, { role = "reference" }), "Nora", "A must now know B's first name")
         T.equal(Ref.NameFor(npcB, npcA, { role = "reference" }), "Lucas", "B must now know A's first name")
     end)

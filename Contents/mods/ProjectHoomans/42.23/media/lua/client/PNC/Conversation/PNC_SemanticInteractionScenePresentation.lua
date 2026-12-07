@@ -8,6 +8,37 @@ local ScenePresentation = PNC.Semantics.InteractionScenePresentation or {}
 PNC.Semantics.InteractionScenePresentation = ScenePresentation
 
 ScenePresentation.VERSION = 1
+ScenePresentation.OVERHEARD_JOIN_TTL_MS = 18000
+ScenePresentation.ActiveOverheardScene = ScenePresentation.ActiveOverheardScene or nil
+
+local function nowClientMs(at)
+    if at ~= nil then return tonumber(at) or 0 end
+    if PNC.Core and type(PNC.Core.Now) == "function" then
+        return tonumber(PNC.Core.Now()) or 0
+    end
+    if type(getTimestampMs) == "function" then
+        return tonumber(getTimestampMs()) or 0
+    end
+    return 0
+end
+
+function ScenePresentation.GetJoinableSceneForNPC(npcID, at)
+    local active = ScenePresentation.ActiveOverheardScene
+    if type(active) ~= "table" then return nil end
+    local now = nowClientMs(at)
+    if now > (tonumber(active.expiresAt) or 0) then
+        ScenePresentation.ActiveOverheardScene = nil
+        return nil
+    end
+    if npcID == nil or npcID == "" then
+        return active
+    end
+    local id = tostring(npcID)
+    if active.speakerID == id or active.recipientID == id then
+        return active
+    end
+    return nil
+end
 
 local function clean(value, maximum)
     value = tostring(value or "")
@@ -38,6 +69,26 @@ function ScenePresentation.Receive(packet)
 
     local observerOnly = packet.observerOnly == true
         or packet.audienceRole ~= "recipient"
+    if observerOnly and packet.joinable == true then
+        local now = nowClientMs()
+        ScenePresentation.ActiveOverheardScene = {
+            sceneID = sceneID,
+            sequence = tonumber(packet.sequence) or 0,
+            speakerID = speakerID,
+            recipientID = clean(packet.recipientID, 96),
+            topic = clean(packet.topic, 96),
+            lastLine = text,
+            updatedAt = now,
+            expiresAt = now + ScenePresentation.OVERHEARD_JOIN_TTL_MS,
+        }
+    end
+    local chatOpen = false
+    if PsychopatzCore and PsychopatzCore.ConversationUI
+        and type(PsychopatzCore.ConversationUI.IsOpen) == "function"
+    then
+        local okOpen, isOpen = pcall(PsychopatzCore.ConversationUI.IsOpen)
+        chatOpen = okOpen and isOpen == true
+    end
     local scenePriority = math.max(80, tonumber(packet.priority) or 80)
     local context = {
         lane = "scene",
@@ -108,7 +159,7 @@ function ScenePresentation.Receive(packet)
         },
         presentationState = {
             nameplate = true,
-            conversationUI = observerOnly ~= true,
+            conversationUI = (observerOnly ~= true) or chatOpen == true,
             tts = true,
             interrupt = false,
         },

@@ -35,7 +35,12 @@ local function getServerBrain()
         tuning = dir and type(dir.GetSandboxTuning) == "function" and dir.GetSandboxTuning() or nil,
         funnel = funnelSnap.funnel,
         topDrops = funnelSnap.topDrops,
-        banterState = type(beats.GetGroupBanterAuditState) == "function" and beats.GetGroupBanterAuditState() or {},
+        banterState = {
+            globalCooldownRemainingMs = PNC.CoPresenceService
+                and math.max(0, (tonumber(PNC.CoPresenceService.AmbientGlobalCooldownUntil) or 0)
+                    - (PNC.Core and type(PNC.Core.Now) == "function" and (tonumber(PNC.Core.Now()) or 0) or 0))
+                or 0,
+        },
         pendingCount = tonumber(beats.PendingCount) or 0,
         localBubble = type(beats.InspectLocalBubble) == "function" and beats.InspectLocalBubble(16) or {},
         convoTraces = type(beats.GetConvoTraces) == "function" and beats.GetConvoTraces(32) or {},
@@ -146,10 +151,14 @@ local function getLiveFeed(limit)
         if stateStr ~= "speaker_search" and stateStr ~= "beats_health" and stateStr ~= "snapshot"
             and stateStr ~= "possible_beats" and stateStr ~= "env_state" and stateStr ~= "exposure_state"
             and stateStr ~= "alarm_state" and stateStr ~= "world_object_state" and stateStr ~= "director_state"
-            and stateStr ~= "banter_state" and stateStr ~= "watcher_state"
+            and stateStr ~= "banter_state" and stateStr ~= "social_ambient_state" and stateStr ~= "watcher_state"
         then
             local dropped = t.dropReason ~= nil
             local isSpoke = (stateStr == "turn_delivered" and t.line ~= nil and tostring(t.line) ~= "")
+            local isChoice = isSpoke and (tostring(t.signal or "") == "semantic_scene_choice" or tonumber(t.frontierCount) ~= nil)
+            local choiceMeta = isChoice
+                and (" | buttons=" .. tostring(t.frontierCount or 0) .. " | score=" .. tostring(t.score or 0))
+                or ""
             out[#out + 1] = {
                 seq = t.seq or 0,
                 ts = t.ts or 0,
@@ -158,10 +167,10 @@ local function getLiveFeed(limit)
                 speaker = tostring(t.speaker or t.signal or "Director"),
                 poolID = tostring(t.pool or "none"),
                 summary = isSpoke
-                    and ("[SPOKE] " .. tostring(t.speaker or "NPC") .. ": \"" .. tostring(t.line) .. "\"")
+                    and ((isChoice and "[CHOICE] " or "[SPOKE] ") .. tostring(t.speaker or "NPC") .. ": \"" .. tostring(t.line) .. "\"")
                     or ((dropped and "[SKIPPED] " or "[DIRECTOR] ") .. tostring(t.signal or "?") .. " (" .. stateStr .. ")"),
                 detail = isSpoke
-                    and ("pool=" .. tostring(t.pool or "none") .. " | heard by " .. tostring(t.acousticListeners or 0) .. " player(s)")
+                    and ("pool=" .. tostring(t.pool or "none") .. choiceMeta .. " | heard by " .. tostring(t.acousticListeners or 0) .. " player(s)")
                     or ((t.dropReason and ("Reason: " .. tostring(t.dropReason) .. " | ") or "")
                         .. "listeners=" .. tostring(t.acousticListeners or 0)),
                 text = isSpoke and tostring(t.line) or nil,

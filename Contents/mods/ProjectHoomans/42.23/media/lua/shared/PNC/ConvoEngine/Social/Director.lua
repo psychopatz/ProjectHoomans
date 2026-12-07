@@ -333,6 +333,36 @@ function Director.New(manager, options)
     }
     local Methods = {}
 
+local AMBIENT_MOTIVES = {
+    SOCIALIZE = true,
+    INFORM = true,
+    CHECK = true,
+    ACKNOWLEDGE = true,
+}
+
+local function resolveSandboxTuning()
+    local convDir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    if convDir and type(convDir.GetSandboxTuning) == "function" then
+        local ok, tuning = pcall(convDir.GetSandboxTuning)
+        if ok and type(tuning) == "table" then
+            return tuning
+        end
+    end
+    return nil
+end
+
+local function isAmbientFloorBusy(social, now)
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not beats or type(beats.IsFloorBusy) ~= "function" then return false end
+    local p1 = type(social.participants) == "table" and social.participants[1] or nil
+    local actor = type(p1) == "table" and p1.actor or nil
+    local x = type(actor) == "table" and tonumber(actor.x) or nil
+    local y = type(actor) == "table" and tonumber(actor.y) or nil
+    if not x or not y then return false end
+    local ok, busy = pcall(beats.IsFloorBusy, x, y, now)
+    return ok and busy == true
+end
+
     function Methods:Submit(spec)
         self.metrics.submitted = self.metrics.submitted + 1
         local social, reason = Director.Normalize(spec)
@@ -354,16 +384,59 @@ function Director.New(manager, options)
             }
         end
 
+        local tuning = resolveSandboxTuning()
+        local isAmbient = AMBIENT_MOTIVES[social.motive] == true
+        if isAmbient and social.bypassBudget ~= true then
+            if tuning and tuning.ambientEnabled == false then
+                self.metrics.silent = self.metrics.silent + 1
+                self.lastDecision = {
+                    accepted = false,
+                    reason = "social_sandbox_disabled",
+                    opportunity = copy(social),
+                }
+                return {
+                    accepted = false,
+                    reason = "social_sandbox_disabled",
+                    opportunity = social,
+                }
+            end
+            local now = type(self.budget) == "table"
+                and type(self.budget.clock) == "function"
+                and (tonumber(self.budget.clock()) or 0) or 0
+            if isAmbientFloorBusy(social, now) then
+                self.metrics.rejected = self.metrics.rejected + 1
+                self.metrics.budgetRejected = self.metrics.budgetRejected + 1
+                self.lastDecision = {
+                    accepted = false,
+                    reason = "social_floor_busy",
+                    opportunity = copy(social),
+                }
+                return {
+                    accepted = false,
+                    reason = "social_floor_busy",
+                    opportunity = social,
+                }
+            end
+        end
+
+        local cdScale = (isAmbient and tuning and tonumber(tuning.cooldownScale)) or 1.0
+        local function scaleCd(val)
+            if val == nil then return nil end
+            local n = tonumber(val)
+            if not n then return nil end
+            return math.max(1000, math.floor(n * cdScale))
+        end
+
         local budgetSpec = {
             actorID = social.speakerID,
             targetID = social.recipientID,
             topic = social.topic,
             areaKey = social.areaKey,
             priority = social.priority,
-            actorCooldownMs = social.actorCooldownMs,
-            pairCooldownMs = social.pairCooldownMs,
-            topicCooldownMs = social.topicCooldownMs,
-            areaWindowMs = social.areaWindowMs,
+            actorCooldownMs = scaleCd(social.actorCooldownMs),
+            pairCooldownMs = scaleCd(social.pairCooldownMs),
+            topicCooldownMs = scaleCd(social.topicCooldownMs),
+            areaWindowMs = scaleCd(social.areaWindowMs),
             areaMaxOpenings = social.areaMaxOpenings,
             bypassBudget = social.bypassBudget,
         }
