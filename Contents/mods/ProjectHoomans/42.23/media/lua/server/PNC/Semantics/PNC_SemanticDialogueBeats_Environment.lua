@@ -1104,6 +1104,24 @@ function Beats.OnWorldEventNearNPCs(eventSpec, now)
             return false
         end
         a, b = findCalmSpeakerNearPlayer(now)
+        if not a and eventSpec.allowFollowingWitnesses == true
+            and type(Beats.GetPlayerBubbleWitnesses) == "function"
+        then
+            local witnesses = Beats.GetPlayerBubbleWitnesses(now, 18) or {}
+            for i = 1, #witnesses do
+                local w = witnesses[i]
+                local rt = type(w) == "table" and type(w.runtime) == "table" and w.runtime or nil
+                local inCombat = rt and (rt.combatTarget ~= nil or rt.target ~= nil or now < (tonumber(rt.inCombatUntil) or 0))
+                if type(w) == "table" and w.alive ~= false and not inCombat then
+                    if not a then
+                        a = w
+                    elseif not b and w ~= a then
+                        b = w
+                        break
+                    end
+                end
+            end
+        end
     else
         a, b = findCalmSpeakerNearPoint(x, y, tonumber(eventSpec.radius) or 28, now)
     end
@@ -1184,7 +1202,15 @@ local function resolveMetaAmbientTopic(name, category)
     return nil
 end
 
+local okMetaRouter, MetaEventRouter = pcall(require, "PNC/Semantics/Beats/PNC_SemanticMetaEventRouter")
+if not okMetaRouter or type(MetaEventRouter) ~= "table" then
+    MetaEventRouter = PNC.Semantics and PNC.Semantics.MetaEventRouter or nil
+end
+
 local function onMetaAmbientSound(name, x, y, category)
+    if MetaEventRouter and type(MetaEventRouter.HandleAmbientMetaSound) == "function" then
+        return MetaEventRouter.HandleAmbientMetaSound(name, x, y, category)
+    end
     local topic = resolveMetaAmbientTopic(name, category)
     if not topic then return end
     Beats.OnWorldEventNearNPCs({
@@ -1193,6 +1219,7 @@ local function onMetaAmbientSound(name, x, y, category)
         y = y,
         hearingRadius = 700,
         usePlayerProximity = true,
+        allowFollowingWitnesses = true,
     }, nil)
 end
 

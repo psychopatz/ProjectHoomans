@@ -417,9 +417,14 @@ function Adapter.OnCoreWorldEventRegistered(ev)
         end
     end
     if not factID then return 0 end
-    return Adapter.SyncLiveEventPerception(x, y, factID, radius, ev.startsAt, {
+    local acquired = Adapter.SyncLiveEventPerception(x, y, factID, radius, ev.startsAt, {
         forceWitnessed = isDiscovery,
     })
+    local router = PNC.Semantics and PNC.Semantics.MetaEventRouter or nil
+    if router and type(router.HandleCoreWorldEvent) == "function" then
+        router.HandleCoreWorldEvent(ev)
+    end
+    return acquired
 end
 
 function Adapter.DiscoverNearbyStories(recordOrPoint, radius, nowHours, opts)

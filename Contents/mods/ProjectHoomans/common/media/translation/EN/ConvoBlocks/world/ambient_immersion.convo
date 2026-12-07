@@ -46,24 +46,111 @@ dialogue semantic.ambient.chopper_shelter.clear
     "Chopper passed—heading back out carefully."
 
 dialogue semantic.ambient.world_event.react
+  say [topic=meta_gunshot, role=open, actor.voice_register=rough] as gunshot_rough_open:
+    "Shots nearby—somebody's burning ammo or dropping loot for us."
+  say [topic=meta_gunshot, role=open, actor.voice_register=mercantile] as gunshot_merc_open:
+    "Gunfire that close ruins every trade route on this block."
+  say [topic=meta_gunshot, role=open, actor.voice_register=tactical] as gunshot_tac_open:
+    "Contact—gunfire nearby. Check your angles and stay off the centerline."
   say [topic=meta_gunshot, role=open] as gunshot_open:
     "Hold up—did you hear those shots?"
+    "Gunshots! Sounded close—keep your head down."
   say [topic=meta_gunshot, role=reply] as gunshot_reply:
     "Yeah, not far off either. Stay sharp."
+    "Heard it loud and clear. Every dead one in earshot is heading that way."
+
+  say [topic=meta_scream, role=open, actor.voice_register=rough] as scream_rough_open:
+    "Oof—sounds like somebody just ran out of luck over there."
+  say [topic=meta_scream, role=open, actor.voice_register=mercantile] as scream_merc_open:
+    "That scream… bad news for whoever's out there, and worse for this street."
+  say [topic=meta_scream, role=open, actor.voice_register=tactical] as scream_tac_open:
+    "Scream nearby—likely a breach or a swarm. Keep tight and eyes out."
+  say [topic=meta_scream, role=open, actor.voice_register=warm] as scream_warm_open:
+    "Did you hear that scream?! God, somebody's in trouble over there…"
   say [topic=meta_scream, role=open] as scream_open:
     "That scream… somebody's in real trouble over there."
+    "Whoa—hear that scream? Sounded awful."
   say [topic=meta_scream, role=reply] as scream_reply:
     "Nothing we can do if they're already surrounded. Keep moving."
+    "Poor soul… stay close and watch the alleys."
+
+  say [topic=meta_dog_bark, role=open] as dog_bark_open:
+    "Hear that barking? Stray dog's still out there—or it's drawing the dead."
+    "Dog barking nearby… haven't heard one of those in a while."
+  say [topic=meta_dog_bark, role=reply] as dog_bark_reply:
+    "Hope it runs before the noise pulls a pack onto us."
+    "Yeah, keep an eye out—barking always stirs them up."
+
+  say [topic=meta_wolf_howl, role=open] as wolf_howl_open:
+    "Wolves… the woods are taking everything back."
+    "Hear that howl? Even the wildlife's moving in now."
+  say [topic=meta_wolf_howl, role=reply] as wolf_howl_reply:
+    "Gives me chills. Let's not linger out in the open."
+
   say [topic=helicopter_event, role=open] as chopper_open:
     "Chopper overhead! That noise is going to drag every dead one this way."
   say [topic=helicopter_event, role=reply] as chopper_reply:
     "Keep low and get near cover—don't get caught in the open."
-  say [topic=medical_wreck, role=open] as med_open:
+
+  say [topic=road_medical_wreck|medical_wreck, role=open, actor.voice_register=mercantile] as med_merc_open:
+    "Crashed ambulance—untouched medical supplies are worth their weight in gold."
+  say [topic=road_medical_wreck|medical_wreck, role=open] as med_open:
     "Crashed ambulance… might still be supplies inside if it's clear."
-  say [topic=police_blockade, role=open] as police_open:
+  say [topic=road_medical_wreck|medical_wreck, role=reply] as med_reply:
+    "Check the corners first—ambulances always draw a crowd."
+
+  say [topic=road_police_blockade|police_blockade, role=open, actor.voice_register=tactical] as police_tac_open:
+    "Police barricade ahead—watch for choke points and stragglers behind the cruisers."
+  say [topic=road_police_blockade|police_blockade, role=open] as police_open:
     "Police blockade ahead. Looks like things fell apart fast here."
-  say [topic=bandit_activity, role=open] as bandit_open:
+  say [topic=road_police_blockade|police_blockade, role=reply] as police_reply:
+    "If the cops couldn't hold this stretch, we shouldn't get comfortable."
+
+  say [topic=road_bandit_ambush|bandit_activity, role=open, actor.voice_register=rough] as bandit_rough_open:
+    "Heh, amateur roadblock. Somebody tried working this strip before us."
+  say [topic=road_bandit_ambush|bandit_activity, role=open] as bandit_open:
     "Looks like an ambush site. Keep your weapon ready."
+  say [topic=road_bandit_ambush|bandit_activity, role=reply] as bandit_reply:
+    "Eyes up—if whoever set this is still around, I'm not getting jumped."
+
+  say [topic=road_crash_horde, role=open] as crash_horde_open:
+    "Pileup ahead—and it looks like it brought half the neighborhood with it."
+  say [topic=road_crash_horde, role=reply] as crash_horde_reply:
+    "Wide berth. No sense getting boxed in around wrecked cars."
+
+  say [topic=road_car_crash, role=open] as car_crash_open:
+    "Nasty wreck on the road. Might be something left in the trunk if it's safe."
+  say [topic=road_supply_van, role=open] as supply_van_open:
+    "Stranded supply van—if nobody's cleaned it out yet, that's a lucky find."
+  say [topic=road_livestock|zone_livestock_wildlife, role=open] as livestock_open:
+    "Whoa—live animals loose out here. Careful not to spook them."
+
+  say [topic=zone_overrun_camp, role=open, actor.voice_register=warm] as overrun_warm_open:
+    "They had a camp set up here… didn't make it through the night."
+  say [topic=zone_overrun_camp, role=open] as overrun_open:
+    "Overrun camp. Whatever hit them didn't give them time to pack."
+  say [topic=zone_overrun_camp, role=reply] as overrun_reply:
+    "Let's grab what's useful and not end up like them."
+
+  say [topic=zone_murder_or_occult, role=open] as murder_open:
+    "Jesus… look at this scene. The dead aren't the only ones we need to worry about."
+  say [topic=zone_survivor_camp, role=open] as camp_open:
+    "Somebody camped out here not too long ago. Keep an eye out for gear."
+
+  say [topic=building_safehouse, role=open, actor.voice_register=rough] as safehouse_rough_open:
+    "Boarded-up safehouse—bet there's a solid stash sitting behind those planks."
+  say [topic=building_safehouse, role=open] as safehouse_open:
+    "Barricaded safehouse. Someone tried to wait this out inside."
+  say [topic=building_safehouse, role=reply] as safehouse_reply:
+    "Move slow—could be survivors, or whatever got past their boards."
+
+  say [topic=building_siege, role=open, actor.voice_register=tactical] as siege_tac_open:
+    "Sieged stronghold—check every doorway before stepping in."
+  say [topic=building_siege, role=open] as siege_open:
+    "Looks like a last stand went down in this building."
+  say [topic=building_burnt, role=open] as burnt_open:
+    "Place is gutted by fire. Doubt much survived the flames."
+
   say [role=reply] as reply_default:
     "I see it. Let's stay alert."
   say [default] as default:

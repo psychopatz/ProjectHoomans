@@ -539,6 +539,57 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
             local kv = DebugModel.BuildOverview()
             assert(type(kv) == "table" and #kv >= 10, "BuildOverview must return enriched X-Ray KV rows")
     end)
+
+    T.test("meta_event_router_handles_ambient_sounds_and_world_stories_with_voice_registers", function()
+            local env = setupRealStack()
+            local Router = require("PNC/Semantics/Beats/PNC_SemanticMetaEventRouter")
+            local Catalog = PNC.ConvoEngine.ResponseCatalog
+            Router.Reset()
+
+            -- 1. Quiet low-severity events record StoryMoments without firing overhead barks
+            local okOwl, resOwl = Router.HandleAmbientMetaSound("MetaOwl", 105, 100, "animal", 10000)
+            assert(okOwl == true and resOwl == "story_moment_only", "MetaOwl must be story_moment_only, got: " .. tostring(resOwl))
+            local okRoadkill, resRk = Router.Dispatch("discovery.vehicle_story.roadkill", { x = 105, y = 100, label = "roadkill" }, 10500)
+            assert(okRoadkill == true and resRk == "story_moment_only", "roadkill must be story_moment_only, got: " .. tostring(resRk))
+
+            -- 2. Route resolution covers all ambient sounds + road/zone/building story families
+            local rScream = Router.ResolveRoute(Router.ResolveAmbientSoundSemantic("MetaScream", "scream"))
+            local rDog = Router.ResolveRoute(Router.ResolveAmbientSoundSemantic("MetaDogBark", "animal"))
+            local rWolf = Router.ResolveRoute(Router.ResolveAmbientSoundSemantic("MetaWolfHowl", "animal"))
+            local rAmb = Router.ResolveRoute("discovery.vehicle_story.ambulance_crash")
+            local rBandit = Router.ResolveRoute("discovery.vehicle_story.bandit_road")
+            local rSafe = Router.ResolveRoute("discovery.building_scene.safehouse")
+            local rOverrun = Router.ResolveRoute("discovery.zone_story.overrun_camp")
+
+            assert(rScream and rScream.topic == "meta_scream" and rScream.urgentWitness == true, "MetaScream route must set urgentWitness=true")
+            assert(rDog and rDog.topic == "meta_dog_bark" and rDog.react == true, "MetaDogBark must react")
+            assert(rWolf and rWolf.topic == "meta_wolf_howl" and rWolf.react == true, "MetaWolfHowl must react")
+            assert(rAmb and rAmb.topic == "road_medical_wreck" and rAmb.react == true, "ambulance_crash must map to road_medical_wreck")
+            assert(rBandit and rBandit.topic == "road_bandit_ambush" and rBandit.react == true, "bandit_road must map to road_bandit_ambush")
+            assert(rSafe and rSafe.topic == "building_safehouse" and rSafe.react == true, "safehouse must map to building_safehouse")
+            assert(rOverrun and rOverrun.topic == "zone_overrun_camp" and rOverrun.react == true, "overrun_camp must map to zone_overrun_camp")
+
+            -- 3. Compiled .convo voice-register differentiation on meta_scream and road_medical_wreck
+            local roughScream = Catalog.Select("semantic.ambient.world_event.react", {
+                topic = "meta_scream", combatReactionRole = "open", actorVoiceRegister = "rough",
+            }, "m1")
+            local warmScream = Catalog.Select("semantic.ambient.world_event.react", {
+                topic = "meta_scream", combatReactionRole = "open", actorVoiceRegister = "warm",
+            }, "m1")
+            local mercMed = Catalog.Select("semantic.ambient.world_event.react", {
+                topic = "road_medical_wreck", combatReactionRole = "open", actorVoiceRegister = "mercantile",
+            }, "m1")
+            local roughSafe = Catalog.Select("semantic.ambient.world_event.react", {
+                topic = "building_safehouse", combatReactionRole = "open", actorVoiceRegister = "rough",
+            }, "m1")
+            assert(type(roughScream) == "table" and type(warmScream) == "table"
+                and roughScream.fallback ~= warmScream.fallback,
+                "rough and warm voice registers must resolve distinct meta_scream lines")
+            assert(type(mercMed) == "table" and type(mercMed.fallback) == "string" and mercMed.fallback ~= "",
+                "mercantile road_medical_wreck must resolve")
+            assert(type(roughSafe) == "table" and type(roughSafe.fallback) == "string" and roughSafe.fallback ~= "",
+                "rough building_safehouse must resolve")
+    end)
 end)
 
 return T.finish("director_xray_sandbox_and_neighbor_banter")
