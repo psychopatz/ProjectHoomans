@@ -143,15 +143,24 @@ function Factions.IsMobileTollFaction(factionOrID)
     if type(faction.tags) == "table" and faction.tags.noToll == true then
         return false
     end
-    if type(faction.tags) == "table" and faction.tags.mobileToll == true then
-        return true
+    if Factions.IsTerritorialTollFaction(faction) then
+        return false
     end
-    return type(faction.mobile) == "table"
+    -- Every non-settled looter faction (mobile, roaming, or debug-spawned)
+    -- uses proximity toll-first modus operandi by default.
+    return true
 end
 
 function Factions.IsLooterTollFaction(factionOrID)
-    return Factions.IsTerritorialTollFaction(factionOrID)
-        or Factions.IsMobileTollFaction(factionOrID)
+    local faction = type(factionOrID) == "table"
+        and factionOrID or Internal.registryRecord(factionOrID)
+    if type(faction) ~= "table" or faction.archetypeID ~= "looter" then
+        return false
+    end
+    if type(faction.tags) == "table" and faction.tags.noToll == true then
+        return false
+    end
+    return true
 end
 
 function Factions.MarkTerritorialTollFaction(factionID, reason)

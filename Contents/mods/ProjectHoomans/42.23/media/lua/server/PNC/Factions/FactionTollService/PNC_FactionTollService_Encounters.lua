@@ -168,11 +168,49 @@ local function demandRoleForTribute(tribute)
     return "toll_demand_cash_open"
 end
 
+local tollBeatHookRegistered = false
+
+local function ensureTollBeatHookRegistered(Beats)
+    if tollBeatHookRegistered or type(Beats) ~= "table"
+        or type(Beats.RegisterHook) ~= "function"
+    then
+        return
+    end
+    tollBeatHookRegistered = true
+    Beats.RegisterHook("world.toll.demand", {
+        eventTypes = { "world.toll.demand" },
+        priority = 90,
+        cooldownMs = 150,
+        evaluate = function(_, payload)
+            if type(Beats.BuildWorldThread) ~= "function" then return nil end
+            local speaker = payload and (payload.speaker or payload.anchor)
+            if type(speaker) ~= "table" then return nil end
+            local partner = payload and payload.partner or nil
+            return Beats.BuildWorldThread(speaker, partner, {
+                refPrefix = "looter_toll:" .. tostring(speaker.id or "looter"),
+                family = "world_looter_toll",
+                poolID = "semantic.world.toll.demand",
+                eventType = "world_looter_toll",
+                domain = "social",
+                channel = "social",
+                topic = "looter_toll",
+                openAct = "INFORM",
+                openRole = tostring(payload.role or "toll_demand_cash_open"),
+                priority = 90,
+                tokens = payload.tokens,
+                allowInCombat = payload.allowInCombat == true,
+                context = { topic = "looter_toll" },
+            })
+        end,
+    })
+end
+
 ---Emits an actor-agnostic overhead dialogue beat from `world_looter_toll.convo`
 ---(`dialogue semantic.world.toll.demand`) with MarketSense slot tokens.
 function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
     local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
     if not Beats or type(Beats.Emit) ~= "function" then return false end
+    ensureTollBeatHookRegistered(Beats)
     local amount = tributeOrDemand and (tributeOrDemand.amount or tributeOrDemand.cashAmount) or 0
     local itemName = tributeOrDemand and tributeOrDemand.itemName or "gear"
     local partnerName = "stranger"

@@ -82,6 +82,16 @@ function Relationships.AreNPCsEnemies(source, target, options)
         and factions.GetFactionID
         and factions.GetFactionID(target)
         or target.affiliation and target.affiliation.factionID
+    if PNC.FactionTolls and type(PNC.FactionTolls.IsStandoffActive) == "function"
+        and PNC.FactionTolls.IsStandoffActive(source, target) == true
+    then
+        return false
+    end
+    if isPeacefulTollLooter(target, source, factions, sourceOrganization)
+        or isPeacefulTollLooter(source, target, factions, targetOrganization)
+    then
+        return false
+    end
     if PNC.FactionBehavior
         and PNC.FactionBehavior.ResolveIntent
         and sourceOrganization
@@ -92,16 +102,6 @@ function Relationships.AreNPCsEnemies(source, target, options)
             {}
         )
         return intent and intent.attackAllowed == true
-    end
-    if PNC.FactionTolls and type(PNC.FactionTolls.IsStandoffActive) == "function"
-        and PNC.FactionTolls.IsStandoffActive(source, target) == true
-    then
-        return false
-    end
-    if isPeacefulTollLooter(target, source, factions, sourceOrganization)
-        or isPeacefulTollLooter(source, target, factions, targetOrganization)
-    then
-        return false
     end
     if sourceOrganization and targetOrganization then
         if sourceOrganization == targetOrganization then

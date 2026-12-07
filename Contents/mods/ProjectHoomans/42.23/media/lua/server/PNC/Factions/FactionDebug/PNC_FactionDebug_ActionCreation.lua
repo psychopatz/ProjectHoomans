@@ -36,6 +36,8 @@ function Internal.handleCreationAction(player, args, action, context)
         elseif archetypeID == "looter" and not mobileGroup then
             tags.settlementType = "looter_toll"
             tags.territorialToll = true
+        elseif archetypeID == "looter" and mobileGroup then
+            tags.mobileToll = true
         end
         if mobileGroup then
             tags.mobileGroup = true
