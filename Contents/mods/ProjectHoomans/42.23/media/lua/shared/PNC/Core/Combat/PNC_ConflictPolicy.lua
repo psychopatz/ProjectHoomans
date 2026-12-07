@@ -238,4 +238,58 @@ function Policy.ShouldReconciliationPreserveState(record, now)
     return false, nil
 end
 
+---Single unified entry point for damage-driven morale, retaliation, flee, and surrender.
+---Called from CombatResolution_NPC (both player and NPC attackers) and PlayerDamage_Application
+---when CombatResolution is not in the path.
+function Policy.OnDamageEvent(victimRecord, attacker, ctx)
+    ctx = type(ctx) == "table" and ctx or {}
+    if type(victimRecord) ~= "table" or victimRecord.alive == false then
+        return "dead"
+    end
+    if victimRecord.health and victimRecord.health.state == "incapacitated" then
+        return "incapacitated"
+    end
+
+    local now = tonumber(ctx.now) or nowMs()
+    if PNC.CombatMoraleService
+        and type(PNC.CombatMoraleService.OnActorDamaged) == "function"
+    then
+        return PNC.CombatMoraleService.OnActorDamaged(victimRecord, attacker, {
+            now = now,
+            attackerKind = ctx.attackerKind,
+            attackerUsername = ctx.attackerUsername,
+            damage = tonumber(ctx.damage) or 0,
+            threatX = ctx.threatX,
+            threatY = ctx.threatY,
+        }) or "retaliate"
+    end
+
+    local selfDefenseUntil = now + 60000
+    victimRecord.runtime = victimRecord.runtime or {}
+    victimRecord.runtime.factionSelfDefenseUntil = math.max(
+        tonumber(victimRecord.runtime.factionSelfDefenseUntil) or 0,
+        selfDefenseUntil
+    )
+    local victimFactionID = factionIDOf(victimRecord)
+    if victimFactionID and PNC.SpatialIndex
+        and type(PNC.SpatialIndex.QueryNPCs) == "function"
+        and tonumber(victimRecord.x) and tonumber(victimRecord.y)
+    then
+        local nearby = PNC.SpatialIndex.QueryNPCs(victimRecord.x, victimRecord.y, 18)
+        for i = 1, #(nearby or {}) do
+            local ally = nearby[i]
+            if ally and ally.id ~= victimRecord.id and ally.alive ~= false
+                and factionIDOf(ally) == victimFactionID
+            then
+                ally.runtime = ally.runtime or {}
+                ally.runtime.factionSelfDefenseUntil = math.max(
+                    tonumber(ally.runtime.factionSelfDefenseUntil) or 0,
+                    selfDefenseUntil
+                )
+            end
+        end
+    end
+    return "fallback_retaliate"
+end
+
 return Policy

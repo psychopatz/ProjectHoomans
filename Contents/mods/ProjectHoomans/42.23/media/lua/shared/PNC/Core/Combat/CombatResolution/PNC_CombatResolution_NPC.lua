@@ -214,36 +214,45 @@ function Resolution.ApplyNPCDamage(targetRecord, targetBody, hit)
             hit
         )
     end
-    if hit and hit.attackerKind == "npc"
-        and hit.attackerID
-        and PNC.Factions
-        and PNC.Factions.OnNPCAggression
-    then
+    if hit and hit.attackerKind == "npc" and hit.attackerID then
         attackerRecord = PNC.Registry
             and PNC.Registry.Get
             and PNC.Registry.Get(hit.attackerID) or nil
-        local at = getGameTime and getGameTime()
-            and getGameTime().getWorldAgeHours
-            and getGameTime():getWorldAgeHours() or 0
         if attackerRecord then
-            PNC.Factions.OnNPCAggression(
-                attackerRecord,
-                targetRecord,
-                at,
-                {
-                    killed = targetRecord.alive == false,
-                    severe = hit and (
-                        tonumber(hit.amount) or 0
-                    ) >= (
-                        PNC.FactionBalance
-                        and PNC.FactionBalance.Get(
-                            "severeAttackDamageThreshold"
-                        ) or 25
-                    ),
+            if PNC.Factions and PNC.Factions.OnNPCAggression then
+                local at = getGameTime and getGameTime()
+                    and getGameTime().getWorldAgeHours
+                    and getGameTime():getWorldAgeHours() or 0
+                PNC.Factions.OnNPCAggression(
+                    attackerRecord,
+                    targetRecord,
+                    at,
+                    {
+                        killed = targetRecord.alive == false,
+                        severe = hit and (
+                            tonumber(hit.amount) or 0
+                        ) >= (
+                            PNC.FactionBalance
+                            and PNC.FactionBalance.Get(
+                                "severeAttackDamageThreshold"
+                            ) or 25
+                        ),
+                        damage = hit and tonumber(hit.amount) or 0,
+                        callback = "npc_damage",
+                    }
+                )
+            end
+            if targetRecord.alive ~= false
+                and PNC.ConflictPolicy
+                and type(PNC.ConflictPolicy.OnDamageEvent) == "function"
+            then
+                PNC.ConflictPolicy.OnDamageEvent(targetRecord, attackerRecord, {
+                    attackerKind = "npc",
                     damage = hit and tonumber(hit.amount) or 0,
-                    callback = "npc_damage",
-                }
-            )
+                    threatX = attackerRecord.x or (hit and hit.x),
+                    threatY = attackerRecord.y or (hit and hit.y),
+                })
+            end
         end
     end
     if targetWasAlive
@@ -285,15 +294,34 @@ function Resolution.ApplyNPCDamage(targetRecord, targetBody, hit)
             )
         end
     end
-    if hit and hit.attackerKind == "player"
-        and relationships and relationships.ProvokeNeutralByPlayer
-    then
+    if hit and hit.attackerKind == "player" then
         local player = Core and Core.ResolvePlayerByOnlineID
             and Core.ResolvePlayerByOnlineID(hit.attackerOnlineID)
             or Core and Core.ResolvePlayerByUsername
                 and Core.ResolvePlayerByUsername(hit.attackerUsername)
             or nil
-        local provoked = relationships.ProvokeNeutralByPlayer(targetRecord)
+        local damageOutcome = nil
+        if targetRecord.alive ~= false
+            and PNC.ConflictPolicy
+            and type(PNC.ConflictPolicy.OnDamageEvent) == "function"
+        then
+            damageOutcome = PNC.ConflictPolicy.OnDamageEvent(targetRecord, player, {
+                attackerKind = "player",
+                attackerUsername = hit.attackerUsername,
+                damage = hit and tonumber(hit.amount) or 0,
+                threatX = hit and hit.x,
+                threatY = hit and hit.y,
+            })
+        end
+        local choseFleeOrSurrender = (damageOutcome == "flee")
+            or (string.sub(tostring(damageOutcome or ""), 1, 9) == "surrender")
+            or (type(targetRecord.fleeState) == "table" and targetRecord.fleeState.active == true)
+        local provoked = false
+        if not choseFleeOrSurrender
+            and relationships and relationships.ProvokeNeutralByPlayer
+        then
+            provoked = relationships.ProvokeNeutralByPlayer(targetRecord)
+        end
         if provoked == true then
             local reactionService = PNC.SemanticCombatReactionService
                 or PNC.Semantics

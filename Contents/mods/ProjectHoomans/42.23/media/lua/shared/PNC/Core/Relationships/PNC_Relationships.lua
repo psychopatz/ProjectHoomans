@@ -112,6 +112,11 @@ function Relationships.SetTacticalClass(record, tacticalClass, reason)
 end
 
 function Relationships.ProvokeNeutralByPlayer(record)
+    if type(record) == "table" and type(record.fleeState) == "table"
+        and record.fleeState.active == true
+    then
+        return false, "fleeing"
+    end
     if tacticalClassOf(record) ~= Const.TACTICAL_CLASS_NEUTRAL then
         return false, "not_neutral"
     end

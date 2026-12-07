@@ -120,9 +120,17 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
     if applied and record.alive ~= false and Runtime.GrantHitReactionLease then
         Runtime.GrantHitReactionLease(zombie, isShove)
     end
-    if applied and record.alive ~= false then
+    if applied and record.alive ~= false and not usedCombatService then
         local nowMs = Core and Core.Now and Core.Now() or 0
-        if PNC.CombatMoraleService
+        if PNC.ConflictPolicy
+            and type(PNC.ConflictPolicy.OnDamageEvent) == "function"
+        then
+            PNC.ConflictPolicy.OnDamageEvent(record, attacker, {
+                now = nowMs,
+                attackerKind = "player",
+                damage = tonumber(amount) or 0,
+            })
+        elseif PNC.CombatMoraleService
             and type(PNC.CombatMoraleService.OnActorDamaged) == "function"
         then
             PNC.CombatMoraleService.OnActorDamaged(record, attacker, {
@@ -130,34 +138,6 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
                 attackerKind = "player",
                 damage = tonumber(amount) or 0,
             })
-        else
-            local selfDefenseUntil = nowMs + 60000
-            record.runtime = record.runtime or {}
-            record.runtime.factionSelfDefenseUntil = math.max(
-                tonumber(record.runtime.factionSelfDefenseUntil) or 0,
-                selfDefenseUntil
-            )
-            -- Alert nearby live members of the same faction to defend their ally.
-            local victimFactionID = PNC.Factions and PNC.Factions.GetFactionID
-                and PNC.Factions.GetFactionID(record) or nil
-            if victimFactionID and PNC.SpatialIndex
-                and type(PNC.SpatialIndex.QueryNPCs) == "function"
-                and tonumber(record.x) and tonumber(record.y)
-            then
-                local nearby = PNC.SpatialIndex.QueryNPCs(record.x, record.y, 18)
-                for i = 1, #(nearby or {}) do
-                    local ally = nearby[i]
-                    if ally and ally.id ~= record.id and ally.alive ~= false
-                        and PNC.Factions.GetFactionID(ally) == victimFactionID
-                    then
-                        ally.runtime = ally.runtime or {}
-                        ally.runtime.factionSelfDefenseUntil = math.max(
-                            tonumber(ally.runtime.factionSelfDefenseUntil) or 0,
-                            selfDefenseUntil
-                        )
-                    end
-                end
-            end
         end
     end
     if applied
