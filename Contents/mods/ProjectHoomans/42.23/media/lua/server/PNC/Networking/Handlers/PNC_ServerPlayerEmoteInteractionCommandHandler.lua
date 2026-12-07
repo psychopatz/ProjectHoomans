@@ -684,6 +684,61 @@ function Authority.Handle(player, args)
         end
     end
     result.accepted = acceptedCount > 0
+    if definition.id == "surrender"
+        and #targets > 0
+        and PNC.CeasefireService
+        and type(PNC.CeasefireService.AttemptSurrender) == "function"
+    then
+        local hostileOpponents = {}
+        local hostileClass = Const and Const.TACTICAL_CLASS_HOSTILE or "hostile"
+        for i = 1, #targets do
+            local rec = targets[i] and targets[i].record or nil
+            if type(rec) == "table" and rec.alive ~= false then
+                local isHostileToPlayer = false
+                if PNC.ConflictPolicy and type(PNC.ConflictPolicy.CanAttack) == "function" then
+                    isHostileToPlayer = PNC.ConflictPolicy.CanAttack(rec, player) == true
+                else
+                    isHostileToPlayer = rec.isHostile == true or rec.tacticalClass == hostileClass
+                end
+                if isHostileToPlayer then
+                    hostileOpponents[#hostileOpponents + 1] = rec
+                end
+            end
+        end
+        if #hostileOpponents > 0 then
+            local uname = player and player.getUsername and tostring(player:getUsername() or "") or actorKey
+            local playerRef = {
+                isPlayer = true,
+                key = actorKey,
+                id = uname,
+                x = player and player.getX and tonumber(player:getX()) or 0,
+                y = player and player.getY and tonumber(player:getY()) or 0,
+                actor = player,
+            }
+            local okSurr, surrReason = PNC.CeasefireService.AttemptSurrender(
+                playerRef,
+                hostileOpponents,
+                { worldAgeHours = at }
+            )
+            result.surrenderOutcome = surrReason
+            if okSurr == true then
+                for i = 1, #hostileOpponents do
+                    local opp = hostileOpponents[i]
+                    if type(opp.runtime) == "table" then
+                        opp.runtime.factionSelfDefenseUntil = 0
+                        opp.runtime.target = nil
+                        opp.runtime.combatTarget = nil
+                        opp.runtime.attackAction = nil
+                    end
+                    if type(opp.hostility) == "table" then
+                        opp.hostility.provokedByPlayer = false
+                    end
+                end
+                result.accepted = true
+                result.reason = nil
+            end
+        end
+    end
     if result.accepted then
         result.reason = nil
     elseif #result.targets > 0 then

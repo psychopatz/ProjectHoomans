@@ -164,6 +164,15 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         surrenderer.isHostile = false
         surrenderer.runtime = surrenderer.runtime or {}
         surrenderer.runtime.surrenderingUntil = now + 30000
+        if PNC.AnimationScenes and type(PNC.AnimationScenes.Request) == "function" then
+            local zBody = PNC.Registry and PNC.Registry.GetLiveZombie
+                and PNC.Registry.GetLiveZombie(surrenderer.id) or nil
+            if zBody then
+                pcall(PNC.AnimationScenes.Request, surrenderer, zBody, "social.surrender", {
+                    source = "ceasefire_surrender",
+                })
+            end
+        end
         emitSurrenderBeat(surrenderer, primaryOpp, "surrender_plea", now)
         local targetPlayer = primaryOpp.actor
         if not targetPlayer and primaryOpp.id and PNC.Core and type(PNC.Core.ResolvePlayerByUsername) == "function" then
@@ -278,6 +287,13 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
     st.pendingMercy = false
     if type(npcRecord.runtime) == "table" then
         npcRecord.runtime.surrenderingUntil = 0
+    end
+    if PNC.AnimationScenes and type(PNC.AnimationScenes.Stop) == "function" then
+        local zBody = PNC.Registry and PNC.Registry.GetLiveZombie
+            and PNC.Registry.GetLiveZombie(npcRecord.id) or nil
+        if zBody then
+            pcall(PNC.AnimationScenes.Stop, npcRecord, zBody, "surrender_released")
+        end
     end
 
     local choice = tostring(decision or "")
