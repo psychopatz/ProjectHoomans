@@ -419,4 +419,14 @@ function Transport.DeliverToPlayer(player, rec, now, opts)
     return sent
 end
 
+local okCoreTransport, CoreTransport = pcall(require, "PsychopatzCore/ConvoEngine/SpeechTransport")
+if not okCoreTransport or type(CoreTransport) ~= "table" then
+    CoreTransport = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.SpeechTransport or nil
+end
+if CoreTransport and type(CoreTransport.RegisterSink) == "function" then
+    CoreTransport.RegisterSink("ProjectHoomans", function(speaker, now, opts)
+        return Transport.Deliver(speaker, now, opts)
+    end)
+end
+
 return Transport

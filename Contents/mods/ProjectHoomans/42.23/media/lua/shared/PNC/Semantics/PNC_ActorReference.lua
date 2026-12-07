@@ -93,8 +93,8 @@ end
 function Ref.Pronouns(actor, liveBody)
     local female = Ref.IsFemale(actor, liveBody)
     local gender = female and "female" or "male"
-    if CorePronouns and type(CorePronouns.ForGender) == "function" then
-        local cp = CorePronouns.ForGender(gender)
+    if CorePronouns and type(CorePronouns.Build) == "function" then
+        local cp = CorePronouns.Build({ isFemale = female, gender = gender })
         return {
             isFemale = female,
             gender = gender,
@@ -337,6 +337,14 @@ function Ref.BuildTokens(observer, target, prefix, opts)
         [prefix .. ".was_were"] = p.was_were,
         [prefix .. ".gender"] = p.gender,
     }, known
+end
+
+local _okCoreEpistemic, CoreEpistemic = pcall(require, "PsychopatzCore/ConvoEngine/EpistemicReference")
+if not _okCoreEpistemic or type(CoreEpistemic) ~= "table" then
+    CoreEpistemic = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.EpistemicReference or nil
+end
+if CoreEpistemic and type(CoreEpistemic.RegisterKnowsNameProvider) == "function" then
+    CoreEpistemic.RegisterKnowsNameProvider("ProjectHoomans", Ref.KnowsName)
 end
 
 return Ref
