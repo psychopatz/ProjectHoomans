@@ -30,5 +30,9 @@
     "UI_PNC_Trait_Unpossessive": "Hindi Mapag-angkin",
     "UI_PNC_Trait_Unpossessive_Description": "Hindi gaanong mapag-angkin at mas madaling magpatawad kapag may alitang panlipunan.",
     "UI_PNC_Trait_Withdrawn": "Mapag-isa",
-    "UI_PNC_Trait_Withdrawn_Description": "Hindi gaanong palakaibigan at mas bihirang makipag-ugnayan."
+    "UI_PNC_Trait_Withdrawn_Description": "Hindi gaanong palakaibigan at mas bihirang makipag-ugnayan.",
+    "UI_PNC_Carry_Target": "Buhatin si %1",
+    "UI_PNC_Carry_OrderTeammate": "Utusan ang Kasama na Bumuhat",
+    "UI_PNC_Carry_PutDown": "Ibaba si %1",
+    "UI_PNC_Carry_PutDownGeneric": "Ibaba"
 }

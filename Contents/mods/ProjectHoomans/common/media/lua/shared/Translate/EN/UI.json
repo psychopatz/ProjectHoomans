@@ -30,5 +30,9 @@
     "UI_PNC_Trait_Unpossessive": "Unpossessive",
     "UI_PNC_Trait_Unpossessive_Description": "Reacts less strongly to harmless romantic attention involving a partner.",
     "UI_PNC_Trait_Withdrawn": "Withdrawn",
-    "UI_PNC_Trait_Withdrawn_Description": "Builds familiarity more slowly but is less affected by isolation."
+    "UI_PNC_Trait_Withdrawn_Description": "Builds familiarity more slowly but is less affected by isolation.",
+    "UI_PNC_Carry_Target": "Carry %1",
+    "UI_PNC_Carry_OrderTeammate": "Order Teammate to Carry",
+    "UI_PNC_Carry_PutDown": "Put Down %1",
+    "UI_PNC_Carry_PutDownGeneric": "Put Down"
 }

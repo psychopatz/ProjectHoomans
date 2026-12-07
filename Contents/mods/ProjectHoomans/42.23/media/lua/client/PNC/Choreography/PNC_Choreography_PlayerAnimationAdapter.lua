@@ -49,6 +49,75 @@ local function isBodyMoving(body)
     return false
 end
 
+local CARRY_STAMINA_INTERVAL_MS = 500
+local CARRY_STAMINA_DRAIN_PER_TICK = 0.004
+
+local PLAYER_CARRY_INTERRUPT_STATES = {
+    staggerback = true,
+    ["staggerback-knockeddown"] = true,
+    hitreaction = true,
+    falldown = true,
+    onground = true,
+    ["onground-ragdoll"] = true,
+}
+
+local function detectPlayerCarryInterrupt(body)
+    if not body then return nil end
+    if body.getVehicle and body:getVehicle() then
+        return "player_entered_vehicle"
+    end
+    if body.isSeatedInVehicle and body:isSeatedInVehicle() then
+        return "player_entered_vehicle"
+    end
+    if body.isAiming and body:isAiming() == true then
+        return "player_aiming"
+    end
+    if body.isAttackStarted and body:isAttackStarted() == true then
+        return "player_attacking"
+    end
+    if body.isDoingAttack and body:isDoingAttack() == true then
+        return "player_attacking"
+    end
+    if body.isHitReaction and body:isHitReaction() == true then
+        return "player_hit_reaction"
+    end
+    if body.getActionStateName then
+        local state = string.lower(tostring(body:getActionStateName() or ""))
+        if PLAYER_CARRY_INTERRUPT_STATES[state] == true then
+            return "player_state_" .. state
+        end
+    end
+    return nil
+end
+
+local function sendPlayerEmergencyDrop(reason)
+    local const = PNC.Const or {}
+    local moduleName = const.MODULE or "PNC"
+    local cmdName = const.CMD_CARRY_REQUEST or "CarryRequest"
+    local payload = {
+        action = "request_drop",
+        mode = "emergency",
+        reason = tostring(reason or "player_combat_interrupt"),
+    }
+    local transport = PsychopatzCore and PsychopatzCore.Transport or nil
+    if transport and type(transport.SendToServer) == "function" then
+        transport.SendToServer(moduleName, cmdName, payload)
+        return true
+    end
+    if PNC.Network and type(PNC.Network.SendToServer) == "function" then
+        PNC.Network.SendToServer(cmdName, payload)
+        return true
+    end
+    if type(sendClientCommand) == "function" then
+        local player = Player.ResolveLocalPlayer and Player.ResolveLocalPlayer() or nil
+        if player then
+            sendClientCommand(player, moduleName, cmdName, payload)
+            return true
+        end
+    end
+    return false
+end
+
 local function isSustainedBeat(beat)
     local mode = type(beat) == "table" and tostring(beat.mode or "") or ""
     return mode == "sustained" or mode == "locomotive"
@@ -177,7 +246,33 @@ function Adapter.Observe(sessionID)
             then
                 body:setRunning(false)
             end
+            local styleName = active.entry and tostring(active.entry.style or "") or ""
+            if string.sub(styleName, 1, 6) == "carry_" then
+                local interruptReason = detectPlayerCarryInterrupt(body)
+                if interruptReason then
+                    if not active.autoDropSent then
+                        active.autoDropSent = true
+                        sendPlayerEmergencyDrop(interruptReason)
+                    end
+                    AnimDriver.ClearAnimVars(active.body, active.entry)
+                    return false, "player_carry_auto_drop:" .. interruptReason
+                end
+            end
             movingNow = isBodyMoving(body)
+            if movingNow and string.sub(styleName, 1, 6) == "carry_" then
+                local currentMs = nowMs()
+                local lastStamina = tonumber(active.lastStaminaAt) or tonumber(active.startedAt) or 0
+                if currentMs - lastStamina >= CARRY_STAMINA_INTERVAL_MS then
+                    active.lastStaminaAt = currentMs
+                    local stats = body.getStats and body:getStats() or nil
+                    if stats and stats.getEndurance and stats.setEndurance then
+                        local endurance = tonumber(stats:getEndurance())
+                        if endurance and endurance > 0.05 then
+                            stats:setEndurance(math.max(0.05, endurance - CARRY_STAMINA_DRAIN_PER_TICK))
+                        end
+                    end
+                end
+            end
         end
         AnimDriver.UpdateAnimVars(body, progress, movingNow)
         if not sustained and elapsed >= duration then

@@ -250,6 +250,9 @@ function ContextHub.BuildWorldContext(playerNum, context, worldObjects, test)
     local previous = hoverByPlayer[playerNum]
     if previous then clearOutline(playerNum, previous.zombie) end
     hoverByPlayer[playerNum] = nil
+    if PNC.ContextCarry and type(PNC.ContextCarry.AddWorldCarryOptions) == "function" then
+        PNC.ContextCarry.AddWorldCarryOptions(context, player)
+    end
     entries, square = Selection.CollectNearbyNPCs(player, worldObjects, 3.0)
     contextData = {
         playerNum = playerNum,
