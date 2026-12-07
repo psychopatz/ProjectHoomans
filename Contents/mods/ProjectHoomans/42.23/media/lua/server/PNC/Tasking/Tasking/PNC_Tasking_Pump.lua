@@ -44,8 +44,8 @@ function H.Pump(at, budget)
         end
     local processed = H.PumpReevaluate(at, pumpStartedAt, budget)
     local executorSteps = H.PumpExecutors(at, pumpStartedAt)
-        local actionPlans = PNC.Semantics
-            and PNC.Semantics.ActionPlanService or nil
+        local actionPlans = PNC.ConvoEngine
+            and PNC.ConvoEngine.ActionPlanService or nil
         if actionPlans and type(actionPlans.Pump) == "function" then
             H.SafeCall("semantic_action_plan_pump", actionPlans.Pump, {
                 domain = "semantic_action_plan",

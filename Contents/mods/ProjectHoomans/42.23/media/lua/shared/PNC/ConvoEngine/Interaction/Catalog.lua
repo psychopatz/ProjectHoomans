@@ -5,12 +5,11 @@
 -- for Semantic Lab drafts; it never copies canonical records into another
 -- production registry.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local ConversationRegistry = require
     "PNC/ConvoEngine/Registry"
-local Predicate = require "PNC/Semantics/PNC_SemanticPredicate"
+local Predicate = require "PNC/ConvoEngine/PNC_SemanticPredicate"
 
 local Catalog = PNC.ConvoEngine.InteractionCatalog or {}
 PNC.ConvoEngine.InteractionCatalog = Catalog

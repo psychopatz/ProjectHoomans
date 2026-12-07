@@ -8,10 +8,10 @@ Conversation.Composer = Composer
 Composer.Internal = Composer.Internal or {}
 local Internal = Composer.Internal
 
-local TopicCatalog = PNC.Semantics and PNC.Semantics.TopicCatalog
+local TopicCatalog = PNC.ConvoEngine and PNC.ConvoEngine.TopicCatalog
 if type(TopicCatalog) ~= "table" then
-    pcall(require, "PNC/Semantics/PNC_SemanticTopicCatalog")
-    TopicCatalog = PNC.Semantics and PNC.Semantics.TopicCatalog
+    pcall(require, "PNC/ConvoEngine/PNC_SemanticTopicCatalog")
+    TopicCatalog = PNC.ConvoEngine and PNC.ConvoEngine.TopicCatalog
 end
 Internal.TopicCatalog = TopicCatalog
 

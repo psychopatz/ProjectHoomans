@@ -161,7 +161,7 @@ T.suite("presence_body.presence_body_delta", function()
                     EnsureSource = function() return true end,
                 },
             },
-            Semantics = {
+            ConvoEngine = {
                 AddressResolver = {
                 ResolveForNPC = function()
                     return { addressName = "you", known = false }
@@ -801,9 +801,7 @@ T.suite("presence_body.presence_body_delta", function()
                             },
                         }
                     end,
-                },
-                Semantics = {},
-                ConvoEngine = {
+                },                ConvoEngine = {
                     DialogueInput = {
                         MAX_INPUT_LENGTH = 4000,
                         Submit = function(view, value, part)
@@ -1426,7 +1424,7 @@ T.suite("presence_body.presence_body_delta", function()
             messages[#messages + 1] = message
         end, "leader-loss-message-test")
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
@@ -1439,7 +1437,7 @@ T.suite("presence_body.presence_body_delta", function()
             "PNC/ConvoEngine/Social/Reaction.lua"
         )
         require "PNC/Core/Social/PNC_SemanticSocialContext"
-        local Const = PNC.Semantics.SocialContextConstants
+        local Const = PNC.ConvoEngine.SocialContextConstants
 
         -- ---------------------------------------------------------------------------
         -- Enqueue three mourners exactly as the server emitter's packets arrive.

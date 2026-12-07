@@ -117,18 +117,18 @@ T.suite("social_relationships.social_relationships_alpha", function()
 
         PNC = PNC or {}
         PNC.Const = { PRESENCE_LIVE = "live" }
-        PNC.Semantics = PNC.Semantics or {}
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
         PNC.Core = {
             Now = function() return 10000 end,
             IsAuthority = function() return true end,
         }
 
-        T.load(T.path("ProjectHoomans", "shared", "PNC/Semantics/PNC_ActorReference.lua"))
-        T.load(T.path("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticAudienceContext.lua"))
+        T.load(T.path("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_ActorReference.lua"))
+        T.load(T.path("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticAudienceContext.lua"))
         T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Behaviors/PNC_Behavior_Suicide.lua"))
 
         local Ref = PNC.ActorReference
-        local Audience = PNC.Semantics.AudienceContext
+        local Audience = PNC.ConvoEngine.AudienceContext
         local Suicide = PNC.BehaviorSuicide
 
         local colonist = {
@@ -233,7 +233,7 @@ T.suite("social_relationships.social_relationships_alpha", function()
                 return nil
             end,
         }
-        PNC.Semantics.SpeechTransport = {
+        PNC.ConvoEngine.SpeechTransport = {
             ResolveLine = function(_, req)
                 local t = req.tokens or {}
                 if req.role == "suicide_resolve" then
@@ -1076,13 +1076,13 @@ T.suite("social_relationships.social_relationships_alpha", function()
                 return los
             end },
             SpatialIndex = { QueryNPCs = function() return { observer, injured } end },
-            Semantics = { CombatTargetCallouts = {
+            ConvoEngine = { CombatTargetCallouts = {
                 ClassifyActorWoundProfile = function() return profile end,
             } },
         }
 
-        local S = require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_SituationQuery"
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_VisibleObservation"
+        local S = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_SituationQuery"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_VisibleObservation"
         S.ValidateInjuryLine = function(text) return text end
         S.ResolveSemanticLine = function(_, _, _, _, _, _, _, options) return options.replyRole end
         S.DeliverBark = function()
@@ -2622,7 +2622,7 @@ T.suite("social_relationships.social_relationships_alpha", function()
             },
         }
 
-        local BC = require "PNC/Semantics/PNC_SemanticBeatContext"
+        local BC = require "PNC/ConvoEngine/PNC_SemanticBeatContext"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         local Lexicon = require "PNC/ConvoEngine/Lexicon"
         require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()

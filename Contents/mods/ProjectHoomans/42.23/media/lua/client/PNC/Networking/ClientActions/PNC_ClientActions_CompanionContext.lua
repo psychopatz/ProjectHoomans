@@ -68,11 +68,11 @@ local function showCampRejection(player, npcId, reason, context, record)
 end
 
 local function clientCampSiteHints()
-    local semantics = PNC.Semantics
+    local semantics = PNC.ConvoEngine
     local hints = semantics and semantics.ClientCampSiteHints or nil
     if hints and type(hints.Resolve) == "function" then return hints end
-    pcall(require, "PNC/Semantics/PNC_SemanticCampSiteHints")
-    semantics = PNC.Semantics
+    pcall(require, "PNC/ConvoEngine/PNC_SemanticCampSiteHints")
+    semantics = PNC.ConvoEngine
     hints = semantics and semantics.ClientCampSiteHints or nil
     return hints
 end

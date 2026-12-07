@@ -3,7 +3,6 @@
 -- Core.DialogueState remains the compact semantic event history. The spokes
 -- below own mentions, turn recording, and safe projections separately.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Context = PNC.ConvoEngine.DialogueContextState or {}

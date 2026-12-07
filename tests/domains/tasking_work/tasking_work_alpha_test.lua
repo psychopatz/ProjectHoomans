@@ -452,7 +452,7 @@ T.suite("tasking_work.tasking_work_alpha", function()
             "expired ambient visit did not restore its previous order")
 
         local resolveCalls = 0
-        PNC.Semantics = {
+        PNC.ConvoEngine = {
             CampSiteResolver = {
                 Resolve = function()
                     resolveCalls = resolveCalls + 1
@@ -545,7 +545,7 @@ T.suite("tasking_work.tasking_work_alpha", function()
         T.equal(busyReason, "visitor_busy",
             "busy visitor rejection used the wrong reason")
 
-        PNC.Semantics.CampSiteResolver.Resolve = function()
+        PNC.ConvoEngine.CampSiteResolver.Resolve = function()
             return {
                 kind = "camp_site",
                 scope = "room",
@@ -586,7 +586,7 @@ T.suite("tasking_work.tasking_work_alpha", function()
         T.equal(invitedFriend.orderSpec.ambientPurpose, "invited_visit",
             "friendly invitation did not create a temporary visit lease")
 
-        PNC.Semantics.CampSiteResolver.Resolve = function(target)
+        PNC.ConvoEngine.CampSiteResolver.Resolve = function(target)
             if target and target.scope == "room" then
                 return {
                     kind = "camp_site",

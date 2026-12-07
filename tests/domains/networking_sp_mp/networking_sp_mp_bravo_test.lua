@@ -2617,7 +2617,7 @@ T.suite("networking_sp_mp.networking_sp_mp_bravo", function()
         -- object discovery and walkable approach helpers onto the shared WorldItemContext
         -- bucket cache (1106 files).
         -- Current server Lua inventory count (includes CarryService + MobileLooterTolls + CombatMoraleService).
-        T.equal(#serverOnlyFiles, 1182,
+        T.equal(#serverOnlyFiles, 1177,
             "server Lua inventory changed without updating the MP loader gate")
         T.truthy(true, "facility-state reconciler is covered by the loader gate")
 

@@ -291,7 +291,7 @@ function H.FinishTick(now)
         safeOptional("server_finish.perception_los", PNC.PerceptionService,
             "PumpLOSQueue", nil, now)
     end
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     local beatsDue = beats and (
         ((tonumber(beats.PendingCount) or 0) > 0
             and (beats.NextDueAt == nil or now >= (tonumber(beats.NextDueAt) or 0)))

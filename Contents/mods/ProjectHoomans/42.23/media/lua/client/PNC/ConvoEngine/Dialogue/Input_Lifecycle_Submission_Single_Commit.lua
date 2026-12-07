@@ -1,6 +1,5 @@
 -- Single semantic-turn routing, result commitment, and response dispatch.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Input = PNC.ConvoEngine.DialogueInput
 local Internal = Input.Internal
@@ -13,7 +12,7 @@ end
 local audit = Internal.audit
 local traceTurn = Internal.traceTurn
 local SemanticTelemetryPrompt = require
-    "PNC/Semantics/PNC_SemanticTelemetryPrompt"
+    "PNC/ConvoEngine/PNC_SemanticTelemetryPrompt"
 local FarewellRole = require "PNC/ConvoEngine/Dialogue/FarewellRole"
 local Patience = require "PNC/ConvoEngine/PatienceTracker"
 if type(Patience) ~= "table" then

@@ -1,7 +1,6 @@
 -- Route server task results to a live conversation or bounded late cache.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}

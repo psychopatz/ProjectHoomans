@@ -39,7 +39,7 @@ end
 
 local function delegateOrReportFull(record, containerOrder, minWeight, ownerPlayer, leader, nowMs)
     local leaderActor = ownerPlayer or leader
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if type(containerOrder) == "table" then
         local cLabel = containerOrder.containerName or containerOrder.containerType or "container"
         local oId = containerOrder.orderId
@@ -248,7 +248,7 @@ function BehaviorLoot.Tick(record, nowMs, opts)
                 local oId = containerOrder.orderId
                 local prevOrder = containerOrder
                 clearContainerOrder(record)
-                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if reason == "inventory_full" then
                     delegateOrReportFull(record, prevOrder, minWeight, opts.ownerPlayer, opts.leader, nowMs)
                 elseif collectedCount == 0 and reason == "container_empty" then
@@ -268,7 +268,7 @@ function BehaviorLoot.Tick(record, nowMs, opts)
                 return false, reason or "container_done"
             end
             scanned.fromContainerOrder = true
-            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
             if beats and type(beats.EmitWorldLootOrderAck) == "function"
                 and claimOrderDialogue(containerOrder.orderId, "ack", nowMs)
             then
@@ -288,7 +288,7 @@ function BehaviorLoot.Tick(record, nowMs, opts)
             })
             if not scanned then
                 if reason == "inventory_full" then
-                    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                     if beats and type(beats.EmitWorldLootPackFull) == "function" then
                         pcall(beats.EmitWorldLootPackFull, record, opts.ownerPlayer or opts.leader, nowMs)
                     end

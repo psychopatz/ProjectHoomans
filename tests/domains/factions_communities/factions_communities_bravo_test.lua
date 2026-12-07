@@ -2987,7 +2987,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
                     return true
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {},
                 ConversationDirector = {
                     RegisterTopicAxis = function() return true end,
@@ -3008,8 +3008,8 @@ T.suite("factions_communities.factions_communities_bravo", function()
             },
         }
 
-        require "PNC/Semantics/Beats/PNC_SemanticBeats_GroupItemShare"
-        local Beats = PNC.Semantics.DialogueBeats
+        require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_GroupItemShare"
+        local Beats = PNC.ConvoEngine.DialogueBeats
 
         -- 1) Kinship pronoun & term-of-address resolution
         local fToSon, fToSonKind = Beats.ResolveKinshipAddress(father, son)

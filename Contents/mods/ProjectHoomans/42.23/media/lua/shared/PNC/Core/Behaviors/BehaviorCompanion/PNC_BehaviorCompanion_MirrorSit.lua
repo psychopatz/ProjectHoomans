@@ -100,7 +100,7 @@ function MirrorSit.TryStart(record, zombie, owner, ownerDist, followState, hazar
     local ownerSeated = owner ~= nil and MirrorSit.IsActorSeated(owner)
 
     if ownerSeated then
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
         if beats and type(beats.OnLeaderActionObserved) == "function" then
             beats.OnLeaderActionObserved(owner, "sit", now)
         end

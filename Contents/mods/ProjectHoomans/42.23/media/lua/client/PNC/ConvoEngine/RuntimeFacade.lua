@@ -1,14 +1,13 @@
 -- Conversation-owned semantic runtime façade.
 --
--- Conversation owns the integration contract while PNC.Semantics continues
+-- Conversation owns the integration contract while PNC.ConvoEngine continues
 -- to own the reusable semantic mechanisms.
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Conversation = PNC.Conversation
-local Semantics = PNC.Semantics
+local Semantics = PNC.ConvoEngine
 local ConvoEngine = PNC.ConvoEngine
 local Runtime = Conversation.Semantic or {}
 
@@ -25,7 +24,7 @@ local function ensureDependencies()
         end
     end
     if type(Semantics.WorldContext) ~= "table" then
-        pcall(require, "PNC/Semantics/PNC_SemanticWorldContext")
+        pcall(require, "PNC/ConvoEngine/PNC_SemanticWorldContext")
     end
     return true
 end

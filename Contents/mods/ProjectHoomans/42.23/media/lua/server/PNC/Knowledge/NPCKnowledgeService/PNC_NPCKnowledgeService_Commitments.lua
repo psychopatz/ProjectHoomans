@@ -33,11 +33,11 @@ local function factReferenceKnown(reference, acknowledgementEventID, spec, npcID
         reference, "^cognition:([^:]+):(.+)$"
     )
     if subject and targetID
-        and PNC.Semantics and PNC.Semantics.CognitionService
-        and type(PNC.Semantics.CognitionService.GetFact) == "function"
+        and PNC.ConvoEngine and PNC.ConvoEngine.CognitionService
+        and type(PNC.ConvoEngine.CognitionService.GetFact) == "function"
     then
         local ok, fact = pcall(
-            PNC.Semantics.CognitionService.GetFact,
+            PNC.ConvoEngine.CognitionService.GetFact,
             npcID, subject, targetID
         )
         return ok and type(fact) == "table" and fact.status == "known"

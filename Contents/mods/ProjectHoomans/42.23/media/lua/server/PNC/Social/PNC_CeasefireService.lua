@@ -280,7 +280,7 @@ local function pickSurrenderDemand(npcRecord)
 end
 
 local function emitSurrenderBeat(speaker, responder, role, now, extraTokens)
-    local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local Beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     local mappedRole = mapSurrenderRole(speaker, role)
     if Beats and type(Beats.Emit) == "function" then
         ensureSurrenderBeatHookRegistered(Beats)
@@ -309,7 +309,7 @@ local function emitSurrenderBeat(speaker, responder, role, now, extraTokens)
             allowInCombat = true,
         }, now)
     end
-    local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    local Perf = PNC.ConvoEngine and PNC.ConvoEngine.SpeechPerformance or nil
     if Perf and speaker and speaker.isPlayer ~= true then
         if role == "surrender_plea" then
             Perf.Perform(speaker, {
@@ -528,7 +528,7 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
     local oppKey = tostring(playerRef.key or playerRef.id or "player")
     local st = getOrCreateConflict(conflictKey(surrKey, oppKey))
     st.pendingMercy = false
-    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if transport and type(transport.ReleaseSceneLock) == "function" then
         transport.ReleaseSceneLock("scene:surrender:" .. tostring(npcRecord.id or "npc"))
     end

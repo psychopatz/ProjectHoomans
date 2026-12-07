@@ -115,7 +115,7 @@ function Client.RequestSemanticTask(request, context)
         end
         return true, "sent"
     end
-    local service = PNC.Semantics and PNC.Semantics.TaskRequestService
+    local service = PNC.ConvoEngine and PNC.ConvoEngine.TaskRequestService
     if not service or type(service.Submit) ~= "function" then
         return false, "semantic_task_service_unavailable"
     end
@@ -239,8 +239,8 @@ function Client.RequestSemanticInventoryQuery(request, context)
         }
     end
 
-    local service = PNC.Semantics
-        and PNC.Semantics.InventoryQueryService
+    local service = PNC.ConvoEngine
+        and PNC.ConvoEngine.InventoryQueryService
     if not service or type(service.HandleRequest) ~= "function" then
         return false, "semantic_inventory_query_service_unavailable"
     end

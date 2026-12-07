@@ -142,7 +142,7 @@ function Service.TickFollowCompanion(record, zombie, owner, now, options)
 end
 
 local function emitNoRagsBeat(record, now, sourceType)
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.Emit) ~= "function" then return end
     local partner = nil
     if type(beats.FindCalmSpeakerNearPoint) == "function" and record.x and record.y then

@@ -486,7 +486,7 @@ function Diagnostics.SetBeatsAuditEnabled(enabled)
         else
             print("[PNC][INFO] beats_audit event=enabled")
         end
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
         if beats and type(beats.LogAuditSnapshot) == "function" then
             beats.LogAuditSnapshot("enabled")
         end

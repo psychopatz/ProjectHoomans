@@ -1,6 +1,5 @@
 -- Safe bounded projections of semantic dialogue context.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Context = PNC.ConvoEngine.DialogueContextState

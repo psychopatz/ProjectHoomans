@@ -3,7 +3,6 @@
 -- The roster is a server-authoritative projection. It is safe for local
 -- presentation, but it is not an action API and never mutates the simulation.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Facts = PNC.ConvoEngine.DialogueFacts

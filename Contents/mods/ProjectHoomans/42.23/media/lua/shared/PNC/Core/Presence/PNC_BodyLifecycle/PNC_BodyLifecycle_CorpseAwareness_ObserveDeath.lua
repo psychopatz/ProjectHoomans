@@ -87,7 +87,7 @@ function Awareness.ObserveDeath(record, actor, damageEvent, token)
             context
         )
         runtime.corpseAwarenessNextScanAtMs = now + SCAN_INTERVAL_MS
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
         if beats and type(beats.OnNPCDeathWitnessed) == "function" then
             pcall(beats.OnNPCDeathWitnessed, record, damageEvent, now)
         end

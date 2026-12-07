@@ -1,8 +1,7 @@
 -- Thin zero-state delegating facade for combat banter arbitration.
 -- All combat stream coalescing, speaker/family/team budgets, and BeatsAudit
--- trace capture live in PNC.Semantics.ConversationDirector (single admission brain).
+-- trace capture live in PNC.ConvoEngine.ConversationDirector (single admission brain).
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Arbiter = PNC.ConvoEngine.CombatBanterArbiter or {}
@@ -14,19 +13,19 @@ Arbiter.STATE_LIMIT = 256
 Arbiter.PRIORITY_HOLD_MS = 2500
 
 local function resolveDirector()
-    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     if dir and type(dir.BeginCombatStream) == "function" then
         return dir
     end
     if not (PsychopatzCore and PsychopatzCore.RuntimeRole
         and not PsychopatzCore.RuntimeRole.AllowsServerCode())
     then
-        local ok, mod = pcall(require, "PNC/Semantics/PNC_ConversationDirector_CombatArbiter")
+        local ok, mod = pcall(require, "PNC/ConvoEngine/PNC_ConversationDirector_CombatArbiter")
         if ok and type(mod) == "table" and type(mod.BeginCombatStream) == "function" then
             return mod
         end
     end
-    return PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    return PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
 end
 
 local function syncDecisionsView(dir)

@@ -285,7 +285,7 @@ local function beginTreatment(lease, task, record, body, patient, patientBody, n
     if Internal.SpeakTreatmentStart then
         Internal.SpeakTreatmentStart(record, patient, task.patientKind, partId, state.dirtyChange == true, now)
     end
-    local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
+    local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
     if task.patientKind == "npc" and callouts and type(callouts.OnAllyBandagingUnderThreat) == "function" then
         callouts.OnAllyBandagingUnderThreat(record, patient, now)
     end

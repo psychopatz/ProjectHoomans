@@ -51,7 +51,7 @@ local function dispatchPairEvent(payload, beatState)
     if resultValue and resultValue.ok then
         count = resultValue.memoriesCreated or 0
         if beatState and not beatState.notified then
-            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats
+            local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats
             if beats and type(beats.OnCombatEncounterCleared) == "function" then
                 beatState.notified = true
                 pcall(beats.OnCombatEncounterCleared, {

@@ -160,7 +160,7 @@ function Firearms.StartReload(record, zombie, target, weaponItem)
         reloadProgress = 0,
         syncEvent = "reload_start",
     })
-    local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
+    local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
     if callouts and type(callouts.TryEmitReloadCallout) == "function" then
         callouts.TryEmitReloadCallout(record, target, now)
     end

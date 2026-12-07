@@ -6,7 +6,6 @@
 
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.ConvoEngine.ToolResultRealization = PNC.ConvoEngine.ToolResultRealization or {}
 

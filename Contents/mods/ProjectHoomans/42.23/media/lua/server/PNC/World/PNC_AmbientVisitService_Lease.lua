@@ -172,7 +172,7 @@ Service.Start = Service.Begin
 -- ownership, or an AI policy); this helper only performs the authoritative
 -- loaded-world resolution before creating the lease.
 function Service.BeginAtTarget(record, target, context, options)
-    local resolver = PNC.Semantics and PNC.Semantics.CampSiteResolver
+    local resolver = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteResolver
     local site
     local reason
     options = type(options) == "table" and options or {}

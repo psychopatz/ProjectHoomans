@@ -4,7 +4,7 @@
 -- suppression snapshot and passes it through the bounded suggestion context.
 -- No semantic eligibility, parser, policy, or gameplay state is changed here.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Presentation = {}
 local HUB_ID = "whats_up"

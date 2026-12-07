@@ -98,7 +98,7 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
             Network = {
                 BroadcastRecord = function() end,
             },
-            Semantics = {
+            ConvoEngine = {
                 CampSiteResolver = {
                     ValidateClientSite = function(target)
                         local hint = target.clientHint
@@ -288,8 +288,8 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
         T.truthy(quietStory ~= nil, "story convo.quiet_moment.downtime compiled into FlowRegistry")
 
         -- 2. Verify Room-Entry + Darkness/Light + Night->Dawn watchers (actor-agnostic AI squad)
-        local Beats = require "PNC/Semantics/PNC_SemanticDialogueBeats"
-        local Dir = PNC.Semantics.ConversationDirector
+        local Beats = require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
+        local Dir = PNC.ConvoEngine.ConversationDirector
 
         local aiA = { id = "ai1", alive = true, isIndoors = true, roomName = "pharmacy", hasLight = false }
         local aiB = { id = "ai2", alive = true, isIndoors = true, roomName = "pharmacy", hasLight = false }
@@ -318,7 +318,7 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
         aiA.hasLight = true
         aiB.hasLight = true
         sim.hour = 6
-        local BC = PNC.Semantics.BeatContext
+        local BC = PNC.ConvoEngine.BeatContext
         BC.GetWorldWeather(130000, true)
         Beats.CheckStateWatchers(130000)
 

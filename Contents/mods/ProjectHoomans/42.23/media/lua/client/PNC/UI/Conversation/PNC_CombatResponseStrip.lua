@@ -6,7 +6,6 @@
 -- choices directly inside the headless TYPE TO TALK inputbox when pressing V.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Surface = PNC.ConvoEngine.CombatResponseSurface

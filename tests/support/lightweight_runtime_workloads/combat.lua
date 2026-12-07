@@ -295,11 +295,11 @@ function Combat.New(options)
         if PNC.SocialEncounterTracker then
             probe:Wrap(PNC.SocialEncounterTracker, "RecordActivity", "Social.EncounterActivity")
         end
-        if PNC.Semantics and PNC.Semantics.EngineEvents then
-            probe:Wrap(PNC.Semantics.EngineEvents, "Publish", "Semantic.EngineEvent")
+        if PNC.ConvoEngine and PNC.ConvoEngine.EngineEvents then
+            probe:Wrap(PNC.ConvoEngine.EngineEvents, "Publish", "Semantic.EngineEvent")
         end
         local reactSvc = PNC.SemanticCombatReactionService
-            or (PNC.Semantics and PNC.Semantics.CombatReactionService)
+            or (PNC.ConvoEngine and PNC.ConvoEngine.CombatReactionService)
         if reactSvc then
             probe:Wrap(reactSvc, "OnNPCKill", "Semantic.OnNPCKill")
             probe:Wrap(reactSvc, "OnNPCHumanKill", "Semantic.OnNPCHumanKill")

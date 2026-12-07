@@ -13,7 +13,7 @@ local Health = PNC.Health
 local Network = PNC.Network
 
 local function notifyAssaultSemantics(methodName, record, attacker, spec)
-    local semantics = PNC and PNC.Semantics and PNC.Semantics.PlayerAssaultReactions or nil
+    local semantics = PNC and PNC.ConvoEngine and PNC.ConvoEngine.PlayerAssaultReactions or nil
     if type(semantics) ~= "table" or type(semantics[methodName]) ~= "function" then
         return false
     end

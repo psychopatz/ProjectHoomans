@@ -326,8 +326,8 @@ function Internal.StartRetreat(record, zombie, target, distance, mode, stopDista
                     now
                 )
             end
-            local callouts = PNC and PNC.Semantics
-                and PNC.Semantics.CombatTargetCallouts or nil
+            local callouts = PNC and PNC.ConvoEngine
+                and PNC.ConvoEngine.CombatTargetCallouts or nil
             if callouts and type(callouts.OnStaminaFatigue) == "function" then
                 pcall(
                     callouts.OnStaminaFatigue,

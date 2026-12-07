@@ -38,7 +38,7 @@ local function addresseeNameFor(patient, patientKind)
 end
 
 local function speakCareLine(speaker, addressee, patientKind, variant, partId, now, suffix, act)
-    local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local Transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if not Transport or type(Transport.ResolveLine) ~= "function" or type(Transport.Deliver) ~= "function" then
         return false
     end
@@ -101,7 +101,7 @@ function Internal.SpeakTreatmentStart(medic, patient, patientKind, partId, isDir
     if patientKind == "npc" and type(patient) == "table"
         and patient.health and patient.health.state == "incapacitated"
     then
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
         if beats and type(beats.Emit) == "function" then
             local ok = beats.Emit("medical_rescue.approach", {
                 rescuer = medic,
@@ -123,7 +123,7 @@ function Internal.SpeakTreatmentComplete(medic, patient, patientKind, partId, is
         and patient.alive ~= false
         and patient.health and patient.health.state == "incapacitated"
     then
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
         if beats and type(beats.Emit) == "function" then
             handledIncap = beats.Emit("medical_rescue.stabilized", {
                 rescuer = medic,

@@ -4,7 +4,7 @@
 require "PsychopatzCore/UI/Conversation/PsychopatzConversationLayout"
 require "PsychopatzCore/Conversation/PsychopatzConversationMessage"
 require "PsychopatzCore/Conversation/PsychopatzNameParts"
-require "PNC/Semantics/PNC_SemanticAddressResolver"
+require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 require "PNC/Conversation/PNC_ConversationLLMTools"
 require "PNC/ConvoEngine/ToolResultRealization"
 require "PNC/Integrations/PNC_VoiceGateway"

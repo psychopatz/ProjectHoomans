@@ -133,7 +133,7 @@ local function isFemaleRecord(record, liveZombie)
 end
 
 function Suicide.BuildPronounTokens(record, liveZombie, observer)
-    local ref = PNC.ActorReference or (PNC.Semantics and PNC.Semantics.ActorReference)
+    local ref = PNC.ActorReference or (PNC.ConvoEngine and PNC.ConvoEngine.ActorReference)
     if ref and type(ref.BuildTokens) == "function" then
         -- When no explicit observer is passed (e.g. unit test inspecting raw pronouns),
         -- pass record itself as observer so pronouns + own name resolve cleanly.
@@ -159,7 +159,7 @@ function Suicide.BuildPronounTokens(record, liveZombie, observer)
 end
 
 local function buildSpeakerTokens(speaker, addressee, victimSnapshot, firearmLabel, extraTokens)
-    local ref = PNC.ActorReference or (PNC.Semantics and PNC.Semantics.ActorReference)
+    local ref = PNC.ActorReference or (PNC.ConvoEngine and PNC.ConvoEngine.ActorReference)
     local tokens = Suicide.BuildPronounTokens(victimSnapshot, nil, speaker)
     tokens["slot.weapon"] = firearmLabel or "gun"
     if addressee then
@@ -610,7 +610,7 @@ function Suicide.UnregisterCause(causeId)
 end
 
 local function speakLine(speaker, addressee, cause, roleKey, act, tokens, now, threadID)
-    local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local Transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if not Transport or type(Transport.ResolveLine) ~= "function" or type(Transport.Deliver) ~= "function" then
         return false, nil
     end
@@ -667,7 +667,7 @@ local function speakLine(speaker, addressee, cause, roleKey, act, tokens, now, t
         context = ctx,
         addressee = addressee,
     })
-    local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    local Perf = PNC.ConvoEngine and PNC.ConvoEngine.SpeechPerformance or nil
     if Perf and type(Perf.ResolveCue) == "function" and type(Perf.Perform) == "function" then
         local cue = Perf.ResolveCue({ poolID = poolID, role = role, act = act })
         if cue then
@@ -1346,7 +1346,7 @@ function Suicide.OnBondedNPCDeath(deceasedRecord, at, opts)
     local now = nowMs(at)
     opts = type(opts) == "table" and opts or {}
     local dz = tonumber(deceasedRecord.z) or 0
-    local ref = PNC.ActorReference or (PNC.Semantics and PNC.Semantics.ActorReference)
+    local ref = PNC.ActorReference or (PNC.ConvoEngine and PNC.ConvoEngine.ActorReference)
     local triggered = false
 
     reg.ForEach(function(other)

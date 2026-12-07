@@ -2,7 +2,6 @@
 -- Domain tables are split by semantic ownership to keep this namespace bounded.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}

@@ -1,9 +1,9 @@
 -- Pure camp-site result projection and response wording.
 local CampResponses = {}
 local PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
-local CampSite = PNC.Semantics.CampSite
-    or require "PNC/Semantics/PNC_SemanticCampSite"
+PNC.ConvoEngine = PNC.ConvoEngine or {}
+local CampSite = PNC.ConvoEngine.CampSite
+    or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 
 local function textValue(value)
     local valueType = type(value)

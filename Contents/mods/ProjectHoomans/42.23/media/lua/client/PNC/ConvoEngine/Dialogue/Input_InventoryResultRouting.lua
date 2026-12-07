@@ -1,7 +1,6 @@
 -- Route inventory results to a live dialogue and retain bounded late results.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}

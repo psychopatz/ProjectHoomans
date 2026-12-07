@@ -80,7 +80,7 @@ function Service.TryStartMobileShelter(record, zombie, order, at)
         return false, state.reason
     end
     runtime.ambientMobileShelter = nil
-    local beats = PNC and PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC and PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.Emit) == "function" then
         local chopperActive = false
         local obs = PsychopatzCore and PsychopatzCore.VanillaEventObserver or nil

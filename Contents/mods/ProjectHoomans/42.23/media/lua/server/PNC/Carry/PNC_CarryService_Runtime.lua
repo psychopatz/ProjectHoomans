@@ -209,7 +209,7 @@ local function emitCowardiceAbandonment(carry, carrierRecord, targetRecord)
             { source = "carry_cowardice_abandon" }
         )
     end
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.EmitEvent) == "function" then
         beats.EmitEvent("carry_cowardice_abandon", {
             speakerId = tostring(carrierRecord.id),

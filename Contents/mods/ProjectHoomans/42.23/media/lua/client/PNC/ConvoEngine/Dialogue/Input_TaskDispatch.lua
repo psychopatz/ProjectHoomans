@@ -1,20 +1,19 @@
 -- Correlate a client task dispatch with admission and completion results.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 require "PNC/ConvoEngine/Dialogue/Input_Tasks"
 local TaskResponses = require
     "PNC/ConvoEngine/Dialogue/Input_TaskResponses"
-local TaskProjection = PNC.Semantics.TaskProjection
-    or require "PNC/Semantics/PNC_SemanticTaskProjection"
+local TaskProjection = PNC.ConvoEngine.TaskProjection
+    or require "PNC/ConvoEngine/PNC_SemanticTaskProjection"
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
 PNC.ConvoEngine.DialogueInput = Input
 local Internal = Input.Internal or {}
 Input.Internal = Internal
-local Diagnostics = PNC.Semantics.SemanticDiagnostics
+local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
 
 local function audit(eventName, data, options)
     if not Diagnostics
@@ -27,7 +26,7 @@ local function audit(eventName, data, options)
 end
 
 function Internal.DispatchTaskAction(view, actionIntent, context, value)
-    local taskAdapter = PNC.Semantics and PNC.Semantics.TaskAdapter
+    local taskAdapter = PNC.ConvoEngine and PNC.ConvoEngine.TaskAdapter
     if type(taskAdapter) ~= "table"
         or type(taskAdapter.Dispatch) ~= "function"
     then

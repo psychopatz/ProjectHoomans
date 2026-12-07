@@ -16,8 +16,8 @@ require "PNC/Integrations/PBrainZ/PNC_PBrainZ_ContextNeeds"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_ContextTools"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_Identity"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_ContextPayload_DialogueFacts"
-require "PNC/Semantics/PNC_SemanticLLMResult"
-require "PNC/Semantics/PNC_SemanticWorldContext"
+require "PNC/ConvoEngine/PNC_SemanticLLMResult"
+require "PNC/ConvoEngine/PNC_SemanticWorldContext"
 require "PNC/ConvoEngine/Dialogue/Situation"
 
 local Internal = PNC.PBrainZ.Internal
@@ -32,8 +32,8 @@ local Message = PsychopatzCore.Conversation.Message
 local ToolPolicy = PNC.ConversationLLMTools
 local MemoryIdentity = PNC.PBrainZ.Identity
 local DialogueFacts = PNC.PBrainZ.ContextPayloadDialogueFacts
-local SemanticResult = PNC.Semantics and PNC.Semantics.LLMResult
-local WorldContext = PNC.Semantics and PNC.Semantics.WorldContext
+local SemanticResult = PNC.ConvoEngine and PNC.ConvoEngine.LLMResult
+local WorldContext = PNC.ConvoEngine and PNC.ConvoEngine.WorldContext
 local DialogueSituation = PNC.ConvoEngine and PNC.ConvoEngine.DialogueSituation
 
 

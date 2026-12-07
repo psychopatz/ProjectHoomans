@@ -5,19 +5,18 @@
 -- search the world, inspect inventories, or execute gameplay actions. A
 -- future entity resolver can enrich the same IR after this small step.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local IR = Semantic.IR
-local EntityResolver = PNC.Semantics.EntityResolver
+local EntityResolver = PNC.ConvoEngine.EntityResolver
 if type(EntityResolver) ~= "table" then
-    local loaded = require "PNC/Semantics/PNC_SemanticEntityResolver"
+    local loaded = require "PNC/ConvoEngine/PNC_SemanticEntityResolver"
     EntityResolver = type(loaded) == "table" and loaded or nil
 end
-local ContextResolver = PNC.Semantics.ContextResolver
+local ContextResolver = PNC.ConvoEngine.ContextResolver
 if type(ContextResolver) ~= "table" then
-    local loaded = require "PNC/Semantics/PNC_SemanticContextResolver"
+    local loaded = require "PNC/ConvoEngine/PNC_SemanticContextResolver"
     ContextResolver = type(loaded) == "table" and loaded or nil
 end
 local Resolver = PNC.ConvoEngine.DialogueReferenceResolver or {}

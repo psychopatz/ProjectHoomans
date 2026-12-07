@@ -1,7 +1,6 @@
 -- Shared identity-exchange contract. Parsing remains client/local; validation
 -- and relationship consequences stay on the authoritative server boundary.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.Const = PNC.Const or {}
 

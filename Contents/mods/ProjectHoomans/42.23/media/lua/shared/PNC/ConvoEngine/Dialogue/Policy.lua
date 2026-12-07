@@ -2,7 +2,6 @@
 -- Catalog/classifiers, response helpers, and public decision flow load in order.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 require "PNC/ConvoEngine/Dialogue/Policy_Core"

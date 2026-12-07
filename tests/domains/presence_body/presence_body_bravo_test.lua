@@ -431,7 +431,7 @@ T.suite("presence_body.presence_body_bravo", function()
         )
         T.equal(sharedCalls[1], "PNC/Core/Base/PNC_Core",
             "shared composition first dependency")
-        T.equal(sharedCalls[#sharedCalls], "PNC/Semantics/PNC_CoreSemanticPack",
+        T.equal(sharedCalls[#sharedCalls], "PNC/ConvoEngine/PNC_CoreSemanticPack",
             "shared composition final dependency")
         local travelIndex = indexOf(sharedCalls, "PNC/Core/Travel/PNC_Travel")
         T.equal(sharedCalls[travelIndex - 1], "PNC/Core/Pathing/PNC_PathService",
@@ -676,8 +676,8 @@ T.suite("presence_body.presence_body_bravo", function()
             "PNC/UI/Relationships/PNC_RelationshipGraphPanel",
             "PNC/UI/Context/PNC_ContextHub",
             "PNC/Knowledge/PNC_NPCIdentityPresentation",
-            "PNC/Semantics/PNC_SemanticGiftLifecycle",
-            "PNC/Semantics/PNC_SemanticGiftContext",
+            "PNC/ConvoEngine/PNC_SemanticGiftLifecycle",
+            "PNC/ConvoEngine/PNC_SemanticGiftContext",
             "PNC/Conversation/Composition/PNC_ConversationClientComposition",
             "PNC/ConvoEngine/RuntimeFacade",
             "PNC/ConvoEngine/CombatResponseSurface",

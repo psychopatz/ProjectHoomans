@@ -265,7 +265,7 @@ end
 local function notifyExternalBubbleFloor(targetPlayer, npcID, context, rec)
     if type(context) ~= "table" or type(context.ambientFlavor) ~= "table" then return end
     if context.ambientFlavor.lane == "beat" then return end
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.NotifyExternalSpeech) ~= "function" then return end
     local x, y = nil, nil
     if type(rec) == "table" and rec.x ~= nil and rec.y ~= nil then
@@ -281,7 +281,7 @@ local function notifyExternalBubbleFloor(targetPlayer, npcID, context, rec)
     end
     local holdMs = tonumber(context.ambientFlavor.holdMs) or 1600
     beats.NotifyExternalSpeech(nil, holdMs, x, y)
-    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     if dir and type(dir.RecordRecentRealization) == "function" then
         local spId = tostring(npcID or "")
         local af = context.ambientFlavor

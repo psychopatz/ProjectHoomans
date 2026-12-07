@@ -44,13 +44,13 @@ local function setupRealStack()
         "PsychopatzCore/Conversation/PsychopatzSocialFlavorClient",
         "PNC/Core/Spatial/PNC_SpatialIndex",
         "PNC/Core/Perception/PNC_Perception/AllyThreatSkirmish",
-        "PNC/Semantics/PNC_ConversationDirector",
-        "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
-        "PNC/Semantics/PNC_SemanticSpeechTransport",
-        "PNC/Semantics/PNC_SemanticDialogueBeats",
-        "PNC/Semantics/PNC_SemanticDialogueBeats_Environment",
-        "PNC/Semantics/Beats/PNC_SemanticBeats_Audit",
-        "PNC/Semantics/Beats/PNC_SemanticBeats_GroupBanter",
+        "PNC/ConvoEngine/PNC_ConversationDirector",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport_Resolve",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport",
+        "PNC/ConvoEngine/PNC_SemanticDialogueBeats",
+        "PNC/ConvoEngine/PNC_SemanticDialogueBeats_Environment",
+        "PNC/ConvoEngine/Beats/PNC_SemanticBeats_Audit",
+        "PNC/ConvoEngine/Beats/PNC_SemanticBeats_GroupBanter",
         "PNC/ConvoEngine/Social/Reaction_Pools",
         "PNC/ConvoEngine/Social/Reaction",
         "PNC/UI/ConvoEngine/PNC_BeatDebugModel",
@@ -106,11 +106,11 @@ local function setupRealStack()
     require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
     require("PNC/ConvoEngine/Social/Reaction_Pools")
     require("PNC/ConvoEngine/Social/Reaction")
-    local Director = require("PNC/Semantics/PNC_ConversationDirector")
-    local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
-    local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
-    require("PNC/Semantics/PNC_SemanticDialogueBeats_Environment")
-    require("PNC/Semantics/Beats/PNC_SemanticBeats_Audit")
+    local Director = require("PNC/ConvoEngine/PNC_ConversationDirector")
+    local Transport = require("PNC/ConvoEngine/PNC_SemanticSpeechTransport")
+    local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
+    require("PNC/ConvoEngine/PNC_SemanticDialogueBeats_Environment")
+    require("PNC/ConvoEngine/Beats/PNC_SemanticBeats_Audit")
     local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
     local Staging = require("PNC/ConvoEngine/Interaction/SceneStaging")
     local DebugModel = require("PNC/UI/ConvoEngine/PNC_BeatDebugModel")
@@ -359,8 +359,8 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
 
     T.test("tragedy_reanimation_and_family_lover_bond_reactions_resolve_real_convo", function()
             local env = setupRealStack()
-            require("PNC/Semantics/Beats/PNC_SemanticBeats_TragedyAndReanimation")
-            local WoundArb = require("PNC/Semantics/PNC_SemanticCombatTargetCallouts_WoundArbitration")
+            require("PNC/ConvoEngine/Beats/PNC_SemanticBeats_TragedyAndReanimation")
+            local WoundArb = require("PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_WoundArbitration")
             require("PNC/Core/Spatial/PNC_SpatialIndex")
             env.players[1] = makePlayer(100, 100, 0, "player1")
 
@@ -511,7 +511,7 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
 
     T.test("meta_event_router_handles_ambient_sounds_and_world_stories_with_voice_registers", function()
             local env = setupRealStack()
-            local Router = require("PNC/Semantics/Beats/PNC_SemanticMetaEventRouter")
+            local Router = require("PNC/ConvoEngine/Beats/PNC_SemanticMetaEventRouter")
             local Catalog = PNC.ConvoEngine.ResponseCatalog
             Router.Reset()
 
@@ -560,13 +560,13 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
                 "rough building_safehouse must resolve")
 
             -- 4. ConversationDirector.GetRecentStoryMoment returns the newest recorded StoryMoment
-            local Dir = PNC.Semantics.ConversationDirector
+            local Dir = PNC.ConvoEngine.ConversationDirector
             local recent = Dir.GetRecentStoryMoment("world:nearby", 11000)
             assert(type(recent) == "table" and recent.topic == "road_roadkill",
                 "GetRecentStoryMoment must return latest recorded StoryMoment")
 
             -- 5. Door/window/adjacent-room location formatting & 5-Voice-Register / bond zombie callouts
-            local Callouts = require("PNC/Semantics/PNC_SemanticCombatTargetCallouts")
+            local Callouts = require("PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts")
             local spk = { id = "npc_c1", name = "Vance", x = 100, y = 100, z = 0 }
             local caller = { id = "npc_c2", name = "Sherri" }
             local winToks = Callouts.BuildRichSpeechTokens(spk, caller, {

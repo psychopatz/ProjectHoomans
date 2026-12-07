@@ -2199,7 +2199,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.load("ProjectHoomans", "server", "PNC/Social/RelationshipService/PNC_RelationshipService_Commit.lua")
         T.load("ProjectHoomans", "server", "PNC/Social/RelationshipService/PNC_RelationshipService_Queries.lua")
         T.load("ProjectHoomans", "shared", "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_CoreSemanticPack.lua")
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_CoreSemanticPack.lua")
 
         -- Helper to simulate disk save/reload serialization of Core Registry
         local function cloneTable(val)
@@ -2309,7 +2309,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.falsy(forgedAdopted == forgedUUID and forgedReason == "core_adopted", "Forged UUID not core_adopted")
 
         -- Hoomans registers semantic pack
-        PNC.Semantics.CoreSemanticPack.Register(PsychopatzCore)
+        PNC.ConvoEngine.CoreSemanticPack.Register(PsychopatzCore)
 
         -- Hoomans instantiates NPC record binding to Core actor
         local hoomansSamRecord = {
@@ -2384,7 +2384,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.equal(aliceRelAfterDT2.extensions.ProjectHoomans.bond.class, "friend", "Hoomans bond intact")
 
         -- 5. RE-ADD PROJECT HOOMANS
-        PNC.Semantics.CoreSemanticPack.Register(PsychopatzCore)
+        PNC.ConvoEngine.CoreSemanticPack.Register(PsychopatzCore)
         PNC.Registry = {
             Get = function(id)
                 if id == hoomansSamRecord.id then return hoomansSamRecord end
@@ -2983,7 +2983,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             end
 
             -- Re-register Hoomans pack
-            PNC.Semantics.CoreSemanticPack.Register(PsychopatzCore)
+            PNC.ConvoEngine.CoreSemanticPack.Register(PsychopatzCore)
             T.truthy(PackRegistry.GetPack("pack.projecthoomans.social_core") ~= nil, "Hoomans pack re-registered cleanly")
             print("PASS: Pack unregister and re-register lifecycle is residue-free")
         end
@@ -3060,7 +3060,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         -- Compatibility selection must work without loading any first-party
         -- SocialFlavor definition shard.  The external adapter supplies facts; the
         -- Hoomans semantic catalog selects the response and its bounded plan.
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(

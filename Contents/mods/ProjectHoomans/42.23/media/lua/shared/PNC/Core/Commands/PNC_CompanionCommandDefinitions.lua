@@ -474,8 +474,8 @@ Commands.Register({
 
 local function applyCombatEncounterIntent(intent)
     return function(record, _, commandContext)
-        local service = PNC.Semantics
-            and PNC.Semantics.CombatEncounterIntent or nil
+        local service = PNC.ConvoEngine
+            and PNC.ConvoEngine.CombatEncounterIntent or nil
         if not service or type(service.Resolve) ~= "function" then
             return false, "combat_encounter_intent_unavailable"
         end

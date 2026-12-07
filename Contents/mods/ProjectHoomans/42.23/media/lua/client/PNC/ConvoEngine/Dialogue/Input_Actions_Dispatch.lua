@@ -3,10 +3,10 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 -- Final semantic action router.
 
 return function(Input, Internal, Support)
-    local CommandAdapter = PNC.Semantics.CommandAdapter
-    local WorldTargetHints = PNC.Semantics.ClientWorldTargetHints
-    local CampSiteHints = PNC.Semantics.ClientCampSiteHints
-    local CampSite = PNC.Semantics.CampSite
+    local CommandAdapter = PNC.ConvoEngine.CommandAdapter
+    local WorldTargetHints = PNC.ConvoEngine.ClientWorldTargetHints
+    local CampSiteHints = PNC.ConvoEngine.ClientCampSiteHints
+    local CampSite = PNC.ConvoEngine.CampSite
     local ActionTargetHints = PNC.ConvoEngine.DialogueInputActionTargetHints
     local QuestResponses = Internal.QuestResponses
     local S11PolicyEvaluator = require "PsychopatzCore/ConvoEngine/S11PolicyEvaluator"

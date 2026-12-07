@@ -23,7 +23,7 @@ local function dispatchSemanticCognition(player, args)
         )
         return true, "sent"
     end
-    service = PNC.Semantics and PNC.Semantics.CognitionService
+    service = PNC.ConvoEngine and PNC.ConvoEngine.CognitionService
     if not service or type(service.HandleRequest) ~= "function" then
         return false, "cognition_service_unavailable"
     end

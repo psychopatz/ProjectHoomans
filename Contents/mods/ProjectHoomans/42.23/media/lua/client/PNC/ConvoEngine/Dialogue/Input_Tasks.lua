@@ -3,24 +3,23 @@
 -- results into conversation messages and keeps failures visible.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-require "PNC/Semantics/PNC_SemanticDiagnostics"
+require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
 PNC.ConvoEngine.DialogueInput = Input
 local Internal = Input.Internal or {}
 Input.Internal = Internal
-local Diagnostics = PNC.Semantics.SemanticDiagnostics
+local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
 local TaskResponses = require
     "PNC/ConvoEngine/Dialogue/Input_TaskResponses"
 local TaskResultPresentation = require
     "PNC/ConvoEngine/Dialogue/Input_TaskResultPresentation"
 local TaskResultRouting = require
     "PNC/ConvoEngine/Dialogue/Input_TaskResultRouting"
-local TaskProjection = PNC.Semantics.TaskProjection
-    or require "PNC/Semantics/PNC_SemanticTaskProjection"
+local TaskProjection = PNC.ConvoEngine.TaskProjection
+    or require "PNC/ConvoEngine/PNC_SemanticTaskProjection"
 local actionName = TaskResponses.ActionName
 
 local function audit(eventName, data, options)

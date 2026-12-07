@@ -15,7 +15,7 @@ local sitePoint = Internal.sitePoint
 local liveBody = Internal.liveBody
 
 local function resolveInvitationSite(record, player, baseContext, options)
-    local resolver = PNC.Semantics and PNC.Semantics.CampSiteResolver
+    local resolver = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteResolver
     local zombie = liveBody(record)
     local targets = {
         {

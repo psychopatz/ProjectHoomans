@@ -1708,7 +1708,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
             )
         )
         local lifecycleStore = Lifecycle.New({ worldHour = 0 })
-        PNC.Semantics = { InteractionLifecycle = Lifecycle }
+        PNC.ConvoEngine = { InteractionLifecycle = Lifecycle }
         PNC.Conversation = {
             InteractionLifecyclePersistence = {
                 RegisterSharedEvent = function(event)
@@ -4166,7 +4166,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
         -- SocialFlavorDefinitions_* shard.  The migrated families must still select
         -- a semantic ResponsePlan and selected wording when the old prose registry is
         -- absent.  Generic PsychopatzCore compatibility remains a separate boundary.
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
         local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(

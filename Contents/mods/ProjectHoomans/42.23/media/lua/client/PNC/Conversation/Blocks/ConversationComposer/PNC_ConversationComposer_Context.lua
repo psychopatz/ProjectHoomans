@@ -6,12 +6,12 @@ if not Conversation.Audience then
     require "PNC/Conversation/PNC_ConversationAudience"
 end
 local Composer = Conversation.Composer
-local ActorConversationContext = PNC.Semantics
-    and PNC.Semantics.ActorConversationContext
-    or require "PNC/Semantics/PNC_ActorConversationContext"
-local TaskProjection = PNC.Semantics
-    and PNC.Semantics.TaskProjection
-    or require "PNC/Semantics/PNC_SemanticTaskProjection"
+local ActorConversationContext = PNC.ConvoEngine
+    and PNC.ConvoEngine.ActorConversationContext
+    or require "PNC/ConvoEngine/PNC_ActorConversationContext"
+local TaskProjection = PNC.ConvoEngine
+    and PNC.ConvoEngine.TaskProjection
+    or require "PNC/ConvoEngine/PNC_SemanticTaskProjection"
 local Registry = PsychopatzCore.Conversation.Registry
 local Loader = PsychopatzCore.Conversation.TextCatalog
 local Audience = Conversation.Audience

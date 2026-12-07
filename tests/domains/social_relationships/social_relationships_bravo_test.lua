@@ -1127,13 +1127,13 @@ T.suite("social_relationships.social_relationships_bravo", function()
         require "PNC/ConvoEngine/OfferRealizer"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
-        require "PNC/Semantics/PNC_SemanticBeatContext"
+        require "PNC/ConvoEngine/PNC_SemanticBeatContext"
 
         local Patience = PNC.ConvoEngine.PatienceTracker
         local Catalog = PNC.ConvoEngine.ResponseCatalog
         local Lex = PNC.ConvoEngine.Lexicon
         local Offers = PNC.ConvoEngine.OfferRealizer
-        local BC = PNC.Semantics.BeatContext
+        local BC = PNC.ConvoEngine.BeatContext
 
         -- 1. Redundant command detection from live orderKind (independent of previousAction)
         T.equal(Patience.IsRedundantCommand("FOLLOW", "follow"), true, "FOLLOW while following is redundant")

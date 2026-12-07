@@ -432,7 +432,7 @@ PNC.EntityRef = {
 }
 local socialEmits = 0
 local beatNotifies = 0
-PNC.Semantics = {
+PNC.ConvoEngine = {
     DialogueBeats = {
         OnCombatEncounterCleared = function()
             beatNotifies = beatNotifies + 1

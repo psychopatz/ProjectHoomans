@@ -7,7 +7,7 @@ require "PNC/Scavenge/PNC_WorldLoot_Policy"
 require "PNC/Scavenge/PNC_WorldLoot_Scanner"
 require "PNC/Scavenge/PNC_WorldLoot_Transfer"
 require "PNC/Scavenge/PNC_Behavior_Loot"
-require "PNC/Semantics/Beats/PNC_SemanticBeats_WorldLoot"
+require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_WorldLoot"
 
 PNC = PNC or {}
 PNC.ScavengeRuntime = PNC.ScavengeRuntime or {}
@@ -163,7 +163,7 @@ function Runtime.HandleRequest(player, args)
                         closest = fullCandidates[i]
                     end
                 end
-                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if beats and type(beats.EmitWorldLootPackFull) == "function" then
                     pcall(beats.EmitWorldLootPackFull, closest.rec, player, nowMs)
                 end

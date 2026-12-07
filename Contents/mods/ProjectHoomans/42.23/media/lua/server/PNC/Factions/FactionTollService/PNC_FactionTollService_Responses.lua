@@ -173,7 +173,7 @@ function Tolls.HandleResponse(player, args)
             Tolls.EmitTollConvoBeat(leader, player, "toll_paid_open", demand, now)
         end
         setSquadHoldUpStance(leader, false)
-        local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+        local transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
         if transport and type(transport.ExtendSceneLock) == "function" and demand.sceneKey then
             -- Extend existing lock briefly through the post-robbery gloat (~8s), then auto-expire.
             if not transport.ExtendSceneLock(demand.sceneKey, 8000, now)

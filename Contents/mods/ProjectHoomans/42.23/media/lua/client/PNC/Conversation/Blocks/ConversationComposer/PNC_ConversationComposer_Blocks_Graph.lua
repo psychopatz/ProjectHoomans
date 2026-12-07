@@ -56,7 +56,7 @@ local function graphRevision(view, session)
 end
 
 local function graphTopic(block)
-    local topicCatalog = PNC.Semantics and PNC.Semantics.TopicCatalog
+    local topicCatalog = PNC.ConvoEngine and PNC.ConvoEngine.TopicCatalog
         or TopicCatalog
     return topicCatalog
         and type(topicCatalog.AuthoredTopic) == "function"

@@ -7,7 +7,7 @@ local Router = PNC.ServerCommandRouter
 local Const = PNC.Const
 
 Router.Register(Const.CMD_SEMANTIC_COGNITION_REQUEST, function(player, args)
-    local service = PNC.Semantics and PNC.Semantics.CognitionService
+    local service = PNC.ConvoEngine and PNC.ConvoEngine.CognitionService
     if service and service.HandleRequest then
         service.HandleRequest(player, args)
     elseif PNC.Network and PNC.Network.SendSemanticCognition then

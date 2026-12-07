@@ -141,14 +141,14 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
             end,
         }
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             Core = { IsAuthority = function() return true end },
         }
 
         local Service = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/Inventory/PNC_SemanticInventoryQueryService.lua"
+            "PNC/ConvoEngine/Inventory/PNC_SemanticInventoryQueryService.lua"
         )
 
         local result, reason = Service.Query({
@@ -394,13 +394,13 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
             end,
         }
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/Inventory/PNC_SemanticItemSelector.lua"
+            "PNC/ConvoEngine/Inventory/PNC_SemanticItemSelector.lua"
         )
-        local Selector = PNC.Semantics.ItemSelector
+        local Selector = PNC.ConvoEngine.ItemSelector
         local record = {
             inventory = {
                 items = {
@@ -477,12 +477,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         T.addPackagePaths()
 
         PsychopatzCore = {}
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
 
         local Result = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticLLMResult.lua"
+            "PNC/ConvoEngine/PNC_SemanticLLMResult.lua"
         )
         local contract = Result.DescribeContract()
         T.equal(contract.outputField, "semantic_ir",
@@ -605,7 +605,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         -- Gate evaluation is a Conversation-owned provider. Load the authored rule
         -- implementation explicitly in this semantic-only composition test.
@@ -728,7 +728,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticGiftLifecycle.lua"
+            "PNC/ConvoEngine/PNC_SemanticGiftLifecycle.lua"
         )
 
         local queued = {}
@@ -963,7 +963,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         T.truthy(string.find(string.lower(queued[#queued].payload.fallback or ""),
             "could i have", 1, true),
             "a hungry NPC asks the player for permission to take an offered item")
-        local pendingConsent = PNC.Semantics.GiftLifecycle.PendingOfferConsent(
+        local pendingConsent = PNC.ConvoEngine.GiftLifecycle.PendingOfferConsent(
             session, nil, nil, nil)
         T.equal(pendingConsent.query, "apple",
             "a concrete spoken offer stages its item for the consent turn")
@@ -976,7 +976,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         T.equal(queued[#queued].payload.fallback,
             "No thanks, I'm not hungry.",
             "offer response changes with the NPC's current need state")
-        T.equal(PNC.Semantics.GiftLifecycle.PendingOfferConsent(session), nil,
+        T.equal(PNC.ConvoEngine.GiftLifecycle.PendingOfferConsent(session), nil,
             "a declined offer clears the previous pending consent")
 
         local identityAccepted = Input.Submit(view, "im psycho btw")
@@ -1155,7 +1155,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         }
         local enumerateCalls = 0
         PNC = {
-            Semantics = {
+            ConvoEngine = {
                 ClientCampSiteHints = {
                     Enumerate = function(context, options)
                         enumerateCalls = enumerateCalls + 1
@@ -1172,7 +1172,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Observation = T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticLocationObservation.lua"
+            "PNC/ConvoEngine/PNC_SemanticLocationObservation.lua"
         )
 
         local fixture = Observation.Observe({
@@ -1262,11 +1262,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
             end,
         }
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         local Adapter = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticMarketSenseAdapter.lua"
+            "PNC/ConvoEngine/PNC_SemanticMarketSenseAdapter.lua"
         )
 
         local apple = Adapter.EnrichClassification("Base.Apple", {
@@ -1312,12 +1312,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticConsumptionCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticConsumptionCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -1369,7 +1369,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Selector = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/Inventory/PNC_SemanticItemSelector.lua"
+            "PNC/ConvoEngine/Inventory/PNC_SemanticItemSelector.lua"
         )
         local record = {
             inventory = {
@@ -1939,15 +1939,15 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
                     return options.accept(candidate) and candidate or nil
                 end,
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticWorldTargetResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua"
         )
-        local Resolver = PNC.Semantics.WorldTargetResolver
+        local Resolver = PNC.ConvoEngine.WorldTargetResolver
         local target, reason = Resolver.Resolve({
             kind = "phrase",
             text = "recycle bin",
@@ -1992,7 +1992,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",

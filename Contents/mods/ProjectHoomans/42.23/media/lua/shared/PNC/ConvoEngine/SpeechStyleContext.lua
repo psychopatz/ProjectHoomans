@@ -4,7 +4,6 @@
 -- response plan, or authorizes a gameplay effect. Gender and private Social
 -- Profile fields are intentionally absent from every calculation here.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Style = PNC.ConvoEngine.SpeechStyleContext or {}
@@ -13,8 +12,8 @@ PNC.ConvoEngine.SpeechStyleContext = Style
 Style.VERSION = 1
 Style.SCHEMA = "speech.style.context.v1"
 
-local ActorContext = PNC.Semantics.ActorConversationContext
-    or require "PNC/Semantics/PNC_ActorConversationContext"
+local ActorContext = PNC.ConvoEngine.ActorConversationContext
+    or require "PNC/ConvoEngine/PNC_ActorConversationContext"
 
 local function resolveDispositionProjection()
     local dp = PNC and PNC.ConvoEngine and PNC.ConvoEngine.DispositionProjection

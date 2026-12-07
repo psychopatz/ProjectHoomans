@@ -3,7 +3,6 @@
 -- The public require path remains stable while the domain-specific resolvers
 -- are loaded as cohesive spokes.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Response = PNC.ConvoEngine.LocalResponse

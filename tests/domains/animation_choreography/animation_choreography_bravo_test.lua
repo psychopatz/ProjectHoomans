@@ -148,7 +148,7 @@ T.suite("animation_choreography.animation_choreography_bravo", function()
             SHARED .. "PNC/ConvoEngine/Interaction/Lifecycle.lua"
         )
         local lifecycleStore = Lifecycle.New({ worldHour = 0 })
-        PNC.Semantics = PNC.Semantics or {}
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
         PNC.ConvoEngine = PNC.ConvoEngine or {}
         PNC.ConvoEngine.InteractionLifecycle = Lifecycle
         PNC.Conversation = {

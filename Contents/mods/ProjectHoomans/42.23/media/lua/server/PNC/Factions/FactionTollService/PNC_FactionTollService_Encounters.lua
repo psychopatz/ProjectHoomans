@@ -213,7 +213,7 @@ local function ensureTollBeatHookRegistered(Beats)
 end
 
 function Tolls.AcquireTollSceneLock(sceneKey, leaderRecord, squadMembers, ttlMs, now)
-    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if not transport or type(transport.AcquireSceneLock) ~= "function" then return false end
     local ids = {}
     local seen = {}
@@ -248,7 +248,7 @@ function Tolls.AcquireTollSceneLock(sceneKey, leaderRecord, squadMembers, ttlMs,
 end
 
 function Tolls.ReleaseTollSceneLock(sceneKey)
-    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if not transport or type(transport.ReleaseSceneLock) ~= "function" then return false end
     return transport.ReleaseSceneLock(sceneKey)
 end
@@ -256,7 +256,7 @@ end
 ---Emits an actor-agnostic overhead dialogue beat from `world_looter_toll.convo`
 ---(`dialogue semantic.world.toll.demand`) with MarketSense slot tokens.
 function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
-    local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local Beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not Beats or type(Beats.Emit) ~= "function" then return false end
     ensureTollBeatHookRegistered(Beats)
     local amount = tributeOrDemand and (tributeOrDemand.amount or tributeOrDemand.cashAmount) or 0
@@ -286,7 +286,7 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
         end
     end
     -- Interrupt any lower-priority ambient/gossip speech on the speaker so toll demands win.
-    local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    local Perf = PNC.ConvoEngine and PNC.ConvoEngine.SpeechPerformance or nil
     if Perf and type(Perf.Interrupt) == "function" and type(speaker) == "table" then
         pcall(Perf.Interrupt, speaker, "looter_toll_override", now)
     end

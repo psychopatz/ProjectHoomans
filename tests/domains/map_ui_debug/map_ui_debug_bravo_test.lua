@@ -2477,14 +2477,14 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
             RuntimeRole = { AllowsClientCode = function() return true end },
             World = { SquareRules = SquareRules },
         }
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
 
         T.load("ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticWorldTargetCatalog.lua")
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetCatalog.lua")
         T.load("ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCampSite.lua")
+            "PNC/ConvoEngine/PNC_SemanticCampSite.lua")
         T.load("ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
 
         SeatingManager = {
             getInstance = function()
@@ -2761,7 +2761,7 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         -- valid first-choice camp site in that state.
         local originalBuildingList = cell.getBuildingList
         cell.getBuildingList = function() return {} end
-        local clientCampHints = PNC.Semantics.ClientCampSiteHints
+        local clientCampHints = PNC.ConvoEngine.ClientCampSiteHints
         if clientCampHints and clientCampHints.ClearCache then
             clientCampHints.ClearCache()
         end

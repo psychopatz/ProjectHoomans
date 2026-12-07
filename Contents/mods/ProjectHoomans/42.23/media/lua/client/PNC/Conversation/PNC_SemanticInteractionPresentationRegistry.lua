@@ -4,10 +4,10 @@
 -- never stores rendered text or durable lifecycle state.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local Registry = PNC.Semantics.InteractionPresentationRegistry or {}
-PNC.Semantics.InteractionPresentationRegistry = Registry
+local Registry = PNC.ConvoEngine.InteractionPresentationRegistry or {}
+PNC.ConvoEngine.InteractionPresentationRegistry = Registry
 
 Registry.LIMIT = Registry.LIMIT or 64
 Registry.values = Registry.values or {}

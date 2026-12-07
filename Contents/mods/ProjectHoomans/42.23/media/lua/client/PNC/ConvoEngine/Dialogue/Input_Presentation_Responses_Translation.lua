@@ -3,7 +3,6 @@
 -- The public translation entry point remains this file; the bounded key catalog
 -- loads before the resolver so response adapters keep the same Internal hook.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}

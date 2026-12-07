@@ -1,10 +1,9 @@
 -- Normalized read-only context for generic interaction arbitration.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Providers = require "PNC/ConvoEngine/Interaction/Providers"
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local Context = PNC.ConvoEngine.InteractionContext or {}
 PNC.ConvoEngine.InteractionContext = Context

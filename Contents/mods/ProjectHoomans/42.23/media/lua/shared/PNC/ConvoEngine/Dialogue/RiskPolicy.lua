@@ -4,10 +4,9 @@
 -- confidence threshold. Context may strengthen non-mutating discourse, but it
 -- never authorizes an unresolved/fuzzy/recovered gameplay action.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local ActionRisk = require "PNC/Semantics/PNC_SemanticActionRiskCatalog"
+local ActionRisk = require "PNC/ConvoEngine/PNC_SemanticActionRiskCatalog"
 
 local Risk = PNC.ConvoEngine.DialogueRiskPolicy or {}
 PNC.ConvoEngine.DialogueRiskPolicy = Risk

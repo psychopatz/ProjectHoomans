@@ -92,7 +92,7 @@ end
 local function tryTeammateProvisionShare(record, definition)
     local id = tostring(definition and definition.id or "")
     if id ~= "food" and id ~= "hydration" and id ~= "bandage" then return false, nil end
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.TryProvisionFromTeammate) ~= "function" then
         return false, nil
     end

@@ -65,7 +65,7 @@ local function sendResult(player, args, result)
 end
 
 Router.Register(Const.CMD_SEMANTIC_TASK_REQUEST, function(player, args)
-    local service = PNC.Semantics and PNC.Semantics.TaskRequestService
+    local service = PNC.ConvoEngine and PNC.ConvoEngine.TaskRequestService
     local result
     if service and type(service.Submit) == "function" then
         result = service.Submit(args or {}, {

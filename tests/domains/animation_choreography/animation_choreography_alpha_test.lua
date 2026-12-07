@@ -3203,12 +3203,14 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
                 Authority = { Internal = { ValidateLease = function(_, _, token) return token == "approved" end } },
                 InteractionLifecyclePersistence = { Project = function() return { thread = { activeBeat = activeBeat } } end },
             },
-            Semantics = { CombatTargetCallouts = {
+            ConvoEngine = { CombatTargetCallouts = {
+                _activeTriageScenes = {},
                 HandoffInjuryBeatToScene = function(record, _, spec)
                     T.equal(record, helper)
                     T.equal(spec.participants[1], injured, "injured NPC joins the Scene")
                     opened = opened + 1
-                    scene = { id = "triage-scene" }
+                    scene = { id = "triage-scene", closed = false, expiresAt = clock + 12000 }
+                    PNC.ConvoEngine.CombatTargetCallouts._activeTriageScenes["triage-scene"] = scene
                     return scene
                 end,
                 ResolveSemanticLine = function(_, _, _, _, _, _, _, opts)
@@ -3228,7 +3230,7 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
             Get = function() return scene end,
             Close = function() scene = nil; closed = closed + 1 end,
         }
-        package.loaded["PNC/Semantics/PNC_SemanticInjuryAid"] = {
+        package.loaded["PNC/ConvoEngine/PNC_SemanticInjuryAid"] = {
             Offer = function(_, _, opts)
                 T.equal(opts.action, "transfer_bandage")
                 if available then return { action = "bandage_transfer", partID = "UpperLeg_R" } end
@@ -3244,7 +3246,7 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
         }
 
         local Offers = require "PNC/ConvoEngine/Dialogue/InjuryTriageOffers"
-        local Observation = require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_ObservationScene"
+        local Observation = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_ObservationScene"
         require "PNC/Networking/Handlers/PNC_ServerSemanticInteractionLifecycleCommandHandler"
 
         local function start()
@@ -3276,13 +3278,13 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
         T.equal(choose("observation_accept_aid").accepted, true)
         T.equal(lastRole, "aid_taken")
         T.equal(mutations, 1)
-        T.equal(closed, 0, "completed aid opens bounded follow-up replies")
+        T.equal(PNC.ConvoEngine.CombatTargetCallouts._activeTriageScenes["triage-scene"] == nil, false, "completed aid opens bounded follow-up replies")
         T.equal(memories, 1, "committed aid records one directed relationship consequence")
         T.equal(#activeBeat.offerIDs, 3)
         T.equal(choose("observation_accept_aid").accepted, false, "consumed offer cannot replay")
         T.equal(choose("observation_thanks").accepted, true)
         T.equal(lastRole, "aid_gratitude")
-        T.equal(closed, 1)
+        T.equal(PNC.ConvoEngine.CombatTargetCallouts._activeTriageScenes["triage-scene"], nil)
         T.equal(memories, 1, "gratitude does not create a second gameplay memory")
 
         clock, available = 1500, false
@@ -3290,7 +3292,7 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
         T.equal(choose("observation_no_dressing").accepted, true)
         T.equal(lastRole, "aid_no_supply")
         T.equal(mutations, 1, "missing inventory never dispatches a transfer")
-        T.equal(closed, 2)
+        T.equal(PNC.ConvoEngine.CombatTargetCallouts._activeTriageScenes["triage-scene"], nil)
         T.equal(memories, 1, "ordinary no-supply response has no durable memory")
 
         clock, px = 1600, 13

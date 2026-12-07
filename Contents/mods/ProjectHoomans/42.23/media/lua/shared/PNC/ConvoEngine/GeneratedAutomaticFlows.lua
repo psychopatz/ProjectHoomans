@@ -4,7 +4,7 @@ local Generator = require
     "PNC/ConvoEngine/FlowGenerator"
 local Manifest = require
     "PNC/ConvoEngine/FlowManifest"
-local Catalog = PNC.Semantics.CapabilityCatalog
+local Catalog = PNC.ConvoEngine.CapabilityCatalog
 local artifact = Generator.Build(Catalog)
 artifact.manifest = Manifest
 return artifact

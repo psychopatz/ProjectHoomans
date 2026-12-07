@@ -2,18 +2,17 @@
 -- The central action router delegates here; item selection remains client
 -- convenience, while the existing inventory transport remains authoritative.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-require "PNC/Semantics/PNC_SemanticGiftSelection"
-require "PNC/Semantics/PNC_SemanticGiftLifecycle"
+require "PNC/ConvoEngine/PNC_SemanticGiftSelection"
+require "PNC/ConvoEngine/PNC_SemanticGiftLifecycle"
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
 PNC.ConvoEngine.DialogueInput = Input
 local Internal = Input.Internal or {}
 Input.Internal = Internal
-local GiftSelection = PNC.Semantics.GiftSelection
-local GiftLifecycle = PNC.Semantics.GiftLifecycle
+local GiftSelection = PNC.ConvoEngine.GiftSelection
+local GiftLifecycle = PNC.ConvoEngine.GiftLifecycle
 local audit = Internal.Audit or function() return false end
 local actionContext = Internal.ActionContext
 local giftResponse = Internal.GiftResponse
@@ -24,7 +23,7 @@ local openGiftSelector = Internal.OpenGiftSelector
 -- discovery/trace data, not a second gift dispatcher.
 local GiftCapability = {
     capabilityID = "pnc:gift.offer",
-    owner = "PNC.Semantics.GiftLifecycle",
+    owner = "PNC.ConvoEngine.GiftLifecycle",
     route = "existing_inventory_transfer",
     workflowKind = "multi_stage_gift",
     templateVersion = 1,

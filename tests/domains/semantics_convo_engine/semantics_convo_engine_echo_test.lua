@@ -45,7 +45,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticTopicCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticTopicCatalog.lua"
         )
         local Ownership = T.load(
             "ProjectHoomans",
@@ -230,12 +230,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local Diagnostics = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticDiagnostics.lua"
+            "PNC/ConvoEngine/PNC_SemanticDiagnostics.lua"
         )
         local Handshake = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCapabilityHandshake.lua"
+            "PNC/ConvoEngine/PNC_SemanticCapabilityHandshake.lua"
         )
 
         T.equal(setting.id, "ProjectHoomans.SemanticDialogueAudit",
@@ -367,7 +367,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Registry = require
             "PsychopatzCore/ConvoEngine/FlowRegistry"
@@ -630,9 +630,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local testRouter
         local llmAttempts = 0
 
-        PsychopatzCore = {
-            Semantics = {},
-            ConvoEngine = {
+        PsychopatzCore = {            ConvoEngine = {
                 DialogueState = {
                     New = function()
                         return { sequence = 0 }
@@ -844,8 +842,6 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
                         },
                     },
                 },
-            },
-            Semantics = {
                 CommandAdapter = {
                     Dispatch = function()
                         dispatched = dispatched + 1
@@ -1605,7 +1601,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -1752,7 +1748,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.addPackagePaths()
 
         PsychopatzCore = {
-            Semantics = {
+            ConvoEngine = {
                 IR = {
                     New = function(value) return value end,
                 },
@@ -1767,7 +1763,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
             },
         }
         PNC = {
-            Semantics = {
+            ConvoEngine = {
                 SemanticDialogueRuntime = {
                     IsEnabled = function() return true end,
                 },
@@ -1799,11 +1795,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
             "shared",
             "PNC/ConvoEngine/Dialogue/BranchOffers.lua"
         )
-        PNC.Semantics.ActorConversationContext = {}
+        PNC.ConvoEngine.ActorConversationContext = {}
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_ActorConversationContext.lua"
+            "PNC/ConvoEngine/PNC_ActorConversationContext.lua"
         )
         PNC.ConvoEngine.DialogueChoiceRanking = {}
         T.load(
@@ -2188,7 +2184,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.addPackagePaths()
 
         PNC = PNC or {}
-        PNC.Semantics = PNC.Semantics or {}
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
 
         local Risk = T.load(
             "ProjectHoomans",
@@ -2381,7 +2377,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
 
         PNC = {
             Core = { Now = function() return 1000 end },
-            Semantics = {},
+            ConvoEngine = {},
             Registry = {
                 GetLiveZombie = function(id)
                     return id == target.id and body or nil
@@ -2524,7 +2520,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -2534,7 +2530,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local EntityResolver = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticEntityResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticEntityResolver.lua"
         )
         local ReferenceResolver = T.load(
             "ProjectHoomans",
@@ -2724,7 +2720,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         -- uses shared kernel T
         T.addPackagePaths()
         PNC = {}
-        local Resolver = require "PNC/Semantics/PNC_SemanticPragmaticResolver"
+        local Resolver = require "PNC/ConvoEngine/PNC_SemanticPragmaticResolver"
         local Providers = require "PNC/ConvoEngine/Interaction/Providers"
         local Relations = require "PNC/ConvoEngine/Interaction/Relations"
         local function stimulus(act)
@@ -2814,7 +2810,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Facts = T.load(
             "ProjectHoomans",
@@ -2834,7 +2830,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local EntityResolver = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticEntityResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticEntityResolver.lua"
         )
         local ReferenceResolver = T.load(
             "ProjectHoomans",

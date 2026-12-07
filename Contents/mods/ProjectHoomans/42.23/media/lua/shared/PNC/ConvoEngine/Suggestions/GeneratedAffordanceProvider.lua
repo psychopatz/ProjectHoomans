@@ -6,7 +6,6 @@
 -- lets NPC/scene actors consume the same semantic frontier. It never parses
 -- text and never executes gameplay authority.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Provider = PNC.ConvoEngine.DialogueGeneratedAffordanceProvider or {}
@@ -20,7 +19,7 @@ Provider.MAX_CANDIDATES = 8
 local UtterancePlan = PNC.ConvoEngine.UtterancePlan
     or require "PNC/ConvoEngine/UtterancePlan"
 local EvidenceProviders = require "PNC/ConvoEngine/Interaction/Providers"
-local EvidenceResolver = require "PNC/Semantics/PNC_SemanticPragmaticResolver"
+local EvidenceResolver = require "PNC/ConvoEngine/PNC_SemanticPragmaticResolver"
 local Stimulus = require "PNC/ConvoEngine/Interaction/Stimulus"
 local Relations = require "PNC/ConvoEngine/Interaction/Relations"
 local ContinuationPolicy = require

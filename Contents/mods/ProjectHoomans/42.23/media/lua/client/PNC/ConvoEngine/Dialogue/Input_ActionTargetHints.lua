@@ -1,6 +1,5 @@
 -- Client-side best-effort hint enrichment for semantic action targets.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local ActionTargetHints = PNC.ConvoEngine.DialogueInputActionTargetHints or {}

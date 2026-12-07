@@ -2470,7 +2470,7 @@ T.suite("combat_zombies.combat_zombies_delta", function()
         })
 
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             Relationships = {},
             Conduct = {},
         }

@@ -160,8 +160,8 @@ local function semanticMovementOwner(record, definition)
     then
         return false
     end
-    service = PNC.Semantics
-        and PNC.Semantics.ActionPlanService or nil
+    service = PNC.ConvoEngine
+        and PNC.ConvoEngine.ActionPlanService or nil
     if not service or type(service.GetExecutionOwner) ~= "function" then
         owner = nil
     else
@@ -198,8 +198,8 @@ local function auditSemanticMovementHandoff(
     now,
     event
 )
-    local diagnostics = PNC.Semantics
-        and PNC.Semantics.SemanticDiagnostics or nil
+    local diagnostics = PNC.ConvoEngine
+        and PNC.ConvoEngine.SemanticDiagnostics or nil
     if not diagnostics
         or type(diagnostics.IsEnabled) ~= "function"
         or diagnostics.IsEnabled() ~= true

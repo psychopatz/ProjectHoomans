@@ -9,7 +9,7 @@ require "PsychopatzCore/Conversation/PsychopatzSocialFlavorClient"
 require "PsychopatzCore/Conversation/PsychopatzSocialFlavor"
 require "PsychopatzCore/Conversation/PsychopatzNameParts"
 require "PsychopatzCore/Events/PC_EventBus"
-require "PNC/Semantics/PNC_SemanticAddressResolver"
+require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 require "PNC/Core/Social/PNC_SemanticSocialContext"
 require "PNC/Conversation/PNC_ConversationDiary"
 
@@ -21,7 +21,7 @@ local Client = PsychopatzCore.SocialFlavorClient
 local EventBus = PsychopatzCore.Events
 local Diary = PNC.Conversation.Diary
 local NameParts = PsychopatzCore.Conversation.NameParts
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local Targets = PNC.CompanionTargetResolver
 local OWNER_TOKEN = Presentation
 local MAX_PLAYER_SPEECH_RECIPIENTS = 8

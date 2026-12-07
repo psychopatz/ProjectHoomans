@@ -14,8 +14,8 @@ local Core = PNC.Core
 -- the semantic resolver itself. Shared composition loads that contract before
 -- behaviors; keeping this edge optional prevents the behavior layer from
 -- depending on the conversation/semantic composition graph.
-local CampSite = PNC.Semantics and PNC.Semantics.CampSite
-local Geometry = PNC.Semantics and PNC.Semantics.CampSiteGeometry
+local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
+local Geometry = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteGeometry
 local ROOM_SCOPE = "room"
 local CAMPFIRE_SCOPE = "campfire"
 

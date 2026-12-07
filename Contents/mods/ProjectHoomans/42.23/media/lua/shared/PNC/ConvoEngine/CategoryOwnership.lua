@@ -5,17 +5,16 @@
 -- composer, semantic projections, and the Semantic Lab agree that the
 -- registry is only a bounded data/projection source.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Ownership = PNC.ConvoEngine.ConversationCategoryOwnership or {}
 PNC.ConvoEngine.ConversationCategoryOwnership = Ownership
 
-local TopicCatalog = PNC.Semantics.TopicCatalog
+local TopicCatalog = PNC.ConvoEngine.TopicCatalog
 if type(TopicCatalog) ~= "table" then
     local ok, loaded = pcall(require,
-        "PNC/Semantics/PNC_SemanticTopicCatalog")
-    TopicCatalog = PNC.Semantics.TopicCatalog
+        "PNC/ConvoEngine/PNC_SemanticTopicCatalog")
+    TopicCatalog = PNC.ConvoEngine.TopicCatalog
     if type(TopicCatalog) ~= "table" and ok and type(loaded) == "table" then
         TopicCatalog = loaded
     end

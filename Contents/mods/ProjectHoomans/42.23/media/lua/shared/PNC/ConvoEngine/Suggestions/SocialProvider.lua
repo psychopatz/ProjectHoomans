@@ -4,7 +4,6 @@
 -- owned companion. It does not expose relationship scores or private facts,
 -- and the existing DialogueInput route remains authoritative at click time.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Provider = PNC.ConvoEngine.DialogueSocialChoiceProvider or {}

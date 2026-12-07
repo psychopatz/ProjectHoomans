@@ -2,7 +2,6 @@
 -- This module owns the versioned generation contract, not registry mutation.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Generator = PNC.ConvoEngine.AutomaticFlowGenerator
 

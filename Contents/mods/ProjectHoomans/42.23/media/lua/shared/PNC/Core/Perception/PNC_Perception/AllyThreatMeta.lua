@@ -18,7 +18,7 @@ local CARDINAL_OFFSETS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 local function formatRoomLabel(raw)
     if not raw then return nil end
     local lbl = raw
-    local cs = PNC.Semantics and PNC.Semantics.CampSite
+    local cs = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
     if cs and cs.DisplayLabel then lbl = cs.DisplayLabel({ roomName = raw }) end
     if lbl == "room" or lbl == "other" or lbl == "unknown" then lbl = raw end
     return lbl

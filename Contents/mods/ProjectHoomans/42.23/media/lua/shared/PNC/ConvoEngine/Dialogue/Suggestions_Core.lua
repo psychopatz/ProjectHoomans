@@ -5,7 +5,6 @@
 -- mutate dialogue state.  A later click adapter may turn the typed frame
 -- into an IR and send it through the existing DialogueInput boundary.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local DialogueRuntime = PNC.ConvoEngine.SemanticDialogueRuntime
     or require "PNC/ConvoEngine/Dialogue/Runtime"
@@ -18,16 +17,16 @@ local IR = PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IR
     or require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIR"
 local BranchOffers = PNC.ConvoEngine.DialogueBranchOffers
     or require "PNC/ConvoEngine/Dialogue/BranchOffers"
-local ActorConversationContext = PNC.Semantics.ActorConversationContext
-    or require "PNC/Semantics/PNC_ActorConversationContext"
+local ActorConversationContext = PNC.ConvoEngine.ActorConversationContext
+    or require "PNC/ConvoEngine/PNC_ActorConversationContext"
 local ChoiceRanking = PNC.ConvoEngine.DialogueChoiceRanking
     or require "PNC/ConvoEngine/Suggestions/Ranking"
 -- Identity publishes its API on PNC and has no module return value.
 -- Reading require's sentinel here breaks cold-loaded conversation navigation.
 require "PNC/Core/Identity/PNC_Identity"
 local Identity = PNC.Identity
-local CampSite = PNC.Semantics.CampSite
-    or require "PNC/Semantics/PNC_SemanticCampSite"
+local CampSite = PNC.ConvoEngine.CampSite
+    or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 
 Suggestions.VERSION = 1
 Suggestions.ROOT_GROUP_ID = "conversation_landing"

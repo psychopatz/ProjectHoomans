@@ -72,11 +72,11 @@ local function onResetLua()
     ClientState.managedBodyOnlineIDsReady = false
     ClientState.npcKnowledge = {}
     ClientState.npcPresentations = {}
-    if PNC.Semantics
-        and PNC.Semantics.CognitionClient
-        and PNC.Semantics.CognitionClient.Reset
+    if PNC.ConvoEngine
+        and PNC.ConvoEngine.CognitionClient
+        and PNC.ConvoEngine.CognitionClient.Reset
     then
-        PNC.Semantics.CognitionClient.Reset()
+        PNC.ConvoEngine.CognitionClient.Reset()
     else
         ClientState.semanticCognition = {}
         ClientState.pendingSemanticCognition = {}

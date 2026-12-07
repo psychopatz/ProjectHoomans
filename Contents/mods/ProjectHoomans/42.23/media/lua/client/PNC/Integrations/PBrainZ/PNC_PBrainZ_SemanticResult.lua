@@ -11,7 +11,7 @@ local SemanticResult = Internal.SemanticResult or {}
 Internal.SemanticResult = SemanticResult
 
 local function contract()
-    local semantics = PNC.Semantics
+    local semantics = PNC.ConvoEngine
     return semantics and semantics.LLMResult or nil
 end
 

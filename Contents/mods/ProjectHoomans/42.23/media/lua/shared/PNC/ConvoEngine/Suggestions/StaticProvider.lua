@@ -1,7 +1,6 @@
 -- Stable static semantic suggestion provider entry point.
 -- Definitions and eligibility routing load behind the same Provider object.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Provider = PNC.ConvoEngine.DialogueStaticChoiceProvider or {}

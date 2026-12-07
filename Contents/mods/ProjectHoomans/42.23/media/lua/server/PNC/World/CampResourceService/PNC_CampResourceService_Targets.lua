@@ -12,8 +12,8 @@ local Const = PNC.Const or {}
 local Resources = PNC.FacilityResources
 local Targets = PNC.FacilityInteractionTargets
 local Water = PNC.NearbyWaterService
-local CampSite = PNC.Semantics and PNC.Semantics.CampSite
-    or require "PNC/Semantics/PNC_SemanticCampSite"
+local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
+    or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 
 local function number(value, fallback)
     return Internal.Number(value, fallback)

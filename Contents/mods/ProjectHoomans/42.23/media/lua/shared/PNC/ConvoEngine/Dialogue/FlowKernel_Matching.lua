@@ -1,6 +1,5 @@
 -- Flow matching, gate evaluation, and slot extraction.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Kernel = PNC.ConvoEngine.DialogueFlowKernel

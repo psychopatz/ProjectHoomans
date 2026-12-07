@@ -3,7 +3,6 @@
 -- This spoke normalizes bounded meaning and provenance. It does not own
 -- mutable lifecycle state, persistence, compaction, or authority decisions.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Lifecycle = PNC.ConvoEngine.InteractionLifecycle or {}

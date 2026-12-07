@@ -1,9 +1,8 @@
 -- Semantic interaction-plan construction; no wording or gameplay authority.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 local Plan = PNC.ConvoEngine.InteractionPlan or {}
 PNC.ConvoEngine.InteractionPlan = Plan
 

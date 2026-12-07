@@ -30,8 +30,8 @@ local function campValidationOrigin(record, player)
 end
 
 local function validateCampSite(record, player, commandContext)
-    local resolver = PNC.Semantics
-        and PNC.Semantics.CampSiteResolver or nil
+    local resolver = PNC.ConvoEngine
+        and PNC.ConvoEngine.CampSiteResolver or nil
     local hint = commandContext and commandContext.campSiteHint
     local origin
     local body

@@ -1,9 +1,9 @@
 local Rules = PNC.Conversation.Rules
 local Internal = Rules.Internal
 local Registry = PsychopatzCore.Conversation.Registry
-local EngineFacts = PNC.Semantics and PNC.Semantics.EngineFacts
+local EngineFacts = PNC.ConvoEngine and PNC.ConvoEngine.EngineFacts
 if type(EngineFacts) ~= "table" then
-    EngineFacts = require "PNC/Semantics/PNC_SemanticEngineFacts"
+    EngineFacts = require "PNC/ConvoEngine/PNC_SemanticEngineFacts"
 end
 
 function Internal.Compare(actual, operator, expected)

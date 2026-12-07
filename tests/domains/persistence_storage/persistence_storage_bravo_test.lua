@@ -276,7 +276,7 @@ T.suite("persistence_storage.persistence_storage_bravo", function()
 
         -- 6) SemanticTelemetryStorage 256-file cap pruning
         do
-            local TeleStorage = require "PNC/Semantics/PNC_SemanticTelemetryStorage"
+            local TeleStorage = require "PNC/ConvoEngine/PNC_SemanticTelemetryStorage"
             local firstName, lastName
             for i = 1, 260 do
                 local ok, fname = TeleStorage.Save({

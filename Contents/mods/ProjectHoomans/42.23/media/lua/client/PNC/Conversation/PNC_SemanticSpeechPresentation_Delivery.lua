@@ -78,7 +78,7 @@ local function onDelivered(payload)
             "[\r\n]+", " "))
     local diag = PNC.PerformanceScalingDiagnostics
     if diag ~= nil and diag.BeatsAuditEnabled == true then
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
         if beats then
             if type(beats.RecordFunnel) == "function" then
                 beats.RecordFunnel("clientDisplayed", 1)

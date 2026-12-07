@@ -1537,18 +1537,18 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
             Apply = function(spec) return spec end,
         }
 
-        -- Scene adopter stub to observe optional scene follow-up
-        PNC.ConvoEngine.InteractionSceneAdopters = {
+        -- ConvoSessionService stub to observe optional scene follow-up
+        PNC.ConvoEngine.ConvoSessionService = {
             OnWorldKnowledgeFact = function(spec)
                 sceneFacts[#sceneFacts + 1] = spec
                 return true
             end,
         }
 
-        T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticSpeechTransport.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticSpeechTransport.lua")
         T.load("ProjectHoomans", "server", "PNC/Director/PNC_AbstractScavengeResolver.lua")
         T.load("ProjectHoomans", "server", "PNC/Director/PNC_ScopedWorldEventDirector.lua")
-        T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_ChronologyMilestones.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_ChronologyMilestones.lua")
         T.load("ProjectHoomans", "server", "PNC/Needs/PNC_NeedHealthConsequences.lua")
         PNC.GroupNeeds = { Internal = {}, Listeners = {} }
         T.load("ProjectHoomans", "server", "PNC/Needs/GroupNeeds/PNC_GroupNeeds_Listeners.lua")
@@ -1557,7 +1557,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         PNC.GroupGenerator = { Internal = {} }
         T.load("ProjectHoomans", "server", "PNC/Director/Population/GroupGenerator/PNC_GroupGenerator_Selection.lua")
 
-        local Milestones = PNC.Semantics.ChronologyMilestones
+        local Milestones = PNC.ConvoEngine.ChronologyMilestones
         local EventDirector = PNC.ScopedWorldEventDirector
         local Projection = PNC.ConvoEngine.DispositionProjection
         local Scavenge = PNC.AbstractScavengeResolver
@@ -1571,7 +1571,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
             ScopedWorldEvents.Reset()
             EventDirector.ResetRuntime()
             Milestones.ResetRuntime()
-            PNC.Semantics.SpeechTransport.ResetRuntime()
+            PNC.ConvoEngine.SpeechTransport.ResetRuntime()
             deliveredBeats = {}
             damageCalls = {}
             sceneFacts = {}

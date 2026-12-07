@@ -2412,8 +2412,8 @@ T.suite("presence_body.presence_body_india", function()
         end
 
         -- 2. Test actor-agnostic AI-controlled group + hysteresis + remediation + StoryMoment
-        local Beats = require "PNC/Semantics/PNC_SemanticDialogueBeats"
-        local Dir = PNC.Semantics.ConversationDirector
+        local Beats = require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
+        local Dir = PNC.ConvoEngine.ConversationDirector
 
         -- Pure AI-controlled squad (no player owner, no player moodles)
         local aiMemberA = {
@@ -2513,7 +2513,7 @@ T.suite("presence_body.presence_body_india", function()
         T.truthy(reliefPool._byRole["out_of_rain_open"] ~= nil, "_byRole indexes out_of_rain_open")
 
         -- 4. Verify BeatContext.GetActorRoomKind
-        local BC = PNC.Semantics.BeatContext
+        local BC = PNC.ConvoEngine.BeatContext
         T.equal(BC.GetActorRoomKind({ roomName = "medicalstorage" }), "clinic", "medical room classified as clinic")
         T.equal(BC.GetActorRoomKind({ roomName = "pharmacy_back" }), "pharmacy", "pharmacy room classified as pharmacy")
         T.equal(BC.GetActorRoomKind({ roomName = "kitchen" }), "kitchen", "kitchen classified as kitchen")

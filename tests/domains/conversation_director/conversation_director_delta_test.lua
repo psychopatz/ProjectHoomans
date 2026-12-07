@@ -104,14 +104,12 @@ T.suite("conversation_director.conversation_director_delta", function()
                     end
                     return {}
                 end,
-            },
-            Semantics = {},
-            ConvoEngine = {},
+            },            ConvoEngine = {},
         }
 
         require "PNC/WorldKnowledge/PNC_WorldKnowledge"
         require "PNC/WorldKnowledge/PNC_WorldKnowledge_PZ"
-        require "PNC/Semantics/PNC_SemanticCatalog"
+        require "PNC/ConvoEngine/PNC_SemanticCatalog"
         require "PNC/ConvoEngine/Registry"
 
         local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")

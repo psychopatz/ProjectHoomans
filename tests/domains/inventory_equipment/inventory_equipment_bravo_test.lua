@@ -3777,7 +3777,7 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         PsychopatzCore.Events = {
             emit = function(ev, p) theftEvents[#theftEvents + 1] = { event = ev, payload = p } end,
         }
-        PNC.Semantics = {
+        PNC.ConvoEngine = {
             SpeechPerformance = {
                 Perform = function(rec, spec) perfCues[#perfCues + 1] = { id = rec.id, anim = spec.anim } end,
             },
@@ -3789,8 +3789,8 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
                 end,
             },
         }
-        T.load(T.path("ProjectHoomans", "shared", "PNC/Semantics/PNC_ActorReference.lua"))
-        T.load(T.path("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_WorldLoot.lua"))
+        T.load(T.path("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_ActorReference.lua"))
+        T.load(T.path("ProjectHoomans", "server", "PNC/ConvoEngine/Beats/PNC_SemanticBeats_WorldLoot.lua"))
 
         looter.name = "Vex Morgan"
         looter.isFemale = true
@@ -3869,7 +3869,7 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         T.equal(theftTokens["slot.item"], "water bottle full", "item name is humanized for dialogue")
 
         -- 10. MarketSense-aware "just found" variants (treat, high-value jackpot, quality, container source)
-        local Beats = PNC.Semantics.DialogueBeats
+        local Beats = PNC.ConvoEngine.DialogueBeats
         local iceCtx = Beats.DescribeLootContext(
             { fullType = "Base.Icecream", displayName = "Ice Cream", category = "food", price = 18 },
             { fullType = "Base.Icecream", category = "food" },

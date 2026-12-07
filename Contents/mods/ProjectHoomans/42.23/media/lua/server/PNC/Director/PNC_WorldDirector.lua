@@ -310,8 +310,8 @@ function Director.Initialize(force)
     Scheduler.RegisterJob("ChronologyMilestones",
         Config.CHRONOLOGY_INTERVAL_HOURS or 6,
         function(at, budget)
-            local milestones = PNC.Semantics
-                and PNC.Semantics.ChronologyMilestones
+            local milestones = PNC.ConvoEngine
+                and PNC.ConvoEngine.ChronologyMilestones
             if Director.Paused or not milestones
                 or not milestones.PumpBatch
             then

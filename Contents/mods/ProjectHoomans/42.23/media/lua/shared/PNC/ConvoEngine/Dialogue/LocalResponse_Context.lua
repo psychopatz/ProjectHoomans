@@ -1,7 +1,6 @@
 -- Semantic response conversation-context and question resolver provider.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Response = PNC.ConvoEngine.LocalResponse
 local Internal = Response.Internal or {}

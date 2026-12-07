@@ -6,7 +6,6 @@
 -- bounded conversation context supplies a single safe topic. It never creates
 -- a gameplay action or resolves a world entity.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Semantic = PsychopatzCore.ConvoEngine.NLU

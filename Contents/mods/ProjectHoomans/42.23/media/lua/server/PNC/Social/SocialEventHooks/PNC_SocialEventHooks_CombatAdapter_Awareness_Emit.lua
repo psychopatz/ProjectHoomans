@@ -17,20 +17,20 @@ local H = PNC.SocialEventHooksInternal
 local Core = PNC.Core
 local Const = PNC.Const
 local Network = PNC.Network
-local EncounterIntent = PNC.Semantics
-    and PNC.Semantics.CombatEncounterIntent
-    or require "PNC/Semantics/PNC_SemanticCombatEncounterIntent"
-local CombatReactionProfile = PNC.Semantics
-    and PNC.Semantics.CombatReactionProfile
-    or require "PNC/Semantics/PNC_SemanticCombatReactionProfile"
-local CombatMoment = PNC.Semantics
-    and PNC.Semantics.CombatMoment
-    or require "PNC/Semantics/PNC_SemanticCombatMoment"
+local EncounterIntent = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatEncounterIntent
+    or require "PNC/ConvoEngine/PNC_SemanticCombatEncounterIntent"
+local CombatReactionProfile = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatReactionProfile
+    or require "PNC/ConvoEngine/PNC_SemanticCombatReactionProfile"
+local CombatMoment = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatMoment
+    or require "PNC/ConvoEngine/PNC_SemanticCombatMoment"
 local BanterArbiter = PNC.ConvoEngine and PNC.ConvoEngine.CombatBanterArbiter
     or require "PNC/ConvoEngine/CombatBanterArbiter"
-local TacticalLanguage = PNC.Semantics
-    and PNC.Semantics.TacticalSpatialLanguage
-    or require "PNC/Semantics/PNC_SemanticTacticalSpatialLanguage"
+local TacticalLanguage = PNC.ConvoEngine
+    and PNC.ConvoEngine.TacticalSpatialLanguage
+    or require "PNC/ConvoEngine/PNC_SemanticTacticalSpatialLanguage"
 local SocialReactions = PNC.ConvoEngine and PNC.ConvoEngine.SocialReactions or nil
 if not SocialReactions then
     local ok, loaded = pcall(require, "PNC/ConvoEngine/Social/Reaction")
@@ -114,7 +114,7 @@ function Emit.EmitZombieAwareness(
             presentationClass = presentationClass, source = source, occurredAt = now,
         })
         local awarenessFamily = tacticalPrompt == true and "horde_tactical_prompt" or tostring(eventType)
-        local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+        local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
         local awarenessCooldownMs = ZOMBIE_AWARENESS_PRESENTATION_COOLDOWN_MS
         if Dir then
             if type(Dir.GetDensityProfile) == "function" then

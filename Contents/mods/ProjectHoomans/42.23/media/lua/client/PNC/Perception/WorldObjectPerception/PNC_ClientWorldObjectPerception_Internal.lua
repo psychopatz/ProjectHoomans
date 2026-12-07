@@ -7,15 +7,15 @@ PNC.Perception = PNC.Perception or {}
 local Perception = PNC.Perception.WorldObjects or {}
 PNC.Perception.WorldObjects = Perception
 
-local Catalog = PNC.Semantics and PNC.Semantics.WorldTargetCatalog
-    or require "PNC/Semantics/PNC_SemanticWorldTargetCatalog"
-local CampSite = PNC.Semantics and PNC.Semantics.CampSite
-    or require "PNC/Semantics/PNC_SemanticCampSite"
-local Geometry = PNC.Semantics and PNC.Semantics.CampSiteGeometry
-    or require "PNC/Semantics/PNC_SemanticCampSiteGeometry"
-local ObservationCache = PNC.Semantics
-    and PNC.Semantics.ClientWorldTargetObservationCache
-    or require "PNC/Semantics/PNC_SemanticWorldTargetObservationCache"
+local Catalog = PNC.ConvoEngine and PNC.ConvoEngine.WorldTargetCatalog
+    or require "PNC/ConvoEngine/PNC_SemanticWorldTargetCatalog"
+local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
+    or require "PNC/ConvoEngine/PNC_SemanticCampSite"
+local Geometry = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteGeometry
+    or require "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry"
+local ObservationCache = PNC.ConvoEngine
+    and PNC.ConvoEngine.ClientWorldTargetObservationCache
+    or require "PNC/ConvoEngine/PNC_SemanticWorldTargetObservationCache"
 
 local SquareRules = PsychopatzCore and PsychopatzCore.World
     and PsychopatzCore.World.SquareRules or nil

@@ -6,10 +6,10 @@
 ]]
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
-PNC.Semantics.SocialContextConstants = PNC.Semantics.SocialContextConstants or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
+PNC.ConvoEngine.SocialContextConstants = PNC.ConvoEngine.SocialContextConstants or {}
 
-local Const = PNC.Semantics.SocialContextConstants
+local Const = PNC.ConvoEngine.SocialContextConstants
 
 -- Who caused the incapacitation.
 Const.Threat = {

@@ -145,8 +145,8 @@ T.suite("mp_cluster.mp_cluster_authority_sync", function()
             if name == "OnExitVehicle" then createdExitEvent = true end
             return origAdd(name)
         end
-        cluster.server:load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
-        cluster.server:load("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_Vehicles.lua")
+        cluster.server:load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua")
+        cluster.server:load("ProjectHoomans", "server", "PNC/ConvoEngine/Beats/PNC_SemanticBeats_Vehicles.lua")
         T.truthy(createdExitEvent, "Dedicated MP server must register OnExitVehicle via LuaEventManager.AddEvent")
         T.truthy(cluster.server.events.OnExitVehicle.Count() >= 1, "OnExitVehicle hook attached on Dedicated MP")
         cluster:teardown()
@@ -178,8 +178,8 @@ T.suite("mp_cluster.mp_cluster_authority_sync", function()
             },
             serverFiles = {
                 "PNC/Networking/PNC_ServerCommandRouter.lua",
-                "PNC/Semantics/PNC_SemanticDialogueBeats.lua",
-                "PNC/Semantics/Beats/PNC_SemanticBeats_Vehicles.lua",
+                "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua",
+                "PNC/ConvoEngine/Beats/PNC_SemanticBeats_Vehicles.lua",
             },
         }))
 

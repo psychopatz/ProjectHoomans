@@ -7,9 +7,9 @@ PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 PNC.Conversation.Authority = PNC.Conversation.Authority or {}
 local Authority = PNC.Conversation.Authority
-local ActorConversationContext = PNC.Semantics
-    and PNC.Semantics.ActorConversationContext
-    or require "PNC/Semantics/PNC_ActorConversationContext"
+local ActorConversationContext = PNC.ConvoEngine
+    and PNC.ConvoEngine.ActorConversationContext
+    or require "PNC/ConvoEngine/PNC_ActorConversationContext"
 local Internal = Authority.Internal
 local Registry = PsychopatzCore.Conversation.Registry
 local History = PNC.Conversation.History

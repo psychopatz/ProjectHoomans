@@ -219,8 +219,8 @@ local function reached(zone, body, record)
         scope == "room" and 0.7 or 1.25))
     if scope == "room" then
         local square = call(body, "getCurrentSquare")
-        local geometry = PNC.Semantics
-            and PNC.Semantics.CampSiteGeometry or nil
+        local geometry = PNC.ConvoEngine
+            and PNC.ConvoEngine.CampSiteGeometry or nil
         local inRoom = false
         if square and geometry and type(geometry.MatchesRoom) == "function" then
             inRoom = geometry.MatchesRoom(square, zone) == true

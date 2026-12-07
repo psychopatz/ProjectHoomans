@@ -170,11 +170,11 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
         }
 
         require "PNC/Core/Base/PNC_Sandbox"
-        require "PNC/Semantics/PNC_SemanticDialogueBeats"
+        require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
 
-        local Beats = PNC.Semantics.DialogueBeats
-        local Dir = PNC.Semantics.ConversationDirector
-        local Classifier = PNC.Semantics.BroadcastClassifier
+        local Beats = PNC.ConvoEngine.DialogueBeats
+        local Dir = PNC.ConvoEngine.ConversationDirector
+        local Classifier = PNC.ConvoEngine.BroadcastClassifier
 
         T.truthy(type(Classifier) == "table", "BroadcastClassifier loaded")
 
@@ -274,14 +274,14 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
         }
 
         local delivered = {}
-        PNC.Semantics.SpeechTransport.ResolveLine = function(_, spec)
+        PNC.ConvoEngine.SpeechTransport.ResolveLine = function(_, spec)
             local tokens = type(spec) == "table" and spec.tokens or nil
             return tostring(spec and spec.role or "open")
                 .. "|" .. tostring(tokens and tokens["slot.broadcast.channel"] or "")
                 .. "|" .. tostring(tokens and tokens["slot.broadcast.episode"] or "")
                 .. "|" .. tostring(tokens and tokens["slot.broadcast.topic"] or ""), { poolID = spec and spec.poolID }
         end
-        PNC.Semantics.SpeechTransport.Deliver = function(speaker, _, opts)
+        PNC.ConvoEngine.SpeechTransport.Deliver = function(speaker, _, opts)
             delivered[#delivered + 1] = {
                 speaker = speaker and speaker.id or nil,
                 text = opts and opts.text or "",
@@ -313,7 +313,7 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
         -- 4) StoryRecall records grounded broadcast metadata for unified CoPresenceService
         SandboxVars.ProjectHoomans.ChatterDensity = 2
         simNow = simNow + 60000
-        local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+        local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
         local recall = Dir and type(Dir.GatherStoryRecall) == "function"
             and Dir.GatherStoryRecall("team_alpha", nil, nil, simNow) or {}
         T.truthy(type(recall) == "table", "GatherStoryRecall returns bounded recall list after broadcast")

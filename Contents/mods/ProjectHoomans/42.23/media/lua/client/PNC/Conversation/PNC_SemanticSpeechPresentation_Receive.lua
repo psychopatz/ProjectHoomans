@@ -46,7 +46,7 @@ function Presentation.Receive(ambientFlavor, summary, networkArgs)
     if accepted ~= true then
         local diag = PNC.PerformanceScalingDiagnostics
         if diag ~= nil and diag.BeatsAuditEnabled == true then
-            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
             if beats and type(beats.RecordDrop) == "function" then
                 beats.RecordDrop("CLIENT_FLAVOR_DROP:" .. tostring(enqueueReason or "rejected"), {
                     eventType = receive.context and receive.context.eventType or "client_flavor",

@@ -1,12 +1,11 @@
 -- ProjectHoomans ConvoEngine semantic action contract & presentation binding for CAMP.
 --
 -- Keeps gameplay authority inside PNC.Client.RequestSemanticTask /
--- PNC.Semantics.TaskRequestService / PNC_SemanticCampTaskHandler, and keeps
+-- PNC.ConvoEngine.TaskRequestService / PNC_SemanticCampTaskHandler, and keeps
 -- client-observed camp_site hint validation & read-only discovery strictly
 -- separated from mutating dispatch.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local CampAction = PNC.ConvoEngine.CampActionContract or {}
@@ -37,7 +36,7 @@ function CampAction.LocationPhrase(site)
     if type(site) ~= "table" then return nil end
     local label = textValue(site.label or site.siteLabel)
     if not label then
-        local CampSite = PNC.Semantics and PNC.Semantics.CampSite or nil
+        local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite or nil
         if CampSite and type(CampSite.DisplayLabel) == "function" then
             label = textValue(CampSite.DisplayLabel(site))
         end
@@ -145,7 +144,7 @@ function CampAction.Dispatch(args, context, meta)
         }
     end
 
-    local service = PNC.Semantics and PNC.Semantics.TaskRequestService
+    local service = PNC.ConvoEngine and PNC.ConvoEngine.TaskRequestService
     if service and type(service.Submit) == "function" then
         local rawResult = service.Submit(request, {
             player = context.player,

@@ -2,7 +2,6 @@
 -- Composition root: catalog/context, text helpers, question context, branches.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 require "PNC/ConvoEngine/Dialogue/LocalResponse_Core"

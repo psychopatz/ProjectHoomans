@@ -7,8 +7,8 @@ PNC.BehaviorActionPlanOwnership = PNC.BehaviorActionPlanOwnership or {}
 local Ownership = PNC.BehaviorActionPlanOwnership
 
 function Ownership.Get(record)
-    local service = PNC.Semantics
-        and PNC.Semantics.ActionPlanService or nil
+    local service = PNC.ConvoEngine
+        and PNC.ConvoEngine.ActionPlanService or nil
     if not service or type(service.GetExecutionOwner) ~= "function" then
         return nil
     end

@@ -1,16 +1,16 @@
 -- Build a bounded, read-only context snapshot for semantic routing.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Projection = {}
 local EntityCandidates = require
     "PNC/ConvoEngine/Dialogue/Input_EntityCandidates"
-local ActorConversationContext = PNC.Semantics.ActorConversationContext
-    or require "PNC/Semantics/PNC_ActorConversationContext"
-local LocationObservation = PNC.Semantics.LocationObservation
-    or require "PNC/Semantics/PNC_SemanticLocationObservation"
-local TaskProjection = PNC.Semantics.TaskProjection
-    or require "PNC/Semantics/PNC_SemanticTaskProjection"
+local ActorConversationContext = PNC.ConvoEngine.ActorConversationContext
+    or require "PNC/ConvoEngine/PNC_ActorConversationContext"
+local LocationObservation = PNC.ConvoEngine.LocationObservation
+    or require "PNC/ConvoEngine/PNC_SemanticLocationObservation"
+local TaskProjection = PNC.ConvoEngine.TaskProjection
+    or require "PNC/ConvoEngine/PNC_SemanticTaskProjection"
 
 local WorldContext
 local EntityResolver
@@ -323,8 +323,8 @@ function Projection.Build(view, getProviderStatus)
     end
     local memoryTargetID = session and session.semanticMemoryTargetID
         or source.semanticMemoryTargetID
-    local cognitionClient = PNC.Semantics
-        and PNC.Semantics.CognitionClient or nil
+    local cognitionClient = PNC.ConvoEngine
+        and PNC.ConvoEngine.CognitionClient or nil
     if cognitionClient and type(cognitionClient.GetGossipContext) == "function" then
         output.npcGossip = cognitionClient.GetGossipContext(
             output.npcID,

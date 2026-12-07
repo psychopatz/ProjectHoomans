@@ -876,7 +876,7 @@ T.suite("tasking_work.tasking_work_charlie", function()
         local taskDispatchCalls = 0
 
         PsychopatzCore = {
-            Semantics = {
+            ConvoEngine = {
                 IR = {
                     New = function(value) return value end,
                 },
@@ -932,7 +932,7 @@ T.suite("tasking_work.tasking_work_charlie", function()
                 },
                 Composer = {},
             },
-            Semantics = {
+            ConvoEngine = {
                 SemanticDialogueRuntime = {
                     IsEnabled = function() return true end,
                 },
@@ -943,7 +943,7 @@ T.suite("tasking_work.tasking_work_charlie", function()
                                 id = "WAIT_AT",
                                 bindingID = "pnc:task.wait_at",
                                 dispatchable = true,
-                                binding = { id = "pnc:task.wait_at", owner = "PNC.Semantics.TaskAdapter" },
+                                binding = { id = "pnc:task.wait_at", owner = "PNC.ConvoEngine.TaskAdapter" },
                             },
                         }
                     end,
@@ -954,8 +954,6 @@ T.suite("tasking_work.tasking_work_charlie", function()
                     end,
                 },
                 TaskAdapter = {},
-            },
-            ConvoEngine = {
                 DialogueInput = { Internal = {} },
             },
         }
@@ -967,13 +965,13 @@ T.suite("tasking_work.tasking_work_charlie", function()
 
         PNC.Identity = {}
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_Identity.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticTaskProjection.lua")
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticTaskProjection.lua")
         PNC.ConvoEngine.SuggestionPredicates = {}
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/SuggestionPredicates.lua")
         PNC.ConvoEngine.DialogueBranchOffers = {}
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/BranchOffers.lua")
-        PNC.Semantics.ActorConversationContext = {}
-        T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_ActorConversationContext.lua")
+        PNC.ConvoEngine.ActorConversationContext = {}
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_ActorConversationContext.lua")
         PNC.ConvoEngine.DialogueChoiceRanking = {}
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Suggestions/Ranking.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Suggestions/Registry.lua")
@@ -1072,7 +1070,7 @@ T.suite("tasking_work.tasking_work_charlie", function()
             return Suggestions.Build({}, projected, nil), projected
         end
 
-        PNC.Semantics.TaskAdapter.Dispatch = function(actionIntent, context)
+        PNC.ConvoEngine.TaskAdapter.Dispatch = function(actionIntent, context)
             taskDispatchCalls = taskDispatchCalls + 1
             return {
                 status = "accepted",
@@ -3349,6 +3347,7 @@ T.suite("tasking_work.tasking_work_charlie", function()
 
         local cpOk, cpReason = CoPresence.TryTriggerForNPC(PNC.Registry.Data["npc-hero"], now, {
             adId = "ad.roam_patrol",
+            submitSocial = SceneAdoptersStub.SubmitSocial,
         })
         T.truthy(cpOk == true and cpReason == "SUBMITTED",
             "Registry.Data fallback must find nearby peer regardless of alphabetical sort")
@@ -3380,6 +3379,7 @@ T.suite("tasking_work.tasking_work_charlie", function()
         }
         local spOk = CoPresence.TryTriggerForNPC(PNC.Registry.Data["npc-hero"], now + 100000, {
             situationId = "situation.lounge_hangout",
+            submitSocial = SceneAdoptersStub.SubmitSocial,
         })
         T.truthy(spOk and queryCalls == 1,
             "CoPresenceService must query PNC.SpatialIndex.QueryNPCs when available")

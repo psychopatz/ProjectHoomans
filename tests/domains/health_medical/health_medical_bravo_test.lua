@@ -1945,11 +1945,11 @@ T.suite("health_medical.health_medical_bravo", function()
 
         PNC = {
             Core = { Now = function() return 0 end },
-            Semantics = {},
+            ConvoEngine = {},
         }
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_SituationQuery"
-        local S = PNC.Semantics.CombatTargetCallouts
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_PainReaction"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_SituationQuery"
+        local S = PNC.ConvoEngine.CombatTargetCallouts
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_PainReaction"
 
         local function prof(t, sev, region, pri)
             return {
@@ -2500,7 +2500,7 @@ T.suite("health_medical.health_medical_bravo", function()
                     CancelForNPC = function(_, reason) cancelledTasks[#cancelledTasks + 1] = reason return true end,
                 },
             },
-            Semantics = {
+            ConvoEngine = {
                 SpeechTransport = {
                     ResolveLine = function(_, spec) return tostring(spec.role) .. "|" .. tostring(spec.tokens["listener.name"]), { poolID = spec.poolID } end,
                     Deliver = function(_, _, opts) spoken[#spoken + 1] = opts.text return true end,

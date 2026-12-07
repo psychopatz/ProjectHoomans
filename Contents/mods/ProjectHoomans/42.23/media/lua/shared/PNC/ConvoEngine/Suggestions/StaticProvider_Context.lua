@@ -20,7 +20,7 @@ local function hasSafeGossip(context)
     local gossip = type(context.npcGossip) == "table"
         and context.npcGossip or nil
     if not gossip then
-        local cognitionClient = PNC.Semantics.CognitionClient
+        local cognitionClient = PNC.ConvoEngine.CognitionClient
         local npcID = tostring(context.npcID or "")
         if cognitionClient
             and type(cognitionClient.GetGossipContext) == "function"

@@ -1,6 +1,5 @@
 -- Bounded flow session storage and transition state helpers.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Kernel = PNC.ConvoEngine.DialogueFlowKernel

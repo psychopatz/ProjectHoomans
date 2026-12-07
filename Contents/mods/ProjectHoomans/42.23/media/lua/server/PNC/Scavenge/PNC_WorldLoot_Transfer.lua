@@ -212,7 +212,7 @@ local function emitSafeZoneTheftAlert(thief, target, desc, nowMs)
                         })
                     end
                     if witnesses == 1 then
-                        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                         if beats and type(beats.EmitWorldLootTheft) == "function" then
                             pcall(beats.EmitWorldLootTheft, obs, thief, payload.fullType, nowMs, target)
                         end
@@ -270,7 +270,7 @@ function WorldLoot.CollectTarget(record, target, nowMs, policy)
             string.format("pos=%d,%d,%d", tonumber(target.x) or 0, tonumber(target.y) or 0, tonumber(target.z) or 0),
         })
     end
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if isProtectedTheft then
         if (witnessCount or 0) == 0 and beats and type(beats.EmitWorldLootStealSolo) == "function" then
             pcall(beats.EmitWorldLootStealSolo, record, desc, nowMs, target)
@@ -285,7 +285,7 @@ function WorldLoot.CollectTarget(record, target, nowMs, policy)
         if desc.category == "food" and wn.GetPseudoNeed(record, "hunger") >= 0.70 then
             local ate, ateType = wn.ConsumePersonalSustenance(record, "hunger")
             if ate then
-                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if beats and type(beats.EmitWorldLootSustenance) == "function" then
                     pcall(beats.EmitWorldLootSustenance, record, "hunger", ateType, nowMs)
                 end
@@ -293,7 +293,7 @@ function WorldLoot.CollectTarget(record, target, nowMs, policy)
         elseif desc.category == "water" and wn.GetPseudoNeed(record, "thirst") >= 0.70 then
             local drank, drankType = wn.ConsumePersonalSustenance(record, "thirst")
             if drank then
-                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if beats and type(beats.EmitWorldLootSustenance) == "function" then
                     pcall(beats.EmitWorldLootSustenance, record, "thirst", drankType, nowMs)
                 end

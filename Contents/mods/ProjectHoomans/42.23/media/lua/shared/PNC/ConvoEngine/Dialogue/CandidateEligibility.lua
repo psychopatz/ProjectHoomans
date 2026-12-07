@@ -5,12 +5,11 @@
 -- current speaker/context.  It never records turns, queues messages, sends
 -- commands, or changes relationship state.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local IR = Semantic.IR
-local ActionRisk = require "PNC/Semantics/PNC_SemanticActionRiskCatalog"
+local ActionRisk = require "PNC/ConvoEngine/PNC_SemanticActionRiskCatalog"
 
 local Eligibility = PNC.ConvoEngine.DialogueCandidateEligibility or {}
 PNC.ConvoEngine.DialogueCandidateEligibility = Eligibility

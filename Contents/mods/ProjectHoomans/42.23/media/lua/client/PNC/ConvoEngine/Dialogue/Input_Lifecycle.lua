@@ -4,7 +4,6 @@
 -- routing, context recording, optional LLM fallback, action dispatch, and
 -- response scheduling. The public Input.Internal contract remains unchanged.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
@@ -17,9 +16,9 @@ end
 if type(ConversationMemory) ~= "table" then
     ConversationMemory = nil
 end
-local CampSiteHints = require "PNC/Semantics/PNC_SemanticCampSiteHints"
-local LocationObservation = PNC.Semantics.LocationObservation
-    or require "PNC/Semantics/PNC_SemanticLocationObservation"
+local CampSiteHints = require "PNC/ConvoEngine/PNC_SemanticCampSiteHints"
+local LocationObservation = PNC.ConvoEngine.LocationObservation
+    or require "PNC/ConvoEngine/PNC_SemanticLocationObservation"
 
 local Internal = Input.Internal or {}
 Input.Internal = Internal

@@ -2,7 +2,7 @@
 -- Converts eligible capability metadata into validated flow definitions.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Definitions = require
     "PNC/ConvoEngine/FlowGenerator_Definitions"

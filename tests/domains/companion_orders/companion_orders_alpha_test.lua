@@ -2365,7 +2365,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
                     return dx * dx + dy * dy
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 CombatEncounterIntent = {
                     Resolve = function(record, intent, eventRef, source, now)
                         encounterIntentCalls[#encounterIntentCalls + 1] = {

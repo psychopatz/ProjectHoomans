@@ -68,10 +68,10 @@ local function setupRealStack(topology)
         "PNC/Core/Base/PNC_Core",
         "PNC/Core/Networking/PNC_Network_Core",
         "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social",
-        "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
-        "PNC/Semantics/PNC_SemanticSpeechTransport",
-        "PNC/Semantics/PNC_SemanticDialogueBeats",
-        "PNC/Semantics/PNC_ConversationDirector",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport_Resolve",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport",
+        "PNC/ConvoEngine/PNC_SemanticDialogueBeats",
+        "PNC/ConvoEngine/PNC_ConversationDirector",
         "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector",
         "PNC/ConvoEngine/Social/PNC_StreetInteractionService",
     }
@@ -94,9 +94,9 @@ local function setupRealStack(topology)
     require("PNC/ConvoEngine/GrammarJoin")
     require("PNC/ConvoEngine/Social/Reaction")
 
-    local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
-    local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
-    local Director = require("PNC/Semantics/PNC_ConversationDirector")
+    local Transport = require("PNC/ConvoEngine/PNC_SemanticSpeechTransport")
+    local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
+    local Director = require("PNC/ConvoEngine/PNC_ConversationDirector")
     local MicroBeat = require("PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector")
     local Street = require("PNC/ConvoEngine/Social/PNC_StreetInteractionService")
 

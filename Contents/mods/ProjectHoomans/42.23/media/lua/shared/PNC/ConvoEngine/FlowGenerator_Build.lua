@@ -2,7 +2,6 @@
 -- Classifies capability metadata and builds deterministic flow artifacts.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Generator = PNC.ConvoEngine.AutomaticFlowGenerator
 

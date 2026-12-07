@@ -1,7 +1,6 @@
 -- Semantic situation public projection and rule registration provider.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Situation = PNC.ConvoEngine.DialogueSituation
 local Internal = Situation.Internal or {}

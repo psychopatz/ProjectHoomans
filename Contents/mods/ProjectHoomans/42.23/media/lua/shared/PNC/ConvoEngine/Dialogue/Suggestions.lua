@@ -3,7 +3,6 @@
 -- This public entry point preserves the existing DialogueSuggestions namespace
 -- while loading its bounded support layers and implementation spokes.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions or {}

@@ -4,7 +4,6 @@
 -- or network state. It only controls which already-valid hub rows are shown
 -- to this player for this NPC during the current world day.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local State = {}

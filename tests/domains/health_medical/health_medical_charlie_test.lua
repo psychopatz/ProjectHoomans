@@ -744,8 +744,8 @@ T.suite("health_medical.health_medical_charlie", function()
         require "PNC/ConvoEngine/Dialogue/FlowKernel"
         require "PNC/ConvoEngine/Dialogue/LocalResponse"
         local Policy = require "PNC/ConvoEngine/Dialogue/Policy"
-        local Callouts = require "PNC/Semantics/PNC_SemanticCombatTargetCallouts"
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_Wounds"
+        local Callouts = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Wounds"
 
         local function makeNPC(id, name, opts)
             opts = opts or {}
@@ -1267,7 +1267,7 @@ T.suite("health_medical.health_medical_charlie", function()
         -- wound choice so its production random-type selection and normalized debug
         -- provenance path are exercised for every NPC.
         local debugCallouts, debugTypeCounts = 0, {}
-        PNC.Semantics = {
+        PNC.ConvoEngine = {
             CombatTargetCallouts = {
                 OnNPCWoundReceived = function(_, hitSpec)
                     debugCallouts = debugCallouts + 1
@@ -1336,14 +1336,14 @@ T.suite("health_medical.health_medical_charlie", function()
 
         -- Load the production witness/arbitration/delivery/Scene entrypoints. Keep
         -- only transport and spatial visibility as measured test doubles.
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_SituationQuery"
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_WoundProfile"
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_WoundRoles"
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_WoundDelivery"
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_Wounds"
-        require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_InjuryScene"
-        local Callouts = PNC.Semantics.CombatTargetCallouts
-        local CalloutInternal = PNC.Semantics.CombatTargetCalloutsInternal
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_SituationQuery"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_WoundProfile"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_WoundRoles"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_WoundDelivery"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Wounds"
+        require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_InjuryScene"
+        local Callouts = PNC.ConvoEngine.CombatTargetCallouts
+        local CalloutInternal = PNC.ConvoEngine.CombatTargetCalloutsInternal
         Callouts.ResolveSemanticLine = function(_, _, _, _, eventRef, _, _, options)
             return "A survivor is hurt.", {
                 realizationID = "semantic.combat.injury.scale",
@@ -2379,7 +2379,7 @@ T.suite("health_medical.health_medical_charlie", function()
         -- This is the negative authority proof for medical response ownership.  No first-party
         -- PNC_SocialFlavorDefinitions_* file is loaded; the medical phases must still
         -- select a bounded semantic response plan and selected wording.
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
@@ -2871,22 +2871,22 @@ T.suite("health_medical.health_medical_charlie", function()
         T.equal(strangerRec.pseudoNeeds, nil, "Needs.Ensure clears pseudoNeeds after promoting to colonist")
 
         -- 5. StrangerEncounters micro-aid satisfies WorldHourNeeds on ACCEPT
-        PNC.Semantics = PNC.Semantics or {}
-        PNC.Semantics.DialogueBeats = PNC.Semantics.DialogueBeats or {}
-        local Beats = PNC.Semantics.DialogueBeats
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
+        PNC.ConvoEngine.DialogueBeats = PNC.ConvoEngine.DialogueBeats or {}
+        local Beats = PNC.ConvoEngine.DialogueBeats
         local emittedBeats = {}
         Beats.RegisterHook = function() end
         Beats.Emit = function(ev, payload)
             emittedBeats[#emittedBeats + 1] = { eventName = ev, payload = payload }
             return true, "aid_thread"
         end
-        PNC.Semantics.ConversationDirector = {
+        PNC.ConvoEngine.ConversationDirector = {
             EvaluateCandidate = function() return true end,
             SelectSuggestionForNPC = function() return { speechAct = "ACCEPT" } end,
             MarkSpoken = function() end,
         }
-        T.load(T.path("ProjectHoomans", "shared", "PNC/Semantics/PNC_ActorReference.lua"))
-        T.load(T.path("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_StrangerEncounters.lua"))
+        T.load(T.path("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_ActorReference.lua"))
+        T.load(T.path("ProjectHoomans", "server", "PNC/ConvoEngine/Beats/PNC_SemanticBeats_StrangerEncounters.lua"))
         Beats.ResetStrangerEncountersRuntime()
 
         local hungryDrifter = {

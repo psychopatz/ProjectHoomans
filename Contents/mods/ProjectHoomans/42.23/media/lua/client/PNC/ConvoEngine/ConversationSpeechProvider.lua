@@ -4,7 +4,6 @@
 -- owns the world/UI presentation sink and binds it after the presentation
 -- modules are composed.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Provider = PNC.ConvoEngine.ConversationSpeechProvider or {}

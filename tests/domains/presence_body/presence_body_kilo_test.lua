@@ -70,7 +70,7 @@ T.suite("presence_body.presence_body_kilo", function()
 
         local records = {}
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             Registry = {
                 Get = function(id) return records[tostring(id or "")] end,
             },
@@ -92,7 +92,7 @@ T.suite("presence_body.presence_body_kilo", function()
                 return { rows = { { relation = "test", confidence = 1 } } }
             end,
         }
-        package.loaded["PNC/Semantics/PNC_SemanticPragmaticResolver"] = {
+        package.loaded["PNC/ConvoEngine/PNC_SemanticPragmaticResolver"] = {
             ResolveEvidence = function()
                 return { status = "resolved", confidence = 1 }
             end,
@@ -469,8 +469,8 @@ T.suite("presence_body.presence_body_kilo", function()
         }
 
         local Geometry = T.load("ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCampSiteGeometry.lua")
-        PNC.Semantics.CampSiteGeometry = Geometry
+            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+        PNC.ConvoEngine.CampSiteGeometry = Geometry
 
         local Resources = T.load("ProjectHoomans", "server",
             "PNC/Settlement/PNC_FacilityResources.lua")
@@ -1871,7 +1871,7 @@ T.suite("presence_body.presence_body_kilo", function()
                     return { nearOut, nearIn }
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {
                     RegisterHook = function() end,
                     BuildWorldThread = function(a, b, spec) return { anchor = a, partner = b, spec = spec } end,
@@ -1886,13 +1886,13 @@ T.suite("presence_body.presence_body_kilo", function()
 
         require "PNC/WorldKnowledge/PNC_WorldKnowledge"
         require "PNC/WorldKnowledge/PNC_WorldKnowledge_PZ"
-        require "PNC/Semantics/Beats/PNC_SemanticBeats_HouseAlarm"
+        require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_HouseAlarm"
 
         ScopedWorldEvents.Reset()
         Observer.Reset()
         CoreWKG.Reset()
         PNC.WorldKnowledge.InstallCoreEventPerceptionHook()
-        PNC.Semantics.DialogueBeats.ResetHouseAlarmRuntime()
+        PNC.ConvoEngine.DialogueBeats.ResetHouseAlarmRuntime()
 
         -- 1. Gunfire via Core OnAmbientSound -> single canonical fact shared by near NPCs with outdoor/indoor provenance
         for _, fn in ipairs(hooks.OnAmbientSound) do

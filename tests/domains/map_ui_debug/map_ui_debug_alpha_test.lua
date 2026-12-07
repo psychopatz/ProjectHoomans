@@ -1732,7 +1732,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
 
         PNC = PNC or {}
         PNC.Const = { PRESENCE_LIVE = "live" }
-        PNC.Semantics = PNC.Semantics or {}
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
         PNC.Core = {
             Now = function() return 10000 end,
             IsAuthority = function() return true end,
@@ -1740,11 +1740,11 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
 
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-        T.load(T.path("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticSpeechPerformance_Cues.lua"))
+        T.load(T.path("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticSpeechPerformance_Cues.lua"))
         T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Behaviors/PNC_Behavior_Suicide.lua"))
 
         local Suicide = PNC.BehaviorSuicide
-        local Cues = PNC.Semantics.SpeechPerformance
+        local Cues = PNC.ConvoEngine.SpeechPerformance
 
         -- 1. Load EN ConvoBlocks (including knox_virus.convo) with zero errors
         local diag = ConvoDSL.Reload("EN")
@@ -1987,7 +1987,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             end,
         }
 
-        PNC.Semantics.SpeechTransport = {
+        PNC.ConvoEngine.SpeechTransport = {
             ResolveLine = function(speaker, req)
                 local line = resolveCompiledLine(req.role, speaker.socialStyle or "warm", req.tokens or {})
                 return line, { realizationID = "test." .. tostring(req.role), poolID = req.poolID }

@@ -284,7 +284,7 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
             PNC.Perception.PublishZombieGroupAlert(record, zombie, now)
         end
     end
-    local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
+    local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
     if callouts and record and record.runtime then
         local nextSwarmCheck = tonumber(record.runtime.nextSwarmBeatCheckAt) or 0
         if now >= nextSwarmCheck then

@@ -1,6 +1,5 @@
 -- Deterministic response selector context and social turn counter helpers.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Response = PNC.ConvoEngine.LocalResponse or {}

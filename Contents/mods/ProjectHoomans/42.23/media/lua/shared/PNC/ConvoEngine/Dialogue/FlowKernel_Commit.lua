@@ -1,6 +1,5 @@
 -- Flow session commit and lifecycle mutation.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Kernel = PNC.ConvoEngine.DialogueFlowKernel

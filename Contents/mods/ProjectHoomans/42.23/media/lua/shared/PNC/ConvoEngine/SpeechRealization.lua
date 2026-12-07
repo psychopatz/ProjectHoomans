@@ -3,7 +3,6 @@
 -- Built-in phrase content lives in cohesive domain packs. This file owns the
 -- one registry and the one application path used by semantic responses.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Realization = PNC.ConvoEngine.SpeechRealization or {}

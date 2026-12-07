@@ -63,7 +63,7 @@ local function serializeMapPresentation(record)
 end
 
 local function serializeSemanticActionPlan(record)
-    local contract = PNC.Semantics and PNC.Semantics.ActionPlan
+    local contract = PNC.ConvoEngine and PNC.ConvoEngine.ActionPlan
     local plan
     if not contract or type(contract.Normalize) ~= "function"
         or type(record and record.semanticActionPlan) ~= "table"
@@ -199,9 +199,9 @@ function Persistence.SerializeRecord(record)
             and Core.DeepCopy(record.jobPriorities) or nil,
         inventory = inventoryPayload,
         social = RelationshipRepository.SerializeRecord(record),
-        semanticCognition = PNC.Semantics
-            and PNC.Semantics.CognitionProjection
-            and PNC.Semantics.CognitionProjection.Serialize(
+        semanticCognition = PNC.ConvoEngine
+            and PNC.ConvoEngine.CognitionProjection
+            and PNC.ConvoEngine.CognitionProjection.Serialize(
                 record.semanticCognition,
                 record.id
             ) or nil,

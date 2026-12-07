@@ -1,7 +1,7 @@
 -- Pure bounded response formatting for server inventory projections.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local InventoryResponses = {}
 local QUERY_LABELS = {

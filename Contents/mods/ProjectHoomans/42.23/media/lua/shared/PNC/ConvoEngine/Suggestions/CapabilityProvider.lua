@@ -3,7 +3,6 @@
 -- The provider declares the choice contract only.  CapabilityCatalog and the
 -- existing action adapters remain authoritative for dispatch and effects.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Provider = PNC.ConvoEngine.DialogueCapabilityChoiceProvider or {}

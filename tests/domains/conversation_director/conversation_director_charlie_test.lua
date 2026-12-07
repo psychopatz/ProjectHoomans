@@ -89,7 +89,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
                     if rec.runtime then rec.runtime.animationScene = nil end
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {
                     RegisterHook = function() end,
                     Emit = function(eventName, payload, at)
@@ -972,9 +972,9 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.load(SHARED .. "Health/PlayerDamage/PNC_PlayerDamage_ReportContract.lua")
         T.load(SHARED .. "Health/PlayerDamage/PNC_PlayerDamage_Policy.lua")
         T.load(SHARED .. "Health/PlayerDamage/PNC_PlayerDamage_Application.lua")
-        T.load(SERVER .. "Semantics/PNC_SemanticCombatReactionService.lua")
-        T.load(SERVER .. "Semantics/PNC_SemanticCombatTargetCallouts.lua")
-        local Assault = T.load(SERVER .. "Semantics/PNC_SemanticPlayerAssaultReactions.lua")
+        T.load(SERVER .. "ConvoEngine/PNC_SemanticCombatReactionService.lua")
+        T.load(SERVER .. "ConvoEngine/PNC_SemanticCombatTargetCallouts.lua")
+        local Assault = T.load(SERVER .. "ConvoEngine/PNC_SemanticPlayerAssaultReactions.lua")
 
         local function assertCleanLine(text, label)
             T.truthy(type(text) == "string" and text ~= "", label .. " non-empty")
@@ -1089,7 +1089,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         -- Further hit or target acquisition on provoked neutral STILL avoids looter taunt
         nowMs = nowMs + 10000
         local reBefore = #deliveredBarks
-        local reOk = PNC.Semantics.CombatTargetCallouts.OnTargetChanged({
+        local reOk = PNC.ConvoEngine.CombatTargetCallouts.OnTargetChanged({
             target = { kind = "player", onlineID = 11, x = 10, y = 10, z = 0 },
             at = nowMs,
         }, neutral)
@@ -1116,13 +1116,13 @@ T.suite("conversation_director.conversation_director_charlie", function()
 
         local function testLootCategory(playerOpts, expectedCategory, expectedSubstring)
             Assault.ResetRuntime()
-            if PNC.Semantics.CombatReactionService.ResetRuntime then
-                PNC.Semantics.CombatReactionService.ResetRuntime()
+            if PNC.ConvoEngine.CombatReactionService.ResetRuntime then
+                PNC.ConvoEngine.CombatReactionService.ResetRuntime()
             end
             activePlayer = makePlayer(playerOpts)
             nowMs = nowMs + 30000
             local before = #deliveredBarks
-            PNC.Semantics.CombatTargetCallouts.OnTargetChanged({
+            PNC.ConvoEngine.CombatTargetCallouts.OnTargetChanged({
                 target = { kind = "player", onlineID = 11, player = activePlayer, x = 10, y = 10, z = 0 },
                 at = nowMs,
             }, looter)
@@ -1337,11 +1337,11 @@ T.suite("conversation_director.conversation_director_charlie", function()
                     end,
                 },
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         local ActivityStatus = require "PNC/Core/Activities/PNC_ActivityStatus"
-        local S = require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_Situations"
+        local S = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Situations"
         local Tactics = require "PNC/Core/Combat/CombatTactics/PNC_CombatTactics_RangedPositioning"
 
         S.ResolveAllyWarnTone = function() return "shaken" end
@@ -1976,7 +1976,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
             SHARED .. "PNC/ConvoEngine/Interaction/Lifecycle.lua"
         )
         local lifecycleStore = Lifecycle.New({ worldHour = 0 })
-        PNC.Semantics = { InteractionLifecycle = Lifecycle }
+        PNC.ConvoEngine = { InteractionLifecycle = Lifecycle }
         PNC.Conversation.InteractionLifecyclePersistence = {
             RecordNPCSpeech = function(spec)
                 return Lifecycle.RecordNPCSpeech(lifecycleStore, spec)
@@ -2151,7 +2151,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
             IsActualZombieBody = function() return true end,
         }
 
-        local Perf = require "PNC/Semantics/PNC_SemanticSpeechPerformance"
+        local Perf = require "PNC/ConvoEngine/PNC_SemanticSpeechPerformance"
         local Ceasefire = require "PNC/Social/PNC_CeasefireService"
 
         local playedSounds = {}
@@ -2351,7 +2351,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
                     return true
                 end,
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         local function syncActiveSet()
@@ -2359,8 +2359,8 @@ T.suite("conversation_director.conversation_director_charlie", function()
             PNC.ZombieAggro.ActiveSet.byID = activeByID
         end
 
-        local S = require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_Situations"
-        local I = PNC.Semantics.CombatTargetCalloutsInternal
+        local S = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Situations"
+        local I = PNC.ConvoEngine.CombatTargetCalloutsInternal
 
         S.ResolveAllyWarnTone = function() return "shaken" end
         S.BuildRichSpeechTokens = function(speaker, addr, desc)
@@ -2586,7 +2586,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         local topics = T.read(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticTopicCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticTopicCatalog.lua"
         )
 
         T.falsy(string.find(
@@ -3628,7 +3628,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         end
 
         -- 2. Verify BeatContext weather + exposure detection
-        local BC = require "PNC/Semantics/PNC_SemanticBeatContext"
+        local BC = require "PNC/ConvoEngine/PNC_SemanticBeatContext"
         local wRain = BC.GetWorldWeather(100000, true)
         T.equal(wRain.weather, "rain", "rain classified")
         T.equal(wRain.isHarshWeather, true, "rain is harsh weather")
@@ -3638,7 +3638,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.equal(exp.isSoakingWet, true, "soaking wet detected from wetLevel=3/wetness=78")
 
         -- 3. Verify Beats.CheckWeatherAndExposure + Beats.OnThunderEvent + upgraded AuditLog
-        local Beats = require "PNC/Semantics/PNC_SemanticDialogueBeats"
+        local Beats = require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
         local emittedEvents = {}
         local origEmitGroups = Beats.EmitForNearbyGroups
         Beats.EmitForNearbyGroups = function(eventName, payload)
@@ -3862,9 +3862,9 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.load("ProjectHoomans", "shared", "PNC/Core/Compatibility/PNC_Compatibility_API.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Compatibility/PNC_Compatibility_Targeting.lua")
 
-        T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticCombatTargetCallouts.lua")
-        local BC = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticBeatContext.lua")
-        local Beats = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts.lua")
+        local BC = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticBeatContext.lua")
+        local Beats = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua")
 
         local function assertCleanLine(text, label)
             T.truthy(type(text) == "string" and text ~= "", label .. " non-empty")

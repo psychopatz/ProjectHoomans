@@ -1,11 +1,10 @@
 -- Mention index and discourse-focus storage for semantic dialogue context.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Context = PNC.ConvoEngine.DialogueContextState
 local Internal = Context.Internal
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local function copyValue(value, depth)
     return ValueBounds.Copy(value, depth, Context.MAX_METADATA_DEPTH)

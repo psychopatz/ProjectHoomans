@@ -1,6 +1,5 @@
 -- Semantic situation injury and knox-exposure projection helper.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Situation = PNC.ConvoEngine.DialogueSituation
 local Internal = Situation.Internal or {}

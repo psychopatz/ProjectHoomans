@@ -1,7 +1,6 @@
 -- Internal implementation spoke for semantic dialogue suggestions.
 -- The public entry point remains PNC_SemanticDialogueSuggestions.lua.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions
 local Internal = Suggestions.Internal

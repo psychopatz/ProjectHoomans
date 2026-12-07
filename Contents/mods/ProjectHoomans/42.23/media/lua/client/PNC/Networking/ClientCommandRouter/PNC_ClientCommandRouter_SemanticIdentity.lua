@@ -1,5 +1,5 @@
 -- Client presentation for authoritative identity-claim outcomes.
-require "PNC/Semantics/PNC_SemanticDiagnostics"
+require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
 local DialogueSession = require "PNC/ConvoEngine/Dialogue/Session"
 
 PNC = PNC or {}
@@ -9,8 +9,8 @@ PNC.Client.Internal = PNC.Client.Internal or {}
 local Internal = PNC.Client.Internal
 local Const = PNC.Const
 local ClientState = PNC.Network.ClientState
-local Diagnostics = PNC.Semantics
-    and PNC.Semantics.SemanticDiagnostics or nil
+local Diagnostics = PNC.ConvoEngine
+    and PNC.ConvoEngine.SemanticDiagnostics or nil
 
 local function auditIdentityResult(args)
     if not Diagnostics

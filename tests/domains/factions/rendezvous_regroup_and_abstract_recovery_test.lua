@@ -56,7 +56,11 @@ T.test("toll_decision_speaks_contextual_reply_and_closes_without_farewell", func
     local Session = require("PNC/Conversation/InlineChat/PNC_InlineChatSession")
     T.truthy(Session ~= nil, "InlineChatSession should load")
 
-    -- Set up an active toll demand and submit 'pay'
+    -- Set up an active toll demand and submit 'pay' with ConvoDSL story line loaded
+    local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+    require("PsychopatzCore/ConvoEngine/ConvoSessionNLP")
+    ConvoDSL.EnsureActiveLanguage()
+    ConvoDSL.FlushStream()
     TollConvo.ActiveDemand = { demandID = "toll_1", kind = "demand", amount = 50 }
     local ok = TollConvo.SubmitDecision("pay")
     T.truthy(ok, "SubmitDecision('pay') should succeed")
@@ -336,12 +340,10 @@ T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function
                 delivered[#delivered + 1] = payload
                 return true
             end,
-        },
-        Semantics = {},
-        ConvoEngine = {},
+        },        ConvoEngine = {},
     }
 
-    local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
+    local Transport = require("PNC/ConvoEngine/PNC_SemanticSpeechTransport")
     Transport.ResetSceneLocks()
     Transport.CanHear = function() return true end
     Transport.ReserveNeutralCooldown = function() return true end

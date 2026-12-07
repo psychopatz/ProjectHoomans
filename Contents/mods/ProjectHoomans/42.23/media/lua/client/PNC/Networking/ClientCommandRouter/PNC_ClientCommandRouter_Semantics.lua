@@ -6,8 +6,8 @@ PNC.Client.Internal = PNC.Client.Internal or {}
 
 local Internal = PNC.Client.Internal
 local Const = PNC.Const
-local Cognition = PNC.Semantics and PNC.Semantics.CognitionClient
-    or require "PNC/Semantics/PNC_SemanticCognitionClient"
+local Cognition = PNC.ConvoEngine and PNC.ConvoEngine.CognitionClient
+    or require "PNC/ConvoEngine/PNC_SemanticCognitionClient"
 
 local function recordCampResult(args)
     local perceptionDebug
@@ -36,8 +36,8 @@ if Const.CMD_SEMANTIC_SCENE_SPEECH then
     Internal.RegisterServerCommand(
         Const.CMD_SEMANTIC_SCENE_SPEECH,
         function(args)
-            local presentation = PNC.Semantics
-                and PNC.Semantics.InteractionScenePresentation or nil
+            local presentation = PNC.ConvoEngine
+                and PNC.ConvoEngine.InteractionScenePresentation or nil
             if type(presentation) ~= "table"
                 or type(presentation.Receive) ~= "function"
             then

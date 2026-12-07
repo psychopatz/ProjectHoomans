@@ -41,14 +41,14 @@ local Network = PNC.Network
 -- have run when this module is required.  Resolve it at call time so load
 -- order can never break the server tree.
 local function socialContext()
-    return PNC.Semantics and PNC.Semantics.SocialContext
+    return PNC.ConvoEngine and PNC.ConvoEngine.SocialContext
 end
 
 -- Never return nil: callers read fields straight off the result, and a nil
 -- table would turn a graceful degradation into an index error.
 local EMPTY_CONSTANTS = {}
 local function socialContextConstants()
-    return PNC.Semantics and PNC.Semantics.SocialContextConstants
+    return PNC.ConvoEngine and PNC.ConvoEngine.SocialContextConstants
         or EMPTY_CONSTANTS
 end
 

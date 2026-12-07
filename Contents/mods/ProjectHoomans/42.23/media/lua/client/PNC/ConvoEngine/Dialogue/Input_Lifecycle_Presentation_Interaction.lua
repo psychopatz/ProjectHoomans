@@ -1,6 +1,5 @@
 -- Lifecycle interaction and semantic-choice presentation helpers.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Input = PNC.ConvoEngine.DialogueInput
 local Internal = Input.Internal

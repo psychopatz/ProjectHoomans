@@ -52,11 +52,11 @@ local DEFAULT_FACTION_COOLDOWN_MS = 60000
 -- which may not have run when this module is required.  Resolve them at call
 -- time (never at load time) so load order can never break the server tree.
 local function socialContextConstants()
-    return PNC.Semantics and PNC.Semantics.SocialContextConstants
+    return PNC.ConvoEngine and PNC.ConvoEngine.SocialContextConstants
 end
 
 local function socialContext()
-    return PNC.Semantics and PNC.Semantics.SocialContext
+    return PNC.ConvoEngine and PNC.ConvoEngine.SocialContext
 end
 
 local function factionCooldownMs()

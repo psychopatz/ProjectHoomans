@@ -1161,20 +1161,20 @@ T.suite("settlement_facilities.settlement_facilities_charlie", function()
                 end,
             },
             FacilityInteractionTargets = {},
-            Semantics = {},
+            ConvoEngine = {},
         }
         getCell = function() return cell end
 
-        T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCampSite.lua")
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCampSite.lua")
         T.load("ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
         T.load("ProjectHoomans", "server",
-            "PNC/Semantics/PNC_SemanticWorldTargetResolver.lua")
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua")
         T.load("ProjectHoomans", "server",
-            "PNC/Semantics/PNC_SemanticCampSiteResolver.lua")
+            "PNC/ConvoEngine/PNC_SemanticCampSiteResolver.lua")
 
-        local Resolver = PNC.Semantics.CampSiteResolver
-        local CampSite = PNC.Semantics.CampSite
+        local Resolver = PNC.ConvoEngine.CampSiteResolver
+        local CampSite = PNC.ConvoEngine.CampSite
         local player = {
             getX = function() return 10.5 end,
             getY = function() return 10.5 end,

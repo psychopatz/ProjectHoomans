@@ -57,7 +57,7 @@ local Lifecycle = Conversation.Lifecycle
 local Composer = Conversation.Composer
 local Backgrounds = Conversation.Backgrounds
 local Palette = PNC.NPCTypePalette
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local TalkStart = Conversation.TalkStart
     or require "PNC/Conversation/PNC_ConversationTalkStart"
 local Context = require "PNC/Conversation/Definition/PNC_ConversationDefinition_Context"
@@ -68,8 +68,8 @@ local semanticInputWarningEmitted = false
 if type(Addressing) ~= "table"
     or type(Addressing.ResolveNPCSeed) ~= "function"
 then
-    pcall(require, "PNC/Semantics/PNC_SemanticAddressResolver")
-    Addressing = PNC.Semantics.AddressResolver
+    pcall(require, "PNC/ConvoEngine/PNC_SemanticAddressResolver")
+    Addressing = PNC.ConvoEngine.AddressResolver
 end
 
 local function conversationTime()

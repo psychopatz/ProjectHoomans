@@ -1,12 +1,11 @@
 -- Read-only fact provider backed by the server's conversation projection.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Facts = PNC.ConvoEngine.DialogueFacts
     or require "PNC/ConvoEngine/Dialogue/Facts"
-local Cognition = PNC.Semantics.CognitionClient
-    or require "PNC/Semantics/PNC_SemanticCognitionClient"
+local Cognition = PNC.ConvoEngine.CognitionClient
+    or require "PNC/ConvoEngine/PNC_SemanticCognitionClient"
 
 Facts.RegisterProvider("client_npc_cognition_projection", {
     priority = 150,

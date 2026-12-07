@@ -17,9 +17,9 @@ local Hooks = PNC.SocialEventHooks
 local H = PNC.SocialEventHooksInternal
 local Core = PNC.Core
 local Perception = PNC.Perception
-local EncounterIntent = PNC.Semantics
-    and PNC.Semantics.CombatEncounterIntent
-    or require "PNC/Semantics/PNC_SemanticCombatEncounterIntent"
+local EncounterIntent = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatEncounterIntent
+    or require "PNC/ConvoEngine/PNC_SemanticCombatEncounterIntent"
 local Facts = require "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_CombatAdapter_Awareness_Facts"
 local Emit = require "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_CombatAdapter_Awareness_Emit"
 

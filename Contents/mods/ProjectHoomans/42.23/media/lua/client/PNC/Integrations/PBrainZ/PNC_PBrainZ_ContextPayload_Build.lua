@@ -11,8 +11,8 @@ local Message = PsychopatzCore.Conversation.Message
 local ToolPolicy = PNC.ConversationLLMTools
 local MemoryIdentity = PNC.PBrainZ.Identity
 local DialogueFacts = PNC.PBrainZ.ContextPayloadDialogueFacts
-local SemanticResult = PNC.Semantics and PNC.Semantics.LLMResult
-local WorldContext = PNC.Semantics and PNC.Semantics.WorldContext
+local SemanticResult = PNC.ConvoEngine and PNC.ConvoEngine.LLMResult
+local WorldContext = PNC.ConvoEngine and PNC.ConvoEngine.WorldContext
 local DialogueSituation = PNC.ConvoEngine and PNC.ConvoEngine.DialogueSituation
 
 local text = Internal.ContextPayloadText

@@ -1,14 +1,13 @@
 -- Project a bounded inventory answer into conversation-local item mentions.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-require "PNC/Semantics/PNC_SemanticDiagnostics"
+require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
 PNC.ConvoEngine.DialogueInput = Input
-local Diagnostics = PNC.Semantics.SemanticDiagnostics
+local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
 
 local InventoryContext = {}
 

@@ -144,7 +144,7 @@ function Composer.BuildSemanticBlockProjection(view)
         and spec.nodes["block:" .. nodeID]
         or Composer.BuildBlockNode(block, nodeID, context)
     if type(builtNode) ~= "table" then return nil end
-    local topicCatalog = PNC.Semantics and PNC.Semantics.TopicCatalog
+    local topicCatalog = PNC.ConvoEngine and PNC.ConvoEngine.TopicCatalog
         or TopicCatalog
     local authoredTopic = topicCatalog
         and type(topicCatalog.AuthoredTopic) == "function"

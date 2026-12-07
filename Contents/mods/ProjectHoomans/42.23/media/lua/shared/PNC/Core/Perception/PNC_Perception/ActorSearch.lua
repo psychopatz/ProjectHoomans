@@ -14,7 +14,7 @@ local CompatibilityTargeting = PNC.Compatibility
 local BUDGETED_LOS_OPTS = { budgeted = true }
 
 local function recordVisibleNPC(observer, target, candidate)
-    local semantics = PNC.Semantics
+    local semantics = PNC.ConvoEngine
     local evidence = semantics and semantics.CognitionEvidence or nil
     if evidence and type(evidence.RecordVisibleNPC) == "function" then
         evidence.RecordVisibleNPC(observer, target, candidate)

@@ -1,13 +1,13 @@
 -- Shared actor identity normalization for ambient and interactive contexts.
 require "PsychopatzCore/Conversation/PsychopatzNameParts"
-require "PNC/Semantics/PNC_SemanticAddressResolver"
+require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 PNC = PNC or {}
 PNC.PBrainZ = PNC.PBrainZ or {}
 PNC.PBrainZ.Internal = PNC.PBrainZ.Internal or {}
 
 local Integration = PNC.PBrainZ
 local NameParts = PsychopatzCore.Conversation.NameParts
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local Identity = Integration.Internal.ActorIdentity or {}
 Integration.Internal.ActorIdentity = Identity
 

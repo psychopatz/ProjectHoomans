@@ -26,8 +26,8 @@ local function getServerBrain()
         return snap.beatsBrain
     end
     -- Direct SP fallback if no snapshot has arrived yet
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
-    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
+    local dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     if not beats then return {} end
     local funnelSnap = type(beats.GetFunnelSnapshot) == "function" and beats.GetFunnelSnapshot(8) or { funnel = {}, topDrops = {} }
     return {
@@ -270,7 +270,7 @@ Inspector.RegisterProvider("ProjectHoomans", {
             })
             return { ok = true, summary = "Local beat probe sent to server." }
         end
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
         if beats and type(beats.ProbeLocalBeat) == "function" then
             local res = beats.ProbeLocalBeat()
             return { ok = res.ok == true, summary = tostring(res.threadID or res.reason or "probed") }

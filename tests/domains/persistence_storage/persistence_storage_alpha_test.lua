@@ -2236,16 +2236,16 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
         PNC.NeedsDefinitions = {}
         T.load(ROOT .. "Needs/PNC_PlayerNeedsModel.lua")
 
-        PNC.Semantics = {}
+        PNC.ConvoEngine = {}
         T.load(T.path(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCognitionProjection.lua"
+            "PNC/ConvoEngine/PNC_SemanticCognitionProjection.lua"
         ))
         T.load(T.path(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticActionPlan.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlan.lua"
         ))
 
         local originalNext = next
@@ -2399,7 +2399,7 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
             "authored trait source was not serialized")
         T.equal(payload.semanticCognition.c, 1,
             "semantic cognition did not use the compact persistence codec")
-        local serializedCognition = PNC.Semantics.CognitionProjection.Normalize(
+        local serializedCognition = PNC.ConvoEngine.CognitionProjection.Normalize(
             payload.semanticCognition, record.id)
         T.truthy(serializedCognition.facts["SEEN|npc_sarah"],
             "semantic cognition was not serialized")
@@ -2436,7 +2436,7 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
             "vanilla weight trait did not round trip")
         T.truthy(restored.vanillaTraitsAuthored == true,
             "authored trait source did not round trip")
-        local restoredCognition = PNC.Semantics.CognitionProjection.Normalize(
+        local restoredCognition = PNC.ConvoEngine.CognitionProjection.Normalize(
             restored.semanticCognition, restored.id)
         T.truthy(restoredCognition.facts["SEEN|npc_sarah"],
             "semantic cognition did not round trip")

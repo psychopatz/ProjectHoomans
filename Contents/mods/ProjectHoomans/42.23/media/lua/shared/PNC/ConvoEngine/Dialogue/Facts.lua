@@ -5,7 +5,6 @@
 -- It gives deterministic dialogue a stable seam for roster, knowledge,
 -- perception, and future NPC-cognition providers.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Facts = PNC.ConvoEngine.DialogueFacts or {}

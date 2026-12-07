@@ -182,7 +182,7 @@ end
 
 local function matchesTagList(item, tags)
     if type(tags) ~= "table" or #tags == 0 then return false end
-    local ms = PNC.Semantics and PNC.Semantics.MarketSenseAdapter or nil
+    local ms = PNC.ConvoEngine and PNC.ConvoEngine.MarketSenseAdapter or nil
     if ms and type(ms.MatchesCategory) == "function" then
         for i = 1, #tags do
             local ok, matched = pcall(ms.MatchesCategory, item, tags[i])

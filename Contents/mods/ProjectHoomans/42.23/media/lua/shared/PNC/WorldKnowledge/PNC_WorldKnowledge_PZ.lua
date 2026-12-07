@@ -420,7 +420,7 @@ function Adapter.OnCoreWorldEventRegistered(ev)
     local acquired = Adapter.SyncLiveEventPerception(x, y, factID, radius, ev.startsAt, {
         forceWitnessed = isDiscovery,
     })
-    local router = PNC.Semantics and PNC.Semantics.MetaEventRouter or nil
+    local router = PNC.ConvoEngine and PNC.ConvoEngine.MetaEventRouter or nil
     if router and type(router.HandleCoreWorldEvent) == "function" then
         router.HandleCoreWorldEvent(ev)
     end

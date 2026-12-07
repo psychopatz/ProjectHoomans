@@ -6132,7 +6132,7 @@ T.suite("hoomans.api_boundaries", function()
         local killBridge = T.read("ProjectHoomans", "server",
             "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_CombatAdapter_KillBridge.lua")
         local reactionService = T.read("ProjectHoomans", "server",
-            "PNC/Semantics/PNC_SemanticCombatReactionService.lua")
+            "PNC/ConvoEngine/PNC_SemanticCombatReactionService.lua")
         local clientKill = T.read("ProjectHoomans", "server",
             "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_ClientKill.lua")
         local socialTransport = T.read("ProjectHoomans", "shared",

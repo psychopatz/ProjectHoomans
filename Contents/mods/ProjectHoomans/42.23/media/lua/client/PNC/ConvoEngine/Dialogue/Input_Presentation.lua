@@ -2,7 +2,6 @@
 -- The existing conversation session remains the authority for ordering and
 -- TTS; this module only translates semantic results into queued messages.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
@@ -61,7 +60,7 @@ local function stageGiftConsent(view, result, decision, group, session, options)
     )
     if query == "" or GENERIC_OFFER_ITEMS[query] then return false end
 
-    local lifecycle = PNC.Semantics and PNC.Semantics.GiftLifecycle or nil
+    local lifecycle = PNC.ConvoEngine and PNC.ConvoEngine.GiftLifecycle or nil
     if not lifecycle or type(lifecycle.StageOfferConsent) ~= "function" then
         return false
     end

@@ -1364,7 +1364,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
 
         PNC = PNC or {}
         PNC.Const = { PRESENCE_LIVE = "live" }
-        PNC.Semantics = PNC.Semantics or {}
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
         PNC.Core = {
             Now = function() return 10000 end,
             IsAuthority = function() return true end,
@@ -1372,19 +1372,19 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
 
         local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        T.load(T.path("ProjectHoomans", "shared", "PNC/Semantics/PNC_ActorReference.lua"))
+        T.load(T.path("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_ActorReference.lua"))
         T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Behaviors/PNC_Behavior_Suicide.lua"))
-        T.load(T.path("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticSpeechPerformance_Cues.lua"))
+        T.load(T.path("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticSpeechPerformance_Cues.lua"))
 
-        PNC.Semantics.DialogueBeats = PNC.Semantics.DialogueBeats or {}
-        local Beats = PNC.Semantics.DialogueBeats
+        PNC.ConvoEngine.DialogueBeats = PNC.ConvoEngine.DialogueBeats or {}
+        local Beats = PNC.ConvoEngine.DialogueBeats
         local emitted = {}
         Beats.RegisterHook = function() end
         Beats.Emit = function(eventName, payload)
             emitted[#emitted + 1] = { eventName = eventName, payload = payload }
             return true, "thread_" .. tostring(#emitted)
         end
-        T.load(T.path("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_StrangerEncounters.lua"))
+        T.load(T.path("ProjectHoomans", "server", "PNC/ConvoEngine/Beats/PNC_SemanticBeats_StrangerEncounters.lua"))
 
         local Ref = PNC.ActorReference
         local Suicide = PNC.BehaviorSuicide
@@ -1440,7 +1440,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
             Maintain = function(rec) stanceMaintained[rec.id] = (stanceMaintained[rec.id] or 0) + 1; return true end,
             IsArmed = function() return false end,
         }
-        PNC.Semantics.SpeechPerformance.Perform = function(rec, spec)
+        PNC.ConvoEngine.SpeechPerformance.Perform = function(rec, spec)
             perfAnims[#perfAnims + 1] = { npcId = rec.id, anim = spec.anim }
             return true
         end
@@ -1452,7 +1452,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
                 return true
             end,
         }
-        PNC.Semantics.ConversationDirector = {
+        PNC.ConvoEngine.ConversationDirector = {
             EvaluateCandidate = function() return true end,
             SelectSuggestionForNPC = function() return { speechAct = "ACCEPT" } end,
             MarkSpoken = function() end,
@@ -1472,7 +1472,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         T.equal(Ref.KnowsName(guardedNpc, stranger), true, "peaceful standoff resolution must unlock mutual names")
 
         -- 4. Re-encounter with grounded WorldKnowledge road warning (power out)
-        PNC.Semantics.BeatContext = {
+        PNC.ConvoEngine.BeatContext = {
             GetWorldUtilities = function() return { powerOn = false, waterOn = true } end,
         }
         local okReunion = Beats.TryCrossFactionEncounter({
@@ -3260,7 +3260,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
                 GetTeamKey = function() return "team_u" end,
                 AreWarningAllies = function() return true end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {
                     RegisterHook = function() end,
                     FindCalmSpeakerNearPlayer = function() return npcs[1], npcs[2] end,
@@ -3288,12 +3288,12 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         require "PNC/WorldKnowledge/PNC_WorldKnowledge"
         require "PNC/WorldKnowledge/PNC_WorldKnowledge_PZ"
         require "PNC/Director/PNC_ScopedWorldEventDirector"
-        require "PNC/Semantics/Beats/PNC_SemanticBeats_Utilities"
+        require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_Utilities"
 
         ScopedWorldEvents.Reset()
         Observer.Reset()
         CoreWKG.Reset()
-        PNC.Semantics.DialogueBeats.ResetUtilitiesRuntime()
+        PNC.ConvoEngine.DialogueBeats.ResetUtilitiesRuntime()
 
         -- 1. Hoomans default water reader uses Core utility authority cleanly
         local readers = PNC.WorldKnowledge.DefaultAuthorityReaders()
@@ -3302,7 +3302,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         T.truthy(tostring(wSrc):find("WaterShutModifier", 1, true) ~= nil, "water source grounded")
 
         -- 2. Initial state on -> 0 global utility cutoff events
-        PNC.Semantics.DialogueBeats.CheckUtilities(nowMs)
+        PNC.ConvoEngine.DialogueBeats.CheckUtilities(nowMs)
         T.falsy(ScopedWorldEvents.Get("core:utility:electricity_cutoff"), "no premature power cutoff")
         T.falsy(ScopedWorldEvents.Get("core:utility:water_cutoff"), "no premature water cutoff")
 
@@ -3323,7 +3323,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         -- 4. Water cuts off on day 14 -> single Core event + fact + beat
         mockWorldDays = 14.1
         nowMs = 60000
-        PNC.Semantics.DialogueBeats.CheckUtilities(nowMs)
+        PNC.ConvoEngine.DialogueBeats.CheckUtilities(nowMs)
         local waterEv = ScopedWorldEvents.Get("core:utility:water_cutoff")
         T.truthy(waterEv ~= nil, "Core water cutoff registered on transition")
         T.equal(waterEv.scope, "global", "water cutoff global")
@@ -3333,7 +3333,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
 
         -- 5. Repeat checks do NOT duplicate Core utility events or beats
         nowMs = 90000
-        PNC.Semantics.DialogueBeats.CheckUtilities(nowMs)
+        PNC.ConvoEngine.DialogueBeats.CheckUtilities(nowMs)
         T.equal(#ScopedWorldEvents.QueryActive({ global = true }), 2, "still exactly 2 global utility events")
         T.equal(#deliveredBeats, 2, "no duplicate beat emissions")
 

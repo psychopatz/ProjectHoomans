@@ -5,7 +5,6 @@
 -- turn off). Headless test scenarios may still override availability via
 -- SetHarnessOverride().
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Runtime = PNC.ConvoEngine.SemanticDialogueRuntime or {}

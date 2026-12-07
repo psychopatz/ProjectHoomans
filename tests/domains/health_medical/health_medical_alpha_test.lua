@@ -182,7 +182,7 @@ T.suite("health_medical.health_medical_alpha", function()
         require "PNC/ConvoEngine/SpeechRealization"
         require "PNC/ConvoEngine/Social/Reaction"
         require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
-        require "PNC/Semantics/PNC_SemanticSpeechTransport"
+        require "PNC/ConvoEngine/PNC_SemanticSpeechTransport"
 
         local Wounds = require "PNC/Core/Health/PNC_NPCWounds"
         local Treatment = require "PNC/Core/Health/PNC_Treatment"
@@ -1570,7 +1570,7 @@ T.suite("health_medical.health_medical_alpha", function()
                     return true
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {},
                 ConversationDirector = {
                     RegisterTopicAxis = function() return true end,
@@ -1605,10 +1605,10 @@ T.suite("health_medical.health_medical_alpha", function()
 
         require "PNC/Core/Pathing/PNC_LiveBodyControl/PNC_LiveBodyControl_State_Presentation"
         require "PNC/Core/Behaviors/BehaviorCompanion/PNC_BehaviorCompanion_MirrorSit"
-        require "PNC/Semantics/Beats/PNC_SemanticBeats_CompanionNeeds"
+        require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_CompanionNeeds"
 
         local MirrorSit = PNC.BehaviorCompanion.Internal.MirrorSit
-        local Beats = PNC.Semantics.DialogueBeats
+        local Beats = PNC.ConvoEngine.DialogueBeats
 
         -- 1) Leader moodle detection (player exhausted -> companion suggests sitting)
         playerMoodles = { ENDURANCE = 3 }
@@ -1764,7 +1764,7 @@ T.suite("health_medical.health_medical_alpha", function()
 
         -- 9) Knox Virus staged progression, frequent sneeze/growl SFX+anim, teammate reaction, and 3-stance branching
         local performedFX = {}
-        PNC.Semantics.SpeechPerformance = {
+        PNC.ConvoEngine.SpeechPerformance = {
             Perform = function(rec, spec)
                 performedFX[#performedFX + 1] = { id = rec.id, anim = spec.anim, voice = spec.voice }
                 return true

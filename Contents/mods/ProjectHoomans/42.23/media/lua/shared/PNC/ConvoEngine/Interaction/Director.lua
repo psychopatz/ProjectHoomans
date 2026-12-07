@@ -1,15 +1,14 @@
 -- Explainable generic interaction arbitration.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Catalog = require "PNC/ConvoEngine/Interaction/Catalog"
 local InteractionContext = require "PNC/ConvoEngine/Interaction/Context"
 local Arbitration = require "PNC/ConvoEngine/Interaction/Arbitration"
 local InteractionPlan = require "PNC/ConvoEngine/Interaction/Plan"
-local PragmaticResolver = require "PNC/Semantics/PNC_SemanticPragmaticResolver"
+local PragmaticResolver = require "PNC/ConvoEngine/PNC_SemanticPragmaticResolver"
 local Stimulus = require "PNC/ConvoEngine/Interaction/Stimulus"
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local Director = PNC.ConvoEngine.InteractionDirector or {}
 PNC.ConvoEngine.InteractionDirector = Director

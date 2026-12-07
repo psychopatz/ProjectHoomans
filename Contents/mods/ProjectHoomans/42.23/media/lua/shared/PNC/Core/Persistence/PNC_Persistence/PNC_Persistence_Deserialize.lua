@@ -158,8 +158,8 @@ function Persistence.DeserializeRecord(raw, fallbackID)
     end
     record.id = tostring(raw.id or record.id)
     record.semanticActionPlan = nil
-    local actionPlanContract = PNC.Semantics
-        and PNC.Semantics.ActionPlan or nil
+    local actionPlanContract = PNC.ConvoEngine
+        and PNC.ConvoEngine.ActionPlan or nil
     if actionPlanContract
         and type(actionPlanContract.Normalize) == "function"
         and type(raw.semanticActionPlan) == "table"

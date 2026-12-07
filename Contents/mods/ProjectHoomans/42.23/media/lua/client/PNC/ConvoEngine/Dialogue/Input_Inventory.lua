@@ -3,17 +3,16 @@
 -- turns a bounded server projection into one queued NPC message.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-require "PNC/Semantics/PNC_SemanticDiagnostics"
+require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
 PNC.ConvoEngine.DialogueInput = Input
 Input.Internal = Input.Internal or {}
 local InventoryPending = require
     "PNC/ConvoEngine/Dialogue/Input_InventoryPending"
-local Diagnostics = PNC.Semantics.SemanticDiagnostics
+local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
 local InventoryResponses = require
     "PNC/ConvoEngine/Dialogue/Input_InventoryResponses"
 local InventoryContext = require

@@ -238,7 +238,7 @@ local function initializeCentralDebugSettings()
         apply = function(enabled)
             Diagnostics.BeatsAuditEnabled = enabled == true
             if Diagnostics.BeatsAuditEnabled == true then
-                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if beats and type(beats.LogAuditSnapshot) == "function" then
                     beats.LogAuditSnapshot("debug_settings_apply")
                 end

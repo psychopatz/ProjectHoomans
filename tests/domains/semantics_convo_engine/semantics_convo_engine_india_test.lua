@@ -11,7 +11,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         local Session = T.load("ProjectHoomans", "client",
             "PNC/ConvoEngine/Dialogue/Session.lua")
         T.equal(rawget(_G, "PNC"), nil, "cold seam does not initialize a global owner")
-        T.equal(PNC.Semantics, nil, "translation fallback gains no semantic application owner")
+        T.equal(rawget(_G, "PNC") and PNC.Semantics or nil, nil, "legacy PNC.Semantics namespace is not recreated")
         T.equal(Session.GetActiveView(), nil, "cold active-view query is empty")
         T.equal(package.loaded["PNC/ConvoEngine/Dialogue/Input"], nil,
             "session seam does not boot the semantic application")
@@ -186,7 +186,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -736,7 +736,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             },
         }
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             EntityRef = {
                 ForNPC = function(id)
                     return "npc:" .. tostring(id)
@@ -874,7 +874,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         })
 
         local Resolver = require "PNC/Core/Social/PNC_SemanticSocialContext"
-        local Const = PNC.Semantics.SocialContextConstants
+        local Const = PNC.ConvoEngine.SocialContextConstants
 
         local function context(input)
             return Resolver.BuildContext(input)
@@ -1102,7 +1102,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local ResponseCatalog = T.load(
             "ProjectHoomans",

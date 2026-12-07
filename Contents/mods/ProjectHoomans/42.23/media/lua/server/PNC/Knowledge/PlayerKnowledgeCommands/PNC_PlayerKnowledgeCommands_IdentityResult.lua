@@ -2,11 +2,11 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
-require "PNC/Semantics/PNC_SemanticDiagnostics"
+require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
 
 local Result = {}
-local Diagnostics = PNC and PNC.Semantics
-    and PNC.Semantics.SemanticDiagnostics or nil
+local Diagnostics = PNC and PNC.ConvoEngine
+    and PNC.ConvoEngine.SemanticDiagnostics or nil
 
 local function logResult(payload)
     if not Diagnostics

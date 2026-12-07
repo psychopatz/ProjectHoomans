@@ -51,7 +51,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
                     return 0, "captured"
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 EngineEvents = {
                     Publish = function(eventType, payload)
                         published = { eventType = eventType, payload = payload }
@@ -2028,7 +2028,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
 
         PsychopatzCore = {}
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             PBrainZ = { Internal = {} },
         }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -2036,7 +2036,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticLLMResult.lua"
+            "PNC/ConvoEngine/PNC_SemanticLLMResult.lua"
         )
 
         local dispatched
@@ -2548,28 +2548,28 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
                 end,
             },
             BehaviorMoveIntent = {},
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticActionPlan.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlan.lua"
         )
         local Service = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticActionPlanService.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlanService.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticWorldTargetResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/ActionPlanProviders/PNC_SemanticActionPlanPathProvider.lua"
+            "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanPathProvider.lua"
         )
 
         Service.PUMP_INTERVAL_MS = 0
@@ -2722,20 +2722,20 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
                 ForEach = function(callback) callback(record) end,
                 MarkDirty = function() dirty = dirty + 1 end,
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticActionPlan.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlan.lua"
         )
         local Service = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticActionPlanService.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlanService.lua"
         )
-        local Plan = PNC.Semantics.ActionPlan
+        local Plan = PNC.ConvoEngine.ActionPlan
 
         Service.PUMP_INTERVAL_MS = 0
         Service.RECONCILE_INTERVAL_MS = 0
@@ -2891,7 +2891,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         local Plan = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticActionPlan.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlan.lua"
         )
 
         local plan, reason = Plan.Normalize({
@@ -3007,12 +3007,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         local previousPNC = PNC
         PNC = {
             Registry = {},
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         local Adapter = T.load(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticActorConversationService.lua"
+            "PNC/ConvoEngine/PNC_SemanticActorConversationService.lua"
         )
 
         local router = {
@@ -3060,7 +3060,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         })
 
         PNC = {
-            Semantics = {
+            ConvoEngine = {
                 UtterancePlan = {
                     New = function(spec)
                         return spec
@@ -3082,7 +3082,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
                 return { rows = { { relation = "test", confidence = 1 } } }
             end,
         }
-        package.loaded["PNC/Semantics/PNC_SemanticPragmaticResolver"] = {
+        package.loaded["PNC/ConvoEngine/PNC_SemanticPragmaticResolver"] = {
             ResolveEvidence = function()
                 return { status = "resolved", confidence = 1 }
             end,

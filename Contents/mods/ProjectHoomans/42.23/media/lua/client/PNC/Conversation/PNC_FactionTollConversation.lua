@@ -69,7 +69,7 @@ local function sendTollDecision(demandID, decision, demand, opts)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
     if not player or not sendClientCommand or not demandID then return false end
     local choice = tostring(decision or "leave")
-    local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    local Perf = PNC.ConvoEngine and PNC.ConvoEngine.SpeechPerformance or nil
     if Perf and type(Perf.PerformForPlayer) == "function" then
         local act = (choice == "pay" or choice == "spare") and "ACCEPT"
             or ((choice == "refuse" or choice == "no_mercy" or choice == "intimidate") and "REFUSE" or "DEPART")

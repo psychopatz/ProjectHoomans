@@ -1,5 +1,4 @@
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions
 local Internal = Suggestions.Internal
@@ -16,11 +15,11 @@ local companionOrderReason = Internal.companionOrderReason
 local isCompanionOrderAction = Internal.isCompanionOrderAction
 local appendCampSiteCapabilityRows = Internal.appendCampSiteCapabilityRows
 local CAPABILITY_DEFINITIONS = Internal.CAPABILITY_DEFINITIONS
-local TaskProjection = PNC.Semantics.TaskProjection
-    or require "PNC/Semantics/PNC_SemanticTaskProjection"
+local TaskProjection = PNC.ConvoEngine.TaskProjection
+    or require "PNC/ConvoEngine/PNC_SemanticTaskProjection"
 
 local function capabilityRows(revision, currentAction, context, ir)
-    local catalog = PNC.Semantics and PNC.Semantics.CapabilityCatalog
+    local catalog = PNC.ConvoEngine and PNC.ConvoEngine.CapabilityCatalog
     if not catalog or type(catalog.ListActions) ~= "function" then
         return {}, sourceRecord(
             "permitted_capability", revision, "catalog_unavailable"

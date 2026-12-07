@@ -245,7 +245,7 @@ function Common.ClearCombatTarget(record, reason, zombie)
         equipmentInfo.weaponStatus or runtime.weaponStatus
     )
     if previousTarget ~= nil and record and record.alive ~= false then
-        local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
+        local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
         if callouts and type(callouts.OnTargetCleared) == "function" then
             callouts.OnTargetCleared(
                 record, previousTarget, reason, Core and Core.Now and Core.Now() or 0

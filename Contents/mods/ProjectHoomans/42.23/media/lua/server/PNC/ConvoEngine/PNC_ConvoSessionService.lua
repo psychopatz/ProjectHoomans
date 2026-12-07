@@ -11,7 +11,6 @@ then return end
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
-PNC.Semantics = PNC.Semantics or {}
 
 local ConvoSession = require "PsychopatzCore/ConvoEngine/ConvoSession"
 local SessionMemory = require "PsychopatzCore/ConvoEngine/ConvoSessionMemory"
@@ -60,11 +59,11 @@ local function worldAgeHours()
 end
 
 local function getBeats()
-    return PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    return PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
 end
 
 local function getTransport()
-    return PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    return PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
 end
 
 local function getSceneLock()
@@ -412,7 +411,7 @@ function Service.StartSession(spec)
         catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil,
         convoDSL = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil,
         lexicon = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil,
-        tokenFormatter = PNC.Semantics and PNC.Semantics.TokenFormatter or nil,
+        tokenFormatter = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil,
         nowHours = worldAgeHours(),
     })
     if not session then return false, reason end

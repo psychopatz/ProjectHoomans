@@ -1,9 +1,8 @@
 -- Typed semantic interaction stimuli.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 local Stimulus = PNC.ConvoEngine.InteractionStimulus or {}
 PNC.ConvoEngine.InteractionStimulus = Stimulus
 

@@ -1,7 +1,6 @@
 -- Presentation adapters for an already-selected InteractionPlan.
 -- This module never selects behavior, content identity, or gameplay authority.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local ConversationRegistry = require
@@ -9,9 +8,9 @@ local ConversationRegistry = require
 local ResponsePlan = require
     "PNC/ConvoEngine/Dialogue/ResponsePlan"
 local SpeechRealization = require "PNC/ConvoEngine/SpeechRealization"
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 local TacticalLanguage = require
-    "PNC/Semantics/PNC_SemanticTacticalSpatialLanguage"
+    "PNC/ConvoEngine/PNC_SemanticTacticalSpatialLanguage"
 
 local Presentation = PNC.ConvoEngine.InteractionPresentation or {}
 PNC.ConvoEngine.InteractionPresentation = Presentation
@@ -168,7 +167,7 @@ local function expandStoryText(rawText, projection, actorID, options)
             salt = tostring(actorID or "") .. ":story_open",
         })
     end
-    local fmt = PNC.Semantics and PNC.Semantics.TokenFormatter or nil
+    local fmt = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil
     if type(fmt) == "table" and type(fmt.Format) == "function" then
         text = fmt.Format(text, tokens)
     end

@@ -13,8 +13,8 @@ local Provider = {
 }
 
 local function auditTalk(eventName, data)
-    local diagnostics = PNC.Semantics
-        and PNC.Semantics.SemanticDiagnostics or nil
+    local diagnostics = PNC.ConvoEngine
+        and PNC.ConvoEngine.SemanticDiagnostics or nil
     if diagnostics and type(diagnostics.Record) == "function" then
         return diagnostics.Record(eventName, data)
     end

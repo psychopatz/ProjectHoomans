@@ -5,7 +5,7 @@
 -- event IDs. It deliberately does not accept free-form LLM memory text.
 
 require "PsychopatzCore/Conversation/PsychopatzConversationMessage"
-require "PNC/Semantics/PNC_SemanticAddressResolver"
+require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_Runtime"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_Identity"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_Outbox"
@@ -16,7 +16,7 @@ PNC.PBrainZ.Memory = PNC.PBrainZ.Memory or {}
 
 local Memory = PNC.PBrainZ.Memory
 local Message = PsychopatzCore.Conversation.Message
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local Identity = PNC.PBrainZ.Identity
 local Runtime = PNC.PBrainZ.Internal.Runtime
 local Outbox = PNC.PBrainZ.Internal.Outbox

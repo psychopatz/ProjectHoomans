@@ -2,7 +2,6 @@
 -- Selection stays deterministic while pool providers remain independently
 -- loadable and the public ResponseCatalog object remains unchanged.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Catalog = PNC.ConvoEngine.ResponseCatalog or {}

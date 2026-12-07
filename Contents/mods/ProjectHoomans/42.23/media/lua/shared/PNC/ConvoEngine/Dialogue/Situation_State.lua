@@ -1,7 +1,6 @@
 -- Semantic situation emotional, relationship, and health projection provider.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Situation = PNC.ConvoEngine.DialogueSituation
 local Internal = Situation.Internal or {}

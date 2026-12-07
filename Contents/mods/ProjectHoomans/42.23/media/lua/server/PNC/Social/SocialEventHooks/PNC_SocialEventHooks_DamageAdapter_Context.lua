@@ -14,8 +14,8 @@ local EntityRef = PNC.EntityRef
 local Registry = PNC.Registry
 local Network = PNC.Network
 local Factions = PNC.Factions
-local ContextProviders = PNC.Semantics
-    and PNC.Semantics.SocialContext or nil
+local ContextProviders = PNC.ConvoEngine
+    and PNC.ConvoEngine.SocialContext or nil
 if type(ContextProviders) ~= "table" then
     local ok, loaded = pcall(
         require,

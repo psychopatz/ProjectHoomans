@@ -6,7 +6,7 @@ PNC.PBrainZ.Internal = PNC.PBrainZ.Internal or {}
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_Runtime"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_ContextHistory"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_ContextActors"
-require "PNC/Semantics/PNC_SemanticWorldContext"
+require "PNC/ConvoEngine/PNC_SemanticWorldContext"
 require "PNC/Integrations/PBrainZ/PNC_PBrainZ_ContextPayload_DialogueFacts"
 
 local Integration = PNC.PBrainZ
@@ -17,7 +17,7 @@ local AmbientContext = Integration.Internal.AmbientContext or {}
 local History = Integration.Internal.ContextHistory
 local ConversationActors = Integration.Internal.ContextActors
 Integration.Internal.AmbientContext = AmbientContext
-local WorldContext = PNC.Semantics and PNC.Semantics.WorldContext
+local WorldContext = PNC.ConvoEngine and PNC.ConvoEngine.WorldContext
 local DialogueFacts = Integration.ContextPayloadDialogueFacts
 
 local function promptFor(

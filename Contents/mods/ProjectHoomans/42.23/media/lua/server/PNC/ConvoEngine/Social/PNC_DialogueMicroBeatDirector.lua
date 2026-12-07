@@ -238,7 +238,7 @@ local function safeSort(list, cmp)
 end
 
 resolveStreetUtterance = function(scene, act, speechAct, responderRec)
-    local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local Transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     local lowerAct = string.lower(tostring(act or "greet"))
     local rel = nil
     if PNC.Relationships and type(PNC.Relationships.Get) == "function" then

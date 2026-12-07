@@ -2,7 +2,6 @@
 -- Read-only projection only: no registry, relationship, faction, knowledge or
 -- gameplay mutation is owned here.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Adapter = PNC.ConvoEngine.InteractionActorAdapterProjectHoomans or {}

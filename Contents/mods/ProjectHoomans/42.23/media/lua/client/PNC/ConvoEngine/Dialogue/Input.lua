@@ -5,7 +5,7 @@
 -- and deterministic tests when the native UI package is unavailable.
 pcall(require, "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationLLMInput")
 require "PsychopatzCore/ConvoEngine/DialogueRouter"
-require "PNC/Semantics/PNC_SemanticDiagnostics"
+require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
 local DialogueRuntime = PNC and PNC.ConvoEngine.SemanticDialogueRuntime or nil
 if type(DialogueRuntime) ~= "table" then
     local loadedDialogueRuntime = require
@@ -20,30 +20,29 @@ end
 -- Optional module boundary: a legacy package must keep its ordinary
 -- deterministic conversation path if this diagnostic spoke is absent.
 local handshakeLoaded, SemanticCapabilityHandshake = pcall(require,
-    "PNC/Semantics/PNC_SemanticCapabilityHandshake")
+    "PNC/ConvoEngine/PNC_SemanticCapabilityHandshake")
 if not handshakeLoaded or type(SemanticCapabilityHandshake) ~= "table" then
     SemanticCapabilityHandshake = nil
 end
 -- The semantic input is a client entry point as well as a shared-composition
 -- consumer. Load the Hoomans vocabulary here so a partial composition cannot
 -- silently fall through to the generic LLM wait path.
-require "PNC/Semantics/PNC_SemanticCatalog"
-require "PNC/Semantics/PNC_SemanticConsumptionCatalog"
+require "PNC/ConvoEngine/PNC_SemanticCatalog"
+require "PNC/ConvoEngine/PNC_SemanticConsumptionCatalog"
 require "PNC/ConvoEngine/Dialogue/Policy"
 require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-require "PNC/Semantics/PNC_SemanticCommandAdapter"
-require "PNC/Semantics/PNC_SemanticTaskAdapter"
-require "PNC/Semantics/PNC_SemanticInventoryQueryAdapter"
+require "PNC/ConvoEngine/PNC_SemanticCommandAdapter"
+require "PNC/ConvoEngine/PNC_SemanticTaskAdapter"
+require "PNC/ConvoEngine/PNC_SemanticInventoryQueryAdapter"
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Policy = PNC.ConvoEngine.DialoguePolicy
 local Text = PsychopatzCore.Conversation.Text
 local ResponseCatalog = PNC.ConvoEngine.ResponseCatalog
 local LocalResponse = PNC.ConvoEngine.LocalResponse
-local Diagnostics = PNC.Semantics.SemanticDiagnostics
+local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
 local Input = PNC.ConvoEngine.DialogueInput or {}
 PNC.ConvoEngine.DialogueInput = Input
 

@@ -7,7 +7,6 @@
 -- conversation continuity. It observes only; it never starts a task or
 -- changes gameplay state.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Situation = PNC.ConvoEngine.DialogueSituation or {}

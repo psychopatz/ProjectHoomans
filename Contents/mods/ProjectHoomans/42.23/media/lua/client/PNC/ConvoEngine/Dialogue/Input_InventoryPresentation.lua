@@ -1,7 +1,7 @@
 -- Queue inventory answers through the conversation's existing delivery path.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local InventoryPresentation = {}
 

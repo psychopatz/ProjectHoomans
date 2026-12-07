@@ -7,8 +7,8 @@ local Composer = Conversation.Composer
 local Internal = Composer.Internal
 local ReceiveContext = {}
 
-local GiftLifecycle = PNC.Semantics and PNC.Semantics.GiftLifecycle
-local GiftContext = PNC.Semantics and PNC.Semantics.GiftContext
+local GiftLifecycle = PNC.ConvoEngine and PNC.ConvoEngine.GiftLifecycle
+local GiftContext = PNC.ConvoEngine and PNC.ConvoEngine.GiftContext
 
 local function generatedFlowFor(state)
     local view = state and state.view or nil

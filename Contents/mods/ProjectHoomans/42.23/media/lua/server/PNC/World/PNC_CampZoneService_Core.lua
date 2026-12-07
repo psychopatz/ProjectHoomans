@@ -6,10 +6,10 @@ PNC = PNC or {}
 PNC.CampZoneService = PNC.CampZoneService or {}
 
 local Service = PNC.CampZoneService
-local CampSite = PNC.Semantics and PNC.Semantics.CampSite
-    or require "PNC/Semantics/PNC_SemanticCampSite"
-local Geometry = PNC.Semantics and PNC.Semantics.CampSiteGeometry
-    or require "PNC/Semantics/PNC_SemanticCampSiteGeometry"
+local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
+    or require "PNC/ConvoEngine/PNC_SemanticCampSite"
+local Geometry = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteGeometry
+    or require "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry"
 local Internal = Service.Internal or {}
 Service.Internal = Internal
 

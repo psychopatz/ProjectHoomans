@@ -3,7 +3,6 @@
 -- Plans are semantic/presentation artifacts only. They never authorize
 -- gameplay effects and never splice arbitrary raw player text into output.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local ClausePlan = require "PsychopatzCore/ConvoEngine/ClausePlan"

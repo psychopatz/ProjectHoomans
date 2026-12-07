@@ -1,6 +1,5 @@
 -- Shared validation and receipt helpers for semantic input frames.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Input = PNC.ConvoEngine.DialogueInput
 local Internal = Input.Internal

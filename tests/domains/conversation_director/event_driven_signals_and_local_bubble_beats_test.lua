@@ -79,12 +79,12 @@ local function setupRealB3Stack()
         "PNC/Core/Base/PNC_Core",
         "PNC/Core/Networking/PNC_Network_Core",
         "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social",
-        "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
-        "PNC/Semantics/PNC_SemanticSpeechTransport",
-        "PNC/Semantics/PNC_SemanticDialogueBeats",
-        "PNC/Semantics/PNC_SemanticDialogueBeats_Environment",
-        "PNC/Semantics/Beats/PNC_SemanticBeats_Utilities",
-        "PNC/Semantics/Beats/PNC_SemanticBeats_WeatherAndExposure",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport_Resolve",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport",
+        "PNC/ConvoEngine/PNC_SemanticDialogueBeats",
+        "PNC/ConvoEngine/PNC_SemanticDialogueBeats_Environment",
+        "PNC/ConvoEngine/Beats/PNC_SemanticBeats_Utilities",
+        "PNC/ConvoEngine/Beats/PNC_SemanticBeats_WeatherAndExposure",
     }
     for i = 1, #resetModules do
         package.loaded[resetModules[i]] = nil
@@ -109,17 +109,17 @@ local function setupRealB3Stack()
     require("PNC/ConvoEngine/GrammarJoin")
     require("PNC/ConvoEngine/Social/Reaction")
 
-    local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
+    local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
     Beats._UtilitiesElectricityHooked = nil
     Beats._WeatherPeriodHooked = nil
     Beats._ThunderEventHooked = nil
     Beats._EveryTenMinutesHooked = nil
-    package.loaded["PNC/Semantics/Beats/PNC_SemanticBeats_Utilities"] = nil
-    package.loaded["PNC/Semantics/Beats/PNC_SemanticBeats_WeatherAndExposure"] = nil
-    package.loaded["PNC/Semantics/PNC_SemanticDialogueBeats_Environment"] = nil
-    require("PNC/Semantics/PNC_SemanticDialogueBeats_Environment")
-    require("PNC/Semantics/Beats/PNC_SemanticBeats_Utilities")
-    require("PNC/Semantics/Beats/PNC_SemanticBeats_WeatherAndExposure")
+    package.loaded["PNC/ConvoEngine/Beats/PNC_SemanticBeats_Utilities"] = nil
+    package.loaded["PNC/ConvoEngine/Beats/PNC_SemanticBeats_WeatherAndExposure"] = nil
+    package.loaded["PNC/ConvoEngine/PNC_SemanticDialogueBeats_Environment"] = nil
+    require("PNC/ConvoEngine/PNC_SemanticDialogueBeats_Environment")
+    require("PNC/ConvoEngine/Beats/PNC_SemanticBeats_Utilities")
+    require("PNC/ConvoEngine/Beats/PNC_SemanticBeats_WeatherAndExposure")
     Beats.ResetRuntime()
 
     return {

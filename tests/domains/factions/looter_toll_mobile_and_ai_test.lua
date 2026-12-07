@@ -110,7 +110,7 @@ local function bootstrapTollEnv()
                 return true
             end,
         },
-        Semantics = {
+        ConvoEngine = {
             DialogueBeats = {
                 Emit = function(id, payload)
                     beats[#beats + 1] = {

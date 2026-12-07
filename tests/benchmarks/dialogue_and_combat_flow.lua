@@ -178,9 +178,9 @@ local zombieWorld = {
 PNC.Perception.CanSeeWorldObject = function() return true, "los_clear" end
 PNC.Perception.FindZombieByID = function() return zombieWorld end
 
-local Callouts = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticCombatTargetCallouts.lua")
-local BeatContext = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticBeatContext.lua")
-local DialogueBeats = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
+local Callouts = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts.lua")
+local BeatContext = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticBeatContext.lua")
+local DialogueBeats = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua")
 
 local function makeNPC(id, opts)
     opts = opts or {}
@@ -494,7 +494,7 @@ package.preload["PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"] = function(
 DTCommon = { GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry" }
 require "DTCommon/DTCommon_SemanticPack"
 T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ContextState.lua")
-T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCatalog.lua")
+T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCatalog.lua")
 local Policy = T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/Policy.lua")
 local Suggestions = T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/Suggestions.lua")
 

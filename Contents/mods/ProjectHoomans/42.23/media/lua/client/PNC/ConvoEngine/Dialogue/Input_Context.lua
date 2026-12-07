@@ -2,7 +2,6 @@
 -- This spoke owns conversation-local semantic state, not presentation or
 -- gameplay effects.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}
@@ -39,14 +38,14 @@ if type(DialogueContextState) ~= "table" then
     DialogueContextState = type(loaded) == "table" and loaded or nil
 end
 local Policy = PNC.ConvoEngine.DialoguePolicy
-local Topics = PNC.Semantics.TopicCatalog
+local Topics = PNC.ConvoEngine.TopicCatalog
 if type(Topics) ~= "table" then
-    local loaded = require "PNC/Semantics/PNC_SemanticTopicCatalog"
+    local loaded = require "PNC/ConvoEngine/PNC_SemanticTopicCatalog"
     Topics = type(loaded) == "table" and loaded or nil
 end
-local WorldContext = PNC.Semantics.WorldContext
+local WorldContext = PNC.ConvoEngine.WorldContext
 if type(WorldContext) ~= "table" then
-    local loaded = require "PNC/Semantics/PNC_SemanticWorldContext"
+    local loaded = require "PNC/ConvoEngine/PNC_SemanticWorldContext"
     WorldContext = type(loaded) == "table" and loaded or nil
 end
 local ReferenceResolver = PNC.ConvoEngine.DialogueReferenceResolver
@@ -55,9 +54,9 @@ if type(ReferenceResolver) ~= "table" then
         "PNC/ConvoEngine/Dialogue/ReferenceResolver"
     ReferenceResolver = type(loaded) == "table" and loaded or nil
 end
-local EntityResolver = PNC.Semantics.EntityResolver
+local EntityResolver = PNC.ConvoEngine.EntityResolver
 if type(EntityResolver) ~= "table" then
-    local loaded = require "PNC/Semantics/PNC_SemanticEntityResolver"
+    local loaded = require "PNC/ConvoEngine/PNC_SemanticEntityResolver"
     EntityResolver = type(loaded) == "table" and loaded or nil
 end
 local FactResolver = PNC.ConvoEngine.DialogueFacts
@@ -80,7 +79,7 @@ local Requests = require "PNC/ConvoEngine/Dialogue/Input_Requests"
 local RouterLifecycle = require
     "PNC/ConvoEngine/Dialogue/Input_RouterLifecycle"
 local ActorConversationService = require
-    "PNC/Semantics/PNC_SemanticActorConversationService"
+    "PNC/ConvoEngine/PNC_SemanticActorConversationService"
 ContextProjection.Configure(WorldContext, EntityResolver, Situation)
 RouterLifecycle.Configure(
     State,
@@ -106,7 +105,7 @@ Internal.ShallowContext = function(view)
     local group = view and view.groupConversation or nil
     local session = group and type(group.PrimarySession) == "function"
         and group:PrimarySession() or view and view.session
-    local lifecycle = PNC.Semantics and PNC.Semantics.GiftLifecycle or nil
+    local lifecycle = PNC.ConvoEngine and PNC.ConvoEngine.GiftLifecycle or nil
     if lifecycle and type(lifecycle.PendingOfferConsent) == "function" then
         output.pendingGiftConsent = lifecycle.PendingOfferConsent(
             session,
@@ -121,7 +120,7 @@ Internal.ClearPendingGiftConsent = function(view)
     local group = view and view.groupConversation or nil
     local session = group and type(group.PrimarySession) == "function"
         and group:PrimarySession() or view and view.session
-    local lifecycle = PNC.Semantics and PNC.Semantics.GiftLifecycle or nil
+    local lifecycle = PNC.ConvoEngine and PNC.ConvoEngine.GiftLifecycle or nil
     if lifecycle and type(lifecycle.ClearOfferConsent) == "function" then
         return lifecycle.ClearOfferConsent(session)
     end

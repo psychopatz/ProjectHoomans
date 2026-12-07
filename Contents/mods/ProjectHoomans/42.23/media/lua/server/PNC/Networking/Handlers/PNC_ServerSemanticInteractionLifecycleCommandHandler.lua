@@ -145,7 +145,7 @@ local function handle(player, args)
         return rejected(requestID, npcID, "interaction_envelope_invalid")
     end
     if injuryOffer then
-        local scene = require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_ObservationScene"
+        local scene = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_ObservationScene"
         if not record or not beat or (ambientInjuryOffer and
             (text(interaction.offerEventRef, 160) ~= beat.eventRef or not scene.PlayerCanRespond(player, record))) then
             return rejected(requestID, npcID, "injury_observation_outside_authority")
@@ -178,7 +178,7 @@ local function handle(player, args)
     -- through the same bounded providers using server-owned day/domain facts.
     local Relations = require "PNC/ConvoEngine/Interaction/Relations"
     local Providers = require "PNC/ConvoEngine/Interaction/Providers"
-    local Resolver = require "PNC/Semantics/PNC_SemanticPragmaticResolver"
+    local Resolver = require "PNC/ConvoEngine/PNC_SemanticPragmaticResolver"
     local metadata = Relations.GetAct(envelope.act)
     local compact = Relations.GetCompactType(envelope.act)
     local markerRecorded = false

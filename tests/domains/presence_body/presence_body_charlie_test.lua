@@ -693,8 +693,8 @@ T.suite("presence_body.presence_body_charlie", function()
         PNC.Const = { MODULE = "PNC", CMD_SEMANTIC_INVENTORY_QUERY_RESULT = "inv_res", PRESENCE_LIVE = "live" }
         PNC.Core = { Now = function() return 500000 end, IsAuthority = function() return true end }
 
-        require "PNC/Semantics/PNC_ConversationDirector"
-        local Stance = PNC.Semantics.StanceAlignment
+        require "PNC/ConvoEngine/PNC_ConversationDirector"
+        local Stance = PNC.ConvoEngine.StanceAlignment
 
         -- 1) Universal Compositional Stance Action resolution (Layer 1 scaling)
         T.equal(Stance.ResolveCompositionalAction("aligned", "compassion"), "aligned_compassion", "compassion aligned action")
@@ -784,7 +784,7 @@ T.suite("presence_body.presence_body_charlie", function()
             end,
         }
         PNC.Conversation = { Authority = { Internal = { ValidateLease = function() return true end } } }
-        PNC.Semantics.InventoryQueryService = {
+        PNC.ConvoEngine.InventoryQueryService = {
             Internal = {
                 Contract = { Normalize = function(r) return r end },
                 Diagnostics = { IsEnabled = function() return false end },
@@ -792,8 +792,8 @@ T.suite("presence_body.presence_body_charlie", function()
             },
             Query = function() return { status = "found", items = { { fullType = "Base.TinnedBeans", count = 2 } }, totalCount = 2, distinctItems = 1 } end,
         }
-        require "PNC/Semantics/Inventory/PNC_SemanticInventoryQueryService_Request"
-        local InvSvc = PNC.Semantics.InventoryQueryService
+        require "PNC/ConvoEngine/Inventory/PNC_SemanticInventoryQueryService_Request"
+        local InvSvc = PNC.ConvoEngine.InventoryQueryService
 
         local function makePlayerCtx()
             return { player = { username = "Rick" }, conversationToken = "tok1" }
@@ -1344,14 +1344,12 @@ T.suite("presence_body.presence_body_charlie", function()
         PsychopatzCore = PsychopatzCore or {}
         PNC = PNC or {
             Const = { MODULE = "PNC" },
-            Core = { IsClientOnly = function() return false end, Now = function() return 100 end },
-            Semantics = {},
-            ConvoEngine = {},
+            Core = { IsClientOnly = function() return false end, Now = function() return 100 end },            ConvoEngine = {},
         }
 
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
-        require "PNC/Semantics/PNC_SemanticEngineFacts"
-        require "PNC/Semantics/PNC_SemanticEngineEvents"
+        require "PNC/ConvoEngine/PNC_SemanticEngineFacts"
+        require "PNC/ConvoEngine/PNC_SemanticEngineEvents"
         require "PNC/ConvoEngine/Registry"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
 
@@ -3134,7 +3132,7 @@ T.suite("presence_body.presence_body_charlie", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Identity = {}, Semantics = {} }
+        PNC = { Identity = {}, ConvoEngine = {} }
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_Identity.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_Identity_Names.lua")
 

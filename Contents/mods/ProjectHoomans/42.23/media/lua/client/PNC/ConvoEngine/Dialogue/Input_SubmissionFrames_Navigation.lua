@@ -1,6 +1,5 @@
 -- Navigation and suggestion-group semantic frame routing.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Input = PNC.ConvoEngine.DialogueInput
 local Internal = Input.Internal

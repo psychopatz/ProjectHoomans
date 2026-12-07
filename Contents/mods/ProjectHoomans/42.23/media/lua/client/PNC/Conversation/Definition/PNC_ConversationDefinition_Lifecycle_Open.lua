@@ -10,8 +10,8 @@ local TalkStart = Conversation.TalkStart
     or require "PNC/Conversation/PNC_ConversationTalkStart"
 
 local function auditTalkStart(eventName, projection, extra)
-    local diagnostics = PNC.Semantics
-        and PNC.Semantics.SemanticDiagnostics or nil
+    local diagnostics = PNC.ConvoEngine
+        and PNC.ConvoEngine.SemanticDiagnostics or nil
     if not diagnostics or type(diagnostics.Record) ~= "function" then
         return false
     end

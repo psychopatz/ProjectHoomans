@@ -4,7 +4,6 @@
 -- reads an observation snapshot and produces a presentation-safe fallback;
 -- it does not mutate the world or perform an NPC action.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Response = PNC.ConvoEngine.LocalResponse or {}

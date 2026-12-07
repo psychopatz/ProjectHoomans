@@ -487,7 +487,7 @@ function Compiler.ResolvePlayerSeatContext(player, options)
         return options.nearbySeat
     end
     if not player then return nil end
-    local resolver = PNC.Semantics and PNC.Semantics.WorldTargetResolver or nil
+    local resolver = PNC.ConvoEngine and PNC.ConvoEngine.WorldTargetResolver or nil
     if resolver and type(resolver.FindNearbySeat) == "function" then
         return resolver.FindNearbySeat(player, {
             radius = options.seatRadius or 5,

@@ -219,7 +219,7 @@ function Tracker.OnThreatNeutralized(spec)
         encounter.protectedTargetPairs[pairKey] = true
     end
     if eventResult.ok == true then
-        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats
+        local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats
         if beats and type(beats.OnCombatAssistProtected) == "function" then
             pcall(beats.OnCombatAssistProtected, {
                 encounterID = encounter.id,

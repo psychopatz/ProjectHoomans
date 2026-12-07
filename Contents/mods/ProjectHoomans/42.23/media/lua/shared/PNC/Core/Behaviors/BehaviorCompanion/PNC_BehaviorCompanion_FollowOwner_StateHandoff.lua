@@ -13,8 +13,8 @@ if type(H) ~= "table" then return Companion end
 local Registry = H.Registry
 local AnimationScenes = H.AnimationScenes
 local Diagnostics = H.Diagnostics
-local EncounterIntent = PNC.Semantics
-    and PNC.Semantics.CombatEncounterIntent or nil
+local EncounterIntent = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatEncounterIntent or nil
 
 function H.Prepare(record, zombie, owner, now)
     local ownerCharacterUUID = PNC.PlayerCharacters

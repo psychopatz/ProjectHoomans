@@ -2,10 +2,9 @@
 -- Decisions are derived from selected behavior metadata and semantic plans;
 -- realized speech is never an input.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local Continuation = PNC.ConvoEngine.InteractionContinuation or {}
 PNC.ConvoEngine.InteractionContinuation = Continuation

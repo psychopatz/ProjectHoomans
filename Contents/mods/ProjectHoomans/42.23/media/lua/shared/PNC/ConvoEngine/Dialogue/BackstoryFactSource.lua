@@ -5,7 +5,6 @@
 -- bounded fact at a time; it never exposes a complete profile or mutable
 -- gameplay state.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Facts = PNC.ConvoEngine.DialogueFacts

@@ -1,9 +1,8 @@
 -- Bounded interaction provider/adaptor projections.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 local Evidence = require "PNC/ConvoEngine/Interaction/Evidence"
 local Providers = PNC.ConvoEngine.InteractionProviders or {}
 PNC.ConvoEngine.InteractionProviders = Providers

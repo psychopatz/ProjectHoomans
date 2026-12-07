@@ -3,7 +3,6 @@
 -- meaning to the authoritative waiting Scene; it does not run a second local
 -- NPC decision.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput
@@ -58,7 +57,7 @@ function Internal.SubmitSceneHandoffFrame(view, frame)
     local handoff = root and root.sceneHandoff or nil
     local joinScene = false
     if type(handoff) ~= "table" or handoff.waiting ~= true then
-        local pres = PNC.Semantics and PNC.Semantics.InteractionScenePresentation or nil
+        local pres = PNC.ConvoEngine and PNC.ConvoEngine.InteractionScenePresentation or nil
         local targetID = root and (root.npcID or root.targetID or (root.npc and root.npc.id)) or nil
         local overheard = pres and type(pres.GetJoinableSceneForNPC) == "function"
             and pres.GetJoinableSceneForNPC(targetID) or nil

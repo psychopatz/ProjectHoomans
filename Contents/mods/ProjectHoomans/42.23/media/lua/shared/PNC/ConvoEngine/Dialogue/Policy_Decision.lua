@@ -1,7 +1,6 @@
 -- Semantic dialogue policy response and decision helpers.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Policy = PNC.ConvoEngine.DialoguePolicy
 local Internal = Policy.Internal or {}

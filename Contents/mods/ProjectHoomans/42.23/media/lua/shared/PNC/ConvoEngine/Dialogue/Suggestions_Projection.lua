@@ -1,6 +1,5 @@
 -- Ordered presentation projection entry point for semantic dialogue suggestions.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions
 Suggestions.Internal = Suggestions.Internal or {}

@@ -150,8 +150,8 @@ function Facts.FromDetails(fullType, details, options)
         and details.priceHeuristic.role or details.role
     role = bounded(role, 64)
     local capabilities = {}
-    local semanticAdapter = PNC.Semantics
-        and PNC.Semantics.MarketSenseAdapter
+    local semanticAdapter = PNC.ConvoEngine
+        and PNC.ConvoEngine.MarketSenseAdapter
     if semanticAdapter and type(semanticAdapter.EnrichClassification) == "function" then
         local classification = semanticAdapter.EnrichClassification(fullType, {
             primary = primary, category = category, tags = tags,

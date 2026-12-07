@@ -4,7 +4,6 @@
 -- data. It never parses text and never dispatches a gameplay command. The
 -- existing DialogueInput action boundary remains the sole dispatcher.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Generator = PNC.ConvoEngine.AutomaticFlowGenerator or {}

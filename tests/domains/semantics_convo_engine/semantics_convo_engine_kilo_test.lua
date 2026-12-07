@@ -120,7 +120,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_kilo", function()
         local World = T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticWorldContext.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldContext.lua"
         )
         World.Clear()
         local resolvedTimeOfDay
@@ -215,7 +215,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_kilo", function()
                     return options.accept(candidate) and candidate or nil
                 end,
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         local Semantic = T.load(
@@ -226,19 +226,19 @@ T.suite("semantics_convo_engine.semantics_convo_engine_kilo", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticWorldTargetCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetCatalog.lua"
         )
         local Contract = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticTaskRequest.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRequest.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticWorldTargetResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua"
         )
-        local Resolver = PNC.Semantics.WorldTargetResolver
+        local Resolver = PNC.ConvoEngine.WorldTargetResolver
 
         local ir = Semantic.IR.New({
             rawText = "wait at the recycel bin",
@@ -377,15 +377,15 @@ T.suite("semantics_convo_engine.semantics_convo_engine_kilo", function()
                     }
                 end,
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticWorldTargetResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua"
         )
-        local Resolver = PNC.Semantics.WorldTargetResolver
+        local Resolver = PNC.ConvoEngine.WorldTargetResolver
 
         local direct = Resolver.Resolve({ kind = "world_point", x = 1, y = 2, z = 0,
             stopDistance = 1.2 })

@@ -1,7 +1,6 @@
 -- Semantic response branch resolver provider.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Response = PNC.ConvoEngine.LocalResponse
 local Internal = Response.Internal or {}
@@ -213,8 +212,8 @@ function Response.Resolve(ir, state, context, branch)
                     resp.referenceTopic = topic.subjectLabel or topic.topic
                     resp.worldTopicExhausted = activeWorldTopic.exhausted
                     if (followKind == "stance_positive" or followKind == "stance_neutral" or followKind == "stance_negative")
-                        and PNC.Semantics and PNC.Semantics.ConversationDirector
-                        and type(PNC.Semantics.ConversationDirector.EvaluateStanceImpact) == "function"
+                        and PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector
+                        and type(PNC.ConvoEngine.ConversationDirector.EvaluateStanceImpact) == "function"
                     then
                         local addrRec = (type(context) == "table" and (context.npcRecord or context.record))
                             or (type(context) == "table" and context.npcID and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(context.npcID))
@@ -225,7 +224,7 @@ function Response.Resolve(ir, state, context, branch)
                         if addrRec and addrRec.x and addrRec.y and PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
                             bystanders = PNC.SpatialIndex.QueryNPCs(addrRec.x, addrRec.y, 12)
                         end
-                        local impacts = PNC.Semantics.ConversationDirector.EvaluateStanceImpact(
+                        local impacts = PNC.ConvoEngine.ConversationDirector.EvaluateStanceImpact(
                             playerSpeaker, addrRec, bystanders, topic.topic, followKind,
                             { topicInstanceKey = tostring(topic.id or topic.topic) }
                         )
@@ -516,7 +515,7 @@ function Response.Resolve(ir, state, context, branch)
             })
         end
         if ir.intent == "ACCEPT" or ir.intent == "AGREE" then
-            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
             local pKey = context and (context.playerKey or context.speakerKey or context.player) or nil
             local npcId = context and (context.npcID or context.npcId or (context.npc and context.npc.id)) or nil
             if beats and type(beats.TryResolvePlayerNeedReply) == "function" and pKey then
@@ -538,7 +537,7 @@ function Response.Resolve(ir, state, context, branch)
             })
         end
         if ir.intent == "CLARIFY" then
-            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
             local pKey = context and (context.playerKey or context.speakerKey or context.player) or nil
             local npcId = context and (context.npcID or context.npcId or (context.npc and context.npc.id)) or nil
             if beats and type(beats.TryResolvePlayerNeedReply) == "function" and pKey then
@@ -555,7 +554,7 @@ function Response.Resolve(ir, state, context, branch)
             end
         end
         if ir.intent == "REFUSE" or ir.intent == "DISAGREE" then
-            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
             local pKey = context and (context.playerKey or context.speakerKey or context.player) or nil
             local npcId = context and (context.npcID or context.npcId or (context.npc and context.npc.id)) or nil
             if beats and type(beats.TryResolvePlayerNeedReply) == "function" and pKey then

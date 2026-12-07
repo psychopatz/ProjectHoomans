@@ -1,6 +1,5 @@
 -- Bounded correlation state shared by semantic inventory request and response.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}

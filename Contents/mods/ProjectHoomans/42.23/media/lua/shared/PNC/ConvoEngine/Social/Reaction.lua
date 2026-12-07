@@ -4,7 +4,6 @@
 -- bounded ResponsePlan/realization and returns it to the presentation layer.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 require "PNC/ConvoEngine/Social/Reaction_Pools"

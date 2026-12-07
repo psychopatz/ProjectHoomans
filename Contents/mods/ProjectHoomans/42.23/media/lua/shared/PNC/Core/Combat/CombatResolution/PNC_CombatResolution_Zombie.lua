@@ -141,7 +141,7 @@ function Resolution.ApplyZombieDamage(attackerRecord, attackerZombie, target, hi
             z = vz,
         })
     end
-    local engineEvents = PNC.Semantics and PNC.Semantics.EngineEvents or nil
+    local engineEvents = PNC.ConvoEngine and PNC.ConvoEngine.EngineEvents or nil
     if actorKey and killed and engineEvents
         and type(engineEvents.Publish) == "function"
     then
@@ -158,7 +158,7 @@ function Resolution.ApplyZombieDamage(attackerRecord, attackerZombie, target, hi
         })
     end
     local reactionService = PNC.SemanticCombatReactionService
-        or PNC.Semantics and PNC.Semantics.CombatReactionService or nil
+        or PNC.ConvoEngine and PNC.ConvoEngine.CombatReactionService or nil
     if attackerRecord and killed and reactionService
         and type(reactionService.OnNPCKill) == "function"
     then

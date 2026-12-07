@@ -1035,8 +1035,8 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         }
 
         local Geometry = T.load("ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCampSiteGeometry.lua")
-        PNC.Semantics.CampSiteGeometry = Geometry
+            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+        PNC.ConvoEngine.CampSiteGeometry = Geometry
 
         local CampResources = T.load("ProjectHoomans", "server",
             "PNC/World/CampResourceService/PNC_CampResourceService.lua")
@@ -1266,7 +1266,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         getCell = function() return cell end
 
         local Geometry = T.load("ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
 
         -- 1. Standing in a tiny hallway prefers the large room in the same building.
         local playerInHall = {
@@ -1401,8 +1401,8 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
                 Get = function(id) return records[tostring(id)] end,
                 GetLiveZombie = function(id) return bodies[tostring(id)] end,
             },
-            Semantics = {
-                CampSite = PNC.Semantics and PNC.Semantics.CampSite,
+            ConvoEngine = {
+                CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite,
                 CampSiteGeometry = Geometry,
             },
             CompanionCommands = {
@@ -2010,7 +2010,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         PNC = {
             Const = {},
             Core = { Now = function() return 100 end },
-            Semantics = { CampSite = CampSite },
+            ConvoEngine = { CampSite = CampSite },
             Registry = {
                 GetLiveZombie = function()
                     return {
@@ -2072,7 +2072,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
             },
         }
 
-        PNC.Semantics.CampSiteGeometry = {
+        PNC.ConvoEngine.CampSiteGeometry = {
             GetSquare = function(_, x)
                 if math.floor(tonumber(x) or -1) == 0 then return rootSquare end
                 return nil
@@ -2694,7 +2694,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
             Network = {
                 ClientState = {},
             },
-            Semantics = {
+            ConvoEngine = {
                 ClientCampSiteHints = {
                     MAX_RADIUS = 32,
                     Resolve = function(_, context)

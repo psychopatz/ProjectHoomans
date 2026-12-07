@@ -210,7 +210,7 @@ function H.RefreshAmbient(faction, at, context)
                 )
                 if (prevChopperShelter or prevRainShelter) and not weatherClearedBeatEmitted then
                     weatherClearedBeatEmitted = true
-                    local beats = PNC and PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                    local beats = PNC and PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                     if beats and type(beats.Emit) == "function" then
                         beats.Emit(
                             prevChopperShelter and "ambient.chopper_shelter.clear"

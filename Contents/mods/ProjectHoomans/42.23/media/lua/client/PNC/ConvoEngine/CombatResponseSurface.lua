@@ -3,7 +3,6 @@
 -- rows come from DialogueSuggestions and clicks return through
 -- DialogueInput.SubmitSemanticFrame.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Surface = PNC.ConvoEngine.CombatResponseSurface or {}

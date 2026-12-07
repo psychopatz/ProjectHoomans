@@ -4,7 +4,6 @@
 -- loaded before the mutable lifecycle state owner so all existing callers keep
 -- their public API and load-order contract.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Lifecycle = PNC.ConvoEngine.InteractionLifecycle or {}

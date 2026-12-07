@@ -81,8 +81,6 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         PNC = {
             ConvoEngine = {
                 DialogueInput = input,
-            },
-            Semantics = {
                 SemanticDiagnostics = diagnostics,
                 EntityResolver = entityResolver,
                 WorldContext = worldContext,
@@ -91,7 +89,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
 
         require = function(moduleName)
             if moduleName == "PNC/ConvoEngine/Dialogue/Input"
-                or moduleName == "PNC/Semantics/PNC_SemanticWorldContext"
+                or moduleName == "PNC/ConvoEngine/PNC_SemanticWorldContext"
             then
                 return true
             end
@@ -288,14 +286,14 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
 
         -- 3. Verify SemanticCommandAdapter resolves DEPOSIT_STORAGE -> deposit_storage with contextual replies
         PNC = PNC or {}
-        PNC.Semantics = PNC.Semantics or {}
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
         PNC.Client = PNC.Client or {}
-        T.load("ProjectHoomans", "client", "PNC/Semantics/PNC_SemanticCommandAdapter_Registry.lua")
-        T.load("ProjectHoomans", "client", "PNC/Semantics/PNC_SemanticCommandAdapter_CompanionActions.lua")
-        T.load("ProjectHoomans", "client", "PNC/Semantics/PNC_SemanticCommandAdapter_ContextualResponses.lua")
-        T.load("ProjectHoomans", "client", "PNC/Semantics/PNC_SemanticCommandAdapter_Dispatch.lua")
+        T.load("ProjectHoomans", "client", "PNC/ConvoEngine/PNC_SemanticCommandAdapter_Registry.lua")
+        T.load("ProjectHoomans", "client", "PNC/ConvoEngine/PNC_SemanticCommandAdapter_CompanionActions.lua")
+        T.load("ProjectHoomans", "client", "PNC/ConvoEngine/PNC_SemanticCommandAdapter_ContextualResponses.lua")
+        T.load("ProjectHoomans", "client", "PNC/ConvoEngine/PNC_SemanticCommandAdapter_Dispatch.lua")
 
-        local Adapter = PNC.Semantics.CommandAdapter
+        local Adapter = PNC.ConvoEngine.CommandAdapter
         local cmdId, resolveErr = Adapter.Resolve({ action = "DEPOSIT_STORAGE" }, {})
         T.equal(cmdId, "deposit_storage", "DEPOSIT_STORAGE resolves to companion command deposit_storage (" .. tostring(resolveErr) .. ")")
         local def = Adapter.Actions.DEPOSIT_STORAGE
@@ -374,7 +372,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
 
 
         -- 8. Verify real Semantic.Parser + DialoguePolicy.Process resolves all phrasing variants
-        local Catalog = require "PNC/Semantics/PNC_SemanticCatalog"
+        local Catalog = require "PNC/ConvoEngine/PNC_SemanticCatalog"
         local Policy = require "PNC/ConvoEngine/Dialogue/Policy"
         Catalog.Register()
 
@@ -799,7 +797,7 @@ beat semantic.broken.demo
             },
             Network = { ClientState = {} },
             KnowledgeInterest = {},
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         getSpecificPlayer = function() return player end
@@ -873,7 +871,7 @@ beat semantic.broken.demo
 
         -- 2. Singleplayer / authoritative server path via TaskRequestService.Submit + async completion.
         clientOnlyFlag = false
-        PNC.Semantics.TaskRequestService = {
+        PNC.ConvoEngine.TaskRequestService = {
             Submit = function(request, _subCtx)
                 submittedRequests[#submittedRequests + 1] = request
                 if request.target and request.target.clientHint
@@ -1203,12 +1201,12 @@ beat semantic.broken.demo
                     auditEntries[#auditEntries + 1] = { tag = tag, fields = table.concat(fields or {}, " ") }
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {
                     RegisterHook = function() end,
                     EmitForNearbyGroups = function(kind, spec)
-                        PNC.Semantics.DialogueBeats._emitted = PNC.Semantics.DialogueBeats._emitted or {}
-                        PNC.Semantics.DialogueBeats._emitted[#PNC.Semantics.DialogueBeats._emitted + 1] = {
+                        PNC.ConvoEngine.DialogueBeats._emitted = PNC.ConvoEngine.DialogueBeats._emitted or {}
+                        PNC.ConvoEngine.DialogueBeats._emitted[#PNC.ConvoEngine.DialogueBeats._emitted + 1] = {
                             kind = kind, x = spec.x, y = spec.y,
                         }
                         return true, "emitted", 1
@@ -1220,8 +1218,8 @@ beat semantic.broken.demo
         require "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Transport"
         require "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_DebugPayloads"
         require "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social"
-        require "PNC/Semantics/PNC_SemanticSpeechTransport"
-        require "PNC/Semantics/Beats/PNC_SemanticBeats_HouseAlarm"
+        require "PNC/ConvoEngine/PNC_SemanticSpeechTransport"
+        require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_HouseAlarm"
 
         -- 1. SINGLEPLAYER: provenance recorded + emote loopback non-reentrant + exact-once delivery
         mockClient, mockServer = false, false
@@ -1258,9 +1256,9 @@ beat semantic.broken.demo
         T.equal(spStats.socketSentToClient, 0, "SP Transport.GetStats().socketSentToClient stays 0")
 
         -- 1b. SINGLEPLAYER full SpeechTransport.Deliver -> SendConversationRelationship -> PC_Transport
-        PNC.Semantics.SpeechTransport.ResetRuntime()
+        PNC.ConvoEngine.SpeechTransport.ResetRuntime()
         local spNpcRec = { id = "npc_maya", alive = true, x = 101, y = 200, z = 0 }
-        local spDelivered = PNC.Semantics.SpeechTransport.Deliver(spNpcRec, 55000, {
+        local spDelivered = PNC.ConvoEngine.SpeechTransport.Deliver(spNpcRec, 55000, {
             eventRef = "ev_sp_deliver_1",
             eventType = "social_beat",
             text = "All clear here.",
@@ -1276,13 +1274,13 @@ beat semantic.broken.demo
         localPlayers = { [0] = hostPlayer }
         onlinePlayers = { hostPlayer, remotePlayer }
         Transport.ResetForTests()
-        PNC.Semantics.SpeechTransport.ResetRuntime()
+        PNC.ConvoEngine.SpeechTransport.ResetRuntime()
         receivedServerCommands = {}
         socketSent = {}
 
         local npcRec = { id = "npc_maya", alive = true, x = 101, y = 200, z = 0 }
         auditEntries = {}
-        local deliveredCount = PNC.Semantics.SpeechTransport.Deliver(npcRec, 60000, {
+        local deliveredCount = PNC.ConvoEngine.SpeechTransport.Deliver(npcRec, 60000, {
             eventRef = "ev_lh_1",
             eventType = "social_beat",
             text = "Watch your step.",
@@ -1304,10 +1302,10 @@ beat semantic.broken.demo
         localPlayers = {}
         onlinePlayers = { remotePlayer }
         Transport.ResetForTests()
-        PNC.Semantics.SpeechTransport.ResetRuntime()
+        PNC.ConvoEngine.SpeechTransport.ResetRuntime()
         receivedServerCommands = {}
         socketSent = {}
-        local mpDelivered = PNC.Semantics.SpeechTransport.Deliver(npcRec, 60500, {
+        local mpDelivered = PNC.ConvoEngine.SpeechTransport.Deliver(npcRec, 60500, {
             eventRef = "ev_mp_1",
             eventType = "social_beat",
             text = "Dedicated MP beat.",
@@ -1324,9 +1322,9 @@ beat semantic.broken.demo
         mockClient, mockServer = true, true
         localPlayers = { [0] = hostPlayer }
         onlinePlayers = { hostPlayer, remotePlayer }
-        PNC.Semantics.SpeechTransport.ResetRuntime()
+        PNC.ConvoEngine.SpeechTransport.ResetRuntime()
         auditEntries = {}
-        PNC.Semantics.SpeechTransport.Deliver(npcRec, 60000, {
+        PNC.ConvoEngine.SpeechTransport.Deliver(npcRec, 60000, {
             eventRef = "ev_lh_audit",
             eventType = "social_beat",
             text = "Audit check.",
@@ -1345,7 +1343,7 @@ beat semantic.broken.demo
 
         -- 3. BeatsAudit structured drop reasons: COOLDOWN, CAN_HEAR_LOS, CAN_HEAR_Z, CAN_HEAR_RANGE
         auditEntries = {}
-        PNC.Semantics.SpeechTransport.Deliver(npcRec, 60100, {
+        PNC.ConvoEngine.SpeechTransport.Deliver(npcRec, 60100, {
             eventRef = "ev_cd_1", eventType = "social_beat", text = "Repeat", lightweightBark = true,
         })
         local sawCooldown = false
@@ -1354,11 +1352,11 @@ beat semantic.broken.demo
         end
         T.equal(sawCooldown, true, "BeatsAudit logged structured COOLDOWN drop")
 
-        PNC.Semantics.SpeechTransport.ResetRuntime()
+        PNC.ConvoEngine.SpeechTransport.ResetRuntime()
         local origNpcX = npcRec.x
         npcRec.x = origNpcX + 50
         auditEntries = {}
-        PNC.Semantics.SpeechTransport.Deliver(npcRec, 62000, {
+        PNC.ConvoEngine.SpeechTransport.Deliver(npcRec, 62000, {
             eventRef = "ev_range_1", eventType = "social_beat", text = "TooFar", lightweightBark = true,
         })
         npcRec.x = origNpcX
@@ -1369,12 +1367,12 @@ beat semantic.broken.demo
         T.equal(sawRangeDrop, true, "BeatsAudit logged structured CAN_HEAR_RANGE drop")
 
         -- 4. EngineSignals SP OnWorldSound(Alarm) vs MP OnAmbientSound("burglar2") house-alarm parity
-        PNC.Semantics.DialogueBeats._emitted = {}
-        PNC.Semantics.DialogueBeats.ResetHouseAlarmRuntime()
+        PNC.ConvoEngine.DialogueBeats._emitted = {}
+        PNC.ConvoEngine.DialogueBeats.ResetHouseAlarmRuntime()
         EngineSignals.Reset()
         Events.OnWorldSound.Fire(100, 200, 0, 80, 100, { __class = "zombie.iso.Alarm" })
         Events.OnAmbientSound.Fire("burglar2", 500, 600)
-        T.equal(#PNC.Semantics.DialogueBeats._emitted, 2,
+        T.equal(#PNC.ConvoEngine.DialogueBeats._emitted, 2,
             "Both SP OnWorldSound(Alarm) and MP OnAmbientSound('burglar2') trigger environment.house_alarm")
 
         -- 5. Listen-Host NPCVoice check: HasLocalClient() is true on Listen-Host, false ONLY on Dedicated Server
@@ -1660,10 +1658,10 @@ beat semantic.broken.demo
         }
 
         require "PNC/Conversation/Blocks/PNC_ConversationSelector"
-        require "PNC/Semantics/PNC_CoreSemanticPack"
+        require "PNC/ConvoEngine/PNC_CoreSemanticPack"
 
         local CoreSemantics = PsychopatzCore.ConvoEngine.NLU
-        local HoomansPack = PNC.Semantics.CoreSemanticPack
+        local HoomansPack = PNC.ConvoEngine.CoreSemanticPack
 
         -- 1. Verify pack registration
         T.truthy(HoomansPack, "Hoomans semantic pack module loaded")
@@ -1784,7 +1782,7 @@ beat semantic.broken.demo
         T.equal(parseWellbeing.intent, "ASK_WELLBEING", "How are you intent is ASK_WELLBEING")
 
         -- The world composition loads both the action catalog and the shared pack.
-        require "PNC/Semantics/PNC_SemanticCatalog"
+        require "PNC/ConvoEngine/PNC_SemanticCatalog"
         T.truthy(HoomansPack.Register(PsychopatzCore), "Shared pack can reload after the catalog")
         local commandContext = { capabilities = { ["hoomans.social"] = true } }
         for _, text in ipairs({ "lets camp here", "Let's camp here.", "make camp", "rest here" }) do
@@ -1916,7 +1914,7 @@ beat semantic.broken.demo
             get = function(owner, _, key) return localizations[owner] and localizations[owner][key] end,
         }
 
-        local Composition = require "PNC/Semantics/PNC_SemanticCombatTargetCallouts_WoundComposition"
+        local Composition = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_WoundComposition"
         local profile = {
             totalWoundCount = 1,
             selectedWound = {
@@ -2066,7 +2064,7 @@ beat semantic.broken.demo
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.RuntimeRole = { AllowsServerCode = function() return true end }
         PsychopatzCore.Conversation = PsychopatzCore.Conversation or {}
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
@@ -2079,7 +2077,7 @@ beat semantic.broken.demo
             "PNC/ConvoEngine/Social/Reaction.lua"
         )
         local Resolver = require "PNC/Core/Social/PNC_SemanticSocialContext"
-        local Const = PNC.Semantics.SocialContextConstants
+        local Const = PNC.ConvoEngine.SocialContextConstants
 
         local now = 9000
 
@@ -2424,15 +2422,15 @@ beat semantic.broken.demo
         -- 8. Load-order independence.
         --
         -- Both server modules must be loadable before the shared composition has
-        -- populated PNC.Semantics.SocialContext / SocialContextConstants. Reading those at module
+        -- populated PNC.ConvoEngine.SocialContext / SocialContextConstants. Reading those at module
         -- load time was a real bug: it broke any consumer that required the social
         -- hooks barrel earlier than the flavor resolver.
         -- ---------------------------------------------------------------------------
 
-        local savedResolver = PNC.Semantics.SocialContext
-        local savedConstants = PNC.Semantics.SocialContextConstants
-        PNC.Semantics.SocialContext = nil
-        PNC.Semantics.SocialContextConstants = nil
+        local savedResolver = PNC.ConvoEngine.SocialContext
+        local savedConstants = PNC.ConvoEngine.SocialContextConstants
+        PNC.ConvoEngine.SocialContext = nil
+        PNC.ConvoEngine.SocialContextConstants = nil
 
         local loadedEarly = pcall(dofile,
             "Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/PNC/Social/"
@@ -2463,8 +2461,8 @@ beat semantic.broken.demo
         T.falsy(earlyDowned, "the downed hook degrades without the flavor layer")
 
         -- Restore so nothing else in the process sees a mutilated PNC.
-        PNC.Semantics.SocialContext = savedResolver
-        PNC.Semantics.SocialContextConstants = savedConstants
+        PNC.ConvoEngine.SocialContext = savedResolver
+        PNC.ConvoEngine.SocialContextConstants = savedConstants
         PNC.SocialEventHooksInternal.LeaderLossDebugReset()
         PNC.SocialEventHooksInternal.IncapacitatedSpeechDebugReset()
 
@@ -2864,7 +2862,7 @@ beat semantic.broken.demo
                     return centroidX, centroidY, 8
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 CombatEncounterIntent = {
                     SetNotifier = function() end,
                     OnHordeTransition = function() return true end,
@@ -2934,8 +2932,8 @@ beat semantic.broken.demo
         PNC.ActorFacing = require "PNC/Core/Spatial/PNC_ActorFacing"
         PNC.TacticalSpatialProjection =
             require "PNC/Core/Spatial/PNC_TacticalSpatialProjection"
-        PNC.Semantics.TacticalSpatialLanguage =
-            require "PNC/Semantics/PNC_SemanticTacticalSpatialLanguage"
+        PNC.ConvoEngine.TacticalSpatialLanguage =
+            require "PNC/ConvoEngine/PNC_SemanticTacticalSpatialLanguage"
 
         T.load(
             "ProjectHoomans",

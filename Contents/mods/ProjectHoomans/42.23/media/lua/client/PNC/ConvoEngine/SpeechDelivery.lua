@@ -5,7 +5,6 @@
 -- the existing world speech/nameplate/TTS presentation path.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Delivery = PNC.ConvoEngine.SemanticSpeechDelivery or {}

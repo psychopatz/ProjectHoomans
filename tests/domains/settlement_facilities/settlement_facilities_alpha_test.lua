@@ -894,7 +894,7 @@ T.suite("settlement_facilities.settlement_facilities_alpha", function()
 
         -- 8. Base Setup immersion beats (open_air -> walls_added & room_designated)
         local firedBeats = {}
-        PNC.Semantics = {
+        PNC.ConvoEngine = {
             DialogueBeats = {
                 BuildWorldThread = function(anchor, partner, spec)
                     return { anchor = anchor, partner = partner, spec = spec }
@@ -911,7 +911,7 @@ T.suite("settlement_facilities.settlement_facilities_alpha", function()
             ["npc-2"] = { id = "npc-2", alive = true, presenceState = "live", affiliation = { communityID = "col-1" } },
         }
         local BaseBeats = T.load("ProjectHoomans", "server",
-            "PNC/Semantics/Beats/PNC_SemanticBeats_BaseSetup.lua")
+            "PNC/ConvoEngine/Beats/PNC_SemanticBeats_BaseSetup.lua")
         local b1Ok = BaseBeats.OnBaseCreated({ baseId = "b1", colonyId = "col-1", shelterState = "open_air" }, 100000)
         T.equal(b1Ok, true, "open_air base creation triggers base setup beat")
         T.equal(firedBeats[1], "open_air_open", "open_air beat uses open_air_open role")

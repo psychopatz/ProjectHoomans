@@ -49,10 +49,10 @@ local function setupRealC1Stack(topology)
         "PNC/Core/Base/PNC_Core",
         "PNC/Core/Networking/PNC_Network",
         "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social",
-        "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
-        "PNC/Semantics/PNC_SemanticSpeechTransport",
-        "PNC/Semantics/PNC_SemanticDialogueBeats",
-        "PNC/Semantics/PNC_SemanticCombatTargetCallouts_AllyReplies",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport_Resolve",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport",
+        "PNC/ConvoEngine/PNC_SemanticDialogueBeats",
+        "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_AllyReplies",
         "PNC/ConvoEngine/Interaction/SceneAdopters",
     }
     for i = 1, #resetModules do package.loaded[resetModules[i]] = nil end
@@ -72,8 +72,8 @@ local function setupRealC1Stack(topology)
     require("PNC/ConvoEngine/GrammarJoin")
     require("PNC/ConvoEngine/Social/Reaction")
 
-    local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
-    local Callouts = require("PNC/Semantics/PNC_SemanticCombatTargetCallouts_AllyReplies")
+    local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
+    local Callouts = require("PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_AllyReplies")
 
     Beats.ResetRuntime()
     Callouts.ResetRuntime()
@@ -188,7 +188,7 @@ T.suite("conversation_director.single_queue_and_unified_transport", function()
     T.test("combat_banter_arbiter_delegates_to_conversation_director_and_traces_audit", function()
         local env = setupRealC1Stack("sp_loopback")
         local Beats = env.Beats
-        local Director = require("PNC/Semantics/PNC_ConversationDirector")
+        local Director = require("PNC/ConvoEngine/PNC_ConversationDirector")
         local Arbiter = require("PNC/ConvoEngine/CombatBanterArbiter")
         Director.ResetRuntime()
         Beats.ResetAuditRuntime()

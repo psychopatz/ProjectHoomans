@@ -1,11 +1,10 @@
 -- Shared situation/behavior eligibility and scoring over projected context.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Catalog = require "PNC/ConvoEngine/Interaction/Catalog"
-local Predicate = require "PNC/Semantics/PNC_SemanticPredicate"
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local Predicate = require "PNC/ConvoEngine/PNC_SemanticPredicate"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local Arbitration = PNC.ConvoEngine.InteractionArbitration or {}
 PNC.ConvoEngine.InteractionArbitration = Arbitration

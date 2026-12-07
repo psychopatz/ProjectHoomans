@@ -2,7 +2,6 @@
 -- Quest state is never changed here; this spoke only owns conversation output.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 require "PNC/ConvoEngine/Dialogue/Input_TaskResultRouting"
@@ -13,7 +12,7 @@ local Internal = Input.Internal or {}
 Input.Internal = Internal
 local TaskResultRouting = require
     "PNC/ConvoEngine/Dialogue/Input_TaskResultRouting"
-local Diagnostics = PNC.Semantics.SemanticDiagnostics
+local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
 
 local QuestResponses = {}
 

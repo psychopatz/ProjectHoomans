@@ -180,10 +180,10 @@ local function collectZones(cell, origin, originX, originY, originZ, radius,
 end
 
 local function previewCamp(origin, cell)
-    local hints = PNC.Semantics and PNC.Semantics.ClientCampSiteHints
+    local hints = PNC.ConvoEngine and PNC.ConvoEngine.ClientCampSiteHints
     if not hints then
         local loaded, value = pcall(require,
-            "PNC/Semantics/PNC_SemanticCampSiteHints")
+            "PNC/ConvoEngine/PNC_SemanticCampSiteHints")
         if loaded then hints = value end
     end
     if not hints or type(hints.Resolve) ~= "function" then

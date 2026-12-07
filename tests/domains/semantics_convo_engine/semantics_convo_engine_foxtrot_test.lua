@@ -20,7 +20,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -116,7 +116,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Catalog = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local GeneratedLexicon = T.load(
             "PsychopatzCore",
@@ -131,7 +131,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local EntityResolver = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticEntityResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticEntityResolver.lua"
         )
         local ReferenceResolver = T.load(
             "ProjectHoomans",
@@ -296,7 +296,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         Catalog = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         T.equal(Catalog.registered, true, "catalog reload keeps generated aliases valid")
         T.equal(Parser.Parse("Retrieve me some water.").action, "FETCH",
@@ -361,7 +361,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.addPackagePaths()
 
         PsychopatzCore = {}
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
 
         local Semantic = T.load(
@@ -377,7 +377,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticContextConstraints.lua"
+            "PNC/ConvoEngine/PNC_SemanticContextConstraints.lua"
         )
         local ReferenceResolver = T.load(
             "ProjectHoomans",
@@ -432,7 +432,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local GiftContext = T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticGiftContext.lua"
+            "PNC/ConvoEngine/PNC_SemanticGiftContext.lua"
         )
         local view = { session = { semanticDialogueContext = store } }
         local recorded = GiftContext.RecordTransfer(view, {
@@ -538,7 +538,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Lifecycle = T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticGiftLifecycle.lua"
+            "PNC/ConvoEngine/PNC_SemanticGiftLifecycle.lua"
         )
         local session = {}
         local started = Lifecycle.Begin(session, "gift-1", {
@@ -571,7 +571,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.addPackagePaths()
 
         PsychopatzCore = {}
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
 
         local Semantic = T.load(
@@ -587,12 +587,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticContextConstraints.lua"
+            "PNC/ConvoEngine/PNC_SemanticContextConstraints.lua"
         )
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticContextResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticContextResolver.lua"
         )
         local ReferenceResolver = T.load(
             "ProjectHoomans",
@@ -602,17 +602,17 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticConsumptionCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticConsumptionCatalog.lua"
         )
         local TaskRequest = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticTaskRequest.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRequest.lua"
         )
 
         PNC.Gifts = {
@@ -656,7 +656,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local GiftContext = T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticGiftContext.lua"
+            "PNC/ConvoEngine/PNC_SemanticGiftContext.lua"
         )
         T.equal(GiftContext.RecordTransfer(view, {
             npcId = "npc-alice",
@@ -697,17 +697,17 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.equal(request.object.itemID, "npc-item-42",
             "task contract preserves the exact gifted item ID")
 
-        PNC.Semantics.ConsumptionTaskHandler = {}
-        PNC.Semantics.ActionPlanService = {}
+        PNC.ConvoEngine.ConsumptionTaskHandler = {}
+        PNC.ConvoEngine.ActionPlanService = {}
         local Handler = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/SemanticConsumptionTaskHandler/PNC_SemanticConsumptionTaskHandler_Contract.lua"
+            "PNC/ConvoEngine/SemanticConsumptionTaskHandler/PNC_SemanticConsumptionTaskHandler_Contract.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/SemanticConsumptionTaskHandler/PNC_SemanticConsumptionTaskHandler_Plan.lua"
+            "PNC/ConvoEngine/SemanticConsumptionTaskHandler/PNC_SemanticConsumptionTaskHandler_Plan.lua"
         )
         local plan = Handler.BuildPlan(request, { npcID = "npc-alice" })
         T.truthy(plan, "resolved follow-up builds a consumption plan")
@@ -868,7 +868,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
-            "ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans", "shared",
@@ -1027,10 +1027,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
                 },
             },
         }
-        PNC.Semantics.GiftSelection = nil
+        PNC.ConvoEngine.GiftSelection = nil
         local Selection = T.load(
             "ProjectHoomans", "client",
-            "PNC/Semantics/PNC_SemanticGiftSelection.lua"
+            "PNC/ConvoEngine/PNC_SemanticGiftSelection.lua"
         )
         local seafood = Selection.Find(player, { query = "seafood" })
         T.truthy(seafood, "MarketSense subcategory matches a seafood query")
@@ -1110,10 +1110,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         }, "I have an apple for you")
         T.equal(busyResult.status, "gift_request_busy",
             "a pending gift blocks a second request for the same conversation")
-        T.equal(PNC.Semantics.GiftLifecycle.Active(
+        T.equal(PNC.ConvoEngine.GiftLifecycle.Active(
             actionView.session, "npc-alice").requestID, sentTransfer.requestId,
             "a rejected gift leaves the active request intact")
-        PNC.Semantics.GiftLifecycle.Clear(actionView.session,
+        PNC.ConvoEngine.GiftLifecycle.Clear(actionView.session,
             sentTransfer.requestId)
 
         local waterTransferResult = Input.Internal.DispatchAction(actionView, {
@@ -1127,7 +1127,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "the water offer transfers the item selected by MarketSense semantics")
         T.equal(sentTransfer.gift, true,
             "the water transfer retains the existing gift flag")
-        PNC.Semantics.GiftLifecycle.Clear(actionView.session,
+        PNC.ConvoEngine.GiftLifecycle.Clear(actionView.session,
             sentTransfer.requestId)
 
         local sendInventoryTransfer = PNC.Client.SendInventoryTransfer
@@ -1143,7 +1143,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         }, "I have an apple for you")
         T.equal(failedTransferResult.status, "gift_transfer_unavailable",
             "a rejected transport returns the existing transfer failure")
-        T.equal(PNC.Semantics.GiftLifecycle.Active(
+        T.equal(PNC.ConvoEngine.GiftLifecycle.Active(
             actionView.session, "npc-alice"), nil,
             "a failed transfer clears its pending gift request")
         PNC.Client.SendInventoryTransfer = sendInventoryTransfer
@@ -1215,7 +1215,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "consent transfer keeps the existing idempotent request identity")
         T.equal(sentTransfer.conversationToken, "lease-one",
             "consent transfer preserves the selected NPC's conversation lease")
-        PNC.Semantics.GiftLifecycle.Clear(actionView.session,
+        PNC.ConvoEngine.GiftLifecycle.Clear(actionView.session,
             sentTransfer.requestId)
 
         local closedGroupDecision = Policy.Decide(parse("yes"), nil, offerContext, {})
@@ -1230,7 +1230,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         consentGroup.closed = false
 
         local groupOfferSession = {}
-        local lifecycle = PNC.Semantics.GiftLifecycle
+        local lifecycle = PNC.ConvoEngine.GiftLifecycle
         lifecycle.StageOfferConsent(groupOfferSession, {
             query = "apple", groupID = consentGroup.id, groupTurnID = "turn:1",
         }, { npcID = "npc-alice", name = "Alice" }, 1000)
@@ -1348,7 +1348,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
                 Registry = { GetBlock = function() return nil end },
                 TextCatalog = { EnsureSource = function() return true end },
             },
-            Semantics = {
+            ConvoEngine = {
                 GiftLifecycle = {
                     IsHandled = function() return false end,
                     Get = function() return nil end,
@@ -1518,7 +1518,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
                     return false
                 end,
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         MarketSense = {
@@ -1549,7 +1549,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -1559,31 +1559,31 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticTaskRequest.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRequest.lua"
         )
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticActionPlan.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlan.lua"
         )
         local Plans = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticActionPlanService.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlanService.lua"
         )
         Plans.PUMP_INTERVAL_MS = 0
         Plans.RECONCILE_INTERVAL_MS = 0
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticWorldTargetResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/Inventory/PNC_SemanticItemSelector.lua"
+            "PNC/ConvoEngine/Inventory/PNC_SemanticItemSelector.lua"
         )
-        local mapKeySelection, mapKeyReason = PNC.Semantics.ItemSelector.Find({
+        local mapKeySelection, mapKeyReason = PNC.ConvoEngine.ItemSelector.Find({
             inventory = {
                 items = {
                     ["item:map-key"] = {
@@ -1604,22 +1604,22 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/ActionPlanProviders/PNC_SemanticActionPlanPathProvider.lua"
+            "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanPathProvider.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/ActionPlanProviders/PNC_SemanticActionPlanItemProvider.lua"
+            "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanItemProvider.lua"
         )
         local Requests = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticTaskRequestService.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRequestService.lua"
         )
         local GiveItemHandler = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticGiveItemTaskHandler.lua"
+            "PNC/ConvoEngine/PNC_SemanticGiveItemTaskHandler.lua"
         )
 
         local ir = Semantic.Parser.Parse("Can you give me an apple?")
@@ -1645,7 +1645,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.equal(decision.actionIntent.action, "GIVE",
             "local policy exposes the item task")
 
-        local request = PNC.Semantics.TaskRequest.FromIR(ir, {
+        local request = PNC.ConvoEngine.TaskRequest.FromIR(ir, {
             requestID = "dialogue:give:1",
             rawText = ir.rawText,
             recipient = { id = record.id },
@@ -1729,7 +1729,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.equal(fetchDecision.actionIntent.action, "FETCH",
             "local policy exposes the fetch task")
 
-        local fetchRequest = PNC.Semantics.TaskRequest.FromIR(fetchIR, {
+        local fetchRequest = PNC.ConvoEngine.TaskRequest.FromIR(fetchIR, {
             requestID = "dialogue:fetch:1",
             rawText = fetchIR.rawText,
             recipient = { id = record.id },
@@ -1772,7 +1772,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local sourceIR = Semantic.Parser.Parse("Fetch an apple from the locker")
         T.equal(sourceIR.action, "FETCH",
             "fetch with a source still reaches semantic task validation")
-        local sourceRequest = PNC.Semantics.TaskRequest.FromIR(sourceIR, {
+        local sourceRequest = PNC.ConvoEngine.TaskRequest.FromIR(sourceIR, {
             requestID = "dialogue:fetch:source",
             rawText = sourceIR.rawText,
             recipient = { id = record.id },
@@ -1801,7 +1801,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local destinationIR = Semantic.Parser.Parse("Fetch an apple to Sarah")
         T.equal(destinationIR.action, "FETCH",
             "fetch to a named recipient reaches semantic task validation")
-        local destinationRequest = PNC.Semantics.TaskRequest.FromIR(destinationIR, {
+        local destinationRequest = PNC.ConvoEngine.TaskRequest.FromIR(destinationIR, {
             requestID = "dialogue:fetch:destination",
             rawText = destinationIR.rawText,
             recipient = { id = record.id },
@@ -1828,7 +1828,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "explicit destination text is rejected if a pattern loses its target capture")
 
         local speakerDestinationIR = Semantic.Parser.Parse("Fetch an apple to me")
-        local speakerDestinationRequest = PNC.Semantics.TaskRequest.FromIR(
+        local speakerDestinationRequest = PNC.ConvoEngine.TaskRequest.FromIR(
             speakerDestinationIR, {
                 requestID = "dialogue:fetch:speaker-destination",
                 rawText = speakerDestinationIR.rawText,
@@ -1890,12 +1890,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Topics = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticTopicCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticTopicCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -1905,7 +1905,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local EntityResolver = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticEntityResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticEntityResolver.lua"
         )
         local ReferenceResolver = T.load(
             "ProjectHoomans",
@@ -2038,7 +2038,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local group
 
         PsychopatzCore = {
-            Semantics = {
+            ConvoEngine = {
                 IR = {
                     Clone = function(value) return value end,
                 },
@@ -2228,7 +2228,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             return true
         end
 
-        PNC.Semantics = nil
+        PNC.ConvoEngine = nil
         group = Group.Create(alice, hosts, entries, { id = "player-one" }, {
             mode = "nearby",
             dialogueInput = dialogueInput,
@@ -2382,7 +2382,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.addPackagePaths()
 
         PNC = {
-            Semantics = {
+            ConvoEngine = {
                 CombatReactionProfile = {
                     Build = function(record)
                         return {
@@ -2496,7 +2496,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             Const = {
                 ZOMBIE_TARGET_RADIUS = 12,
             },
-            Semantics = {
+            ConvoEngine = {
                 SocialReactions = {
                     Resolve = function() return nil end,
                 },
@@ -2607,7 +2607,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Catalog = T.load(
             "ProjectHoomans",
@@ -2883,7 +2883,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans", "shared",
@@ -2983,7 +2983,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Identity = {}, Semantics = {} }
+        PNC = { Identity = {}, ConvoEngine = {} }
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_Identity.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_IdentityAlias.lua")
 
@@ -3045,7 +3045,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         PNC = {
             Core = {},
             Const = {},
-            Semantics = {},
+            ConvoEngine = {},
             PlayerKnowledgeCommands = {
                 Internal = {
                     SafeID = function(value)

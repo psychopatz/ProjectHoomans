@@ -39,8 +39,8 @@ if type(CompanionSpeech) ~= "table" then
     )
     CompanionSpeech = ok and loaded or nil
 end
-local ContextProviders = PNC.Semantics
-    and PNC.Semantics.SocialContext or nil
+local ContextProviders = PNC.ConvoEngine
+    and PNC.ConvoEngine.SocialContext or nil
 if type(ContextProviders) ~= "table" then
     local ok, loaded = pcall(
         require,

@@ -211,7 +211,7 @@ end
 function Bridge.EmitIRFeedback(player, ir, targets, outcome, opts)
     if type(ir) ~= "table" then return 0 end
     opts = type(opts) == "table" and opts or {}
-    local Transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local Transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if not Transport or type(Transport.ResolveLine) ~= "function" or type(Transport.Deliver) ~= "function" then
         return 0
     end

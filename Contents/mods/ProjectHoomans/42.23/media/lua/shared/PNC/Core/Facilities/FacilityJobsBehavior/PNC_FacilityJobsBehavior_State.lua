@@ -4,8 +4,8 @@ PNC.FacilityJobsBehaviorInternal = PNC.FacilityJobsBehaviorInternal or {}
 
 local Internal = PNC.FacilityJobsBehaviorInternal
 local KIND = Internal.KIND
-local CampSite = PNC.Semantics and PNC.Semantics.CampSite
-    or require "PNC/Semantics/PNC_SemanticCampSite"
+local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
+    or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 
 PNC.SeatingRuntime = PNC.SeatingRuntime or {}
 PNC.SeatingRuntime.LiveObjects = PNC.SeatingRuntime.LiveObjects or {}

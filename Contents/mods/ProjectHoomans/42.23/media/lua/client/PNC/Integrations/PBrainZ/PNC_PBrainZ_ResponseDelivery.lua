@@ -15,7 +15,7 @@ local Delivery = Internal.ResponseDelivery or {}
 Internal.ResponseDelivery = Delivery
 local Trace = PsychopatzCore and PsychopatzCore.DebugTrace
 local SemanticTelemetryPrompt = require
-    "PNC/Semantics/PNC_SemanticTelemetryPrompt"
+    "PNC/ConvoEngine/PNC_SemanticTelemetryPrompt"
 
 local function anyAccepted(results)
     for _, result in ipairs(results) do

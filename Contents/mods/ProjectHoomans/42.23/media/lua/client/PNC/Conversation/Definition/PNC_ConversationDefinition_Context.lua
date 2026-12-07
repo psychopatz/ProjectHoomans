@@ -4,17 +4,17 @@ PNC.Conversation = PNC.Conversation or {}
 
 local Conversation = PNC.Conversation
 local Context = {}
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local IdentityPresentation = PNC.NPCIdentityPresentation
-local AddressResolver = PNC.Semantics
-    and PNC.Semantics.AddressResolver
-    or require "PNC/Semantics/PNC_SemanticAddressResolver"
+local AddressResolver = PNC.ConvoEngine
+    and PNC.ConvoEngine.AddressResolver
+    or require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 
 if type(Addressing) ~= "table"
     or type(Addressing.ResolveForNPC) ~= "function"
 then
-    pcall(require, "PNC/Semantics/PNC_SemanticAddressResolver")
-    Addressing = PNC.Semantics.AddressResolver
+    pcall(require, "PNC/ConvoEngine/PNC_SemanticAddressResolver")
+    Addressing = PNC.ConvoEngine.AddressResolver
 end
 if type(IdentityPresentation) ~= "table"
     or type(IdentityPresentation.GetFact) ~= "function"

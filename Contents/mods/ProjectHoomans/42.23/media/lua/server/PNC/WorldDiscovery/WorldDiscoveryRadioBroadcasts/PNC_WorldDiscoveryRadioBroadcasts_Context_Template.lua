@@ -4,7 +4,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
 local Discovery = PNC.WorldDiscovery
 local Internal = Discovery.RadioBroadcastsInternal
 local Types = PNC.WorldDiscoveryTypes
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local playerContextFor = Internal.PlayerContextFor
 local pickSpeakers = Internal.PickSpeakers
 local pickConflictParticipant = Internal.PickConflictParticipant

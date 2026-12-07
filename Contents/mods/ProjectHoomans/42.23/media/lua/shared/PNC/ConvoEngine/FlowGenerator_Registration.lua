@@ -2,7 +2,6 @@
 -- This is the only extracted seam allowed to mutate runtime registries.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Generator = PNC.ConvoEngine.AutomaticFlowGenerator
 

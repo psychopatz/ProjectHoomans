@@ -18,7 +18,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -154,7 +154,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
                 MODULE = "ProjectHoomans",
                 CMD_SEMANTIC_IDENTITY_RESULT = "SemanticIdentityResult",
             },
-            Semantics = {},
+            ConvoEngine = {},
             PlayerKnowledgeCommands = {
                 Processed = {},
                 Uncommitted = {},
@@ -534,7 +534,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
             },
         }
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             IdentityAlias = {
                 Generate = function() return "Alex Reed" end,
             },
@@ -656,7 +656,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
             Core = { Now = function() return 42 end },
             Const = { MODULE = "ProjectHoomans" },
             Network = { Internal = {} },
-            Semantics = {},
+            ConvoEngine = {},
         }
         isServer = function() return true end
         isClient = function() return true end
@@ -693,7 +693,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticIdentityNetwork.lua"
+            "PNC/ConvoEngine/PNC_SemanticIdentityNetwork.lua"
         )
 
         local localPayload = {}
@@ -899,9 +899,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         }
 
         T.load("ProjectHoomans", "server", "PNC/Server/ServerInventory/PNC_ServerInventory_MedicalSupply.lua")
-        T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticInjuryAid.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticInjuryAid.lua")
 
-        local Aid = PNC.Semantics.InjuryAid
+        local Aid = PNC.ConvoEngine.InjuryAid
         local transferOffer, offerReason, transferInspection = Aid.Offer(donor, patient, {
             action = "transfer_bandage",
         })
@@ -1673,7 +1673,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
 
         PNC = {}
 
-        local Predicate = require "PNC/Semantics/PNC_SemanticPredicate"
+        local Predicate = require "PNC/ConvoEngine/PNC_SemanticPredicate"
         local SuggestionPredicates = require
             "PNC/ConvoEngine/Dialogue/SuggestionPredicates"
         local Stimulus = require "PNC/ConvoEngine/Interaction/Stimulus"
@@ -2311,7 +2311,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
             },
             Conversation = {},
             Network = { ClientState = {} },
-            Semantics = {},
+            ConvoEngine = {},
             PBrainZ = {
                 IsProviderAvailable = function() return false end,
             },
@@ -2330,7 +2330,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -2345,12 +2345,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticInventoryQuery.lua"
+            "PNC/ConvoEngine/PNC_SemanticInventoryQuery.lua"
         )
         T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticInventoryQueryAdapter.lua"
+            "PNC/ConvoEngine/PNC_SemanticInventoryQueryAdapter.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -2655,7 +2655,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
 
         local Parser = Semantic.Parser

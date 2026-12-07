@@ -1,0 +1,17 @@
+-- Domain registration: Semantics. Ordered startup only; no gameplay policy.
+if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
+require "PNC/ConvoEngine/PNC_SemanticCognitionEvidence"
+require "PNC/ConvoEngine/PNC_SemanticEngineEvents_Server"
+require "PNC/ConvoEngine/PNC_SemanticSpeechTransport"
+require "PNC/Director/PNC_ScopedWorldEventDirector"
+require "PNC/ConvoEngine/PNC_ChronologyMilestones"
+require "PNC/ConvoEngine/PNC_SemanticCombatReactionService"
+require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts"
+require "PNC/ConvoEngine/PNC_SemanticPlayerAssaultReactions"
+require "PNC/ConvoEngine/PNC_SemanticBeatContext"
+require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
+require "PNC/ConvoEngine/PNC_ConvoSessionService"
+require "PNC/Social/PNC_SocialWitnessService"
+require "PNC/ConvoEngine/Social/PNC_JointSceneLeaseService"
+require "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector"
+require "PNC/ConvoEngine/Social/PNC_StreetInteractionService"

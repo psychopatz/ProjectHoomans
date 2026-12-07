@@ -9,9 +9,9 @@ Discovery.RadioBroadcastsInternal = Discovery.RadioBroadcastsInternal or {}
 local Internal = Discovery.RadioBroadcastsInternal
 local Types = PNC.WorldDiscoveryTypes
 
-require "PNC/Semantics/PNC_SemanticAddressResolver"
-PNC.Semantics = PNC.Semantics or {}
-PNC.Semantics.AddressResolver = PNC.Semantics.AddressResolver or {}
+require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
+PNC.ConvoEngine = PNC.ConvoEngine or {}
+PNC.ConvoEngine.AddressResolver = PNC.ConvoEngine.AddressResolver or {}
 
 Discovery.RADIO_IDENTITY_REVEAL_CHANCE = 35
 Discovery.RADIO_ARGUMENT_CHANCE = 25

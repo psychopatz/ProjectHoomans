@@ -3,8 +3,8 @@
 return function(Input, Internal, Support)
     local InventoryPending = require
         "PNC/ConvoEngine/Dialogue/Input_InventoryPending"
-    local CommandAdapter = PNC.Semantics.CommandAdapter
-    local InventoryQueryAdapter = PNC.Semantics.InventoryQueryAdapter
+    local CommandAdapter = PNC.ConvoEngine.CommandAdapter
+    local InventoryQueryAdapter = PNC.ConvoEngine.InventoryQueryAdapter
 
     function Internal.DispatchInventoryQuery(view, result, value)
         local decision = result and result.decision or {}

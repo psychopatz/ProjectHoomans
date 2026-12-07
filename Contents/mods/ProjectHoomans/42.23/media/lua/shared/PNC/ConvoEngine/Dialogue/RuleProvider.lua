@@ -4,7 +4,6 @@
 -- rule implementation. Conversation binds its registry-backed rules during
 -- its own composition phase.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Provider = PNC.ConvoEngine.DialogueRuleProvider or {}

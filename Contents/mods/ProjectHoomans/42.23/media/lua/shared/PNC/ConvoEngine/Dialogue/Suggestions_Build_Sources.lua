@@ -1,6 +1,5 @@
 -- Suggestion-build candidate sources and topic projections.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions
 local Internal = Suggestions.Internal
@@ -73,7 +72,7 @@ function Internal.CollectSuggestionBuildSources(state)
         candidates, seen, context, revision, predicateTrace
     )
 
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.BuildPlayerNeedRequestChoices) == "function" and context then
         local pKey = context.playerKey or context.speakerKey or context.player
         local npcId = context.npcID or context.npcId or (context.npc and context.npc.id)

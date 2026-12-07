@@ -205,7 +205,7 @@ function Scheduler.Pump(now)
                             record, "recreation")
                     end
                 end
-                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if beats and type(beats.OnCompanionNeedUpdated) == "function"
                     and (record.presenceState == nil
                         or tostring(record.presenceState) == tostring(PNC.Const and PNC.Const.PRESENCE_LIVE or "live"))

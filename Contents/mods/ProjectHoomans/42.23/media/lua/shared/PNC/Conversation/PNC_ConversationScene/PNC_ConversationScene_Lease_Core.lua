@@ -81,7 +81,7 @@ local function hasActiveDirectedWork(record)
     then
         return true
     end
-    local plans = PNC.Semantics and PNC.Semantics.ActionPlanService or nil
+    local plans = PNC.ConvoEngine and PNC.ConvoEngine.ActionPlanService or nil
     if plans and type(plans.Get) == "function" and record and record.id ~= nil then
         local plan = plans.Get(record.id)
         if type(plan) == "table" then

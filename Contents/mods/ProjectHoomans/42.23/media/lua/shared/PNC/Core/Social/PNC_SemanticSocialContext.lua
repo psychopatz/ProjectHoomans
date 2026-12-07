@@ -24,11 +24,11 @@
 require "PNC/Core/Social/PNC_SemanticSocialContext_Constants"
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
-PNC.Semantics.SocialContext = PNC.Semantics.SocialContext or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
+PNC.ConvoEngine.SocialContext = PNC.ConvoEngine.SocialContext or {}
 
-local SocialContext = PNC.Semantics.SocialContext
-local Const = PNC.Semantics.SocialContextConstants
+local SocialContext = PNC.ConvoEngine.SocialContext
+local Const = PNC.ConvoEngine.SocialContextConstants
 
 local function clean(value, fallback)
     if value == nil then return fallback end

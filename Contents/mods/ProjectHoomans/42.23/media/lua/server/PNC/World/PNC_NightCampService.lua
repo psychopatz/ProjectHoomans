@@ -609,7 +609,7 @@ function Service.TickCampMember(record, zombie, state, at, timeOfDayOverride)
     if not groupCamp then return false end
     local now = nowMs(at)
     local npcId = tostring(record.id or "")
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     local cell = type(getCell) == "function" and getCell() or nil
     local tod = currentTimeOfDay(timeOfDayOverride)
     local isCurfew = Service.IsSleepCurfew(tod)

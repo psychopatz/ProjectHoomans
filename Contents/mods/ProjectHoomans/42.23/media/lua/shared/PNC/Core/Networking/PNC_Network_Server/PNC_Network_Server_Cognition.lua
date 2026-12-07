@@ -11,8 +11,8 @@ function Network.SendSemanticCognition(
     npcID,
     targetID
 )
-    local cognition = PNC and PNC.Semantics
-        and PNC.Semantics.CognitionProjection or nil
+    local cognition = PNC and PNC.ConvoEngine
+        and PNC.ConvoEngine.CognitionProjection or nil
     local memoryGossip = type(projection) == "table"
         and projection._memoryGossip or nil
     local worldKnowledgeGossip = type(projection) == "table"

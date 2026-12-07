@@ -5,7 +5,6 @@
 -- speak the returned plan, but they must not choose a response family.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Authority = PNC.ConvoEngine.RealizationAuthority or {}

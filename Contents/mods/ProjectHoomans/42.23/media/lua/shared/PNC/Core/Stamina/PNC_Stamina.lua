@@ -409,7 +409,7 @@ local function updateState(record, stamina, now)
         if stamina.state == "exhausted"
             or (stamina.state == "winded" and prevState ~= "exhausted")
         then
-            local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts
+            local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts
             if callouts and type(callouts.OnStaminaFatigue) == "function"
                 and isAuthority()
             then

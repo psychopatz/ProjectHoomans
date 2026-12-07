@@ -4,7 +4,6 @@
 -- reusable registration, normalization, ordering, and dedupe mechanism; it
 -- does not evaluate gameplay authority or execute a choice.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Registry = PNC.ConvoEngine.DialogueChoiceRegistry or {}

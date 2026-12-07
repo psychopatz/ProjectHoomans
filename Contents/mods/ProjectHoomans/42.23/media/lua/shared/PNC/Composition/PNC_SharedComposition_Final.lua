@@ -1,6 +1,6 @@
 -- Ordered shared composition segment: Final.
 require "PNC/ConvoEngine/IdentityExchange"
-require "PNC/Semantics/PNC_SemanticIdentityNetwork"
+require "PNC/ConvoEngine/PNC_SemanticIdentityNetwork"
 require "PNC/Core/Commands/PNC_CompanionCommands"
 require "PNC/Core/Health/PNC_Treatment"
 require "PNC/Core/Health/PNC_Revive"
@@ -15,4 +15,4 @@ require "PNC/AutonomyAd/Registry"
 require "PNC/ReactionPolicy/Registry"
 require "PNC/WorkScenario/Registry"
 require "PNC/Core/Visuals/PNC_SecondaryChannel"
-require "PNC/Semantics/PNC_CoreSemanticPack"
+require "PNC/ConvoEngine/PNC_CoreSemanticPack"

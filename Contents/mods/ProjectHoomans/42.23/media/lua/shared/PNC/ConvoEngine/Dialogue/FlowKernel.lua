@@ -3,14 +3,13 @@
 -- Preview only calculates a transition. Commit is the sole mutation path and
 -- stores bounded flow state inside the existing dialogue context object.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Rules = require
     "PNC/ConvoEngine/Dialogue/RuleProvider"
 local Registry = require
     "PNC/ConvoEngine/Dialogue/FlowCatalog"
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local Kernel = PNC.ConvoEngine.DialogueFlowKernel or {}
 PNC.ConvoEngine.DialogueFlowKernel = Kernel

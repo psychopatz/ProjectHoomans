@@ -251,7 +251,7 @@ end
 
 local function handleForceShareItem(record, _, command, args)
     if command ~= "force_share_item" then return false end
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.ForceShareItemFromDonor) ~= "function" then
         return true, false, "item_share_unavailable"
     end

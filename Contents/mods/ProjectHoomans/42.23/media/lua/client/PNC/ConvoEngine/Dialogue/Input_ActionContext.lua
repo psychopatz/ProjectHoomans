@@ -1,6 +1,5 @@
 -- Build the shared client-side dispatch context for semantic actions.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local ActionContext = PNC.ConvoEngine.DialogueInputActionContext or {}

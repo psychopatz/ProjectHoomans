@@ -293,8 +293,8 @@ function Resolution.ApplyNPCDamage(targetRecord, targetBody, hit)
         and attackerRecord
     then
         local reactionService = PNC.SemanticCombatReactionService
-            or PNC.Semantics
-                and PNC.Semantics.CombatReactionService or nil
+            or PNC.ConvoEngine
+                and PNC.ConvoEngine.CombatReactionService or nil
         if reactionService
             and type(reactionService.OnNPCHumanKill) == "function"
         then
@@ -355,8 +355,8 @@ function Resolution.ApplyNPCDamage(targetRecord, targetBody, hit)
         end
         if provoked == true then
             local reactionService = PNC.SemanticCombatReactionService
-                or PNC.Semantics
-                    and PNC.Semantics.CombatReactionService or nil
+                or PNC.ConvoEngine
+                    and PNC.ConvoEngine.CombatReactionService or nil
             if player and reactionService
                 and type(reactionService.OnPlayerAssaultedNPC) == "function"
             then
@@ -378,8 +378,8 @@ function Resolution.ApplyNPCDamage(targetRecord, targetBody, hit)
         elseif targetRecord.alive ~= false
             and targetRecord.tacticalClass == (PNC.Const and PNC.Const.TACTICAL_CLASS_HOSTILE or "hostile")
         then
-            local assaultReactions = PNC.Semantics
-                and PNC.Semantics.PlayerAssaultReactions or nil
+            local assaultReactions = PNC.ConvoEngine
+                and PNC.ConvoEngine.PlayerAssaultReactions or nil
             if player and assaultReactions
                 and type(assaultReactions.OnHostileAttackedByPlayer) == "function"
             then

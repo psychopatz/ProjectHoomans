@@ -53,7 +53,7 @@ end
 
 function Support.install(Input)
     local Internal = Input.Internal
-    local Diagnostics = PNC.Semantics.SemanticDiagnostics
+    local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
     local ActionContext = PNC.ConvoEngine.DialogueInputActionContext
 
     function Support.audit(eventName, data, options)

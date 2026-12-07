@@ -117,7 +117,7 @@ function Model.ListBeats(filterText)
 end
 
 function Model.CollectDecisionTraces(limit)
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.GetDecisionTraces) ~= "function" then return {} end
     local raw = beats.GetDecisionTraces(limit or 24)
     local out = {}
@@ -137,7 +137,7 @@ function Model.CollectDecisionTraces(limit)
 end
 
 function Model.CollectConvoTraces(limit)
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.GetConvoTraces) ~= "function" then return {} end
     local raw = beats.GetConvoTraces(limit or 24)
     local out = {}
@@ -153,7 +153,7 @@ function Model.CollectConvoTraces(limit)
 end
 
 function Model.InspectLocalBubble(radius)
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.InspectLocalBubble) ~= "function" then return {} end
     local raw = beats.InspectLocalBubble(radius or 16)
     local out = {}
@@ -176,7 +176,7 @@ function Model.InspectLocalBubble(radius)
 end
 
 function Model.ProbeLocalBeat()
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.ProbeLocalBeat) ~= "function" then
         return { ok = false, reason = "dialogue_beats_unavailable" }
     end
@@ -190,8 +190,8 @@ function Model.ProbeLocalBeat()
 end
 
 function Model.GetXRaySnapshot()
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
-    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
+    local dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     local flavor = PsychopatzCore and PsychopatzCore.SocialFlavorClient or nil
     local tuning = dir and type(dir.GetSandboxTuning) == "function" and dir.GetSandboxTuning() or nil
     local funnelSnap = beats and type(beats.GetFunnelSnapshot) == "function" and beats.GetFunnelSnapshot(8) or {
@@ -265,7 +265,7 @@ function Model.BuildOverview()
         kv[#kv + 1] = { label = "Saved Actor Logs", value = tostring(countTable(view.session.historyByActor)) }
     end
 
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if type(beats) == "table" then
         kv[#kv + 1] = { label = "BeatsAudit Enabled", value = tostring(type(beats.IsAuditEnabled) == "function" and beats.IsAuditEnabled() == true) }
         kv[#kv + 1] = { label = "Active Paced Threads", value = tostring(countTable(beats.ActiveThreads)) }
@@ -311,7 +311,7 @@ function Model.BuildOverview()
         kv[#kv + 1] = { label = "Unresolved Token Leaks", value = leakText }
     end
 
-    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     if dir and type(dir.GetSandboxTuning) == "function" then
         local t = dir.GetSandboxTuning()
         kv[#kv + 1] = { label = "Sandbox ChatterDensity", value = tostring(t.rawValue) .. " (" .. tostring(t.name) .. ")" }

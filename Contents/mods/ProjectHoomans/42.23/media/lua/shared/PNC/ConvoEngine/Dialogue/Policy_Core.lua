@@ -1,5 +1,4 @@
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
@@ -7,7 +6,7 @@ local IR = Semantic.IR
 local CandidateEligibility = require
     "PNC/ConvoEngine/Dialogue/CandidateEligibility"
 local DiscourseResolver = require
-    "PNC/Semantics/PNC_SemanticDiscourseResolver"
+    "PNC/ConvoEngine/PNC_SemanticDiscourseResolver"
 local FlowKernel = require
     "PNC/ConvoEngine/Dialogue/FlowKernel"
 local SemanticOffer = PNC.Gifts

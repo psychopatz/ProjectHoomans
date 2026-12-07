@@ -1,7 +1,6 @@
 -- Transient chatter budget for social conversation opportunities.
 -- No world polling and no persistence; callers supply bounded event-local keys.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Budget = PNC.ConvoEngine.SocialBudget or {}

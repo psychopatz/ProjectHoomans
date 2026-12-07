@@ -2,7 +2,6 @@
 -- Read-only: never mutates actor.social.personality, traits, or persistent storage.
 -- Pure Kahlua2-safe Lua 5.1 (no protected calls, zero per-tick loops).
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Projection = PNC.ConvoEngine.DispositionProjection or {}

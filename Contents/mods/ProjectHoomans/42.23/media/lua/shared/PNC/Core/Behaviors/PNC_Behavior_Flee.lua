@@ -173,11 +173,11 @@ local function resolveFleeRole(record, reason, opts)
 end
 
 function Flee.EmitFleeBeat(record, role, tokens, at)
-    local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local Beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not Beats or type(Beats.Emit) ~= "function" then return false end
     ensureFleeBeatHookRegistered(Beats)
     local now = nowMs(at)
-    local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    local Perf = PNC.ConvoEngine and PNC.ConvoEngine.SpeechPerformance or nil
     if Perf and type(Perf.Interrupt) == "function" and type(record) == "table" then
         pcall(Perf.Interrupt, record, "combat_flee_override", now)
     end

@@ -8,7 +8,7 @@ PNC.SemanticSpeechPresentationInternal =
 
 local Presentation = PNC.SemanticSpeechPresentation
 local H = PNC.SemanticSpeechPresentationInternal
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local clean = H.Clean
 local firstBoolean = H.FirstBoolean
 local currentPlayer = H.CurrentPlayer

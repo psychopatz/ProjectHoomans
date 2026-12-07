@@ -2,10 +2,10 @@
 -- It reuses the canonical semantic speech queue/presentation path and never
 -- resolves meaning or generates player affordances for observer-only packets.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local ScenePresentation = PNC.Semantics.InteractionScenePresentation or {}
-PNC.Semantics.InteractionScenePresentation = ScenePresentation
+local ScenePresentation = PNC.ConvoEngine.InteractionScenePresentation or {}
+PNC.ConvoEngine.InteractionScenePresentation = ScenePresentation
 
 ScenePresentation.VERSION = 1
 ScenePresentation.OVERHEARD_JOIN_TTL_MS = 18000

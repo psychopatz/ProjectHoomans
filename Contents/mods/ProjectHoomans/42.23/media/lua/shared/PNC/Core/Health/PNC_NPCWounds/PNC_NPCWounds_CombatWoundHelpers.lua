@@ -41,7 +41,7 @@ function Internal.NotifyWoundCallout(record, partId, wound, damage, now, extra)
     if type(health) == "table" and (health.state == "dead" or health.state == "incapacitated") then
         return false
     end
-    local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
+    local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
     if not callouts or type(callouts.OnNPCWoundReceived) ~= "function" then return false end
     return callouts.OnNPCWoundReceived(record, {
         partId = partId or (wound and wound.partId),

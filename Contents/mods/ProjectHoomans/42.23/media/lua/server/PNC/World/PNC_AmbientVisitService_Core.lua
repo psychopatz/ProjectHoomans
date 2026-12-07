@@ -132,10 +132,10 @@ end
 
 local function copyBounds(bounds)
     if type(bounds) ~= "table" then return nil end
-    if PNC.Semantics and PNC.Semantics.CampSite
-        and PNC.Semantics.CampSite.NormalizeBounds
+    if PNC.ConvoEngine and PNC.ConvoEngine.CampSite
+        and PNC.ConvoEngine.CampSite.NormalizeBounds
     then
-        return PNC.Semantics.CampSite.NormalizeBounds(bounds)
+        return PNC.ConvoEngine.CampSite.NormalizeBounds(bounds)
     end
     return primitiveCopy(bounds)
 end

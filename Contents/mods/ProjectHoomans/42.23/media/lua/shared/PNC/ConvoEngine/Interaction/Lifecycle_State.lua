@@ -1,7 +1,6 @@
 -- Ordered state lifecycle entry point. Mutable storage providers load before
 -- transitions, projections and persistence consumers.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Lifecycle = PNC.ConvoEngine.InteractionLifecycle or {}

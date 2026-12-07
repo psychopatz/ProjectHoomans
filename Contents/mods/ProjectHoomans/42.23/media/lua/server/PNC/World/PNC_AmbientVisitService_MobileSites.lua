@@ -108,7 +108,7 @@ local function adjustAnchorAwayFromHazards(site)
 end
 
 local function resolveMobileShelterSite(record, zombie, order, at)
-    local resolver = PNC.Semantics and PNC.Semantics.CampSiteResolver
+    local resolver = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteResolver
     local key = mobileShelterKey(order)
     local failed = key and Service.Runtime.mobileSites[key] or nil
     local cached = cachedMobileSite(key, at)

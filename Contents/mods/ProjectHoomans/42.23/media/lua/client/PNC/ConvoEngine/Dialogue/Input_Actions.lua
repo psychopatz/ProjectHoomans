@@ -1,13 +1,12 @@
 -- Stable semantic action-dispatch entry point.
 -- Keep the Input.Internal action API and require path unchanged.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-require "PNC/Semantics/PNC_SemanticDiagnostics"
-require "PNC/Semantics/PNC_SemanticWorldTargetHints"
-require "PNC/Semantics/PNC_SemanticCampSiteHints"
-require "PNC/Semantics/PNC_SemanticCampSite"
+require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
+require "PNC/ConvoEngine/PNC_SemanticWorldTargetHints"
+require "PNC/ConvoEngine/PNC_SemanticCampSiteHints"
+require "PNC/ConvoEngine/PNC_SemanticCampSite"
 require "PNC/ConvoEngine/Dialogue/Input_ActionContext"
 require "PNC/ConvoEngine/Dialogue/Input_ActionTargetHints"
 require "PNC/ConvoEngine/Dialogue/Input_TaskDispatch"

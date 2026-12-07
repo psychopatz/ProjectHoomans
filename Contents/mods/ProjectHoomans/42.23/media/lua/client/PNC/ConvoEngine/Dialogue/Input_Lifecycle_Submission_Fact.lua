@@ -5,7 +5,6 @@
 -- original IR and lets the normal local response/catalog realization consume
 -- it; it never starts or changes an excursion.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Input = PNC.ConvoEngine.DialogueInput
 local Internal = Input.Internal

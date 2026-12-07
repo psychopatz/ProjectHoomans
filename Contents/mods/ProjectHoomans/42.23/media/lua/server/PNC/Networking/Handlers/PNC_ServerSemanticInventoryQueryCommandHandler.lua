@@ -9,8 +9,8 @@ local Const = PNC.Const
 Router.Register(Const.CMD_SEMANTIC_INVENTORY_QUERY_REQUEST, function(
     player, args
 )
-    local service = PNC.Semantics
-        and PNC.Semantics.InventoryQueryService
+    local service = PNC.ConvoEngine
+        and PNC.ConvoEngine.InventoryQueryService
     if service and type(service.HandleRequest) == "function" then
         service.HandleRequest(args or {}, {
             player = player,

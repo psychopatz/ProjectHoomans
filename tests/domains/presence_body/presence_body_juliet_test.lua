@@ -1296,7 +1296,7 @@ T.suite("presence_body.presence_body_juliet", function()
             "shared",
             "PNC/ConvoEngine/TokenFormatter.lua"
         )
-        T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCatalog.lua")
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCatalog.lua")
         local Suggestions = T.load(
             "ProjectHoomans",
             "shared",
@@ -1594,9 +1594,7 @@ T.suite("presence_body.presence_body_juliet", function()
         PsychopatzCore = PsychopatzCore or {}
         PNC = PNC or {
             Const = { MODULE = "PNC" },
-            Core = { IsClientOnly = function() return false end, Now = function() return 100 end },
-            Semantics = {},
-            ConvoEngine = {},
+            Core = { IsClientOnly = function() return false end, Now = function() return 100 end },            ConvoEngine = {},
         }
 
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
@@ -1604,7 +1602,7 @@ T.suite("presence_body.presence_body_juliet", function()
         require "PsychopatzCore/ConvoEngine/DialogueRouter"
         local Affordance = require "PsychopatzCore/ConvoEngine/Affordance"
         local Context = require "PNC/ConvoEngine/Dialogue/ContextState"
-        require "PNC/Semantics/PNC_SemanticCatalog"
+        require "PNC/ConvoEngine/PNC_SemanticCatalog"
         require "PNC/ConvoEngine/Registry"
         require "PNC/ConvoEngine/Manifest"
         local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
@@ -2777,7 +2775,7 @@ T.suite("presence_body.presence_body_juliet", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Catalog = T.load(

@@ -229,8 +229,8 @@ function Service.BuildSnapshot(selectedNpcId, player, statusMessage)
             jointLeaseStats = lStats,
             workReconcilers = listWorkReconcilers(),
             allyWarningStats = PNC.Perception and PNC.Perception.AllyWarningStats or {},
-            pendingAllyReplies = PNC.Semantics and PNC.Semantics.CombatTargetCallouts
-                and tonumber(PNC.Semantics.CombatTargetCallouts.PendingReplyCount) or 0,
+            pendingAllyReplies = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts
+                and tonumber(PNC.ConvoEngine.CombatTargetCallouts.PendingReplyCount) or 0,
         },
         lastActionStatus = statusMessage or Service._lastActionStatus,
     }
@@ -436,7 +436,7 @@ function Service.PerformAction(player, args)
                     z = tonumber(target.z) or 0,
                 }
             end
-            local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts or nil
+            local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
             if callouts and type(callouts.OnTargetChanged) == "function" then
                 local ok, res = callouts.OnTargetChanged({
                     target = threat,

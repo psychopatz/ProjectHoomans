@@ -159,7 +159,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
 
         T.load("ProjectHoomans", "shared", "PNC/Core/Diagnostics/PNC_PerformanceScalingDiagnostics.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Diagnostics/PNC_PerformanceScalingDiagnostics_AuditChannels.lua")
-        local Beats = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
+        local Beats = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua")
 
         -- 1. Setting registration defaults to disabled and emits zero audit logs when off.
         local setting = registeredSettings["ProjectHoomans.BeatsAudit"]
@@ -790,7 +790,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                     return true
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 CombatReactionProfile = {
                     Build = function(rec)
                         profileBuildCalls = profileBuildCalls + 1
@@ -821,8 +821,6 @@ T.suite("conversation_director.conversation_director_alpha", function()
                         }
                     end,
                 },
-            },
-            ConvoEngine = {
                 ResponseCatalog = {
                     _pools = {},
                     Register = function(poolID, def)
@@ -861,9 +859,9 @@ T.suite("conversation_director.conversation_director_alpha", function()
         local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
         ConvoDSL.EnsureActiveLanguage()
         ConvoDSL.FlushStream()
-        local Beats = require "PNC/Semantics/PNC_SemanticDialogueBeats"
-        local BC = PNC.Semantics.BeatContext
-        local IdentityBeat = PNC.Semantics.CombatAssistIdentity
+        local Beats = require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
+        local BC = PNC.ConvoEngine.BeatContext
+        local IdentityBeat = PNC.ConvoEngine.CombatAssistIdentity
 
         local stranger = {
             id = "npc_stranger_1",
@@ -1122,13 +1120,13 @@ T.suite("conversation_director.conversation_director_alpha", function()
         }
 
         local TokenFormatter = T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/TokenFormatter.lua")
-        local Audience = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticAudienceContext.lua")
+        local Audience = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticAudienceContext.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/AllyThreatEligibility.lua")
-        T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticCombatTargetCallouts_Context.lua")
-        T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticCombatTargetCallouts_Situations.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Context.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Situations.lua")
 
-        local S = PNC.Semantics.CombatTargetCallouts
-        local I = PNC.Semantics.CombatTargetCalloutsInternal
+        local S = PNC.ConvoEngine.CombatTargetCallouts
+        local I = PNC.ConvoEngine.CombatTargetCalloutsInternal
 
         -- Stub delivery and semantic line resolver to capture exact tokens & rendered text.
         local capturedCalls = {}
@@ -1423,9 +1421,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 AreWarningAllies = function(a, b)
                     return a and b and a.factionID ~= nil and a.factionID == b.factionID, "same_faction"
                 end,
-            },
-            Semantics = {},
-            ConvoEngine = {},
+            },            ConvoEngine = {},
         }
 
         T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
@@ -1446,7 +1442,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_ZombieAttack_Common.lua")
 
         local Wounds = PNC.NPCWounds
-        local Callouts = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticCombatTargetCallouts.lua")
+        local Callouts = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts.lua")
 
         local function assertCleanText(txt, label)
             T.truthy(type(txt) == "string" and txt ~= "", label .. " must produce text")
@@ -1854,7 +1850,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
 
         -- Current metadata contains the real authority boundary, never the phase
         -- vocabulary that described how the repository got here.
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load("ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
@@ -1926,12 +1922,12 @@ T.suite("conversation_director.conversation_director_alpha", function()
         end
 
         local SocialContext = require "PNC/Core/Social/PNC_SemanticSocialContext"
-        local AddressResolver = require "PNC/Semantics/PNC_SemanticAddressResolver"
+        local AddressResolver = require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
         T.equal(PNC.FlavorText, nil, "FlavorText compatibility namespace is absent")
         T.equal(PNC.FlavorAddress, nil, "FlavorAddress compatibility namespace is absent")
-        T.equal(PNC.Semantics.SocialContext, SocialContext,
+        T.equal(PNC.ConvoEngine.SocialContext, SocialContext,
             "social facts use the semantic context provider")
-        T.equal(PNC.Semantics.AddressResolver, AddressResolver,
+        T.equal(PNC.ConvoEngine.AddressResolver, AddressResolver,
             "identity terms use the semantic address resolver")
         local address = AddressResolver.Resolve({
             relationshipKind = "companion", persona = "casual", gender = "male",
@@ -2868,11 +2864,11 @@ T.suite("conversation_director.conversation_director_alpha", function()
         }
 
         require "PNC/Core/Base/PNC_Sandbox"
-        require "PNC/Semantics/PNC_SemanticDialogueBeats"
+        require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
 
         local sandbox = PNC.Sandbox
-        local Dir = PNC.Semantics.ConversationDirector
-        local Beats = PNC.Semantics.DialogueBeats
+        local Dir = PNC.ConvoEngine.ConversationDirector
+        local Beats = PNC.ConvoEngine.DialogueBeats
 
         T.truthy(type(Dir) == "table", "ConversationDirector module loaded")
 
@@ -2988,12 +2984,12 @@ T.suite("conversation_director.conversation_director_alpha", function()
         Dir.ResetRuntime()
         Beats.ResetRuntime()
         local delivered = {}
-        PNC.Semantics.SpeechTransport.ResolveLine = function(speaker, poolID, act, domain, ref, addressee, tokens, opts)
+        PNC.ConvoEngine.SpeechTransport.ResolveLine = function(speaker, poolID, act, domain, ref, addressee, tokens, opts)
             local topic = opts and opts.topic or "unknown"
             local role = opts and opts.replyRole or "open"
             return tostring(topic) .. "|" .. tostring(role), { poolID = poolID }
         end
-        PNC.Semantics.SpeechTransport.Deliver = function(speaker, now, opts)
+        PNC.ConvoEngine.SpeechTransport.Deliver = function(speaker, now, opts)
             delivered[#delivered + 1] = {
                 speaker = speaker and speaker.id or nil,
                 text = opts and opts.text or nil,
@@ -3237,7 +3233,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                     return { fallback = true }
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 SemanticDialogueRuntime = {
                     IsEnabled = function() return true end,
                 },

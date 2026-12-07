@@ -1,6 +1,5 @@
 -- Pool resolution helpers for semantic social reactions.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Reactions = PNC.ConvoEngine.SocialReactions or {}

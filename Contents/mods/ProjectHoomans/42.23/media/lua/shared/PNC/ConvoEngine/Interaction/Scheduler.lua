@@ -1,12 +1,11 @@
 -- Event-driven bounded interaction-scene scheduler.
 -- No tick hook lives here: callers explicitly open scenes and submit stimuli.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Director = require "PNC/ConvoEngine/Interaction/Director"
 local Stimulus = require "PNC/ConvoEngine/Interaction/Stimulus"
-local ValueBounds = require "PNC/Semantics/PNC_SemanticValueBounds"
+local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local Scheduler = PNC.ConvoEngine.InteractionScheduler or {}
 PNC.ConvoEngine.InteractionScheduler = Scheduler

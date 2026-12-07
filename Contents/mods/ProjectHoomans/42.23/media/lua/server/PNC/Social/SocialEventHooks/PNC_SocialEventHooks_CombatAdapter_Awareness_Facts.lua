@@ -17,19 +17,19 @@ local Registry = PNC.Registry
 local Perception = PNC.Perception
 local Const = PNC.Const
 local Network = PNC.Network
-local EncounterIntent = PNC.Semantics
-    and PNC.Semantics.CombatEncounterIntent
-    or require "PNC/Semantics/PNC_SemanticCombatEncounterIntent"
-local CombatReactionProfile = PNC.Semantics
-    and PNC.Semantics.CombatReactionProfile
-    or require "PNC/Semantics/PNC_SemanticCombatReactionProfile"
+local EncounterIntent = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatEncounterIntent
+    or require "PNC/ConvoEngine/PNC_SemanticCombatEncounterIntent"
+local CombatReactionProfile = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatReactionProfile
+    or require "PNC/ConvoEngine/PNC_SemanticCombatReactionProfile"
 local TacticalSpatial = PNC.TacticalSpatialProjection
     or require "PNC/Core/Spatial/PNC_TacticalSpatialProjection"
-local TacticalLanguage = PNC.Semantics
-    and PNC.Semantics.TacticalSpatialLanguage
-    or require "PNC/Semantics/PNC_SemanticTacticalSpatialLanguage"
-local ContextProviders = PNC.Semantics
-    and PNC.Semantics.SocialContext or nil
+local TacticalLanguage = PNC.ConvoEngine
+    and PNC.ConvoEngine.TacticalSpatialLanguage
+    or require "PNC/ConvoEngine/PNC_SemanticTacticalSpatialLanguage"
+local ContextProviders = PNC.ConvoEngine
+    and PNC.ConvoEngine.SocialContext or nil
 if type(ContextProviders) ~= "table" then
     local ok, loaded = pcall(require, "PNC/Core/Social/PNC_SemanticSocialContext")
     ContextProviders = ok and loaded or nil

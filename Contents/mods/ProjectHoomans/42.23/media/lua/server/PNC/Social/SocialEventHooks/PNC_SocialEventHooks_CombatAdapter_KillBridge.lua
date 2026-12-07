@@ -13,10 +13,10 @@ PNC.SocialEventHooksInternal = PNC.SocialEventHooksInternal or {}
 local Hooks = PNC.SocialEventHooks
 local H = PNC.SocialEventHooksInternal
 local ReactionService = PNC.SemanticCombatReactionService
-    or PNC.Semantics and PNC.Semantics.CombatReactionService
+    or PNC.ConvoEngine and PNC.ConvoEngine.CombatReactionService
 if not ReactionService then
     local ok, loaded = pcall(
-        require, "PNC/Semantics/PNC_SemanticCombatReactionService"
+        require, "PNC/ConvoEngine/PNC_SemanticCombatReactionService"
     )
     ReactionService = ok and loaded or nil
 end

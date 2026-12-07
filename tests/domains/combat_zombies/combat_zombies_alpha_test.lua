@@ -522,7 +522,7 @@ T.suite("combat_zombies.combat_zombies_alpha", function()
             return nil
         end
 
-        local Callouts = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticCombatTargetCallouts.lua")
+        local Callouts = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts.lua")
 
         local function makeNPC(id, opts)
             opts = opts or {}
@@ -1243,12 +1243,12 @@ T.suite("combat_zombies.combat_zombies_alpha", function()
             PNC.NPCTraitContext = PNC.NPCTraitContext or {
                 Collect = function(record) return record and record.npcTraits or {} end,
             }
-            T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCombatReactionProfile.lua")
-            T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCombatWeaponContext.lua")
-            T.load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCombatMoment.lua")
-            local CombatReactionService = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticCombatReactionService.lua")
-            local BeatContext = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticBeatContext.lua")
-            local DialogueBeats = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
+            T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCombatReactionProfile.lua")
+            T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCombatWeaponContext.lua")
+            T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCombatMoment.lua")
+            local CombatReactionService = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatReactionService.lua")
+            local BeatContext = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticBeatContext.lua")
+            local DialogueBeats = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua")
             local EventBus = require "PsychopatzCore/Events/PC_EventBus"
             local Message = require "PsychopatzCore/Conversation/PsychopatzConversationMessage"
             local FlavorClient = require "PsychopatzCore/Conversation/PsychopatzSocialFlavorClient"
@@ -1507,8 +1507,8 @@ T.suite("combat_zombies.combat_zombies_alpha", function()
                     WorldAgeHours = function() return 1 end,
                 }
                 PNC.Relationships = PNC.Relationships or { AddMemory = function() return true end }
-                PNC.Semantics.SocialReactions = PNC.Semantics.SocialReactions or PNC.ConvoEngine.SocialReactions
-                PNC.Semantics.SocialContext = PNC.Semantics.SocialContext or {
+                PNC.ConvoEngine.SocialReactions = PNC.ConvoEngine.SocialReactions or PNC.ConvoEngine.SocialReactions
+                PNC.ConvoEngine.SocialContext = PNC.ConvoEngine.SocialContext or {
                     ResolveNPCType = function() return "companion" end,
                 }
                 T.load("ProjectHoomans", "server",

@@ -601,7 +601,7 @@ T.suite("presence_body.presence_body_alpha", function()
             },
         }
 
-        local Beats = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
+        local Beats = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua")
 
         -- 1. House alarm start fires across BOTH groups (3 speakers in G1, 2 in G2 staggered).
         worldSoundHandlers[1](104, 100, 0, 600, 600, { _javaSimpleName = "Alarm" })
@@ -678,7 +678,7 @@ T.suite("presence_body.presence_body_alpha", function()
         nowMs = nowMs + 60000
         local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
         CoPresence.Reset()
-        if PNC.Semantics.ConversationDirector then PNC.Semantics.ConversationDirector.ResetRuntime() end
+        if PNC.ConvoEngine.ConversationDirector then PNC.ConvoEngine.ConversationDirector.ResetRuntime() end
         local submittedSpec = nil
         local ambOk, ambReason = CoPresence.TryTriggerAmbientBubble(nowMs, {
             player = { x = g1a.x or 100, y = g1a.y or 100, z = g1a.z or 0 },
@@ -786,7 +786,7 @@ T.suite("presence_body.presence_body_alpha", function()
         -- 2. Event-driven world-event reaction (faceLocation + WorldKnowledge.Acquire + ConvoDSL beat)
         local emitted = {}
         local registeredHooks = {}
-        PNC.Semantics = {
+        PNC.ConvoEngine = {
             DialogueBeats = {
                 RegisterHook = function(name, def) registeredHooks[name] = def end,
                 Emit = function(eventType, payload, now)
@@ -836,13 +836,13 @@ T.suite("presence_body.presence_body_alpha", function()
             },
         }
 
-        T.load(SERVER .. "Semantics/PNC_SemanticDialogueBeats_Environment.lua")
+        T.load(SERVER .. "ConvoEngine/PNC_SemanticDialogueBeats_Environment.lua")
         T.truthy(registeredHooks["ambient.rain_shelter.enter"], "registers rain_shelter.enter hook")
         T.truthy(registeredHooks["ambient.rain_shelter.clear"], "registers rain_shelter.clear hook")
         T.truthy(registeredHooks["ambient.world_event.react"], "registers world_event.react hook")
         T.truthy(registeredHooks["ambient.player_sight"], "registers player_sight hook")
 
-        local okReact = PNC.Semantics.DialogueBeats.OnWorldEventNearNPCs({
+        local okReact = PNC.ConvoEngine.DialogueBeats.OnWorldEventNearNPCs({
             x = 35, y = 25, topic = "meta_gunshot", factID = "fact:gunshot_1",
         }, 100000)
         T.truthy(okReact, "nearby neutral pair reacts to gunshot")
@@ -1002,8 +1002,8 @@ T.suite("presence_body.presence_body_alpha", function()
             },
         }
 
-        local Beats = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticDialogueBeats.lua")
-        local Aud = PNC.Semantics.AudienceContext
+        local Beats = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticDialogueBeats.lua")
+        local Aud = PNC.ConvoEngine.AudienceContext
 
         -- 1. AudienceContext: solo player, pair (NPC + player), 3+ group, never self-addresses.
         local a1 = Aud.Resolve(alex, { alex }, { includeNearbyPlayer = true, targetCount = 1 })
@@ -1383,7 +1383,7 @@ T.suite("presence_body.presence_body_alpha", function()
         Registry.Reset()
 
         local Compiler = require "PNC/ConvoEngine/BehaviorScriptCompiler"
-        local PickupProvider = require "PNC/Semantics/ActionPlanProviders/PNC_SemanticActionPlanPickupProvider"
+        local PickupProvider = require "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanPickupProvider"
 
         local colonist = { id = "npc_meghan", name = "Meghan patz", alive = true, tacticalClass = "colonist", x = 10, y = 10, z = 0 }
         local stranger = { id = "npc_stranger", name = "Bob", alive = true, tacticalClass = "neutral", x = 10, y = 10, z = 0 }
@@ -1542,7 +1542,7 @@ T.suite("presence_body.presence_body_alpha", function()
         T.equal(rDeny, "colonist_control_required", "returns colonist_control_required")
 
         -- 7) Full 12-Primitive ISA multi-step chains
-        local ActionsProvider = require "PNC/Semantics/ActionPlanProviders/PNC_SemanticActionPlanWorldInteractProvider"
+        local ActionsProvider = require "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanWorldInteractProvider"
 
         -- Chain A: "close the curtains in this room, turn off the tv, then sit down"
         local pA = Compiler.CompileFromText(
@@ -1629,7 +1629,7 @@ T.suite("presence_body.presence_body_alpha", function()
         -- 8) Player-room context + Spoken Plan Affirmation + Stop Words + Follow Override + Restart Safety
         local spokenLog = {}
         _G.PNC.Core = { Now = function() return 10000 end }
-        _G.PNC.Semantics = {
+        _G.PNC.ConvoEngine = {
             SpeechTransport = {
                 ResolveLine = function(rec, opts)
                     local summary = opts.tokens and opts.tokens["slot.plan.summary"] or ""
@@ -1659,7 +1659,7 @@ T.suite("presence_body.presence_body_alpha", function()
             end,
         }
 
-        local Runner = require "PNC/Semantics/ActionPlanProviders/PNC_BehaviorScriptRunner"
+        local Runner = require "PNC/ConvoEngine/ActionPlanProviders/PNC_BehaviorScriptRunner"
 
         -- 8a) "lets scavenge this room" resolves player's room (kitchen) + pure primitive coords + natural summary
         local pRoom, eRoom = Compiler.CompileFromText("lets scavenge this room", colonist, playerInKitchen, { groupParticipants = participants })
@@ -1731,7 +1731,7 @@ T.suite("presence_body.presence_body_alpha", function()
             { id = "npc_ellise", name = "Ellise patz", firstName = "Ellise" },
         }
         local mockSeatResult = nil
-        _G.PNC.Semantics.WorldTargetResolver = {
+        _G.PNC.ConvoEngine.WorldTargetResolver = {
             FindNearbySeat = function() return mockSeatResult end,
         }
 
@@ -1800,7 +1800,7 @@ T.suite("presence_body.presence_body_alpha", function()
         T.equal(#stoppedScenes, 1, "AnimationScenes.Stop called once to yield conversation hold")
 
         -- Update mock SpeechTransport ResolveLine to expose slot.item.name as well
-        _G.PNC.Semantics.SpeechTransport.ResolveLine = function(rec, opts)
+        _G.PNC.ConvoEngine.SpeechTransport.ResolveLine = function(rec, opts)
             local tok = (opts.tokens and (opts.tokens["slot.plan.summary"] or opts.tokens["slot.item"])) or ""
             return tostring(opts.role) .. ":" .. tostring(tok), {
                 poolID = opts.poolID,
@@ -1888,7 +1888,7 @@ T.suite("presence_body.presence_body_alpha", function()
             animRequests[#animRequests + 1] = sceneId
             return true
         end
-        _G.PNC.Semantics.SpeechTransport.ResolveLine = function(rec, opts)
+        _G.PNC.ConvoEngine.SpeechTransport.ResolveLine = function(rec, opts)
             local tok = (opts.tokens and (opts.tokens["slot.loot.summary"] or opts.tokens["slot.plan.summary"] or opts.tokens["slot.item"])) or ""
             return tostring(opts.role) .. ":" .. tostring(tok), {
                 poolID = opts.poolID,
@@ -1945,7 +1945,7 @@ T.suite("presence_body.presence_body_alpha", function()
         T.equal(PickupProvider.IsTileClaimedByOther(10, 10, 0, "npc_rory", 23100), false, "tile claim released cleanly")
 
         -- 16) MarketSense catalog matching + O(1) memoization + rich category summaries
-        local MSAdapter = require "PNC/Semantics/PNC_SemanticMarketSenseAdapter"
+        local MSAdapter = require "PNC/ConvoEngine/PNC_SemanticMarketSenseAdapter"
         MSAdapter.ResetProfileCache()
         local msCallCount = 0
         local mockMSCatalog = {
@@ -2920,7 +2920,7 @@ T.suite("presence_body.presence_body_alpha", function()
             KnowledgeInterest = {
                 CollectNPCIDs = function() return { "npc_interest" } end,
             },
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         PsychopatzCore = {
@@ -2996,7 +2996,7 @@ T.suite("presence_body.presence_body_alpha", function()
             "semantic cognition lost its conversation token")
 
         PNC.Core.IsClientOnly = function() return false end
-        PNC.Semantics.CognitionService = {
+        PNC.ConvoEngine.CognitionService = {
             HandleRequest = function(_, args)
                 return args.npcID == "npc-local", "accepted"
             end,

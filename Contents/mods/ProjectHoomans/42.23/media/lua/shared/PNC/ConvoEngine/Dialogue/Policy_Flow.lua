@@ -1,7 +1,6 @@
 -- Semantic dialogue policy public decision/process flow.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local IR = Semantic.IR
@@ -160,7 +159,7 @@ function Policy.Process(text, state, context, options)
         if type(committedFlow) == "table" then
             result.flow = committedFlow
             if committedFlow.flowId == "combat.injury.triage_exchange" then
-                local callouts = PNC.Semantics and PNC.Semantics.CombatTargetCallouts
+                local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts
                 if type(callouts) == "table"
                     and type(callouts.HandoffInjuryBeatToScene) == "function"
                 then

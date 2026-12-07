@@ -3,15 +3,15 @@
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 
-require "PNC/Semantics/PNC_SemanticAddressResolver"
+require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 local FarewellRole = require "PNC/ConvoEngine/Dialogue/FarewellRole"
-local AddressResolver = PNC.Semantics
-    and PNC.Semantics.AddressResolver
-    or require "PNC/Semantics/PNC_SemanticAddressResolver"
+local AddressResolver = PNC.ConvoEngine
+    and PNC.ConvoEngine.AddressResolver
+    or require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 
 local Context = PNC.Conversation.FarewellContext or {}
 PNC.Conversation.FarewellContext = Context
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 
 local function clean(value, fallback)
     value = tostring(value or "")

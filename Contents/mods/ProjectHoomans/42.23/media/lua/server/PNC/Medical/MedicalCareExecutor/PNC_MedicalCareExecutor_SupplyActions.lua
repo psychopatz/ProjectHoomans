@@ -214,7 +214,7 @@ function Executor.RequestBandageSupport(taskID)
                 allowRestrictedZones = false,
             })
             if ripOk == true then
-                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if beats and type(beats.Emit) == "function" then
                     beats.Emit("medical_rescue.scavenge_rags", {
                         rescuer = requester,

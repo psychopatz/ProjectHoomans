@@ -29,8 +29,8 @@ if not CompanionSpeech then
     )
     CompanionSpeech = ok and loaded or nil
 end
-local ContextProviders = PNC.Semantics
-    and PNC.Semantics.SocialContext or nil
+local ContextProviders = PNC.ConvoEngine
+    and PNC.ConvoEngine.SocialContext or nil
 if type(ContextProviders) ~= "table" then
     local ok, loaded = pcall(
         require,
@@ -240,7 +240,7 @@ function Service.TryGreet(player, target, at, actorKey)
     end
     local nowMsVal = PNC.Core and type(PNC.Core.Now) == "function"
         and tonumber(PNC.Core.Now()) or (tonumber(at) or 0) * 3600000
-    local speechPerf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    local speechPerf = PNC.ConvoEngine and PNC.ConvoEngine.SpeechPerformance or nil
     if speechPerf and type(speechPerf.Perform) == "function" then
         speechPerf.Perform(record, {
             anim = "greeting.wavehi",
@@ -261,7 +261,7 @@ function Service.TryGreet(player, target, at, actorKey)
             }
         )
     end
-    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    local transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if transport and type(transport.DeliverToPlayer) == "function"
         and Network and type(Network.SendConversationRelationshipForNPC) == "function"
     then

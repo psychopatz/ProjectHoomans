@@ -16,8 +16,8 @@ local BehaviorCombat = H.BehaviorCombat
 local Perception = H.Perception
 local TryRespondToImmediateThreat = H.TryRespondToImmediateThreat
 local SetFollowMode = H.SetFollowMode
-local EncounterIntent = PNC.Semantics
-    and PNC.Semantics.CombatEncounterIntent or nil
+local EncounterIntent = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatEncounterIntent or nil
 
 function H.TryHandle(record, zombie, followState, hazard, retreatState, now)
     local hordeCount = tonumber(hazard and hazard.count) or 0

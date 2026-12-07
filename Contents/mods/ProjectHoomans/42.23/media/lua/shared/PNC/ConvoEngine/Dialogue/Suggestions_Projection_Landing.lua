@@ -1,5 +1,4 @@
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions
 local Internal = Suggestions.Internal

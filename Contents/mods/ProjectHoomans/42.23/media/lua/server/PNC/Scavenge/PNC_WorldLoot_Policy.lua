@@ -415,7 +415,7 @@ function WorldLoot.MatchesExplicitFilter(item, filter)
     if itemCat and itemCat == f then
         return true, itemCat
     end
-    local ms = PNC.Semantics and PNC.Semantics.MarketSenseAdapter or nil
+    local ms = PNC.ConvoEngine and PNC.ConvoEngine.MarketSenseAdapter or nil
     if ms and type(ms.MatchesCategory) == "function" then
         local ok, matched = pcall(ms.MatchesCategory, item, f)
         if ok and matched == true then return true, resolvedCat or itemCat or f end

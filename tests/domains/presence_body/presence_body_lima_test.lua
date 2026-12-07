@@ -660,13 +660,13 @@ T.suite("presence_body.presence_body_lima", function()
                 end,
             },
             Const = {},
-            Semantics = {},
+            ConvoEngine = {},
         }
 
         local Context = T.load("ProjectHoomans", "server", "PNC/WorldItems/PNC_WorldItemContext.lua")
         local Locator = T.load("ProjectHoomans", "server", "PNC/World/PNC_NearbyResourceLocator.lua")
         local Water = T.load("ProjectHoomans", "server", "PNC/World/PNC_NearbyWaterService.lua")
-        T.load("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_WorldObjects.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/Beats/PNC_SemanticBeats_WorldObjects.lua")
         local WorkOutput = T.load("ProjectHoomans", "server", "PNC/Production/PNC_WorkOutputService.lua")
 
         -- Build a 25x25 town grid (625 squares) with food containers, water sink, beat object, floor items.
@@ -726,7 +726,7 @@ T.suite("presence_body.presence_body_lima", function()
         }
 
         -- Setup SemanticBeats world-object hook
-        local Beats = PNC.Semantics.DialogueBeats
+        local Beats = PNC.ConvoEngine.DialogueBeats
         local startedThreads = 0
         Beats.FindCalmSpeakerNearPlayer = function()
             return { id = "npc-1", x = 112.5, y = 112.5, z = 0 }, nil

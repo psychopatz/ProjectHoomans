@@ -73,7 +73,7 @@ T.suite("conversation_director.convo_beat_performance", function()
         require("PNC/ConvoEngine/GrammarJoin")
         require("PNC/ConvoEngine/Social/Reaction")
 
-        local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
+        local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
         local DebugModel = require("PNC/UI/ConvoEngine/PNC_BeatDebugModel")
         Beats.ResetRuntime()
 
@@ -135,8 +135,8 @@ T.suite("conversation_director.convo_beat_performance", function()
 
         -- Verify real ConversationDirector.EvaluateCandidate and Transport.Deliver drops populate
         -- DebugModel.CollectDecisionTraces() when BeatsAuditEnabled == true
-        local Director = require("PNC/Semantics/PNC_ConversationDirector")
-        local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
+        local Director = require("PNC/ConvoEngine/PNC_ConversationDirector")
+        local Transport = require("PNC/ConvoEngine/PNC_SemanticSpeechTransport")
         local diag = PNC.PerformanceScalingDiagnostics
         if type(diag) ~= "table" then
             require("PNC/Core/Diagnostics/PNC_PerformanceScalingDiagnostics")

@@ -2433,12 +2433,12 @@ T.suite("companion_orders.companion_orders_charlie", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCatalog.lua"
+            "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
         local Catalog = T.load(
             "ProjectHoomans",

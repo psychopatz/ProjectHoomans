@@ -4,7 +4,6 @@
 -- selector.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Speech = PNC.ConvoEngine.CompanionSpeech or {}
@@ -16,8 +15,8 @@ local SpeechRealization = PNC.ConvoEngine.SpeechRealization
     or require "PNC/ConvoEngine/SpeechRealization"
 local TokenFormatter = PNC.ConvoEngine.TokenFormatter
     or require "PNC/ConvoEngine/TokenFormatter"
-local CombatReactionProfile = PNC.Semantics.CombatReactionProfile
-    or require "PNC/Semantics/PNC_SemanticCombatReactionProfile"
+local CombatReactionProfile = PNC.ConvoEngine.CombatReactionProfile
+    or require "PNC/ConvoEngine/PNC_SemanticCombatReactionProfile"
 
 Speech.VERSION = 1
 Speech.CONTENT_OWNER = "projecthoomans.dialogue_content.commands_emotes"

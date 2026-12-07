@@ -3,7 +3,6 @@
 -- This module ranks already-eligible projections. It does not discover facts,
 -- decide authority, change click frames, or execute gameplay effects.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Ranking = PNC.ConvoEngine.DialogueChoiceRanking or {}
@@ -14,8 +13,8 @@ Ranking.SCHEMA = "semantic.choice.ranking.v1"
 
 local Style = PNC.ConvoEngine.SpeechStyleContext
     or require "PNC/ConvoEngine/SpeechStyleContext"
-local ActorContext = PNC.Semantics.ActorConversationContext
-    or require "PNC/Semantics/PNC_ActorConversationContext"
+local ActorContext = PNC.ConvoEngine.ActorConversationContext
+    or require "PNC/ConvoEngine/PNC_ActorConversationContext"
 
 local CLASSES = {
     "BRANCH_CONTINUATION",

@@ -1,12 +1,11 @@
 -- Semantic dialogue audit and turn-trace payload adapter.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local DialogueInputTrace = PNC.ConvoEngine.DialogueInputTrace or {}
 PNC.ConvoEngine.DialogueInputTrace = DialogueInputTrace
-local Diagnostics = PNC.Semantics.SemanticDiagnostics
-local Handshake = PNC.Semantics.SemanticCapabilityHandshake
+local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
+local Handshake = PNC.ConvoEngine.SemanticCapabilityHandshake
 
 local function ensureHandshake()
     if Diagnostics

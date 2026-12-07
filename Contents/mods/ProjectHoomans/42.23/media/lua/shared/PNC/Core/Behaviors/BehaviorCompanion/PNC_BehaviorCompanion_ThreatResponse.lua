@@ -8,8 +8,8 @@ local Targeting = PNC.BehaviorTargeting
 local BehaviorCombat = PNC.BehaviorCombat
 local Perception = PNC.Perception
 local CombatTactics = PNC.CombatTactics
-local EncounterIntent = PNC.Semantics
-    and PNC.Semantics.CombatEncounterIntent or nil
+local EncounterIntent = PNC.ConvoEngine
+    and PNC.ConvoEngine.CombatEncounterIntent or nil
 
 local function targetWithinConstraint(target, constraint)
     local dx

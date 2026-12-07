@@ -1743,8 +1743,8 @@ T.suite("conversation_director.conversation_director_bravo", function()
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
         T.load(SHARED .. "PNC/Conversation/Memory/PNC_ConversationMemory.lua")
         T.load(SHARED .. "PNC/ConvoEngine/Dialogue/ContextState.lua")
-        T.load(CLIENT .. "PNC/Semantics/PNC_SemanticGiftLifecycle.lua")
-        T.load(CLIENT .. "PNC/Semantics/PNC_SemanticGiftContext.lua")
+        T.load(CLIENT .. "PNC/ConvoEngine/PNC_SemanticGiftLifecycle.lua")
+        T.load(CLIENT .. "PNC/ConvoEngine/PNC_SemanticGiftContext.lua")
         T.load(COMMON_SHARED
             .. "PNC/Conversation/Composition/PNC_ConversationAdopterDefinitions.lua")
         T.load("PsychopatzCore", "common",
@@ -3520,15 +3520,15 @@ print("PY_VOICE_GUARD_OK")
 
         -- 5. Verify PNC_ChronologyMilestones.lua emits declarative beat context without hardcoded text
         local deliveredOpts = nil
-        PNC.Semantics = PNC.Semantics or {}
-        PNC.Semantics.SpeechTransport = {
+        PNC.ConvoEngine = PNC.ConvoEngine or {}
+        PNC.ConvoEngine.SpeechTransport = {
             Deliver = function(_, _, opts)
                 deliveredOpts = opts
                 return 1
             end,
         }
-        T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_ChronologyMilestones.lua")
-        local Milestones = PNC.Semantics.ChronologyMilestones
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_ChronologyMilestones.lua")
+        local Milestones = PNC.ConvoEngine.ChronologyMilestones
         Milestones.ResetRuntime()
         local res = Milestones.EvaluateActor({
             id = "npc:d6_test",
@@ -3546,8 +3546,8 @@ print("PY_VOICE_GUARD_OK")
         T.equal(deliveredOpts.context.socialStyle, "warm")
 
         -- 6. Verify graceful dynamic-token rendering across TokenFormatter & SpeechTransport
-        PNC.Semantics.SpeechTransport = nil
-        local SpeechTransport = T.load("ProjectHoomans", "server", "PNC/Semantics/PNC_SemanticSpeechTransport.lua")
+        PNC.ConvoEngine.SpeechTransport = nil
+        local SpeechTransport = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticSpeechTransport.lua")
         local TokenFormatter = require "PNC/ConvoEngine/TokenFormatter"
 
         -- Known name + location resolve cleanly
@@ -3703,7 +3703,7 @@ print("PY_VOICE_GUARD_OK")
                     return true
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {},
                 ConversationDirector = {
                     EvaluateCandidate = function() return true end,
@@ -3723,8 +3723,8 @@ print("PY_VOICE_GUARD_OK")
             },
         }
 
-        require "PNC/Semantics/Beats/PNC_SemanticBeats_FinalKill"
-        local Beats = PNC.Semantics.DialogueBeats
+        require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_FinalKill"
+        local Beats = PNC.ConvoEngine.DialogueBeats
 
         -- 1) Zero-overhead idle tick
         T.equal(Beats.TickFinalKillResolutions(simNow), 0, "idle tick returns 0 immediately")
@@ -3943,7 +3943,7 @@ print("PY_VOICE_GUARD_OK")
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.RuntimeRole = { AllowsServerCode = function() return true end }
         PsychopatzCore.Conversation = PsychopatzCore.Conversation or {}
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
@@ -3956,7 +3956,7 @@ print("PY_VOICE_GUARD_OK")
             "PNC/ConvoEngine/Social/Reaction.lua"
         )
         local Resolver = require "PNC/Core/Social/PNC_SemanticSocialContext"
-        local Const = PNC.Semantics.SocialContextConstants
+        local Const = PNC.ConvoEngine.SocialContextConstants
 
         local now = 5000
 
@@ -4561,7 +4561,7 @@ print("PY_VOICE_GUARD_OK")
                     return true
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 CombatReactionProfile = {
                     Build = function()
                         return {
@@ -4588,8 +4588,8 @@ print("PY_VOICE_GUARD_OK")
         PNC.ActorFacing = require "PNC/Core/Spatial/PNC_ActorFacing"
         PNC.TacticalSpatialProjection =
             require "PNC/Core/Spatial/PNC_TacticalSpatialProjection"
-        PNC.Semantics.TacticalSpatialLanguage =
-            require "PNC/Semantics/PNC_SemanticTacticalSpatialLanguage"
+        PNC.ConvoEngine.TacticalSpatialLanguage =
+            require "PNC/ConvoEngine/PNC_SemanticTacticalSpatialLanguage"
 
         T.load(
             "ProjectHoomans",
@@ -4599,7 +4599,7 @@ print("PY_VOICE_GUARD_OK")
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticCombatTargetCallouts.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts.lua"
         )
 
         local record = {
@@ -4730,10 +4730,10 @@ print("PY_VOICE_GUARD_OK")
             end,
         }
 
-        require "PNC/Semantics/PNC_SemanticDialogueBeats"
+        require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
 
-        local Beats = PNC.Semantics.DialogueBeats
-        local Dir = PNC.Semantics.ConversationDirector
+        local Beats = PNC.ConvoEngine.DialogueBeats
+        local Dir = PNC.ConvoEngine.ConversationDirector
 
         local nearNPC = { id = "n_near", name = "Maya", alive = true, presenceState = "live", x = 102, y = 100, z = 0, social = { personality = { socialStyle = "warm", sociability = 0.85 } } }
         local allyNPC = { id = "n_ally", name = "Cole", alive = true, presenceState = "live", x = 103, y = 100, z = 0, social = { personality = { socialStyle = "practical", sociability = 0.65 } } }
@@ -4759,14 +4759,14 @@ print("PY_VOICE_GUARD_OK")
         }
 
         local delivered = {}
-        PNC.Semantics.SpeechTransport.ResolveLine = function(_, spec)
+        PNC.ConvoEngine.SpeechTransport.ResolveLine = function(_, spec)
             local tok = type(spec) == "table" and spec.tokens or {}
             return tostring(spec and spec.poolID or "")
                 .. "|" .. tostring(spec and spec.role or "")
                 .. "|" .. tostring(tok["slot.skill.name"] or "")
                 .. "|" .. tostring(tok["slot.show.name"] or ""), { poolID = spec and spec.poolID }
         end
-        PNC.Semantics.SpeechTransport.Deliver = function(speaker, _, opts)
+        PNC.ConvoEngine.SpeechTransport.Deliver = function(speaker, _, opts)
             delivered[#delivered + 1] = {
                 speaker = speaker and speaker.id or nil,
                 text = opts and opts.text or "",
@@ -4919,11 +4919,11 @@ print("PY_VOICE_GUARD_OK")
                     return true, "queued", { id = "wi:1", medicalTaskId = opts.medicalTaskId }
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 DialogueBeats = {
                     _hooks = {},
                     RegisterHook = function(id, spec)
-                        PNC.Semantics.DialogueBeats._hooks[id] = spec
+                        PNC.ConvoEngine.DialogueBeats._hooks[id] = spec
                     end,
                     Emit = function(eventName, payload, at)
                         emittedBeats[#emittedBeats + 1] = { event = eventName, payload = payload, at = at }
@@ -4962,7 +4962,7 @@ print("PY_VOICE_GUARD_OK")
         PNC.MedicalCareExecutor.Internal.Treatment = PNC.Treatment
 
         T.load("ProjectHoomans", "server", "PNC/Medical/MedicalCareExecutor/PNC_MedicalCareExecutor_SupplyActions.lua")
-        T.load("ProjectHoomans", "server", "PNC/Semantics/Beats/PNC_SemanticBeats_MedicalRescue.lua")
+        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/Beats/PNC_SemanticBeats_MedicalRescue.lua")
 
         -- 1. RequestBandageSupport dispatches urgent corpse-rip and emits scavenge_rags beat.
         local ok, status = PNC.MedicalCareExecutor.RequestBandageSupport(task.id)
@@ -4976,7 +4976,7 @@ print("PY_VOICE_GUARD_OK")
         T.equal(emittedBeats[1].event, "medical_rescue.scavenge_rags", "wrong beat event")
 
         -- 2. Verify all 3 MedicalRescue beat hooks build two-way contextual plans (burn-aware).
-        local hooks = PNC.Semantics.DialogueBeats._hooks
+        local hooks = PNC.ConvoEngine.DialogueBeats._hooks
         local scavPlan = hooks["medical_rescue.scavenge_rags"].evaluate("medical_rescue.scavenge_rags", {
             rescuer = rescuer, patient = patient, taskId = task.id, now = nowMs,
         })

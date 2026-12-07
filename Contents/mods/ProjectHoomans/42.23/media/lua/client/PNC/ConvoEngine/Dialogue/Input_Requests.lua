@@ -224,15 +224,15 @@ local function giftPreferenceItemType(ir)
     end
     if not query then return nil end
 
-    local giftSelection = PNC.Semantics
-        and PNC.Semantics.GiftSelection or nil
+    local giftSelection = PNC.ConvoEngine
+        and PNC.ConvoEngine.GiftSelection or nil
     if type(giftSelection) ~= "table"
         or type(giftSelection.Find) ~= "function"
     then
         local loadedOK
         local loaded
         loadedOK, loaded = pcall(require,
-            "PNC/Semantics/PNC_SemanticGiftSelection")
+            "PNC/ConvoEngine/PNC_SemanticGiftSelection")
         giftSelection = loadedOK and type(loaded) == "table"
             and loaded or nil
     end

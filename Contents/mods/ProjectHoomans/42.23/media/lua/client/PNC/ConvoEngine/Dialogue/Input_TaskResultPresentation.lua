@@ -2,7 +2,6 @@
 -- This spoke owns conversation/group delivery; it does not alter task state.
 
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Input = PNC.ConvoEngine.DialogueInput or {}

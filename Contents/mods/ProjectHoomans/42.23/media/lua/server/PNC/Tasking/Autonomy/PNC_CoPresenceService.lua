@@ -104,7 +104,7 @@ end
 -- 2. Compiled .convo story gossip (story_gossip_world/radio/media/thematic_social)
 -- 3. General social check-in via GeneratedAffordanceProvider
 local function selectAmbientTopicSeed(record, sitId, now)
-    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     if Dir and type(Dir.GetRecentStoryMoment) == "function" then
         local factionID = record.affiliation and record.affiliation.factionID or nil
         local scopeKey = factionID and ("faction:" .. tostring(factionID)) or "world:nearby"
@@ -213,7 +213,7 @@ local function resolveSubmitter(opts)
             for _, p in ipairs(payload.participants or {}) do
                 records[#records + 1] = (type(p) == "table" and p.actor) or p
             end
-            local storyID = payload.storyID or FAMILY_TO_STORY[tostring(payload.topic or "")] or "convo.camp_rest_break"
+            local storyID = payload.storyID or STORY_ID_BY_MOMENT_TOPIC[tostring(payload.topic or "")] or "convo.camp_rest_break"
             local ok, res = sessionSvc.StartCircle({
                 id = payload.id,
                 storyID = storyID,
@@ -500,7 +500,7 @@ function Service.TryTriggerForNPC(record, at, opts)
                             at = current,
                         })
                         if ok == true then
-                            local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+                            local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
                             local tuning = Dir and type(Dir.GetSandboxTuning) == "function" and Dir.GetSandboxTuning() or nil
                             local cdScale = (tuning and tonumber(tuning.cooldownScale)) or 1.0
                             local cooldownMs = math.floor((tonumber(sitSpec.cooldownMs) or Service.DEFAULT_COOLDOWN_MS) * cdScale)
@@ -572,7 +572,7 @@ local function isHostilePair(a, b)
 end
 
 local function auditAmbientProbe(ok, reason, extraFields)
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not beats or type(beats.IsAuditEnabled) ~= "function" or beats.IsAuditEnabled() ~= true
         or type(beats.AuditLog) ~= "function"
     then
@@ -597,7 +597,7 @@ function Service.TryTriggerAmbientBubble(at, opts)
     opts = type(opts) == "table" and opts or {}
     local current = nowMs(at)
     local forceProbe = opts.forceProbe == true
-    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     local tuning = Dir and type(Dir.GetSandboxTuning) == "function" and Dir.GetSandboxTuning() or nil
     if not forceProbe and tuning and tuning.ambientEnabled == false then
         auditAmbientProbe(false, "SANDBOX_DISABLED")
@@ -643,10 +643,10 @@ function Service.TryTriggerAmbientBubble(at, opts)
     local nearby = {}
     if type(opts.candidates) == "table" then
         nearby = opts.candidates
-    elseif PNC.Semantics and PNC.Semantics.DialogueBeats
-        and type(PNC.Semantics.DialogueBeats.GetPlayerBubbleWitnesses) == "function"
+    elseif PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats
+        and type(PNC.ConvoEngine.DialogueBeats.GetPlayerBubbleWitnesses) == "function"
     then
-        nearby = PNC.Semantics.DialogueBeats.GetPlayerBubbleWitnesses(current, bubbleRadius) or {}
+        nearby = PNC.ConvoEngine.DialogueBeats.GetPlayerBubbleWitnesses(current, bubbleRadius) or {}
     elseif PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
         nearby = PNC.SpatialIndex.QueryNPCs(px, py, bubbleRadius) or {}
     end
@@ -667,7 +667,7 @@ function Service.TryTriggerAmbientBubble(at, opts)
     end
 
     -- Check cross-faction stranger encounters on a shared 90s cooldown so they never starve ambient chat.
-    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if not forceProbe
         and current >= (tonumber(Service.CrossFactionCooldownUntil) or 0)
         and beats and type(beats.TryCrossFactionEncounter) == "function"
@@ -900,7 +900,7 @@ function Service.EvaluatePlayerSight(record, player, at, opts)
     if body and type(body.faceLocation) == "function" then
         body:faceLocation(px, py)
     end
-    local beats = PNC and PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local beats = PNC and PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.Emit) == "function" then
         beats.Emit("ambient.player_sight", {
             speaker = record,

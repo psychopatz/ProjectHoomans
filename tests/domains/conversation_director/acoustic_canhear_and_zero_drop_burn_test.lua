@@ -67,10 +67,10 @@ local function setupRealBeatStack(topology)
         "PNC/Core/Base/PNC_Core",
         "PNC/Core/Networking/PNC_Network",
         "PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social",
-        "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve",
-        "PNC/Semantics/PNC_SemanticSpeechTransport",
-        "PNC/Semantics/PNC_SemanticDialogueBeats",
-        "PNC/Semantics/PNC_ConversationDirector",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport_Resolve",
+        "PNC/ConvoEngine/PNC_SemanticSpeechTransport",
+        "PNC/ConvoEngine/PNC_SemanticDialogueBeats",
+        "PNC/ConvoEngine/PNC_ConversationDirector",
     }
     for i = 1, #resetModules do
         package.loaded[resetModules[i]] = nil
@@ -91,9 +91,9 @@ local function setupRealBeatStack(topology)
     require("PNC/ConvoEngine/GrammarJoin")
     require("PNC/ConvoEngine/Social/Reaction")
 
-    local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
-    local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
-    local Director = require("PNC/Semantics/PNC_ConversationDirector")
+    local Transport = require("PNC/ConvoEngine/PNC_SemanticSpeechTransport")
+    local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
+    local Director = require("PNC/ConvoEngine/PNC_ConversationDirector")
 
     Beats.ResetRuntime()
 

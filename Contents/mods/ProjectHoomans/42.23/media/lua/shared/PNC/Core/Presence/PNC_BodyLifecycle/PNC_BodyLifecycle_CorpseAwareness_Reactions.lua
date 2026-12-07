@@ -238,7 +238,7 @@ local function resolveKnownKillerForObserver(observer, attribution)
     if rawName == "" then return "The killer" end
     local actorRef = PNC.ActorReference
     if type(actorRef) ~= "table" or type(actorRef.KnowsName) ~= "function" then
-        local ok, loaded = pcall(require, "PNC/Semantics/PNC_ActorReference")
+        local ok, loaded = pcall(require, "PNC/ConvoEngine/PNC_ActorReference")
         if ok and type(loaded) == "table" then actorRef = loaded end
     end
     local killerTarget = nil

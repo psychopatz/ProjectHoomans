@@ -1,6 +1,5 @@
 -- Pure flow preview construction and matching orchestration.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Kernel = PNC.ConvoEngine.DialogueFlowKernel
@@ -107,7 +106,7 @@ end
 function Kernel.Preview(ir, state, context, options)
     context = type(context) == "table" and context or {}
     options = type(options) == "table" and options or {}
-    local capabilityCatalog = PNC.Semantics.CapabilityCatalog
+    local capabilityCatalog = PNC.ConvoEngine.CapabilityCatalog
     if capabilityCatalog
         and type(capabilityCatalog.EnsureAutomaticGeneration) == "function"
     then

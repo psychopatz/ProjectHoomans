@@ -75,10 +75,10 @@ local function auditIdentityKnowledgeMirror(npcID, snapshot)
     ClientState.identityDisclosurePending[npcID] = nil
     local at = Core.Now and Core.Now() or 0
     local elapsed = at - (tonumber(pending.at) or at)
-    if PNC.Semantics and PNC.Semantics.SemanticDiagnostics
-        and type(PNC.Semantics.SemanticDiagnostics.Record) == "function"
+    if PNC.ConvoEngine and PNC.ConvoEngine.SemanticDiagnostics
+        and type(PNC.ConvoEngine.SemanticDiagnostics.Record) == "function"
     then
-        PNC.Semantics.SemanticDiagnostics.Record(
+        PNC.ConvoEngine.SemanticDiagnostics.Record(
             "semantic.knowledge.identity_mirrored",
             {
                 requestID = pending.requestID,

@@ -5,7 +5,7 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.CompanionCommandPresentation = PNC.CompanionCommandPresentation or {}
 
 require "PNC/Knowledge/PNC_NPCIdentityPresentation"
-require "PNC/Semantics/PNC_SemanticAddressResolver"
+require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 require "PNC/Audio/PNC_PlayerSpeech"
 local InteractionPresentationRegistry = require
     "PNC/Conversation/PNC_SemanticInteractionPresentationRegistry"
@@ -37,12 +37,12 @@ end
 local Presentation = PNC.CompanionCommandPresentation
 local Commands = PNC.CompanionCommands
 local Identity = PNC.NPCIdentityPresentation
-local Addressing = PNC.Semantics.AddressResolver
+local Addressing = PNC.ConvoEngine.AddressResolver
 local Registry = PNC.Registry
 local PlayerSpeech = PNC.PlayerSpeech
-local AddressResolver = PNC.Semantics
-    and PNC.Semantics.AddressResolver
-    or require "PNC/Semantics/PNC_SemanticAddressResolver"
+local AddressResolver = PNC.ConvoEngine
+    and PNC.ConvoEngine.AddressResolver
+    or require "PNC/ConvoEngine/PNC_SemanticAddressResolver"
 local SocialReactions = PNC.ConvoEngine and PNC.ConvoEngine.SocialReactions or nil
 if type(SocialReactions) ~= "table" then
     local ok, loaded = pcall(

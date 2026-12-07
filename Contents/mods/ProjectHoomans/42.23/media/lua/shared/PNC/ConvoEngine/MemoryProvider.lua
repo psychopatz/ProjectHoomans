@@ -4,7 +4,6 @@
 -- shared composition. Keep the implementation binding late and fail closed
 -- until Conversation registers its memory table.
 PNC = PNC or {}
-PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Provider = PNC.ConvoEngine.ConversationMemoryProvider or {}

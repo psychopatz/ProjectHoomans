@@ -7,7 +7,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
@@ -127,7 +127,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         })
 
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             Const = {
                 ORDER_FOLLOW = "follow",
             },
@@ -136,7 +136,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local Intent = T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticCombatEncounterIntent.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatEncounterIntent.lua"
         )
 
         local first = {
@@ -235,10 +235,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         local Intent = T.load(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCombatEncounterIntent.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatEncounterIntent.lua"
         )
 
         local notifications = {}
@@ -299,7 +299,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.addPackagePaths({ { "ProjectHoomans", "shared" } })
 
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             Const = { ORDER_FOLLOW = "follow" },
         }
         local Catalog = T.load(
@@ -308,7 +308,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         )
         local Moment = T.load(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCombatMoment.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatMoment.lua"
         )
         local Arbiter = T.load(
             "ProjectHoomans", "shared",
@@ -316,11 +316,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         )
         local Encounter = T.load(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCombatEncounterIntent.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatEncounterIntent.lua"
         )
         local Observatory = T.load(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCombatObservatory.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatObservatory.lua"
         )
 
         local record = {
@@ -515,7 +515,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Plan = T.load(
@@ -745,7 +745,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             { "PsychopatzCore", "common" },
         })
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         local Reactions = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Social/Reaction.lua"
@@ -856,7 +856,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
         local styleVariant = "neutral"
         PNC = {
-            Semantics = {
+            ConvoEngine = {
                 SpeechStyleContext = {
                     Resolve = function()
                         return { variant = styleVariant }
@@ -872,7 +872,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
         local Profile = T.load(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCombatReactionProfile.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatReactionProfile.lua"
         )
 
         local function build(spec)
@@ -1066,7 +1066,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             SocialEventHooks = {
                 ResolvePlayerKey = function() return "player:p1" end,
             },
-            Semantics = {
+            ConvoEngine = {
                 CombatReactionProfile = {
                     Build = function(record, _, options)
                         return {
@@ -1121,7 +1121,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
         local Service = T.load(
             "ProjectHoomans", "server",
-            "PNC/Semantics/PNC_SemanticCombatReactionService.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatReactionService.lua"
         )
 
         local emitted, reason = Service.OnPlayerKill(player, zombie, { now = now })
@@ -1300,7 +1300,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {}, Network = { ClientState = {
+        PNC = { ConvoEngine = {}, Network = { ClientState = {
             playerContext = { characterUUID = "player-one" },
             snapshots = {
                 ["npc-a"] = { id = "npc-a", activeBehavior = "FollowOwner" },
@@ -1514,7 +1514,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.addPackagePaths({ { "ProjectHoomans", "shared" } })
 
         PNC = {
-            Semantics = {},
+            ConvoEngine = {},
             Skills = {
                 ResolveWeaponSkill = function(_, fullType, attackType)
                     local value = string.lower(tostring(fullType or ""))
@@ -1532,7 +1532,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         }
         local Weapon = T.load(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/PNC_SemanticCombatWeaponContext.lua"
+            "PNC/ConvoEngine/PNC_SemanticCombatWeaponContext.lua"
         )
 
         local record = { levels = { Aiming = 8, LongBlade = 5 } }
@@ -1594,7 +1594,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        PNC = { Semantics = {} }
+        PNC = { ConvoEngine = {} }
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Catalog = T.load(
             "ProjectHoomans", "shared",
@@ -1682,7 +1682,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local Adapter = T.load(
             "ProjectHoomans",
             "client",
-            "PNC/Semantics/PNC_SemanticCommandAdapter.lua"
+            "PNC/ConvoEngine/PNC_SemanticCommandAdapter.lua"
         )
 
         local commandCalls = {}
@@ -1812,8 +1812,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local VerbFrameParser = Semantic.VerbFrameParser
         local ClausePreParser = Semantic.ClausePreParser
 
-        require "PNC/Semantics/PNC_SemanticCatalog"
-        local DiscourseResolver = require "PNC/Semantics/PNC_SemanticDiscourseResolver"
+        require "PNC/ConvoEngine/PNC_SemanticCatalog"
+        local DiscourseResolver = require "PNC/ConvoEngine/PNC_SemanticDiscourseResolver"
 
         -- 1. VerbFrame alias uniqueness audit (prevents verbs like "camp" or "stand"
         --    from silently colliding across incompatible frames).
@@ -2053,7 +2053,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
                     return nil
                 end,
             },
-            Semantics = {
+            ConvoEngine = {
                 SpeechTransport = {
                     ResolveLine = function(rec, spec)
                         return tostring(rec.id) .. ":" .. tostring(spec.poolID) .. ":" .. tostring(spec.role)
@@ -2146,9 +2146,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         }, ";")
 
         local Sem = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
-        require "PNC/Semantics/PNC_SemanticCatalog"
-        pcall(require, "PNC/Semantics/PNC_SemanticConsumptionCatalog")
-        require "PNC/Semantics/PNC_CoreSemanticPack"
+        require "PNC/ConvoEngine/PNC_SemanticCatalog"
+        pcall(require, "PNC/ConvoEngine/PNC_SemanticConsumptionCatalog")
+        require "PNC/ConvoEngine/PNC_CoreSemanticPack"
         pcall(require, "DTCommon/DTCommon_SemanticPack")
 
         local Registry = Sem.Registry
@@ -2386,7 +2386,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
                     }
                 end,
             },
-            Semantics = {},
+            ConvoEngine = {},
             Tasking = { Events = { Emit = function() end } },
         }
 
@@ -2398,30 +2398,30 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticTaskRequest.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRequest.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticActionPlanService.lua"
+            "PNC/ConvoEngine/PNC_SemanticActionPlanService.lua"
         )
-        local Plans = PNC.Semantics.ActionPlanService
+        local Plans = PNC.ConvoEngine.ActionPlanService
         Plans.PUMP_INTERVAL_MS = 0
         Plans.RECONCILE_INTERVAL_MS = 0
 
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticWorldTargetResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticWaterTargetResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticWaterTargetResolver.lua"
         )
 
         local selectedByRequest = {}
-        PNC.Semantics.ItemSelector = {
+        PNC.ConvoEngine.ItemSelector = {
             Find = function(record, request)
                 local item
                 local classification
@@ -2454,7 +2454,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             end,
         }
 
-        local WorldTargets = PNC.Semantics.WorldTargetResolver
+        local WorldTargets = PNC.ConvoEngine.WorldTargetResolver
         Plans.RegisterProvider("MOVE_TO", {
             Resolve = function(_, step, record)
                 return WorldTargets.Resolve(step.parameters.target, { record = record })
@@ -2474,17 +2474,17 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/ActionPlanProviders/PNC_SemanticActionPlanItemProvider.lua"
+            "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanItemProvider.lua"
         )
         local Requests = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/PNC_SemanticTaskRequestService.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRequestService.lua"
         )
         local Handler = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/Semantics/SemanticConsumptionTaskHandler/PNC_SemanticConsumptionTaskHandler.lua"
+            "PNC/ConvoEngine/SemanticConsumptionTaskHandler/PNC_SemanticConsumptionTaskHandler.lua"
         )
 
         local function request(action, npcID, object, requestID)
@@ -2674,12 +2674,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticContextConstraints.lua"
+            "PNC/ConvoEngine/PNC_SemanticContextConstraints.lua"
         )
         T.load(
             "ProjectHoomans",
             "shared",
-            "PNC/Semantics/PNC_SemanticContextResolver.lua"
+            "PNC/ConvoEngine/PNC_SemanticContextResolver.lua"
         )
         local ReferenceResolver = T.load(
             "ProjectHoomans",

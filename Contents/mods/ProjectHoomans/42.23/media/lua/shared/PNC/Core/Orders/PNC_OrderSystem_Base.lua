@@ -93,7 +93,7 @@ local function releaseCampBlockedTask(record)
 end
 
 local function cancelSemanticActionPlan(record, reason)
-    local semantics = PNC.Semantics
+    local semantics = PNC.ConvoEngine
     local service = semantics and semantics.ActionPlanService or nil
     local mutable
     local result
