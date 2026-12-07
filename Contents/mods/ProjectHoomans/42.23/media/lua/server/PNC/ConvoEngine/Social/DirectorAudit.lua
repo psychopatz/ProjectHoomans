@@ -286,6 +286,10 @@ end
 
 function Audit.SetEnabled(enabled)
     enabled = enabled == true
+    local diag = PNC.PerformanceScalingDiagnostics
+    if type(diag) == "table" then
+        diag.BeatsAuditEnabled = enabled
+    end
     if state.enabled == enabled then return true end
     if state.enabled == true then uninstallWrappers() end
     state.enabled = enabled
@@ -296,7 +300,57 @@ end
 function Audit.Clear()
     state.rows = {}
     state.dropped = 0
+    state.lastProbe = nil
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if beats and type(beats.ResetAuditRuntime) == "function" then
+        beats.ResetAuditRuntime()
+    end
     return true
+end
+
+local function buildBeatsBrainSnapshot()
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local curNow = now()
+    local activeThreads = 0
+    if beats and type(beats.ActiveThreads) == "table" then
+        for _ in pairs(beats.ActiveThreads) do activeThreads = activeThreads + 1 end
+    end
+    local funnelSnap = beats and type(beats.GetFunnelSnapshot) == "function"
+        and beats.GetFunnelSnapshot(8) or { funnel = {}, topDrops = {} }
+    local monitor = beats and type(beats.GetDeliveryMonitor) == "function"
+        and beats.GetDeliveryMonitor() or { byOrigin = {}, emptyTextCount = 0, duplicateCount = 0, recent = {} }
+    local banterState = beats and type(beats.GetGroupBanterAuditState) == "function"
+        and beats.GetGroupBanterAuditState(curNow) or {}
+    local tuning = dir and type(dir.GetSandboxTuning) == "function"
+        and dir.GetSandboxTuning() or nil
+    local localBubble = beats and type(beats.InspectLocalBubble) == "function"
+        and beats.InspectLocalBubble(16, curNow) or {}
+    local convoTraces = beats and type(beats.GetConvoTraces) == "function"
+        and beats.GetConvoTraces(24) or {}
+    local decisionTraces = beats and type(beats.GetDecisionTraces) == "function"
+        and beats.GetDecisionTraces(24) or {}
+    return {
+        auditEnabled = beats and type(beats.IsAuditEnabled) == "function"
+            and beats.IsAuditEnabled() == true or false,
+        tuning = copy(tuning),
+        funnel = copy(funnelSnap.funnel),
+        topDrops = copy(funnelSnap.topDrops),
+        deliveryMonitor = copy({
+            byOrigin = monitor.byOrigin,
+            emptyTextCount = monitor.emptyTextCount,
+            duplicateCount = monitor.duplicateCount,
+        }),
+        banterState = copy(banterState),
+        activeThreads = activeThreads,
+        pendingCount = beats and (tonumber(beats.PendingCount) or 0) or 0,
+        nextEnvCheckRemainingMs = beats
+            and math.max(0, math.floor((tonumber(beats.NextEnvCheckAt) or 0) - curNow)) or 0,
+        localBubble = copy(localBubble),
+        convoTraces = copy(convoTraces),
+        decisionTraces = copy(decisionTraces),
+        lastProbe = copy(state.lastProbe),
+    }
 end
 
 function Audit.BuildSnapshot()
@@ -320,6 +374,7 @@ function Audit.BuildSnapshot()
         conversation = state.conversation
             and type(state.conversation.Snapshot) == "function"
             and state.conversation:Snapshot() or nil,
+        beatsBrain = buildBeatsBrainSnapshot(),
     }
 end
 
@@ -336,6 +391,13 @@ function Audit.PerformAction(args)
         Audit.SetEnabled(not state.enabled)
     elseif action == "clear" then
         Audit.Clear()
+    elseif action == "probe_local_beat" then
+        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        if beats and type(beats.ProbeLocalBeat) == "function" then
+            state.lastProbe = beats.ProbeLocalBeat()
+        else
+            state.lastProbe = { ok = false, reason = "dialogue_beats_unavailable" }
+        end
     elseif action ~= "" and action ~= "refresh" then
         return nil, "social_director_debug_action_invalid"
     end

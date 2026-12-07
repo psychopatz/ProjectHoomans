@@ -40,10 +40,10 @@ local function safeSort(list, cmp)
     return list
 end
 
-local GROUP_BANTER_COOLDOWN_MS = 55000
-local SOLO_BANTER_COOLDOWN_MS = 70000
-local GLOBAL_BANTER_COOLDOWN_MS = 28000
-local BANTER_SEARCH_RADIUS = 14
+local GROUP_BANTER_COOLDOWN_MS = 38000
+local SOLO_BANTER_COOLDOWN_MS = 52000
+local GLOBAL_BANTER_COOLDOWN_MS = 18000
+local BANTER_SEARCH_RADIUS = 16
 local MAX_TRACKED_GROUPS = 32
 
 local groupCooldowns = {}
@@ -58,8 +58,8 @@ local banterSeq = 0
 
 local INTRO_RADIUS_SQ = 10 * 10
 local INTRO_PAIR_COOLDOWN_MS = 180000
-local NEIGHBOR_EXCHANGE_RADIUS_SQ = 8 * 8
-local NEIGHBOR_PAIR_COOLDOWN_MS = 65000
+local NEIGHBOR_EXCHANGE_RADIUS_SQ = 10 * 10
+local NEIGHBOR_PAIR_COOLDOWN_MS = 45000
 local INTRO_REPLY_FRONTIER = {
     { id = "intro_warm",    speechAct = "ACCEPT",  stance = "stance_positive", priority = 14 },
     { id = "intro_caution", speechAct = "CLARIFY", stance = "stance_neutral",  priority = 12 },
