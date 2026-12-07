@@ -325,10 +325,10 @@ function Network.BuildHealthWoundsDelta(record)
             and Wounds.BuildSnapshot(record) or nil,
         treatmentState = PNC.BehaviorTreatment
             and PNC.BehaviorTreatment.BuildSnapshot
-            and PNC.BehaviorTreatment.BuildSnapshot(record) or nil,
+            and PNC.BehaviorTreatment.BuildSnapshot(record) or { phase = "idle" },
         medicalCareState = PNC.Treatment
             and PNC.Treatment.BuildMedicalCareSnapshot
-            and PNC.Treatment.BuildMedicalCareSnapshot(record) or nil,
+            and PNC.Treatment.BuildMedicalCareSnapshot(record) or { phase = "idle" },
         bandageFeedback = type(buildBandageFeedback) == "function"
             and buildBandageFeedback(record) or nil,
         staminaCurrent = staminaInfo.current,

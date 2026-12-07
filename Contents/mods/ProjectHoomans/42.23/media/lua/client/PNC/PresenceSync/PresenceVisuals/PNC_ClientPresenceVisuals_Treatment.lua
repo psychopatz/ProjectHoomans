@@ -122,7 +122,12 @@ local function getTreatmentPresentation(snapshot)
     local partId
     local key
     local anim
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
     if medicalPhase == "treating" then
+        local finishAt = tonumber(medical.finishAt) or 0
+        if finishAt > 0 and now >= finishAt then
+            return nil
+        end
         partId = tostring(medical.partId or "")
         key = "medical:" .. tostring(medical.taskId or "")
             .. ":" .. partId .. ":" .. tostring(medical.startedAt or 0)
@@ -133,10 +138,14 @@ local function getTreatmentPresentation(snapshot)
             lootPosition = medical.lootPosition or "Mid",
             targetId = medical.patientId,
             targetKind = medical.patientKind,
-            finishAt = tonumber(medical.finishAt) or 0,
+            finishAt = finishAt,
         }
     end
     if phase ~= "bandaging" then
+        return nil
+    end
+    local selfFinishAt = tonumber(treatment.finishAt) or 0
+    if selfFinishAt > 0 and now >= selfFinishAt then
         return nil
     end
     partId = tostring(treatment.partId or "")
@@ -149,7 +158,7 @@ local function getTreatmentPresentation(snapshot)
         key = key,
         source = "self",
         anim = anim,
-        finishAt = tonumber(treatment.finishAt) or 0,
+        finishAt = selfFinishAt,
     }
 end
 

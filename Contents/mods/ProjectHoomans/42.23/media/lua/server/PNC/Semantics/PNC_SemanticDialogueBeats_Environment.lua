@@ -1149,8 +1149,43 @@ function Beats.OnWorldEventNearNPCs(eventSpec, now)
     return ok, res
 end
 
-local function onMetaAmbientSound(name, x, y)
-    local topic = META_AMBIENT_TOPICS[tostring(name or "")]
+local META_CATEGORY_TOPICS = {
+    scream = "meta_scream",
+    gunshot = "meta_gunshot",
+    helicopter = "helicopter_event",
+}
+
+local function resolveMetaAmbientTopic(name, category)
+    local raw = tostring(name or "")
+    local exact = META_AMBIENT_TOPICS[raw]
+    if exact then return exact end
+    local catTopic = META_CATEGORY_TOPICS[tostring(category or "")]
+    if catTopic then return catTopic end
+    local lower = string.lower(raw)
+    if lower == "" then return nil end
+    if string.find(lower, "scream", 1, true)
+        or string.find(lower, "eaten", 1, true)
+        or string.find(lower, "woman", 1, true)
+    then
+        return "meta_scream"
+    end
+    if string.find(lower, "gun", 1, true)
+        or string.find(lower, "shot", 1, true)
+        or string.find(lower, "pistol", 1, true)
+        or string.find(lower, "rifle", 1, true)
+    then
+        return "meta_gunshot"
+    end
+    if string.find(lower, "chopper", 1, true)
+        or string.find(lower, "heli", 1, true)
+    then
+        return "helicopter_event"
+    end
+    return nil
+end
+
+local function onMetaAmbientSound(name, x, y, category)
+    local topic = resolveMetaAmbientTopic(name, category)
     if not topic then return end
     Beats.OnWorldEventNearNPCs({
         topic = topic,
@@ -1171,7 +1206,7 @@ if engineSignals and type(engineSignals.Subscribe) == "function"
 then
     engineSignals.Subscribe("AMBIENT_META", "pnc.dialogue_beats.ambient_meta", function(sig)
         if type(sig) ~= "table" then return end
-        onMetaAmbientSound(sig.soundName, sig.x, sig.y)
+        onMetaAmbientSound(sig.soundName, sig.x, sig.y, sig.category)
     end, 30)
     Beats._MetaAmbientSoundHooked = true
 end

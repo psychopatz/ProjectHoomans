@@ -27,6 +27,10 @@ function Animation.MaintainBump(
         return false, "no_body"
     end
     now = Core and Core.Now and Core.Now() or 0
+    local leaseNum = tonumber(leaseUntil) or 0
+    if leaseNum > 0 and now >= leaseNum then
+        return false, "lease_expired"
+    end
     resolvedBumpType = Animation.ResolveBumpType(bumpType)
     modData = zombie.getModData and zombie:getModData() or nil
     if modData
