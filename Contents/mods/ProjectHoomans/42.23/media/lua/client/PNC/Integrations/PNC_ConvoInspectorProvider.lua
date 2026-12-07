@@ -142,21 +142,33 @@ local function getLiveFeed(limit)
         }
     end
     for _, t in ipairs(type(brain.decisionTraces) == "table" and brain.decisionTraces or {}) do
-        local dropped = t.dropReason ~= nil
-        out[#out + 1] = {
-            seq = t.seq or 0,
-            ts = t.ts or 0,
-            provider = "Project Hoomans",
-            status = dropped and "SKIPPED" or "INFO",
-            speaker = tostring(t.signal or "Director"),
-            poolID = tostring(t.pool or "none"),
-            summary = (dropped and "[SKIPPED] " or "[DIRECTOR] ")
-                .. tostring(t.signal or "?") .. " (" .. tostring(t.turnState or "eval") .. ")",
-            detail = (t.dropReason and ("Reason: " .. tostring(t.dropReason) .. " | ") or "")
-                .. "listeners=" .. tostring(t.acousticListeners or 0),
-            reason = t.dropReason,
-            scoreText = t.score ~= nil and (tostring(t.score) .. " / " .. tostring(t.threshold or "?")) or nil,
-        }
+        local stateStr = tostring(t.turnState or "eval")
+        if stateStr ~= "speaker_search" and stateStr ~= "beats_health" and stateStr ~= "snapshot"
+            and stateStr ~= "possible_beats" and stateStr ~= "env_state" and stateStr ~= "exposure_state"
+            and stateStr ~= "alarm_state" and stateStr ~= "world_object_state" and stateStr ~= "director_state"
+            and stateStr ~= "banter_state" and stateStr ~= "watcher_state"
+        then
+            local dropped = t.dropReason ~= nil
+            local isSpoke = (stateStr == "turn_delivered" and t.line ~= nil and tostring(t.line) ~= "")
+            out[#out + 1] = {
+                seq = t.seq or 0,
+                ts = t.ts or 0,
+                provider = "Project Hoomans",
+                status = isSpoke and "SPOKE" or (dropped and "SKIPPED" or "INFO"),
+                speaker = tostring(t.speaker or t.signal or "Director"),
+                poolID = tostring(t.pool or "none"),
+                summary = isSpoke
+                    and ("[SPOKE] " .. tostring(t.speaker or "NPC") .. ": \"" .. tostring(t.line) .. "\"")
+                    or ((dropped and "[SKIPPED] " or "[DIRECTOR] ") .. tostring(t.signal or "?") .. " (" .. stateStr .. ")"),
+                detail = isSpoke
+                    and ("pool=" .. tostring(t.pool or "none") .. " | heard by " .. tostring(t.acousticListeners or 0) .. " player(s)")
+                    or ((t.dropReason and ("Reason: " .. tostring(t.dropReason) .. " | ") or "")
+                        .. "listeners=" .. tostring(t.acousticListeners or 0)),
+                text = isSpoke and tostring(t.line) or nil,
+                reason = t.dropReason,
+                scoreText = t.score ~= nil and (tostring(t.score) .. " / " .. tostring(t.threshold or "?")) or nil,
+            }
+        end
     end
     return out
 end

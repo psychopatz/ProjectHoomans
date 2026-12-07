@@ -54,12 +54,25 @@ local introPairOrder = {}
 local neighborPairCooldowns = {}
 local neighborPairOrder = {}
 local globalBanterCooldownUntil = 0
+local crossFactionEncounterCooldownUntil = 0
+local gossipCooldownUntil = 0
 local banterSeq = 0
 
 local INTRO_RADIUS_SQ = 10 * 10
 local INTRO_PAIR_COOLDOWN_MS = 180000
 local NEIGHBOR_EXCHANGE_RADIUS_SQ = 10 * 10
 local NEIGHBOR_PAIR_COOLDOWN_MS = 45000
+local CROSS_FACTION_ENCOUNTER_COOLDOWN_MS = 90000
+local GOSSIP_COOLDOWN_MS = 42000
+
+local KNOX_GROUNDED_RUMORS = {
+    "heard the highway south is jammed solid with wrecks and dead",
+    "word is the power grid's been flickering out past the river",
+    "folks say a chopper swept over the strip mall and stirred up a horde",
+    "someone left fresh chalk marks on the clinic doors two blocks over",
+    "saw smoke rising past the warehouse district earlier",
+    "heard shots over by the gas station—could be scavengers or raiders",
+}
 local INTRO_REPLY_FRONTIER = {
     { id = "intro_warm",    speechAct = "ACCEPT",  stance = "stance_positive", priority = 14 },
     { id = "intro_caution", speechAct = "CLARIFY", stance = "stance_neutral",  priority = 12 },
@@ -143,6 +156,37 @@ if type(Beats.RegisterHook) == "function" then
                 tokens = payload.tokens,
                 context = {
                     topic = "identity_exchange",
+                },
+            })
+        end,
+    })
+
+    Beats.RegisterHook("ambient.npc_gossip", {
+        eventTypes = { "ambient.npc_gossip" },
+        priority = 28,
+        cooldownMs = 0,
+        evaluate = function(_, payload)
+            if type(Beats.BuildWorldThread) ~= "function" then return nil end
+            local a = payload and payload.anchor or nil
+            local b = payload and payload.partner or nil
+            if type(a) ~= "table" or type(b) ~= "table" then return nil end
+            return Beats.BuildWorldThread(a, b, {
+                refPrefix = "gossip:" .. pairKey(a.id, b.id),
+                family = "ambient_npc_gossip",
+                poolID = "semantic.social.stranger.encounter",
+                eventType = "ambient_stranger_encounter",
+                domain = "social",
+                channel = "social",
+                topic = "gossip_rumor",
+                openAct = "INFORM",
+                openRole = "rumor_warn_open",
+                replyAct = "ACKNOWLEDGE",
+                replyRole = "rumor_warn_reply",
+                delayMs = 1700,
+                priority = 28,
+                tokens = payload.tokens,
+                context = {
+                    topic = "gossip_rumor",
                 },
             })
         end,
@@ -563,6 +607,113 @@ local function tryNearbyNeighborExchange(groups, now, density, audit, forceProbe
     return false
 end
 
+local function pickGroundedRumorForActor(actor)
+    local wkg = PsychopatzCore and PsychopatzCore.WorldKnowledge or nil
+    if wkg and type(wkg.QueryActorFacts) == "function" and type(actor) == "table" then
+        local ok, facts = pcall(wkg.QueryActorFacts, actor.actorID or actor.id, { limit = 3 })
+        if ok and type(facts) == "table" and #facts > 0 then
+            for i = 1, #facts do
+                local f = facts[i]
+                local summary = type(f) == "table" and (f.summary or f.rumorText or f.description) or nil
+                if type(summary) == "string" and summary ~= "" then
+                    return summary
+                end
+            end
+        end
+    end
+    local idx = (banterSeq % #KNOX_GROUNDED_RUMORS) + 1
+    return KNOX_GROUNDED_RUMORS[idx]
+end
+
+local function tryAmbientGossipExchange(groups, now, density, audit, forceProbe)
+    if not forceProbe and now < gossipCooldownUntil then return false end
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local bestA, bestB = nil, nil
+    for gi = 1, #groups do
+        local members = groups[gi] and groups[gi].members or nil
+        if type(members) == "table" and #members >= 2 then
+            local offset = banterSeq % #members
+            bestA = members[(offset % #members) + 1]
+            bestB = members[((offset + 1) % #members) + 1]
+            break
+        end
+    end
+    if not bestA or not bestB then
+        local actors = {}
+        for gi = 1, #groups do
+            local members = groups[gi] and groups[gi].members or nil
+            if type(members) == "table" then
+                for mi = 1, #members do actors[#actors + 1] = members[mi] end
+            end
+        end
+        for i = 1, #actors - 1 do
+            for j = i + 1, #actors do
+                local a, b = actors[i], actors[j]
+                if not isHostilePair(a, b) then
+                    local dx = (tonumber(a.x) or 0) - (tonumber(b.x) or 0)
+                    local dy = (tonumber(a.y) or 0) - (tonumber(b.y) or 0)
+                    if (dx * dx + dy * dy) <= NEIGHBOR_EXCHANGE_RADIUS_SQ then
+                        bestA, bestB = a, b
+                        break
+                    end
+                end
+            end
+            if bestA then break end
+        end
+    end
+    if not bestA or not bestB then return false end
+
+    local pKey = pairKey(bestA.id, bestB.id)
+    local admitted = true
+    if Dir and type(Dir.EvaluateCandidate) == "function" then
+        admitted = Dir.EvaluateCandidate({
+            speaker = bestA,
+            scopeKey = "gossip:" .. pKey,
+            groupKey = "gossip:" .. pKey,
+            topic = "gossip_rumor",
+            tier = 1,
+            urgency = 28,
+            salience = 58,
+            saturationWindowMs = 45000,
+            silenceThreshold = 42,
+            markOnAdmit = false,
+            now = now,
+        })
+    end
+    if not admitted then return false end
+
+    banterSeq = banterSeq + 1
+    local rumor = pickGroundedRumorForActor(bestA)
+    local ok, res = Beats.Emit("ambient.npc_gossip", {
+        anchor = bestA,
+        partner = bestB,
+        forceProbe = forceProbe == true,
+        tokens = {
+            ["speaker.name"] = firstNameOf(bestA),
+            ["addressee.name"] = firstNameOf(bestB),
+            ["slot.rumor"] = rumor,
+        },
+    }, now)
+    if ok then
+        local cdScale = tonumber(density and density.cooldownScale) or 1.0
+        gossipCooldownUntil = now + math.floor(GOSSIP_COOLDOWN_MS * cdScale)
+        globalBanterCooldownUntil = now + math.floor(GLOBAL_BANTER_COOLDOWN_MS * cdScale)
+        if Dir and type(Dir.MarkSpoken) == "function" then
+            Dir.MarkSpoken("gossip:" .. pKey, "gossip_rumor", 1, now, bestA.id)
+        end
+        if audit then
+            Beats.AuditLog("npc_gossip", {
+                "speaker=" .. tostring(bestA.id),
+                "partner=" .. tostring(bestB.id),
+                "rumor=" .. string.sub(rumor, 1, 60),
+                "threadID=" .. tostring(res or "nil"),
+            })
+        end
+        return true, res
+    end
+    return false
+end
+
 function Beats.CheckGroupBanter(at, frame)
     local now = nowMs(at)
     local forceProbe = type(frame) == "table" and frame.forceProbe == true
@@ -608,16 +759,26 @@ function Beats.CheckGroupBanter(at, frame)
     end
 
     local audSvc = PNC.Semantics and PNC.Semantics.AudienceContext or nil
-    if type(Beats.TryCrossFactionEncounter) == "function" then
+    if (forceProbe == true or now >= crossFactionEncounterCooldownUntil)
+        and type(Beats.TryCrossFactionEncounter) == "function"
+    then
         local encOk, encRes = Beats.TryCrossFactionEncounter(groups, now, density, audit)
         if encOk then
-            globalBanterCooldownUntil = now + math.floor(GLOBAL_BANTER_COOLDOWN_MS * (tonumber(density.cooldownScale) or 1.0))
+            local cdScale = tonumber(density.cooldownScale) or 1.0
+            crossFactionEncounterCooldownUntil = now + math.floor(CROSS_FACTION_ENCOUNTER_COOLDOWN_MS * cdScale)
+            globalBanterCooldownUntil = now + math.floor(GLOBAL_BANTER_COOLDOWN_MS * cdScale)
             return true, encRes
         end
     end
     local introOk, introRes = tryCrossFactionIntroduction(groups, now, density, audit)
     if introOk then
         return true, introRes
+    end
+    if (banterSeq % 2 == 1) then
+        local gossipOk, gossipRes = tryAmbientGossipExchange(groups, now, density, audit, forceProbe)
+        if gossipOk then
+            return true, gossipRes
+        end
     end
     local hasSquadGroup = false
     for i = 1, #groups do
@@ -808,6 +969,8 @@ function Beats.ResetGroupBanterRuntime()
     neighborPairCooldowns = {}
     neighborPairOrder = {}
     globalBanterCooldownUntil = 0
+    crossFactionEncounterCooldownUntil = 0
+    gossipCooldownUntil = 0
     banterSeq = 0
 end
 

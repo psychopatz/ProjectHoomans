@@ -82,6 +82,8 @@ function Beats.RecordDecisionTrace(entry)
         floorWaitMs = tonumber(entry.floorWaitMs) or tonumber(entry.deferredMs) or 0,
         turnState = tostring(entry.turnState or entry.event or "eval"),
         dropReason = entry.dropReason or entry.reason,
+        speaker = entry.speaker,
+        line = entry.line,
     })
     while #traceRing > MAX_TRACE_RING do
         table.remove(traceRing)
@@ -423,6 +425,8 @@ function Beats.AuditLog(eventName, fields)
             elseif k == "deferredMs" then trace.floorWaitMs = tonumber(v) or 0
             elseif k == "decision" then trace.turnState = tostring(eventName or "eval") .. ":" .. v
             elseif k == "reason" or k == "dropCode" then trace.dropReason = v
+            elseif k == "speaker" then trace.speaker = v
+            elseif k == "line" then trace.line = v
             end
         end
         Beats.RecordDecisionTrace(trace)
