@@ -19,6 +19,9 @@
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua"
     ],
+    "combat": [
+      "tests/domains/combat/combat_retaliation_morale_test.lua"
+    ],
     "combat_zombies": [
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
@@ -45,6 +48,9 @@
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
+    ],
+    "factions": [
+      "tests/domains/factions/looter_toll_mobile_and_ai_test.lua"
     ],
     "factions_communities": [
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
@@ -1990,6 +1996,7 @@
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
+      "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2002,6 +2009,7 @@
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
@@ -2760,6 +2768,7 @@
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
+      "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2779,6 +2788,7 @@
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
+      "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
@@ -2865,6 +2875,7 @@
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
+      "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2878,6 +2889,7 @@
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
@@ -3244,6 +3256,13 @@
         "end": 720
       }
     ],
+    "ally_reactions_split_by_personality": [
+      {
+        "file": "tests/domains/combat/combat_retaliation_morale_test.lua",
+        "start": 94,
+        "end": 143
+      }
+    ],
     "ally_replies_and_scene_steps_share_dialogue_beats_queue_sp_and_mp": [
       {
         "file": "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
@@ -3548,8 +3567,8 @@
     "behavior_flee_step_moves_and_hands_off_far_migration": [
       {
         "file": "tests/domains/carry/carry_flee_rescue_test.lua",
-        "start": 206,
-        "end": 225
+        "start": 219,
+        "end": 238
       }
     ],
     "behavior_script_compiler": [
@@ -3613,6 +3632,13 @@
         "file": "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
         "start": 262,
         "end": 354
+      }
+    ],
+    "brave_armed_retaliates_while_cowardly_unarmed_flees": [
+      {
+        "file": "tests/domains/combat/combat_retaliation_morale_test.lua",
+        "start": 55,
+        "end": 92
       }
     ],
     "broadcast_media_reactions": [
@@ -4661,8 +4687,8 @@
     "concurrent_autonomous_sessions_and_graceful_lower": [
       {
         "file": "tests/domains/carry/carry_incapacitated_test.lua",
-        "start": 276,
-        "end": 323
+        "start": 294,
+        "end": 341
       }
     ],
     "conduct": [
@@ -5193,8 +5219,8 @@
     "cowardice_abandon_unforced_vs_forced_immunity": [
       {
         "file": "tests/domains/carry/carry_flee_rescue_test.lua",
-        "start": 270,
-        "end": 324
+        "start": 283,
+        "end": 337
       }
     ],
     "dead_damage_gate": [
@@ -5263,8 +5289,8 @@
     "dirty_driven_flee_rescue_single_claimer_and_safe_drop": [
       {
         "file": "tests/domains/carry/carry_flee_rescue_test.lua",
-        "start": 227,
-        "end": 268
+        "start": 240,
+        "end": 281
       }
     ],
     "domain_codec_ownership": [
@@ -5298,8 +5324,8 @@
     "downed_visual_precedence_and_safety_guards": [
       {
         "file": "tests/domains/carry/carry_incapacitated_test.lua",
-        "start": 371,
-        "end": 432
+        "start": 389,
+        "end": 450
       }
     ],
     "dynamic_trading_canonical_slot": [
@@ -6373,6 +6399,13 @@
         "end": 2269
       }
     ],
+    "last_man_standing_surrender_on_damage_and_ally_downed": [
+      {
+        "file": "tests/domains/combat/combat_retaliation_morale_test.lua",
+        "start": 145,
+        "end": 164
+      }
+    ],
     "leader_loss_pipeline": [
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
@@ -6481,8 +6514,8 @@
     "live_to_abstract_comove_parity": [
       {
         "file": "tests/domains/carry/carry_flee_rescue_test.lua",
-        "start": 326,
-        "end": 366
+        "start": 339,
+        "end": 379
       }
     ],
     "live_travel_threat": [
@@ -6833,6 +6866,13 @@
         "file": "tests/domains/factions_communities/factions_communities_bravo_test.lua",
         "start": 3848,
         "end": 3924
+      }
+    ],
+    "mobile_looter_demands_toll_before_attacking_player": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 126,
+        "end": 170
       }
     ],
     "mobile_rain_shelter": [
@@ -7202,8 +7242,8 @@
     "non_debug_gameplay_acks_and_debug_gate": [
       {
         "file": "tests/domains/carry/carry_incapacitated_test.lua",
-        "start": 325,
-        "end": 369
+        "start": 343,
+        "end": 387
       }
     ],
     "non_destructive_social_mutation": [
@@ -8256,6 +8296,13 @@
         "end": 2086
       }
     ],
+    "provoked_neutral_never_demands_looter_toll": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 172,
+        "end": 204
+      }
+    ],
     "psychopatz_bridge_runtime_policy": [
       {
         "file": "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
@@ -8644,8 +8691,8 @@
     "select_carry_style_excludes_drag": [
       {
         "file": "tests/domains/carry/carry_incapacitated_test.lua",
-        "start": 258,
-        "end": 274
+        "start": 276,
+        "end": 292
       }
     ],
     "self_treatment": [
@@ -10016,8 +10063,8 @@
     "sp_loopback_and_dedicated_mp_command_parity": [
       {
         "file": "tests/domains/carry/carry_incapacitated_test.lua",
-        "start": 434,
-        "end": 482
+        "start": 452,
+        "end": 500
       }
     ],
     "spatial_throttle": [
@@ -10277,6 +10324,13 @@
         "file": "tests/domains/presence_body/presence_body_juliet_test.lua",
         "start": 816,
         "end": 981
+      }
+    ],
+    "target_agnostic_ai_vs_ai_pay_flee_and_refuse": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 206,
+        "end": 300
       }
     ],
     "target_reassessment": [
