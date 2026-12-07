@@ -259,13 +259,21 @@ function Provider.Start(lease, assignment)
         PNC.SocialEventHooks.RecordWitnessedEvent(rec, reaction.socialEventId, event.sourceId, at)
     end
     if reaction.intent == "SmartFlee" then
-        local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
-        if fleeRescue and type(fleeRescue.ConsiderRescueForFleeingActor) == "function" then
-            fleeRescue.ConsiderRescueForFleeingActor(rec, {
+        if PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
+            PNC.BehaviorFlee.StartFlee(rec, {
                 threatX = event.x,
                 threatY = event.y,
                 reason = "smart_flee",
-            })
+            }, at)
+        else
+            local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
+            if fleeRescue and type(fleeRescue.ConsiderRescueForFleeingActor) == "function" then
+                fleeRescue.ConsiderRescueForFleeingActor(rec, {
+                    threatX = event.x,
+                    threatY = event.y,
+                    reason = "smart_flee",
+                })
+            end
         end
     end
     return true
@@ -353,7 +361,13 @@ function Provider.Tick(lease)
     elseif intent == "BackAway" then
         moveAwayFrom(rec, zombie, st.targetX, st.targetY, st.targetZ, 5.0, "reaction_back_away")
     elseif intent == "SmartFlee" then
-        moveAwayFrom(rec, zombie, st.targetX, st.targetY, st.targetZ, 18.0, "reaction_smart_flee")
+        if PNC.BehaviorFlee and type(PNC.BehaviorFlee.Step) == "function"
+            and type(rec.fleeState) == "table" and rec.fleeState.active == true
+        then
+            PNC.BehaviorFlee.Step(rec, zombie, at)
+        else
+            moveAwayFrom(rec, zombie, st.targetX, st.targetY, st.targetZ, 18.0, "reaction_smart_flee")
+        end
     elseif intent == "Investigate" then
         if rec.runtime and (rec.runtime.target ~= nil or rec.runtime.attackAction ~= nil) then
             return PNC.Tasking.Commands.Complete(lease.leaseId, "COMBAT_PREEMPTED")

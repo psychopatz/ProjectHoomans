@@ -21,6 +21,40 @@ local PAID_PACIFICATION_HOURS = 24
 
 local FLEE_ESCALATE_DIST_SQ = 20 * 20
 
+local function settledCommunityPerceivesPlayer(community, player)
+    if type(Tolls.CanLooterPerceiveTarget) ~= "function" then
+        return true
+    end
+    local fid = community and community.factionID
+    if not fid then return true end
+    local px = player and player.getX and tonumber(player:getX()) or nil
+    local py = player and player.getY and tonumber(player:getY()) or nil
+    local candidates = nil
+    if px and py and PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
+        candidates = PNC.SpatialIndex.QueryNPCs(px, py, 24)
+    elseif PNC.Registry and type(PNC.Registry.List) == "function" then
+        candidates = PNC.Registry.List()
+    end
+    if type(candidates) ~= "table" or #candidates == 0 then
+        return true
+    end
+    local liveGuardsFound = 0
+    for i = 1, #candidates do
+        local rec = candidates[i]
+        if type(rec) == "table" and rec.alive ~= false
+            and Factions and type(Factions.GetFactionID) == "function"
+            and Factions.GetFactionID(rec) == fid
+        then
+            liveGuardsFound = liveGuardsFound + 1
+            if Tolls.CanLooterPerceiveTarget(rec, player) == true then
+                return true
+            end
+        end
+    end
+    -- If no live guards are spawned for this community, fall back to territory-entry trigger.
+    return liveGuardsFound == 0
+end
+
 local function escalatePlayerDemand(player, key, pending, reason, beatRole, at, now)
     Tolls.PendingByPlayerKey[key] = nil
     local previous = Tolls.InsideByPlayerKey[key] or {}
@@ -116,6 +150,7 @@ function Tolls.Pump(now)
                     at
                 )
                 and H.Inside(community, player)
+                and settledCommunityPerceivesPlayer(community, player)
             then
                 current[community.factionID] = true
                 if not previous[community.factionID]

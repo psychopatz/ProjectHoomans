@@ -616,6 +616,8 @@ local function canLooterPerceiveTarget(looter, target)
     return true, dSq
 end
 
+Tolls.CanLooterPerceiveTarget = canLooterPerceiveTarget
+
 ---Bounded 1s encounter pump for mobile looter groups (players + neutral NPCs)
 ---and settled looters encountering neutral NPCs/teams.
 ---Uses perception/LOS and picks the NEAREST perceived target (player or neutral
