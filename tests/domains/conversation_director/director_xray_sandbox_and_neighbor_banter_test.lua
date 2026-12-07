@@ -126,6 +126,8 @@ local function setupRealStack()
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_ambient_reactions.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/player_sight.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/social_generic_reactions.convo",
+        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/affordance_strategies.convo",
+        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/lexicons/lex_voice.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/combat/combat_wound_callouts.convo",
     }
     local scripts = {}
@@ -402,6 +404,52 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
             }, 200000)
             assert(cand.role == "family_critical", "Family bond on critical wound must pick family_critical, got: " .. tostring(cand.role))
             assert(cand.isBond == true, "Family bond must mark isBond=true")
+    end)
+
+    T.test("actor_dialogue_profile_differentiates_looter_trader_guard_and_neutral_choices_and_voice", function()
+            local env = setupRealStack()
+            local ActorProfile = require("PNC/ConvoEngine/ActorDialogueProfile")
+            local ChoicePolicy = require("PNC/ConvoEngine/Social/ChoicePolicy")
+            local Catalog = PNC.ConvoEngine.ResponseCatalog
+
+            local looter = { id = "npc_looter", name = "Slick", archetypeID = "pnc_raider_heavy", x = 101, y = 100, z = 0, alive = true }
+            local trader = { id = "npc_trader", name = "Marcus", trader = true, x = 102, y = 100, z = 0, alive = true }
+            local guard = { id = "npc_guard", name = "Vance", role = "military", x = 103, y = 100, z = 0, alive = true }
+
+            local pLooter = ActorProfile.Build(looter)
+            local pTrader = ActorProfile.Build(trader)
+            local pGuard = ActorProfile.Build(guard)
+            assert(pLooter.role == "looter" and pLooter.voiceRegister == "rough", "looter -> rough")
+            assert(pTrader.role == "trader" and pTrader.voiceRegister == "mercantile", "trader -> mercantile")
+            assert(pGuard.role == "guard" and pGuard.voiceRegister == "tactical", "guard -> tactical")
+
+            -- Same 2-button frontier: looter picks DISAGREE while trader picks NEGOTIATE
+            local frontier = {
+                { strategy = "DISAGREE", stance = "NEGATIVE", eligibility = { allowed = true } },
+                { strategy = "NEGOTIATE", stance = "NEUTRAL", eligibility = { allowed = true } },
+            }
+            local looterPick = ChoicePolicy.Select(frontier, {
+                motive = "SOCIALIZE",
+                relevance = 0.9,
+                responderProjection = { actor = { role = pLooter.role, disposition = {} } },
+            })
+            local traderPick = ChoicePolicy.Select(frontier, {
+                motive = "SOCIALIZE",
+                relevance = 0.9,
+                responderProjection = { actor = { role = pTrader.role, disposition = {} } },
+            })
+            assert(looterPick.selected and looterPick.selected.strategy == "DISAGREE",
+                "Looter must favor DISAGREE over NEGOTIATE")
+            assert(traderPick.selected and traderPick.selected.strategy == "NEGOTIATE",
+                "Trader must favor NEGOTIATE over DISAGREE")
+
+            -- Real .convo affordance_strategies resolution differs by voice_register
+            local roughLine = Catalog.Select("semantic.affordance.strategy", { topic = "DISAGREE", actorVoiceRegister = "rough" }, "s1")
+            local mercLine = Catalog.Select("semantic.affordance.strategy", { topic = "DISAGREE", actorVoiceRegister = "mercantile" }, "s1")
+            assert(type(roughLine) == "table" and type(mercLine) == "table"
+                and type(roughLine.fallback) == "string" and type(mercLine.fallback) == "string"
+                and roughLine.fallback ~= mercLine.fallback,
+                "rough and mercantile voice registers must resolve distinct DISAGREE lines")
     end)
 
     T.test("zero_empty_bubbles_and_faction_logging_reconciliation", function()

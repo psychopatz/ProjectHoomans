@@ -401,6 +401,25 @@ local function strategyPlan(strategy, stance, context, frame, ir)
     local realized = UtterancePlan.Realize(plan)
     if not realized then return nil end
     plan.strategy = strategy
+    local projActor = type(context) == "table" and type(context.interactionProjection) == "table"
+        and type(context.interactionProjection.actor) == "table"
+        and context.interactionProjection.actor or nil
+    local voiceReg = projActor and projActor.voiceRegister or nil
+    local actorRole = projActor and projActor.role or nil
+    local catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil
+    if (voiceReg or actorRole) and catalog and type(catalog.Select) == "function" then
+        local okCat, entry = pcall(catalog.Select, "semantic.affordance.strategy", {
+            topic = strategy,
+            actorVoiceRegister = voiceReg or "guarded",
+            actorRole = actorRole or "neutral",
+        }, plan.selectionSalt)
+        local line = okCat and type(entry) == "table" and (entry.fallback or entry.text) or nil
+        if type(line) == "string" and line ~= "" then
+            realized.text = line
+            realized.strategy = strategy
+            return plan, realized
+        end
+    end
     if EPISTEMIC_DEFAULT_TEXT[strategy] then
         local epistemic = type(context) == "table" and type(context.epistemic) == "table"
             and context.epistemic or nil

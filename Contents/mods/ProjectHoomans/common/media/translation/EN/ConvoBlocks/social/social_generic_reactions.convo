@@ -52,6 +52,11 @@ dialogue semantic.corpse.reanimated
   say [topic=friend, role=reply] as friend_reanimated_reply:
     "Put 'em to rest quick—they wouldn't want to walk around like that."
     "Dammit... stay clear, I'll end it fast."
+  say [role=open, actor.voice_register=rough] as rough_reanimated_open:
+    "Hah—{slot.victim.name} couldn't even stay dead! Put a round in 'em and grab their gear!"
+    "Watch it, {slot.victim.name} is getting back up! Drop 'em!"
+  say [role=open, actor.voice_register=mercantile] as mercantile_reanimated_open:
+    "Bad for business—{slot.victim.name} just turned! Clear the road!"
   say [role=open] as squad_reanimated_open:
     "Watch out—{slot.victim.name} just turned! Put 'em down!"
     "Shit! {slot.victim.name} is reanimating—weapons up!"
@@ -80,6 +85,10 @@ dialogue semantic.corpse.death_witness
   say [topic=friend, role=reply] as friend_death_reply:
     "Keep your head up—we honor {slot.victim.name} by making it through this."
     "Damn shame... stay sharp, don't let them take another one of us."
+  say [role=open, actor.voice_register=rough] as rough_death_open:
+    "{slot.victim.name}'s done. Tough luck—keep moving and grab what's useful!"
+  say [role=open, actor.voice_register=mercantile] as mercantile_death_open:
+    "Damn shame... {slot.victim.name} didn't make it. Too dangerous to linger here."
   say [role=open] as squad_death_open:
     "{slot.victim.name} is down! We lost one—watch your flanks!"
     "Shit, {slot.victim.name} didn't make it! Tighten up!"

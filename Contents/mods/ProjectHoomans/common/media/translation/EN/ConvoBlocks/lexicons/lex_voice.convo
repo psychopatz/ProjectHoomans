@@ -1,0 +1,25 @@
+# Role and 5-Voice-Register compositional lexicon tokens.
+# Automatically resolved by Lexicon.Expand using actor.voice_register
+# (rough | mercantile | tactical | warm | guarded).
+language EN
+namespace hoomans
+
+lexicon voice.address
+  [actor.voice_register=rough]:      "pal" | "chump" | "boss" | "slick"
+  [actor.voice_register=mercantile]: "traveler" | "friend" | "partner" | "customer"
+  [actor.voice_register=tactical]:   "copy" | "team" | "squad" | "watch"
+  [actor.voice_register=warm]:       "friend" | "buddy" | "hey"
+  [default]:                         "hey" | "stranger" | "friend"
+
+lexicon voice.loot
+  [actor.voice_register=rough]:      "score" | "stash" | "haul" | "loot"
+  [actor.voice_register=mercantile]: "stock" | "merchandise" | "trade goods" | "inventory"
+  [actor.voice_register=tactical]:   "gear" | "supplies" | "kit" | "rations"
+  [actor.voice_register=warm]:       "supplies" | "food" | "stuff we need"
+  [default]:                         "supplies" | "gear" | "scraps"
+
+lexicon voice.road
+  [actor.voice_register=rough]:      "turf" | "strip" | "block"
+  [actor.voice_register=mercantile]: "trade route" | "highway" | "run"
+  [actor.voice_register=tactical]:   "corridor" | "sector" | "perimeter"
+  [default]:                         "road" | "street" | "block"

@@ -188,3 +188,19 @@ All future dialogue features, ambient banter, world reactions, and NPC-to-NPC ex
 3. **Share the button frontier:** Both players and autonomous NPCs read the exact same buttons from `GeneratedAffordanceProvider` (4-stance social frontier) or compiled `.convo` `story` `branchOffers` (`OfferRealizer.PickAutonomous`).
 4. **Player join-in works automatically:** Overheard `SceneTransport` packets carry `joinable = true` + `sceneID`; clicking either conversing NPC (or opening inline chat within 10 tiles) routes through `Input_SceneHandoff` → `SceneRuntime.JoinAndEmit` and hands the player the floor seamlessly.
 5. **Observe in-game:** Open **Debug Hub → Convo & Beats Inspector → Capture: ON** (zero-cost when OFF) to verify `[SPOKE]`, `[CHOICE] (buttons=N | score=X)`, `social_ambient_probe`, and `[SKIPPED]` reasons live.
+
+
+### 4. Scaling to Unlimited NPC Archetypes (5 Voice Registers + 1-Entry `RegisterRole`)
+Never author combinatorial `topic × 20 archetypes` boilerplate or duplicate role `if`-chains:
+- **Core Registry (`PsychopatzCore.ConvoEngine.VoiceProfileRegistry`):** Register any new archetype (in `ProjectHoomans`, `DynamicTrading`, or a third-party addon) with **one declarative call**:
+  ```lua
+  local VPR = require "PsychopatzCore/ConvoEngine/VoiceProfileRegistry"
+  VPR.RegisterRole("smuggler", {
+      voiceRegister = "rough", -- rough | mercantile | tactical | warm | guarded
+      aliases = { "fence", "black_market" },
+      choiceBias = { PROTECT_SOURCE = 0.18, NEGOTIATE = 0.12 },
+      topicSeeds = { { motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", topic = "world_gossip" } },
+  })
+  ```
+- **Single Adapter (`PNC.ConvoEngine.ActorDialogueProfile.Build(speaker, addressee)`):** Computes `{ role, voiceRegister, socialStyle, bondClass, bondKind, bondVocative, bondNoun }` once and injects it into `Interaction/Providers`, `ChoicePolicy`, `SpeechTransport.ResolveLine`, `CoPresenceService`, and `GeneratedAffordanceProvider` (`affordance_strategies.convo` + `lex_voice.convo`).
+- **Organic Kinship Tokens:** Always use `{slot.bond.vocative}` (`Mom`, `Dad`, `bro`, `sis`, first name) and `{slot.bond.noun}` (`my mom`, `my dad`, `my brother`, `my sister`, `my friend`) instead of robotic `"my family"`.

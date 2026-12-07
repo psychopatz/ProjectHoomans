@@ -45,7 +45,7 @@ Core.CONDITION_FIELDS = {
     "floorSideWithSpeaker", "floorSpeakerAnnoyed", "floorSpeakerInjured",
     "personalityCompassion", "personalitySociability", "personalityForgiveness",
     "personalityBravery", "personalityMaterialism", "personalityAggression", "personalityLoyalty",
-    "actorRole", "relBond", "actorAgeBand",
+    "actorRole", "actorVoiceRegister", "relBond", "actorAgeBand",
 }
 
 local PASSTHROUGH_FIELDS = {
@@ -79,7 +79,7 @@ local PASSTHROUGH_FIELDS = {
     "floorSideWithSpeaker", "floorSpeakerAnnoyed", "floorSpeakerInjured",
     "personalityCompassion", "personalitySociability", "personalityForgiveness",
     "personalityBravery", "personalityMaterialism", "personalityAggression", "personalityLoyalty",
-    "actorRole", "relBond", "actorAgeBand",
+    "actorRole", "actorVoiceRegister", "relBond", "actorAgeBand",
 }
 
 local function scalarMatches(expected, actual)

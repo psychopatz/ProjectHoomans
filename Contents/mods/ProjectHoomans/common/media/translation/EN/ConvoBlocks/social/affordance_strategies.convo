@@ -1,0 +1,103 @@
+# Actor-agnostic affordance strategy utterances conditioned on the 5 core
+# Voice Registers (rough | mercantile | tactical | warm | guarded).
+# Used by GeneratedAffordanceProvider so looters, traders, guards, companions,
+# and neutrals speak the exact same button in their own authentic voice.
+language EN
+namespace hoomans
+
+dialogue semantic.affordance.strategy
+  say [topic=AGREE, actor.voice_register=rough] as agree_rough:
+    "Yeah, no shit. Smartest thing you've said all day."
+    "Works for me—just don't slow me down."
+  say [topic=AGREE, actor.voice_register=mercantile] as agree_mercantile:
+    "Fair enough—good sense pays off out here."
+    "Agreed. Keeps the road open and our stock safe."
+  say [topic=AGREE, actor.voice_register=tactical] as agree_tactical:
+    "Copy that. Solid call."
+    "Agreed—stick to the plan and keep spacing."
+  say [topic=AGREE, actor.voice_register=warm] as agree_warm:
+    "Yeah, you're right. Glad we're on the same page."
+    "I hear you—makes total sense."
+  say [topic=AGREE] as agree_default:
+    "Yeah, fair point."
+
+  say [topic=DISAGREE, actor.voice_register=rough] as disagree_rough:
+    "Bullshit. You're gonna get us both chewed up talking like that."
+    "Save the lecture—I'm doing this my way."
+  say [topic=DISAGREE, actor.voice_register=mercantile] as disagree_mercantile:
+    "Bad deal. Risk outweighs the payoff by a mile."
+    "I wouldn't bet my stock on that."
+  say [topic=DISAGREE, actor.voice_register=tactical] as disagree_tactical:
+    "Negative—too exposed. Rethink that."
+    "Doesn't hold up under pressure. Bad call."
+  say [topic=DISAGREE, actor.voice_register=warm] as disagree_warm:
+    "I don't know about that—feels like we're pushing our luck."
+    "Easy, let's think twice before jumping into that."
+  say [topic=DISAGREE] as disagree_default:
+    "Not sure I buy that."
+
+  say [topic=ASK_FOLLOWUP, actor.voice_register=rough] as followup_rough:
+    "Yeah? Spit it out—what's the catch?"
+    "And? You actually got a lead or just running your mouth?"
+  say [topic=ASK_FOLLOWUP, actor.voice_register=mercantile] as followup_mercantile:
+    "Interesting—where'd you pick up that word? Road clear?"
+    "Worth knowing. Any sign of supplies or trouble up that way?"
+  say [topic=ASK_FOLLOWUP, actor.voice_register=tactical] as followup_tactical:
+    "Give me specifics—direction and numbers."
+    "How fresh is that intel?"
+  say [topic=ASK_FOLLOWUP, actor.voice_register=warm] as followup_warm:
+    "Really? How's it looking out there?"
+    "Tell me more—anything we should watch out for?"
+  say [topic=ASK_FOLLOWUP] as followup_default:
+    "What do you mean?"
+
+  say [topic=COMFORT, actor.voice_register=rough] as comfort_rough:
+    "Quit shaking—we're still breathing, ain't we?"
+  say [topic=COMFORT, actor.voice_register=mercantile] as comfort_mercantile:
+    "Take a breath. We've weathered worse runs than this."
+  say [topic=COMFORT, actor.voice_register=tactical] as comfort_tactical:
+    "Steady up. Keep your head in the game and we walk out fine."
+  say [topic=COMFORT, actor.voice_register=warm] as comfort_warm:
+    "Hey, breathe—I've got your back. We're getting through this together."
+  say [topic=COMFORT] as comfort_default:
+    "Hang in there—we'll make it through."
+
+  say [topic=ACKNOWLEDGE, actor.voice_register=rough] as ack_rough:
+    "Yeah, yeah, heard you."
+  say [topic=ACKNOWLEDGE, actor.voice_register=mercantile] as ack_mercantile:
+    "Noted—appreciate the heads-up."
+  say [topic=ACKNOWLEDGE, actor.voice_register=tactical] as ack_tactical:
+    "Roger that."
+  say [topic=ACKNOWLEDGE] as ack_default:
+    "Got it. Good to know."
+
+  say [topic=NEGOTIATE, actor.voice_register=mercantile] as negotiate_mercantile:
+    "Let's work out a fair split—both sides walk away ahead."
+  say [topic=NEGOTIATE, actor.voice_register=rough] as negotiate_rough:
+    "I'll cut you a deal, but I'm taking the good stuff first."
+  say [topic=NEGOTIATE] as negotiate_default:
+    "I can cover that chore if we split the next watch."
+
+  say [topic=WITHDRAW, actor.voice_register=rough] as withdraw_rough:
+    "Whatever. Not worth my ammo."
+  say [topic=WITHDRAW, actor.voice_register=mercantile] as withdraw_mercantile:
+    "Too hot here—packing up before it costs me."
+  say [topic=WITHDRAW] as withdraw_default:
+    "Stepping back before this gets louder."
+
+  say [topic=CORROBORATE, actor.voice_register=rough] as corroborate_rough:
+    "Yeah, saw the same mess myself. Whole strip's crawling."
+  say [topic=CORROBORATE, actor.voice_register=mercantile] as corroborate_mercantile:
+    "Matches what my last caravan run saw out there."
+  say [topic=CORROBORATE] as corroborate_default:
+    "That matches what I observed first-hand."
+
+  say [topic=CONTRADICT, actor.voice_register=rough] as contradict_rough:
+    "Wrong—I was just over there and it wasn't like that at all."
+  say [topic=CONTRADICT] as contradict_default:
+    "That doesn't line up with what I actually saw there."
+
+  say [topic=EXPRESS_UNCERTAINTY, actor.voice_register=mercantile] as uncertain_mercantile:
+    "Hard to verify without scouting the road myself."
+  say [topic=EXPRESS_UNCERTAINTY] as uncertain_default:
+    "Hard to swear to the exact spot without stepping outside to check."

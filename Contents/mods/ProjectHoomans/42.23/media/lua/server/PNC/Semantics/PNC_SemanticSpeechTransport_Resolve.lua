@@ -15,6 +15,8 @@ local Lexicon = PNC.ConvoEngine.Lexicon
     or require "PNC/ConvoEngine/Lexicon"
 local GrammarJoin = PNC.ConvoEngine.GrammarJoin
     or require "PNC/ConvoEngine/GrammarJoin"
+local ActorProfile = PNC.ConvoEngine.ActorDialogueProfile
+    or require "PNC/ConvoEngine/ActorDialogueProfile"
 
 local MAX_COOLDOWN_KEYS = 256
 local sr = nil
@@ -201,6 +203,20 @@ function Transport.ResolveLine(rec, opts)
     local topic = cleanText(opts.topic or opts.domain) or evType
     local context = copyShallow(opts.context)
     if context.topic == nil then context.topic = topic end
+    local profile = ActorProfile and type(ActorProfile.Build) == "function"
+        and ActorProfile.Build(rec, opts.addressee) or nil
+    if profile then
+        if context.actorRole == nil then context.actorRole = profile.role end
+        if context.actorVoiceRegister == nil then context.actorVoiceRegister = profile.voiceRegister end
+        if context.socialStyle == nil then context.socialStyle = profile.socialStyle end
+        if context["actor.role"] == nil then context["actor.role"] = profile.role end
+        if context["actor.voice_register"] == nil then context["actor.voice_register"] = profile.voiceRegister end
+        if context["actor.social_style"] == nil then context["actor.social_style"] = profile.socialStyle end
+        if profile.bondClass ~= "none" then
+            if context.bondClass == nil then context.bondClass = profile.bondClass end
+            if context["bond.class"] == nil then context["bond.class"] = profile.bondClass end
+        end
+    end
     local role = opts.role or opts.replyRole
     if role ~= nil then
         if context.beatRole == nil then context.beatRole = role end
@@ -342,6 +358,10 @@ function Transport.ResolveLine(rec, opts)
         end
     end
     local mergedTokens = copyShallow(opts.tokens)
+    if profile then
+        if mergedTokens["slot.bond.vocative"] == nil then mergedTokens["slot.bond.vocative"] = profile.bondVocative end
+        if mergedTokens["slot.bond.noun"] == nil then mergedTokens["slot.bond.noun"] = profile.bondNoun end
+    end
     if mergedTokens["speaker.name"] == nil or cleanText(mergedTokens["speaker.name"]) == nil then
         mergedTokens["speaker.name"] = TokenFormatter.FirstTokenName(
             rec.name or rec.fullName or rec.displayName

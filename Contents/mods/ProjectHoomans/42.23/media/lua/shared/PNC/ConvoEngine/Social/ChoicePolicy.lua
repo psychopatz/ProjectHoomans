@@ -129,6 +129,15 @@ local function scoreCandidate(candidate, context)
     local trust = normalizedSigned(relationship.trust)
     score = applyEpistemicAndCareDelta(strategy, score, modifiers, d, relation, trust, actor, context)
 
+    local vpr = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.VoiceProfileRegistry or nil
+    if vpr and type(vpr.GetChoiceBias) == "function" and actor.role then
+        local roleDelta = vpr.GetChoiceBias(actor.role, strategy)
+        if roleDelta ~= 0 then
+            score = score + roleDelta
+            modifiers[#modifiers + 1] = { reason = "role_bias:" .. tostring(actor.role), delta = roleDelta }
+        end
+    end
+
     return score, modifiers
 end
 

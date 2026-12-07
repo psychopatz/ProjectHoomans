@@ -103,6 +103,26 @@ local function selectAmbientTopicSeed(record, sitId, now)
         end
     end
 
+    local okProfile, ActorProfile = pcall(require, "PNC/ConvoEngine/ActorDialogueProfile")
+    local vpr = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.VoiceProfileRegistry or nil
+    if okProfile and type(ActorProfile) == "table" and vpr and type(vpr.GetTopicSeeds) == "function" then
+        local role = ActorProfile.ResolveRole(record)
+        local roleSeeds = vpr.GetTopicSeeds(role)
+        if type(roleSeeds) == "table" and #roleSeeds > 0 then
+            storyRotationSeq = (storyRotationSeq % #roleSeeds) + 1
+            local pick = roleSeeds[storyRotationSeq]
+            return {
+                motive = pick.motive or "SOCIALIZE",
+                intent = pick.intent or "SOCIAL_BANTER",
+                speechAct = pick.speechAct or "CHAT",
+                subject = pick.subject or "SOCIAL",
+                topic = pick.topic or "social_checkin",
+                storyID = pick.storyID,
+                modifiers = { storyID = pick.storyID, situationId = sitId, actorRole = role },
+            }
+        end
+    end
+
     local dsl = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
     local hasStories = dsl and type(dsl.ResolveReaction) == "function"
     if hasStories then

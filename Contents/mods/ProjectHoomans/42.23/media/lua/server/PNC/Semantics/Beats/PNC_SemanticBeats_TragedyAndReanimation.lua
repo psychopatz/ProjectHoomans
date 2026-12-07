@@ -51,59 +51,7 @@ local function firstNameOf(rec)
     return (first and first ~= "") and first or full
 end
 
-local KINSHIP_TERMS = {
-    mother  = { vocative = "Mom",  noun = "my mom" },
-    father  = { vocative = "Dad",  noun = "my dad" },
-    sister  = { vocative = "sis",  noun = "my sister" },
-    brother = { vocative = "bro",  noun = "my brother" },
-}
-
-local function resolveBondTerms(bondClass, bondKind, victim)
-    local kind = string.lower(tostring(bondKind or ""))
-    if KINSHIP_TERMS[kind] then
-        return KINSHIP_TERMS[kind].vocative, KINSHIP_TERMS[kind].noun
-    end
-    local name = firstNameOf(victim)
-    if bondClass == "friend" then
-        return name, "my friend"
-    end
-    return name, name
-end
-
-local function resolveBondTier(witness, victim)
-    if type(witness) ~= "table" or type(victim) ~= "table" then return "default", 0, "" end
-    local rels = PNC.Relationships
-    local key = "npc:" .. tostring(victim.id or "")
-    local row = nil
-    if rels and type(rels.Get) == "function" then
-        row = rels.Get(witness.id, key) or rels.Get(witness.id, tostring(victim.id or ""))
-    end
-    if type(row) ~= "table" and type(witness.social) == "table"
-        and type(witness.social.relationships) == "table"
-    then
-        row = witness.social.relationships[key] or witness.social.relationships[tostring(victim.id or "")]
-    end
-    local bond = type(row) == "table" and type(row.bond) == "table" and row.bond or nil
-    local bondClass = bond and string.lower(tostring(bond.class or "")) or ""
-    local bondKind = bond and string.lower(tostring(bond.kind or "")) or ""
-    local relState = type(row) == "table"
-        and string.lower(tostring(row.state or row.category or "")) or ""
-    local approval = type(row) == "table" and (tonumber(row.approval) or 0) or 0
-
-    if bondClass == "family" or relState == "family" then return "family", 100, bondKind end
-    if bondClass == "lover" or relState == "lover" then return "lover", 95, bondKind end
-    if bondClass == "friend" or relState == "friend" or approval >= 35 then return "friend", 75, bondKind end
-
-    local fW = witness.affiliation and witness.affiliation.factionID or witness.factionID
-    local fV = victim.affiliation and victim.affiliation.factionID or victim.factionID
-    if fW and fV and tostring(fW) == tostring(fV) then
-        return "squad", 45, ""
-    end
-    if witness.ownerOnlineID ~= nil and witness.ownerOnlineID == victim.ownerOnlineID then
-        return "squad", 45, ""
-    end
-    return "default", 15, ""
-end
+local ActorProfile = require "PNC/ConvoEngine/ActorDialogueProfile"
 
 local function pickWitnesses(victim, vx, vy, vz, now)
     local list = {}
@@ -112,7 +60,7 @@ local function pickWitnesses(victim, vx, vy, vz, now)
     elseif PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
         list = PNC.SpatialIndex.QueryNPCs(vx, vy, TRAGEDY_WITNESS_RADIUS) or {}
     end
-    local best, bestScore, bestTier, bestKind = nil, -1, "default", ""
+    local best, bestScore, bestBond = nil, -1, nil
     local second, secondScore = nil, -1
     local vid = tostring(victim and victim.id or "")
     for i = 1, #list do
@@ -120,17 +68,17 @@ local function pickWitnesses(victim, vx, vy, vz, now)
         if type(rec) == "table" and rec.alive ~= false and tostring(rec.id or "") ~= vid then
             local rz = tonumber(rec.z) or 0
             if math.abs(rz - vz) <= 1 then
-                local tier, score, kind = resolveBondTier(rec, victim)
-                if score > bestScore then
+                local bond = ActorProfile.ResolveBond(rec, victim)
+                if bond.bondScore > bestScore then
                     second, secondScore = best, bestScore
-                    best, bestScore, bestTier, bestKind = rec, score, tier, kind
-                elseif score > secondScore then
-                    second, secondScore = rec, score
+                    best, bestScore, bestBond = rec, bond.bondScore, bond
+                elseif bond.bondScore > secondScore then
+                    second, secondScore = rec, bond.bondScore
                 end
             end
         end
     end
-    return best, second, bestTier, bestKind
+    return best, second, bestBond
 end
 
 Beats.RegisterHook("combat.ally_reanimated", {
@@ -214,18 +162,17 @@ local function emitTragedyBeat(eventName, storyKind, victim, at)
         return false, "out_of_player_range"
     end
 
-    local anchor, partner, bondTier, bondKind = pickWitnesses(victim, vx, vy, vz, now)
-    if not anchor then return false, "no_witness" end
-    local vocative, noun = resolveBondTerms(bondTier, bondKind, victim)
+    local anchor, partner, bond = pickWitnesses(victim, vx, vy, vz, now)
+    if not anchor or not bond then return false, "no_witness" end
 
     local ok, res = Beats.Emit(eventName, {
         anchor = anchor,
         partner = partner,
         victimID = tostring(victim.id),
         victimName = firstNameOf(victim),
-        bondTier = bondTier,
-        bondVocative = vocative,
-        bondNoun = noun,
+        bondTier = bond.bondTier,
+        bondVocative = bond.bondVocative,
+        bondNoun = bond.bondNoun,
     }, now)
     if ok then
         markDeduped(key, now)
