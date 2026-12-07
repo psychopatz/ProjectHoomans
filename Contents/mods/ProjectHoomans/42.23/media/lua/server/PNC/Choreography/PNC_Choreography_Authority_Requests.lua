@@ -55,11 +55,15 @@ function Authority.HandleRequest(player, args)
     args = type(args) == "table" and args or {}
     local id = Internal.ownerID(player)
     local session = Authority.ByOwner[id]
-    if not Internal.debugAllowed(player) then
+    local action = tostring(args.action or "")
+    local gameplayPermitted = session ~= nil
+        and session.gameplayOwned == true
+        and session.ownerPlayer == player
+        and (Internal.isPlayerAcknowledgement(action) or action == "stop")
+    if not Internal.debugAllowed(player) and not gameplayPermitted then
         Internal.sendError(player, "debug_not_authorized", session)
         return false, "debug_not_authorized"
     end
-    local action = tostring(args.action or "")
     local handled, accepted, result, reported
     handled, accepted, result, reported = Internal.handleSessionAction(
         player, session, args, action

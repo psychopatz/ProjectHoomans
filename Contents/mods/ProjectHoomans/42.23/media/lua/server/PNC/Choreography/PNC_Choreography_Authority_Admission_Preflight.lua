@@ -170,7 +170,7 @@ local function playerReadiness(player, actorID, playerReason)
     }
 end
 
-local function buildNPCReadiness(player, actorID, npcID, allowedSession)
+local function buildNPCReadiness(player, actorID, npcID, allowedSession, definition)
     local result = {
         actorID = tostring(actorID),
         kind = "nearby_live_npc",
@@ -213,6 +213,7 @@ local function buildNPCReadiness(player, actorID, npcID, allowedSession)
     local overrideInfo
     overrideReady, overrideInfo = NPCOverride.GetReadiness(record, body, {
         sessionId = allowedSession and allowedSession.sessionId or nil,
+        actorDefinition = definition,
     })
     if overrideReady then
         result.suspendable = overrideInfo.suspendable == true
@@ -298,7 +299,8 @@ local function buildPreflight(player, args)
                     player,
                     actorID,
                     npcID,
-                    allowedSession
+                    allowedSession,
+                    definition
                 )
                 readiness.required = definition.required ~= false
                 result.actors[actorID] = readiness

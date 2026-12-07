@@ -12,6 +12,28 @@ local Override = PNC.Choreography.Override
 local Internal = Override.Internal or {}
 local OVERRIDE_KEY = Internal.OverrideKey
 
+local DOWNED_ACTION_STATES = {
+    onground = true,
+    ["onground-ragdoll"] = true,
+    falldown = true,
+}
+
+local function allowsIncapacitatedState(options)
+    if type(options) ~= "table" then return false end
+    if options.allowIncapacitated == true then return true end
+    local def = type(options.actorDefinition) == "table"
+        and options.actorDefinition or nil
+    local allowed = def and type(def.allowedInitialStates) == "table"
+        and def.allowedInitialStates or nil
+    if not allowed then return false end
+    for i = 1, #allowed do
+        if allowed[i] == "incapacitated" or allowed[i] == "any" then
+            return true
+        end
+    end
+    return false
+end
+
 function Override.IsOwned(record, sessionID)
     local value = record and record.runtime
         and record.runtime[OVERRIDE_KEY] or nil
@@ -83,7 +105,11 @@ function Override.GetReadiness(record, body, options)
         end
     end
     if Internal.UnsafeActionStates[actionState] == true then
-        return false, "npc_action_state_busy"
+        if not (DOWNED_ACTION_STATES[actionState] == true
+            and allowsIncapacitatedState(options))
+        then
+            return false, "npc_action_state_busy"
+        end
     end
     local pathService = Internal.PathService
     if pathService and pathService.IsTraversalActive

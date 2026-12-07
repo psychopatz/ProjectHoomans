@@ -75,14 +75,32 @@ local function rememberSnapshot(session, includeTrace)
     )
 end
 
+Authority.CloseListeners = Authority.CloseListeners or {}
+
+function Authority.RegisterCloseListener(id, fn)
+    if type(id) ~= "string" or id == "" or type(fn) ~= "function" then
+        return false
+    end
+    Authority.CloseListeners[id] = fn
+    return true
+end
+
+function Authority.UnregisterCloseListener(id)
+    if type(id) ~= "string" or id == "" then return false end
+    Authority.CloseListeners[id] = nil
+    return true
+end
+
 local function indexSession(session)
     Authority.Sessions[session.sessionId] = session
     Authority.ByOwner[session.ownerId] = session
-    Authority.ByActor["player:" .. session.ownerId] = session
+    if session.ownerPlayer ~= nil then
+        Authority.ByActor["player:" .. session.ownerId] = session
+    end
     for actorID, actor in pairs(session.actors or {}) do
         if actor.kind == "nearby_live_npc" and actor.npcID then
             Authority.ByActor[tostring(actor.npcID)] = session
-        elseif actor.kind == "local_player" then
+        elseif actor.kind == "local_player" and session.ownerPlayer ~= nil then
             Authority.ByActor["player:" .. session.ownerId] = session
         end
     end
@@ -95,7 +113,9 @@ local function unindexSession(session)
     if Authority.ByOwner[session.ownerId] == session then
         Authority.ByOwner[session.ownerId] = nil
     end
-    if Authority.ByActor["player:" .. session.ownerId] == session then
+    if session.ownerPlayer ~= nil
+        and Authority.ByActor["player:" .. session.ownerId] == session
+    then
         Authority.ByActor["player:" .. session.ownerId] = nil
     end
     for _, actor in pairs(session.actors or {}) do
@@ -181,12 +201,30 @@ local function closeSession(session, finalPhase, reason, errorText)
         Internal.VisualSync.ClearSession(session)
     end
     sendState(session, true)
+    for _, listener in pairs(Authority.CloseListeners or {}) do
+        if type(listener) == "function" then
+            listener(session, finalPhase, reason, errorText)
+        end
+    end
     return true
 end
 
 local function abortSession(session, reason)
     trace(session, "abort", { reason = reason })
     return closeSession(session, Opera.Phases.ABORTED, reason, reason)
+end
+
+function Authority.CloseSession(session, finalPhase, reason, errorText)
+    return closeSession(
+        session,
+        finalPhase or Opera.Phases.RESTORED,
+        reason,
+        errorText
+    )
+end
+
+function Authority.AbortSession(session, reason)
+    return abortSession(session, reason)
 end
 
 

@@ -118,8 +118,18 @@ local function beatFinished(session, timestamp)
         return Internal.closeSession(
             session,
             Opera.Phases.COMPLETED,
-            "playback_complete"
+            session.gracefulEndReason or "playback_complete"
         )
+    end
+    local nextBeat = session.blueprint.beats[session.beatIndex]
+    if not nextBeat or nextBeat.mode ~= "locomotive" then
+        for _, actor in pairs(session.actors or {}) do
+            local lease = actor.record and actor.record.runtime
+                and actor.record.runtime.choreographyLease or nil
+            if lease and lease.carrying == true then
+                lease.carrying = false
+            end
+        end
     end
     for _, actor in pairs(session.actors or {}) do
         actor.facing = false
@@ -281,7 +291,7 @@ local function pumpPlaying(session, timestamp)
         end
     end
     for actorID, actor in pairs(session.actors or {}) do
-        if actor.kind == "nearby_live_npc" then
+        if actor.kind == "nearby_live_npc" and actor.body ~= nil then
             local ok, reason, changed = pumpNPCAnimationTimeline(
                 session,
                 actor,
@@ -384,6 +394,16 @@ local function pumpPlaying(session, timestamp)
         Internal.VisualSync.SyncBeat(session, beat, false)
     end
     if beat.mode == "sustained" or beat.mode == "locomotive" then
+        if session.gracefulEndRequested == true then
+            if session.abstractMode == true then
+                return Internal.closeSession(
+                    session,
+                    Opera.Phases.COMPLETED,
+                    session.gracefulEndReason or "graceful_end_abstract"
+                )
+            end
+            return beatFinished(session, timestamp)
+        end
         session.phaseDeadline = timestamp + tonumber(beat.durationMs or 900)
             + Opera.Config.beatGraceMs
         return true
@@ -425,6 +445,47 @@ local function pumpPlaying(session, timestamp)
     return true
 end
 
+function Authority.RequestGracefulEnd(session, reason)
+    if not session or session.closed then
+        return false, "session_inactive"
+    end
+    local endReason = tostring(reason or "graceful_end")
+    session.loopEnabled = false
+    if session.phase == Opera.Phases.MOVING
+        or session.phase == Opera.Phases.FACING
+        or session.phase == Opera.Phases.ACQUIRING
+    then
+        Internal.closeSession(session, Opera.Phases.RESTORED, endReason)
+        return true, "closed_before_lift"
+    end
+    if session.abstractMode == true then
+        Internal.closeSession(session, Opera.Phases.COMPLETED, endReason)
+        return true, "completed_abstract"
+    end
+    local beats = session.blueprint and session.blueprint.beats or {}
+    local currentBeat = beats[session.beatIndex]
+    if session.gracefulEndRequested == true then
+        return true, "graceful_end_in_progress"
+    end
+    session.gracefulEndRequested = true
+    session.gracefulEndReason = endReason
+    if session.phase == Opera.Phases.PLAYING
+        and currentBeat
+        and (currentBeat.mode == "locomotive" or currentBeat.mode == "sustained")
+    then
+        if session.beatIndex < #beats then
+            beatFinished(session, Internal.now())
+            return true, "advancing_to_lower"
+        end
+        Internal.closeSession(session, Opera.Phases.COMPLETED, endReason)
+        return true, "completed"
+    end
+    return true, "graceful_end_queued"
+end
+
+Authority.AdvanceToNextBeat = Authority.RequestGracefulEnd
+
+Internal.beatFinished = beatFinished
 Internal.pumpMoving = pumpMoving
 Internal.pumpFacing = pumpFacing
 Internal.pumpReady = pumpReady

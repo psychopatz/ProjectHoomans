@@ -61,6 +61,11 @@ function H.Run(record, zombie, now)
     clearStaleFacilityState(record, zombie)
 
     if record.health and record.health.state == "incapacitated" then
+        if PNC.ActorControl and PNC.ActorControl.IsTetheredPassenger
+            and PNC.ActorControl.IsTetheredPassenger(record)
+        then
+            return true
+        end
         if AnimationScenes and AnimationScenes.Stop then
             AnimationScenes.Stop(record, zombie, "npc_incapacitated")
         end

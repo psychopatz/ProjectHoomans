@@ -18,6 +18,37 @@ local rearmDroppedClientAttackBump =
 local syncTreatmentAnimation = Internal.SyncTreatmentAnimation
 local syncAnimationScene = Internal.SyncAnimationScene
 
+local function isChoreographyAnimActive(zombie)
+    if not zombie then return false end
+    if zombie.getVariableBoolean
+        and zombie:getVariableBoolean("PNC_AnimActive") == true
+    then
+        return true
+    end
+    local visualSync = PNC.Choreography
+        and PNC.Choreography.ClientVisualSync or nil
+    if visualSync and tonumber(visualSync.ActiveCount or 0) > 0
+        and zombie.getOnlineID
+    then
+        local oid = tonumber(zombie:getOnlineID())
+        if oid and oid >= 0 then
+            for _, entry in pairs(visualSync.Active or {}) do
+                local actors = type(entry) == "table" and entry.actors or nil
+                if type(actors) == "table" then
+                    for _, actor in pairs(actors) do
+                        if actor and actor.k == "z"
+                            and tonumber(actor.oid) == oid
+                        then
+                            return true
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
 local function applyActionMotion(
     snapshot,
     zombie,
@@ -38,6 +69,12 @@ local function applyActionMotion(
     local sceneActive
     local sceneReleased
     if snapshot.healthState == "incapacitated" then
+        if isChoreographyAnimActive(zombie) then
+            if modData then
+                modData.PNC_ClientMotionKey = motionKey
+            end
+            return true
+        end
         -- Downed-state repair is idempotent and also clears late vanilla
         -- stagger/hit-reaction latches on the authoritative body.
         if Animation and Animation.ApplyDowned then

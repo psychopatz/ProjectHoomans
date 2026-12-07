@@ -144,7 +144,14 @@ local function choreographySafetyBoundary(record, zombie, now)
     if LiveBodyControl and LiveBodyControl.IsGrounded
         and LiveBodyControl.IsGrounded(zombie)
     then
-        return true
+        local tetheredPassenger = ActorControl.IsTetheredPassenger
+            and ActorControl.IsTetheredPassenger(record) == true
+        local incapacitatedOwned = record
+            and record.health
+            and record.health.state == "incapacitated"
+        if not tetheredPassenger and not incapacitatedOwned then
+            return true
+        end
     end
     return false
 end

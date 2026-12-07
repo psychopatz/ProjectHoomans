@@ -61,12 +61,28 @@ local function localActor(session)
     return nil, nil
 end
 
-local function makeSession(player, blueprint, resolvedActors, plan, loopEnabled)
+local function actorAllowsIncapacitated(definition)
+    local allowed = type(definition) == "table"
+        and type(definition.allowedInitialStates) == "table"
+        and definition.allowedInitialStates or nil
+    if not allowed then return false end
+    for i = 1, #allowed do
+        if allowed[i] == "incapacitated" or allowed[i] == "any" then
+            return true
+        end
+    end
+    return false
+end
+
+local function makeSession(player, blueprint, resolvedActors, plan, loopEnabled, options)
+    options = type(options) == "table" and options or {}
     Authority.Serial = Authority.Serial + 1
     local timestamp = now()
     local sessionID = "puppet:" .. tostring(timestamp) .. ":"
         .. tostring(Authority.Serial)
-    local id = ownerID(player)
+    local id = options.ownerId
+        or (player ~= nil and ownerID(player)
+            or (tostring(options.ownerPrefix or "system:carry:") .. sessionID))
     local session = Opera.NewSession(
         sessionID,
         id,
@@ -76,6 +92,8 @@ local function makeSession(player, blueprint, resolvedActors, plan, loopEnabled)
     )
     session.ownerPlayer = player
     session.playerBody = player
+    session.gameplayOwned = options.gameplayOwned == true
+    session.autonomous = options.autonomous == true or player == nil
     session.plan = plan
     for _, actorID in ipairs(orderedActorIDs(blueprint)) do
         local definition = blueprint.actors[actorID]
@@ -87,6 +105,7 @@ local function makeSession(player, blueprint, resolvedActors, plan, loopEnabled)
             label = definition.label,
             anchor = definition.anchor,
             stationary = definition.stationary == true,
+            allowIncapacitated = actorAllowsIncapacitated(definition),
             target = plan.actors[actorID],
             body = resolved.body,
             record = resolved.record,
@@ -108,6 +127,8 @@ local function makeSession(player, blueprint, resolvedActors, plan, loopEnabled)
         blueprint = blueprint.id,
         npc = session.npcID,
         loop = session.loopEnabled,
+        autonomous = session.autonomous,
+        gameplayOwned = session.gameplayOwned,
     }, timestamp)
     return session
 end
@@ -130,6 +151,8 @@ local function claimNPCLease(session, actor)
     }
     return true
 end
+
+local acquireAndStartSession
 
 local function startSession(player, args, previewOnly)
     args = type(args) == "table" and args or {}
@@ -198,7 +221,8 @@ local function startSession(player, args, previewOnly)
             if not body then return false, reason end
             overrideReady, overrideReason = NPCOverride.CanAcquire(
                 record,
-                body
+                body,
+                { actorDefinition = definition }
             )
             if overrideReady ~= true then
                 return false, actorFailureReason(
@@ -252,12 +276,18 @@ local function startSession(player, args, previewOnly)
         blueprint,
         resolvedActors,
         plan,
-        args.loop == true
+        args.loop == true,
+        { gameplayOwned = args.gameplayOwned == true }
     )
     session.previewOnly = previewOnly
+    return acquireAndStartSession(session, blueprint, true)
+end
+
+acquireAndStartSession = function(session, blueprint, notify)
     indexSession(session)
     setPhase(session, Opera.Phases.ACQUIRING, now() + 1500, "acquiring", false)
     local accepted
+    local reason
     for _, actorID in ipairs(orderedActorIDs(blueprint)) do
         local actor = session.actors[actorID]
         if actor.kind == "nearby_live_npc" then
@@ -279,8 +309,6 @@ local function startSession(player, args, previewOnly)
                 reason = actor.lastReason,
             })
             if actor.stationary == true then
-                -- Anchored/target actor stays put; halt any in-progress walk
-                -- so only the initiating actor (e.g. carrier) walks to them.
                 if actor.body and actor.body.setPath2 then
                     actor.body:setPath2(nil)
                 end
@@ -319,9 +347,112 @@ local function startSession(player, args, previewOnly)
         Opera.Phases.MOVING,
         now() + Opera.Config.movementTimeoutMs,
         "movement_started",
-        true
+        notify
     )
     return true, session
+end
+
+local function startAutonomousSession(args)
+    args = type(args) == "table" and args or {}
+    local blueprint, blueprintReason = resolveBlueprint(args)
+    if not blueprint then return false, blueprintReason end
+    local runtimeOK, reason = Blueprints.ValidateRuntime(blueprint)
+    if not runtimeOK then return false, reason end
+    local actorOK
+    actorOK, reason = supportedActors(blueprint)
+    if not actorOK then return false, reason end
+
+    local resolvedActors = {}
+    local seenNPCs = {}
+    local npcCount = 0
+    local firstBody = nil
+    for actorID, definition in pairs(blueprint.actors or {}) do
+        local binding = requestedBinding(args, actorID, definition)
+        if not binding then
+            if definition.required ~= false then
+                return false, "actor_binding_missing:" .. tostring(actorID)
+            end
+        elseif binding == "__local_player__" then
+            return false, "autonomous_session_forbids_local_player:" .. tostring(actorID)
+        else
+            if not actorAllowsKind(definition, "nearby_live_npc") then
+                return false, "actor_kind_not_allowed:nearby_live_npc:"
+                    .. tostring(actorID)
+            end
+            local record, body, resolveReason = resolveNPC(binding)
+            if not body then return false, resolveReason end
+            local overrideReady, overrideReason = NPCOverride.CanAcquire(
+                record,
+                body,
+                { actorDefinition = definition }
+            )
+            if overrideReady ~= true then
+                return false, actorFailureReason(overrideReason, actorID, body)
+            end
+            local resolvedID = tostring(record.id)
+            if seenNPCs[resolvedID] then
+                return false, "npc_bound_to_multiple_actor_slots"
+            end
+            if Authority.ByActor[resolvedID] then
+                return false, "npc_session_already_active:" .. tostring(actorID)
+            end
+            seenNPCs[resolvedID] = true
+            firstBody = firstBody or body
+            resolvedActors[tostring(actorID)] = {
+                kind = "nearby_live_npc",
+                bindingID = resolvedID,
+                record = record,
+                body = body,
+            }
+            npcCount = npcCount + 1
+        end
+    end
+    if npcCount == 0 then
+        return false, "runtime_actor_missing"
+    end
+
+    local originActorID = blueprint.anchorFrame
+        and blueprint.anchorFrame.originActor or nil
+    local leadBody = originActorID
+        and resolvedActors[originActorID]
+        and resolvedActors[originActorID].body
+        or firstBody
+    local plan, planReason = Anchors.BuildPlan(
+        blueprint,
+        nil,
+        { leadActor = leadBody }
+    )
+    if not plan then return false, planReason end
+    local planOK
+    planOK, planReason = validatePlan(plan)
+    if not planOK then return false, planReason end
+
+    local session = makeSession(
+        nil,
+        blueprint,
+        resolvedActors,
+        plan,
+        args.loop == true,
+        {
+            autonomous = true,
+            gameplayOwned = true,
+            ownerPrefix = args.ownerPrefix or "system:carry:",
+        }
+    )
+    session.previewOnly = false
+    return acquireAndStartSession(session, blueprint, false)
+end
+
+function Authority.StartGameplaySession(player, args)
+    args = type(args) == "table" and args or {}
+    local copy = {}
+    for k, v in pairs(args) do copy[k] = v end
+    copy.gameplayOwned = true
+    return startSession(player, copy, false)
+end
+
+function Authority.StartAutonomousSession(args)
+    return startAutonomousSession(args)
 end
 
 Internal.orderedActorIDs = orderedActorIDs
@@ -329,5 +460,6 @@ Internal.localActor = localActor
 Internal.makeSession = makeSession
 Internal.claimNPCLease = claimNPCLease
 Internal.startSession = startSession
+Internal.startAutonomousSession = startAutonomousSession
 
 return Authority

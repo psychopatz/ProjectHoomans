@@ -20,6 +20,44 @@ local NPCMovement = Internal.NPCMovement or Opera.NPCMovement
 local NPCAnimation = Internal.NPCAnimation or Opera.NPCAnimation
 local NPCOverride = Internal.NPCOverride or Opera.Override
 local Registry = Internal.Registry or PNC.Registry
+local Tether = Opera.Tether
+    or require "PNC/Core/Choreography/PNC_Choreography_Tether"
+
+local DOWNED_ACTION_STATES = {
+    onground = true,
+    ["onground-ragdoll"] = true,
+    falldown = true,
+}
+
+local function hasAbstractCoMoveCoupling(session)
+    local bpActors = session and session.blueprint
+        and session.blueprint.actors or nil
+    if type(bpActors) ~= "table" then return false end
+    for _, def in pairs(bpActors) do
+        if type(def) == "table" and type(def.coupling) == "table"
+            and def.coupling.attachTo ~= nil
+            and def.coupling.abstractCoMove ~= false
+        then
+            return true
+        end
+    end
+    return false
+end
+
+local function syncAbstractCoupledActors(session)
+    local bpActors = session and session.blueprint
+        and session.blueprint.actors or {}
+    for actorID, actor in pairs(session.actors or {}) do
+        local def = bpActors[actorID]
+        local coupling = def and def.coupling or nil
+        if coupling and coupling.attachTo and coupling.abstractCoMove ~= false then
+            local leader = session.actors[coupling.attachTo]
+            if leader and leader.record and actor.record then
+                Tether.SyncAbstractPair(leader.record, actor.record)
+            end
+        end
+    end
+end
 
 local function refreshLease(session, timestamp)
     for _, actor in pairs(session.actors or {}) do
@@ -54,6 +92,53 @@ local function activeSafety(session, timestamp)
     if session.playerBody ~= nil then
         local playerReason = invalidPlayer(session.playerBody)
         if playerReason then return false, playerReason end
+    end
+    if session.playerBody == nil and hasAbstractCoMoveCoupling(session) then
+        local allAbstract = true
+        local anyAbstract = false
+        for actorID, actor in pairs(session.actors or {}) do
+            if actor.kind == "nearby_live_npc" then
+                if not actor.record or actor.record.alive == false then
+                    return false, "npc_dead:" .. tostring(actorID)
+                end
+                local live = Registry and Registry.GetLiveZombie
+                    and Registry.GetLiveZombie(actor.npcID) or nil
+                if live == nil then
+                    anyAbstract = true
+                else
+                    allAbstract = false
+                end
+            end
+        end
+        if allAbstract and anyAbstract then
+            session.abstractMode = true
+            for _, actor in pairs(session.actors or {}) do
+                if actor.kind == "nearby_live_npc" then
+                    actor.body = nil
+                end
+            end
+            syncAbstractCoupledActors(session)
+            if not refreshLease(session, timestamp) then
+                return false, "npc_session_lease_lost"
+            end
+            return true
+        elseif session.abstractMode == true and not anyAbstract then
+            session.abstractMode = false
+            for _, actor in pairs(session.actors or {}) do
+                if actor.kind == "nearby_live_npc" then
+                    actor.body = Registry and Registry.GetLiveZombie
+                        and Registry.GetLiveZombie(actor.npcID) or nil
+                end
+            end
+        elseif anyAbstract and not allAbstract then
+            -- Asymmetric chunk unload transition: keep pair synced until both
+            -- settle abstract or live rather than dropping mid-migration.
+            syncAbstractCoupledActors(session)
+            if not refreshLease(session, timestamp) then
+                return false, "npc_session_lease_lost"
+            end
+            return true
+        end
     end
     for actorID, actor in pairs(session.actors or {}) do
         if actor.kind == "nearby_live_npc" then
@@ -94,7 +179,10 @@ local function activeSafety(session, timestamp)
                 and actor.body
                 and actor.body.getActionStateName
                 and tostring(actor.body:getActionStateName() or "") == "bumped"
+            local allowedDowned = actor.allowIncapacitated == true
+                and DOWNED_ACTION_STATES[Internal.npcActionState(actor.body)] == true
             if unsafeNPCActionState(actor.body)
+                and not allowedDowned
                 and not npcAnimation.IsOwned(actor.body, session.sessionId)
                 and not managedBumpCanBeReleased(actor.body)
                 and not traversalOwned
