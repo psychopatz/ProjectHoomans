@@ -301,6 +301,29 @@ function Beats.GetDeliveryMonitor()
     return deliveryMonitor
 end
 
+local function resolveHumanFactionName(rec, factionId)
+    if type(rec) == "table" and type(rec.affiliation) == "table"
+        and type(rec.affiliation.factionName) == "string" and rec.affiliation.factionName ~= ""
+    then
+        return rec.affiliation.factionName
+    end
+    if factionId and factionId ~= "none" and PNC.Factions then
+        local f = nil
+        if type(PNC.Factions.GetPresentation) == "function" then
+            f = PNC.Factions.GetPresentation(factionId)
+        elseif type(PNC.Factions.Get) == "function" then
+            f = PNC.Factions.Get(factionId)
+        end
+        if type(f) == "table" and type(f.name) == "string" and f.name ~= "" then
+            return f.name
+        end
+    end
+    if not factionId or factionId == "none" then
+        return "Independent"
+    end
+    return tostring(factionId)
+end
+
 function Beats.InspectLocalBubble(radius, at)
     local now = nowMs(at)
     local r = tonumber(radius) or 16
@@ -317,6 +340,7 @@ function Beats.InspectLocalBubble(radius, at)
         local tk = perc and type(perc.GetTeamKey) == "function" and perc.GetTeamKey(rec) or nil
         local faction = (type(rec.affiliation) == "table" and rec.affiliation.factionID)
             or rec.factionID or "none"
+        local factionName = resolveHumanFactionName(rec, faction)
         local gKey = tostring(tk or faction or ("solo:" .. idStr))
         local calm = true
         local calmReason = "calm"
@@ -329,20 +353,21 @@ function Beats.InspectLocalBubble(radius, at)
         end
         local lastAt = Dir and type(Dir.GetLastSpokenAt) == "function" and Dir.GetLastSpokenAt(idStr) or nil
         local lastAgo = lastAt and math.max(0, math.floor(now - lastAt)) or -1
-        local blocker = "eligible"
+        local blocker = "Ready"
         if not calm then
-            blocker = "NOT_CALM:" .. calmReason
+            blocker = "Busy (" .. calmReason .. ")"
         elseif ambientOff then
-            blocker = "AMBIENT_SILENCED"
+            blocker = "Ambient chatter OFF"
         elseif lastAgo >= 0 and lastAgo < 15000 then
-            blocker = "RECENT_SPEAKER_PENALTY"
+            blocker = "Just spoke (" .. tostring(math.floor(lastAgo / 1000)) .. "s ago)"
         elseif #list < 2 then
-            blocker = "SOLO_NEARBY"
+            blocker = "Alone nearby"
         end
         out[#out + 1] = {
             id = idStr,
             name = tostring(rec.name or rec.fullName or idStr),
             faction = tostring(faction),
+            factionName = factionName,
             groupKey = gKey,
             job = tostring(rec.activeJob or rec.activeBehavior or "idle"),
             calm = calm,

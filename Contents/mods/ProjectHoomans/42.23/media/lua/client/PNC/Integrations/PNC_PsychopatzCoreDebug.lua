@@ -19,26 +19,28 @@ local function translateHubText(key, fallback)
     return resolveText(value, key, fallback)
 end
 
+require "PNC/Integrations/PNC_ConvoInspectorProvider"
+
 PsychopatzCore.DebugHub.RegisterTool({
     id = "pnc.socialDirectorAudit",
     source = "Project Hoomans",
     surface = "global",
     order = 204,
     title = translateHubText("UI_PNC_DebugHub_SocialDirectorAudit_Title",
-        "Social Director Decision Audit"),
+        "Convo & Beats Inspector (Unified)"),
     description = translateHubText(
         "UI_PNC_DebugHub_SocialDirectorAudit_Description",
-        "Inspect Social Director decisions and capture the reasoning behind them."),
+        "Opens the unified PsychopatzCore Convo & Beats Inspector (Live Feed, Detected Dialogues, and Beats Brain)."),
     available = function()
-        return PNC
-            and PNC.SemanticSocialDirectorDebugUI
-            and type(PNC.SemanticSocialDirectorDebugUI.Open) == "function"
-            and PNC.Client
-            and PNC.Client.CanUseDebug
-            and PNC.Client.CanUseDebug()
+        return PNC and PNC.Client and PNC.Client.CanUseDebug and PNC.Client.CanUseDebug()
     end,
     action = function()
-        return PNC.SemanticSocialDirectorDebugUI.Open() ~= nil
+        if PsychopatzCore and PsychopatzCore.ConvoInspectorUI
+            and type(PsychopatzCore.ConvoInspectorUI.Open) == "function"
+        then
+            return PsychopatzCore.ConvoInspectorUI.Open() ~= nil
+        end
+        return PNC.SemanticSocialDirectorDebugUI and PNC.SemanticSocialDirectorDebugUI.Open() ~= nil
     end,
 })
 
@@ -77,6 +79,13 @@ PsychopatzCore.DebugHub.RegisterTool({
             and PNC.Client.CanUseDebug()
     end,
     action = function()
+        if PsychopatzCore and PsychopatzCore.ConvoInspectorUI
+            and type(PsychopatzCore.ConvoInspectorUI.Open) == "function"
+        then
+            local win = PsychopatzCore.ConvoInspectorUI.Open()
+            if win and type(win.setTab) == "function" then win:setTab("dialogues") end
+            return
+        end
         require "PNC/UI/ConvoEngine/PNC_BeatDebugWindow"
         if PNC.BeatDebugUI and PNC.BeatDebugUI.Toggle then
             PNC.BeatDebugUI.Toggle()
