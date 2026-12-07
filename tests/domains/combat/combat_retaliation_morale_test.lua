@@ -265,6 +265,32 @@ T.suite("combat.combat_retaliation_morale", function()
         T.equal(PNC.CombatResolution.ResolveWoundType("melee", bareHands, nil, "stomp", "Base.BareHands"), "bruise", "stomp inflicts non-bleeding bruise instead of laceration")
         T.equal(PNC.CombatResolution.ResolveWoundType("melee", baseballBat, nil, "player_weapon", "Base.BaseballBat"), "bruise", "blunt weapon inflicts bruise instead of laceration")
         T.equal(PNC.CombatResolution.ResolveWoundType("melee", kitchenKnife, nil, "player_weapon", "Base.KitchenKnife"), "laceration", "sharp blade still causes laceration")
+
+        -- 6. Player surrender 1-grace lifecycle: holds fire immediately, revoked permanently on re-provocation.
+        PNC.CeasefireService.ResetRuntime()
+        local hostileNPC = {
+            id = "raider_grace_1",
+            alive = true,
+            tacticalClass = "hostile",
+            factionID = "fac_bandits_grace",
+            hostility = { attackPlayers = true, attackNPCs = true },
+            x = 100, y = 100, z = 0,
+            armed = true,
+            health = { state = "normal", current = 100, max = 100 },
+            runtime = {},
+        }
+        local pGrace = { isPlayer = true, key = "player:donnie", username = "donnie", x = 102, y = 100 }
+        T.truthy(PNC.ConflictPolicy.CanAttack(hostileNPC, pGrace), "hostile NPC can attack before surrender")
+        local okSurr, surrRes = PNC.CeasefireService.AttemptSurrender(pGrace, { hostileNPC }, { roll = 0.1, worldAgeHours = 10.0 })
+        T.truthy(okSurr and surrRes == "ceasefire_accepted", "first surrender accepted (1 grace)")
+        T.falsy(PNC.ConflictPolicy.CanAttack(hostileNPC, pGrace), "hostile NPC immediately holds fire under active ceasefire")
+
+        -- Re-provoking revokes ceasefire permanently; second surrender is rejected for good.
+        PNC.ConflictPolicy.OnDamageEvent(hostileNPC, pGrace, { attackerKind = "player", attackerUsername = "donnie", damage = 10, now = 15000 })
+        T.truthy(PNC.ConflictPolicy.CanAttack(hostileNPC, pGrace), "re-provoked NPC immediately resumes attacking")
+        local okAgain, againRes = PNC.CeasefireService.AttemptSurrender(pGrace, { hostileNPC }, { roll = 0.1, worldAgeHours = 10.1 })
+        T.falsy(okAgain, "second surrender rejected after re-provocation")
+        T.equal(againRes, "ceasefire_revoked", "grace permanently revoked")
     end)
 end)
 

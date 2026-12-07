@@ -33,6 +33,10 @@ local function worldAgeHours(at)
     if PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function" then
         return tonumber(PNC.Core.NowWorldAgeHours()) or 0
     end
+    local gt = getGameTime and getGameTime() or nil
+    if gt and type(gt.getWorldAgeHours) == "function" then
+        return tonumber(gt:getWorldAgeHours()) or 0
+    end
     return 0
 end
 
@@ -79,6 +83,14 @@ end
 
 function Ceasefire.GetConflictState(actorKey, opponentKey)
     return conflictStates[conflictKey(actorKey, opponentKey)]
+end
+
+function Ceasefire.IsCeasefireActive(actorKey, opponentKey, atHours)
+    if not actorKey or not opponentKey then return false end
+    local st = conflictStates[conflictKey(actorKey, opponentKey)]
+    if type(st) ~= "table" or st.revoked == true then return false end
+    local hours = worldAgeHours(atHours)
+    return (tonumber(st.activeUntil) or 0) > hours
 end
 
 local function clearCombatTargets(record)
@@ -142,7 +154,10 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
 
     local primaryOpp = validOpponents[1]
     local surrKey = tostring(surrenderer.key or surrenderer.id or "actor")
-    local oppKey = tostring(primaryOpp.factionId or primaryOpp.factionID or primaryOpp.key or primaryOpp.id or "opp")
+    local primaryFid = (PNC.Factions and type(PNC.Factions.GetFactionID) == "function"
+        and PNC.Factions.GetFactionID(primaryOpp))
+        or primaryOpp.factionId or primaryOpp.factionID
+    local oppKey = tostring(primaryFid or primaryOpp.key or primaryOpp.id or "opp")
     local key = conflictKey(surrKey, oppKey)
     local st = getOrCreateConflict(key)
 
@@ -208,9 +223,29 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         st.activeUntil = hours + CEASEFIRE_DURATION_HOURS
         clearCombatTargets(surrenderer)
         for i = 1, #validOpponents do
-            clearCombatTargets(validOpponents[i])
+            local opp = validOpponents[i]
+            clearCombatTargets(opp)
+            -- Record per-faction and per-NPC active ceasefire so ConflictPolicy
+            -- immediately holds fire for every opponent in this engagement.
+            local fid = (PNC.Factions and type(PNC.Factions.GetFactionID) == "function"
+                and PNC.Factions.GetFactionID(opp))
+                or opp.factionId or opp.factionID
+            if fid then
+                local fst = getOrCreateConflict(conflictKey(surrKey, tostring(fid)))
+                if fst.revoked ~= true then
+                    fst.attempted = true
+                    fst.activeUntil = math.max(tonumber(fst.activeUntil) or 0, hours + CEASEFIRE_DURATION_HOURS)
+                end
+            end
+            if opp.id then
+                local nst = getOrCreateConflict(conflictKey(surrKey, tostring(opp.id)))
+                if nst.revoked ~= true then
+                    nst.attempted = true
+                    nst.activeUntil = math.max(tonumber(nst.activeUntil) or 0, hours + CEASEFIRE_DURATION_HOURS)
+                end
+            end
         end
-        local oppFid = primaryOpp.factionId or primaryOpp.factionID
+        local oppFid = primaryFid
         if surrenderer.isPlayer == true and PNC.Factions and type(PNC.Factions.PacifyForPlayer) == "function"
             and oppFid
         then

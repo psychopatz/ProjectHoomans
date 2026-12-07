@@ -51,25 +51,30 @@ local function isPlayerCompanion(record)
         or (record.ownerPlayerKey ~= nil and tostring(record.ownerPlayerKey) ~= "")
 end
 
+local function playerEntityKeyOf(actor)
+    if isPlayerObject(actor) then
+        if PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" then
+            return PNC.PlayerCharacters.GetEntityKey(actor)
+        elseif actor.getUsername then
+            local u = tostring(actor:getUsername() or "")
+            if u ~= "" then return "player:" .. u end
+        elseif type(actor) == "table" and (actor._username or actor.username or actor.key) then
+            if actor.key then return tostring(actor.key) end
+            return "player:" .. tostring(actor._username or actor.username)
+        end
+    elseif type(actor) == "table" and isPlayerCompanion(actor) then
+        return actor.ownerPlayerKey
+            or (actor.ownerUsername and ("player:" .. tostring(actor.ownerUsername)))
+    end
+    return nil
+end
+
 local function playerDiplomacyFactionID(actor)
     local factions = PNC.Factions
     if not factions or type(factions.GetDiplomacyFactionForPlayerKey) ~= "function" then
         return nil
     end
-    local key = nil
-    if isPlayerObject(actor) then
-        if PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" then
-            key = PNC.PlayerCharacters.GetEntityKey(actor)
-        elseif actor.getUsername then
-            local u = tostring(actor:getUsername() or "")
-            if u ~= "" then key = "player:" .. u end
-        elseif type(actor) == "table" and actor._username then
-            key = "player:" .. tostring(actor._username)
-        end
-    elseif type(actor) == "table" and isPlayerCompanion(actor) then
-        key = actor.ownerPlayerKey
-            or (actor.ownerUsername and ("player:" .. tostring(actor.ownerUsername)))
-    end
+    local key = playerEntityKeyOf(actor)
     if not key then return nil end
     local fac = factions.GetDiplomacyFactionForPlayerKey(key)
     return fac and fac.id or nil
@@ -144,6 +149,26 @@ function Policy.EvaluateRelation(observer, target, opts)
     local factions = PNC.Factions
     local obsFid = factionIDOf(observer)
     local tgtFid = targetIsPlayer and playerDiplomacyFactionID(target) or factionIDOf(target)
+
+    -- 2.5. Active one-shot surrender ceasefire holds fire on BOTH sides until broken/expired.
+    if PNC.CeasefireService and type(PNC.CeasefireService.IsCeasefireActive) == "function" then
+        local playerKey = playerEntityKeyOf(target)
+        if playerKey then
+            if (obsFid and PNC.CeasefireService.IsCeasefireActive(playerKey, obsFid) == true)
+                or (observer.id and PNC.CeasefireService.IsCeasefireActive(playerKey, tostring(observer.id)) == true)
+            then
+                return "neutral", "active_ceasefire"
+            end
+        end
+        local obsPlayerKey = playerEntityKeyOf(observer)
+        if obsPlayerKey and not targetIsPlayer then
+            if (tgtFid and PNC.CeasefireService.IsCeasefireActive(obsPlayerKey, tgtFid) == true)
+                or (target.id and PNC.CeasefireService.IsCeasefireActive(obsPlayerKey, tostring(target.id)) == true)
+            then
+                return "neutral", "active_ceasefire"
+            end
+        end
+    end
 
     -- 3. Same faction / allied factions / companion-to-owner are always allied.
     if obsFid and tgtFid then
@@ -255,6 +280,23 @@ function Policy.OnDamageEvent(victimRecord, attacker, ctx)
     end
 
     local now = tonumber(ctx.now) or nowMs()
+    -- Re-provoking / attacking an NPC permanently revokes any one-shot surrender grace.
+    if ctx.attackerKind == "player"
+        and PNC.CeasefireService
+        and type(PNC.CeasefireService.RevokeCeasefire) == "function"
+    then
+        local pKey = playerEntityKeyOf(attacker)
+            or (ctx.attackerUsername and ("player:" .. tostring(ctx.attackerUsername)))
+        if pKey then
+            local vFid = factionIDOf(victimRecord)
+            if vFid then
+                PNC.CeasefireService.RevokeCeasefire(pKey, vFid, "reprovoked_by_player")
+            end
+            if victimRecord.id then
+                PNC.CeasefireService.RevokeCeasefire(pKey, tostring(victimRecord.id), "reprovoked_by_player")
+            end
+        end
+    end
     if PNC.CombatMoraleService
         and type(PNC.CombatMoraleService.OnActorDamaged) == "function"
     then
