@@ -15,6 +15,10 @@
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua"
     ],
+    "carry": [
+      "tests/domains/carry/carry_flee_rescue_test.lua",
+      "tests/domains/carry/carry_incapacitated_test.lua"
+    ],
     "combat_zombies": [
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
@@ -451,9 +455,15 @@
     "ActorAdapter_ProjectHoomans": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua"
     ],
+    "ActorDialogueProfile": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
+    ],
     "Affordance": [
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "AllyThreatSkirmish": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
     "Arbitration": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
@@ -492,7 +502,8 @@
     ],
     "ChoicePolicy": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-      "tests/domains/conversation_director/conversation_director_delta_test.lua"
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
     "ClausePlan": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -565,6 +576,7 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
     "Director": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
@@ -904,7 +916,12 @@
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
     ],
     "PNC_CoPresenceService": [
-      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/convo_beat_performance_test.lua",
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
     "PNC_ColonistDebugRows": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua"
@@ -1528,15 +1545,15 @@
     "PNC_SemanticBeats_FinalKill": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
     ],
-    "PNC_SemanticBeats_GroupBanter": [
-      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
-    ],
     "PNC_SemanticBeats_GroupItemShare": [
       "tests/domains/factions_communities/factions_communities_bravo_test.lua"
     ],
     "PNC_SemanticBeats_HouseAlarm": [
       "tests/domains/presence_body/presence_body_kilo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_SemanticBeats_TragedyAndReanimation": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
     "PNC_SemanticBeats_Utilities": [
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
@@ -1552,6 +1569,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
     ],
     "PNC_SemanticCombatTargetCallouts": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua"
     ],
     "PNC_SemanticCombatTargetCallouts_AllyReplies": [
@@ -1576,6 +1594,9 @@
     ],
     "PNC_SemanticCombatTargetCallouts_VisibleObservation": [
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_WoundArbitration": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
     "PNC_SemanticCombatTargetCallouts_WoundComposition": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -1622,11 +1643,17 @@
     "PNC_SemanticInteractionPresentationRegistry": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua"
     ],
+    "PNC_SemanticInteractionScenePresentation": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
+    ],
     "PNC_SemanticInventoryQueryService_Request": [
       "tests/domains/presence_body/presence_body_charlie_test.lua"
     ],
     "PNC_SemanticMarketSenseAdapter": [
       "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_SemanticMetaEventRouter": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
     "PNC_SemanticPragmaticResolver": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
@@ -1646,6 +1673,7 @@
     ],
     "PNC_SemanticSpeechPresentation": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
     ],
@@ -1766,6 +1794,7 @@
     ],
     "PNC_SpatialIndex": [
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua"
     ],
     "PNC_StartingCompanionComposer": [
@@ -1959,6 +1988,8 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
+      "tests/domains/carry/carry_flee_rescue_test.lua",
+      "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2458,6 +2489,9 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
     ],
+    "SceneStaging": [
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
+    ],
     "SceneTransport": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua"
     ],
@@ -2724,6 +2758,8 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
+      "tests/domains/carry/carry_flee_rescue_test.lua",
+      "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2827,6 +2863,8 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
+      "tests/domains/carry/carry_flee_rescue_test.lua",
+      "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2945,9 +2983,6 @@
     ],
     "policyHash, initialPolicyHash,\n            ": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
-    ],
-    "poolID == ": [
-      "tests/domains/presence_body/presence_body_alpha_test.lua"
     ],
     "preferredContainer, ": [
       "tests/domains/companion_orders/companion_orders_charlie_test.lua"
@@ -3160,6 +3195,13 @@
         "end": 359
       }
     ],
+    "actor_dialogue_profile_differentiates_looter_trader_guard_and_neutral_choices_and_voice": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 409,
+        "end": 453
+      }
+    ],
     "actor_inventory_bridge": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
@@ -3178,7 +3220,7 @@
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
         "start": 112,
-        "end": 350
+        "end": 323
       }
     ],
     "actual_zombie_target_contract": [
@@ -3199,7 +3241,7 @@
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
         "start": 429,
-        "end": 724
+        "end": 720
       }
     ],
     "ally_replies_and_scene_steps_share_dialogue_beats_queue_sp_and_mp": [
@@ -3219,8 +3261,8 @@
     "ambient_immersion": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 726,
-        "end": 884
+        "start": 722,
+        "end": 880
       }
     ],
     "ambient_visit_lease": [
@@ -3352,8 +3394,8 @@
     "audience_floor_and_banter": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 886,
-        "end": 1059
+        "start": 882,
+        "end": 1057
       }
     ],
     "audio_debug_model": [
@@ -3366,15 +3408,15 @@
     "audit_cleanup_regression": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 1061,
-        "end": 1209
+        "start": 1059,
+        "end": 1207
       }
     ],
     "backstory_knowledge_disclosure": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 352,
-        "end": 721
+        "start": 325,
+        "end": 694
       }
     ],
     "backstory_persistence_stability": [
@@ -3457,8 +3499,8 @@
     "base_facilities_search_split": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 1211,
-        "end": 1370
+        "start": 1209,
+        "end": 1368
       }
     ],
     "base_territory_anchor": [
@@ -3482,6 +3524,13 @@
         "end": 1306
       }
     ],
+    "beat_debug_xray_captures_telemetry_when_on_and_allocates_nothing_when_off": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 499,
+        "end": 541
+      }
+    ],
     "beats_audit_and_alarm": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
@@ -3496,11 +3545,18 @@
         "end": 488
       }
     ],
+    "behavior_flee_step_moves_and_hands_off_far_migration": [
+      {
+        "file": "tests/domains/carry/carry_flee_rescue_test.lua",
+        "start": 206,
+        "end": 225
+      }
+    ],
     "behavior_script_compiler": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 1372,
-        "end": 2031
+        "start": 1370,
+        "end": 2029
       }
     ],
     "bite_pursuit_lock_and_no_double_shove_on_parry": [
@@ -3520,8 +3576,8 @@
     "body_lifecycle": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 2033,
-        "end": 2177
+        "start": 2031,
+        "end": 2175
       }
     ],
     "body_lifecycle_corpse_transfer": [
@@ -3563,7 +3619,7 @@
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
         "start": 141,
-        "end": 463
+        "end": 454
       }
     ],
     "bubble_scoped_floor_isolation_and_recent_realization_lru": [
@@ -3703,7 +3759,7 @@
       {
         "file": "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
         "start": 360,
-        "end": 413
+        "end": 420
       }
     ],
     "camp_foundation": [
@@ -3919,8 +3975,8 @@
     "choreography_mp_visual_sync": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 465,
-        "end": 682
+        "start": 456,
+        "end": 673
       }
     ],
     "choreography_multi_actor": [
@@ -3996,8 +4052,8 @@
     "choreography_transport": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 684,
-        "end": 1396
+        "start": 675,
+        "end": 1387
       }
     ],
     "chronology_world_events_demeanor": [
@@ -4017,15 +4073,15 @@
     "client_body_cleanup": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 2179,
-        "end": 2273
+        "start": 2177,
+        "end": 2271
       }
     ],
     "client_bootstrap_tick": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 2275,
-        "end": 2347
+        "start": 2273,
+        "end": 2345
       }
     ],
     "client_colony_base_scope": [
@@ -4038,8 +4094,8 @@
     "client_commands": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 1398,
-        "end": 2210
+        "start": 1389,
+        "end": 2201
       }
     ],
     "client_companion_authority": [
@@ -4066,15 +4122,15 @@
     "client_initial_state_retry": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 2349,
-        "end": 2493
+        "start": 2347,
+        "end": 2491
       }
     ],
     "client_native_fence_passage": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 2495,
-        "end": 2884
+        "start": 2493,
+        "end": 2882
       }
     ],
     "client_native_firearm_effects": [
@@ -4094,8 +4150,8 @@
     "client_requests_modules": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 2886,
-        "end": 3046
+        "start": 2884,
+        "end": 3044
       }
     ],
     "client_zombie_kill_reporting": [
@@ -4122,29 +4178,29 @@
     "colonist_activities": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 3048,
-        "end": 3454
+        "start": 3046,
+        "end": 3452
       }
     ],
     "colonist_departure": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 3624,
-        "end": 3769
+        "start": 3622,
+        "end": 3767
       }
     ],
     "colonist_departure_conversion": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 3456,
-        "end": 3622
+        "start": 3454,
+        "end": 3620
       }
     ],
     "colonist_selector_activity": [
       {
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
-        "start": 3771,
-        "end": 3829
+        "start": 3769,
+        "end": 3827
       }
     ],
     "colonist_selector_roster": [
@@ -4213,8 +4269,8 @@
     "colony_management_mp_identity": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2212,
-        "end": 2372
+        "start": 2203,
+        "end": 2363
       }
     ],
     "colony_management_sections": [
@@ -4227,8 +4283,8 @@
     "colony_management_sync": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2374,
-        "end": 2455
+        "start": 2365,
+        "end": 2446
       }
     ],
     "colony_management_ui_boundary": [
@@ -4602,18 +4658,25 @@
         "end": 905
       }
     ],
+    "concurrent_autonomous_sessions_and_graceful_lower": [
+      {
+        "file": "tests/domains/carry/carry_incapacitated_test.lua",
+        "start": 276,
+        "end": 323
+      }
+    ],
     "conduct": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 839,
-        "end": 963
+        "start": 812,
+        "end": 936
       }
     ],
     "conduct_saturation_baseline": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 723,
-        "end": 837
+        "start": 696,
+        "end": 810
       }
     ],
     "context_debug": [
@@ -4683,42 +4746,42 @@
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
         "start": 2915,
-        "end": 3289
+        "end": 3300
       }
     ],
     "conversation_external_opener": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-        "start": 3291,
-        "end": 3359
+        "start": 3302,
+        "end": 3370
       }
     ],
     "conversation_faction_emblem": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-        "start": 3361,
-        "end": 3523
+        "start": 3372,
+        "end": 3534
       }
     ],
     "conversation_farewell": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-        "start": 3525,
-        "end": 3722
+        "start": 3536,
+        "end": 3733
       }
     ],
     "conversation_lifecycle_refresh": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-        "start": 3724,
-        "end": 3928
+        "start": 3735,
+        "end": 3939
       }
     ],
     "conversation_live_animation": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-        "start": 3930,
-        "end": 4096
+        "start": 3941,
+        "end": 4107
       }
     ],
     "conversation_memory_sync": [
@@ -4934,15 +4997,15 @@
     "core_provider_position_sync": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2457,
-        "end": 2550
+        "start": 2448,
+        "end": 2541
       }
     ],
     "core_radio_broadcast_service": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2552,
-        "end": 2616
+        "start": 2543,
+        "end": 2607
       }
     ],
     "core_semantic_adopter": [
@@ -4955,8 +5018,8 @@
     "core_social_convergence": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 965,
-        "end": 1083
+        "start": 938,
+        "end": 1056
       }
     ],
     "core_survivor_world_adapter": [
@@ -5127,6 +5190,13 @@
         "end": 2065
       }
     ],
+    "cowardice_abandon_unforced_vs_forced_immunity": [
+      {
+        "file": "tests/domains/carry/carry_flee_rescue_test.lua",
+        "start": 270,
+        "end": 324
+      }
+    ],
     "dead_damage_gate": [
       {
         "file": "tests/domains/health_medical/health_medical_bravo_test.lua",
@@ -5190,6 +5260,13 @@
         "end": 2569
       }
     ],
+    "dirty_driven_flee_rescue_single_claimer_and_safe_drop": [
+      {
+        "file": "tests/domains/carry/carry_flee_rescue_test.lua",
+        "start": 227,
+        "end": 268
+      }
+    ],
     "domain_codec_ownership": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
@@ -5216,6 +5293,13 @@
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
         "start": 6,
         "end": 469
+      }
+    ],
+    "downed_visual_precedence_and_safety_guards": [
+      {
+        "file": "tests/domains/carry/carry_incapacitated_test.lua",
+        "start": 371,
+        "end": 432
       }
     ],
     "dynamic_trading_canonical_slot": [
@@ -5431,8 +5515,8 @@
     "faction_debug_window_snapshot": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2618,
-        "end": 2700
+        "start": 2609,
+        "end": 2691
       }
     ],
     "faction_diplomacy": [
@@ -6075,8 +6159,8 @@
     "injury_witness_observation": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 1085,
-        "end": 1156
+        "start": 1058,
+        "end": 1129
       }
     ],
     "input_presentation_parity": [
@@ -6096,8 +6180,8 @@
     "inventory_equipment_sync": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2702,
-        "end": 2903
+        "start": 2693,
+        "end": 2894
       }
     ],
     "inventory_faction_dogtag": [
@@ -6152,8 +6236,8 @@
     "inventory_replication": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2905,
-        "end": 2950
+        "start": 2896,
+        "end": 2941
       }
     ],
     "inventory_server_audit": [
@@ -6180,8 +6264,8 @@
     "inventory_sync_recovery": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2952,
-        "end": 3138
+        "start": 2943,
+        "end": 3129
       }
     ],
     "inventory_tooltip_capability": [
@@ -6271,15 +6355,15 @@
     "kinsey_social_profile": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 1158,
-        "end": 1238
+        "start": 1131,
+        "end": 1211
       }
     ],
     "knowledge": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 1240,
-        "end": 1588
+        "start": 1213,
+        "end": 1561
       }
     ],
     "knox_critical_suicide": [
@@ -6320,15 +6404,15 @@
     "lightweight_domain_delta_replication": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3140,
-        "end": 3527
+        "start": 3131,
+        "end": 3518
       }
     ],
     "lightweight_lazy_promotion_demotion": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 1590,
-        "end": 2227
+        "start": 1563,
+        "end": 2200
       }
     ],
     "lightweight_persistence_authority": [
@@ -6394,6 +6478,13 @@
         "end": 2144
       }
     ],
+    "live_to_abstract_comove_parity": [
+      {
+        "file": "tests/domains/carry/carry_flee_rescue_test.lua",
+        "start": 326,
+        "end": 366
+      }
+    ],
     "live_travel_threat": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
@@ -6418,15 +6509,15 @@
     "llm_social_policy": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 2229,
-        "end": 2358
+        "start": 2202,
+        "end": 2331
       }
     ],
     "llm_social_result_diary": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 2360,
-        "end": 2462
+        "start": 2333,
+        "end": 2435
       }
     ],
     "local_body_reuse": [
@@ -6474,8 +6565,8 @@
     "lumber_progress_snapshot": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3529,
-        "end": 3623
+        "start": 3520,
+        "end": 3614
       }
     ],
     "lumber_service": [
@@ -6565,8 +6656,8 @@
     "map_hover_portrait": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 2464,
-        "end": 2584
+        "start": 2437,
+        "end": 2557
       }
     ],
     "map_hover_portrait_card": [
@@ -6684,8 +6775,15 @@
     "memory_world_state_context": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 2586,
-        "end": 2711
+        "start": 2559,
+        "end": 2684
+      }
+    ],
+    "meta_event_router_handles_ambient_sounds_and_world_stories_with_voice_registers": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 543,
+        "end": 623
       }
     ],
     "mobile_ambient": [
@@ -6789,22 +6887,22 @@
     "mp_binding_targeted_recovery": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3625,
-        "end": 3748
+        "start": 3616,
+        "end": 3739
       }
     ],
     "mp_body_audit_streaming": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3750,
-        "end": 3897
+        "start": 3741,
+        "end": 3888
       }
     ],
     "mp_body_binding_bounds": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3899,
-        "end": 3941
+        "start": 3890,
+        "end": 3932
       }
     ],
     "mp_body_binding_client": [
@@ -6943,8 +7041,8 @@
     "nameplate_relationship_feedback": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 2713,
-        "end": 3000
+        "start": 2686,
+        "end": 2973
       }
     ],
     "nameplate_speech": [
@@ -7101,11 +7199,18 @@
         "end": 246
       }
     ],
+    "non_debug_gameplay_acks_and_debug_gate": [
+      {
+        "file": "tests/domains/carry/carry_incapacitated_test.lua",
+        "start": 325,
+        "end": 369
+      }
+    ],
     "non_destructive_social_mutation": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 3002,
-        "end": 3206
+        "start": 2975,
+        "end": 3179
       }
     ],
     "npc_attack_commit_boundary": [
@@ -7244,8 +7349,8 @@
     "npc_authoring_portrait_framing": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 3208,
-        "end": 3318
+        "start": 3181,
+        "end": 3291
       }
     ],
     "npc_authoring_presentation_policy": [
@@ -7342,8 +7447,8 @@
     "npc_foundation_core_knowledge_adapter": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
-        "start": 3320,
-        "end": 3487
+        "start": 3293,
+        "end": 3460
       }
     ],
     "npc_foundation_core_presentation": [
@@ -8277,6 +8382,13 @@
         "end": 1974
       }
     ],
+    "real_convo_resolution_succeeds_across_ambient_beat_event_types": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 171,
+        "end": 192
+      }
+    ],
     "real_cross_adopter_hotplug_matrix": [
       {
         "file": "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
@@ -8480,6 +8592,13 @@
         "end": 1181
       }
     ],
+    "sandbox_var_scales_tuning_client_cadence_and_admission_rate": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 194,
+        "end": 254
+      }
+    ],
     "scavenge_animation_scenes": [
       {
         "file": "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
@@ -8520,6 +8639,13 @@
         "file": "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
         "start": 3030,
         "end": 5022
+      }
+    ],
+    "select_carry_style_excludes_drag": [
+      {
+        "file": "tests/domains/carry/carry_incapacitated_test.lua",
+        "start": 258,
+        "end": 274
       }
     ],
     "self_treatment": [
@@ -9887,6 +10013,13 @@
         "end": 1851
       }
     ],
+    "sp_loopback_and_dedicated_mp_command_parity": [
+      {
+        "file": "tests/domains/carry/carry_incapacitated_test.lua",
+        "start": 434,
+        "end": 482
+      }
+    ],
     "spatial_throttle": [
       {
         "file": "tests/domains/presence_body/presence_body_india_test.lua",
@@ -10279,6 +10412,13 @@
         "end": 2610
       }
     ],
+    "tragedy_reanimation_and_family_lover_bond_reactions_resolve_real_convo": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 370,
+        "end": 407
+      }
+    ],
     "translation_catalog": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
@@ -10381,7 +10521,14 @@
       {
         "file": "tests/domains/conversation_director/convo_beat_performance_test.lua",
         "start": 20,
-        "end": 262
+        "end": 238
+      }
+    ],
+    "two_calm_nearby_roaming_npcs_trigger_two_turn_ambient_exchange": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 256,
+        "end": 368
       }
     ],
     "u1_work_foundation_unification": [
@@ -11047,6 +11194,13 @@
         "file": "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
         "start": 175,
         "end": 245
+      }
+    ],
+    "zero_empty_bubbles_and_faction_logging_reconciliation": [
+      {
+        "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+        "start": 455,
+        "end": 497
       }
     ],
     "zombie_aggro_budget": [

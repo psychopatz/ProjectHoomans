@@ -47,6 +47,7 @@ function Override.Acquire(session, actor)
     end
     accepted, info = Override.CanAcquire(record, body, {
         sessionId = session.sessionId,
+        allowIncapacitated = actor.allowIncapacitated == true,
     })
     if accepted ~= true then return false, info end
     continuation = continuationOf(record, info.context)
