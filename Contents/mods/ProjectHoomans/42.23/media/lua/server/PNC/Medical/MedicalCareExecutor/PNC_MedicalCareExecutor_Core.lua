@@ -211,7 +211,13 @@ function Internal.IsPatientAvailable(patient, task)
     if task and task.patientKind == "player" then
         return not (patient.isDead and patient:isDead() == true)
     end
-    return type(patient) == "table" and patient.alive ~= false
+    if type(patient) ~= "table" or patient.alive == false then return false end
+    if PNC.ActorControl and PNC.ActorControl.IsTetheredPassenger
+        and PNC.ActorControl.IsTetheredPassenger(patient) == true
+    then
+        return false
+    end
+    return true
 end
 
 function Internal.Treatable(patient, task, actor)
@@ -304,6 +310,12 @@ function Internal.CanTreat(actor, task, cachedActiveTasks)
     local pKind = task and tostring(task.patientKind or "npc") or "npc"
     if not patient or (pKind == "npc" and patient.alive == false) then
         return false, "patient_unavailable"
+    end
+    if pKind == "npc" and PNC.ActorControl
+        and PNC.ActorControl.IsTetheredPassenger
+        and PNC.ActorControl.IsTetheredPassenger(patient) == true
+    then
+        return false, "patient_being_carried"
     end
     local allowed, denyReason = Internal.CanAssistPatient(actor, patient, pKind)
     if not allowed then return false, denyReason end

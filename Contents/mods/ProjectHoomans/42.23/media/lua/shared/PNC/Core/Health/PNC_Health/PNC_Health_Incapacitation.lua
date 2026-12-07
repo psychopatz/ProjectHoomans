@@ -12,6 +12,14 @@ function Health.EnterIncapacitated(record, zombie, reason)
     if not record or record.alive == false then
         return false
     end
+    if PNC.CarryService and PNC.CarryService.Commands
+        and PNC.CarryService.Commands.OnCarrierInterrupted
+    then
+        PNC.CarryService.Commands.OnCarrierInterrupted(
+            record,
+            "carrier_incapacitated"
+        )
+    end
     if PNC.NPCWounds and PNC.NPCWounds.SetOverallHealth then
         PNC.NPCWounds.SetOverallHealth(record, math.max(Const.INCAPACITATED_HP, 1))
     end
@@ -119,6 +127,14 @@ function Health.ResumeFromIncapacitated(record, zombie, reason)
     if Registry and Registry.MarkDirty then
         Registry.MarkDirty(record, "health")
     end
+    if PNC.CarryService and PNC.CarryService.Commands
+        and PNC.CarryService.Commands.OnTargetRecovered
+    then
+        PNC.CarryService.Commands.OnTargetRecovered(
+            record,
+            reason or "recovered_from_incapacitation"
+        )
+    end
     if Core and Core.LogRecordDebug then
         Core.LogRecordDebug(record, "NPC " .. tostring(record.id)
             .. " recovered from incapacitation hp="
@@ -171,6 +187,14 @@ function Health.Recover(record, zombie)
     Internal.ApplyNormalLiveState(record, zombie)
     if Registry and Registry.MarkDirty then
         Registry.MarkDirty(record, "health")
+    end
+    if PNC.CarryService and PNC.CarryService.Commands
+        and PNC.CarryService.Commands.OnTargetRecovered
+    then
+        PNC.CarryService.Commands.OnTargetRecovered(
+            record,
+            "full_recover"
+        )
     end
     return true
 end

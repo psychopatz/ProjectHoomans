@@ -175,6 +175,32 @@ function BehaviorCombat.TickCommittedAction(record, zombie)
 end
 
 function BehaviorCombat.TickEngage(record, zombie, target)
+    if PNC.ActorControl then
+        if PNC.ActorControl.IsTetheredPassenger
+            and PNC.ActorControl.IsTetheredPassenger(record)
+        then
+            if Combat and Combat.CancelAttackAction then
+                Combat.CancelAttackAction(record, zombie, nil, "actor_carried")
+            end
+            return false
+        end
+        if PNC.ActorControl.IsLocomotiveCarrier
+            and PNC.ActorControl.IsLocomotiveCarrier(record)
+        then
+            if PNC.CarryService and PNC.CarryService.Commands
+                and PNC.CarryService.Commands.OnCarrierInterrupted
+            then
+                PNC.CarryService.Commands.OnCarrierInterrupted(
+                    record,
+                    "combat_engage"
+                )
+            end
+            if Combat and Combat.CancelAttackAction then
+                Combat.CancelAttackAction(record, zombie, nil, "carrier_dropping")
+            end
+            return false
+        end
+    end
     if PNC.LiveBodyControl and PNC.LiveBodyControl.IsGrounded
         and PNC.LiveBodyControl.IsGrounded(zombie)
     then

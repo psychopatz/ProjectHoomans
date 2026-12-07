@@ -126,6 +126,8 @@ function Internal.getForcedNPCBodyTarget(zombie, now)
     if not record or not npcBody or record.alive == false
         or record.presenceState ~= Const.PRESENCE_LIVE
         or not Settings.CanZombieTargetRecord(record)
+        or (PNC.ActorControl and PNC.ActorControl.IsTetheredPassenger
+            and PNC.ActorControl.IsTetheredPassenger(record) == true)
     then
         clearForcedNPC(modData)
         Internal.ReleasePursuitLease(zombie, PURSUIT_OWNER)
@@ -300,6 +302,8 @@ function Internal.findNearestLiveNPC(zombie, radius)
                 and record.alive ~= false
                 and record.presenceState == Const.PRESENCE_LIVE
                 and Settings.CanZombieTargetRecord(record)
+                and not (PNC.ActorControl and PNC.ActorControl.IsTetheredPassenger
+                    and PNC.ActorControl.IsTetheredPassenger(record) == true)
                 and not (Stealth and Stealth.ShouldSuppressZombieAggro
                     and Stealth.ShouldSuppressZombieAggro(record))
                 and math.abs(npcBody:getZ() - zz) < 1
@@ -325,6 +329,8 @@ function Internal.findNearestLiveNPC(zombie, radius)
                 and candidateRecord.alive ~= false
                 and candidateRecord.presenceState == Const.PRESENCE_LIVE
                 and Settings.CanZombieTargetRecord(candidateRecord)
+                and not (PNC.ActorControl and PNC.ActorControl.IsTetheredPassenger
+                    and PNC.ActorControl.IsTetheredPassenger(candidateRecord) == true)
                 and not (Stealth and Stealth.ShouldSuppressZombieAggro
                     and Stealth.ShouldSuppressZombieAggro(candidateRecord))
                 and math.abs(candidateBody:getZ() - zz) < 1

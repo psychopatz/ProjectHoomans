@@ -1464,7 +1464,9 @@ T.suite("hoomans.api_boundaries", function()
         for _ in pairs(PNC.Const) do count = count + 1 end
         -- Change detector: update this when a constant is intentionally added or
         -- removed so the growth is reviewed instead of silent.
-        T.equal(count, 692, "constant key count")
+        T.equal(count, 693, "constant key count")
+        T.equal(PNC.Const.CMD_CARRY_REQUEST, "CarryRequest",
+            "carry request transport contract")
         T.equal(PNC.Const.CMD_STAMINA_BATCH, "StaminaBatch",
             "batched stamina transport contract")
         T.equal(PNC.Const.PERSISTENCE_VERSION, 16, "persistence contract")

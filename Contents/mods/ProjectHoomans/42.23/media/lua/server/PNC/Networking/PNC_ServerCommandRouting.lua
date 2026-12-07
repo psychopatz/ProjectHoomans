@@ -6,6 +6,7 @@ then return end
 require "PNC/Networking/PNC_ServerCommandRouter"
 require "PNC/Networking/Handlers/PNC_ServerStartingCompanionCustomizationCommandHandler"
 require "PNC/Choreography/PNC_Choreography_Authority"
+require "PNC/Carry/PNC_CarryService"
 require "PNC/Networking/Handlers/PNC_ServerInventoryCommandHandler"
 require "PNC/Networking/Handlers/PNC_ServerKnowledgeCommandHandler"
 require "PNC/Networking/Handlers/PNC_ServerSemanticCognitionCommandHandler"

@@ -97,6 +97,15 @@ function Stance.IsArmed(record, now)
     if record.health and record.health.state == "incapacitated" then
         return false
     end
+    if PNC.ActorControl then
+        if (PNC.ActorControl.IsLocomotiveCarrier
+            and PNC.ActorControl.IsLocomotiveCarrier(record))
+            or (PNC.ActorControl.IsTetheredPassenger
+                and PNC.ActorControl.IsTetheredPassenger(record))
+        then
+            return false
+        end
+    end
     behavior = record.activeBehavior
     if behavior and SUPPRESSED_BEHAVIORS[tostring(behavior)] == true then
         return false
