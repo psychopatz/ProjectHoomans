@@ -220,93 +220,26 @@ function Formatter.ApplyFilters(value, filterChain, tokens, lang)
     return tostring(out or "")
 end
 
-local function detectFemale(actor)
-    if actor == nil then return nil end
-    if type(actor) == "table" then
-        if actor.female ~= nil then return actor.female == true end
-        if actor.isFemale ~= nil then
-            if type(actor.isFemale) == "function" then
-                local ok, res = pcall(actor.isFemale, actor)
-                if ok then return res == true end
-            else
-                return actor.isFemale == true
-            end
-        end
-        if type(actor.gender) == "string" then
-            local g = string.lower(actor.gender)
-            if g == "female" or g == "f" then return true end
-            if g == "male" or g == "m" then return false end
-        end
-    elseif type(actor.isFemale) == "function" then
-        local ok, res = pcall(actor.isFemale, actor)
-        if ok then return res == true end
-    end
-    return nil
+local okPronouns, CorePronouns = pcall(require, "PsychopatzCore/ConvoEngine/Pronouns")
+if not okPronouns or type(CorePronouns) ~= "table" then
+    CorePronouns = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Pronouns or nil
 end
 
 function Formatter.BuildPronouns(actor, opts)
-    opts = type(opts) == "table" and opts or {}
-    if opts.plural == true then
-        return {
-            he_she = "they",
-            him_her = "them",
-            his_her = "their",
-            his_hers = "theirs",
-            himself_herself = "themselves",
-            is_are = "are",
-            was_were = "were",
-            plural = true,
-        }
-    end
-    local female = detectFemale(actor)
-    if female == true then
-        return {
-            he_she = "she",
-            him_her = "her",
-            his_her = "her",
-            his_hers = "hers",
-            himself_herself = "herself",
-            is_are = "is",
-            was_were = "was",
-            plural = false,
-        }
-    elseif female == false then
-        return {
-            he_she = "he",
-            him_her = "him",
-            his_her = "his",
-            his_hers = "his",
-            himself_herself = "himself",
-            is_are = "is",
-            was_were = "was",
-            plural = false,
-        }
+    if CorePronouns and type(CorePronouns.Build) == "function" then
+        return CorePronouns.Build(actor, opts)
     end
     return {
-        he_she = "they",
-        him_her = "them",
-        his_her = "their",
-        his_hers = "theirs",
-        himself_herself = "themselves",
-        is_are = "are",
-        was_were = "were",
-        plural = true,
+        he_she = "they", him_her = "them", his_her = "their",
+        his_hers = "theirs", himself_herself = "themselves",
+        is_are = "are", was_were = "were", plural = true,
     }
 end
 
 function Formatter.AttachPronouns(tokens, prefix, actor, opts)
-    if type(tokens) ~= "table" or type(prefix) ~= "string" or prefix == "" then
-        return tokens
+    if CorePronouns and type(CorePronouns.Attach) == "function" then
+        return CorePronouns.Attach(tokens, prefix, actor, opts)
     end
-    local p = Formatter.BuildPronouns(actor, opts)
-    tokens[prefix .. ".he_she"] = p.he_she
-    tokens[prefix .. ".him_her"] = p.him_her
-    tokens[prefix .. ".his_her"] = p.his_her
-    tokens[prefix .. ".his_hers"] = p.his_hers
-    tokens[prefix .. ".himself_herself"] = p.himself_herself
-    tokens[prefix .. ".is_are"] = p.is_are
-    tokens[prefix .. ".was_were"] = p.was_were
-    tokens[prefix .. ".plural"] = p.plural
     return tokens
 end
 

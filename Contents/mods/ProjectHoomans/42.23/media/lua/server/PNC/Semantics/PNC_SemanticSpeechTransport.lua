@@ -7,13 +7,15 @@ PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 require "PNC/Semantics/PNC_SemanticSpeechTransport_Resolve"
+local okSceneLock, CoreSceneLock = pcall(require, "PsychopatzCore/ConvoEngine/SceneLock")
+if not okSceneLock or type(CoreSceneLock) ~= "table" then
+    CoreSceneLock = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.SceneLock or nil
+end
 
 local Transport = PNC.Semantics.SpeechTransport or {}
 PNC.Semantics.SpeechTransport = Transport
 
 Transport.VERSION = 1
-Transport.SceneLocksByKey = Transport.SceneLocksByKey or {}
-Transport.SceneLockByNPC = Transport.SceneLockByNPC or {}
 
 local finite = Transport.Finite
 local cleanText = Transport.CleanText
@@ -22,80 +24,34 @@ local playerKey = Transport.PlayerKey
 local canHear = Transport.CanHear
 local reserveNeutralCooldown = Transport.ReserveNeutralCooldown
 
-local function pruneExpiredSceneLock(npcId, now)
-    local lock = Transport.SceneLockByNPC[npcId]
-    if type(lock) ~= "table" then return nil end
-    local exp = tonumber(lock.expiresAtMs) or 0
-    if exp > 0 and now >= exp then
-        Transport.ReleaseSceneLock(lock.sceneKey)
-        return nil
-    end
-    return lock
-end
-
----Acquires an exclusive speech scene lock on participating NPC IDs so ambient,
----looting, work, or lower-priority observation beats cannot bleed over an
----active specialized scene (e.g. looter hold-up, surrender mercy, helicopter).
+---Delegates scene speech locks to the shared PsychopatzCore.ConvoEngine.SceneLock
+---so ProjectHoomans, DynamicTrading, and future mods share one O(1) lock registry.
 function Transport.AcquireSceneLock(sceneKey, npcIds, opts)
-    local key = cleanText(sceneKey)
-    if not key or type(npcIds) ~= "table" then return false end
+    if not CoreSceneLock or type(CoreSceneLock.Acquire) ~= "function" then return false end
     opts = type(opts) == "table" and opts or {}
-    local core = PNC.Core
-    local now = finite(opts.now) or (core and type(core.Now) == "function" and finite(core.Now())) or 0
-    local ttlMs = math.max(1000, tonumber(opts.ttlMs) or 15000)
-    local expiresAtMs = tonumber(opts.expiresAtMs) or (now + ttlMs)
-
-    if Transport.SceneLocksByKey[key] then
-        Transport.ReleaseSceneLock(key)
+    if opts.now == nil then
+        local core = PNC.Core
+        opts.now = (core and type(core.Now) == "function" and finite(core.Now())) or 0
     end
-
-    local lock = {
-        sceneKey = key,
-        ownerFamily = cleanText(opts.ownerFamily),
-        ownerTopic = cleanText(opts.ownerTopic),
-        minPriority = tonumber(opts.minPriority) or 95,
-        acquiredAtMs = now,
-        expiresAtMs = expiresAtMs,
-        npcIds = {},
-    }
-    for i = 1, #npcIds do
-        local id = cleanText(npcIds[i])
-        if id then
-            lock.npcIds[#lock.npcIds + 1] = id
-            Transport.SceneLockByNPC[id] = lock
-        end
-    end
-    if #lock.npcIds == 0 then return false end
-    Transport.SceneLocksByKey[key] = lock
-    return true
+    return CoreSceneLock.Acquire(sceneKey, npcIds, opts)
 end
 
 function Transport.ReleaseSceneLock(sceneKey)
-    local key = cleanText(sceneKey)
-    if not key then return false end
-    local lock = Transport.SceneLocksByKey[key]
-    if type(lock) ~= "table" then return false end
-    for i = 1, #(lock.npcIds or {}) do
-        local id = lock.npcIds[i]
-        if Transport.SceneLockByNPC[id] == lock then
-            Transport.SceneLockByNPC[id] = nil
-        end
-    end
-    Transport.SceneLocksByKey[key] = nil
-    return true
+    if not CoreSceneLock or type(CoreSceneLock.Release) ~= "function" then return false end
+    return CoreSceneLock.Release(sceneKey)
 end
 
 function Transport.GetActiveSceneLock(npcId, now)
-    local id = cleanText(npcId)
-    if not id then return nil end
+    if not CoreSceneLock or type(CoreSceneLock.Get) ~= "function" then return nil end
     local core = PNC.Core
     now = finite(now) or (core and type(core.Now) == "function" and finite(core.Now())) or 0
-    return pruneExpiredSceneLock(id, now)
+    return CoreSceneLock.Get(npcId, now)
 end
 
 function Transport.ResetSceneLocks()
-    Transport.SceneLocksByKey = {}
-    Transport.SceneLockByNPC = {}
+    if CoreSceneLock and type(CoreSceneLock.Reset) == "function" then
+        CoreSceneLock.Reset()
+    end
 end
 
 local function logTransportAudit(diag, eventName, fields)
@@ -132,22 +88,26 @@ function Transport.Deliver(rec, now, opts)
     local fam = opts.family or (lane == "scene" and "semantic_scene" or "semantic_beat")
     local pri = tonumber(opts.priority) or (lane == "scene" and 80 or 40)
 
-    -- Scene Speech Lock gate (O(1) per delivery): prevent unrelated ambient,
-    -- looting, work, or observation beats from overwriting an active scene.
-    local activeLock = pruneExpiredSceneLock(npcId, now)
-    if activeLock then
-        local sameOwner = (opts.sceneKey ~= nil and tostring(opts.sceneKey) == activeLock.sceneKey)
-            or (activeLock.ownerFamily ~= nil and (fam == activeLock.ownerFamily or ev == activeLock.ownerFamily))
-            or (activeLock.ownerTopic ~= nil and (topic == activeLock.ownerTopic or domain == activeLock.ownerTopic))
-        local urgentOverride = pri >= (tonumber(activeLock.minPriority) or 95)
-        if not sameOwner and not urgentOverride then
+    -- Scene Speech Lock gate (O(1) via PsychopatzCore.ConvoEngine.SceneLock):
+    -- prevent unrelated ambient, looting, work, or observation beats from
+    -- overwriting an active specialized scene.
+    if CoreSceneLock and type(CoreSceneLock.AllowsDelivery) == "function" then
+        local allowed, activeLock = CoreSceneLock.AllowsDelivery(npcId, {
+            sceneKey = opts.sceneKey,
+            family = fam,
+            eventType = ev,
+            topic = topic,
+            domain = domain,
+            priority = pri,
+        }, now)
+        if not allowed then
             local diag = PNC.PerformanceScalingDiagnostics
             if lane == "beat" and diag ~= nil and diag.BeatsAuditEnabled == true then
                 logTransportAudit(diag, "transport_drop", {
                     "npc=" .. npcId,
                     "eventType=" .. tostring(ev),
                     "poolID=" .. tostring(opts.poolID or "nil"),
-                    "reason=scene_lock_active:" .. tostring(activeLock.sceneKey),
+                    "reason=scene_lock_active:" .. tostring(activeLock and activeLock.sceneKey or ""),
                 })
             end
             return 0
