@@ -60,6 +60,108 @@ local function settledCommunityPerceivesPlayer(community, player)
     return liveGuardsFound == 0
 end
 
+local function pickSquadmateForBanter(leader, excludeID)
+    if type(leader) ~= "table" or not leader.factionID then return nil end
+    local fid = tostring(leader.factionID)
+    local lx = tonumber(leader.x)
+    local ly = tonumber(leader.y)
+    local candidates = nil
+    if lx and ly and PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
+        candidates = PNC.SpatialIndex.QueryNPCs(lx, ly, 16)
+    elseif PNC.Registry and type(PNC.Registry.ForEachLive) == "function" then
+        candidates = {}
+        PNC.Registry.ForEachLive(function(r) candidates[#candidates + 1] = r end)
+    end
+    if type(candidates) ~= "table" then return nil end
+    for i = 1, #candidates do
+        local r = candidates[i]
+        if type(r) == "table" and r.alive ~= false
+            and tostring(r.id or "") ~= tostring(leader.id or "")
+            and tostring(r.id or "") ~= tostring(excludeID or "")
+            and Factions and type(Factions.GetFactionID) == "function"
+            and tostring(Factions.GetFactionID(r) or "") == fid
+        then
+            local dx = (tonumber(r.x) or 0) - (lx or 0)
+            local dy = (tonumber(r.y) or 0) - (ly or 0)
+            if (dx * dx + dy * dy) <= (16 * 16) then
+                return r
+            end
+        end
+    end
+    return nil
+end
+
+local function selectBanterRoleForPlayer(player, pending)
+    if player and player.getBodyDamage then
+        local okBd, bd = pcall(player.getBodyDamage, player)
+        if okBd and bd then
+            local okHp, hp = pcall(bd.getOverallBodyHealth, bd)
+            if okHp and tonumber(hp) and tonumber(hp) < 75 then
+                return "toll_banter_injured"
+            end
+        end
+    end
+    if pending and pending.itemName and tostring(pending.itemName) ~= "" then
+        return "toll_banter_item"
+    end
+    if pending and pending.canAfford == false then
+        return "toll_banter_broke"
+    end
+    if player and player.getPrimaryHandItem then
+        local okW, primary = pcall(player.getPrimaryHandItem, player)
+        if okW and primary ~= nil then
+            return "toll_banter_armed"
+        end
+    end
+    return "toll_banter_cash"
+end
+
+local function pumpPlayerStandoffBanter(player, pending, now)
+    if type(pending) ~= "table" or type(Tolls.EmitTollConvoBeat) ~= "function" then
+        return
+    end
+    local createdMs = tonumber(pending.createdAtMs)
+    local expiresMs = tonumber(pending.expiresAtMs)
+    if not createdMs or not expiresMs or expiresMs <= createdMs then return end
+    local elapsed = now - createdMs
+    local remaining = expiresMs - now
+    local leader = pending.leaderNPCID and PNC.Registry and PNC.Registry.Get
+        and PNC.Registry.Get(pending.leaderNPCID) or nil
+    if not leader or leader.alive == false then return end
+
+    -- 1. Squadmate banter (~5s in) reacting to target's gear/cash/health/weapon.
+    if elapsed >= 5000 and not pending._banter1Sent then
+        pending._banter1Sent = true
+        local mate = pickSquadmateForBanter(leader, nil)
+        if mate then
+            pending._banter1ID = mate.id
+            Tolls.EmitTollConvoBeat(mate, player, selectBanterRoleForPlayer(player, pending), pending, now)
+        end
+    end
+
+    -- 2. Leader mid-countdown warning (~12s remaining).
+    if remaining <= 13000 and remaining > 7000 and not pending._countdownMidSent then
+        pending._countdownMidSent = true
+        Tolls.EmitTollConvoBeat(leader, player, "toll_countdown_mid", pending, now)
+    end
+
+    -- 3. Second squadmate chime-in (~9s remaining) if another member is present.
+    if remaining <= 9500 and remaining > 6500 and not pending._banter2Sent then
+        pending._banter2Sent = true
+        local mate2 = pickSquadmateForBanter(leader, pending._banter1ID)
+        if mate2 then
+            local role2 = pending.canAfford == false and "toll_banter_broke" or "toll_banter_cash"
+            Tolls.EmitTollConvoBeat(mate2, player, role2, pending, now)
+        end
+    end
+
+    -- 4. Leader final countdown (~6s remaining).
+    if remaining <= 6500 and remaining > 0 and not pending._countdownFinalSent then
+        pending._countdownFinalSent = true
+        Tolls.EmitTollConvoBeat(leader, player, "toll_countdown_final", pending, now)
+    end
+end
+
 local function escalatePlayerDemand(player, key, pending, reason, beatRole, at, now)
     Tolls.PendingByPlayerKey[key] = nil
     local previous = Tolls.InsideByPlayerKey[key] or {}
@@ -134,6 +236,8 @@ function Tolls.Pump(now)
                 escalatePlayerDemand(player, key, pending, "toll_timeout_war", "toll_timeout_open", at, now)
             elseif fledOutOfRange then
                 escalatePlayerDemand(player, key, pending, "toll_flee_war", "toll_flee_chase_open", at, now)
+            else
+                pumpPlayerStandoffBanter(player, pending, now)
             end
         end
         local previous =

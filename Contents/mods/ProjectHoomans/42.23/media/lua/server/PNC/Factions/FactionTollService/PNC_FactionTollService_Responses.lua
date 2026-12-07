@@ -182,6 +182,8 @@ function Tolls.HandleResponse(player, args)
     end
     if response == "leave" then
         Tolls.PendingByPlayerKey[key] = nil
+        Tolls.InsideByPlayerKey[key] = Tolls.InsideByPlayerKey[key] or {}
+        Tolls.InsideByPlayerKey[key][demand.factionID] = true
         local leader = demand.leaderNPCID and PNC.Registry and PNC.Registry.Get
             and PNC.Registry.Get(demand.leaderNPCID) or nil
         if leader and type(Tolls.EmitTollConvoBeat) == "function" then

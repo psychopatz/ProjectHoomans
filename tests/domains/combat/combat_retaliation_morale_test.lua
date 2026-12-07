@@ -237,8 +237,8 @@ T.suite("combat.combat_retaliation_morale", function()
             getFullType = function() return "Base.KitchenKnife" end,
             getCategories = function() return { "SmallBlade" } end,
         }
-        T.equal(PNC.CombatResolution.ResolveWoundType("melee", bareHands, nil, "stomp", "Base.BareHands"), "none", "stomp does not cause laceration")
-        T.equal(PNC.CombatResolution.ResolveWoundType("melee", baseballBat, nil, "player_weapon", "Base.BaseballBat"), "none", "blunt weapon does not cause laceration")
+        T.equal(PNC.CombatResolution.ResolveWoundType("melee", bareHands, nil, "stomp", "Base.BareHands"), "bruise", "stomp inflicts non-bleeding bruise instead of laceration")
+        T.equal(PNC.CombatResolution.ResolveWoundType("melee", baseballBat, nil, "player_weapon", "Base.BaseballBat"), "bruise", "blunt weapon inflicts bruise instead of laceration")
         T.equal(PNC.CombatResolution.ResolveWoundType("melee", kitchenKnife, nil, "player_weapon", "Base.KitchenKnife"), "laceration", "sharp blade still causes laceration")
     end)
 end)

@@ -232,6 +232,58 @@ local function anonymousSubjectFor(category)
     return "someone"
 end
 
+local function resolveKnownKillerForObserver(observer, attribution)
+    if type(attribution) ~= "table" then return "The killer" end
+    local rawName = safeDisplayText(attribution.killerName, "")
+    if rawName == "" then return "The killer" end
+    local actorRef = PNC.ActorReference
+    if type(actorRef) ~= "table" or type(actorRef.KnowsName) ~= "function" then
+        local ok, loaded = pcall(require, "PNC/Semantics/PNC_ActorReference")
+        if ok and type(loaded) == "table" then actorRef = loaded end
+    end
+    local killerTarget = nil
+    if attribution.kind == "player" then
+        if PNC.Core and type(PNC.Core.ResolvePlayerByUsername) == "function" then
+            killerTarget = PNC.Core.ResolvePlayerByUsername(rawName)
+        end
+        if not killerTarget then
+            killerTarget = {
+                isPlayer = true,
+                username = rawName,
+                name = rawName,
+                getUsername = function() return rawName end,
+                getDisplayName = function() return rawName end,
+            }
+        end
+    elseif attribution.kind == "npc" and attribution.sourceKey then
+        local npcId = tostring(attribution.sourceKey):gsub("^npc:", "")
+        if PNC.Registry and type(PNC.Registry.Get) == "function" then
+            killerTarget = PNC.Registry.Get(npcId)
+        end
+        if not killerTarget then
+            killerTarget = { id = npcId, name = rawName }
+        end
+    end
+    if type(actorRef) == "table" and type(actorRef.KnowsName) == "function" and killerTarget then
+        if actorRef.KnowsName(observer, killerTarget) == true then
+            local resolved = type(actorRef.NameFor) == "function"
+                and actorRef.NameFor(observer, killerTarget, {
+                    role = "reference",
+                    unknownReference = "The killer",
+                }) or rawName
+            return safeDisplayText(resolved, "The killer")
+        end
+        return "The killer"
+    end
+    if attribution.kind == "player" then
+        if type(observer) == "table" and (observer.recruited == true or observer.ownerUsername == rawName) then
+            return rawName
+        end
+        return "The killer"
+    end
+    return rawName
+end
+
 local function speak(
     observer,
     actor,
@@ -282,7 +334,7 @@ local function speak(
     if not semantic then return false end
     if revengeMeaning then
         speechEventID = "corpse_seen_revenge_" .. category
-        arguments.killer = safeDisplayText(attribution.killerName, "")
+        arguments.killer = resolveKnownKillerForObserver(observer, attribution)
         if arguments.faction == "an unknown faction" then
             arguments.faction = "our group"
         end

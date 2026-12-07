@@ -43,6 +43,27 @@ dialogue semantic.world.toll.demand
   say [role=toll_timeout_open] as toll_timeout_open:
     "Time's up, {addressee.name}! You had your chance—take 'em down!"
     "Done waiting! Light 'em up and take everything!"
+  say [role=toll_countdown_mid] as toll_countdown_mid:
+    "Clock's ticking, {addressee.name}! Hand it over or we take it off your body!"
+    "You've got ten seconds left, {addressee.name}. Don't make me count twice!"
+  say [role=toll_countdown_final] as toll_countdown_final:
+    "Five... four... three... last chance, {addressee.name}!"
+    "Time's almost up! Ready up, boys—looks like we're doing this the hard way!"
+  say [role=toll_banter_broke] as toll_banter_broke:
+    "Look at 'em—empty pockets. Just scalp 'em and move on."
+    "Not even a dime on 'em? Why are we wasting breath—drop 'em!"
+  say [role=toll_banter_item] as toll_banter_item:
+    "Hey boss, I should get that {slot.item.name}—you boys split the rest!"
+    "I call dibs on that {slot.item.name}! Come on, hand it over!"
+  say [role=toll_banter_cash] as toll_banter_cash:
+    "I'll take the ${slot.toll.amount} and you guys can have whatever else they're carrying."
+    "Easy money—${slot.toll.amount} straight to us. Pay up already!"
+  say [role=toll_banter_armed] as toll_banter_armed:
+    "Careful, boss—they're armed. Keep your sights on 'em."
+    "Don't even think about reaching for that weapon, {addressee.name}!"
+  say [role=toll_banter_injured] as toll_banter_injured:
+    "Hah, already bleeding—this one won't last two seconds."
+    "Look how beat up they are. Just pay up before you collapse!"
   say [role=toll_flee_reply, actor.style=shaken] as toll_flee_reply_shaken:
     "Forget this—run! Get out of here!"
   say [role=toll_flee_reply] as toll_flee_reply_default:

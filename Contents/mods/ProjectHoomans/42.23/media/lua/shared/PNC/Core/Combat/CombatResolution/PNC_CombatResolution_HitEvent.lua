@@ -190,7 +190,10 @@ function Resolution.ResolveWoundType(
     requestedWeaponFullType
 )
     local normalizedRequested = string.lower(tostring(requestedType or ""))
-    if normalizedRequested == "none" or normalizedRequested == "blunt" then
+    if normalizedRequested == "bruise" or normalizedRequested == "blunt" or normalizedRequested == "contusion" then
+        return "bruise"
+    end
+    if normalizedRequested == "none" then
         return "none"
     end
     local ranged = isRangedAttack(
@@ -220,7 +223,7 @@ function Resolution.ResolveWoundType(
     end
     if ranged then return "bullet" end
     if isBluntOrUnarmedAttack(weaponItem, attackKind, requestedWeaponFullType or weaponFullType(weaponItem)) then
-        return "none"
+        return "bruise"
     end
     return weaponItem and "laceration" or "scratch"
 end

@@ -135,7 +135,7 @@ local function activeQuickReplies(view)
                     id = tostring(c.id or ""),
                     label = tostring(c.label or c.id or ""),
                     tooltip = c.tooltip,
-                    enabled = true,
+                    enabled = c.enabled ~= false,
                     semanticRole = c.intent,
                     isFarewell = (c.id == "leave"),
                     variant = variant,

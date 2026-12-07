@@ -6,10 +6,11 @@ local Core = PNC.Core
 function Internal.ResolveCombatWoundType(damageEvent)
     local rawRequested = tostring(damageEvent and damageEvent.woundType or "")
     local loweredRaw = string.lower(rawRequested)
-    if loweredRaw == "none" or loweredRaw == "blunt"
-        or (damageEvent and damageEvent.noBleedingWound == true)
-    then
+    if loweredRaw == "none" or (damageEvent and damageEvent.noBleedingWound == true) then
         return "none"
+    end
+    if loweredRaw == "blunt" or loweredRaw == "bruise" or loweredRaw == "contusion" then
+        return "bruise"
     end
     local requested = Wounds.NormalizeWoundType
         and Wounds.NormalizeWoundType(rawRequested)

@@ -98,8 +98,7 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
             attackType = (not isStomp and Runtime.IsRangedWeapon(weapon))
                 and "ranged" or "melee",
             attackKind = isStomp and "stomp" or tostring(source or "player_weapon"),
-            woundType = isBareHands and "none" or nil,
-            noBleedingWound = isBareHands == true,
+            woundType = isBareHands and "bruise" or nil,
             attackerKind = "player",
             attackerOnlineID = attacker and attacker.getOnlineID
                 and attacker:getOnlineID() or nil,

@@ -67,7 +67,12 @@ end
 function TollConvo.BuildChoices(demand)
     demand = type(demand) == "table" and demand or {}
     local amt = tonumber(demand.amount) or 0
+    local cashAvail = tonumber(demand.cashAvailable)
     local itemName = demand.itemName
+    local canAfford = demand.canAfford
+    if canAfford == nil then
+        canAfford = (amt <= 0) or (cashAvail == nil) or (cashAvail >= amt)
+    end
     local payLabel
     if itemName and itemName ~= "" and amt > 0 then
         payLabel = "Hand over " .. tostring(itemName) .. " + $" .. tostring(amt)
@@ -76,10 +81,14 @@ function TollConvo.BuildChoices(demand)
     else
         payLabel = "Pay $" .. tostring(amt)
     end
+    local payTooltip = nil
+    if canAfford == false then
+        payTooltip = "You can't afford this ($" .. tostring(cashAvail or 0) .. " / $" .. tostring(amt) .. ")"
+    end
     return {
-        { id = "pay", label = payLabel, intent = "ACCEPT", subject = "TOLL" },
-        { id = "leave", label = "Back out of their territory", intent = "WITHDRAW", subject = "TOLL" },
-        { id = "refuse", label = "Refuse — stand your ground", intent = "REFUSE", subject = "TOLL" },
+        { id = "pay", label = payLabel, enabled = canAfford ~= false, tooltip = payTooltip, intent = "ACCEPT", subject = "TOLL" },
+        { id = "leave", label = "Back out of their territory", enabled = true, intent = "WITHDRAW", subject = "TOLL" },
+        { id = "refuse", label = "Refuse — stand your ground", enabled = true, intent = "REFUSE", subject = "TOLL" },
     }
 end
 

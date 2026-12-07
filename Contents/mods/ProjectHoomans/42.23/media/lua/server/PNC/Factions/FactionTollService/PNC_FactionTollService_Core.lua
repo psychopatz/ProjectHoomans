@@ -133,6 +133,10 @@ function H.CreateDemand(
     local leaderNPCID = community and community.leaderId
         or (type(H.RepresentativeNPCID) == "function" and H.RepresentativeNPCID(faction.id))
         or nil
+    local demandAmount = tonumber(tribute.cashAmount or baseAmount) or 0
+    local cashAvailable = tonumber(tribute.cashAvailable) or 0
+    local hasDemandedItem = (not tribute.itemFullType) or tostring(tribute.itemFullType) ~= ""
+    local canAfford = (demandAmount <= 0 or cashAvailable >= demandAmount) and hasDemandedItem
     local demand = {
         id = table.concat({
             faction.id,
@@ -145,7 +149,9 @@ function H.CreateDemand(
         communityID = community.id,
         communityName = community.name,
         leaderNPCID = leaderNPCID,
-        amount = tribute.cashAmount or baseAmount,
+        amount = demandAmount,
+        cashAvailable = cashAvailable,
+        canAfford = canAfford,
         tributeMode = tribute.mode or "cash_only",
         itemFullType = tribute.itemFullType,
         itemName = tribute.itemName,
@@ -169,6 +175,8 @@ function H.CreateDemand(
         leaderNPCID = demand.leaderNPCID,
         timeoutMs = DEMAND_TIMEOUT_MS,
         amount = demand.amount,
+        cashAvailable = demand.cashAvailable,
+        canAfford = demand.canAfford,
         tributeMode = demand.tributeMode,
         itemFullType = demand.itemFullType,
         itemName = demand.itemName,

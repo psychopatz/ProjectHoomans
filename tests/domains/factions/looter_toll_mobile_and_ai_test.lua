@@ -222,6 +222,8 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         local quickChoices = PNC.FactionTollConversation.BuildChoices(PNC.FactionTollConversation.ActiveDemand)
         T.equal(#quickChoices, 3, "InlineChat exposes 3 toll quick-reply buttons (pay, leave, refuse)")
         T.equal(quickChoices[1].id, "pay", "first quick-reply chip is pay")
+        T.falsy(quickChoices[1].enabled, "pay chip disabled when player has $0")
+        T.truthy(quickChoices[1].tooltip ~= nil, "disabled pay chip explains unaffordable cost")
         T.equal(quickChoices[2].id, "leave", "second quick-reply chip is leave")
         T.equal(quickChoices[3].id, "refuse", "third quick-reply chip is refuse")
     end)
@@ -285,14 +287,32 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
     end)
 
     T.test("player_timeout_and_player_flee_escalate_to_aggro", function()
-        -- 1. Timeout escalation
+        -- 1. Timeout escalation + squadmate banter + leader countdowns
         local env1 = bootstrapTollEnv()
         env1.addFaction({ id = "fac_l1", name = "Jackals", archetypeID = "looter", status = "active", tags = { mobileToll = true } })
         env1.addNPC({ id = "l_1", alive = true, presenceState = "live", factionID = "fac_l1", x = 100, y = 100, z = 0, health = { state = "normal" }, runtime = {} })
+        env1.addNPC({ id = "l_1_mate", alive = true, presenceState = "live", factionID = "fac_l1", x = 101, y = 101, z = 0, health = { state = "normal" }, runtime = {} })
         local p1 = { _username = "p1", _x = 104, _y = 100, getX = function(self) return self._x end, getY = function(self) return self._y end, getZ = function() return 0 end }
         env1.addPlayer(p1)
         PNC.FactionTolls.Pump(6000)
         T.falsy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "peaceful before timeout")
+
+        -- ~6s in: squadmate chimes in with broke banter; ~13s in: leader mid-countdown; ~20s in: final countdown!
+        env1.setNow(12000)
+        PNC.FactionTolls.Pump(12000)
+        env1.setNow(19000)
+        PNC.FactionTolls.Pump(19000)
+        env1.setNow(26000)
+        PNC.FactionTolls.Pump(26000)
+        local sawBanter, sawMid, sawFinal = false, false, false
+        for _, b in ipairs(env1.beats) do
+            if b.role == "toll_banter_broke" then sawBanter = true end
+            if b.role == "toll_countdown_mid" then sawMid = true end
+            if b.role == "toll_countdown_final" then sawFinal = true end
+        end
+        T.truthy(sawBanter, "squadmate chimed in with broke banter during standoff")
+        T.truthy(sawMid, "leader spoke mid-countdown warning")
+        T.truthy(sawFinal, "leader spoke final countdown warning")
 
         -- Advance past 25s timeout -> looters bark toll_timeout_open and declare war!
         env1.setNow(32000)

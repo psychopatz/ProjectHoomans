@@ -109,8 +109,9 @@ function Wounds.Recalculate(record)
             local isSplinted = wound.splinted == true and wound.type == "fracture"
             local isStitched = wound.stitched == true and (tonumber(wound.bleedingRate) or 0) <= 0
             local isCauterized = wound.cauterized == true and (tonumber(wound.bleedingRate) or 0) <= 0
+            local isClosedBruise = wound.type == "bruise" and (tonumber(wound.bleedingRate) or 0) <= 0
             if isBandaged then bandagedCount = bandagedCount + 1 end
-            if isBandaged or isSplinted or isStitched or isCauterized then
+            if isBandaged or isSplinted or isStitched or isCauterized or isClosedBruise then
                 patchedCount = patchedCount + 1
             else
                 openCount = openCount + 1

@@ -284,6 +284,9 @@ function InlineChat.Open(binding)
                 end
             end
             if matched and matched._source == "faction_toll" then
+                if matched.enabled == false then
+                    return false
+                end
                 local tollConvo = PNC.FactionTollConversation
                 if tollConvo and type(tollConvo.SubmitDecision) == "function" then
                     local accepted = tollConvo.SubmitDecision(matched.id) == true

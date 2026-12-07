@@ -12,6 +12,7 @@ local Settings = PNC.Sandbox
 -- Physical trauma severity is independent from Knox transmission risk:
 -- `priority` orders dominant wound selection; `physicalSeverityRank` measures acute trauma.
 Internal.WoundStats = {
+    bruise = { priority = 1, tier = "least", physicalSeverityRank = 1, damage = 3, bleedingRate = 0, blunt = true, canInfectOrdinary = false, canTransmitKnoxFromZombie = false },
     scratch = { priority = 2, tier = "least", physicalSeverityRank = 1, damage = 4, bleedingRate = 0.018, canInfectOrdinary = true, canTransmitKnoxFromZombie = true },
     laceration = { priority = 3, tier = "moderate", physicalSeverityRank = 3, damage = 8, bleedingRate = 0.055, canInfectOrdinary = true, canTransmitKnoxFromZombie = true },
     burn = { priority = 4, tier = "severe", physicalSeverityRank = 3, damage = 9, bleedingRate = 0.020, burned = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = false },
@@ -22,6 +23,9 @@ Internal.WoundStats = {
     bite = { priority = 6, tier = "worst", physicalSeverityRank = 3, damage = 12, bleedingRate = 0.065, bitten = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = true },
 }
 Internal.WoundAliases = {
+    bruised = "bruise",
+    contusion = "bruise",
+    blunt = "bruise",
     scratched = "scratch",
     cut = "laceration",
     bitten = "bite",
