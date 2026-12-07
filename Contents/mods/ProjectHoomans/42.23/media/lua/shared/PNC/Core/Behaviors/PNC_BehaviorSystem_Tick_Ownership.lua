@@ -74,13 +74,14 @@ local function ownClockMs()
     return 0
 end
 
-local function stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+local function stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
     if not prof or not record or not record.runtime then return end
     local total = ownClockMs() - tStart
     if total >= 40 then
         local tgDetail = record.runtime._tgSub
             and ("[" .. tostring(record.runtime._tgSub) .. "]") or ""
         record.runtime._ownSub = "fire=" .. tostring(tFire)
+            .. ",cbt=" .. tostring(tCbt or 0)
             .. ",tg=" .. tostring(tTg) .. tgDetail
             .. ",trt=" .. tostring(tTrt)
             .. ",loot=" .. tostring(tLoot)
@@ -92,7 +93,7 @@ function H.Run(record, zombie, now)
     local diag = PNC.PerformanceScalingDiagnostics
     local prof = diag and diag.Enabled == true
     local tStart = prof and ownClockMs() or 0
-    local tFire, tTg, tTrt, tLoot, tRest = 0, 0, 0, 0, 0
+    local tFire, tCbt, tTg, tTrt, tLoot, tRest = 0, 0, 0, 0, 0, 0
 
     -- If an NPC is in the fatal suicide ragdoll-settle phase, let BehaviorSuicide
     -- own the body until ragdoll physics finishes instead of letting grounded
@@ -119,15 +120,17 @@ function H.Run(record, zombie, now)
     if prof then tFire = ownClockMs() - s0 end
     if fireHandled then
         notifyGroupPreemption(record, 0, "fire_safety", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
-    if Combat and Combat.TickCommittedAction
-        and Combat.TickCommittedAction(record, zombie)
-    then
+    s0 = prof and ownClockMs() or 0
+    local cbtHandled = Combat and Combat.TickCommittedAction
+        and Combat.TickCommittedAction(record, zombie) or false
+    if prof then tCbt = ownClockMs() - s0 end
+    if cbtHandled then
         notifyGroupPreemption(record, 1, "combat_committed", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -137,7 +140,7 @@ function H.Run(record, zombie, now)
     if prof then tTg = ownClockMs() - s0 end
     if tgHandled then
         notifyGroupPreemption(record, 1, "threat_guard", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -151,7 +154,7 @@ function H.Run(record, zombie, now)
 
     if choreographyOwnsBehavior(record) then
         notifyGroupPreemption(record, 0, "choreography_lease", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -163,14 +166,14 @@ function H.Run(record, zombie, now)
         local fled = PNC.BehaviorFlee.Step(record, now, zombie)
         if fled then
             notifyGroupPreemption(record, 1, "behavior_flee", now)
-            stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+            stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
             return true
         end
     end
 
     if holdForIncomingMedicalCare(record, zombie, now) then
         notifyGroupPreemption(record, 2, "incoming_medical_care", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -178,7 +181,7 @@ function H.Run(record, zombie, now)
         and Suicide.Tick(record, zombie, now)
     then
         notifyGroupPreemption(record, 0, "suicide", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -186,7 +189,7 @@ function H.Run(record, zombie, now)
     if scriptRunner then
         local tickFn = scriptRunner.Tick or scriptRunner.Reconcile
         if type(tickFn) == "function" and tickFn(record, zombie, now) then
-            stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+            stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
             return true
         end
     end
@@ -219,13 +222,13 @@ function H.Run(record, zombie, now)
         and AnimationScenes.Tick(record, zombie, now)
     then
         notifyGroupPreemption(record, 2, "animation_scene", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
     if runtime and runtime.medicalCare then
         notifyGroupPreemption(record, 2, "medical_care", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -235,7 +238,7 @@ function H.Run(record, zombie, now)
     if prof then tTrt = ownClockMs() - s0 end
     if trtHandled then
         notifyGroupPreemption(record, 2, "treatment", now)
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -345,7 +348,7 @@ function H.Run(record, zombie, now)
                 if prof then tLoot = ownClockMs() - s0 end
                 if activeLoot then
                     stopIdleRoamLeases(hasExplicitLootOrder and "explicit_loot_order" or "opportunistic_loot")
-                    stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+                    stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
                     return true
                 end
                 if runtime and not hasExplicitLootOrder and not runtime.lootTarget then
@@ -374,7 +377,7 @@ function H.Run(record, zombie, now)
             end
         else
             if prof then tRest = ownClockMs() - s0 end
-            stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+            stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
             return true
         end
     end
@@ -383,7 +386,7 @@ function H.Run(record, zombie, now)
         and roamingAmbient.Tick(record, zombie, now)
     then
         if prof then tRest = ownClockMs() - s0 end
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -399,7 +402,7 @@ function H.Run(record, zombie, now)
             end
         else
             if prof then tRest = ownClockMs() - s0 end
-            stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+            stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
             return true
         end
     end
@@ -408,7 +411,7 @@ function H.Run(record, zombie, now)
         and roamingSeat.Tick(record, zombie, now)
     then
         if prof then tRest = ownClockMs() - s0 end
-        stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+        stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
         return true
     end
 
@@ -416,7 +419,7 @@ function H.Run(record, zombie, now)
         notifyGroupPreemption(record, 4, "preemption_cleared", now)
     end
     if prof then tRest = ownClockMs() - s0 end
-    stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+    stampOwnSub(record, prof, tStart, tFire, tCbt, tTg, tTrt, tLoot, tRest)
     return false
 end
 

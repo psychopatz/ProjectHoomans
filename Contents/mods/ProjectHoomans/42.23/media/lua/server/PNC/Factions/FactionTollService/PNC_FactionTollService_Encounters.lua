@@ -691,20 +691,34 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                     and Factions.GetDiplomacyFactionForPlayerKey
                     and Factions.GetDiplomacyFactionForPlayerKey(key) or nil
                 if H.Eligible(fac, playerFaction, key, at) then
-                    local perceived, dSq = canLooterPerceiveTarget(looter, player)
-                    if perceived then
-                        if type(insideByPlayer) == "table" then
-                            insideByPlayer[key] = insideByPlayer[key] or {}
-                            insideByPlayer[key][fac.id] = true
+                    local previous = Tolls.InsideByPlayerKey[key] or {}
+                    local alreadyEngaged = previous[fac.id] == true or Tolls.PendingByPlayerKey[key] ~= nil
+                    if alreadyEngaged then
+                        -- Cheap distance check only when already inside/engaged (skip Java LOS raycast).
+                        local lx = tonumber(looter.x)
+                        local ly = tonumber(looter.y)
+                        local px = player and player.getX and tonumber(player:getX()) or nil
+                        local py = player and player.getY and tonumber(player:getY()) or nil
+                        if lx and ly and px and py then
+                            local dx, dy = lx - px, ly - py
+                            if (dx * dx + dy * dy) <= MOBILE_TOLL_RANGE_SQ and type(insideByPlayer) == "table" then
+                                insideByPlayer[key] = insideByPlayer[key] or {}
+                                insideByPlayer[key][fac.id] = true
+                            end
                         end
-                        local previous = Tolls.InsideByPlayerKey[key] or {}
-                        if not previous[fac.id] and not Tolls.PendingByPlayerKey[key]
-                            and dSq < bestDistSq
-                        then
-                            bestDistSq = dSq
-                            bestTarget = player
-                            bestKind = "player"
-                            bestPlayerKey = key
+                    else
+                        local perceived, dSq = canLooterPerceiveTarget(looter, player)
+                        if perceived then
+                            if type(insideByPlayer) == "table" then
+                                insideByPlayer[key] = insideByPlayer[key] or {}
+                                insideByPlayer[key][fac.id] = true
+                            end
+                            if dSq < bestDistSq then
+                                bestDistSq = dSq
+                                bestTarget = player
+                                bestKind = "player"
+                                bestPlayerKey = key
+                            end
                         end
                     end
                 end
@@ -734,18 +748,28 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                     and not isPlayerOwnedCompanion(victim)
                     and not Tolls.IsLooterRecord(victim)
                 then
-                    local perceived, dSq = canLooterPerceiveTarget(looter, victim)
-                    if perceived and dSq < bestDistSq then
+                    -- Cheap O(1) eligibility & distance gates BEFORE Java LOS raycast!
+                    local vx = tonumber(victim.x)
+                    local vy = tonumber(victim.y)
+                    local dSqPre = (vx and vy) and ((lx - vx) * (lx - vx) + (ly - vy) * (ly - vy)) or math.huge
+                    if dSqPre < bestDistSq and dSqPre <= MOBILE_TOLL_RANGE_SQ then
                         local vKey = Tolls.VictimGroupKey(victim)
-                        local key = pairKey(entry.groupKey, vKey)
-                        if vKey and not Tolls.ActiveStandoffs[key]
+                        local key = vKey and pairKey(entry.groupKey, vKey) or nil
+                        local _, vFid = factionOf(victim)
+                        local alreadyAtWar = fac and vFid and Factions and Factions.AreAtWar
+                            and Factions.AreAtWar(fac.id, vFid) == true
+                        if key and not alreadyAtWar
+                            and not Tolls.ActiveStandoffs[key]
                             and not Tolls.IsTargetPacified(entry.groupKey, vKey, at)
                             and (tonumber(Tolls.EncounterCooldownByPair[key]) or 0) <= now
                         then
-                            bestDistSq = dSq
-                            bestTarget = victim
-                            bestKind = "npc"
-                            bestPlayerKey = nil
+                            local perceived, dSq = canLooterPerceiveTarget(looter, victim)
+                            if perceived and dSq < bestDistSq then
+                                bestDistSq = dSq
+                                bestTarget = victim
+                                bestKind = "npc"
+                                bestPlayerKey = nil
+                            end
                         end
                     end
                 end

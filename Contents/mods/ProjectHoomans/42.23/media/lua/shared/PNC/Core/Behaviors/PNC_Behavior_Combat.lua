@@ -69,7 +69,9 @@ function BehaviorCombat.TickCommittedAction(record, zombie)
     end
     target = record.runtime.target
     equipmentInfo = Equipment.Describe(record)
-    if Equipment.ApplyCombatState and zombie then
+    if Equipment.ApplyCombatState and zombie
+        and record.runtime.equipmentAttackModeApplied ~= true
+    then
         Equipment.ApplyCombatState(zombie, record, true)
     end
     local isReloadAction = record.runtime.attackAction
