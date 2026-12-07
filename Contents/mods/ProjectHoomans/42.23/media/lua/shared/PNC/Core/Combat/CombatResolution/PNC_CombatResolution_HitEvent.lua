@@ -140,6 +140,48 @@ function Resolution.ChooseBodyPartId(requestedPartId)
     return "Torso_Upper"
 end
 
+local function isBluntOrUnarmedAttack(weaponItem, attackKind, weaponFullTypeStr)
+    local kind = string.lower(tostring(attackKind or ""))
+    if kind == "stomp" or kind == "shove" or kind == "unarmed"
+        or kind == "blunt" or kind == "bare_hands"
+    then
+        return true
+    end
+    local ft = tostring(weaponFullTypeStr or "")
+    if ft == "Base.BareHands" then
+        return true
+    end
+    if weaponItem ~= nil then
+        local okCat, cats = pcall(function()
+            return weaponItem.getCategories and weaponItem:getCategories() or nil
+        end)
+        if okCat and cats ~= nil then
+            local hasBlunt = false
+            local hasSharp = false
+            local function checkTag(tag)
+                local s = string.lower(tostring(tag or ""))
+                if s == "blunt" or s == "smallblunt" or s == "unarmed" then
+                    hasBlunt = true
+                elseif s == "blade" or s == "smallblade" or s == "longblade"
+                    or s == "axe" or s == "spear"
+                then
+                    hasSharp = true
+                end
+            end
+            if type(cats) == "table" then
+                for i = 1, #cats do checkTag(cats[i]) end
+            elseif cats.size and cats.get then
+                local n = tonumber(cats:size()) or 0
+                for i = 0, n - 1 do checkTag(cats:get(i)) end
+            end
+            if hasBlunt and not hasSharp then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 function Resolution.ResolveWoundType(
     attackType,
     weaponItem,
@@ -148,6 +190,9 @@ function Resolution.ResolveWoundType(
     requestedWeaponFullType
 )
     local normalizedRequested = string.lower(tostring(requestedType or ""))
+    if normalizedRequested == "none" or normalizedRequested == "blunt" then
+        return "none"
+    end
     local ranged = isRangedAttack(
         attackType,
         attackKind,
@@ -169,10 +214,14 @@ function Resolution.ResolveWoundType(
         or normalizedRequested == "laceration"
         or normalizedRequested == "bite"
         or normalizedRequested == "bullet"
+        or normalizedRequested == "fracture"
     then
         return normalizedRequested
     end
     if ranged then return "bullet" end
+    if isBluntOrUnarmedAttack(weaponItem, attackKind, requestedWeaponFullType or weaponFullType(weaponItem)) then
+        return "none"
+    end
     return weaponItem and "laceration" or "scratch"
 end
 
@@ -183,18 +232,20 @@ function Resolution.BuildHitEvent(attackerRecord, target, options)
     local weaponItem = options.weaponItem
     local resolvedWeaponFullType = options.weaponFullType
         or weaponFullType(weaponItem)
+    local resolvedWoundType = Resolution.ResolveWoundType(
+        attackType,
+        weaponItem,
+        options.woundType,
+        attackKind,
+        resolvedWeaponFullType
+    )
     return {
         amount = math.max(0, tonumber(options.damage or options.amount) or 0),
         attackType = attackType,
         attackKind = attackKind,
         partId = Resolution.ChooseBodyPartId(options.partId),
-        woundType = Resolution.ResolveWoundType(
-            attackType,
-            weaponItem,
-            options.woundType,
-            attackKind,
-            resolvedWeaponFullType
-        ),
+        woundType = resolvedWoundType,
+        noBleedingWound = options.noBleedingWound == true or resolvedWoundType == "none",
         attackerID = options.attackerID or attackerRecord and attackerRecord.id or nil,
         attackerKind = tostring(options.attackerKind or "npc"),
         attackerOnlineID = options.attackerOnlineID,

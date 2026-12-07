@@ -120,6 +120,32 @@ local function extractSemanticQuickReplies(view)
 end
 
 local function activeQuickReplies(view)
+    local tollConvo = PNC.FactionTollConversation
+    if type(tollConvo) == "table" and type(tollConvo.ActiveDemand) == "table"
+        and type(tollConvo.BuildChoices) == "function"
+    then
+        local choices = tollConvo.BuildChoices(tollConvo.ActiveDemand) or {}
+        if #choices > 0 then
+            local rows = {}
+            for i = 1, #choices do
+                local c = choices[i]
+                local variant = c.id == "pay" and "positive"
+                    or (c.id == "refuse" and "danger" or "neutral")
+                rows[i] = {
+                    id = tostring(c.id or ""),
+                    label = tostring(c.label or c.id or ""),
+                    tooltip = c.tooltip,
+                    enabled = true,
+                    semanticRole = c.intent,
+                    isFarewell = (c.id == "leave"),
+                    variant = variant,
+                    _source = "faction_toll",
+                }
+            end
+            InlineChat.State.activeQuickReplies = rows
+            return rows
+        end
+    end
     local surface = PNC.ConvoEngine and PNC.ConvoEngine.CombatResponseSurface or nil
     local active = surface and surface.active or nil
     if type(active) == "table" and type(active.rows) == "table" and #active.rows > 0 then

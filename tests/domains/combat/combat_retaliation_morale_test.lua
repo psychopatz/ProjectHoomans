@@ -224,6 +224,22 @@ T.suite("combat.combat_retaliation_morale", function()
         local preserve, preserveReason = PNC.ConflictPolicy.ShouldReconciliationPreserveState(coward, 12000)
         T.truthy(preserve, "reconciliation preserves active flee state")
         T.equal(preserveReason, "active_flee", "preserve reason is active_flee")
+
+        -- 5. Stomp / BareHands / Blunt attacks never resolve to laceration; sharp blades do.
+        PNC.CombatResolution = {}
+        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/CombatResolution/PNC_CombatResolution_HitEvent.lua")
+        local bareHands = { getFullType = function() return "Base.BareHands" end }
+        local baseballBat = {
+            getFullType = function() return "Base.BaseballBat" end,
+            getCategories = function() return { "Blunt" } end,
+        }
+        local kitchenKnife = {
+            getFullType = function() return "Base.KitchenKnife" end,
+            getCategories = function() return { "SmallBlade" } end,
+        }
+        T.equal(PNC.CombatResolution.ResolveWoundType("melee", bareHands, nil, "stomp", "Base.BareHands"), "none", "stomp does not cause laceration")
+        T.equal(PNC.CombatResolution.ResolveWoundType("melee", baseballBat, nil, "player_weapon", "Base.BaseballBat"), "none", "blunt weapon does not cause laceration")
+        T.equal(PNC.CombatResolution.ResolveWoundType("melee", kitchenKnife, nil, "player_weapon", "Base.KitchenKnife"), "laceration", "sharp blade still causes laceration")
     end)
 end)
 

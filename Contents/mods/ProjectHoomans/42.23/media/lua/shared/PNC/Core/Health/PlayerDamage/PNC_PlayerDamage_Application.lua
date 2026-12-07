@@ -85,21 +85,28 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
     end
     if PNC.CombatResolution and PNC.CombatResolution.ApplyTargetDamage then
         usedCombatService = true
+        local isStomp = isShove == true
+        local effectiveWeapon = isStomp and nil or weapon
+        local effectiveWeaponType = isStomp and "Base.BareHands" or Runtime.GetFullType(weapon)
+        local isBareHands = isStomp
+            or (Runtime.IsBareHandsFullType and Runtime.IsBareHandsFullType(effectiveWeaponType) == true)
         applied = PNC.CombatResolution.ApplyTargetDamage(nil, attacker, {
             kind = "npc",
             id = record.id,
         }, {
             damage = amount,
-            attackType = Runtime.IsRangedWeapon(weapon)
+            attackType = (not isStomp and Runtime.IsRangedWeapon(weapon))
                 and "ranged" or "melee",
-            attackKind = tostring(source or "player_weapon"),
+            attackKind = isStomp and "stomp" or tostring(source or "player_weapon"),
+            woundType = isBareHands and "none" or nil,
+            noBleedingWound = isBareHands == true,
             attackerKind = "player",
             attackerOnlineID = attacker and attacker.getOnlineID
                 and attacker:getOnlineID() or nil,
             attackerUsername = attacker and attacker.getUsername
                 and attacker:getUsername() or nil,
-            weaponItem = weapon,
-            weaponFullType = Runtime.GetFullType(weapon),
+            weaponItem = effectiveWeapon,
+            weaponFullType = effectiveWeaponType,
             x = attacker and attacker.getX and attacker:getX() or nil,
             y = attacker and attacker.getY and attacker:getY() or nil,
             z = attacker and attacker.getZ and attacker:getZ() or nil,

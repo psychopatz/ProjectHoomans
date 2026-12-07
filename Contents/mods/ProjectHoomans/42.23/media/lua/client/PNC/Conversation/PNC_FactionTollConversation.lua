@@ -105,9 +105,18 @@ end
 
 function TollConvo.HandleServerMessage(args)
     args = type(args) == "table" and args or {}
+    local conv = PNC.Conversation
+    local function refreshInlineControls()
+        local part = conv and conv.InlineChat and conv.InlineChat.State
+            and conv.InlineChat.State.part or nil
+        if part and type(part.refreshControls) == "function" then
+            part:refreshControls()
+        end
+    end
     if args.kind == "result" then
         if args.ok == true or not args.reopen then
             TollConvo.ActiveDemand = nil
+            refreshInlineControls()
         end
         return true
     end
@@ -115,7 +124,6 @@ function TollConvo.HandleServerMessage(args)
 
     TollConvo.ActiveDemand = args
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
-    local conv = PNC.Conversation
     local entry = resolveSpeakerEntry(args) or args.guardEntry
     -- Open strictly through the unified InlineChat / Conversation UI surface
     -- (never the legacy standalone ISPNCFactionTollWindow popup).
@@ -123,10 +131,12 @@ function TollConvo.HandleServerMessage(args)
         and type(conv.InlineChat.OpenForTarget) == "function"
     then
         conv.InlineChat.OpenForTarget(entry)
+        refreshInlineControls()
         return true
     end
     if conv and conv.InlineChat and type(conv.InlineChat.Open) == "function" then
         conv.InlineChat.Open()
+        refreshInlineControls()
         return true
     end
     if conv and type(conv.Open) == "function" and entry then

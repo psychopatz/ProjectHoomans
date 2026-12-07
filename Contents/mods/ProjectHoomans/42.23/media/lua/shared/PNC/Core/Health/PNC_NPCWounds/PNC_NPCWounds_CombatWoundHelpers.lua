@@ -5,9 +5,15 @@ local Core = PNC.Core
 
 function Internal.ResolveCombatWoundType(damageEvent)
     local rawRequested = tostring(damageEvent and damageEvent.woundType or "")
+    local loweredRaw = string.lower(rawRequested)
+    if loweredRaw == "none" or loweredRaw == "blunt"
+        or (damageEvent and damageEvent.noBleedingWound == true)
+    then
+        return "none"
+    end
     local requested = Wounds.NormalizeWoundType
         and Wounds.NormalizeWoundType(rawRequested)
-        or string.lower(rawRequested)
+        or loweredRaw
     local isRanged = damageEvent and tostring(damageEvent.attackType or "") == "ranged"
     if requested ~= "" and Internal.WoundStats[requested] then
         if isRanged and (requested == "scratch" or requested == "laceration") then return "bullet" end
@@ -22,6 +28,7 @@ function Internal.ResolveCombatWoundType(damageEvent)
             damageEvent and damageEvent.attackKind,
             damageEvent and damageEvent.weaponFullType
         )
+        if tostring(resolved or "") == "none" then return "none" end
         return (Wounds.NormalizeWoundType and Wounds.NormalizeWoundType(resolved)) or resolved
     end
     return isRanged and "bullet" or "scratch"

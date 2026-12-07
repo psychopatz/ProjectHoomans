@@ -276,6 +276,25 @@ function InlineChat.Open(binding)
         onPrevTarget = function() return switchInlineTarget(-1) end,
         onNextTarget = function() return switchInlineTarget(1) end,
         onQuickReply = function(_, choiceID)
+            local matched = nil
+            for _, row in ipairs(State.activeQuickReplies or {}) do
+                if tostring(row.id or "") == tostring(choiceID or "") then
+                    matched = row
+                    break
+                end
+            end
+            if matched and matched._source == "faction_toll" then
+                local tollConvo = PNC.FactionTollConversation
+                if tollConvo and type(tollConvo.SubmitDecision) == "function" then
+                    local accepted = tollConvo.SubmitDecision(matched.id) == true
+                    if accepted then
+                        State.hasUserSubmitted = true
+                        InlineChat.Close("toll_response")
+                    end
+                    return accepted
+                end
+                return false
+            end
             local host = State.host
             if host and type(host.isConversationInteractive) == "function"
                 and not host:isConversationInteractive()
@@ -286,13 +305,6 @@ function InlineChat.Open(binding)
                 and (host.session.busy == true or #(host.session.queue or {}) > 0)
             then
                 return false
-            end
-            local matched = nil
-            for _, row in ipairs(State.activeQuickReplies or {}) do
-                if tostring(row.id or "") == tostring(choiceID or "") then
-                    matched = row
-                    break
-                end
             end
             if not matched or matched._source == "combat_surface" then
                 local surface = PNC.ConvoEngine and PNC.ConvoEngine.CombatResponseSurface or nil

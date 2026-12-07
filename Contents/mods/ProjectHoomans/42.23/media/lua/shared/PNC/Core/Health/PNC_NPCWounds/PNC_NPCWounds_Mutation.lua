@@ -91,10 +91,12 @@ function Wounds.ApplyCombatDamage(record, npcBody, damageEvent)
     if not record or record.alive == false or not part or amount <= 0 then
         return false, { outcome = "invalid_target", partId = partId }
     end
-    if not Internal.WoundStats[woundType] then woundType = "scratch" end
+    local isBluntNoCut = (woundType == "none")
+        or (damageEvent and damageEvent.noBleedingWound == true)
+    if not isBluntNoCut and not Internal.WoundStats[woundType] then woundType = "scratch" end
     local applied, healthReason, healthDetail = PNC.Health.ApplyDamage(record, npcBody, {
         amount = amount, partId = part.id,
-        type = tostring(damageEvent and damageEvent.type or "combat_" .. woundType),
+        type = tostring(damageEvent and damageEvent.type or (isBluntNoCut and "combat_blunt" or ("combat_" .. woundType))),
         attackerID = damageEvent and damageEvent.attackerID,
         attackerKind = damageEvent and damageEvent.attackerKind or "npc",
         attackerProvider = damageEvent and damageEvent.attackerProvider,
@@ -117,7 +119,7 @@ function Wounds.ApplyCombatDamage(record, npcBody, damageEvent)
         }
     end
     local wound, hitAt = nil, Core.Now()
-    if record.alive ~= false then
+    if record.alive ~= false and not isBluntNoCut then
         wound = Internal.AddWound(record, part, woundType, hitAt, amount, {
             zombieWound = damageEvent and damageEvent.attackerKind == "zombie",
             attackerKind = damageEvent and damageEvent.attackerKind,
