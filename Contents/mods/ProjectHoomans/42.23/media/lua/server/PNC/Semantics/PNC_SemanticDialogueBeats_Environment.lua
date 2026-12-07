@@ -230,7 +230,90 @@ local function findCalmGroupsNearPoint(x, y, radius, now, maxGroups, allowAlerte
     return order
 end
 
-local function findCalmGroupsNearPlayer(now, maxGroups, radius)
+local PLAYER_BUBBLE_CACHE_TTL_MS = 1500
+local playerBubbleCache = {
+    at = -1,
+    radius = 0,
+    list = nil,
+}
+
+function Beats.InvalidatePlayerBubbleCache()
+    playerBubbleCache.at = -1
+    playerBubbleCache.radius = 0
+    playerBubbleCache.list = nil
+end
+
+-- O(1) player-perceived reality gate: returns true if any active player is within
+-- maxRadius tiles of (x, y). If no player iterator is wired (isolated tests),
+-- returns true so non-player unit tests continue to function.
+function Beats.IsNearAnyPlayer(x, y, maxRadius)
+    local nx, ny = tonumber(x), tonumber(y)
+    if not nx or not ny then return false end
+    local core = PNC.Core
+    if not core or type(core.ForEachPlayer) ~= "function" then return true end
+    local r = tonumber(maxRadius) or 20
+    local rSq = r * r
+    local sawPlayer = false
+    local near = false
+    core.ForEachPlayer(function(p)
+        if near or not p then return end
+        local px = p.getX and tonumber(p:getX()) or tonumber(p.x)
+        local py = p.getY and tonumber(p:getY()) or tonumber(p.y)
+        if px and py then
+            sawPlayer = true
+            local dx, dy = px - nx, py - ny
+            if (dx * dx + dy * dy) <= rSq then
+                near = true
+            end
+        end
+    end)
+    if not sawPlayer then return true end
+    return near
+end
+
+-- Shared 1.5s TTL witness roster around active players (reused by beats and
+-- CoPresenceService so multiple hooks do not repeat SpatialIndex.QueryNPCs).
+function Beats.GetPlayerBubbleWitnesses(at, radius)
+    local now = nowMs(at)
+    local r = tonumber(radius) or 20
+    if playerBubbleCache.list ~= nil
+        and now >= playerBubbleCache.at
+        and (now - playerBubbleCache.at) < PLAYER_BUBBLE_CACHE_TTL_MS
+        and playerBubbleCache.radius >= r
+    then
+        return playerBubbleCache.list
+    end
+    local sp, core = PNC.SpatialIndex, PNC.Core
+    if not sp or type(sp.QueryNPCs) ~= "function"
+        or not core or type(core.ForEachPlayer) ~= "function"
+    then
+        return {}
+    end
+    local seen = {}
+    local out = {}
+    core.ForEachPlayer(function(p)
+        if not p then return end
+        local px = p.getX and tonumber(p:getX()) or tonumber(p.x)
+        local py = p.getY and tonumber(p:getY()) or tonumber(p.y)
+        if px and py then
+            local near = sp.QueryNPCs(px, py, r) or {}
+            for i = 1, #near do
+                local rec = near[i]
+                local id = type(rec) == "table" and rec.id ~= nil and tostring(rec.id) or nil
+                if id and not seen[id] and rec.alive ~= false then
+                    seen[id] = true
+                    out[#out + 1] = rec
+                end
+            end
+        end
+    end)
+    playerBubbleCache.at = now
+    playerBubbleCache.radius = r
+    playerBubbleCache.list = out
+    return out
+end
+
+local function findCalmGroupsNearPlayer(now, maxGroups, radius, allowAlerted)
     local core = PNC.Core
     if not core or type(core.ForEachPlayer) ~= "function" then return {} end
     local groups = {}
@@ -239,7 +322,7 @@ local function findCalmGroupsNearPlayer(now, maxGroups, radius)
         local x = p.getX and tonumber(p:getX())
         local y = p.getY and tonumber(p:getY())
         if x and y then
-            groups = findCalmGroupsNearPoint(x, y, radius or 16, now, maxGroups or 3)
+            groups = findCalmGroupsNearPoint(x, y, radius or 20, now, maxGroups or 3, allowAlerted == true)
         end
     end)
     return groups
@@ -706,7 +789,7 @@ function Beats.EmitForNearbyGroups(eventName, basePayload, now, radius, maxGroup
     if basePayload.x ~= nil and basePayload.y ~= nil and basePayload.usePlayerProximity ~= true then
         groups = findCalmGroupsNearPoint(basePayload.x, basePayload.y, radius or 28, now, maxGroups or 3, basePayload.allowAlerted == true)
     else
-        groups = findCalmGroupsNearPlayer(now, maxGroups or 3, radius or 18)
+        groups = findCalmGroupsNearPlayer(now, maxGroups or 3, radius or 20, basePayload.allowAlerted == true)
     end
     if #groups == 0 then return false, "no_calm_speaker", 0 end
     local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil

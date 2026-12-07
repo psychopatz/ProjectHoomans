@@ -13,7 +13,7 @@ local ALARM_RETRY_MS = 3000
 local ALARM_SILENCE_END_MS = 7000
 local ALARM_AMBIENT_DURATION_MS = 50000
 local ALARM_BUCKET_TILES = 16
-local ALARM_HEAR_RADIUS = 64
+local ALARM_HEAR_RADIUS = 80
 local MAX_BUCKETS = 32
 
 local seenBuckets = {}
@@ -103,6 +103,11 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
     if isBucketRecent(retryBuckets, key, now, ALARM_RETRY_MS) then
         return false, "alarm_retry_cooldown"
     end
+    if type(Beats.IsNearAnyPlayer) == "function"
+        and not Beats.IsNearAnyPlayer(nx, ny, ALARM_HEAR_RADIUS)
+    then
+        return false, "alarm_out_of_player_range"
+    end
     local coreAdapter = PsychopatzCore and PsychopatzCore.WorldEventAdapter or nil
     if type(coreAdapter) == "table" and type(coreAdapter.OnAmbientSound) == "function" then
         coreAdapter.OnAmbientSound("burglar2", nx, ny)
@@ -113,9 +118,10 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
             x = nx,
             y = ny,
             z = tonumber(z) or 0,
+            usePlayerProximity = true,
             allowAlerted = true,
             allowInCombat = true,
-        }, now, ALARM_HEAR_RADIUS, 3)
+        }, now, 20, 3)
     else
         local anchor, partner = nil, nil
         if type(Beats.FindCalmSpeakerNearPoint) == "function" then

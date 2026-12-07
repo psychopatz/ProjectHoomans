@@ -140,7 +140,7 @@ function Transport.CanHear(p, rec, radius, opts)
     end
     local baseRadius = tonumber(radius)
     if baseRadius == nil then
-        baseRadius = isShout and 22 or (isWhisper and 8 or 14)
+        baseRadius = isShout and 26 or (isWhisper and 10 or 20)
     end
     local dx, dy = px - nx, py - ny
     local distSq = dx * dx + dy * dy

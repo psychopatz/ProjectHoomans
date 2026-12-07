@@ -568,6 +568,10 @@ function Service.TryTriggerAmbientBubble(at, opts)
     local nearby = {}
     if type(opts.candidates) == "table" then
         nearby = opts.candidates
+    elseif PNC.Semantics and PNC.Semantics.DialogueBeats
+        and type(PNC.Semantics.DialogueBeats.GetPlayerBubbleWitnesses) == "function"
+    then
+        nearby = PNC.Semantics.DialogueBeats.GetPlayerBubbleWitnesses(current, bubbleRadius) or {}
     elseif PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
         nearby = PNC.SpatialIndex.QueryNPCs(px, py, bubbleRadius) or {}
     end

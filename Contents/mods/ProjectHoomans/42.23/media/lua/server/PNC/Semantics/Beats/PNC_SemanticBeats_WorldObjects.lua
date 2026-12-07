@@ -471,6 +471,13 @@ function Beats.OnDeviceTextEvent(guid, codes, x, y, z, line, device, now)
     if isDeviceBucketDebounced(nx, ny, now) then
         return false, "device_text_debounced"
     end
+    -- O(1) player-perceived reality gate: skip TVs/radios in distant empty houses
+    -- that no active player can hear.
+    if type(Beats.IsNearAnyPlayer) == "function"
+        and not Beats.IsNearAnyPlayer(nx, ny, 18)
+    then
+        return false, "device_text_out_of_player_range"
+    end
 
     local anchor, partner, third, fourth, teamKey = nil, nil, nil, nil, nil
     local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil

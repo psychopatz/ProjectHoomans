@@ -1234,6 +1234,7 @@ function Beats.ResetRuntime()
     local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
     if Dir and type(Dir.ResetRuntime) == "function" then Dir.ResetRuntime() end
     if type(Beats.ResetHouseAlarmRuntime) == "function" then Beats.ResetHouseAlarmRuntime() end
+    if type(Beats.InvalidatePlayerBubbleCache) == "function" then Beats.InvalidatePlayerBubbleCache() end
     if type(Beats.ResetUtilitiesRuntime) == "function" then Beats.ResetUtilitiesRuntime() end
     if type(Beats.ResetWorldObjectRuntime) == "function" then Beats.ResetWorldObjectRuntime() end
     if type(Beats.ResetTelevisionRuntime) == "function" then Beats.ResetTelevisionRuntime() end
