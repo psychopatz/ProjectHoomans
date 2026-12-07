@@ -135,6 +135,15 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
         end
     end
     if ok then
+        local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+        if Dir and type(Dir.RecordStoryMoment) == "function" then
+            Dir.RecordStoryMoment("world:nearby", {
+                kind = "house_alarm",
+                topic = "post_house_alarm",
+                salience = 76,
+                ttlMs = 420000,
+            }, now)
+        end
         seenBuckets, seenBucketCount = markBucket(seenBuckets, seenBucketCount, key, now)
         retryBuckets[key] = nil
         if activeAlarms[key] == nil then

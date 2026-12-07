@@ -672,12 +672,35 @@ function Provider.collect(context)
         local reasonPrefix = act == "DISCLOSE"
             and "npc_disclosure" or "npc_answer"
         add(output, seen, candidate(
+            "AGREE", "POSITIVE", context,
+            reasonPrefix .. "_agreement"
+        ))
+        add(output, seen, candidate(
             "ACKNOWLEDGE", "NEUTRAL", context,
             reasonPrefix .. "_acknowledgement"
         ))
         add(output, seen, candidate(
             "ASK_FOLLOWUP", "NEUTRAL", context,
             reasonPrefix .. "_followup"
+        ))
+        add(output, seen, candidate(
+            "DISAGREE", "NEGATIVE", context,
+            reasonPrefix .. "_pushback"
+        ))
+    elseif act == "CHAT" or act == "GREET" or act == "REACT"
+        or act == "ASK" or act == "SOCIALIZE" or act == "CHECK"
+    then
+        add(output, seen, candidate(
+            "AGREE", "POSITIVE", context, "social_agreement"
+        ))
+        add(output, seen, candidate(
+            "COMFORT", "POSITIVE", context, "social_reassurance"
+        ))
+        add(output, seen, candidate(
+            "ASK_FOLLOWUP", "NEUTRAL", context, "social_followup"
+        ))
+        add(output, seen, candidate(
+            "DISAGREE", "NEGATIVE", context, "social_pushback"
         ))
     elseif act == "AGREE" or act == "DISAGREE"
         or act == "ACKNOWLEDGE"
@@ -687,6 +710,9 @@ function Provider.collect(context)
         ))
         add(output, seen, candidate(
             "ACKNOWLEDGE", "NEUTRAL", context, "topic_acknowledgement"
+        ))
+        add(output, seen, candidate(
+            "DISAGREE", "NEGATIVE", context, "topic_pushback"
         ))
     elseif act == "APOLOGIZE" then
         add(output, seen, candidate(

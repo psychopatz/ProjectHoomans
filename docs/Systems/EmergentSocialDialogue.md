@@ -160,3 +160,31 @@ Beats.RegisterStateWatcher("domain.my_condition", {
 
 - **Authoring:** Put onset/suggestion lines in `ConvoBlocks/world/world_exposure_suggest.convo` (`semantic.world.exposure.suggest`) and relief lines in `ConvoBlocks/world/world_exposure_relief.convo` (`semantic.world.exposure.relief`) or `ConvoBlocks/needs/needs_relief.convo` (`semantic.needs.relief`) with `[role=<rolePrefix>_open]`, `[role=<rolePrefix>_reply]`, and `[role=<rolePrefix>_chime]`.
 - **Debugging (`ProjectHoomans.BeatsAudit`):** Enable `BeatsAudit` to inspect `snapshot` (`convoPools`, `convoPending`, `convoErrors`, `thunderHooked`), `env_state`, `exposure_state`, `watcher_state` (`registered`, `activeCount`, `armed`), `watcher_transition` (`phase=onset|armed|remediated|expired|cleared_unarmed`), and `thunder_event` in `console.txt`.
+
+
+---
+
+## Standardized Authoring & Wiring Recipe (Zero Split Systems)
+
+All future dialogue features, ambient banter, world reactions, and NPC-to-NPC exchanges MUST follow this single standardized pipeline. **Never** create parallel banter directors, hardcoded `*_FRONTIER` tables, or duplicate spatial queries.
+
+### 1. Choose the Right Lane (Hard Boundary)
+- **Reactive 1-Shots (`DialogueBeats`):** Immediate single-event reactions only (`HouseAlarm`, `WeatherAndExposure`, `StateWatcher`, `Combat`, `CompanionNeeds`).
+  - Urgent world events (`HouseAlarm`, `Helicopter`, `Thunder`) MUST pass `usePlayerProximity = true`, `allowAlerted = true`, and `allowInCombat = true` so fighting/alerted NPCs still react.
+  - Gate every world/device sound hook with `Beats.IsNearAnyPlayer(x, y, maxRadius)` in O(1) before doing any work (`18` tiles for TV/radio, `80` tiles for alarms/choppers).
+- **All Multi-Turn Conversations (`CoPresenceService` → `SceneAdopters.SubmitSocial` → `SocialDirector` → `SocialConversation`):**
+  - Every ambient chat, gossip, camp talk, world news, post-combat debrief, and social stranger encounter (`reunion`, `aid`, `standoff`) MUST submit a normalized `SocialDirector` spec (`motive`, `intent`, `speechAct`, `speakerID`, `recipientID`, structured `participants` via `SceneAdopters_Context.Participant`, and `audience` via `AudienceFromPlayers`).
+  - Topic priority: **1) Recent `StoryMoments` / `WorldKnowledge`** → **2) Compiled `.convo` `story` gossip (`story_gossip_*`, `thematic_social`)** → **3) Social check-in via `GeneratedAffordanceProvider`**.
+  - Ambient/idle conversations are capped at **verbal drama only** (arguments, `approval`/`respect`/`morale` deltas, 3rd-party mediation via `TurnPolicy`, `rival`/`enemy` progression — never spontaneous lethal PvP).
+
+### 2. Player-Perceived Reality & Performance Rules
+- **Single Cached Witness Roster:** Use `Beats.GetPlayerBubbleWitnesses(now, radius)` (1.5s TTL around active players) instead of running new `SpatialIndex.QueryNPCs` scans per event.
+- **Lazy 1-Turn-Per-Beat Pacing:** `SceneAdopters` schedules one turn at a time (`deliverAdvancePhase` → `deliverReactionPhase`) onto `DialogueBeats.SchedulePacedStep`. Never run multi-turn synchronous `SocialConversation:Run()` in live ticks, and never drop an already-generated terminal reaction just because `scene.status` transitioned to `"closed"`.
+- **Roam/Idle Staging (`SceneStaging.lua`):** Call `SceneStaging.StageTurn(speaker, addressee, holdMs, now)` on paced turns. Calm `RoamArea`/idle/camp NPCs briefly pause (`runtime.socialHoldUntil`) and face each other (`body:faceLocation`); `FollowOwner` companions keep walking while talking.
+
+### 3. Adding a New Conversation Topic or Event Seed
+1. **Author the `.convo` script** in `Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/` with at least 3 distinct stance branches (`POSITIVE` / `NEUTRAL` / `NEGATIVE`) and compile/verify if needed.
+2. **Record a `StoryMoment` on gameplay events** (`ConversationDirector.RecordStoryMoment("world:nearby", { kind = "...", topic = "...", salience = 74, ttlMs = 420000 }, now)`) so the next calm `CoPresenceService.TryTriggerAmbientBubble` naturally opens a multi-turn conversation about what just happened.
+3. **Share the button frontier:** Both players and autonomous NPCs read the exact same buttons from `GeneratedAffordanceProvider` (4-stance social frontier) or compiled `.convo` `story` `branchOffers` (`OfferRealizer.PickAutonomous`).
+4. **Player join-in works automatically:** Overheard `SceneTransport` packets carry `joinable = true` + `sceneID`; clicking either conversing NPC (or opening inline chat within 10 tiles) routes through `Input_SceneHandoff` → `SceneRuntime.JoinAndEmit` and hands the player the floor seamlessly.
+5. **Observe in-game:** Open **Debug Hub → Convo & Beats Inspector → Capture: ON** (zero-cost when OFF) to verify `[SPOKE]`, `[CHOICE] (buttons=N | score=X)`, `social_ambient_probe`, and `[SKIPPED]` reasons live.

@@ -37,6 +37,16 @@ function Triggers.Bind(Adopters, Context)
             local teamKey = EncounterIntent.OwnerKey(record)
                 or factionID(record)
                 or tostring(record.id)
+            local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+            if Dir and type(Dir.RecordStoryMoment) == "function" then
+                Dir.RecordStoryMoment("world:nearby", {
+                    kind = "horde_cleared",
+                    topic = "post_combat_clear",
+                    actorId = record.id,
+                    salience = 74,
+                    ttlMs = 420000,
+                }, tonumber(spec.now) or (PNC.Core and type(PNC.Core.Now) == "function" and PNC.Core.Now() or 0))
+            end
             local accepted, reason, result = Adopters.SubmitSocial({
                 id = "post-combat:" .. eventRef,
                 motive = "REACT",
