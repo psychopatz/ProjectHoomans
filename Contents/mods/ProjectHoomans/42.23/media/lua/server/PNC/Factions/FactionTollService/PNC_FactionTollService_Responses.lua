@@ -19,6 +19,72 @@ local DEMAND_LIFETIME_HOURS = 0.05
 local DEPARTURE_GRACE_HOURS = 0.02
 local PAID_PACIFICATION_HOURS = 24
 
+local function setSquadHoldUpStance(leader, armed)
+    if type(leader) ~= "table" or not PNC.Equipment or type(PNC.Equipment.ApplyCombatState) ~= "function" then
+        return
+    end
+    local fid = Factions and Factions.GetFactionID and Factions.GetFactionID(leader) or leader.factionID
+    local function applyOne(rec)
+        local z = PNC.Registry and PNC.Registry.GetLiveZombie and PNC.Registry.GetLiveZombie(rec.id) or nil
+        if z then pcall(PNC.Equipment.ApplyCombatState, z, rec, armed == true) end
+    end
+    applyOne(leader)
+    if fid and PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function"
+        and tonumber(leader.x) and tonumber(leader.y)
+    then
+        local nearby = PNC.SpatialIndex.QueryNPCs(leader.x, leader.y, 16) or {}
+        local count = 0
+        for i = 1, #nearby do
+            local r = nearby[i]
+            if r and r.id ~= leader.id and r.alive ~= false
+                and (Factions.GetFactionID(r) or r.factionID) == fid
+            then
+                applyOne(r)
+                count = count + 1
+                if count >= 2 then break end
+            end
+        end
+    end
+end
+
+local function evaluateIntimidateSuccess(player, leader, demand)
+    local playerPower = 0.35
+    if demand and demand.playerHasWeapon == true then
+        playerPower = playerPower + 0.25
+    elseif player and player.getPrimaryHandItem then
+        local okW, primary = pcall(player.getPrimaryHandItem, player)
+        if okW and primary ~= nil then playerPower = playerPower + 0.25 end
+    end
+    local px = player and player.getX and tonumber(player:getX()) or (leader and tonumber(leader.x)) or 0
+    local py = player and player.getY and tonumber(player:getY()) or (leader and tonumber(leader.y)) or 0
+    local companionCount = 0
+    local looterCount = 1
+    local looterBravery = 0.5
+    local fid = leader and (Factions and Factions.GetFactionID and Factions.GetFactionID(leader) or leader.factionID) or nil
+    if leader and type(leader.personality) == "table" and leader.personality.bravery ~= nil then
+        looterBravery = tonumber(leader.personality.bravery) or 0.5
+    end
+    if PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
+        local nearby = PNC.SpatialIndex.QueryNPCs(px, py, 16) or {}
+        for i = 1, #nearby do
+            local r = nearby[i]
+            if r and r.alive ~= false and (not r.health or r.health.state ~= "incapacitated") then
+                if r.recruited == true or (r.ownerUsername ~= nil and tostring(r.ownerUsername) ~= "") then
+                    companionCount = companionCount + 1
+                elseif fid and r.id ~= (leader and leader.id)
+                    and (Factions and Factions.GetFactionID and Factions.GetFactionID(r) or r.factionID) == fid
+                then
+                    looterCount = looterCount + 1
+                end
+            end
+        end
+    end
+    local oddsBonus = ((1 + companionCount) - looterCount) * 0.14
+    local chance = math.max(0.15, math.min(0.90, playerPower + oddsBonus - (looterBravery * 0.30)))
+    local roll = (type(ZombRand) == "function" and (ZombRand(1000) / 1000)) or math.random()
+    return roll <= chance, chance
+end
+
 function H.Result(player, ok, reason, demand, fields)
     local payload = fields or {}
     payload.kind = "result"
@@ -105,6 +171,7 @@ function Tolls.HandleResponse(player, args)
         if leader and type(Tolls.EmitTollConvoBeat) == "function" then
             Tolls.EmitTollConvoBeat(leader, player, "toll_paid_open", demand, Core.Now and Core.Now() or 0)
         end
+        setSquadHoldUpStance(leader, false)
         return H.Result(
             player,
             true,
@@ -180,12 +247,60 @@ function Tolls.HandleResponse(player, args)
             demand
         )
     end
+    if response == "intimidate" then
+        Tolls.PendingByPlayerKey[key] = nil
+        local now = Core.Now and Core.Now() or 0
+        local leader = demand.leaderNPCID and PNC.Registry and PNC.Registry.Get
+            and PNC.Registry.Get(demand.leaderNPCID) or nil
+        local succeeded = args.forceIntimidate ~= nil and (args.forceIntimidate == true)
+            or evaluateIntimidateSuccess(player, leader, demand)
+        if succeeded then
+            Factions.PacifyForPlayer(demand.factionID, key, {
+                worldAgeHours = at,
+                durationHours = PAID_PACIFICATION_HOURS,
+                reason = "toll_intimidated",
+            })
+            setSquadHoldUpStance(leader, false)
+            if leader and type(Tolls.EmitTollConvoBeat) == "function" then
+                Tolls.EmitTollConvoBeat(leader, player, "toll_intimidated_open", demand, now)
+            end
+            if leader and PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
+                local px = player and player.getX and tonumber(player:getX()) or leader.x
+                local py = player and player.getY and tonumber(player:getY()) or leader.y
+                PNC.BehaviorFlee.StartFlee(leader, { threatX = px, threatY = py, reason = "intimidated" }, now)
+            end
+            return H.Result(player, true, "toll_intimidated", demand)
+        end
+        if PNC.CeasefireService and type(PNC.CeasefireService.RevokeCeasefire) == "function" then
+            PNC.CeasefireService.RevokeCeasefire(key, demand.factionID, "toll_intimidate_failed")
+        end
+        local playerFaction = Factions.GetDiplomacyFactionForPlayerKey(key)
+        if not playerFaction and Factions.EnsurePlayerDiplomacyFaction then
+            local ensured, _, createdFac = Factions.EnsurePlayerDiplomacyFaction(player, { worldAgeHours = at })
+            if ensured then playerFaction = createdFac end
+        end
+        if playerFaction and Factions.DeclareWar then
+            Factions.DeclareWar(demand.factionID, playerFaction.id, {
+                worldAgeHours = at,
+                reason = "scripted",
+                instigatorFactionID = demand.factionID,
+            })
+        end
+        if leader and type(Tolls.EmitTollConvoBeat) == "function" then
+            Tolls.EmitTollConvoBeat(leader, player, "toll_intimidate_fail_open", demand, now)
+        end
+        if leader and type(Tolls.ActivateSquadAggro) == "function" then
+            Tolls.ActivateSquadAggro(leader, now)
+        end
+        return H.Result(player, true, "toll_intimidate_failed_war", demand)
+    end
     if response == "leave" then
         Tolls.PendingByPlayerKey[key] = nil
         Tolls.InsideByPlayerKey[key] = Tolls.InsideByPlayerKey[key] or {}
         Tolls.InsideByPlayerKey[key][demand.factionID] = true
         local leader = demand.leaderNPCID and PNC.Registry and PNC.Registry.Get
             and PNC.Registry.Get(demand.leaderNPCID) or nil
+        setSquadHoldUpStance(leader, false)
         if leader and type(Tolls.EmitTollConvoBeat) == "function" then
             Tolls.EmitTollConvoBeat(leader, player, "toll_leave_open", demand, Core.Now and Core.Now() or 0)
         end

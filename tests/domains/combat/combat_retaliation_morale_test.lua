@@ -291,6 +291,28 @@ T.suite("combat.combat_retaliation_morale", function()
         local okAgain, againRes = PNC.CeasefireService.AttemptSurrender(pGrace, { hostileNPC }, { roll = 0.1, worldAgeHours = 10.1 })
         T.falsy(okAgain, "second surrender rejected after re-provocation")
         T.equal(againRes, "ceasefire_revoked", "grace permanently revoked")
+
+        -- 7. Trait-driven AI-vs-AI mercy: compassionate neutral spares freely; ruthless raider gives no mercy.
+        PNC.CeasefireService.ResetRuntime()
+        local surrenderingNeutral = {
+            id = "neutral_surr_1",
+            alive = true,
+            tacticalClass = "neutral",
+            x = 100, y = 100, z = 0,
+            cash = 15,
+            health = { state = "normal", current = 25, max = 100 },
+            runtime = {},
+        }
+        local compassionateVictor = {
+            id = "medic_victor",
+            alive = true,
+            personality = { compassion = 0.85, aggression = 0.2 },
+            x = 102, y = 100, z = 0,
+            runtime = {},
+        }
+        local okSpareAI, spareAIRes = PNC.CeasefireService.AttemptSurrender(surrenderingNeutral, { compassionateVictor }, { worldAgeHours = 10.0 })
+        T.truthy(okSpareAI and spareAIRes == "ceasefire_accepted", "compassionate AI spares surrendering neutral freely")
+        T.equal(surrenderingNeutral.cash, 15, "compassionate victor did not loot the neutral")
     end)
 end)
 

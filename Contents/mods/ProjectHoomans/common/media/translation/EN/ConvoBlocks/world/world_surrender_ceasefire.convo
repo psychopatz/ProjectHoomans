@@ -38,6 +38,12 @@ dialogue semantic.combat.surrender
   say [role=surrender_no_mercy_reply] as surrender_no_mercy_reply:
     "No mercy?! Fine—if I'm dying today, I'm taking you with me!"
     "Screw you then—I'm not going down on my knees!"
+  say [role=surrender_companion_ruthless_chime] as surrender_companion_ruthless_chime:
+    "Finish 'em—don't give 'em a chance to stab us in the back later."
+    "They would've killed us without blinking. End it."
+  say [role=surrender_companion_merciful_chime] as surrender_companion_merciful_chime:
+    "They're beaten—let 'em grab their friend and get out of here."
+    "No need for more blood, boss. Let 'em walk."
 
   say [default] as default:
     "Hands up—ceasefire!"

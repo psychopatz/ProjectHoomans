@@ -15,8 +15,8 @@ local Communities = PNC.Communities
 local EntityRef = PNC.EntityRef
 
 local PUMP_INTERVAL_MS = 1000
-local DEMAND_LIFETIME_HOURS = 0.05
-local DEPARTURE_GRACE_HOURS = 0.02
+local DEMAND_LIFETIME_HOURS = 0.25
+local DEPARTURE_GRACE_HOURS = 0.04
 local PAID_PACIFICATION_HOURS = 24
 
 Tolls.PendingByPlayerKey =
@@ -28,8 +28,8 @@ Tolls.DepartureByPlayerKey =
 Tolls.LastPumpAt = Tolls.LastPumpAt or nil
 
 local PUMP_INTERVAL_MS = 1000
-local DEMAND_LIFETIME_HOURS = 0.05
-local DEPARTURE_GRACE_HOURS = 0.02
+local DEMAND_LIFETIME_HOURS = 0.25
+local DEPARTURE_GRACE_HOURS = 0.04
 local PAID_PACIFICATION_HOURS = 24
 
 function H.WorldAgeHours()
@@ -113,7 +113,7 @@ function H.Eligible(faction, playerFaction, key, at)
     )
 end
 
-local DEMAND_TIMEOUT_MS = 25000
+local DEMAND_TIMEOUT_MS = 120000
 
 function H.CreateDemand(
     player,
@@ -137,6 +137,13 @@ function H.CreateDemand(
     local cashAvailable = tonumber(tribute.cashAvailable) or 0
     local hasDemandedItem = (not tribute.itemFullType) or tostring(tribute.itemFullType) ~= ""
     local canAfford = (demandAmount <= 0 or cashAvailable >= demandAmount) and hasDemandedItem
+    local playerHasWeapon = false
+    if player and player.getPrimaryHandItem then
+        local okW, primary = pcall(player.getPrimaryHandItem, player)
+        if okW and primary ~= nil then
+            playerHasWeapon = true
+        end
+    end
     local demand = {
         id = table.concat({
             faction.id,
@@ -152,6 +159,8 @@ function H.CreateDemand(
         amount = demandAmount,
         cashAvailable = cashAvailable,
         canAfford = canAfford,
+        canIntimidate = true,
+        playerHasWeapon = playerHasWeapon,
         tributeMode = tribute.mode or "cash_only",
         itemFullType = tribute.itemFullType,
         itemName = tribute.itemName,
@@ -177,6 +186,8 @@ function H.CreateDemand(
         amount = demand.amount,
         cashAvailable = demand.cashAvailable,
         canAfford = demand.canAfford,
+        canIntimidate = demand.canIntimidate,
+        playerHasWeapon = demand.playerHasWeapon,
         tributeMode = demand.tributeMode,
         itemFullType = demand.itemFullType,
         itemName = demand.itemName,

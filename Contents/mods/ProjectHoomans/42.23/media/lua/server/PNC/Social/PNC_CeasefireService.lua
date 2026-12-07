@@ -19,6 +19,95 @@ local CEASEFIRE_DURATION_HOURS = 4
 
 local conflictStates = {}
 local conflictOrder = {}
+local sparedFreelyByPair = {}
+local executedByPlayer = {}
+
+function Ceasefire.WasSparedFreely(playerKey, factionID)
+    if not playerKey or not factionID then return false end
+    return sparedFreelyByPair[tostring(playerKey) .. "|" .. tostring(factionID)] == true
+end
+
+function Ceasefire.GetExecutedSurrendererCount(playerKey)
+    if not playerKey then return 0 end
+    return tonumber(executedByPlayer[tostring(playerKey)]) or 0
+end
+
+local function hasImmediateZombieDanger(record, radius)
+    if type(record) ~= "table" then return false end
+    if PNC.Perception and type(PNC.Perception.FindImmediateZombieThreat) == "function" then
+        return PNC.Perception.FindImmediateZombieThreat(record, tonumber(radius) or 4.0) ~= nil
+    end
+    return false
+end
+
+local function enterSurrenderPose(record)
+    if type(record) ~= "table" or record.alive == false then return end
+    if record.health and record.health.state == "incapacitated" then return end
+    if hasImmediateZombieDanger(record, 4.0) then return end
+    local zBody = PNC.Registry and PNC.Registry.GetLiveZombie
+        and PNC.Registry.GetLiveZombie(record.id) or nil
+    if not zBody then return end
+    if PNC.Equipment and type(PNC.Equipment.ApplyCombatState) == "function" then
+        pcall(PNC.Equipment.ApplyCombatState, zBody, record, false)
+    end
+    if PNC.AnimationScenes and type(PNC.AnimationScenes.Request) == "function" then
+        pcall(PNC.AnimationScenes.Request, record, zBody, "social.surrender", {
+            source = "ceasefire_surrender",
+        })
+    end
+end
+
+local function evaluateAIMercyDecision(victor, surrenderer, opts)
+    if opts and tonumber(opts.roll) ~= nil then
+        return (tonumber(opts.roll) <= ACCEPT_CHANCE) and "spare" or "no_mercy"
+    end
+    local p = type(victor) == "table" and (victor.personality or victor.traits) or {}
+    local compassion = tonumber(p.compassion) or 0.5
+    local aggression = tonumber(p.aggression) or 0.5
+    local isLooter = PNC.FactionTolls and type(PNC.FactionTolls.IsLooterRecord) == "function"
+        and PNC.FactionTolls.IsLooterRecord(victor) == true
+    if isLooter then
+        if aggression >= 0.80 or compassion <= 0.15 then
+            return "no_mercy"
+        end
+        return "drop_gear"
+    end
+    if compassion >= 0.55 then
+        return "spare"
+    end
+    if aggression >= 0.85 and compassion <= 0.25 then
+        return "no_mercy"
+    end
+    local roll = (type(ZombRand) == "function" and (ZombRand(1000) / 1000)) or math.random()
+    if roll <= 0.75 then return "spare" end
+    return "drop_gear"
+end
+
+local function emitCompanionMercyChime(player, surrenderer, now)
+    local px = player and (player.getX and tonumber(player:getX()) or tonumber(player.x)) or nil
+    local py = player and (player.getY and tonumber(player:getY()) or tonumber(player.y)) or nil
+    if not px or not py then return end
+    local candidates = nil
+    if PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
+        candidates = PNC.SpatialIndex.QueryNPCs(px, py, 14)
+    elseif PNC.Registry and type(PNC.Registry.ForEachLive) == "function" then
+        candidates = {}
+        PNC.Registry.ForEachLive(function(r) candidates[#candidates + 1] = r end)
+    end
+    if type(candidates) ~= "table" then return end
+    for i = 1, #candidates do
+        local r = candidates[i]
+        if type(r) == "table" and r.alive ~= false
+            and (not r.health or r.health.state ~= "incapacitated")
+            and (r.recruited == true or (r.ownerUsername ~= nil and tostring(r.ownerUsername) ~= ""))
+        then
+            local comp = type(r.personality) == "table" and tonumber(r.personality.compassion) or 0.5
+            local role = comp < 0.40 and "surrender_companion_ruthless_chime" or "surrender_companion_merciful_chime"
+            emitSurrenderBeat(r, surrenderer, role, now)
+            return
+        end
+    end
+end
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -267,8 +356,11 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         return false, "ceasefire_already_used"
     end
 
-    -- If an AI NPC surrenders to a human player, hold fire, plead, and open InlineChat mercy chips!
+    -- If an AI NPC surrenders to a human player, hold fire, enter surrender pose, plead, and open InlineChat mercy chips!
     if surrenderer.isPlayer ~= true and primaryOpp.isPlayer == true and opts.autoResolve ~= true then
+        if hasImmediateZombieDanger(surrenderer, 4.0) then
+            return false, "zombie_danger_nearby"
+        end
         st.attempted = true
         st.pendingMercy = true
         clearCombatTargets(surrenderer)
@@ -276,15 +368,7 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         surrenderer.isHostile = false
         surrenderer.runtime = surrenderer.runtime or {}
         surrenderer.runtime.surrenderingUntil = now + 30000
-        if PNC.AnimationScenes and type(PNC.AnimationScenes.Request) == "function" then
-            local zBody = PNC.Registry and PNC.Registry.GetLiveZombie
-                and PNC.Registry.GetLiveZombie(surrenderer.id) or nil
-            if zBody then
-                pcall(PNC.AnimationScenes.Request, surrenderer, zBody, "social.surrender", {
-                    source = "ceasefire_surrender",
-                })
-            end
-        end
+        enterSurrenderPose(surrenderer)
         local demandItemName, demandItemFullType, demandCash = pickSurrenderDemand(surrenderer)
         st.demandedItemName = demandItemName
         st.demandedItemFullType = demandItemFullType
@@ -292,6 +376,7 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         emitSurrenderBeat(surrenderer, primaryOpp, "surrender_plea", now, {
             ["slot.item.name"] = demandItemName or "gear",
         })
+        emitCompanionMercyChime(primaryOpp.actor or primaryOpp, surrenderer, now)
         local targetPlayer = primaryOpp.actor
         if not targetPlayer and primaryOpp.id and PNC.Core and type(PNC.Core.ResolvePlayerByUsername) == "function" then
             targetPlayer = PNC.Core.ResolvePlayerByUsername(primaryOpp.id)
@@ -320,12 +405,23 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
     end
 
     st.attempted = true
-    local roll = tonumber(opts.roll)
-    if roll == nil then
-        roll = (type(ZombRand) == "function" and (ZombRand(1000) / 1000)) or math.random()
+    if surrenderer.isPlayer ~= true then
+        enterSurrenderPose(surrenderer)
     end
+    local aiDecision = surrenderer.isPlayer == true
+        and ((tonumber(opts.roll) or ((type(ZombRand) == "function" and (ZombRand(1000) / 1000)) or math.random())) <= ACCEPT_CHANCE and "spare" or "no_mercy")
+        or evaluateAIMercyDecision(primaryOpp, surrenderer, opts)
 
-    if roll <= ACCEPT_CHANCE then
+    if aiDecision == "spare" or aiDecision == "drop_gear" then
+        if aiDecision == "drop_gear" and surrenderer.isPlayer ~= true then
+            local droppedName = pickSurrenderDemand(surrenderer)
+            dropSurrendererGear(surrenderer)
+            if PNC.FactionTolls and type(PNC.FactionTolls.EmitTollConvoBeat) == "function" then
+                PNC.FactionTolls.EmitTollConvoBeat(primaryOpp, surrenderer, "toll_loot_score_open", {
+                    itemName = droppedName or "gear",
+                }, now)
+            end
+        end
         st.activeUntil = hours + CEASEFIRE_DURATION_HOURS
         clearCombatTargets(surrenderer)
         for i = 1, #validOpponents do
@@ -365,10 +461,11 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
                 threatX = primaryOpp.x,
                 threatY = primaryOpp.y,
                 reason = "spared",
+                sparedRescue = true,
             }, now)
         end
         emitSurrenderBeat(surrenderer, primaryOpp, "surrender_accept", now)
-        return true, "ceasefire_accepted"
+        return true, aiDecision == "drop_gear" and "ceasefire_accepted_loot" or "ceasefire_accepted"
     end
 
     emitSurrenderBeat(surrenderer, primaryOpp, "surrender_reject", now)
@@ -452,6 +549,9 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
                 fst.attempted = true
                 fst.activeUntil = math.max(tonumber(fst.activeUntil) or 0, hours + CEASEFIRE_DURATION_HOURS)
             end
+            if choice == "spare" then
+                sparedFreelyByPair[tostring(oppKey) .. "|" .. tostring(npcFid)] = true
+            end
         end
         if oppKey and npcRecord.id then
             local nst = getOrCreateConflict(conflictKey(oppKey, tostring(npcRecord.id)))
@@ -474,10 +574,19 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
         return true, choice == "drop_gear" and "dropped_gear_and_fleeing" or "spared_and_fleeing", { dropped = droppedCount }
     end
 
-    -- No mercy -> revoke ceasefire and immediately turn hostile again!
+    -- No mercy -> revoke ceasefire, record execution reputation, and resume hostility!
     st.revoked = true
     st.revokeReason = "no_mercy"
     st.activeUntil = 0
+    if oppKey then
+        executedByPlayer[tostring(oppKey)] = (tonumber(executedByPlayer[tostring(oppKey)]) or 0) + 1
+        local npcFid = (PNC.Factions and type(PNC.Factions.GetFactionID) == "function"
+            and PNC.Factions.GetFactionID(npcRecord))
+            or npcRecord.factionID or npcRecord.factionId
+        if npcFid then
+            sparedFreelyByPair[tostring(oppKey) .. "|" .. tostring(npcFid)] = nil
+        end
+    end
     npcRecord.activeBehavior = "hostile"
     npcRecord.isHostile = true
     if type(npcRecord.runtime) == "table" then
@@ -498,6 +607,8 @@ end
 function Ceasefire.ResetRuntime()
     conflictStates = {}
     conflictOrder = {}
+    sparedFreelyByPair = {}
+    executedByPlayer = {}
 end
 
 return Ceasefire

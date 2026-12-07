@@ -672,7 +672,10 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
         local entry = repList[i]
         local looter = entry.record
         local fac = entry.faction
-        local isMobileLooter = fac ~= nil
+        local zombieDanger = PNC.Perception
+            and type(PNC.Perception.FindImmediateZombieThreat) == "function"
+            and PNC.Perception.FindImmediateZombieThreat(looter, 5.0) ~= nil
+        local isMobileLooter = (not zombieDanger) and fac ~= nil
             and Factions and type(Factions.IsMobileTollFaction) == "function"
             and Factions.IsMobileTollFaction(fac) == true
 
@@ -777,30 +780,56 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
         end
 
         if bestKind == "player" and bestTarget and bestPlayerKey then
-            local squadCount = countNearbySquadMembers(
-                looter,
-                function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
-                16
-            )
-            local mobileSite = {
-                id = "mobile:" .. tostring(fac.id),
-                name = tostring(fac.name or "Looters") .. " Patrol",
-                currentPopulation = squadCount,
-                leaderId = looter.id,
-                mobile = true,
-            }
-            if H.CreateDemand(bestTarget, bestPlayerKey, fac, mobileSite, at) then
-                local demand = Tolls.PendingByPlayerKey[bestPlayerKey]
-                Tolls.EmitTollConvoBeat(
+            -- If the player previously spared this faction freely, recognize their mercy and waive the toll!
+            if PNC.CeasefireService and type(PNC.CeasefireService.WasSparedFreely) == "function"
+                and PNC.CeasefireService.WasSparedFreely(bestPlayerKey, fac.id) == true
+            then
+                Factions.PacifyForPlayer(fac.id, bestPlayerKey, {
+                    worldAgeHours = at,
+                    durationHours = PAID_PACIFICATION_HOURS,
+                    reason = "mercy_recognized_free_pass",
+                })
+                Tolls.EmitTollConvoBeat(looter, bestTarget, "toll_recognized_mercy_open", {}, now)
+            else
+                local squadCount, squadMembers = countNearbySquadMembers(
                     looter,
-                    bestTarget,
-                    demandRoleForTribute(demand),
-                    demand,
-                    now
+                    function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
+                    16
                 )
-                triggered = triggered + 1
+                local mobileSite = {
+                    id = "mobile:" .. tostring(fac.id),
+                    name = tostring(fac.name or "Looters") .. " Patrol",
+                    currentPopulation = squadCount,
+                    leaderId = looter.id,
+                    mobile = true,
+                }
+                if H.CreateDemand(bestTarget, bestPlayerKey, fac, mobileSite, at) then
+                    local demand = Tolls.PendingByPlayerKey[bestPlayerKey]
+                    -- Raise weapons on leader + up to 2 squadmates for visible hold-up choreography.
+                    if PNC.Equipment and type(PNC.Equipment.ApplyCombatState) == "function" then
+                        local raised = 0
+                        for m = 1, #(squadMembers or {}) do
+                            local mem = squadMembers[m]
+                            local zBody = mem and PNC.Registry and PNC.Registry.GetLiveZombie
+                                and PNC.Registry.GetLiveZombie(mem.id) or nil
+                            if zBody then
+                                pcall(PNC.Equipment.ApplyCombatState, zBody, mem, true)
+                                raised = raised + 1
+                                if raised >= 3 then break end
+                            end
+                        end
+                    end
+                    Tolls.EmitTollConvoBeat(
+                        looter,
+                        bestTarget,
+                        demandRoleForTribute(demand),
+                        demand,
+                        now
+                    )
+                    triggered = triggered + 1
+                end
             end
-        elseif bestKind == "npc" and bestTarget then
+        elseif not zombieDanger and bestKind == "npc" and bestTarget then
             local ok = Tolls.ResolveNPCTollEncounter(
                 looter,
                 fac,

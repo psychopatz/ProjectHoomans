@@ -116,6 +116,43 @@ local function selectBanterRoleForPlayer(player, pending)
     return "toll_banter_cash"
 end
 
+local function hasImmediateZombieDanger(record, radius)
+    if type(record) ~= "table" then return false end
+    if PNC.Perception and type(PNC.Perception.FindImmediateZombieThreat) == "function" then
+        local zThreat = PNC.Perception.FindImmediateZombieThreat(record, tonumber(radius) or 4.5)
+        if zThreat ~= nil then return true end
+    end
+    return false
+end
+
+local function pickNearbyCompanionForChime(player)
+    local px = player and player.getX and tonumber(player:getX()) or nil
+    local py = player and player.getY and tonumber(player:getY()) or nil
+    if not px or not py then return nil end
+    local candidates = nil
+    if PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
+        candidates = PNC.SpatialIndex.QueryNPCs(px, py, 14)
+    elseif PNC.Registry and type(PNC.Registry.ForEachLive) == "function" then
+        candidates = {}
+        PNC.Registry.ForEachLive(function(r) candidates[#candidates + 1] = r end)
+    end
+    if type(candidates) ~= "table" then return nil end
+    for i = 1, #candidates do
+        local r = candidates[i]
+        if type(r) == "table" and r.alive ~= false
+            and (not r.health or r.health.state ~= "incapacitated")
+            and (r.recruited == true or (r.ownerUsername ~= nil and tostring(r.ownerUsername) ~= ""))
+        then
+            local dx = (tonumber(r.x) or 0) - px
+            local dy = (tonumber(r.y) or 0) - py
+            if (dx * dx + dy * dy) <= (14 * 14) then
+                return r
+            end
+        end
+    end
+    return nil
+end
+
 local function pumpPlayerStandoffBanter(player, pending, now)
     if type(pending) ~= "table" or type(Tolls.EmitTollConvoBeat) ~= "function" then
         return
@@ -129,8 +166,20 @@ local function pumpPlayerStandoffBanter(player, pending, now)
         and PNC.Registry.Get(pending.leaderNPCID) or nil
     if not leader or leader.alive == false then return end
 
-    -- 1. Squadmate banter (~5s in) reacting to target's gear/cash/health/weapon.
-    if elapsed >= 5000 and not pending._banter1Sent then
+    -- 0. Nearby companion trait-driven chime-in (~8s in).
+    if elapsed >= 8000 and not pending._companionChimeSent then
+        pending._companionChimeSent = true
+        local comp = pickNearbyCompanionForChime(player)
+        if comp then
+            local bravery = type(comp.personality) == "table" and tonumber(comp.personality.bravery) or 0.5
+            local cRole = bravery >= 0.60 and "toll_companion_brave_chime" or "toll_companion_cautious_chime"
+            Tolls.EmitTollConvoBeat(comp, player, cRole, pending, now)
+        end
+    end
+
+    -- 1. Squadmate banter (~20s in, or ~5s on short test timeouts).
+    local banter1At = (expiresMs - createdMs) >= 60000 and 20000 or 5000
+    if elapsed >= banter1At and not pending._banter1Sent then
         pending._banter1Sent = true
         local mate = pickSquadmateForBanter(leader, nil)
         if mate then
@@ -139,14 +188,18 @@ local function pumpPlayerStandoffBanter(player, pending, now)
         end
     end
 
-    -- 2. Leader mid-countdown warning (~12s remaining).
-    if remaining <= 13000 and remaining > 7000 and not pending._countdownMidSent then
+    -- 2. Leader mid-countdown warning (~50s in on 2m window, or <=13s left on short windows).
+    local midTrigger = ((expiresMs - createdMs) >= 60000 and elapsed >= 50000)
+        or (remaining <= 13000 and remaining > 7000)
+    if midTrigger and not pending._countdownMidSent then
         pending._countdownMidSent = true
         Tolls.EmitTollConvoBeat(leader, player, "toll_countdown_mid", pending, now)
     end
 
-    -- 3. Second squadmate chime-in (~9s remaining) if another member is present.
-    if remaining <= 9500 and remaining > 6500 and not pending._banter2Sent then
+    -- 3. Second squadmate chime-in (~75s in on 2m window, or <=9.5s left).
+    local banter2Trigger = ((expiresMs - createdMs) >= 60000 and elapsed >= 75000)
+        or (remaining <= 9500 and remaining > 6500)
+    if banter2Trigger and not pending._banter2Sent then
         pending._banter2Sent = true
         local mate2 = pickSquadmateForBanter(leader, pending._banter1ID)
         if mate2 then
@@ -155,8 +208,9 @@ local function pumpPlayerStandoffBanter(player, pending, now)
         end
     end
 
-    -- 4. Leader final countdown (~6s remaining).
-    if remaining <= 6500 and remaining > 0 and not pending._countdownFinalSent then
+    -- 4. Leader final countdown (~15s left on 2m window, or <=6.5s left).
+    local finalWindow = (expiresMs - createdMs) >= 60000 and 15000 or 6500
+    if remaining <= finalWindow and remaining > 0 and not pending._countdownFinalSent then
         pending._countdownFinalSent = true
         Tolls.EmitTollConvoBeat(leader, player, "toll_countdown_final", pending, now)
     end
@@ -232,10 +286,19 @@ function Tolls.Pump(now)
                 local dy = (tonumber(player:getY()) or 0) - pending.originY
                 fledOutOfRange = (dx * dx + dy * dy) > FLEE_ESCALATE_DIST_SQ
             end
+            local leader = pending.leaderNPCID and PNC.Registry and PNC.Registry.Get
+                and PNC.Registry.Get(pending.leaderNPCID) or nil
             if timedOut then
                 escalatePlayerDemand(player, key, pending, "toll_timeout_war", "toll_timeout_open", at, now)
             elseif fledOutOfRange then
                 escalatePlayerDemand(player, key, pending, "toll_flee_war", "toll_flee_chase_open", at, now)
+            elseif leader and hasImmediateZombieDanger(leader, 4.0) then
+                -- Zombies right on top of the looter: break standoff cleanly WITHOUT declaring human war.
+                Tolls.PendingByPlayerKey[key] = nil
+                if type(Tolls.EmitTollConvoBeat) == "function" then
+                    Tolls.EmitTollConvoBeat(leader, player, "toll_zombie_interrupt_open", pending, now)
+                end
+                H.Result(player, true, "toll_interrupted_by_zombies", pending)
             else
                 pumpPlayerStandoffBanter(player, pending, now)
             end

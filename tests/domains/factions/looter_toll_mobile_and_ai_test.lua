@@ -220,12 +220,13 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.falsy(openedLegacyUI, "legacy ISPNCFactionTollWindow must NOT open")
         T.truthy(type(openedInlineEntry) == "table" and openedInlineEntry.id == "looter_1", "headless InlineChat opened on looter speaker entry")
         local quickChoices = PNC.FactionTollConversation.BuildChoices(PNC.FactionTollConversation.ActiveDemand)
-        T.equal(#quickChoices, 3, "InlineChat exposes 3 toll quick-reply buttons (pay, leave, refuse)")
+        T.equal(#quickChoices, 4, "InlineChat exposes 4 toll quick-reply buttons (pay, leave, intimidate, refuse)")
         T.equal(quickChoices[1].id, "pay", "first quick-reply chip is pay")
         T.falsy(quickChoices[1].enabled, "pay chip disabled when player has $0")
         T.truthy(quickChoices[1].tooltip ~= nil, "disabled pay chip explains unaffordable cost")
         T.equal(quickChoices[2].id, "leave", "second quick-reply chip is leave")
-        T.equal(quickChoices[3].id, "refuse", "third quick-reply chip is refuse")
+        T.equal(quickChoices[3].id, "intimidate", "third quick-reply chip is intimidate")
+        T.equal(quickChoices[4].id, "refuse", "fourth quick-reply chip is refuse")
     end)
 
     T.test("respects_perception_los_hiding_and_never_demands_zero_dollars", function()
@@ -297,27 +298,28 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         PNC.FactionTolls.Pump(6000)
         T.falsy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "peaceful before timeout")
 
-        -- ~6s in: squadmate chimes in with broke banter; ~13s in: leader mid-countdown; ~20s in: final countdown!
-        env1.setNow(12000)
-        PNC.FactionTolls.Pump(12000)
-        env1.setNow(19000)
-        PNC.FactionTolls.Pump(19000)
-        env1.setNow(26000)
-        PNC.FactionTolls.Pump(26000)
+        -- 2-minute standoff pacing: ~22s banter #1, ~52s mid-countdown, ~110s final countdown, 120s timeout!
+        env1.setNow(28000)
+        PNC.FactionTolls.Pump(28000)
+        env1.setNow(58000)
+        PNC.FactionTolls.Pump(58000)
+        env1.setNow(115000)
+        PNC.FactionTolls.Pump(115000)
         local sawBanter, sawMid, sawFinal = false, false, false
         for _, b in ipairs(env1.beats) do
             if b.role == "toll_banter_broke" then sawBanter = true end
             if b.role == "toll_countdown_mid" then sawMid = true end
             if b.role == "toll_countdown_final" then sawFinal = true end
         end
-        T.truthy(sawBanter, "squadmate chimed in with broke banter during standoff")
+        T.truthy(sawBanter, "squadmate chimed in with broke banter during 2m standoff")
         T.truthy(sawMid, "leader spoke mid-countdown warning")
         T.truthy(sawFinal, "leader spoke final countdown warning")
+        T.falsy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "still peaceful before 2m timeout")
 
-        -- Advance past 25s timeout -> looters bark toll_timeout_open and declare war!
-        env1.setNow(32000)
-        PNC.FactionTolls.Pump(32000)
-        T.truthy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "timeout escalated to war")
+        -- Advance past 120s timeout -> looters bark toll_timeout_open and declare war!
+        env1.setNow(130000)
+        PNC.FactionTolls.Pump(130000)
+        T.truthy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "2m timeout escalated to war")
         T.equal(env1.beats[#env1.beats].role, "toll_timeout_open", "timeout spoke toll_timeout_open from .convo")
 
         -- 2. Flee escalation
@@ -405,7 +407,7 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
     T.test("settled_community_toll_respects_perception_los_when_guards_present", function()
         local env = bootstrapTollEnv()
         env.addFaction({ id = "fac_settled_l", name = "Gatekeepers", archetypeID = "looter", status = "active", tags = { territorialToll = true } })
-        local settledComm = { id = "comm_gate", factionID = "fac_settled_l", x = 100, y = 100, radius = 20 }
+        local settledComm = { id = "comm_gate", factionID = "fac_settled_l", leaderId = "guard_settled_1", x = 100, y = 100, radius = 20 }
         PNC.Communities = {
             List = function() return { settledComm } end,
         }
@@ -447,6 +449,16 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         local createdVisible = PNC.FactionTolls.Pump(8000)
         T.equal(createdVisible, 1, "settled looter community tolls player once guard has LOS")
         T.equal(#env.sent, 1, "toll packet sent once spotted")
+
+        -- Intimidate success backs looters down into flee + 24h truce!
+        local okIntim, intimReason = PNC.FactionTolls.HandleResponse(player, {
+            demandID = env.sent[1].payload.demandID,
+            response = "intimidate",
+            forceIntimidate = true,
+        })
+        T.truthy(okIntim, "intimidate response succeeded")
+        T.equal(intimReason, "toll_intimidated", "looters backed down on intimidation")
+        T.truthy(guard.fleeState and guard.fleeState.active == true, "intimidated looter entered BehaviorFlee")
     end)
 end)
 

@@ -49,6 +49,12 @@ function TollConvo.ParseFreeTextDecision(text)
         end
         return nil
     end
+    if string.find(s, "intimidate", 1, true) or string.find(s, "back off", 1, true)
+        or string.find(s, "walk away", 1, true) or string.find(s, "try me", 1, true)
+        or string.find(s, "bluff", 1, true)
+    then
+        return "intimidate"
+    end
     if string.find(s, "refuse", 1, true) or string.find(s, "screw", 1, true)
         or string.find(s, "fight", 1, true) or string.find(s, "come take", 1, true)
         or string.find(s, "hell", 1, true) or string.find(s, "no deal", 1, true)
@@ -121,6 +127,7 @@ function TollConvo.BuildChoices(demand)
     return {
         { id = "pay", label = payLabel, enabled = canAfford ~= false, tooltip = payTooltip, intent = "ACCEPT", subject = "TOLL" },
         { id = "leave", label = "Back out of their territory", enabled = true, intent = "WITHDRAW", subject = "TOLL" },
+        { id = "intimidate", label = "Intimidate — tell them to back off", enabled = true, intent = "THREATEN", subject = "TOLL" },
         { id = "refuse", label = "Refuse — stand your ground", enabled = true, intent = "REFUSE", subject = "TOLL" },
     }
 end

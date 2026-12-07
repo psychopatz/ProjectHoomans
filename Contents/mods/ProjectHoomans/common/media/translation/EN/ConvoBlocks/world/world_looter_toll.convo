@@ -71,6 +71,27 @@ dialogue semantic.world.toll.demand
   say [role=toll_flee_chase_open] as toll_flee_chase_open:
     "Hey! {addressee.name}'s making a run for it—don't let 'em get away!"
     "Runner! Chase 'em down and take their stuff!"
+  say [role=toll_intimidated_open] as toll_intimidated_open:
+    "Whoa—easy! Keep that iron pointed away—we're walking, alright?!"
+    "Tch—not worth getting ventilated over. Fall back, boys—they're not worth it!"
+  say [role=toll_intimidate_fail_open] as toll_intimidate_fail_open:
+    "Big talk, {addressee.name}! Let's see if you've got the guts to pull that trigger!"
+    "Hah! You think you can bluff us? Light 'em up, boys!"
+  say [role=toll_recognized_mercy_open] as toll_recognized_mercy_open:
+    "Hold it, boys—that's the one who let us walk last time. Stand down, you pass free."
+    "Wait—I remember you. You spared us before. Keep moving, no toll today."
+  say [role=toll_loot_score_open] as toll_loot_score_open:
+    "Score! That {slot.item.name} is gonna fetch plenty."
+    "Heh—pleasure doing business. Easy haul, boys!"
+  say [role=toll_zombie_interrupt_open] as toll_zombie_interrupt_open:
+    "Deadheads right on us! Deal with the zeds first—we'll settle this after!"
+    "Watch out—biters closing in! Hold this off!"
+  say [role=toll_companion_brave_chime] as toll_companion_brave_chime:
+    "Don't give these rats a dime—give the word and we drop 'em."
+    "Say the word and I'll wipe that smirk right off their face."
+  say [role=toll_companion_cautious_chime] as toll_companion_cautious_chime:
+    "They've got the drop on us—maybe we just pay or back out quietly."
+    "Easy, boss—let's not start a gunfight if we can walk away."
 
   say [default] as default:
     "This is our turf—pay the toll or turn around!"
