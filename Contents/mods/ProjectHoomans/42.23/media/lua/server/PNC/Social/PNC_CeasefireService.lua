@@ -21,6 +21,7 @@ local conflictStates = {}
 local conflictOrder = {}
 local sparedFreelyByPair = {}
 local executedByPlayer = {}
+local dropSurrendererGear
 
 function Ceasefire.WasSparedFreely(playerKey, factionID)
     if not playerKey or not factionID then return false end
@@ -477,7 +478,7 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
     return false, "ceasefire_rejected_roll"
 end
 
-local function dropSurrendererGear(npcRecord)
+dropSurrendererGear = function(npcRecord)
     if type(npcRecord) ~= "table" then return 0 end
     local dropped = 0
     local cell = getCell and getCell() or nil

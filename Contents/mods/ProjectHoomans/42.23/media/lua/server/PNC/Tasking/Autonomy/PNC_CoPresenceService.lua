@@ -31,14 +31,26 @@ Service.CrossFactionCooldownUntil = tonumber(Service.CrossFactionCooldownUntil) 
 Service.LastDiagnostics = Service.LastDiagnostics or {}
 
 local STORY_GOSSIP_ROTATION = {
+    { storyID = "convo.camp_rest_break", topic = "camp_rest", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "CAMP_REST" },
+    { storyID = "wellbeing.needs.checkin", topic = "wellbeing_checkin", motive = "CHECK", intent = "SOCIAL_CHECKIN", speechAct = "ASK", subject = "WELLBEING" },
+    { storyID = "convo.weather_context", topic = "weather", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "WEATHER" },
     { storyID = "convo.gossip.world", topic = "world_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "WORLD_GOSSIP" },
     { storyID = "convo.gossip.radio", topic = "radio_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "RADIO_GOSSIP" },
     { storyID = "convo.gossip.media", topic = "media_gossip", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "MEDIA_GOSSIP" },
     { storyID = "knowledge.gossip.exchange", topic = "thematic_social", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "SOCIAL" },
 }
 local STORY_ID_BY_MOMENT_TOPIC = {
+    post_fight = "combat.aftermath.debrief_exchange",
+    post_tragedy = "combat.aftermath.debrief_exchange",
+    ally_death = "combat.aftermath.debrief_exchange",
+    combat_cleared = "combat.aftermath.debrief_exchange",
+    horde_cleared = "combat.aftermath.debrief_exchange",
     post_combat_relief = "combat.aftermath.debrief_exchange",
     combat_aftermath = "combat.aftermath.debrief_exchange",
+    helicopter = "convo.event.helicopter_start",
+    helicopter_start = "convo.event.helicopter_start",
+    helicopter_ended = "convo.event.helicopter_ended",
+    world_discovery = "convo.event.world_discovery",
     world_gossip = "convo.gossip.world",
     radio_gossip = "convo.gossip.radio",
     media_gossip = "convo.gossip.media",
@@ -651,13 +663,18 @@ function Service.TryTriggerAmbientBubble(at, opts)
         nearby = PNC.SpatialIndex.QueryNPCs(px, py, bubbleRadius) or {}
     end
 
+    local hearRadius = math.min(bubbleRadius, 18)
+    local hearRadiusSq = hearRadius * hearRadius
     local calm = {}
     for i = 1, #nearby do
         local rec = nearby[i]
         if isParticipantEligible(rec, current) then
-            local rz = tonumber(rec.z) or 0
-            if math.abs(rz - pz) < 1.0 then
-                calm[#calm + 1] = rec
+            local rx, ry, rz = tonumber(rec.x), tonumber(rec.y), tonumber(rec.z) or 0
+            if rx and ry and math.abs(rz - pz) < 1.0 then
+                local pdx, pdy = rx - px, ry - py
+                if (pdx * pdx + pdy * pdy) <= hearRadiusSq then
+                    calm[#calm + 1] = rec
+                end
             end
         end
     end
@@ -698,8 +715,11 @@ function Service.TryTriggerAmbientBubble(at, opts)
                     if dSq <= pairRadiusSq then
                         local pKey = pairKey("ambient", { tostring(a.id), tostring(b.id) })
                         local pairWait = tonumber(Service.PairCooldownUntil[pKey]) or 0
-                        if (forceProbe or current >= pairWait) and dSq < bestDistSq then
-                            bestA, bestB, bestDistSq = a, b, dSq
+                        local midX, midY = (ax + bx) * 0.5, (ay + by) * 0.5
+                        local playerDistSq = (midX - px) * (midX - px) + (midY - py) * (midY - py)
+                        local scoreSq = playerDistSq + dSq * 0.5
+                        if (forceProbe or current >= pairWait) and scoreSq < bestDistSq then
+                            bestA, bestB, bestDistSq = a, b, scoreSq
                         end
                     end
                 end
@@ -770,7 +790,7 @@ function Service.TryTriggerAmbientBubble(at, opts)
             Service.AmbientGlobalCooldownUntil = current + math.floor(Service.AMBIENT_GLOBAL_COOLDOWN_MS * cdScale)
             Service.PairCooldownUntil[pKey] = current + math.floor(Service.AMBIENT_PAIR_COOLDOWN_MS * cdScale)
             if not isGrounded then
-                Service.IdleFallbackCooldownUntil = current + math.floor(600000 * cdScale)
+                Service.IdleFallbackCooldownUntil = current + math.floor(75000 * cdScale)
             end
             setDiagnostic(tostring(bestA.id), {
                 at = current,

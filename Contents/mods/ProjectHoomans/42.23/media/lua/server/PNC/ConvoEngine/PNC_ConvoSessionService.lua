@@ -151,7 +151,10 @@ local function deliverLine(session, speakerID, targetID, text, offers, dialogueA
     local pace = paceMsForText(text)
     local lock = getSceneLock()
     if lane == "scene" and lock and type(lock.Acquire) == "function" then
-        lock.Acquire(tostring(speakerID), session.id, lane, pace + 1200, now)
+        lock.Acquire(session.id, { tostring(speakerID) }, {
+            ttlMs = pace + 1200,
+            now = now,
+        })
     end
     if targetRec and SceneStaging and type(SceneStaging.StageTurn) == "function" then
         SceneStaging.StageTurn(rec, targetRec, pace + 600, now)
@@ -172,6 +175,7 @@ local function deliverLine(session, speakerID, targetID, text, offers, dialogueA
         streamKey = "convo_session:" .. tostring(speakerID),
         lane = lane,
         priority = lane == "scene" and 85 or 35,
+        witnessRadius = lane == "scene" and 24 or 18,
         ttlMs = pace + 2500,
         offerIDs = #offerIDs > 0 and offerIDs or nil,
         presentationClass = #offerIDs > 0 and "TACTICAL_PROMPT" or "BARK",
