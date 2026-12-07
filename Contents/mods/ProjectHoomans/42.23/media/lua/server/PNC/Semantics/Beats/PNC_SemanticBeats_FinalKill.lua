@@ -404,10 +404,21 @@ local function resolveSkirmish(skirmish, now)
         if not ok then return true end
     end
 
+    local function firstToken(raw, fb)
+        local s = tostring(raw or "")
+        s = string.match(s, "^%s*(%S+)") or ""
+        return s ~= "" and s or fb
+    end
+    local slayerFirst = firstToken(skirmish.slayerName, "friend")
+    local injuredFirst = firstToken(skirmish.injuredName, "someone")
+    local speakerFirst = firstToken(anchorSpeaker.name or anchorSpeaker.fullName, "")
+    if speakerFirst ~= "" and injuredFirst == speakerFirst then
+        injuredFirst = "my"
+    end
     local tokens = {
-        ["listener.name"] = skirmish.slayerName or "friend",
+        ["listener.name"] = slayerFirst,
         ["slot.kill.count"] = tostring(skirmish.killCount or 1),
-        ["slot.injured.name"] = tostring(skirmish.injuredName or "someone"),
+        ["slot.injured.name"] = injuredFirst,
     }
     local threadID = "finalkill:" .. tostring(skirmish.teamKey) .. ":" .. tostring(math.floor(now))
     local spoke = false

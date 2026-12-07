@@ -1,0 +1,450 @@
+-- Server-authoritative Project Hoomans host for PsychopatzCore.ConvoEngine.ConvoSession.
+-- Routes multi-actor ambient circles, event-triggered conversations (Helicopter, Discovery),
+-- and special encounters (Looter Toll, Surrender Mercy) through ONE unified session & delivery pipe.
+-- Kahlua2 / Lua 5.1 safe.
+if PsychopatzCore and PsychopatzCore.RuntimeRole
+    and not (PsychopatzCore.RuntimeRole.HasServerAuthority
+        and PsychopatzCore.RuntimeRole.HasServerAuthority()
+        or PsychopatzCore.RuntimeRole.AllowsServerCode
+        and PsychopatzCore.RuntimeRole.AllowsServerCode())
+then return end
+
+PNC = PNC or {}
+PNC.ConvoEngine = PNC.ConvoEngine or {}
+PNC.Semantics = PNC.Semantics or {}
+
+local ConvoSession = require "PsychopatzCore/ConvoEngine/ConvoSession"
+local SessionMemory = require "PsychopatzCore/ConvoEngine/ConvoSessionMemory"
+local ResponsePlan = require "PNC/ConvoEngine/Dialogue/ResponsePlan"
+local SceneStaging = require "PNC/ConvoEngine/Interaction/SceneStaging"
+
+local Service = PNC.ConvoEngine.ConvoSessionService or {}
+PNC.ConvoEngine.ConvoSessionService = Service
+
+Service.VERSION = 1
+Service.MAX_ACTIVE_SESSIONS = 12
+Service.PLAYER_CHIME_IN_RADIUS = 6
+Service.TURN_PACE_MIN_MS = 3200
+Service.TURN_PACE_MAX_MS = 4800
+Service.STEP_TAG = "convo_session_step"
+
+Service._sessions = Service._sessions or {}
+Service._sessionByActor = Service._sessionByActor or {}
+
+local function nowMs(explicit)
+    if tonumber(explicit) then return tonumber(explicit) end
+    if PNC.Core and type(PNC.Core.Now) == "function" then
+        local ok, v = pcall(PNC.Core.Now)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    if type(getTimeInMillis) == "function" then
+        return tonumber(getTimeInMillis()) or 0
+    end
+    return 0
+end
+
+local function worldAgeHours()
+    if type(getGameTime) == "function" then
+        local gt = getGameTime()
+        if gt and type(gt.getWorldAgeHours) == "function" then
+            return tonumber(gt:getWorldAgeHours()) or 0
+        end
+    end
+    return 0
+end
+
+local function getBeats()
+    return PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+end
+
+local function getTransport()
+    return PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+end
+
+local function getSceneLock()
+    return PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.SceneLock or nil
+end
+
+local function paceMsForText(text)
+    local len = #(tostring(text or ""))
+    local ms = 2200 + math.min(2600, len * 32)
+    if ms < Service.TURN_PACE_MIN_MS then ms = Service.TURN_PACE_MIN_MS end
+    if ms > Service.TURN_PACE_MAX_MS then ms = Service.TURN_PACE_MAX_MS end
+    return ms
+end
+
+local function resolveRecord(actorID)
+    if actorID == nil then return nil end
+    local reg = PNC.Registry
+    if reg and type(reg.Get) == "function" then
+        return reg.Get(actorID)
+    end
+    return nil
+end
+
+local function buildOfferResponsePlan(session, text, dialogueAct, offers)
+    local response = {
+        templateID = "story." .. tostring(session.storyID) .. "." .. tostring(session.nodeID),
+        fallback = text,
+        args = {},
+    }
+    local plan = ResponsePlan.Attach(response, dialogueAct or "INFORM", response.templateID)
+    local offerIDs = {}
+    if type(plan) == "table" then
+        plan.storyID = session.storyID
+        plan.storyNodeID = session.nodeID
+        plan.sessionID = session.id
+        if type(offers) == "table" and #offers > 0 and type(plan.turns) == "table" and type(plan.turns[1]) == "table" then
+            plan.turns[1].offers = offers
+            for i = 1, #offers do
+                if offers[i] and offers[i].id then
+                    offerIDs[#offerIDs + 1] = offers[i].id
+                end
+            end
+        end
+    end
+    return plan, offerIDs
+end
+
+local function deliverLine(session, speakerID, targetID, text, offers, dialogueAct, roleTag, now)
+    local transport = getTransport()
+    if not transport or type(transport.Deliver) ~= "function" then return 0 end
+    local rec = resolveRecord(speakerID)
+    if not rec or rec.alive == false then return 0 end
+    local targetRec = targetID and resolveRecord(targetID) or nil
+
+    local plan, offerIDs = buildOfferResponsePlan(session, text, dialogueAct, offers)
+    local lane = (session.mode == "encounter" or session.urgent == true) and "scene" or "ambient"
+    local pace = paceMsForText(text)
+    local lock = getSceneLock()
+    if lock and type(lock.Acquire) == "function" then
+        lock.Acquire(tostring(speakerID), session.id, lane, pace + 1200, now)
+    end
+    if targetRec and SceneStaging and type(SceneStaging.StageTurn) == "function" then
+        SceneStaging.StageTurn(rec, targetRec, pace + 600, now)
+    end
+
+    local delivered = transport.Deliver(rec, now, {
+        eventType = "convo_session_" .. tostring(roleTag or "turn"),
+        speechEventID = session.id .. ":" .. tostring(session.turnCount),
+        act = dialogueAct or "INFORM",
+        topic = session.topic,
+        text = text,
+        poolID = "story." .. tostring(session.storyID) .. "." .. tostring(session.nodeID),
+        threadID = session.id,
+        lane = lane,
+        sceneID = session.id,
+        priority = lane == "scene" and 85 or 35,
+        ttlMs = pace + 2500,
+        offerIDs = #offerIDs > 0 and offerIDs or nil,
+        presentationClass = #offerIDs > 0 and "TACTICAL_PROMPT" or "BARK",
+        context = {
+            sessionID = session.id,
+            storyID = session.storyID,
+            storyNodeID = session.nodeID,
+            beatRole = roleTag or "turn",
+            topic = session.topic,
+            offerIDs = #offerIDs > 0 and offerIDs or nil,
+            responsePlan = plan,
+        },
+    })
+    local beats = getBeats()
+    if beats and type(beats.NotifyExternalSpeech) == "function" then
+        beats.NotifyExternalSpeech(now, pace, rec.x, rec.y)
+    end
+    return tonumber(delivered) or 0, pace
+end
+
+local function cleanupSession(sessionID)
+    local entry = Service._sessions[sessionID]
+    if not entry then return end
+    Service._sessions[sessionID] = nil
+    local lock = getSceneLock()
+    for pid in pairs(entry.session.participants or {}) do
+        if Service._sessionByActor[pid] == sessionID then
+            Service._sessionByActor[pid] = nil
+        end
+        if lock and type(lock.Release) == "function" then
+            lock.Release(pid, sessionID)
+        end
+    end
+end
+
+local function scheduleNextAutonomous(sessionID, delayMs, now)
+    local beats = getBeats()
+    if not beats or type(beats.SchedulePacedStep) ~= "function" then return false end
+    local entry = Service._sessions[sessionID]
+    if not entry or entry.session.status ~= "active" then return false end
+    if entry.session.mode == "encounter" and entry.session.waitForActorID then
+        return false
+    end
+
+    local stepKey = Service.STEP_TAG .. ":" .. sessionID
+    entry.pendingStepKey = stepKey
+    beats.SchedulePacedStep({
+        tag = Service.STEP_TAG,
+        key = stepKey,
+        runAt = now + (tonumber(delayMs) or Service.TURN_PACE_MIN_MS),
+        payload = { sessionID = sessionID },
+        deliverFn = function(stepEntry, _, stepNow)
+            local sid = stepEntry and stepEntry.payload and stepEntry.payload.sessionID
+            local active = sid and Service._sessions[sid] or nil
+            if not active or active.session.status ~= "active" then
+                cleanupSession(sid)
+                return false
+            end
+            active.pendingStepKey = nil
+            local step = active.session:SelectNextAutonomousTurn(tostring(stepNow))
+            if not step or step.mode ~= "emit" then
+                cleanupSession(sid)
+                return false
+            end
+            local _, choicePace = deliverLine(
+                active.session,
+                step.actorID,
+                step.responderID,
+                step.choiceText,
+                nil,
+                type(step.offer) == "table" and step.offer.frame and step.offer.frame.intent or "CHAT",
+                "choice",
+                stepNow
+            )
+            if step.replyText and step.replyText ~= "" then
+                beats.SchedulePacedStep({
+                    tag = Service.STEP_TAG,
+                    key = Service.STEP_TAG .. ":" .. sid .. ":reply",
+                    runAt = stepNow + choicePace,
+                    payload = {
+                        sessionID = sid,
+                        responderID = step.responderID,
+                        actorID = step.actorID,
+                        replyText = step.replyText,
+                        offers = step.offers,
+                        terminal = step.terminal == true,
+                    },
+                    deliverFn = function(replyEntry, _, replyNow)
+                        local rp = replyEntry and replyEntry.payload or nil
+                        local cur = rp and Service._sessions[rp.sessionID] or nil
+                        if not cur then return false end
+                        local _, replyPace = deliverLine(
+                            cur.session,
+                            rp.responderID,
+                            rp.actorID,
+                            rp.replyText,
+                            rp.offers,
+                            "REACT",
+                            "reply",
+                            replyNow
+                        )
+                        if rp.terminal or cur.session.status ~= "active" then
+                            cleanupSession(rp.sessionID)
+                        else
+                            scheduleNextAutonomous(rp.sessionID, replyPace, replyNow)
+                        end
+                        return true
+                    end,
+                })
+            elseif step.terminal or active.session.status ~= "active" then
+                cleanupSession(sid)
+            else
+                scheduleNextAutonomous(sid, choicePace, stepNow)
+            end
+            return true
+        end,
+    })
+    return true
+end
+
+local function buildParticipantEntry(rec)
+    if type(rec) ~= "table" then return nil end
+    local id = tostring(rec.id or "")
+    if id == "" then return nil end
+    local name = tostring(rec.name or rec.displayName or rec.fullName or id)
+    local first = string.match(name, "^(%S+)") or name
+    return {
+        id = id,
+        name = first,
+        isPlayer = rec.isPlayer == true,
+        actor = rec,
+        disposition = type(rec.personality) == "table" and rec.personality or {},
+        context = {
+            actorRole = rec.role or rec.tacticalRole,
+            actorStyle = rec.voiceStyle or rec.style,
+        },
+    }
+end
+
+function Service.StartSession(spec)
+    spec = type(spec) == "table" and spec or {}
+    local activeCount = 0
+    for _ in pairs(Service._sessions) do activeCount = activeCount + 1 end
+    if activeCount >= Service.MAX_ACTIVE_SESSIONS then
+        return false, "convo_session_limit"
+    end
+
+    local participants = {}
+    for i = 1, #(spec.participants or {}) do
+        local p = spec.participants[i]
+        if type(p) == "table" then
+            if p.actor ~= nil or p.disposition ~= nil then
+                participants[#participants + 1] = p
+            else
+                local built = buildParticipantEntry(p)
+                if built then participants[#participants + 1] = built end
+            end
+        end
+    end
+    if #participants < 1 then return false, "participants_required" end
+
+    local now = nowMs(spec.now)
+    local session, reason = ConvoSession.Open({
+        id = spec.id,
+        storyID = spec.storyID,
+        nodeID = spec.nodeID,
+        mode = spec.mode or "ambient_circle",
+        initiatorID = spec.initiatorID or participants[1].id,
+        waitForActorID = spec.waitForActorID,
+        timeoutMs = spec.timeoutMs,
+        maxTurns = spec.maxTurns,
+        topic = spec.topic,
+        subject = spec.subject,
+        location = spec.location,
+        context = spec.context,
+        tokens = spec.tokens,
+        participants = participants,
+        hooks = spec.hooks,
+        catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil,
+        convoDSL = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil,
+        lexicon = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil,
+        tokenFormatter = PNC.Semantics and PNC.Semantics.TokenFormatter or nil,
+        nowHours = worldAgeHours(),
+    })
+    if not session then return false, reason end
+    session.urgent = spec.urgent == true
+
+    local openTurn, openReason = session:OpenTurn()
+    if not openTurn then
+        session:Close("open_failed")
+        return false, openReason or "open_failed"
+    end
+
+    Service._sessions[session.id] = {
+        session = session,
+        openedAt = now,
+        pendingStepKey = nil,
+    }
+    for pid in pairs(session.participants) do
+        Service._sessionByActor[pid] = session.id
+    end
+
+    local targetID = participants[2] and participants[2].id or nil
+    local _, openPace = deliverLine(
+        session,
+        openTurn.speakerID,
+        targetID,
+        openTurn.text,
+        openTurn.offers,
+        "INFORM",
+        "open",
+        now
+    )
+    if openTurn.terminal or session.status ~= "active" then
+        cleanupSession(session.id)
+    elseif session.mode == "ambient_circle" then
+        scheduleNextAutonomous(session.id, openPace, now)
+    end
+    return true, session.id, session
+end
+
+function Service.StartCircle(spec)
+    spec = type(spec) == "table" and spec or {}
+    spec.mode = "ambient_circle"
+    return Service.StartSession(spec)
+end
+
+function Service.StartEncounter(spec)
+    spec = type(spec) == "table" and spec or {}
+    spec.mode = "encounter"
+    spec.urgent = true
+    return Service.StartSession(spec)
+end
+
+function Service.SubmitPlayerInput(sessionID, playerID, choiceIDOrIR, opts)
+    local sid = sessionID or (playerID and Service._sessionByActor[tostring(playerID)])
+    local entry = sid and Service._sessions[sid] or nil
+    if not entry or entry.session.status ~= "active" then
+        return nil, "session_not_found"
+    end
+    -- Cancel any pending autonomous NPC turn so the player takes the floor seamlessly.
+    local beats = getBeats()
+    if entry.pendingStepKey and beats and type(beats.CancelPendingByTag) == "function" then
+        beats.CancelPendingByTag(Service.STEP_TAG, entry.pendingStepKey)
+        entry.pendingStepKey = nil
+    end
+
+    local now = nowMs(opts and opts.now)
+    local step, reason = entry.session:SubmitChoice(tostring(playerID), choiceIDOrIR, opts)
+    if not step then return nil, reason end
+
+    if step.mode == "emit" and step.replyText and step.replyText ~= "" then
+        local _, replyPace = deliverLine(
+            entry.session,
+            step.responderID,
+            tostring(playerID),
+            step.replyText,
+            step.offers,
+            "REACT",
+            "reply",
+            now
+        )
+        if step.terminal or entry.session.status ~= "active" then
+            cleanupSession(sid)
+        elseif entry.session.mode == "ambient_circle" then
+            scheduleNextAutonomous(sid, replyPace, now)
+        end
+    elseif step.mode == "clarify" and step.text then
+        deliverLine(
+            entry.session,
+            entry.session.working.lastSpeakerID or entry.session.initiatorID,
+            tostring(playerID),
+            step.text,
+            step.offers,
+            "CLARIFY",
+            "clarify",
+            now
+        )
+    elseif step.mode == "pivot" and step.pivotKind == "abandon" then
+        cleanupSession(sid)
+    end
+    return step
+end
+
+function Service.GetSession(sessionID)
+    local entry = sessionID and Service._sessions[sessionID] or nil
+    return entry and entry.session or nil
+end
+
+function Service.GetSessionForActor(actorID)
+    local sid = actorID and Service._sessionByActor[tostring(actorID)] or nil
+    return sid and Service.GetSession(sid) or nil
+end
+
+function Service.CloseSession(sessionID, reason)
+    local entry = sessionID and Service._sessions[sessionID] or nil
+    if not entry then return false end
+    entry.session:Close(reason or "explicit_close")
+    cleanupSession(sessionID)
+    return true
+end
+
+function Service.HasRecentlyDiscussed(actorID, topic, maxAgeHours)
+    return SessionMemory.HasRecentlyDiscussed(actorID, topic, worldAgeHours(), maxAgeHours)
+end
+
+function Service.ResetForTests()
+    Service._sessions = {}
+    Service._sessionByActor = {}
+    SessionMemory.ResetAll()
+end
+
+return Service

@@ -37,6 +37,18 @@ story convo.faction.looter_toll
         "Smart choice. Turn around and keep walking until you're past our borders."
         end
 
+    choice intimidate (intent=THREATEN, subject=TOLL, utility=assertive, ai_bias=bravery+|aggression+|caution-, tone=guarded):
+      label: "Intimidate — tell them to back off"
+      say: "Back off. You really don't want to try me."
+
+      reply [actor.style=aggressive|hostile]:
+        "Big talk, {term.address}! Let's see if you can back it up!"
+        end
+
+      reply [default]:
+        "Whoa, easy—keep your nerve. We're backing off."
+        end
+
     choice refuse (intent=REFUSE, subject=TOLL, utility=assertive, ai_bias=bravery+|aggression+|caution-):
       label: "Refuse — stand your ground"
       say: "You want my gear and my cash? Come try and take it yourself!"

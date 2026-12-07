@@ -882,6 +882,33 @@ function Beats.EmitForNearbyGroups(eventName, basePayload, now, radius, maxGroup
     return emitted > 0, firstTid or "no_beat_selected", emitted
 end
 
+local function tryStartHelicopterSession(storyID, topic, payload)
+    local svc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if not svc or type(svc.StartCircle) ~= "function" then return false end
+    local a = payload.anchor or payload.speaker
+    if type(a) ~= "table" or a.alive == false then return false end
+    local parts = { a }
+    if type(payload.partner) == "table" and payload.partner.alive ~= false then
+        parts[#parts + 1] = payload.partner
+    end
+    if type(payload.third) == "table" and payload.third.alive ~= false then
+        parts[#parts + 1] = payload.third
+    end
+    local ok = svc.StartCircle({
+        storyID = storyID,
+        topic = topic,
+        subject = "HELICOPTER",
+        urgent = true,
+        maxTurns = 4,
+        participants = parts,
+        location = payload.locationLabel or a.roomName or a.zoneName or "nearby",
+        tokens = {
+            ["scene.location"] = payload.locationLabel or a.roomName or a.zoneName or "nearby",
+        },
+    })
+    return ok == true
+end
+
 Beats.RegisterHook("environment.helicopter_start", {
     eventTypes = { "environment.helicopter_start" },
     priority = 46,
@@ -889,6 +916,9 @@ Beats.RegisterHook("environment.helicopter_start", {
     evaluate = function(_, payload)
         local a = payload.anchor or payload.speaker
         if type(a) ~= "table" or a.alive == false then return nil end
+        if tryStartHelicopterSession("convo.event.helicopter_start", "helicopter_event", payload) then
+            return nil
+        end
         return Beats.BuildWorldThread(a, payload.partner, {
             refPrefix = "world:chopper_start:" .. tostring(payload.groupIndex or 1),
             lane = "scene",
@@ -923,6 +953,9 @@ Beats.RegisterHook("environment.helicopter_ended", {
     evaluate = function(_, payload)
         local a = payload.anchor or payload.speaker
         if type(a) ~= "table" or a.alive == false then return nil end
+        if tryStartHelicopterSession("convo.event.helicopter_ended", "helicopter_ended", payload) then
+            return nil
+        end
         return Beats.BuildWorldThread(a, payload.partner, {
             refPrefix = "world:chopper_ended:" .. tostring(payload.groupIndex or 1),
             lane = "scene",

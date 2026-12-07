@@ -1,0 +1,105 @@
+# Closed branching event stories for the Knox Event Helicopter (start + ended).
+# Reused by players (buttons + free-text semantic NLU via remappable '/' key)
+# and 2..N autonomous NPCs via PsychopatzCore.ConvoEngine.ConvoSession.
+language EN
+namespace hoomans
+
+story convo.event.helicopter_start
+  trigger intent=WARN, subject=HELICOPTER
+
+  say [actor.style=tactical|brave]:
+    "Chopper overhead near {scene.location}! Every {noun.zombie} in three blocks is about to swarm this position!"
+  say [actor.style=shaken]:
+    "Oh God—that's a helicopter! It's circling right over {scene.location}!"
+  say [default]:
+    "Hear those rotors? Chopper's hovering over {scene.location}—we're about to have company!"
+
+    choice take_cover (intent=SUGGEST, subject=CAMP, utility=caution, ai_bias=caution+|compassion+|shaken+|guarded+, tone=warm):
+      label: "Get indoors and stay quiet"
+      say: "Inside, now—stay away from the windows and let it pass!"
+
+      reply [actor.style=tactical|cold]:
+        "Good call, {listener.name}. Shut the curtains and watch the doors."
+        do guard_perimeter
+        do relationship.respect +2
+        end
+
+      reply [actor.style=aggressive|hostile]:
+        "Hiding like rats won't save us if they break the glass, {listener.name}."
+        do relationship.approval -1
+        end
+
+      reply [default]:
+        "Right behind you, {listener.name}. Everybody keep your heads down!"
+        do camp
+        do relationship.approval +2
+        do morale +1
+        end
+
+    choice hold_perimeter (intent=SUGGEST, subject=GUARD, utility=loyalty, ai_bias=bravery+|loyalty+|tactical+|protective+, tone=neutral):
+      label: "Weapons up — hold the perimeter"
+      say: "Weapons ready! Hold tight and drop anything that pushes through!"
+
+      reply [actor.style=tactical|brave]:
+        "Copy that, {listener.name}. Forming up—watch your sectors!"
+        do guard_perimeter
+        do relationship.respect +2
+        do morale +2
+        end
+
+      reply [actor.style=shaken]:
+        "Th-there's going to be too many of them, {listener.name}—stick close to me!"
+        do follow
+        do morale -1
+        end
+
+      reply [default]:
+        "Got your back, {listener.name}. Let's make sure none of them get behind us."
+        do guard_perimeter
+        do relationship.familiarity +1
+        end
+
+    choice move_out (intent=SUGGEST, subject=FOLLOW, utility=assertive, ai_bias=bravery+|aggression+|caution-, tone=guarded):
+      label: "Move out before they box us in"
+      say: "Don't let it trap us here—move out now before the streets fill up!"
+
+      reply [actor.style=tactical|brave]:
+        "Smart—staying put is a death trap. Lead the way, {listener.name}!"
+        do follow
+        do relationship.respect +2
+        end
+
+      reply [default]:
+        "Alright, moving! Keep together and watch the corners!"
+        do follow
+        do relationship.familiarity +1
+        end
+
+story convo.event.helicopter_ended
+  trigger intent=INFORM, subject=HELICOPTER
+
+  say [actor.style=tactical|brave]:
+    "Rotors are fading out. Don't relax yet—stragglers are still drifting around {scene.location}."
+  say [default]:
+    "Finally... that chopper's heading off. Whole neighborhood's stirred up now."
+
+    choice regroup_rest (intent=SUGGEST, subject=CAMP, utility=compassion, ai_bias=compassion+|caution+|tired+, tone=warm):
+      label: "Catch our breath and check everyone"
+      say: "Everyone still in one piece? Let's catch our breath before we move."
+
+      reply [default]:
+        "Still standing, {listener.name}. Glad that noise is finally gone."
+        do mood.calm
+        do morale +2
+        do relationship.approval +2
+        end
+
+    choice clear_stragglers (intent=SUGGEST, subject=GUARD, utility=assertive, ai_bias=bravery+|aggression+|tactical+, tone=neutral):
+      label: "Sweep the perimeter for stragglers"
+      say: "Stay sharp—let's clear out whatever it dragged into {scene.location}."
+
+      reply [default]:
+        "With you, {listener.name}. Better to clear them now than get jumped later."
+        do guard_perimeter
+        do relationship.respect +2
+        end

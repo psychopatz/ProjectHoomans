@@ -17,6 +17,14 @@ story convo.combat.surrender_mercy
         "Thank you—I'm gone! You won't see my face around here again!"
         end
 
+    choice drop_gear (intent=DEMAND, subject=CEASEFIRE, utility=materialism, ai_bias=materialism+|tactical+|aggression+, tone=neutral):
+      label: "Make them drop their gear and run"
+      say: "Drop your gear and get out of here."
+
+      reply [default]:
+        "Take it, take all of it—just let me walk away!"
+        end
+
     choice no_mercy (intent=REFUSE, subject=CEASEFIRE, utility=assertive, ai_bias=aggression+|hostile+|compassion-):
       label: "No mercy — finish the fight"
       say: "Too late for begging. You started this—now you finish it."

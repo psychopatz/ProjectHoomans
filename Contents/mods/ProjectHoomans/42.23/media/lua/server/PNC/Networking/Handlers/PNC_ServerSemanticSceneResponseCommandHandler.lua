@@ -74,6 +74,20 @@ local function handle(player, args)
     local semantic, semanticReason = semanticPayload(args.semantic)
     if not semantic then return false, semanticReason end
 
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if sessionSvc and type(sessionSvc.GetSession) == "function"
+        and sessionSvc.GetSession(sceneID) ~= nil
+    then
+        local step, stepReason = sessionSvc.SubmitPlayerInput(
+            sceneID,
+            key,
+            clean(args.choiceID, 128) or semantic,
+            { rawText = clean(args.rawText, 256) }
+        )
+        if not step then return false, stepReason end
+        return true, step
+    end
+
     local result, reason = Runtime.ResumePlayer(
         sceneID,
         key,

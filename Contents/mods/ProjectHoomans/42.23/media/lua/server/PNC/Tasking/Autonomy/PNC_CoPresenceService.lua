@@ -719,6 +719,63 @@ function Service.TryTriggerAmbientBubble(at, opts)
     local pKey = pairKey("ambient", { tostring(bestA.id), tostring(bestB.id) })
     local participants, audience = buildParticipantsAndAudience(bestA, bestExtras, nil, bubbleRadius)
     local seed = selectAmbientTopicSeed(bestA, "ambient_bubble", current)
+
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    local isGrounded = type(seed.modifiers) == "table" and seed.modifiers.storyMomentKind ~= nil
+    if not forceProbe and not isGrounded then
+        local idleUntil = tonumber(Service.IdleFallbackCooldownUntil) or 0
+        if current < idleUntil then
+            auditAmbientProbe(false, "IDLE_FALLBACK_COOLDOWN", { "topic=" .. tostring(seed.topic) })
+            return false, "IDLE_FALLBACK_COOLDOWN"
+        end
+    end
+    if sessionSvc and type(sessionSvc.StartCircle) == "function" and seed.storyID then
+        if not forceProbe and type(sessionSvc.HasRecentlyDiscussed) == "function"
+            and sessionSvc.HasRecentlyDiscussed(tostring(bestA.id), seed.topic, 4)
+        then
+            auditAmbientProbe(false, "RECENTLY_DISCUSSED", { "topic=" .. tostring(seed.topic) })
+            return false, "RECENTLY_DISCUSSED"
+        end
+        local circleRecords = { bestA }
+        for i = 1, #bestExtras do circleRecords[#circleRecords + 1] = bestExtras[i] end
+        local locLabel = bestA.roomName or bestA.zoneName or "nearby"
+        local started, sessionID = sessionSvc.StartCircle({
+            id = "ambient:" .. pKey .. ":" .. tostring(math.floor(current / 1000)),
+            storyID = seed.storyID,
+            topic = seed.topic,
+            subject = seed.subject,
+            maxTurns = 4,
+            participants = circleRecords,
+            location = locLabel,
+            tokens = {
+                ["scene.location"] = locLabel,
+            },
+            now = current,
+        })
+        if started == true then
+            Service.AmbientGlobalCooldownUntil = current + math.floor(Service.AMBIENT_GLOBAL_COOLDOWN_MS * cdScale)
+            Service.PairCooldownUntil[pKey] = current + math.floor(Service.AMBIENT_PAIR_COOLDOWN_MS * cdScale)
+            if not isGrounded then
+                Service.IdleFallbackCooldownUntil = current + math.floor(600000 * cdScale)
+            end
+            setDiagnostic(tostring(bestA.id), {
+                at = current,
+                situationId = "ambient_bubble",
+                triggered = true,
+                reason = "CONVO_SESSION_STARTED",
+                participants = participantIds,
+                topic = seed.topic,
+                sessionID = sessionID,
+            })
+            auditAmbientProbe(true, "CONVO_SESSION_STARTED", {
+                "topic=" .. tostring(seed.topic),
+                "storyID=" .. tostring(seed.storyID),
+                "n=" .. tostring(#circleRecords),
+            })
+            return true, "CONVO_SESSION_STARTED"
+        end
+    end
+
     local ok, submitReason, submitResult = submitSocial({
         id = "ambient:" .. pKey .. ":" .. tostring(math.floor(current / 1000)),
         motive = seed.motive,
