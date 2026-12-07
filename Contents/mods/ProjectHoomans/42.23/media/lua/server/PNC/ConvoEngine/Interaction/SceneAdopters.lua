@@ -176,15 +176,15 @@ local function deliverReactionPhase(entry, _, now)
     local p = type(entry) == "table" and entry.payload or nil
     if type(p) ~= "table" or not p.scene or not p.step then return false end
     local scene = p.scene
-    if scene.status ~= "active" then
-        SceneStaging.ReleaseScene(scene)
-        return false
-    end
     local step = p.step
     local speakerID = step.decision and step.decision.targetID or nil
     local addresseeID = step.decision and step.decision.actorID or nil
     local spRec = resolveStepActor(speakerID, scene)
     local addrRec = resolveStepActor(addresseeID, scene)
+    if spRec and spRec.alive == false then
+        SceneStaging.ReleaseScene(scene)
+        return false
+    end
     local text = extractResultText(step.result)
     local pace = textPaceMs(text)
 
@@ -230,6 +230,10 @@ local function deliverAdvancePhase(entry, _, now)
     if type(p) ~= "table" or not p.scene or not p.lastResult then return false end
     local scene = p.scene
     if scene.status ~= "active" then
+        logSceneAudit("scene_advance_stop", {
+            "threadID=" .. tostring(scene.id or ""),
+            "reason=scene_not_active",
+        })
         SceneStaging.ReleaseScene(scene)
         return false
     end
@@ -240,6 +244,10 @@ local function deliverAdvancePhase(entry, _, now)
 
     local step = socialConversation:Advance(scene, p.lastResult, p.social)
     if type(step) ~= "table" or step.mode ~= "emit" or not step.selected or not step.result then
+        logSceneAudit("scene_advance_stop", {
+            "threadID=" .. tostring(scene.id or ""),
+            "reason=" .. tostring(type(step) == "table" and (step.reason or step.mode) or "advance_nil"),
+        })
         SceneStaging.ReleaseScene(scene)
         if scene.status ~= "active" and type(socialConversation.ForgetScene) == "function" then
             socialConversation:ForgetScene(scene.id)
@@ -325,6 +333,17 @@ local function startLazyConversation(scene, initialResult, social, audience, max
     local addrRec = resolveStepActor(social and social.recipientID, scene)
     local openText = extractResultText(initialResult)
     local openPace = textPaceMs(openText)
+    if openText ~= "" then
+        logSceneAudit("turn_delivered", {
+            "threadID=" .. tostring(scene and scene.id or ""),
+            "speaker=" .. tostring(social and social.speakerID or ""),
+            "eventType=semantic_scene",
+            "poolID=" .. tostring(social and social.topic or "social"),
+            "role=scene_open",
+            "sent=1",
+            "line=" .. string.sub(openText, 1, 96),
+        })
+    end
     SceneStaging.StageTurn(spRec, addrRec, openPace + 600, now)
     local beats = getDialogueBeats()
     if beats and type(beats.NotifyExternalSpeech) == "function" then
