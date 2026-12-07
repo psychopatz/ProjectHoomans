@@ -68,7 +68,7 @@ function Perception.NormalizeThreatDescriptor(target, at)
         actorId = target.actorId or target.id, generation = target.generation,
         x = x, y = y, z = z, semanticClass = info.semanticClass, observedAt = now,
         displayName = m.displayName, enemyType = m.enemyType, enemyPosture = m.enemyPosture,
-        factionName = m.factionName, roomName = m.roomName, isIndoors = m.isIndoors,
+        factionName = m.factionName, roomName = m.roomName, roomPortal = m.roomPortal, isIndoors = m.isIndoors,
         enemyCount = m.enemyCount or 1,
     }, info
 end

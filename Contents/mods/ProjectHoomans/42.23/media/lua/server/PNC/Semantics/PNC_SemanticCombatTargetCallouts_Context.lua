@@ -56,7 +56,22 @@ local function resolveLocationLabel(speaker, desc, now, tone, preSp)
     if tz - sz >= 1 then return tr("UI_PNC_AllyWarn_Loc_Upstairs", "upstairs") end
     if tz - sz <= -1 then return tr("UI_PNC_AllyWarn_Loc_Downstairs", "downstairs") end
     local rm = cleanText(desc.roomName)
-    if rm and string.lower(rm) ~= "room" then return fmtKey("UI_PNC_AllyWarn_Loc_InRoom", "in the %s", rm) end
+    local portal = cleanText(desc.roomPortal)
+    if rm and string.lower(rm) ~= "room" then
+        if desc.isIndoors == false then
+            if portal == "window" then
+                return fmtKey("UI_PNC_AllyWarn_Loc_AtRoomWindow", "at the %s window", rm)
+            elseif portal == "door" then
+                return fmtKey("UI_PNC_AllyWarn_Loc_AtRoomDoor", "at the %s door", rm)
+            end
+            return fmtKey("UI_PNC_AllyWarn_Loc_OutsideRoom", "outside the %s", rm)
+        end
+        return fmtKey("UI_PNC_AllyWarn_Loc_InRoom", "in the %s", rm)
+    elseif portal == "window" then
+        return tr("UI_PNC_AllyWarn_Loc_AtWindow", "at the window")
+    elseif portal == "door" then
+        return tr("UI_PNC_AllyWarn_Loc_AtDoor", "at the door")
+    end
     local dx, dy = tx - sx, ty - sy
     if (dx * dx + dy * dy) <= 2.25 then return tr("UI_PNC_AllyWarn_Loc_RightHere", "right on us") end
     local proj, relMod, bearing, sp = PNC.TacticalSpatialProjection, PsychopatzCore and PsychopatzCore.SpatialRelation or nil, nil, preSp

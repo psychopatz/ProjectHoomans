@@ -461,6 +461,20 @@ function Director.RecordStoryMoment(groupKey, moment, at)
     return true
 end
 
+function Director.GetRecentStoryMoment(groupKey, at)
+    local now = nowMs(at)
+    local gKey = tostring(groupKey or "world:nearby")
+    local ring = storyMoments[gKey]
+    if type(ring) ~= "table" then return nil end
+    for i = #ring, 1, -1 do
+        local m = ring[i]
+        if type(m) == "table" and now < (tonumber(m.expiresAt) or 0) then
+            return m
+        end
+    end
+    return nil
+end
+
 function Director.GatherStoryRecall(groupKey, members, playerKey, at)
     local now = nowMs(at)
     local out = {}

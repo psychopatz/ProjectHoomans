@@ -214,6 +214,7 @@ function Transport.ResolveLine(rec, opts)
         if context["actor.social_style"] == nil then context["actor.social_style"] = profile.socialStyle end
         if profile.bondClass ~= "none" then
             if context.bondClass == nil then context.bondClass = profile.bondClass end
+            if context.relBond == nil then context.relBond = profile.bondClass end
             if context["bond.class"] == nil then context["bond.class"] = profile.bondClass end
         end
     end

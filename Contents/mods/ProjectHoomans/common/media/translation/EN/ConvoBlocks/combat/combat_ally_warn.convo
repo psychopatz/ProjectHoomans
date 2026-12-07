@@ -100,6 +100,20 @@ dialogue semantic.combat.ally_warn.callout.zombie
     "Whoa, {addressee.name}, give me a second to catch my breath."
   say [role=stamina_exhausted] as stamina_exhausted:
     "I'm completely gassed, {addressee.name}! Cover me while I catch my breath!"
+  say [rel.bond=family|parent|child|sibling|lover|spouse] as bond_zombie_warn:
+    "Stay behind me, {slot.bond.vocative}! Got {target.name} {scene.location}!"
+    "{slot.bond.vocative}, watch out—{target.name} {scene.location}!"
+  say [actor.voice_register=rough] as rough_zombie_warn:
+    "Got {target.name} {scene.location}, {addressee.name}—drop 'em and keep moving!"
+    "More dead {scene.location}, {addressee.name}—smash 'em before they ruin our haul!"
+  say [actor.voice_register=mercantile] as merc_zombie_warn:
+    "Watch the goods, {addressee.name}—{target.name} {scene.location}!"
+    "Trouble {scene.location}, {addressee.name}—clear {target.name} before we lose ground!"
+  say [actor.voice_register=tactical] as tac_zombie_warn:
+    "Contact {scene.location}, {addressee.name}—{target.name}, weapons up!"
+    "Eyes on {target.name} {scene.location}, {addressee.name}—hold your sector!"
+  say [actor.voice_register=warm] as warm_zombie_warn:
+    "Careful, {addressee.name}—{target.name} {scene.location}, stay close!"
   say [combat.style=hostile] as hostile:
     "Drop {target.pronoun}, {addressee.name}! Got {target.name} prowling {scene.location}!"
   say [combat.style=tactical] as tactical:

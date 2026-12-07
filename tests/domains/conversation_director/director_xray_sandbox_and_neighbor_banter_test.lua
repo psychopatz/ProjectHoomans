@@ -589,6 +589,37 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
                 "mercantile road_medical_wreck must resolve")
             assert(type(roughSafe) == "table" and type(roughSafe.fallback) == "string" and roughSafe.fallback ~= "",
                 "rough building_safehouse must resolve")
+
+            -- 4. ConversationDirector.GetRecentStoryMoment returns the newest recorded StoryMoment
+            local Dir = PNC.Semantics.ConversationDirector
+            local recent = Dir.GetRecentStoryMoment("world:nearby", 11000)
+            assert(type(recent) == "table" and recent.topic == "road_roadkill",
+                "GetRecentStoryMoment must return latest recorded StoryMoment")
+
+            -- 5. Door/window/adjacent-room location formatting & 5-Voice-Register / bond zombie callouts
+            local Callouts = require("PNC/Semantics/PNC_SemanticCombatTargetCallouts")
+            local spk = { id = "npc_c1", name = "Vance", x = 100, y = 100, z = 0 }
+            local caller = { id = "npc_c2", name = "Sherri" }
+            local winToks = Callouts.BuildRichSpeechTokens(spk, caller, {
+                enemyType = "zombie", x = 104, y = 100, z = 0,
+                roomName = "kitchen", roomPortal = "window", isIndoors = false,
+            }, 12000, "neutral")
+            local doorToks = Callouts.BuildRichSpeechTokens(spk, caller, {
+                enemyType = "zombie", x = 104, y = 100, z = 0,
+                roomName = "garage", roomPortal = "door", isIndoors = false,
+            }, 12000, "neutral")
+            assert(winToks["scene.location"] == "at the kitchen window",
+                "Expected 'at the kitchen window', got: " .. tostring(winToks["scene.location"]))
+            assert(doorToks["scene.location"] == "at the garage door",
+                "Expected 'at the garage door', got: " .. tostring(doorToks["scene.location"]))
+
+            local roughWarn = Catalog.Select("semantic.combat.ally_warn.callout.zombie", { actorVoiceRegister = "rough" }, "w1")
+            local mercWarn = Catalog.Select("semantic.combat.ally_warn.callout.zombie", { actorVoiceRegister = "mercantile" }, "w1")
+            local bondWarn = Catalog.Select("semantic.combat.ally_warn.callout.zombie", { relBond = "family" }, "w1")
+            assert(roughWarn and mercWarn and bondWarn
+                and roughWarn.fallback ~= mercWarn.fallback
+                and string.find(bondWarn.fallback, "{slot.bond.vocative}", 1, true) ~= nil,
+                "combat_ally_warn must differentiate rough, mercantile, and family bond callouts")
     end)
 end)
 

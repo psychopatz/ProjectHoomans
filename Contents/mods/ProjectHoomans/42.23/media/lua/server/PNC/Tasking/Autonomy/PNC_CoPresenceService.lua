@@ -11,6 +11,11 @@ if not AutonomyAdRegistry and type(require) == "function" then
     local okReg, loadedReg = pcall(require, "PNC/AutonomyAd/Registry")
     AutonomyAdRegistry = okReg and loadedReg or nil
 end
+local ActorProfile = PNC.ConvoEngine and PNC.ConvoEngine.ActorDialogueProfile
+if not ActorProfile and type(require) == "function" then
+    local okAP, loadedAP = pcall(require, "PNC/ConvoEngine/ActorDialogueProfile")
+    ActorProfile = okAP and loadedAP or nil
+end
 
 Service.MAX_NEIGHBORS = 16
 Service.DEFAULT_COOLDOWN_MS = 45000
@@ -97,23 +102,31 @@ local function selectAmbientTopicSeed(record, sitId, now)
     if Dir and type(Dir.GetRecentStoryMoment) == "function" then
         local factionID = record.affiliation and record.affiliation.factionID or nil
         local scopeKey = factionID and ("faction:" .. tostring(factionID)) or "world:nearby"
-        local okM, moment = pcall(Dir.GetRecentStoryMoment, scopeKey, now)
-        if okM and type(moment) == "table" and tostring(moment.topic or "") ~= "" then
+        local moment = Dir.GetRecentStoryMoment(scopeKey, now)
+        if not moment and scopeKey ~= "world:nearby" then
+            moment = Dir.GetRecentStoryMoment("world:nearby", now)
+        end
+        if type(moment) == "table" and tostring(moment.topic or "") ~= "" then
             return {
                 motive = "INFORM",
                 intent = "SHARE_GROUNDED_NEWS",
                 speechAct = "INFORM",
                 subject = tostring(moment.kind or "WORLD_EVENT"),
                 topic = tostring(moment.topic),
-                modifiers = { storyMomentKind = moment.kind, situationId = sitId },
+                modifiers = {
+                    storyMomentKind = moment.kind,
+                    storyTopic = moment.topic,
+                    storyLabel = moment.label or (type(moment.meta) == "table" and moment.meta.label or nil),
+                    situationId = sitId,
+                },
             }
         end
     end
 
-    local okProfile, ActorProfile = pcall(require, "PNC/ConvoEngine/ActorDialogueProfile")
+    local ap = ActorProfile or (PNC.ConvoEngine and PNC.ConvoEngine.ActorDialogueProfile)
     local vpr = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.VoiceProfileRegistry or nil
-    if okProfile and type(ActorProfile) == "table" and vpr and type(vpr.GetTopicSeeds) == "function" then
-        local role = ActorProfile.ResolveRole(record)
+    if type(ap) == "table" and vpr and type(vpr.GetTopicSeeds) == "function" then
+        local role = ap.ResolveRole(record)
         local roleSeeds = vpr.GetTopicSeeds(role)
         if type(roleSeeds) == "table" and #roleSeeds > 0 then
             storyRotationSeq = (storyRotationSeq % #roleSeeds) + 1

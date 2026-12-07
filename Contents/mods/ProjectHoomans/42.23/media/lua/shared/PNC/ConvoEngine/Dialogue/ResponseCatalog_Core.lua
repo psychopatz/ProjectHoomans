@@ -82,6 +82,33 @@ local PASSTHROUGH_FIELDS = {
     "actorRole", "actorVoiceRegister", "relBond", "actorAgeBand",
 }
 
+-- Auto-sync any ConvoDSLSchema fields once at load time (zero runtime cost)
+-- so new .convo predicates never drift from catalog matching or integrity checks.
+do
+    local dslSchema = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.ConvoDSLSchema or nil
+    if not dslSchema and type(require) == "function" then
+        local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL_Schema")
+        if ok and type(mod) == "table" then dslSchema = mod end
+    end
+    if type(dslSchema) == "table" and type(dslSchema.FIELDS) == "table" then
+        local seenCond, seenPass = {}, {}
+        for i = 1, #Core.CONDITION_FIELDS do seenCond[Core.CONDITION_FIELDS[i]] = true end
+        for i = 1, #PASSTHROUGH_FIELDS do seenPass[PASSTHROUGH_FIELDS[i]] = true end
+        for _, fieldSpec in pairs(dslSchema.FIELDS) do
+            local lk = type(fieldSpec) == "table" and type(fieldSpec.luaKey) == "string" and fieldSpec.luaKey or nil
+            if lk and lk ~= "" and not seenCond[lk] then
+                Core.CONDITION_FIELDS[#Core.CONDITION_FIELDS + 1] = lk
+                seenCond[lk] = true
+                if not seenPass[lk] then
+                    PASSTHROUGH_FIELDS[#PASSTHROUGH_FIELDS + 1] = lk
+                    seenPass[lk] = true
+                end
+            end
+        end
+    end
+end
+
 local function scalarMatches(expected, actual)
     if expected == nil then return true end
     if type(expected) == "table" then

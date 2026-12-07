@@ -13,26 +13,68 @@ local function cleanText(v)
     return s ~= "" and s or nil
 end
 
+local CARDINAL_OFFSETS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+
+local function formatRoomLabel(raw)
+    if not raw then return nil end
+    local lbl = raw
+    local cs = PNC.Semantics and PNC.Semantics.CampSite
+    if cs and cs.DisplayLabel then lbl = cs.DisplayLabel({ roomName = raw }) end
+    if lbl == "room" or lbl == "other" or lbl == "unknown" then lbl = raw end
+    return lbl
+end
+
+local function roomNameOfSquare(sq)
+    local room = sq and sq.getRoom and sq:getRoom() or nil
+    if not room then return nil, false end
+    local def = room.getRoomDef and room:getRoomDef() or nil
+    local raw = cleanText((def and def.getName and def:getName()) or (room.getName and room:getName()))
+    return raw, true
+end
+
+local function detectThumpPortal(obj)
+    if not obj or type(obj.getThumped) ~= "function" then return nil end
+    local ok, thump = pcall(obj.getThumped, obj)
+    if not ok or thump == nil then return nil end
+    if type(instanceof) == "function" then
+        local okW, isWin = pcall(instanceof, thump, "IsoWindow")
+        if okW and isWin == true then return "window" end
+        local okD, isDoor = pcall(instanceof, thump, "IsoDoor")
+        if okD and isDoor == true then return "door" end
+    end
+    local cls = tostring(thump.getObjectName and thump:getObjectName() or "")
+    local low = string.lower(cls)
+    if string.find(low, "window", 1, true) then return "window" end
+    if string.find(low, "door", 1, true) then return "door" end
+    return nil
+end
+
 local function roomInfoAt(obj, x, y, z, hintRoom)
+    local cell = type(getCell) == "function" and getCell() or nil
     local sq = obj and obj.getCurrentSquare and obj:getCurrentSquare() or nil
-    if not sq and type(getCell) == "function" then
-        local cell = getCell()
-        if cell and cell.getGridSquare then
-            sq = cell:getGridSquare(math.floor(x), math.floor(y), math.floor(z))
+    local fx, fy, fz = math.floor(tonumber(x) or 0), math.floor(tonumber(y) or 0), math.floor(tonumber(z) or 0)
+    if not sq and cell and cell.getGridSquare then
+        sq = cell:getGridSquare(fx, fy, fz)
+    end
+    local sqRaw, hasRoom = roomNameOfSquare(sq)
+    local raw = cleanText(hintRoom) or sqRaw
+    if raw then
+        return formatRoomLabel(raw), true, nil
+    end
+    -- O(1) outdoor building-edge check: thumped door/window + 4 cardinal neighbors.
+    local portal = detectThumpPortal(obj)
+    if cell and cell.getGridSquare then
+        for i = 1, 4 do
+            local off = CARDINAL_OFFSETS[i]
+            local nsq = cell:getGridSquare(fx + off[1], fy + off[2], fz)
+            local adjRaw, adjHas = roomNameOfSquare(nsq)
+            if adjHas and adjRaw then
+                return formatRoomLabel(adjRaw), false, portal or "outside"
+            end
         end
     end
-    local room = sq and sq.getRoom and sq:getRoom() or nil
-    local def = room and room.getRoomDef and room:getRoomDef() or nil
-    local raw = cleanText(hintRoom)
-        or cleanText((def and def.getName and def:getName()) or (room and room.getName and room:getName()))
-    local lbl = raw
-    if raw then
-        local cs = PNC.Semantics and PNC.Semantics.CampSite
-        if cs and cs.DisplayLabel then lbl = cs.DisplayLabel({ roomName = raw }) end
-        if lbl == "room" or lbl == "other" or lbl == "unknown" then lbl = raw end
-    end
-    local indoors = (room ~= nil or lbl ~= nil) and true or (sq ~= nil and false or nil)
-    return lbl, indoors
+    local indoors = hasRoom and true or (sq ~= nil and false or nil)
+    return nil, indoors, portal
 end
 
 function Internal.ExtractThreatMeta(kind, spec, info, x, y, z)
@@ -73,7 +115,7 @@ function Internal.ExtractThreatMeta(kind, spec, info, x, y, z)
             eType = "raider"
         end
     end
-    local rName, indoors = roomInfoAt(obj, x, y, z, spec.roomName or (res and res.roomName))
+    local rName, indoors, rPortal = roomInfoAt(obj, x, y, z, spec.roomName or (res and res.roomName))
     local posture = nil
     if eType == "zombie" then
         local isCrawl = spec.isCrawler == true
@@ -89,6 +131,7 @@ function Internal.ExtractThreatMeta(kind, spec, info, x, y, z)
         enemyPosture = posture,
         factionName = fName,
         roomName = rName,
+        roomPortal = rPortal,
         isIndoors = indoors,
         enemyCount = math.max(1, math.floor(tonumber(spec.enemyCount or spec.count) or 1)),
     }
