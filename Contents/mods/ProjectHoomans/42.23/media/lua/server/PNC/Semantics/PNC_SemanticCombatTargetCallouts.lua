@@ -72,10 +72,16 @@ function S.OnTargetChanged(event, record)
     local evType = (tCls == "zombie") and "combat_zombie_acquired" or "combat_hostile_acquired"
     local spID = "semantic.combat." .. ((tCls == "zombie") and "zombie_acquired" or "hostile_acquired")
     local pCls, ctx = "TACTICAL_BARK", nil
-    if wr and wr.emitted == true then
-        local tone, desc = S.ResolveAllyWarnTone(record, nil), wr.descriptor
+    local desc = wr and wr.descriptor or nil
+    if not desc and perc and type(perc.NormalizeThreatDescriptor) == "function" then
+        desc = perc.NormalizeThreatDescriptor(target, now)
+    end
+    local canRichCallout = desc ~= nil
+        and ((wr and wr.emitted == true) or (not wr or wr.reason == "no_eligible_allies"))
+    if canRichCallout then
+        local tone = S.ResolveAllyWarnTone(record, nil)
         local listeners = {}
-        local notified = type(wr.notified) == "table" and wr.notified or {}
+        local notified = type(wr and wr.notified) == "table" and wr.notified or {}
         for i = 1, #notified do
             local ally = type(notified[i]) == "table" and notified[i].record or nil
             if type(ally) == "table" and ally.alive ~= false then
@@ -87,21 +93,23 @@ function S.OnTargetChanged(event, record)
             and audSvc.Resolve(record, listeners, {
                 includeNearbyPlayer = true,
                 requireAlly = true,
-                playerRadius = S.WITNESS_RADIUS or 12,
+                playerRadius = math.max(18, S.WITNESS_RADIUS or 12),
                 targetCount = desc and desc.enemyCount or 1,
             }) or nil
-        local firstAlly = listeners[1] or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true }) or nil
-        local toks = S.BuildRichSpeechTokens and S.BuildRichSpeechTokens(record, firstAlly, desc, now, tone, { spatial = spatial, audience = aud }) or nil
-        local extra = {}
-        if desc and desc.enemyPosture == "crawler" then extra.replyRole = "crawler" end
-        if aud and type(aud.context) == "table" then
-            extra.context = aud.context
-        end
-        local rich, rRes = S.ResolveSemanticLine(record, "combat_ally_warn_callout", "WARN", tCls, ref, nil, toks, extra)
-        if rich then
-            text, evType = rich, "combat_ally_warn_callout"
-            spID = rRes and rRes.realizationID or "semantic.combat.ally_warn.callout"
-            pCls = rRes and rRes.presentationClass or "BARK"
+        if (wr and wr.emitted == true) or (aud and aud.includesPlayer == true) or #listeners > 0 then
+            local firstAlly = listeners[1] or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true }) or nil
+            local toks = S.BuildRichSpeechTokens and S.BuildRichSpeechTokens(record, firstAlly, desc, now, tone, { spatial = spatial, audience = aud }) or nil
+            local extra = {}
+            if desc and desc.enemyPosture == "crawler" then extra.replyRole = "crawler" end
+            if aud and type(aud.context) == "table" then
+                extra.context = aud.context
+            end
+            local rich, rRes = S.ResolveSemanticLine(record, "combat_ally_warn_callout", "WARN", tCls, ref, nil, toks, extra)
+            if rich then
+                text, evType = rich, "combat_ally_warn_callout"
+                spID = rRes and rRes.realizationID or "semantic.combat.ally_warn.callout"
+                pCls = rRes and rRes.presentationClass or "BARK"
+            end
         end
     end
     if not text and spatial then
@@ -112,7 +120,7 @@ function S.OnTargetChanged(event, record)
     end
 
     local tauntEmitted = I.TryEmitHostilePlayerTaunt(record, target, kind, core, now)
-    if pres or (wr and wr.emitted == true and text) then
+    if pres or (canRichCallout and text) then
         ctx = {
             eventType = evType, eventRef = ref, threadID = ref, targetKind = tCls, targetRef = tostring(tid or ""),
             tacticalSpatial = spatial, tacticalPresentationMode = mode, tacticalPresentationReason = modeReason,
