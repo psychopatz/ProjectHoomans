@@ -103,6 +103,16 @@ function TelemetryPromptWindow:createChildren()
         self.actionCombo:addOptionWithData(
             tr("Action_" .. tostring(action), actionLabel(action)), action)
     end
+    local questionSubjects = {
+        { id = "IDENTITY", label = "Ask who they are" },
+        { id = "IDENTITY_FACTION", label = "Ask their faction" },
+        { id = "IDENTITY_NICKNAME", label = "Ask their nickname" },
+        { id = "IDENTITY_SURNAME", label = "Ask their surname" },
+    }
+    for _, q in ipairs(questionSubjects) do
+        self.actionCombo:addOptionWithData(
+            tr("Action_" .. q.id, q.label), q.id)
+    end
     self.actionCombo:addOptionWithData(
         tr("RequestNew", "Request a new semantic"), NEW_SEMANTIC)
     self.actionCombo.selected = 1
