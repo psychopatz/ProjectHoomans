@@ -237,6 +237,10 @@ function Lifecycle.SpawnReanimatedZombie(record, corpse)
     if not Lifecycle.ReleaseReanimatedNPC(record, zombie) then
         return false, "release_failed"
     end
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if beats and type(beats.OnNPCReanimated) == "function" then
+        pcall(beats.OnNPCReanimated, record, zombie, now)
+    end
     return true, zombie
 end
 

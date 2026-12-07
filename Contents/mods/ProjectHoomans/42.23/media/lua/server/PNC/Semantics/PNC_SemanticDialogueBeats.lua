@@ -1243,6 +1243,7 @@ function Beats.ResetRuntime()
     if type(Beats.ResetStrangerEncountersRuntime) == "function" then Beats.ResetStrangerEncountersRuntime() end
     if type(Beats.ResetCompanionNeedsRuntime) == "function" then Beats.ResetCompanionNeedsRuntime() end
     if type(Beats.ResetFinalKillRuntime) == "function" then Beats.ResetFinalKillRuntime() end
+    if type(Beats.ResetTragedyRuntime) == "function" then Beats.ResetTragedyRuntime() end
     if type(Beats.ResetWeatherExposureRuntime) == "function" then Beats.ResetWeatherExposureRuntime() end
     if type(Beats.ResetStateWatcherRuntime) == "function" then Beats.ResetStateWatcherRuntime() end
     if type(Beats.ResetVehicleBeatsRuntime) == "function" then Beats.ResetVehicleBeatsRuntime() end
@@ -1267,6 +1268,7 @@ require "PNC/Semantics/Beats/PNC_SemanticBeats_StrangerEncounters"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_CompanionNeeds"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_GroupItemShare"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_FinalKill"
+require "PNC/Semantics/Beats/PNC_SemanticBeats_TragedyAndReanimation"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_BaseSetup"
 require "PNC/Semantics/Beats/PNC_BroadcastRules_StoriesAndOpenBand"
 require "PNC/Semantics/Beats/PNC_SemanticBeats_Audit"

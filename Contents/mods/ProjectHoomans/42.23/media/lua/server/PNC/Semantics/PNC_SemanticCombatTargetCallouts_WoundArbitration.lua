@@ -59,13 +59,16 @@ local function hasMedicCapability(ally)
     return fa >= 2 or hasSupplies, fa
 end
 
-local function resolveCandidateRole(profile, isTransmissibleBite, isPsycho, isLowRel, isClose, isMedic, compassion)
+local function resolveCandidateRole(profile, isTransmissibleBite, isPsycho, isLowRel, isClose, isMedic, compassion, bondClass)
     local patched = profile.patchState == "patched_up"
     local tier = tostring(profile.effectiveWoundTier or "")
     local sev = profile.physicalSeverityBand or profile.severityBand
+    local isSevere = (sev == "critical" or sev == "severe")
     if isTransmissibleBite then
         if isPsycho then return "psychopath_bite_execution_threat", 45 end
         if isLowRel then return "low_rel_bite_execution_threat", 38 end
+        if bondClass == "family" then return "family_bite_lethal", 42 end
+        if bondClass == "lover" then return "lover_bite_lethal", 40 end
         if isClose then return "close_bond_bite_lethal", 30 end
         return (isMedic and "supportive_cover_wounded") or "tactical_cover_wounded", 0
     end
@@ -73,9 +76,21 @@ local function resolveCandidateRole(profile, isTransmissibleBite, isPsycho, isLo
         if isLowRel or isPsycho then return "low_rel_dismissive", 0 end
         return "bite_non_transmissible_relief", 6
     end
+    if bondClass == "family" then
+        if patched then return "close_bond_patched", 10 end
+        return isSevere and "family_critical" or "family_wounded", isSevere and 22 or 14
+    end
+    if bondClass == "lover" then
+        if patched then return "close_bond_patched", 10 end
+        return isSevere and "lover_critical" or "lover_wounded", isSevere and 20 or 12
+    end
+    if bondClass == "friend" then
+        if patched then return "close_bond_patched", 4 end
+        return isSevere and "friend_critical" or "friend_wounded", isSevere and 12 or 6
+    end
     if isClose then
         if patched then return "close_bond_patched", 0 end
-        if sev == "critical" or sev == "severe" then return "close_bond_critical", 8 end
+        if isSevere then return "close_bond_critical", 8 end
         return "supportive_cover_wounded", 0
     end
     if isLowRel or isPsycho then return "low_rel_dismissive", 0 end
@@ -87,11 +102,17 @@ end
 
 function I.ScoreWoundResponderCandidate(ally, injured, profile, now)
     local rel = relationshipBetween(ally, injured)
-    local relState = tostring(rel.state or rel.category or "")
+    local bondClass = type(rel.bond) == "table" and string.lower(tostring(rel.bond.class or "")) or ""
+    local relState = string.lower(tostring(rel.state or rel.category or ""))
+    if bondClass == "" or bondClass == "none" then
+        if relState == "family" or relState == "lover" or relState == "friend" then
+            bondClass = relState
+        end
+    end
     local approval, trust = tonumber(rel.approval) or 0, tonumber(rel.trust) or 0
     local d = readUnitDisposition(ally)
     local isPsycho = isExplicitPsychopath(ally, d)
-    local isClose = relState == "friend" or relState == "family" or relState == "lover"
+    local isClose = bondClass == "friend" or bondClass == "family" or bondClass == "lover"
         or approval >= 30 or trust >= 30 or d.loyalty >= 0.68
     local isLowRel = relState == "enemy" or relState == "rival" or approval <= -20 or trust <= -20
     local isMedic, faLevel = hasMedicCapability(ally)
@@ -109,7 +130,7 @@ function I.ScoreWoundResponderCandidate(ally, injured, profile, now)
     if d.compassion >= 0.65 then score = score + 12 end
     local tier = tostring(profile.effectiveWoundTier or "")
     local isTransmissibleBite = tier == "bite_lethal" or tier == "bite_possible_exposure" or tier == "bite_confirmed_symptomatic"
-    local role, bonus = resolveCandidateRole(profile, isTransmissibleBite, isPsycho, isLowRel, isClose, isMedic, d.compassion)
+    local role, bonus = resolveCandidateRole(profile, isTransmissibleBite, isPsycho, isLowRel, isClose, isMedic, d.compassion, bondClass)
     return {
         ally = ally, role = role, score = score + bonus,
         isThreat = role == "psychopath_bite_execution_threat" or role == "low_rel_bite_execution_threat",

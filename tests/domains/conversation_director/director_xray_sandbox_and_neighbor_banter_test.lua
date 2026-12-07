@@ -125,6 +125,7 @@ local function setupRealStack()
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_chopper.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_ambient_reactions.convo",
         "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/player_sight.convo",
+        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/combat/combat_wound_callouts.convo",
     }
     local scripts = {}
     for _, path in ipairs(convoFiles) do
@@ -361,6 +362,43 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
             assert(rej.accepted == false and rej.reason == "social_sandbox_disabled",
                 "SocialDirector must honor Sandbox ChatterDensity=Off for ambient motives")
             SandboxVars.ProjectHoomans.ChatterDensity = 2
+    end)
+
+    T.test("tragedy_reanimation_and_family_lover_bond_reactions_resolve_real_convo", function()
+            local env = setupRealStack()
+            require("PNC/Semantics/Beats/PNC_SemanticBeats_TragedyAndReanimation")
+            local WoundArb = require("PNC/Semantics/PNC_SemanticCombatTargetCallouts_WoundArbitration")
+            require("PNC/Core/Spatial/PNC_SpatialIndex")
+            env.players[1] = makePlayer(100, 100, 0, "player1")
+
+            local victim = { id = "npc_victim", name = "Lenny Burrell", x = 102, y = 100, z = 0, alive = false }
+            local sibling = {
+                id = "npc_sibling", name = "Kristy Burrell", x = 104, y = 100, z = 0, alive = true,
+                social = { relationships = { ["npc:npc_victim"] = { bond = { class = "family", kind = "sibling" }, approval = 10 } } },
+            }
+            local squadmate = {
+                id = "npc_squad", name = "Vance Holcomb", x = 103, y = 100, z = 0, alive = true,
+                affiliation = { factionID = "burrells" },
+            }
+            PNC.SpatialIndex.UpdateNPC(sibling)
+            PNC.SpatialIndex.UpdateNPC(squadmate)
+
+            -- 1. Zombie reanimation prioritizes family witness over closer squadmate and resolves real .convo
+            local okReanim = env.Beats.OnNPCReanimated(victim, nil, 200000)
+            assert(okReanim == true, "OnNPCReanimated must emit reaction when loved one turns near player")
+            assert(#env.sentCommands >= 1, "Reanimation opening turn must deliver immediately")
+            assert(env.sentCommands[1].npcId == "npc_sibling", "Family member must be prioritized as speaker 1")
+            assert(string.find(env.sentCommands[1].text, "Lenny", 1, true) ~= nil,
+                "Reanimation line must name the turning loved one, got: " .. tostring(env.sentCommands[1].text))
+
+            -- 2. WoundArbitration reads rel.bond.class for family/lover instead of falling back to robotic tactical lines
+            local cand = WoundArb.ScoreWoundResponderCandidate(sibling, victim, {
+                effectiveWoundTier = "laceration",
+                physicalSeverityBand = "critical",
+                patchState = "unpatched",
+            }, 200000)
+            assert(cand.role == "family_critical", "Family bond on critical wound must pick family_critical, got: " .. tostring(cand.role))
+            assert(cand.isBond == true, "Family bond must mark isBond=true")
     end)
 
     T.test("zero_empty_bubbles_and_faction_logging_reconciliation", function()
