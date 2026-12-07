@@ -77,9 +77,19 @@ function ISPNCBeatDebugWindow:createChildren()
         target = self, onclick = function() self:setTab("overview") end,
         variant = "primary",
     })
+    self.tabXRayBtn = UI.CreateButton(self, {
+        id = "tab_xray", title = "LOCAL X-RAY",
+        target = self, onclick = function() self:setTab("xray") end,
+        variant = "quiet",
+    })
     self.tabTesterBtn = UI.CreateButton(self, {
         id = "tab_tester", title = "BEAT TESTER",
         target = self, onclick = function() self:setTab("tester") end,
+        variant = "quiet",
+    })
+    self.probeBeatBtn = UI.CreateButton(self, {
+        id = "probe_local_beat", title = "PROBE LOCAL BEAT",
+        target = self, onclick = function() self:onProbeLocalBeat() end,
         variant = "quiet",
     })
     self.refreshBtn = UI.CreateButton(self, {
@@ -91,9 +101,13 @@ function ISPNCBeatDebugWindow:createChildren()
     -- Tab 1: Overview widgets
     self.overviewKV = UI.CreateKeyValueList(self, {
         itemHeight = 24, labelX = 8, labelY = 4, valueY = 4,
-        valueX = 185, valueRightPadding = 8,
+        valueX = 210, valueRightPadding = 8,
     })
     self.recentList = UI.CreateList(self, { itemHeight = 38, doDrawItem = drawTwoLineRow })
+
+    -- Tab 2: Local X-Ray widgets (16-tile NPC inspector + .convo resolution trace)
+    self.bubbleNPCList = UI.CreateList(self, { itemHeight = 38, doDrawItem = drawTwoLineRow })
+    self.convoTraceList = UI.CreateList(self, { itemHeight = 38, doDrawItem = drawTwoLineRow })
 
     -- Tab 2: Tester widgets
     self.availableActorsList = UI.CreateList(self, { itemHeight = 38, doDrawItem = drawTwoLineRow })
@@ -141,15 +155,23 @@ function ISPNCBeatDebugWindow:createChildren()
 end
 
 function ISPNCBeatDebugWindow:setTab(tab)
-    self.activeTab = (tab == "tester") and "tester" or "overview"
+    if tab == "tester" then
+        self.activeTab = "tester"
+    elseif tab == "xray" then
+        self.activeTab = "xray"
+    else
+        self.activeTab = "overview"
+    end
     self:applyTabVisibility()
     self:refreshAll()
 end
 
 function ISPNCBeatDebugWindow:applyTabVisibility()
     local isOverview = self.activeTab == "overview"
-    local isTester = not isOverview
+    local isXRay = self.activeTab == "xray"
+    local isTester = self.activeTab == "tester"
     local overviewWidgets = { self.overviewKV, self.recentList }
+    local xrayWidgets = { self.bubbleNPCList, self.convoTraceList }
     local testerWidgets = {
         self.availableActorsList, self.selectedActorsList,
         self.addActorBtn, self.removeActorBtn, self.clearActorsBtn,
@@ -160,6 +182,9 @@ function ISPNCBeatDebugWindow:applyTabVisibility()
     for _, w in ipairs(overviewWidgets) do
         if w and w.setVisible then w:setVisible(isOverview) end
     end
+    for _, w in ipairs(xrayWidgets) do
+        if w and w.setVisible then w:setVisible(isXRay) end
+    end
     for _, w in ipairs(testerWidgets) do
         if w and w.setVisible then w:setVisible(isTester) end
     end
@@ -168,17 +193,24 @@ end
 function ISPNCBeatDebugWindow:onResponsiveLayout()
     local rect = self:getContentRect({ top = 34, bottom = 10 })
     local gap = 8
-    Layout.SetBounds(self.tabOverviewBtn, rect.x, rect.y, 120, 26)
-    Layout.SetBounds(self.tabTesterBtn, rect.x + 126, rect.y, 130, 26)
+    Layout.SetBounds(self.tabOverviewBtn, rect.x, rect.y, 108, 26)
+    Layout.SetBounds(self.tabXRayBtn, rect.x + 114, rect.y, 118, 26)
+    Layout.SetBounds(self.tabTesterBtn, rect.x + 238, rect.y, 118, 26)
+    Layout.SetBounds(self.probeBeatBtn, rect.x + rect.width - 252, rect.y, 150, 26)
     Layout.SetBounds(self.refreshBtn, rect.x + rect.width - 96, rect.y, 96, 26)
 
     local bodyY = rect.y + 34
     local bodyH = math.max(180, rect.height - 34)
 
     -- Tab 1 layout
-    local leftW = math.floor(rect.width * 0.44)
+    local leftW = math.floor(rect.width * 0.46)
     Layout.SetBounds(self.overviewKV, rect.x, bodyY, leftW, bodyH)
     Layout.SetBounds(self.recentList, rect.x + leftW + gap, bodyY, rect.width - leftW - gap, bodyH)
+
+    -- Tab 2 (Local X-Ray) layout
+    local xrayLeftW = math.floor(rect.width * 0.48)
+    Layout.SetBounds(self.bubbleNPCList, rect.x, bodyY, xrayLeftW, bodyH)
+    Layout.SetBounds(self.convoTraceList, rect.x + xrayLeftW + gap, bodyY, rect.width - xrayLeftW - gap, bodyH)
 
     -- Tab 2 layout (3 columns: Actors | Beats | Overrides & Trace)
     local col1W = math.max(210, math.floor(rect.width * 0.28))
@@ -267,8 +299,41 @@ function ISPNCBeatDebugWindow:refreshTrace()
     if r.text then self.traceKV:addItem("Line", { label = "Realized", value = tostring(r.text) }) end
 end
 
+function ISPNCBeatDebugWindow:refreshXRay()
+    local npcs = Model.InspectLocalBubble(16)
+    clearList(self.bubbleNPCList)
+    if #npcs == 0 then
+        self.bubbleNPCList:addItem("No NPCs within 16 tiles", {
+            label = "No NPCs within 16 tiles",
+            detail = "Move near calm NPCs and click REFRESH or PROBE LOCAL BEAT.",
+        })
+    else
+        for _, row in ipairs(npcs) do
+            self.bubbleNPCList:addItem(row.label, row)
+        end
+    end
+    local convo = Model.CollectConvoTraces(32)
+    clearList(self.convoTraceList)
+    if #convo == 0 then
+        self.convoTraceList:addItem("No .convo traces yet", {
+            label = "No .convo resolution traces yet",
+            detail = "Enable ProjectHoomans.BeatsAudit in Debug Hub to record .convo traces.",
+        })
+    else
+        for _, row in ipairs(convo) do
+            self.convoTraceList:addItem(row.label, row)
+        end
+    end
+end
+
+function ISPNCBeatDebugWindow:onProbeLocalBeat()
+    Model.ProbeLocalBeat()
+    self:refreshAll()
+end
+
 function ISPNCBeatDebugWindow:refreshAll()
     self:refreshOverview()
+    self:refreshXRay()
     self:refreshActors()
     self:refreshBeats()
     self:refreshTrace()

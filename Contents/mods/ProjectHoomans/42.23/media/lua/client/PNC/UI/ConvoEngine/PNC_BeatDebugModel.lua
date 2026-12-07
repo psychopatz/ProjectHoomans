@@ -136,6 +136,87 @@ function Model.CollectDecisionTraces(limit)
     return out
 end
 
+function Model.CollectConvoTraces(limit)
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not beats or type(beats.GetConvoTraces) ~= "function" then return {} end
+    local raw = beats.GetConvoTraces(limit or 24)
+    local out = {}
+    for i = 1, #raw do
+        local t = raw[i]
+        local status = t.dropReason and ("DROP:" .. tostring(t.dropReason)) or ("MATCH:" .. tostring(t.matchedRuleOrNil or "ok"))
+        out[#out + 1] = {
+            label = tostring(t.eventType or "?") .. " | " .. tostring(t.poolID or "nil") .. " [role=" .. tostring(t.role or "none") .. "]",
+            detail = status .. (t.speakerId and (" | npc=" .. tostring(t.speakerId)) or ""),
+        }
+    end
+    return out
+end
+
+function Model.InspectLocalBubble(radius)
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not beats or type(beats.InspectLocalBubble) ~= "function" then return {} end
+    local raw = beats.InspectLocalBubble(radius or 16)
+    local out = {}
+    for i = 1, #raw do
+        local n = raw[i]
+        local spoke = (tonumber(n.lastSpokeAgoMs) or -1) >= 0
+            and (tostring(math.floor((n.lastSpokeAgoMs or 0) / 1000)) .. "s ago")
+            or "never"
+        out[#out + 1] = {
+            id = n.id,
+            label = tostring(n.name or n.id) .. " [" .. tostring(n.faction or "none") .. " / " .. tostring(n.groupKey or "?") .. "]",
+            detail = "job=" .. tostring(n.job or "idle")
+                .. " | " .. tostring(n.calmReason or (n.calm and "calm" or "busy"))
+                .. " | spoke=" .. spoke
+                .. " | " .. tostring(n.eligibilityBlocker or "eligible"),
+            raw = n,
+        }
+    end
+    return out
+end
+
+function Model.ProbeLocalBeat()
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not beats or type(beats.ProbeLocalBeat) ~= "function" then
+        return { ok = false, reason = "dialogue_beats_unavailable" }
+    end
+    local res = beats.ProbeLocalBeat()
+    Model.RecordExecution({
+        poolID = "probe.local_beat",
+        speakerName = "LocalBubbleProbe",
+        text = res.ok and ("PROBED: " .. tostring(res.threadID or res.reason)) or ("NO_BEAT: " .. tostring(res.reason)),
+    })
+    return res
+end
+
+function Model.GetXRaySnapshot()
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local flavor = PsychopatzCore and PsychopatzCore.SocialFlavorClient or nil
+    local tuning = dir and type(dir.GetSandboxTuning) == "function" and dir.GetSandboxTuning() or nil
+    local funnelSnap = beats and type(beats.GetFunnelSnapshot) == "function" and beats.GetFunnelSnapshot(8) or {
+        funnel = { signals = 0, eligiblePairs = 0, directorAdmitted = 0, convoResolved = 0, acousticListeners = 0, serverSent = 0, clientDisplayed = 0 },
+        topDrops = {},
+    }
+    local monitor = beats and type(beats.GetDeliveryMonitor) == "function" and beats.GetDeliveryMonitor() or {
+        byOrigin = {},
+        emptyTextCount = 0,
+        duplicateCount = 0,
+        recent = {},
+    }
+    local clientCfg = flavor and type(flavor.GetCadenceConfig) == "function" and flavor.GetCadenceConfig() or nil
+    return {
+        auditEnabled = beats and type(beats.IsAuditEnabled) == "function" and beats.IsAuditEnabled() == true or false,
+        tuning = tuning,
+        funnel = funnelSnap.funnel,
+        topDrops = funnelSnap.topDrops,
+        deliveryMonitor = monitor,
+        clientCadence = clientCfg,
+        localBubble = Model.InspectLocalBubble(16),
+        convoTraces = Model.CollectConvoTraces(24),
+    }
+end
+
 function Model.BuildOverview()
     local catalog = getCatalog()
     local lex = getLexicon()
@@ -186,9 +267,61 @@ function Model.BuildOverview()
 
     local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
     if type(beats) == "table" then
+        kv[#kv + 1] = { label = "BeatsAudit Enabled", value = tostring(type(beats.IsAuditEnabled) == "function" and beats.IsAuditEnabled() == true) }
         kv[#kv + 1] = { label = "Active Paced Threads", value = tostring(countTable(beats.ActiveThreads)) }
         kv[#kv + 1] = { label = "Pending Beat Turns", value = tostring(tonumber(beats.PendingCount) or 0) }
         kv[#kv + 1] = { label = "Active Bubble Floors", value = tostring(countTable(beats.FloorByBubble)) }
+    end
+
+    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    if dir and type(dir.GetSandboxTuning) == "function" then
+        local t = dir.GetSandboxTuning()
+        kv[#kv + 1] = { label = "Sandbox ChatterDensity", value = tostring(t.rawValue) .. " (" .. tostring(t.name) .. ")" }
+        kv[#kv + 1] = { label = "Ambient Enabled", value = tostring(t.ambientEnabled == true) }
+        kv[#kv + 1] = { label = "Env Check / Floor Gap", value = tostring(t.envCheckIntervalMs) .. "ms / " .. tostring(t.floorGapMs) .. "ms" }
+        kv[#kv + 1] = { label = "Cooldown / Threshold Scale", value = string.format("%.2fx / %.2fx", tonumber(t.cooldownScale) or 1, tonumber(t.thresholdScale) or 1) }
+        kv[#kv + 1] = { label = "Client Ambient Cadence", value = tostring(t.clientAmbientCadenceMs) .. "ms" }
+    end
+
+    if type(beats) == "table" and type(beats.GetFunnelSnapshot) == "function" then
+        local snap = beats.GetFunnelSnapshot(6)
+        local f = snap.funnel or {}
+        kv[#kv + 1] = {
+            label = "Funnel (Sig/Pair/Adm/Convo)",
+            value = tostring(f.signals or 0) .. " / " .. tostring(f.eligiblePairs or 0)
+                .. " / " .. tostring(f.directorAdmitted or 0) .. " / " .. tostring(f.convoResolved or 0),
+        }
+        kv[#kv + 1] = {
+            label = "Funnel (Hear/Sent/Shown)",
+            value = tostring(f.acousticListeners or 0) .. " / " .. tostring(f.serverSent or 0)
+                .. " / " .. tostring(f.clientDisplayed or 0),
+        }
+        if type(snap.topDrops) == "table" and #snap.topDrops > 0 then
+            local parts = {}
+            for i = 1, math.min(3, #snap.topDrops) do
+                parts[#parts + 1] = tostring(snap.topDrops[i].code) .. "=" .. tostring(snap.topDrops[i].count)
+            end
+            kv[#kv + 1] = { label = "Top Drop Reasons", value = table.concat(parts, ", ") }
+        else
+            kv[#kv + 1] = { label = "Top Drop Reasons", value = "none" }
+        end
+    end
+
+    if type(beats) == "table" and type(beats.GetDeliveryMonitor) == "function" then
+        local mon = beats.GetDeliveryMonitor()
+        local bo = mon.byOrigin or {}
+        kv[#kv + 1] = {
+            label = "Origins (Beats/Scene/Street)",
+            value = tostring(bo.DialogueBeats or 0) .. " / " .. tostring(bo.SceneAdopters or 0) .. " / " .. tostring(bo.StreetInteraction or 0),
+        }
+        kv[#kv + 1] = {
+            label = "Origins (Convo/Combat/Bypass)",
+            value = tostring(bo.InteractiveConvo or 0) .. " / " .. tostring(bo.Combat or 0) .. " / " .. tostring(bo.BYPASS_DIRECT or 0),
+        }
+        kv[#kv + 1] = {
+            label = "Empty / Duplicate Flags",
+            value = tostring(mon.emptyTextCount or 0) .. " / " .. tostring(mon.duplicateCount or 0),
+        }
     end
 
     local recent = {}

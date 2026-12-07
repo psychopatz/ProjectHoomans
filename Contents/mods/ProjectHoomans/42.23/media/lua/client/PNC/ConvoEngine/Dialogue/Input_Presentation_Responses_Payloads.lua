@@ -195,14 +195,20 @@ local function payloadsForResponse(response)
         response.args,
         response
     )
+    local formattedFallback = formatTemplateText(enFallback, response.args)
+    local trimmedText = string.gsub(string.gsub(tostring(text or ""), "^%s+", ""), "%s+$", "")
+    local trimmedFallback = string.gsub(string.gsub(tostring(formattedFallback or ""), "^%s+", ""), "%s+$", "")
+    if trimmedText == "" and trimmedFallback == "" and response.templateID == nil then
+        return {}
+    end
     return {
         {
             key = response.templateID,
             semanticTemplateID = response.semanticTemplateID
                 or response.templateID,
             domain = "pnc.semantic.dialogue",
-            text = text ~= "" and text or nil,
-            fallback = formatTemplateText(enFallback, response.args),
+            text = trimmedText ~= "" and text or nil,
+            fallback = formattedFallback,
             args = response.args,
             translationKey = translationKey,
             plan = response.plan,

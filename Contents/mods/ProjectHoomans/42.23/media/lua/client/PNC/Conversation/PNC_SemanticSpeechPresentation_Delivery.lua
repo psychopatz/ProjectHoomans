@@ -76,16 +76,40 @@ local function onDelivered(payload)
         .. " npc=" .. npcID .. " llm=" .. tostring(payload.llm == true)
         .. " text=" .. string.gsub(tostring(payload.text or message.text or ""),
             "[\r\n]+", " "))
+    local diag = PNC.PerformanceScalingDiagnostics
+    if diag ~= nil and diag.BeatsAuditEnabled == true then
+        local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        if beats then
+            if type(beats.RecordFunnel) == "function" then
+                beats.RecordFunnel("clientDisplayed", 1)
+            end
+            if type(beats.RecordDeliveryOrigin) == "function" then
+                beats.RecordDeliveryOrigin({
+                    eventID = item.eventID,
+                    eventType = context.eventType or source.eventType or item.family,
+                    lane = item.lane or source.lane,
+                    channel = source.channel or context.domain,
+                    sourceKind = source.kind,
+                    speakerId = npcID,
+                    text = payload.text or message.text,
+                })
+            end
+        end
+    end
     if message.presentationState
         and message.presentationState.conversationUI == true
     then
-        local conversation = PsychopatzCore and PsychopatzCore.Conversation
-        local view = conversation and conversation.instance or nil
-        if view and view.spec
-            and tostring(view.spec.npcID or "") == npcID
-            and view.historyPart and view.historyPart.addMessage
-        then
-            view.historyPart:addMessage(message)
+        local resolvedUiText = tostring(payload.text or message.text or "")
+        resolvedUiText = string.gsub(string.gsub(resolvedUiText, "^%s+", ""), "%s+$", "")
+        if resolvedUiText ~= "" then
+            local conversation = PsychopatzCore and PsychopatzCore.Conversation
+            local view = conversation and conversation.instance or nil
+            if view and view.spec
+                and tostring(view.spec.npcID or "") == npcID
+                and view.historyPart and view.historyPart.addMessage
+            then
+                view.historyPart:addMessage(message)
+            end
         end
     end
 end

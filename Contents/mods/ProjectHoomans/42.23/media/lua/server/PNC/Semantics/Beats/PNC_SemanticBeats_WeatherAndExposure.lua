@@ -387,10 +387,20 @@ function Beats.CheckWeatherAndExposure(now, frame)
     local prev = Beats.LastWeather
     Beats.LastWeather = cur
 
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local tuning = Dir and type(Dir.GetSandboxTuning) == "function" and Dir.GetSandboxTuning() or nil
+    if tuning and tuning.ambientEnabled == false then
+        return false
+    end
+    local cdScale = (tuning and tonumber(tuning.cooldownScale)) or 1.0
+    local effWeatherCd = math.floor(WEATHER_CONDITION_COOLDOWN_MS * cdScale)
+    local effExposureGlobalCd = math.floor(EXPOSURE_GLOBAL_COOLDOWN_MS * cdScale)
+    local effExposureCondCd = math.floor(EXPOSURE_CONDITION_COOLDOWN_MS * cdScale)
+
     local emitted = false
     if prev ~= nil and prev ~= cur and WEATHER_HOOK_SPECS[cur] then
         local lastAt = tonumber(lastWeatherByKey[cur]) or -math.huge
-        if now >= lastAt + WEATHER_CONDITION_COOLDOWN_MS then
+        if now >= lastAt + effWeatherCd then
             local eventName = (cur == "rain" or cur == "storm")
                 and "environment.weather_changed" or "environment.weather_condition_changed"
             local ok, reason, count = Beats.EmitForNearbyGroups(eventName, {
@@ -447,7 +457,7 @@ function Beats.CheckWeatherAndExposure(now, frame)
     end
 
     local condLastAt = tonumber(lastExposureByCondition[condition]) or -math.huge
-    if now < condLastAt + EXPOSURE_CONDITION_COOLDOWN_MS then
+    if now < condLastAt + effExposureCondCd then
         if auditEnabled() then
             Beats.AuditLog("exposure_eval", {
                 "condition=" .. condition,
@@ -455,7 +465,7 @@ function Beats.CheckWeatherAndExposure(now, frame)
                 "wetLevel=" .. tostring(exp.wetLevel or 0),
                 "wetness=" .. tostring(math.floor(tonumber(exp.wetness) or 0)),
                 "decision=skip",
-                "reason=cond_cd:" .. tostring(math.floor(condLastAt + EXPOSURE_CONDITION_COOLDOWN_MS - now)) .. "ms",
+                "reason=cond_cd:" .. tostring(math.floor(condLastAt + effExposureCondCd - now)) .. "ms",
             })
         end
         return false
@@ -469,7 +479,7 @@ function Beats.CheckWeatherAndExposure(now, frame)
         usePlayerProximity = true,
     }, now, 16, 1)
     if ok then
-        nextExposureGlobalAt = now + EXPOSURE_GLOBAL_COOLDOWN_MS
+        nextExposureGlobalAt = now + effExposureGlobalCd
         lastExposureByCondition[condition] = now
     end
     if auditEnabled() then

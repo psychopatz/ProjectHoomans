@@ -277,7 +277,10 @@ function Service.TryTriggerForNPC(record, at, opts)
                             now = current,
                         })
                         if ok == true then
-                            local cooldownMs = tonumber(sitSpec.cooldownMs) or Service.DEFAULT_COOLDOWN_MS
+                            local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+                            local tuning = Dir and type(Dir.GetSandboxTuning) == "function" and Dir.GetSandboxTuning() or nil
+                            local cdScale = (tuning and tonumber(tuning.cooldownScale)) or 1.0
+                            local cooldownMs = math.floor((tonumber(sitSpec.cooldownMs) or Service.DEFAULT_COOLDOWN_MS) * cdScale)
                             Service.CooldownUntil[sitId] = current + cooldownMs
                             Service.PairCooldownUntil[pKey] = current + cooldownMs
                             setDiagnostic(npcId, {

@@ -49,6 +49,16 @@ local DIRECT_EVENT_POOLS = {
     combat_wound_ally_reaction = "semantic.combat.wound.ally_reaction",
     combat_injury_pain_reaction = "semantic.combat.injury.pain_reaction",
     combat_injury_visible_observation = "semantic.combat.injury.visible_observation",
+    ambient_group_banter = "semantic.banter.group",
+    ambient_neighbor_exchange = "semantic.banter.group",
+    ambient_npc_introduction = "semantic.social.identity.ask_name_proactive",
+    ambient_stranger_encounter = "semantic.social.stranger.encounter",
+    ambient_chopper_shelter_enter = "semantic.ambient.chopper_shelter.enter",
+    ambient_chopper_shelter_clear = "semantic.ambient.chopper_shelter.clear",
+    ambient_rain_shelter_enter = "semantic.ambient.rain_shelter.enter",
+    ambient_rain_shelter_clear = "semantic.ambient.rain_shelter.clear",
+    ambient_world_event_react = "semantic.ambient.world_event.react",
+    ambient_player_sight = "semantic.ambient.player_sight",
 }
 
 local KILL_STYLES = {

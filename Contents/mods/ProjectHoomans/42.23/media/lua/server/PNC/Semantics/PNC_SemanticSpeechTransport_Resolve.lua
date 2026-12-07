@@ -249,7 +249,28 @@ function Transport.ResolveLine(rec, opts)
             end
         end
     end
-    if type(res) ~= "table" then return nil, nil end
+    if type(res) ~= "table" then
+        local diag = PNC.PerformanceScalingDiagnostics
+        if diag ~= nil and diag.BeatsAuditEnabled == true then
+            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            if beats then
+                if type(beats.RecordDrop) == "function" then
+                    beats.RecordDrop("CONVO_RESOLVE_NIL", { eventType = evType, poolID = opts.poolID })
+                end
+                if type(beats.RecordConvoTrace) == "function" then
+                    beats.RecordConvoTrace({
+                        eventType = evType,
+                        poolID = opts.poolID or (type(react.PoolFor) == "function" and react.PoolFor({ eventType = evType, context = context }) or "nil"),
+                        role = role,
+                        matchedRuleOrNil = nil,
+                        dropReason = "CONVO_RESOLVE_NIL",
+                        speakerId = speakerID,
+                    })
+                end
+            end
+        end
+        return nil, nil
+    end
 
     local raw = res.fallback or res.text
     sr = sr or (PNC.ConvoEngine and PNC.ConvoEngine.SpeechRealization)
@@ -277,7 +298,49 @@ function Transport.ResolveLine(rec, opts)
             end
         end
     end
-    if type(raw) ~= "string" or raw == "" then return nil, nil end
+    if type(raw) ~= "string" or raw == "" then
+        local diag = PNC.PerformanceScalingDiagnostics
+        if diag ~= nil and diag.BeatsAuditEnabled == true then
+            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            if beats then
+                if type(beats.RecordDrop) == "function" then
+                    beats.RecordDrop("CONVO_RESOLVE_EMPTY", { eventType = evType, poolID = opts.poolID })
+                end
+                if type(beats.RecordConvoTrace) == "function" then
+                    beats.RecordConvoTrace({
+                        eventType = evType,
+                        poolID = opts.poolID or res.realizationFamily or "nil",
+                        role = role,
+                        matchedRuleOrNil = res.realizationID or res.templateID,
+                        dropReason = "CONVO_RESOLVE_EMPTY",
+                        speakerId = speakerID,
+                    })
+                end
+            end
+        end
+        return nil, nil
+    end
+    do
+        local diag = PNC.PerformanceScalingDiagnostics
+        if diag ~= nil and diag.BeatsAuditEnabled == true then
+            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            if beats then
+                if type(beats.RecordFunnel) == "function" then
+                    beats.RecordFunnel("convoResolved", 1)
+                end
+                if type(beats.RecordConvoTrace) == "function" then
+                    beats.RecordConvoTrace({
+                        eventType = evType,
+                        poolID = opts.poolID or res.realizationFamily or "nil",
+                        role = role,
+                        matchedRuleOrNil = res.realizationID or res.templateID or "matched",
+                        dropReason = nil,
+                        speakerId = speakerID,
+                    })
+                end
+            end
+        end
+    end
     local mergedTokens = copyShallow(opts.tokens)
     if mergedTokens["speaker.name"] == nil or cleanText(mergedTokens["speaker.name"]) == nil then
         mergedTokens["speaker.name"] = TokenFormatter.FirstTokenName(

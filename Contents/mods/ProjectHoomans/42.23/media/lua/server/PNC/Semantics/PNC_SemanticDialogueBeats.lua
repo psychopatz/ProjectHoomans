@@ -537,10 +537,20 @@ function Beats.NotifyExternalSpeech(now, holdMs, x, y, bubbleKey)
     return getBubbleFloor(key)
 end
 
+local function getSandboxTuning()
+    local dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    if dir and type(dir.GetSandboxTuning) == "function" then
+        return dir.GetSandboxTuning()
+    end
+    return nil
+end
+
 function Beats.ReserveSpeechFloor(desiredAt, priority, holdMs, interrupt, bubbleKey)
     local desired = tonumber(desiredAt) or nowMs(nil)
     local pri = tonumber(priority) or 30
-    local gap = math.max(Beats.FLOOR_GAP_MS, math.min(2400, tonumber(holdMs) or 1800))
+    local tuning = getSandboxTuning()
+    local baseFloorGap = (tuning and tonumber(tuning.floorGapMs)) or Beats.FLOOR_GAP_MS
+    local gap = math.max(baseFloorGap, math.min(2400, tonumber(holdMs) or 1800))
     local key = tostring(bubbleKey or "global")
     local floorAt = getBubbleFloor(key)
     if interrupt == true or pri >= Beats.URGENT_PRIORITY then
@@ -923,29 +933,44 @@ function Beats.Emit(eventName, payload, now)
     eventName = tostring(eventName or "")
     if eventName == "" then return false, "invalid_event" end
     now, payload = nowMs(now), type(payload) == "table" and payload or {}
+    if audit and type(Beats.RecordFunnel) == "function" then
+        Beats.RecordFunnel("signals", 1)
+    end
+    local tuning = getSandboxTuning()
+    local ambientOff = tuning and tuning.ambientEnabled == false
+    local cdScale = (tuning and tonumber(tuning.cooldownScale)) or 1.0
     local m = {}
     local cdBlocked = audit and {} or nil
+    local silenced = false
     for _, h in pairs(hooks) do
         if h.eventTypes[eventName] or h.eventTypes["*"] then
-            local untilAt = tonumber(hookCooldowns[h.id]) or 0
-            if now >= untilAt then
-                m[#m + 1] = h
-            elseif cdBlocked then
-                cdBlocked[#cdBlocked + 1] = tostring(h.id) .. ":" .. tostring(math.floor(untilAt - now)) .. "ms"
+            if ambientOff and (tonumber(h.priority) or 50) < Beats.URGENT_PRIORITY and payload.forceProbe ~= true then
+                silenced = true
+            else
+                local untilAt = tonumber(hookCooldowns[h.id]) or 0
+                if now >= untilAt then
+                    m[#m + 1] = h
+                elseif cdBlocked then
+                    cdBlocked[#cdBlocked + 1] = tostring(h.id) .. ":" .. tostring(math.floor(untilAt - now)) .. "ms"
+                end
             end
         end
     end
     if #m == 0 then
+        local reason = silenced and "AMBIENT_SILENCED" or ((cdBlocked and #cdBlocked > 0) and "COOLDOWN_HOOK" or "no_matching_hook")
         if audit then
+            if type(Beats.RecordDrop) == "function" then
+                Beats.RecordDrop(reason)
+            end
             Beats.AuditLog("emit_rejected", {
                 "eventName=" .. eventName,
-                "reason=no_matching_hook",
-                "cooldownBlocked=" .. (#cdBlocked > 0 and table.concat(cdBlocked, ",") or "none"),
+                "reason=" .. reason,
+                "cooldownBlocked=" .. (cdBlocked and #cdBlocked > 0 and table.concat(cdBlocked, ",") or "none"),
                 "anchor=" .. tostring(payload.anchor and payload.anchor.id or payload.speaker and payload.speaker.id or "nil"),
                 "partner=" .. tostring(payload.partner and payload.partner.id or payload.addressee and payload.addressee.id or "nil"),
             })
         end
-        return false, "no_matching_hook"
+        return false, reason
     end
     safeSort(m, compareHookPriority)
     local BC = PNC.Semantics and PNC.Semantics.BeatContext or nil
@@ -963,7 +988,11 @@ function Beats.Emit(eventName, payload, now)
         if ok and type(plan) == "table" and (plan.opening or plan.replies) then
             local tid, deliveredOrQueued, failReason = Beats.StartThread(plan, now, ctx)
             if deliveredOrQueued == true and tid ~= nil then
-                hookCooldowns[h.id] = now + h.cooldownMs
+                local effCd = h.cooldownMs
+                if effCd > 0 and (tonumber(h.priority) or 50) < Beats.URGENT_PRIORITY then
+                    effCd = math.floor(effCd * cdScale)
+                end
+                hookCooldowns[h.id] = now + effCd
                 if audit then
                     Beats.AuditLog("emit_selected", {
                         "eventName=" .. eventName,

@@ -61,4 +61,11 @@ Make Project Hoomans' conversation and beat system trigger reliably, sound coher
   - Attach contextual reply `offerIDs` on player-directed ambient beats (exposure suggestions, companion need requests, post-chopper debriefs) so players can respond seamlessly from the inline bar and promote into an interactive `sceneID` only when they engage.
   - Update `convo_beat_performance_test.lua` (24 live NPCs / 3 bubbles, `< 0.5 ms` avg / `< 2.0 ms` peak), run full `python3 tests/run_tests.py --suite all` + `--tier 0` across `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading`, reconcile `docs/01_SYSTEM_MAP.md` and `docs/Jobs/ConvoBeatUnification/*`, and commit locally on `main`.
 - **Acceptance Gate:** All 3 repos 100% green, zero split queues/arbiters/fallback prose remaining, `< 0.5 ms` average tick cost verified, `git diff --check` clean, `READY FOR USER LIVE TEST`.
-- **Completed SHAs:** `C1 @ 785cf4a80`, `C2 @ 105e5fc16`, `C3 @ a84ec9934`, `C4 @ cfe89aa84`, `C5 @ 2c5caee8e`, `C5R1 @ 0cfdca879`, `C5R2` (`psychopatzCore @ 94bbe0d4`, `ProjectHoomans` closure commit on `main`).
+- **Completed SHAs:** `C1 @ 785cf4a80`, `C2 @ 105e5fc16`, `C3 @ a84ec9934`, `C4 @ cfe89aa84`, `C5 @ 2c5caee8e`, `C5R1 @ 0cfdca879`, `C5R2` (`psychopatzCore @ 94bbe0d4`, `ProjectHoomans @ 396b92e61`), `Phase D` (`psychopatzCore @ 80f86c2c`, `ProjectHoomans` Phase D closure commit on `main`).
+
+## Phase D — Director X-Ray Debug, Sandbox Wiring, Blank-Bubble Fix & Live Silence Audit
+- `[x]` **D0:** Forensic audit of SandboxVar readers, real `.convo` packs, silence causes, blank bubble root cause, and split-system bypasses (`AUDIT_PHASE_D.md`).
+- `[x]` **D1:** Zero-cost-when-OFF X-Ray Debug Observatory (`PNC_SemanticBeats_Audit`, `PNC_BeatDebugModel`, `PNC_BeatDebugWindow`, `PsychopatzSocialFlavorClient`).
+- `[x]` **D2:** Authoritative `ConversationDirector.GetSandboxTuning()` + `SyncClientCadence()` wired end-to-end and missing `Reaction_Pools.lua` ambient entries fixed.
+- `[x]` **D3:** Blank Conversation Log bubble eliminated, `PathService` faction logging reconciled, and bounded nearby roamer/neighbor 2-turn exchanges enabled in `GroupBanter`.
+- `[x]` **D4:** Real-runtime verification (`director_xray_sandbox_and_neighbor_banter_test.lua`, sequential `--suite all` across all 3 repos) and local commit closure on `main`.

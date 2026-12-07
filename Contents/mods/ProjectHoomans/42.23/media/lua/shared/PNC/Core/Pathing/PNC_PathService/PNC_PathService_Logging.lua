@@ -35,11 +35,15 @@ function Internal.describeRecord(record)
     if not record then
         return "npc[nil]"
     end
+    local factionId = (type(record.affiliation) == "table" and record.affiliation.factionID)
+        or record.factionID or "none"
     return tostring(record.name or "Unknown NPC")
         .. "["
         .. tostring(record.id or "nil")
         .. "]"
         .. " faction="
+        .. tostring(factionId)
+        .. " tacticalClass="
         .. tostring(record.tacticalClass or "unknown")
         .. " job="
         .. tostring(record.activeJob or "nil")

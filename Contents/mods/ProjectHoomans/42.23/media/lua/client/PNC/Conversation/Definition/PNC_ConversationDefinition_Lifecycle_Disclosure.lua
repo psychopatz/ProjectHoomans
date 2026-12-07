@@ -173,7 +173,8 @@ function Conversation.ReceiveDisclosureResult(result)
             or result.responseText
         deliverNpcPayload(translatedPayload)
         recordBackstoryResponse(responseText)
-    elseif result.responseText
+    elseif type(result.responseText) == "string"
+        and string.match(result.responseText, "%S") ~= nil
         and view.session and (view.session.queueMessage or view.session.append)
     then
         local responseText = tostring(result.responseText)

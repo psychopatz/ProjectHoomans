@@ -196,7 +196,8 @@ local function findCalmGroupsNearPoint(x, y, radius, now, maxGroups)
         local tk = perc and perc.GetTeamKey and perc.GetTeamKey(rec) or nil
         local rej = calmRejectionReason(rec, tk, now)
         if rej == nil then
-            local gKey = tostring(tk or rec.factionID or ("solo:" .. tostring(rec.id)))
+            local factionId = (type(rec.affiliation) == "table" and rec.affiliation.factionID) or rec.factionID
+            local gKey = tostring(tk or factionId or ("solo:" .. tostring(rec.id)))
             local group = byKey[gKey]
             if not group then
                 if #order < limit then
@@ -592,7 +593,20 @@ end
 function Beats.CheckEnvironment(now)
     now = nowMs(now)
     if now < (tonumber(Beats.NextEnvCheckAt) or 0) then return false end
-    Beats.NextEnvCheckAt = now + ENV_CHECK_INTERVAL_MS
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local intervalMs = ENV_CHECK_INTERVAL_MS
+    if Dir then
+        if type(Dir.GetSandboxTuning) == "function" then
+            local tuning = Dir.GetSandboxTuning()
+            if tuning and tonumber(tuning.envCheckIntervalMs) then
+                intervalMs = tonumber(tuning.envCheckIntervalMs)
+            end
+        end
+        if type(Dir.SyncClientCadence) == "function" then
+            Dir.SyncClientCadence()
+        end
+    end
+    Beats.NextEnvCheckAt = now + intervalMs
 
     local frame = resetEnvFrame(now)
     if type(Beats.CheckHouseAlarmEnded) == "function" then

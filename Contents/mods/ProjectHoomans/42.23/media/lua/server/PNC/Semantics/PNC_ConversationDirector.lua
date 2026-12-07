@@ -133,27 +133,158 @@ local function boundedJitter(seedText, seqNum, amplitude)
     return unit * (tonumber(amplitude) or 10)
 end
 
-local DENSITY_PROFILES = {
-    [1] = { level = 1, name = "quiet",     thresholdScale = 1.25, cooldownScale = 1.65 },
-    [2] = { level = 2, name = "cinematic", thresholdScale = 1.00, cooldownScale = 1.00 },
-    [3] = { level = 3, name = "lively",    thresholdScale = 0.80, cooldownScale = 0.65 },
+local SANDBOX_TUNING_PROFILES = {
+    [0] = {
+        level = 0,
+        name = "off",
+        ambientEnabled = false,
+        thresholdScale = 99.0,
+        cooldownScale = 4.0,
+        envCheckIntervalMs = 20000,
+        floorGapMs = 2400,
+        clientAmbientCadenceMs = 12000,
+        clientCadenceScale = 2.5,
+    },
+    [1] = {
+        level = 1,
+        name = "quiet",
+        ambientEnabled = true,
+        thresholdScale = 1.25,
+        cooldownScale = 1.65,
+        envCheckIntervalMs = 14000,
+        floorGapMs = 2100,
+        clientAmbientCadenceMs = 6800,
+        clientCadenceScale = 1.50,
+    },
+    [2] = {
+        level = 2,
+        name = "cinematic",
+        ambientEnabled = true,
+        thresholdScale = 1.00,
+        cooldownScale = 1.00,
+        envCheckIntervalMs = 10000,
+        floorGapMs = 1650,
+        clientAmbientCadenceMs = 4500,
+        clientCadenceScale = 1.00,
+    },
+    [3] = {
+        level = 3,
+        name = "lively",
+        ambientEnabled = true,
+        thresholdScale = 0.72,
+        cooldownScale = 0.50,
+        envCheckIntervalMs = 5500,
+        floorGapMs = 1200,
+        clientAmbientCadenceMs = 2400,
+        clientCadenceScale = 0.55,
+    },
+    [4] = {
+        level = 4,
+        name = "very_high",
+        ambientEnabled = true,
+        thresholdScale = 0.62,
+        cooldownScale = 0.40,
+        envCheckIntervalMs = 4500,
+        floorGapMs = 1050,
+        clientAmbientCadenceMs = 1800,
+        clientCadenceScale = 0.40,
+    },
 }
 
-function Director.GetDensityProfile()
-    local level = 2
-    if PNC.Sandbox and type(PNC.Sandbox.ChatterDensity) == "function" then
-        level = tonumber(PNC.Sandbox.ChatterDensity()) or 2
-    elseif PNC.Sandbox and type(PNC.Sandbox.ChatterDensityProfile) == "function" then
-        local prof = PNC.Sandbox.ChatterDensityProfile()
-        if type(prof) == "table" and prof.cooldownScale and prof.thresholdScale then
-            return prof
-        elseif prof == "quiet" then
-            level = 1
-        elseif prof == "lively" then
-            level = 3
+local SANDBOX_STRING_ALIASES = {
+    off = 0,
+    silent = 0,
+    none = 0,
+    quiet = 1,
+    low = 1,
+    cinematic = 2,
+    normal = 2,
+    medium = 2,
+    lively = 3,
+    high = 3,
+    very_high = 4,
+    ["very high"] = 4,
+}
+
+function Director.GetSandboxTuning()
+    local raw = nil
+    if type(SandboxVars) == "table" and type(SandboxVars.ProjectHoomans) == "table" then
+        raw = SandboxVars.ProjectHoomans.ChatterDensity
+    end
+    local level = nil
+    if raw ~= nil then
+        if type(raw) == "number" then
+            level = math.floor(raw)
+        elseif type(raw) == "string" then
+            local key = string.lower(string.gsub(string.gsub(raw, "^%s+", ""), "%s+$", ""))
+            level = SANDBOX_STRING_ALIASES[key] or tonumber(key)
+            if level ~= nil then level = math.floor(level) end
+        elseif raw == false then
+            level = 0
         end
     end
-    return DENSITY_PROFILES[level] or DENSITY_PROFILES[2]
+    if level == nil then
+        if PNC.Sandbox and type(PNC.Sandbox.ChatterDensity) == "function" then
+            level = tonumber(PNC.Sandbox.ChatterDensity())
+            if level ~= nil then level = math.floor(level) end
+        elseif PNC.Sandbox and type(PNC.Sandbox.ChatterDensityProfile) == "function" then
+            local prof = PNC.Sandbox.ChatterDensityProfile()
+            if type(prof) == "table" and prof.cooldownScale and prof.thresholdScale then
+                return {
+                    rawValue = prof.level or 2,
+                    level = prof.level or 2,
+                    name = prof.name or "custom",
+                    ambientEnabled = prof.ambientEnabled ~= false,
+                    thresholdScale = prof.thresholdScale,
+                    cooldownScale = prof.cooldownScale,
+                    envCheckIntervalMs = prof.envCheckIntervalMs or 10000,
+                    floorGapMs = prof.floorGapMs or 1650,
+                    clientAmbientCadenceMs = prof.clientAmbientCadenceMs or 4500,
+                    clientCadenceScale = prof.clientCadenceScale or 1.0,
+                }
+            elseif type(prof) == "string" then
+                level = SANDBOX_STRING_ALIASES[string.lower(prof)]
+            end
+        end
+    end
+    if level == nil then level = 2 end
+    if level < 0 then level = 0 end
+    if level > 4 then level = 4 end
+    local base = SANDBOX_TUNING_PROFILES[level] or SANDBOX_TUNING_PROFILES[2]
+    return {
+        rawValue = raw ~= nil and raw or base.level,
+        level = base.level,
+        name = base.name,
+        ambientEnabled = base.ambientEnabled,
+        thresholdScale = base.thresholdScale,
+        cooldownScale = base.cooldownScale,
+        envCheckIntervalMs = base.envCheckIntervalMs,
+        floorGapMs = base.floorGapMs,
+        clientAmbientCadenceMs = base.clientAmbientCadenceMs,
+        clientCadenceScale = base.clientCadenceScale,
+    }
+end
+
+function Director.GetDensityProfile()
+    return Director.GetSandboxTuning()
+end
+
+function Director.SyncClientCadence()
+    local flavor = PsychopatzCore and PsychopatzCore.SocialFlavorClient or nil
+    if type(flavor) ~= "table" then return false end
+    local tuning = Director.GetSandboxTuning()
+    if type(flavor.SetCadenceScale) == "function" then
+        flavor.SetCadenceScale(tuning.clientCadenceScale)
+    end
+    if type(flavor.SetAmbientEnabled) == "function" then
+        flavor.SetAmbientEnabled(tuning.ambientEnabled)
+    end
+    return true
+end
+
+function Director.GetLastSpokenAt(speakerId)
+    if speakerId == nil then return nil end
+    return recentSpeakerAt[tostring(speakerId)]
 end
 
 function Director.ResolveVoiceProfile(record, at)
@@ -494,19 +625,35 @@ function Director.EvaluateCandidate(spec)
     evalCount = evalCount + 1
     local audit = PNC.PerformanceScalingDiagnostics
         and PNC.PerformanceScalingDiagnostics.BeatsAuditEnabled == true
+    local isCombatCandidate = (spec.inCombat == true) or (string.sub(topic, 1, 7) == "combat_")
+    if density.ambientEnabled == false and urgency < 60 and not isCombatCandidate then
+        suppressedCount = suppressedCount + 1
+        if audit then
+            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            if beats and type(beats.RecordDrop) == "function" then
+                beats.RecordDrop("AMBIENT_SILENCED")
+            end
+        end
+        return false, { reason = "AMBIENT_SILENCED", score = 0, threshold = 999, density = density }
+    end
     if isSat and urgency < 85 then
         suppressedCount = suppressedCount + 1
-        if audit and PNC.PerformanceScalingDiagnostics.LogBeatsAudit then
+        if audit then
             local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            if beats and type(beats.RecordDrop) == "function" then
+                beats.RecordDrop("COOLDOWN_SATURATED")
+            end
             local logFn = (beats and type(beats.AuditLog) == "function") and beats.AuditLog
-                or PNC.PerformanceScalingDiagnostics.LogBeatsAudit
-            logFn("director_eval", {
-                "decision=suppress",
-                "reason=" .. satReason,
-                "topic=" .. topic,
-                "tier=" .. tostring(tier),
-                "remainingMs=" .. tostring(math.floor(satRem)),
-            })
+                or (PNC.PerformanceScalingDiagnostics and PNC.PerformanceScalingDiagnostics.LogBeatsAudit)
+            if type(logFn) == "function" then
+                logFn("director_eval", {
+                    "decision=suppress",
+                    "reason=" .. satReason,
+                    "topic=" .. topic,
+                    "tier=" .. tostring(tier),
+                    "remainingMs=" .. tostring(math.floor(satRem)),
+                })
+            end
         end
         return false, { reason = satReason, remainingMs = satRem, score = 0 }
     end
@@ -544,6 +691,13 @@ function Director.EvaluateCandidate(spec)
     end
     if audit then
         local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+        if beats then
+            if admit and type(beats.RecordFunnel) == "function" then
+                beats.RecordFunnel("directorAdmitted", 1)
+            elseif not admit and type(beats.RecordDrop) == "function" then
+                beats.RecordDrop("DIRECTOR_SCORE_LOW")
+            end
+        end
         local logFn = (beats and type(beats.AuditLog) == "function") and beats.AuditLog
             or (PNC.PerformanceScalingDiagnostics and PNC.PerformanceScalingDiagnostics.LogBeatsAudit)
         if type(logFn) == "function" then

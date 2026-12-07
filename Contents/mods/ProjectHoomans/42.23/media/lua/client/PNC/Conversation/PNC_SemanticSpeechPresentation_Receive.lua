@@ -43,6 +43,18 @@ function Presentation.Receive(ambientFlavor, summary, networkArgs)
         payload
     )
     reason = enqueueReason
+    if accepted ~= true then
+        local diag = PNC.PerformanceScalingDiagnostics
+        if diag ~= nil and diag.BeatsAuditEnabled == true then
+            local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+            if beats and type(beats.RecordDrop) == "function" then
+                beats.RecordDrop("CLIENT_FLAVOR_DROP:" .. tostring(enqueueReason or "rejected"), {
+                    eventType = receive.context and receive.context.eventType or "client_flavor",
+                    poolID = receive.ambientFlavor and receive.ambientFlavor.poolID or "nil",
+                })
+            end
+        end
+    end
     if accepted == true
         and receive.context
         and (receive.context.presentationClass == "TACTICAL_PROMPT"

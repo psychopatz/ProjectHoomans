@@ -12,9 +12,40 @@ PNC.Semantics.DialogueBeats = Beats
 
 local SNAPSHOT_INTERVAL_MS = 30000
 local MAX_TRACE_RING = 64
+local MAX_CONVO_TRACE_RING = 48
+local MAX_DELIVERY_RECENT = 32
 local lastPeriodicSnapshotAt = -SNAPSHOT_INTERVAL_MS
 local traceRing = nil
 local traceCount = 0
+local funnelStats = nil
+local dropCounts = nil
+local convoTraceRing = nil
+local convoTraceCount = 0
+local deliveryMonitor = nil
+local recentDeliveryKeys = nil
+local recentDeliveryOrder = nil
+
+local function compareDropEntry(a, b)
+    if a.count ~= b.count then return a.count > b.count end
+    return a.code < b.code
+end
+
+local function safeSort(list, cmp)
+    if type(list) ~= "table" or #list < 2 then return list end
+    if PNC.Core and type(PNC.Core.Sort) == "function" then return PNC.Core.Sort(list, cmp) end
+    local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
+    if pcUtil and type(pcUtil.sort) == "function" then return pcUtil.sort(list, cmp) end
+    for i = 2, #list do
+        local key = list[i]
+        local j = i - 1
+        while j >= 1 and cmp(key, list[j]) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = key
+    end
+    return list
+end
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -66,6 +97,283 @@ function Beats.GetDecisionTraces(limit)
         out[i] = traceRing[i]
     end
     return out
+end
+
+function Beats.RecordFunnel(stage, delta)
+    if not Beats.IsAuditEnabled() then return false end
+    stage = tostring(stage or "")
+    if stage == "" then return false end
+    if funnelStats == nil then
+        funnelStats = {
+            signals = 0,
+            eligiblePairs = 0,
+            directorAdmitted = 0,
+            convoResolved = 0,
+            acousticListeners = 0,
+            serverSent = 0,
+            clientDisplayed = 0,
+        }
+    end
+    funnelStats[stage] = (tonumber(funnelStats[stage]) or 0) + (tonumber(delta) or 1)
+    return true
+end
+
+function Beats.RecordDrop(code, detail)
+    if not Beats.IsAuditEnabled() then return false end
+    local key = tostring(code or "UNKNOWN_DROP")
+    if dropCounts == nil then dropCounts = {} end
+    dropCounts[key] = (tonumber(dropCounts[key]) or 0) + 1
+    if detail ~= nil then
+        Beats.RecordDecisionTrace({
+            signal = tostring(detail.signal or detail.eventType or "drop"),
+            pool = tostring(detail.poolID or detail.pool or "none"),
+            turnState = "drop",
+            dropReason = key,
+        })
+    end
+    return true
+end
+
+function Beats.GetFunnelSnapshot(topLimit)
+    local f = funnelStats or {
+        signals = 0,
+        eligiblePairs = 0,
+        directorAdmitted = 0,
+        convoResolved = 0,
+        acousticListeners = 0,
+        serverSent = 0,
+        clientDisplayed = 0,
+    }
+    local drops = {}
+    if type(dropCounts) == "table" then
+        for code, cnt in pairs(dropCounts) do
+            drops[#drops + 1] = { code = code, count = cnt }
+        end
+        safeSort(drops, compareDropEntry)
+    end
+    local cap = tonumber(topLimit) or 8
+    local topDrops = {}
+    for i = 1, math.min(#drops, cap) do
+        topDrops[i] = drops[i]
+    end
+    return {
+        funnel = {
+            signals = f.signals or 0,
+            eligiblePairs = f.eligiblePairs or 0,
+            directorAdmitted = f.directorAdmitted or 0,
+            convoResolved = f.convoResolved or 0,
+            acousticListeners = f.acousticListeners or 0,
+            serverSent = f.serverSent or 0,
+            clientDisplayed = f.clientDisplayed or 0,
+        },
+        topDrops = topDrops,
+    }
+end
+
+function Beats.RecordConvoTrace(entry)
+    if not Beats.IsAuditEnabled() or type(entry) ~= "table" then return false end
+    if convoTraceRing == nil then convoTraceRing = {} end
+    convoTraceCount = convoTraceCount + 1
+    table.insert(convoTraceRing, 1, {
+        seq = convoTraceCount,
+        ts = tonumber(entry.ts) or nowMs(nil),
+        eventType = tostring(entry.eventType or "unknown"),
+        poolID = tostring(entry.poolID or "nil"),
+        role = tostring(entry.role or "none"),
+        matchedRuleOrNil = entry.matchedRuleOrNil ~= nil and tostring(entry.matchedRuleOrNil) or "nil",
+        dropReason = entry.dropReason ~= nil and tostring(entry.dropReason) or nil,
+        speakerId = entry.speakerId ~= nil and tostring(entry.speakerId) or nil,
+    })
+    while #convoTraceRing > MAX_CONVO_TRACE_RING do
+        table.remove(convoTraceRing)
+    end
+    return true
+end
+
+function Beats.GetConvoTraces(limit)
+    if type(convoTraceRing) ~= "table" or #convoTraceRing == 0 then return {} end
+    local cap = math.min(#convoTraceRing, tonumber(limit) or MAX_CONVO_TRACE_RING)
+    local out = {}
+    for i = 1, cap do
+        out[i] = convoTraceRing[i]
+    end
+    return out
+end
+
+function Beats.ClassifyDeliveryOrigin(meta)
+    if type(meta) ~= "table" then return "BYPASS_DIRECT" end
+    if meta.origin ~= nil and tostring(meta.origin) ~= "" then
+        return tostring(meta.origin)
+    end
+    local ev = string.lower(tostring(meta.eventType or ""))
+    local lane = string.lower(tostring(meta.lane or ""))
+    local srcKind = string.lower(tostring(meta.sourceKind or ""))
+    local ch = string.lower(tostring(meta.channel or ""))
+    if string.sub(ev, 1, 7) == "street." then return "StreetInteraction" end
+    if lane == "scene" or string.find(ev, "scene", 1, true) then return "SceneAdopters" end
+    if ch == "combat" or string.find(ev, "combat", 1, true) or string.find(ev, "kill", 1, true)
+        or string.find(ev, "horde", 1, true) or string.find(ev, "wound", 1, true)
+    then
+        return "Combat"
+    end
+    if srcKind == "interactive" or srcKind == "conversation" or ev == "interactive_convo" then
+        return "InteractiveConvo"
+    end
+    if lane == "beat" or srcKind == "semantic_speech" then
+        return "DialogueBeats"
+    end
+    return "BYPASS_DIRECT"
+end
+
+function Beats.RecordDeliveryOrigin(entry)
+    if not Beats.IsAuditEnabled() or type(entry) ~= "table" then return false end
+    if deliveryMonitor == nil then
+        deliveryMonitor = {
+            byOrigin = {
+                DialogueBeats = 0,
+                SceneAdopters = 0,
+                StreetInteraction = 0,
+                InteractiveConvo = 0,
+                Combat = 0,
+                BYPASS_DIRECT = 0,
+            },
+            emptyTextCount = 0,
+            duplicateCount = 0,
+            recent = {},
+        }
+        recentDeliveryKeys = {}
+        recentDeliveryOrder = {}
+    end
+    local origin = Beats.ClassifyDeliveryOrigin(entry)
+    deliveryMonitor.byOrigin[origin] = (tonumber(deliveryMonitor.byOrigin[origin]) or 0) + 1
+    local rawText = entry.text ~= nil and tostring(entry.text) or ""
+    local trimmed = string.gsub(string.gsub(rawText, "^%s+", ""), "%s+$", "")
+    local isEmpty = trimmed == ""
+    if isEmpty then
+        deliveryMonitor.emptyTextCount = deliveryMonitor.emptyTextCount + 1
+    end
+    local dupKey = entry.eventID ~= nil and tostring(entry.eventID) or nil
+    local isDup = false
+    if dupKey and dupKey ~= "" then
+        if recentDeliveryKeys[dupKey] then
+            isDup = true
+            deliveryMonitor.duplicateCount = deliveryMonitor.duplicateCount + 1
+        else
+            recentDeliveryKeys[dupKey] = true
+            recentDeliveryOrder[#recentDeliveryOrder + 1] = dupKey
+            if #recentDeliveryOrder > 64 then
+                local old = table.remove(recentDeliveryOrder, 1)
+                recentDeliveryKeys[old] = nil
+            end
+        end
+    end
+    table.insert(deliveryMonitor.recent, 1, {
+        ts = tonumber(entry.ts) or nowMs(nil),
+        origin = origin,
+        eventID = dupKey or "none",
+        speakerId = tostring(entry.speakerId or entry.speakerID or "?"),
+        empty = isEmpty,
+        duplicate = isDup,
+        preview = isEmpty and "<EMPTY>" or string.sub(trimmed, 1, 48),
+    })
+    while #deliveryMonitor.recent > MAX_DELIVERY_RECENT do
+        table.remove(deliveryMonitor.recent)
+    end
+    return true
+end
+
+function Beats.GetDeliveryMonitor()
+    if deliveryMonitor == nil then
+        return {
+            byOrigin = {
+                DialogueBeats = 0,
+                SceneAdopters = 0,
+                StreetInteraction = 0,
+                InteractiveConvo = 0,
+                Combat = 0,
+                BYPASS_DIRECT = 0,
+            },
+            emptyTextCount = 0,
+            duplicateCount = 0,
+            recent = {},
+        }
+    end
+    return deliveryMonitor
+end
+
+function Beats.InspectLocalBubble(radius, at)
+    local now = nowMs(at)
+    local r = tonumber(radius) or 16
+    local list = type(Beats.QueryLocalBubbleNPCs) == "function"
+        and Beats.QueryLocalBubbleNPCs(r, 32) or {}
+    local perc = PNC.Perception
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local out = {}
+    local tuning = Dir and type(Dir.GetSandboxTuning) == "function" and Dir.GetSandboxTuning() or nil
+    local ambientOff = tuning and tuning.ambientEnabled == false
+    for i = 1, #list do
+        local rec = list[i]
+        local idStr = tostring(rec.id or "?")
+        local tk = perc and type(perc.GetTeamKey) == "function" and perc.GetTeamKey(rec) or nil
+        local faction = (type(rec.affiliation) == "table" and rec.affiliation.factionID)
+            or rec.factionID or "none"
+        local gKey = tostring(tk or faction or ("solo:" .. idStr))
+        local calm = true
+        local calmReason = "calm"
+        if rec.alive == false then
+            calm, calmReason = false, "dead"
+        elseif type(rec.runtime) == "table" and (rec.runtime.target ~= nil or rec.runtime.attackAction ~= nil) then
+            calm, calmReason = false, "combat"
+        elseif tk and perc and type(perc.GetActiveSkirmish) == "function" and perc.GetActiveSkirmish(tk, now) ~= nil then
+            calm, calmReason = false, "skirmish"
+        end
+        local lastAt = Dir and type(Dir.GetLastSpokenAt) == "function" and Dir.GetLastSpokenAt(idStr) or nil
+        local lastAgo = lastAt and math.max(0, math.floor(now - lastAt)) or -1
+        local blocker = "eligible"
+        if not calm then
+            blocker = "NOT_CALM:" .. calmReason
+        elseif ambientOff then
+            blocker = "AMBIENT_SILENCED"
+        elseif lastAgo >= 0 and lastAgo < 15000 then
+            blocker = "RECENT_SPEAKER_PENALTY"
+        elseif #list < 2 then
+            blocker = "SOLO_NEARBY"
+        end
+        out[#out + 1] = {
+            id = idStr,
+            name = tostring(rec.name or rec.fullName or idStr),
+            faction = tostring(faction),
+            groupKey = gKey,
+            job = tostring(rec.activeJob or rec.activeBehavior or "idle"),
+            calm = calm,
+            calmReason = calmReason,
+            lastSpokeAgoMs = lastAgo,
+            eligibilityBlocker = blocker,
+        }
+    end
+    return out
+end
+
+function Beats.ProbeLocalBeat(at)
+    local now = nowMs(at)
+    if type(Beats.CheckGroupBanter) == "function" then
+        local ok, res = Beats.CheckGroupBanter(now, { forceProbe = true })
+        if ok then
+            return { ok = true, reason = "probed_banter", threadID = tostring(res or "") }
+        end
+        return { ok = false, reason = tostring(res or "NO_ELIGIBLE_PAIR") }
+    end
+    return { ok = false, reason = "group_banter_unavailable" }
+end
+
+function Beats.GetAuditAllocatedState()
+    return {
+        hasTraceRing = traceRing ~= nil,
+        hasFunnelStats = funnelStats ~= nil,
+        hasDropCounts = dropCounts ~= nil,
+        hasConvoTraceRing = convoTraceRing ~= nil,
+        hasDeliveryMonitor = deliveryMonitor ~= nil,
+    }
 end
 
 function Beats.AuditLog(eventName, fields)
@@ -331,6 +639,13 @@ function Beats.ResetAuditRuntime()
     lastPeriodicSnapshotAt = -SNAPSHOT_INTERVAL_MS
     traceRing = nil
     traceCount = 0
+    funnelStats = nil
+    dropCounts = nil
+    convoTraceRing = nil
+    convoTraceCount = 0
+    deliveryMonitor = nil
+    recentDeliveryKeys = nil
+    recentDeliveryOrder = nil
 end
 
 return Beats

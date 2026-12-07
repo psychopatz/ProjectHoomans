@@ -375,7 +375,13 @@ function Internal.QueueDeterministicResponse(
     local responseIndex
     local payload
     for responseIndex, payload in ipairs(responses) do
-        session:queueMessage("npc", payload, {
+        local hasText = type(payload) == "table" and (
+            (payload.text ~= nil and string.match(tostring(payload.text), "%S") ~= nil)
+            or (payload.fallback ~= nil and string.match(tostring(payload.fallback), "%S") ~= nil)
+            or (payload.key ~= nil and string.match(tostring(payload.key), "%S") ~= nil)
+        )
+        if hasText then
+            session:queueMessage("npc", payload, {
             speakerID = speakerID,
             speakerName = speakerName,
             npcID = speakerID or view.spec and view.spec.npcID,
@@ -411,6 +417,7 @@ function Internal.QueueDeterministicResponse(
         end
         if payload.fallback ~= nil and tostring(payload.fallback) ~= "" then
             responseFallbacks[#responseFallbacks + 1] = tostring(payload.fallback)
+        end
         end
     end
     local responseForContext = response

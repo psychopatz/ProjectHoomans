@@ -51,11 +51,15 @@ local groupOrder = {}
 local lastTopicByGroup = {}
 local introPairCooldowns = {}
 local introPairOrder = {}
+local neighborPairCooldowns = {}
+local neighborPairOrder = {}
 local globalBanterCooldownUntil = 0
 local banterSeq = 0
 
 local INTRO_RADIUS_SQ = 10 * 10
 local INTRO_PAIR_COOLDOWN_MS = 180000
+local NEIGHBOR_EXCHANGE_RADIUS_SQ = 8 * 8
+local NEIGHBOR_PAIR_COOLDOWN_MS = 65000
 local INTRO_REPLY_FRONTIER = {
     { id = "intro_warm",    speechAct = "ACCEPT",  stance = "stance_positive", priority = 14 },
     { id = "intro_caution", speechAct = "CLARIFY", stance = "stance_neutral",  priority = 12 },
@@ -77,6 +81,17 @@ local function markIntroCooldown(key, untilAt)
         introPairOrder[#introPairOrder + 1] = key
     end
     introPairCooldowns[key] = untilAt
+end
+
+local function markNeighborCooldown(key, untilAt)
+    if neighborPairCooldowns[key] == nil then
+        while #neighborPairOrder >= MAX_TRACKED_GROUPS do
+            local oldest = table.remove(neighborPairOrder, 1)
+            neighborPairCooldowns[oldest] = nil
+        end
+        neighborPairOrder[#neighborPairOrder + 1] = key
+    end
+    neighborPairCooldowns[key] = untilAt
 end
 
 local function isHostilePair(a, b)
@@ -442,26 +457,157 @@ Beats.RegisterHook("ambient.group_banter", {
     end,
 })
 
+local function tryNearbyNeighborExchange(groups, now, density, audit, forceProbe)
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local actors = {}
+    local seen = {}
+    for gi = 1, #groups do
+        local members = groups[gi] and groups[gi].members or nil
+        if type(members) == "table" then
+            for mi = 1, #members do
+                local m = members[mi]
+                if type(m) == "table" and m.id ~= nil and not seen[tostring(m.id)] then
+                    seen[tostring(m.id)] = true
+                    actors[#actors + 1] = m
+                end
+            end
+        end
+    end
+    if #actors < 2 then return false end
+
+    local bestA, bestB, bestDistSq = nil, nil, math.huge
+    for i = 1, #actors - 1 do
+        local a = actors[i]
+        for j = i + 1, #actors do
+            local b = actors[j]
+            if not isHostilePair(a, b) then
+                local az, bz = tonumber(a.z) or 0, tonumber(b.z) or 0
+                if math.abs(az - bz) < 1 then
+                    local dx = (tonumber(a.x) or 0) - (tonumber(b.x) or 0)
+                    local dy = (tonumber(a.y) or 0) - (tonumber(b.y) or 0)
+                    local dSq = dx * dx + dy * dy
+                    local pKey = pairKey(a.id, b.id)
+                    if dSq <= NEIGHBOR_EXCHANGE_RADIUS_SQ
+                        and (forceProbe == true or now >= (tonumber(neighborPairCooldowns[pKey]) or 0))
+                        and dSq < bestDistSq
+                    then
+                        bestA, bestB, bestDistSq = a, b, dSq
+                    end
+                end
+            end
+        end
+    end
+    if not bestA or not bestB then return false end
+
+    if audit and type(Beats.RecordFunnel) == "function" then
+        Beats.RecordFunnel("eligiblePairs", 1)
+    end
+    local pKey = pairKey(bestA.id, bestB.id)
+    local scopeKey = "neighbor:" .. pKey
+    local topic = pickSmartTopic(scopeKey, { bestA, bestB }, nil, now)
+    local admitted = true
+    if Dir and type(Dir.EvaluateCandidate) == "function" then
+        admitted = Dir.EvaluateCandidate({
+            speaker = bestA,
+            scopeKey = scopeKey,
+            groupKey = scopeKey,
+            topic = "group_banter:" .. topic,
+            tier = 1,
+            urgency = 26,
+            salience = 56,
+            saturationWindowMs = 40000,
+            silenceThreshold = 42,
+            markOnAdmit = false,
+            now = now,
+        })
+    end
+    if not admitted then return false end
+
+    banterSeq = banterSeq + 1
+    local replyRole, replyAct = "reply", "CHAT"
+    if Dir and type(Dir.SelectSuggestionForNPC) == "function" then
+        local chosen = Dir.SelectSuggestionForNPC(bestB, bestA, BANTER_REPLY_FRONTIER, { now = now, sceneTension = 0 })
+        if chosen and chosen.speechAct then
+            replyAct = tostring(chosen.speechAct)
+            if FRICTION_ACTS[replyAct] then replyRole = "reply_friction" end
+        end
+    end
+    local ok, res = Beats.Emit("ambient.group_banter", {
+        anchor = bestA,
+        partner = bestB,
+        topic = topic,
+        teamKey = scopeKey,
+        replyRole = replyRole,
+        replyAct = replyAct,
+        forceProbe = forceProbe == true,
+    }, now)
+    if ok then
+        lastTopicByGroup[scopeKey] = topic
+        local cdScale = tonumber(density and density.cooldownScale) or 1.0
+        markNeighborCooldown(pKey, now + math.floor(NEIGHBOR_PAIR_COOLDOWN_MS * cdScale))
+        globalBanterCooldownUntil = now + math.floor(GLOBAL_BANTER_COOLDOWN_MS * cdScale)
+        if Dir and type(Dir.MarkSpoken) == "function" then
+            Dir.MarkSpoken(scopeKey, "group_banter:" .. topic, 1, now, bestA.id)
+        end
+        if audit then
+            Beats.AuditLog("neighbor_exchange", {
+                "pair=" .. pKey,
+                "topic=" .. topic,
+                "dist=" .. tostring(math.floor(math.sqrt(bestDistSq) * 10 + 0.5) / 10),
+                "replyAct=" .. replyAct,
+                "threadID=" .. tostring(res or "nil"),
+            })
+        end
+        return true, res
+    end
+    return false
+end
+
 function Beats.CheckGroupBanter(at, frame)
     local now = nowMs(at)
-    if now < globalBanterCooldownUntil then return false end
+    local forceProbe = type(frame) == "table" and frame.forceProbe == true
+    local audit = type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true
+    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
+    local density = Dir and type(Dir.GetSandboxTuning) == "function"
+        and Dir.GetSandboxTuning()
+        or (Dir and type(Dir.GetDensityProfile) == "function" and Dir.GetDensityProfile())
+        or { cooldownScale = 1.0, ambientEnabled = true }
+
+    if density.ambientEnabled == false and not forceProbe then
+        if audit and type(Beats.RecordDrop) == "function" then
+            Beats.RecordDrop("AMBIENT_SILENCED")
+        end
+        return false, "AMBIENT_SILENCED"
+    end
+    if not forceProbe and now < globalBanterCooldownUntil then
+        if audit and type(Beats.RecordDrop) == "function" then
+            Beats.RecordDrop("COOLDOWN_GLOBAL")
+        end
+        return false, "COOLDOWN_GLOBAL"
+    end
     -- Never talk over an active beat thread (alarm, chopper, combat, etc.).
-    if (tonumber(Beats.PendingCount) or 0) > 0 then return false end
+    if (tonumber(Beats.PendingCount) or 0) > 0 then
+        if audit and type(Beats.RecordDrop) == "function" then
+            Beats.RecordDrop("FLOOR_BUSY")
+        end
+        return false, "FLOOR_BUSY"
+    end
     local groups
     if type(frame) == "table" and type(frame.getGroups) == "function" then
         groups = frame.getGroups(3, BANTER_SEARCH_RADIUS)
     elseif type(Beats.FindCalmGroupsNearPlayer) == "function" then
         groups = Beats.FindCalmGroupsNearPlayer(now, 3, BANTER_SEARCH_RADIUS)
     else
-        return false
+        return false, "NO_ELIGIBLE_PAIR"
     end
-    if #groups == 0 then return false end
+    if #groups == 0 then
+        if audit and type(Beats.RecordDrop) == "function" then
+            Beats.RecordDrop("NO_ELIGIBLE_PAIR")
+        end
+        return false, "NO_ELIGIBLE_PAIR"
+    end
 
     local audSvc = PNC.Semantics and PNC.Semantics.AudienceContext or nil
-    local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
-    local density = Dir and type(Dir.GetDensityProfile) == "function"
-        and Dir.GetDensityProfile() or { cooldownScale = 1.0 }
-    local audit = type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true
     if type(Beats.TryCrossFactionEncounter) == "function" then
         local encOk, encRes = Beats.TryCrossFactionEncounter(groups, now, density, audit)
         if encOk then
@@ -472,6 +618,19 @@ function Beats.CheckGroupBanter(at, frame)
     local introOk, introRes = tryCrossFactionIntroduction(groups, now, density, audit)
     if introOk then
         return true, introRes
+    end
+    local hasSquadGroup = false
+    for i = 1, #groups do
+        if type(groups[i].members) == "table" and #groups[i].members >= 2 then
+            hasSquadGroup = true
+            break
+        end
+    end
+    if not hasSquadGroup then
+        local nbOk, nbRes = tryNearbyNeighborExchange(groups, now, density, audit, forceProbe)
+        if nbOk then
+            return true, nbRes
+        end
     end
     for i = 1, #groups do
         local g = groups[i]
@@ -496,6 +655,9 @@ function Beats.CheckGroupBanter(at, frame)
                 and audSvc.Resolve(a, { b, c, d }, { includeNearbyPlayer = true, playerRadius = BANTER_SEARCH_RADIUS }) or nil
             -- Allow 2+ NPCs OR a solo companion/NPC when an allied player is nearby.
             if #ordered >= 2 or (aud and aud.includesPlayer == true) then
+                if audit and type(Beats.RecordFunnel) == "function" then
+                    Beats.RecordFunnel("eligiblePairs", 1)
+                end
                 local resumed = Dir and type(Dir.ConsumeInterruption) == "function"
                     and Dir.ConsumeInterruption(gKey, now) or nil
                 local topic, isRecall, recallMeta
@@ -618,7 +780,14 @@ function Beats.CheckGroupBanter(at, frame)
             end
         end
     end
-    return false
+    local nbOk, nbRes = tryNearbyNeighborExchange(groups, now, density, audit, forceProbe)
+    if nbOk then
+        return true, nbRes
+    end
+    if audit and type(Beats.RecordDrop) == "function" then
+        Beats.RecordDrop("NO_ELIGIBLE_PAIR")
+    end
+    return false, "NO_ELIGIBLE_PAIR"
 end
 
 function Beats.GetGroupBanterAuditState(at)
@@ -636,6 +805,8 @@ function Beats.ResetGroupBanterRuntime()
     lastTopicByGroup = {}
     introPairCooldowns = {}
     introPairOrder = {}
+    neighborPairCooldowns = {}
+    neighborPairOrder = {}
     globalBanterCooldownUntil = 0
     banterSeq = 0
 end

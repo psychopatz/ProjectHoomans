@@ -90,6 +90,10 @@ function Transport.Deliver(rec, now, opts)
             local heard, hearDropCode = canHear(p, rec, witnessRadius, hearOpts)
             if not heard then
                 if beatAudit then
+                    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                    if beats and type(beats.RecordDrop) == "function" then
+                        beats.RecordDrop(tostring(hearDropCode or "CAN_HEAR_RANGE"))
+                    end
                     local px = p and p.getX and finite(p:getX())
                     local py = p and p.getY and finite(p:getY())
                     local pz = p and p.getZ and finite(p:getZ())
@@ -137,6 +141,10 @@ function Transport.Deliver(rec, now, opts)
             end
         elseif not reserveNeutralCooldown(streamKey, fam, npcId, aud, now, cd, famCd) then
             if beatAudit then
+                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                if beats and type(beats.RecordDrop) == "function" then
+                    beats.RecordDrop("COOLDOWN_TRANSPORT")
+                end
                 logTransportAudit(diag, "transport_drop", {
                     "npc=" .. npcId,
                     "eventType=" .. tostring(ev),
@@ -245,6 +253,24 @@ function Transport.Deliver(rec, now, opts)
         if ok then
             sent = sent + 1
             if beatAudit then
+                local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+                if beats then
+                    if type(beats.RecordFunnel) == "function" then
+                        beats.RecordFunnel("acousticListeners", 1)
+                        beats.RecordFunnel("serverSent", 1)
+                    end
+                    if type(beats.RecordDeliveryOrigin) == "function" then
+                        beats.RecordDeliveryOrigin({
+                            eventID = ref,
+                            eventType = ev,
+                            lane = lane,
+                            channel = channel,
+                            sourceKind = "semantic_speech",
+                            speakerId = npcId,
+                            text = opts.text,
+                        })
+                    end
+                end
                 local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
                 local deliveryMode = (role and type(role.IsLocalPlayer) == "function" and role.IsLocalPlayer(p))
                     and "LOOPBACK_QUEUED" or "SOCKET_SENT"
