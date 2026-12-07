@@ -32,7 +32,7 @@ dialogue semantic.question.activity
   say [state.working] as working_job:
     "{?mood.opener} Right now I'm {state.job}{end} {?mood.tail} {?clause.world_pressure}"
   say [actor.activity=combat] as combat:
-    "Keeping an eye on these {noun.zombie|s}{end}"
+    "Keeping an eye on these {noun.zombie|plural}{end}"
   say [actor.activity=fishing] as fishing:
     "Fishing is a solid way to secure fresh food. {?clause.world_pressure}"
   say [actor.activity=traveling] as traveling:

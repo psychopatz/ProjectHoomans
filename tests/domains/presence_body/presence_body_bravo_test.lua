@@ -844,15 +844,25 @@ T.suite("presence_body.presence_body_bravo", function()
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
 
-        -- 1. Grammar filters: |a, |s, |s:count, |cap, |verb, {?optional}
+        -- 1. Grammar filters: |a, |s, |plural:count, |cap, |verb, {?optional}
         T.equal(Formatter.Format("{adj|a} fight", { adj = "ugly" }), "an ugly fight", "an before vowel")
         T.equal(Formatter.Format("{adj|a} fight", { adj = "rough" }), "a rough fight", "a before consonant")
         T.equal(Formatter.Format("{t|a} ago", { t = "hour" }), "an hour ago", "an before silent h")
-        T.equal(Formatter.Format("{n|s}", { n = "walker" }), "walkers", "regular plural")
-        T.equal(Formatter.Format("{n|s}", { n = "body" }), "bodies", "y->ies plural")
-        T.equal(Formatter.Format("{n|s}", { n = "dead" }), "dead", "invariant plural")
-        T.equal(Formatter.Format("{c} {n|s:c}", { c = 1, n = "walker" }), "1 walker", "count=1 singular")
-        T.equal(Formatter.Format("{c} {n|s:c}", { c = 5, n = "walker" }), "5 walkers", "count=5 plural")
+        T.equal(Formatter.Format("{n|plural}", { n = "walker" }), "walkers", "regular plural")
+        T.equal(Formatter.Format("{n|plural}", { n = "body" }), "bodies", "y->ies plural")
+        T.equal(Formatter.Format("{n|plural}", { n = "dead" }), "dead", "invariant plural")
+        T.equal(Formatter.Format("{n|plural}", { n = "hunting knife" }), "hunting knives", "irregular compound plural")
+        T.equal(Formatter.Format("{n|plural}", { n = "man" }), "men", "irregular man->men")
+        T.equal(Formatter.Format("{c} {n|plural:c}", { c = 1, n = "walker" }), "1 walker", "count=1 singular")
+        T.equal(Formatter.Format("{c} {n|plural:c}", { c = 5, n = "walker" }), "5 walkers", "count=5 plural")
+        T.equal(Formatter.Format("{n|count:c}", { c = 0, n = "walker" }), "no walkers", "count=0 smart phrase")
+        T.equal(Formatter.Format("{n|count:c}", { c = 1, n = "walker" }), "a walker", "count=1 smart phrase")
+        T.equal(Formatter.Format("{n|count:c}", { c = 1250, n = "walker" }), "1,250 walkers", "count=1250 smart phrase with commas")
+        T.equal(Formatter.Format("{c|approx}", { c = 3 }), "a couple", "approx 3 -> a couple")
+        T.equal(Formatter.Format("{c|approx}", { c = 12 }), "about a dozen", "approx 12 -> about a dozen")
+        T.equal(Formatter.Format("{amt|money}", { amt = 1250 }), "$1,250", "money filter formats with commas")
+        T.equal(Formatter.Format("{c} {n|plural:c} {v|verb:c} coming.", { c = 1, n = "walker", v = "be" }), "1 walker is coming.", "verb agrees with count=1")
+        T.equal(Formatter.Format("{c} {n|plural:c} {v|verb:c} coming.", { c = 4, n = "walker", v = "be" }), "4 walkers are coming.", "verb agrees with count=4")
         T.equal(Formatter.Format("{w|cap}!", { w = "whew" }), "Whew!", "capitalize filter")
         T.equal(Formatter.Format("Clear. {?extra}", {}), "Clear.", "optional missing collapses cleanly")
 
@@ -869,7 +879,7 @@ T.suite("presence_body.presence_body_bravo", function()
 
         -- 3. Contextual Lexicon expansion: personality style + optional night/rain clauses + variety
         Lexicon.ResetHistory()
-        local hordeTpl = "{opener.relief|cap}, that was {adj.fight|a} {noun.pack} of {noun.zombie|s}. {clause.thanks_backup} {?clause.night_warning}"
+        local hordeTpl = "{opener.relief|cap}, that was {adj.fight|a} {noun.pack} of {noun.zombie|plural}. {clause.thanks_backup} {?clause.night_warning}"
         local seen = {}
         local uniqueCount = 0
         local t0 = os.clock()

@@ -42,8 +42,8 @@ story convo.travel_excursion
 
   node assess_hazard_intel terminal
     say [default]:
-      "Roads looked quiet earlier {scene.location}, {term.address}, though there's always a few {noun.zombie|s} near the gas station."
-      "Saw a couple {noun.zombie|s} drifting down the {noun.road} earlier, {term.address}—nothing we can't slip past."
+      "Roads looked quiet earlier {scene.location}, {term.address}, though there's always a few {noun.zombie|plural} near the gas station."
+      "Saw a couple {noun.zombie|plural} drifting down the {noun.road} earlier, {term.address}—nothing we can't slip past."
     recommend knowledge.gossip.exchange
 
   node called_off terminal

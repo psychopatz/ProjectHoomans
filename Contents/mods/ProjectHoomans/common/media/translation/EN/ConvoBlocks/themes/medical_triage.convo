@@ -36,7 +36,7 @@ dialogue semantic.flow.combat.injury.triage.tactical_order
   say [state.value=ordered_fallback] as fallback:
     "Alright, backing up two steps behind you. Cover me while I catch my breath!"
   say [state.value=covered_for_treatment] as covered:
-    "Wrapping it right behind you—keep those {noun.zombie|s} off my shoulder!"
+    "Wrapping it right behind you—keep those {noun.zombie|plural} off my shoulder!"
   say [default] as default:
     "Dressings are holding. Stay on my flank and we push through."
 

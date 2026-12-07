@@ -10,7 +10,7 @@ lexicon clause.thanks_backup
   [default]:                        "Appreciate you jumping in like that." | "Thanks for watching my back."
 
 lexicon clause.night_warning
-  [environment.night_or_dusk]: "Hard enough spotting {noun.zombie|s} in {noun.dark}." | "They get nastier once the sun drops." | "Stick to cover with the light gone."
+  [environment.night_or_dusk]: "Hard enough spotting {noun.zombie|plural} in {noun.dark}." | "They get nastier once the sun drops." | "Stick to cover with the light gone."
 
 lexicon clause.rain_note
   [environment.raining]: "This rain makes it even harder to hear them coming." | "Wet ground didn't help any either."

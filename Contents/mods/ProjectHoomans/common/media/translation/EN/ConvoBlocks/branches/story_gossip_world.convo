@@ -13,7 +13,7 @@ story convo.gossip.world
   say [topic=chopper]:
     "You hear those rotors {slot.gossip_time}? That chopper's going to drag every {noun.zombie} for miles."
   say [topic=alarm]:
-    "Someone tripped a building alarm {slot.gossip_time}. Whole street lit up with {noun.zombie|s}."
+    "Someone tripped a building alarm {slot.gossip_time}. Whole street lit up with {noun.zombie|plural}."
   say [topic=fight, actor.style=tactical|brave]:
     "Shots rang out nearby {slot.gossip_time}. Either survivors holding ground or someone got jumped."
   say [topic=fight]:

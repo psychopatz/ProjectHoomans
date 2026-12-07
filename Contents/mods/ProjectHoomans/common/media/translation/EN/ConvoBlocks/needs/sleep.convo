@@ -15,7 +15,7 @@ lexicon sleep.suggest
 
 lexicon sleep.risk
   [actor.social_style=hostile|guarded|withdrawn]: "I'm not carrying you if you pass out." | "One slip and we're both dead."
-  [environment.night_or_dusk]: "Not safe being half-asleep in {noun.dark}." | "Hard enough spotting {noun.zombie|s} when you're wide awake."
+  [environment.night_or_dusk]: "Not safe being half-asleep in {noun.dark}." | "Hard enough spotting {noun.zombie|plural} when you're wide awake."
 
 lexicon sleep.ack
   [actor.social_style=warm|friendly|protective]: "Rest easy—I'll keep watch while you sleep." | "Get some shut-eye. I've got the door covered."

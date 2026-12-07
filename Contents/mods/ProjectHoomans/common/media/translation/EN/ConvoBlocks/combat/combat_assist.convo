@@ -7,7 +7,7 @@ dialogue semantic.combat.assist.gratitude
   use offer.social_repair
   # Horde cleared (compositional: opener + fight adj + pack + zombie noun + backup thanks + optional night/rain)
   say [role=assist_gratitude_horde] as horde_composed:
-    "{opener.relief|cap}, that was {adj.fight|a} {noun.pack} of {noun.zombie|s}. {clause.thanks_backup} {?clause.night_warning}"
+    "{opener.relief|cap}, that was {adj.fight|a} {noun.pack} of {noun.zombie|plural}. {clause.thanks_backup} {?clause.night_warning}"
 
   # Night / dusk assist
   say [role=assist_gratitude_night] as night_composed:
@@ -21,13 +21,13 @@ dialogue semantic.combat.assist.gratitude
 
   # Wary / warm relationships
   say [role=assist_gratitude_wary] as wary_general:
-    "{opener.wary|cap}, didn't expect you to help with those {noun.zombie|s}... alright, I owe you one."
+    "{opener.wary|cap}, didn't expect you to help with those {noun.zombie|plural}... alright, I owe you one."
   say [role=assist_gratitude_warm] as warm_general:
     "Knew I could count on you, {listener.name}. {clause.thanks_backup}"
 
   # General assist
   say [role=assist_gratitude_general] as general_composed:
-    "{opener.relief|cap}, those {noun.zombie|s} closed in {adv.fast}. {clause.thanks_backup} {?clause.night_warning}"
+    "{opener.relief|cap}, those {noun.zombie|plural} closed in {adv.fast}. {clause.thanks_backup} {?clause.night_warning}"
 
   # State-driven aftermath check-in
   say [role=aftermath_checkin, any.injured] as checkin_injured:
@@ -37,19 +37,19 @@ dialogue semantic.combat.assist.gratitude
 
 dialogue semantic.combat.assist.companion_exchange
   say [role=companion_exchange_horde_open] as horde_open:
-    "Your {noun.group} really held the line against that {noun.pack} of {noun.zombie|s}. Didn't think folks out here still had people's backs."
+    "Your {noun.group} really held the line against that {noun.pack} of {noun.zombie|plural}. Didn't think folks out here still had people's backs."
   say [role=companion_exchange_open, environment.night_or_dusk] as open_night:
     "Glad your {noun.group} came down this {noun.road} in {noun.dark}. {clause.thanks_backup}"
   say [role=companion_exchange_open, relationship.tier=wary] as open_wary:
-    "Your {noun.group} fights tight... thanks for pulling those {noun.zombie|s} off me, even if we're strangers."
+    "Your {noun.group} fights tight... thanks for pulling those {noun.zombie|plural} off me, even if we're strangers."
   say [role=companion_exchange_open] as open_general:
-    "Appreciate your {noun.group} stepping in on those {noun.zombie|s}. Nice to see people still looking out for each other."
+    "Appreciate your {noun.group} stepping in on those {noun.zombie|plural}. Nice to see people still looking out for each other."
 
   say [role=companion_exchange_checkin] as reply_checkin:
     "Don't mention it—you patched up alright? Looked like you took {adj.hit|a} hit back there."
   say [role=companion_exchange_night] as reply_night:
     "No problem. {clause.night_warning} {clause.stay_sharp}"
   say [role=companion_exchange_reply, actor.style=supportive] as reply_supportive:
-    "Anytime. Nobody's making it through these {noun.zombie|s} alone anyway. {clause.stay_sharp}"
+    "Anytime. Nobody's making it through these {noun.zombie|plural} alone anyway. {clause.stay_sharp}"
   say [role=companion_exchange_reply] as reply_general:
     "Just doing what needed doing. {clause.stay_sharp}"

@@ -26,7 +26,7 @@ story convo.gossip.media
   say [topic=music_radio]:
     "Caught {slot.show.name} playing {slot.gossip_time}. Nice break from all the static."
   say [default]:
-    "Caught {slot.show.name} {slot.gossip_time}. Nice to forget about the {noun.zombie|s} for five minutes."
+    "Caught {slot.show.name} {slot.gossip_time}. Nice to forget about the {noun.zombie|plural} for five minutes."
 
     choice positive (intent=AGREE, subject=MEDIA_GOSSIP, utility=openness, ai_bias=compassion+|sociability+|warm+|cheerful+|friend+, tone=warm):
       label: "Agree — it's good for morale"
@@ -146,7 +146,7 @@ story convo.gossip.media
         end
 
       reply [actor.style=shaken|exhausted]:
-        "Look, I just needed five minutes not thinking about the {noun.zombie|s}, alright?"
+        "Look, I just needed five minutes not thinking about the {noun.zombie|plural}, alright?"
         do relationship.approval -2
         do morale -3
         do mood.stressed

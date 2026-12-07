@@ -185,12 +185,16 @@ You never need to write `(priority ...)` numbers:
 | `{role}`, `{destination}`, `{direction}`, `{eta}`, `{content}` | Dynamic Q&A / whereabouts / fact payload values |
 | `{end}` | Smart sentence-ending punctuation |
 
-### Token Filters & Optional Tokens
+### Token Filters, Smart Numbers & Optional Tokens (`PsychopatzCore.ConvoEngine.TextFilters`)
 - `{?clause.night_warning}` — Optional token: expands if matched, otherwise cleanly omitted.
-- `{noun.zombie|s}` — Pluralize (`walker` → `walkers`).
+- `{noun.zombie|plural}` / `{noun.zombie|plural:slot.count}` — Pluralize with irregular support (`walker` → `walkers`, `knife` → `knives`, `man` → `men`; singular when count == 1).
+- `{noun.zombie|count:slot.count}` — Smart count phrase (`0` → `"no walkers"`, `1` → `"a walker"`, `5` → `"5 walkers"`).
+- `{slot.count|approx}` — Natural spoken estimate (`0` → `"none"`, `1` → `"one"`, `2–3` → `"a couple"`, `4–6` → `"a few"`, `7–10` → `"several"`, `11–15` → `"about a dozen"`, `16+` → `"a whole pack"`).
+- `{slot.toll.amount|money}` / `{slot.count|commas}` — Comma-formatted currency/numbers (`1250` → `"$1,250"` / `"1,250"`).
+- `{act|verb:listener}` / `{act|verb:slot.count}` — Present-tense verb agreement for either an actor prefix or a numeric count.
 - `{adj.fight|a}` — Add `a`/`an` (`ugly` → `an ugly`, `rough` → `a rough`).
-- `{opener.relief|cap}` — Capitalize first letter.
-- `{mention.items|list}` / `{mention.items|list_a}` — Format item lists (`a bandage and canned beans`).
+- `{opener.relief|cap}` / `{word|lower}` — Capitalize or lowercase first letter.
+- `{mention.items|list}` / `{mention.items|list_a}` / `|or` / `|or_a` — Format item lists (`a bandage and canned beans`).
 
 ---
 
