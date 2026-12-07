@@ -86,6 +86,13 @@ function Health.EnterIncapacitated(record, zombie, reason)
             health.incapacitatedReason
         )
     end
+    if PNC.CarryService and PNC.CarryService.FleeRescue
+        and type(PNC.CarryService.FleeRescue.ConsiderRescueForDownedActor) == "function"
+    then
+        PNC.CarryService.FleeRescue.ConsiderRescueForDownedActor(record, {
+            reason = health.incapacitatedReason,
+        })
+    end
     return true
 end
 

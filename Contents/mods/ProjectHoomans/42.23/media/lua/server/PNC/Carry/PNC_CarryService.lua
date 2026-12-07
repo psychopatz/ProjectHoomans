@@ -17,10 +17,12 @@ local Const = PNC.Const or {}
 local Policy = require "PNC/Carry/PNC_CarryService_Policy"
 local Runtime = require "PNC/Carry/PNC_CarryService_Runtime"
 local CommandHandler = require "PNC/Carry/PNC_CarryService_Commands"
+local FleeRescue = require "PNC/Carry/PNC_CarryService_FleeRescue"
 
 CarryService.Policy = Policy
 CarryService.Runtime = Runtime
 CarryService.CommandHandler = CommandHandler
+CarryService.FleeRescue = FleeRescue
 
 CarryService.SelectCarryStyle = Policy.SelectCarryStyle
 CarryService.ResolveBlueprintId = Policy.ResolveBlueprintId

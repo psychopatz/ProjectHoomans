@@ -80,6 +80,17 @@ function Flee.StartFlee(record, opts, at)
             poolID = "semantic.combat.flee",
         }, now)
     end
+    local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
+    if fleeRescue and type(fleeRescue.ConsiderRescueForFleeingActor) == "function" then
+        fleeRescue.ConsiderRescueForFleeingActor(record, {
+            threatX = tx,
+            threatY = ty,
+            reason = reason,
+            panic = opts.panic,
+            stress = opts.stress,
+            threatCount = opts.threatCount,
+        })
+    end
     return true, record.fleeState
 end
 
@@ -97,6 +108,10 @@ function Flee.Step(record, at, zombie)
     if dist >= (tonumber(st.safeDist) or DEFAULT_SAFE_DISTANCE) then
         st.active = false
         st.migrated = true
+        local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
+        if fleeRescue and type(fleeRescue.OnCarrierReachedSafety) == "function" then
+            fleeRescue.OnCarrierReachedSafety(record, "flee_safe_arrival")
+        end
         -- Handoff to strengthened AbstractTraversal far-migration!
         local Traversal = PNC.AbstractTraversal
         local group = record.abstractGroupId and PNC.AbstractGroups
@@ -119,7 +134,13 @@ function Flee.Step(record, at, zombie)
         and PNC.Registry.GetLiveZombie(record.id)) or nil
     local common = PNC.BehaviorCommon
     if common and type(common.MoveRecord) == "function" then
-        common.MoveRecord(record, body, gx, gy, tonumber(record.z) or 0, "run", 1.5, "flee")
+        local gait = "run"
+        if PNC.ActorControl and PNC.ActorControl.IsLocomotiveCarrier
+            and PNC.ActorControl.IsLocomotiveCarrier(record)
+        then
+            gait = "walk"
+        end
+        common.MoveRecord(record, body, gx, gy, tonumber(record.z) or 0, gait, 1.5, "flee")
     end
     return true, "fleeing"
 end

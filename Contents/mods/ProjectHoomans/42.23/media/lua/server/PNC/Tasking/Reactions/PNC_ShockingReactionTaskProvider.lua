@@ -258,6 +258,16 @@ function Provider.Start(lease, assignment)
     then
         PNC.SocialEventHooks.RecordWitnessedEvent(rec, reaction.socialEventId, event.sourceId, at)
     end
+    if reaction.intent == "SmartFlee" then
+        local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
+        if fleeRescue and type(fleeRescue.ConsiderRescueForFleeingActor) == "function" then
+            fleeRescue.ConsiderRescueForFleeingActor(rec, {
+                threatX = event.x,
+                threatY = event.y,
+                reason = "smart_flee",
+            })
+        end
+    end
     return true
 end
 
@@ -439,12 +449,22 @@ end
 
 local function cleanupReaction(lease, reason)
     if type(lease) ~= "table" then return true end
+    local activeEntry = Provider.ActiveByLease[lease.leaseId]
     Provider.ActiveByLease[lease.leaseId] = nil
     Provider.OffersByNPC[tostring(lease.npcId or "")] = nil
     if PNC.Tasking and PNC.Tasking.Claims and type(PNC.Tasking.Claims.ReleaseByLease) == "function" then
         PNC.Tasking.Claims.ReleaseByLease(lease.leaseId, reason or "reaction_ended")
     end
     local rec = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(lease.npcId) or nil
+    if rec and activeEntry and activeEntry.reaction
+        and activeEntry.reaction.intent == "SmartFlee"
+        and tostring(reason or "") == "REACTION_COMPLETE"
+    then
+        local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
+        if fleeRescue and type(fleeRescue.OnCarrierReachedSafety) == "function" then
+            fleeRescue.OnCarrierReachedSafety(rec, "smart_flee_safe_complete")
+        end
+    end
     if rec and rec.runtime then
         if rec.runtime.reactionState and rec.runtime.reactionState.leaseId == lease.leaseId then
             rec.runtime.reactionState = nil

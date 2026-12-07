@@ -155,6 +155,19 @@ function H.Run(record, zombie, now)
         return true
     end
 
+    if record and type(record.fleeState) == "table"
+        and record.fleeState.active == true
+        and PNC.BehaviorFlee
+        and type(PNC.BehaviorFlee.Step) == "function"
+    then
+        local fled = PNC.BehaviorFlee.Step(record, now, zombie)
+        if fled then
+            notifyGroupPreemption(record, 1, "behavior_flee", now)
+            stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
+            return true
+        end
+    end
+
     if holdForIncomingMedicalCare(record, zombie, now) then
         notifyGroupPreemption(record, 2, "incoming_medical_care", now)
         stampOwnSub(record, prof, tStart, tFire, tTg, tTrt, tLoot, tRest)
