@@ -299,7 +299,8 @@ function Conversation.New(options)
             or nil
         local storyOffers = nil
         if storyID and offerRealizer and type(offerRealizer.PickAutonomous) == "function" then
-            local flowReg = PNC.ConvoEngine and PNC.ConvoEngine.FlowRegistry or nil
+            local flowReg = PNC.ConvoEngine
+                and (PNC.ConvoEngine.DialogueFlowRegistry or PNC.ConvoEngine.FlowRegistry) or nil
             local nodeID = social.storyNodeID or "start"
             if flowReg and type(flowReg.GetNode) == "function" then
                 local node = flowReg.GetNode(storyID, nodeID)

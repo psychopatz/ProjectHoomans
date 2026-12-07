@@ -353,6 +353,7 @@ function Transport.Deliver(rec, now, opts)
                     "eventType=" .. tostring(ev),
                     "aud=" .. tostring(aud),
                     "delivery=" .. deliveryMode,
+                    "line=" .. string.sub(tostring(opts.text or ""), 1, 96),
                 })
             end
         elseif beatAudit then

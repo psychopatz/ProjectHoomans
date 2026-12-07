@@ -31,10 +31,20 @@ Service.CrossFactionCooldownUntil = tonumber(Service.CrossFactionCooldownUntil) 
 Service.LastDiagnostics = Service.LastDiagnostics or {}
 
 local STORY_GOSSIP_ROTATION = {
-    { storyID = "story_gossip_world", topic = "world_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "WORLD_GOSSIP" },
-    { storyID = "story_gossip_radio", topic = "radio_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "RADIO_GOSSIP" },
-    { storyID = "story_gossip_media", topic = "media_gossip", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "MEDIA_GOSSIP" },
-    { storyID = "thematic_social", topic = "thematic_social", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "SOCIAL" },
+    { storyID = "convo.gossip.world", topic = "world_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "WORLD_GOSSIP" },
+    { storyID = "convo.gossip.radio", topic = "radio_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "RADIO_GOSSIP" },
+    { storyID = "convo.gossip.media", topic = "media_gossip", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "MEDIA_GOSSIP" },
+    { storyID = "knowledge.gossip.exchange", topic = "thematic_social", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "SOCIAL" },
+}
+local STORY_ID_BY_MOMENT_TOPIC = {
+    post_combat_relief = "combat.aftermath.debrief_exchange",
+    combat_aftermath = "combat.aftermath.debrief_exchange",
+    world_gossip = "convo.gossip.world",
+    radio_gossip = "convo.gossip.radio",
+    media_gossip = "convo.gossip.media",
+    camp_rest = "convo.camp_rest_break",
+    weather = "convo.weather_context",
+    travel = "convo.travel_excursion",
 }
 local storyRotationSeq = 0
 
@@ -107,15 +117,19 @@ local function selectAmbientTopicSeed(record, sitId, now)
             moment = Dir.GetRecentStoryMoment("world:nearby", now)
         end
         if type(moment) == "table" and tostring(moment.topic or "") ~= "" then
+            local mTopic = tostring(moment.topic)
+            local mappedStoryID = STORY_ID_BY_MOMENT_TOPIC[mTopic] or "convo.gossip.world"
             return {
                 motive = "INFORM",
                 intent = "SHARE_GROUNDED_NEWS",
                 speechAct = "INFORM",
                 subject = tostring(moment.kind or "WORLD_EVENT"),
-                topic = tostring(moment.topic),
+                topic = mTopic,
+                storyID = mappedStoryID,
                 modifiers = {
+                    storyID = mappedStoryID,
                     storyMomentKind = moment.kind,
-                    storyTopic = moment.topic,
+                    storyTopic = mTopic,
                     storyLabel = moment.label or (type(moment.meta) == "table" and moment.meta.label or nil),
                     situationId = sitId,
                 },
