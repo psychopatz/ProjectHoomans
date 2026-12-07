@@ -145,8 +145,8 @@ local function preflightArtifact(artifact, responses, poolContext)
 end
 
 local function register(capabilityCatalog, artifact)
-    local registry = PNC.ConvoEngine.DialogueFlowRegistry
-        or require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+    local registry = (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.FlowRegistry)
+        or require "PsychopatzCore/ConvoEngine/FlowRegistry"
     local responses = PNC.ConvoEngine.ResponseCatalog
         or require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
     artifact = type(artifact) == "table" and artifact or build(

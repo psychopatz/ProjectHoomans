@@ -1607,7 +1607,7 @@ T.suite("presence_body.presence_body_juliet", function()
         require "PNC/Semantics/PNC_SemanticCatalog"
         require "PNC/ConvoEngine/Registry"
         require "PNC/ConvoEngine/Manifest"
-        local FlowRegistry = require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+        local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
 
         local Registry = PNC.ConvoEngine.Registry
 

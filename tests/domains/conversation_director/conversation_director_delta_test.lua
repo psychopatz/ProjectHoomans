@@ -114,7 +114,7 @@ T.suite("conversation_director.conversation_director_delta", function()
         require "PNC/Semantics/PNC_SemanticCatalog"
         require "PNC/ConvoEngine/Registry"
 
-        local FlowRegistry = require("PNC/ConvoEngine/Dialogue/FlowRegistry")
+        local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")
         local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
         ConvoDSL.Reload("EN", { deferStream = false })
         local ChoicePolicy = require("PNC/ConvoEngine/Social/ChoicePolicy")

@@ -370,7 +370,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
             "PNC/Semantics/PNC_SemanticCatalog.lua"
         )
         local Registry = require
-            "PNC/ConvoEngine/Dialogue/FlowRegistry"
+            "PsychopatzCore/ConvoEngine/FlowRegistry"
         local Policy = T.load(
             "ProjectHoomans",
             "shared",

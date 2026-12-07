@@ -1356,8 +1356,8 @@ T.suite("presence_body.presence_body_charlie", function()
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
 
         local ResponseCatalog = PNC.ConvoEngine.ResponseCatalog
-        local FlowRegistry = PNC.ConvoEngine.DialogueFlowRegistry
-            or require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+        local FlowRegistry = (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.FlowRegistry)
+            or require "PsychopatzCore/ConvoEngine/FlowRegistry"
         local Generator = require "PNC/ConvoEngine/FlowGenerator"
 
         -- Verify parameterized task / command / quest templateIDs resolve to non-empty fallbacks.

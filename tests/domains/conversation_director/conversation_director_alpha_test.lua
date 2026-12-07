@@ -1671,7 +1671,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
 
         -- 4. Interactive ConvoEngine flow + player branching + multi-NPC policy scoring on combat.injury.triage_exchange.
         do
-            local FlowRegistry = require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+            local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
             local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
             ConvoDSL.EnsureActiveLanguage()
             ConvoDSL.FlushStream()
@@ -1748,7 +1748,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 "zombie wound beat matches laceration tier")
 
             -- 5c. Multi-NPC TurnPolicy + Conversation controller handles combat.injury.triage_exchange witness interjection.
-            local FlowRegistry = require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+            local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
             local TurnPolicy = require "PNC/ConvoEngine/Social/TurnPolicy"
             local Conversation = require "PNC/ConvoEngine/Social/Conversation"
             local Scene = require "PNC/ConvoEngine/Interaction/Scene"

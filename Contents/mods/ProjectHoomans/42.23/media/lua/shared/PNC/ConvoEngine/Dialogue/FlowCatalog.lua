@@ -2,7 +2,7 @@ PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 
 local Registry = require
-    "PNC/ConvoEngine/Dialogue/FlowRegistry"
+    "PsychopatzCore/ConvoEngine/FlowRegistry"
 local ConversationRegistry = require
     "PNC/ConvoEngine/Registry"
 

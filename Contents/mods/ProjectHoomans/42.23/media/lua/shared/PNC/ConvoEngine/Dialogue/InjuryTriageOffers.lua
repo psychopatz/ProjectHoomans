@@ -117,8 +117,8 @@ local function offersForNode(node)
                 dsl.FlushStream()
             end
         end
-        local reg = (PNC and PNC.ConvoEngine and PNC.ConvoEngine.DialogueFlowRegistry)
-            or require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+        local reg = (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.FlowRegistry)
+            or require "PsychopatzCore/ConvoEngine/FlowRegistry"
         local flow = type(reg) == "table" and type(reg.Get) == "function" and reg.Get(Offers.FLOW_ID) or nil
         nodes = (type(flow) == "table" and flow.nodes) or {}
     end

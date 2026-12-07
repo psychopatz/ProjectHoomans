@@ -302,7 +302,8 @@ function Conversation.New(options)
         local storyOffers = nil
         local storyNode = nil
         if storyID and offerRealizer and type(offerRealizer.PickAutonomous) == "function" then
-            local flowReg = PNC.ConvoEngine and PNC.ConvoEngine.DialogueFlowRegistry or nil
+            local flowReg = PsychopatzCore and PsychopatzCore.ConvoEngine
+                and PsychopatzCore.ConvoEngine.FlowRegistry or nil
             if flowReg and type(flowReg.GetNode) == "function" then
                 storyNode = flowReg.GetNode(storyID, social.storyNodeID)
                 if type(storyNode) == "table"

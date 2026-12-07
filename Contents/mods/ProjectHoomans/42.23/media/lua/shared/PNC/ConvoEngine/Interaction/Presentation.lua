@@ -181,7 +181,8 @@ local function realizeStoryNode(storyID, nodeID, dialogueAct, projection, actorI
     if type(dsl) == "table" and type(dsl.EnsureActiveLanguage) == "function" then
         pcall(dsl.EnsureActiveLanguage)
     end
-    local flowReg = PNC.ConvoEngine and PNC.ConvoEngine.DialogueFlowRegistry or nil
+    local flowReg = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.FlowRegistry or nil
     if type(flowReg) ~= "table" or type(flowReg.GetNode) ~= "function" then
         return nil
     end

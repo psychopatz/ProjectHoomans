@@ -406,7 +406,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         T.addPackagePaths()
 
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local FlowRegistry = require "PNC/ConvoEngine/Dialogue/FlowRegistry"
+        local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
         local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
 
         local diag = ConvoDSL.Reload("EN")

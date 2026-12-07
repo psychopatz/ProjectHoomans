@@ -20,7 +20,8 @@ local function semanticFlowGraphProjection(view)
     if type(flow) ~= "table" then flow = {} end
     local flowID = activeFlow and activeFlow.flowID or flow.flowId
     if not flowID or tostring(flowID) == "" then return nil end
-    local registry = PNC.ConvoEngine and PNC.ConvoEngine.DialogueFlowRegistry
+    local registry = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.FlowRegistry or nil
     local definition = registry and type(registry.Get) == "function"
         and registry.Get(flowID) or nil
     if type(definition) ~= "table" or type(definition.nodes) ~= "table" then

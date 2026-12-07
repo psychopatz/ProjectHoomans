@@ -9,13 +9,14 @@ require "PNC/ConvoEngine/ConvoDSL/ConvoDSL_Schema"
 local Lexicon = PNC.ConvoEngine.Lexicon or require "PNC/ConvoEngine/Lexicon"
 
 local function resolveFlowRegistry()
-    if type(PNC.ConvoEngine.DialogueFlowRegistry) == "table" then
-        return PNC.ConvoEngine.DialogueFlowRegistry
+    if PsychopatzCore and PsychopatzCore.ConvoEngine
+        and type(PsychopatzCore.ConvoEngine.FlowRegistry) == "table"
+    then
+        return PsychopatzCore.ConvoEngine.FlowRegistry
     end
     if type(require) == "function" then
-        local ok, loaded = pcall(require, "PNC/ConvoEngine/Dialogue/FlowRegistry")
+        local ok, loaded = pcall(require, "PsychopatzCore/ConvoEngine/FlowRegistry")
         if ok and type(loaded) == "table" then
-            PNC.ConvoEngine.DialogueFlowRegistry = loaded
             return loaded
         end
     end
