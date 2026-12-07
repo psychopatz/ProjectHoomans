@@ -639,11 +639,11 @@ function Compiler.CompileFromText(rawText, record, player, options)
             rawText = rawText,
         }, nil
     end
-    local sem = PsychopatzCore and PsychopatzCore.Semantics or nil
+    local sem = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU or nil
     local splitter = sem and sem.ClauseSplitter
-        or require "PsychopatzCore/Semantics/PsychopatzSemanticClauseSplitter"
+        or require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticClauseSplitter"
     local parser = sem and sem.Parser
-        or require "PsychopatzCore/Semantics/PsychopatzSemanticParser"
+        or require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticParser"
     local parsed = splitter.ParseScript(rawText, parser, options)
     local plan, err = Compiler.CompileIRList(parsed.steps, record, player)
     if not plan then return nil, err end

@@ -1379,7 +1379,7 @@ T.suite("presence_body.presence_body_alpha", function()
             },
         }
 
-        local Registry = require "PsychopatzCore/Semantics/PsychopatzSemanticRegistry"
+        local Registry = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticRegistry"
         Registry.Reset()
 
         local Compiler = require "PNC/ConvoEngine/BehaviorScriptCompiler"

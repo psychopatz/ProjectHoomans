@@ -1,6 +1,6 @@
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
-local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local Registry = Semantic.Registry
 local Social = PNC.ConvoEngine.SocialCatalog or {}
 PNC.ConvoEngine.SocialCatalog = Social

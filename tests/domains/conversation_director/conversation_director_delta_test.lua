@@ -44,7 +44,7 @@ T.suite("conversation_director.conversation_director_delta", function()
 
         PsychopatzCore = PsychopatzCore or {}
         local Core = require "PsychopatzCore/00_PsychopatzCore_Init"
-        local Predicate = require "PsychopatzCore/Semantics/PsychopatzSemanticPredicate"
+        local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
         local ScopedEvents = Core.ScopedWorldEvents
         local CoreKnowledge = require "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
         local Observer = Core.VanillaEventObserver

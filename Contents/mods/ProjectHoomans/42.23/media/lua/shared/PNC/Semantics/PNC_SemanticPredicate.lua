@@ -7,7 +7,7 @@ PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 
 local Predicate = require
-    "PsychopatzCore/Semantics/PsychopatzSemanticPredicate"
+    "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
 PNC.Semantics.Predicate = Predicate
 
 return Predicate

@@ -4048,7 +4048,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local Addressing = require "PsychopatzCore/Semantics/PsychopatzSemanticGroupAddressing"
+        local Addressing = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticGroupAddressing"
         require "PNC/ConvoEngine/PatienceTracker"
         require "PNC/ConvoEngine/TokenFormatter"
         require "PNC/ConvoEngine/Lexicon"

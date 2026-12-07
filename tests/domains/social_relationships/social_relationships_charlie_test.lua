@@ -4168,7 +4168,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
         -- absent.  Generic PsychopatzCore compatibility remains a separate boundary.
         PNC = { Semantics = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
-        local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",

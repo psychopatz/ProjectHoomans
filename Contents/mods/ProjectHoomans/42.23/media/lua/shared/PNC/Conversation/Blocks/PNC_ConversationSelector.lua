@@ -137,10 +137,10 @@ function Selector.SelectBlock(categoryID, context)
         }
     end
 
-    if PsychopatzCore and PsychopatzCore.Semantics
-        and type(PsychopatzCore.Semantics.SelectDialogueBlock) == "function"
+    if PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+        and type(PsychopatzCore.ConvoEngine.NLU.SelectDialogueBlock) == "function"
     then
-        local coreBlock, coreOutcome = PsychopatzCore.Semantics.SelectDialogueBlock(categoryID, context)
+        local coreBlock, coreOutcome = PsychopatzCore.ConvoEngine.NLU.SelectDialogueBlock(categoryID, context)
         if coreBlock then
             local entryNode = coreBlock.entryNode or "opening"
             local node = coreBlock.nodes and coreBlock.nodes[entryNode]
@@ -160,7 +160,7 @@ function Selector.SelectBlock(categoryID, context)
                 totalWeight = 1,
                 eligibleCount = 1,
                 candidates = diagnostics,
-                source = "PsychopatzCore.Semantics",
+                source = "PsychopatzCore.ConvoEngine.NLU",
             }
         end
     end

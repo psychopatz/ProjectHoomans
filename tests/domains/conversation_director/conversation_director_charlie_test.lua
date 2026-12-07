@@ -955,7 +955,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
 
         -- Load Core + ProjectHoomans ConvoEngine stack
         T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Semantics/PsychopatzSemantic.lua")
+        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")
@@ -3852,7 +3852,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         }
 
         T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Semantics/PsychopatzSemantic.lua")
+        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")

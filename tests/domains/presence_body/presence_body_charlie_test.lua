@@ -534,8 +534,8 @@ T.suite("presence_body.presence_body_charlie", function()
             end
         end
 
-        local Sem = require "PsychopatzCore/Semantics/PsychopatzSemantic"
-        local Grammar = require "PsychopatzCore/Semantics/PsychopatzSemanticEnglishGrammar"
+        local Sem = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
+        local Grammar = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticEnglishGrammar"
         local Formatter = require "PNC/ConvoEngine/TokenFormatter"
 
         -- 1. Pronoun classification: "Us", "I", "She", "They"
@@ -622,11 +622,11 @@ T.suite("presence_body.presence_body_charlie", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local NLP = require "PsychopatzCore/Semantics/PsychopatzSemanticEnglishNLP"
-        local Normalizer = require "PsychopatzCore/Semantics/PsychopatzSemanticNormalizer"
-        local Registry = require "PsychopatzCore/Semantics/PsychopatzSemanticRegistry"
-        local Fuzzy = require "PsychopatzCore/Semantics/PsychopatzSemanticFuzzyMatcher"
-        local Parser = require "PsychopatzCore/Semantics/PsychopatzSemanticParser"
+        local NLP = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticEnglishNLP"
+        local Normalizer = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticNormalizer"
+        local Registry = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticRegistry"
+        local Fuzzy = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticFuzzyMatcher"
+        local Parser = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticParser"
 
         -- 1. Shorthand, dropped apostrophes & elongation collapse
         local n1 = Normalizer.Normalize("heyyyyy bro wats ur name???")
@@ -1349,7 +1349,7 @@ T.suite("presence_body.presence_body_charlie", function()
             ConvoEngine = {},
         }
 
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         require "PNC/Semantics/PNC_SemanticEngineFacts"
         require "PNC/Semantics/PNC_SemanticEngineEvents"
         require "PNC/ConvoEngine/Registry"

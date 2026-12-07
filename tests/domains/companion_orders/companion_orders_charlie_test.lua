@@ -2434,7 +2434,7 @@ T.suite("companion_orders.companion_orders_charlie", function()
         T.addPackagePaths()
 
         PNC = { Semantics = {} }
-        local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",

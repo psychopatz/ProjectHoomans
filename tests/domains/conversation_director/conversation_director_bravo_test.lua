@@ -3162,8 +3162,8 @@ T.suite("conversation_director.conversation_director_bravo", function()
         local Formatter = require "PNC/ConvoEngine/TokenFormatter"
         local Lexicon = require "PNC/ConvoEngine/Lexicon"
         local OfferRealizer = require "PNC/ConvoEngine/OfferRealizer"
-        local Normalizer = require "PsychopatzCore/Semantics/PsychopatzSemanticNormalizer"
-        local FollowUp = require "PsychopatzCore/Semantics/PsychopatzSemanticFollowUp"
+        local Normalizer = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticNormalizer"
+        local FollowUp = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticFollowUp"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
 
@@ -3265,7 +3265,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
         T.equal(Normalizer.Normalize("one of us").quantity, nil, "'one of' idiom not treated as quantity")
 
         -- 7. Live Parser.ParseCandidates elliptical follow-up fallback
-        local Parser = require "PsychopatzCore/Semantics/PsychopatzSemanticParser"
+        local Parser = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticParser"
         local liveWhere = Parser.ParseCandidates("where?", { context = ctxState })
         T.truthy(liveWhere.selected ~= nil and liveWhere.diagnostics.selectedPass == "followup"
             and liveWhere.selected.ir.action == "LOCATE" and liveWhere.selected.ir.target.key == "school",
@@ -3944,7 +3944,7 @@ print("PY_VOICE_GUARD_OK")
         PsychopatzCore.RuntimeRole = { AllowsServerCode = function() return true end }
         PsychopatzCore.Conversation = PsychopatzCore.Conversation or {}
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",

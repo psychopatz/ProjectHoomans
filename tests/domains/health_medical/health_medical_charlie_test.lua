@@ -729,7 +729,7 @@ T.suite("health_medical.health_medical_charlie", function()
             },
         }
 
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         require "PNC/Core/Base/PNC_Sandbox"
         require "PNC/Core/Events/PNC_EventDefinitions"
         local Wounds = require "PNC/Core/Health/PNC_NPCWounds"
@@ -2380,7 +2380,7 @@ T.suite("health_medical.health_medical_charlie", function()
         -- PNC_SocialFlavorDefinitions_* file is loaded; the medical phases must still
         -- select a bounded semantic response plan and selected wording.
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",

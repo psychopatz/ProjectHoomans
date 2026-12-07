@@ -105,7 +105,7 @@ local function slotValues(flow, node, ir)
     return output
 end
 
-local Predicate = require "PsychopatzCore/Semantics/PsychopatzSemanticPredicate"
+local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
 
 local function flowTrigger(flow, ir, context)
     local matches = Registry.MatchesAny(flow and flow.triggers, ir)

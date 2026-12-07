@@ -1637,8 +1637,8 @@ beat semantic.broken.demo
         -- Load Core Semantics
         require "PsychopatzCore/Actors/PsychopatzSocial"
         require "PsychopatzCore/ConvoEngine/DialogueFlow"
-        require "PsychopatzCore/Semantics/PsychopatzSemanticPackRegistry"
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPackRegistry"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 
         -- Load DT Semantic Pack
         require "DTCommon/DTCommon_SemanticPack"
@@ -1662,7 +1662,7 @@ beat semantic.broken.demo
         require "PNC/Conversation/Blocks/PNC_ConversationSelector"
         require "PNC/Semantics/PNC_CoreSemanticPack"
 
-        local CoreSemantics = PsychopatzCore.Semantics
+        local CoreSemantics = PsychopatzCore.ConvoEngine.NLU
         local HoomansPack = PNC.Semantics.CoreSemanticPack
 
         -- 1. Verify pack registration
@@ -1751,7 +1751,7 @@ beat semantic.broken.demo
         local selectedBlock, meta = PNC.Conversation.Selector.SelectBlock("WELLBEING", selectorContext)
         T.truthy(selectedBlock, "Dialogue block selected for WELLBEING via Core fallback")
         T.equal(selectedBlock.id, "hoomans_block_wellbeing_good", "Correct block chosen based on approval >= 20")
-        T.equal(meta.source, "PsychopatzCore.Semantics", "Source provenance is PsychopatzCore.Semantics")
+        T.equal(meta.source, "PsychopatzCore.ConvoEngine.NLU", "Source provenance is PsychopatzCore.ConvoEngine.NLU")
 
         -- Verify gate enforcement: negative approval cannot select wellbeing_good
         local hostileContext = {
@@ -2067,7 +2067,7 @@ beat semantic.broken.demo
         PsychopatzCore.RuntimeRole = { AllowsServerCode = function() return true end }
         PsychopatzCore.Conversation = PsychopatzCore.Conversation or {}
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",

@@ -7,7 +7,7 @@
 PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 
-local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local IR = Semantic.IR
 local Contract = PNC.Semantics.InventoryQuery or {}
 PNC.Semantics.InventoryQuery = Contract

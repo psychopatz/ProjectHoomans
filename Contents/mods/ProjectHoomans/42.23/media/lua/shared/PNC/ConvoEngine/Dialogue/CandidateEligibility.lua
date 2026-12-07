@@ -8,7 +8,7 @@ PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local IR = Semantic.IR
 local ActionRisk = require "PNC/Semantics/PNC_SemanticActionRiskCatalog"
 

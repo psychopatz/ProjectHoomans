@@ -600,7 +600,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -1307,7 +1307,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -1480,7 +1480,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -1639,7 +1639,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
 
         local sourceDiagnostics = {}
@@ -1985,7 +1985,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")

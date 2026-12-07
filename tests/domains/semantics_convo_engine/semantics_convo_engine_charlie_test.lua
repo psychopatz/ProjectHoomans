@@ -2100,7 +2100,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")

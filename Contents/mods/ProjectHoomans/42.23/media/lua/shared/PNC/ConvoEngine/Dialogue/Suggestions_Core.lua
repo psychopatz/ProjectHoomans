@@ -14,8 +14,8 @@ local Suggestions = PNC.ConvoEngine.DialogueSuggestions or {}
 PNC.ConvoEngine.DialogueSuggestions = Suggestions
 local Predicates = PNC.ConvoEngine.SuggestionPredicates
     or require "PNC/ConvoEngine/Dialogue/SuggestionPredicates"
-local IR = PsychopatzCore.Semantics and PsychopatzCore.Semantics.IR
-    or require "PsychopatzCore/Semantics/PsychopatzSemanticIR"
+local IR = PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IR
+    or require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIR"
 local BranchOffers = PNC.ConvoEngine.DialogueBranchOffers
     or require "PNC/ConvoEngine/Dialogue/BranchOffers"
 local ActorConversationContext = PNC.Semantics.ActorConversationContext

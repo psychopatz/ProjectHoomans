@@ -8,7 +8,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.addPackagePaths()
 
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",
@@ -517,7 +517,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
         PNC = { Semantics = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Plan = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponsePlan.lua"
@@ -1307,7 +1307,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             },
         } } }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
@@ -1595,7 +1595,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.addPackagePaths()
 
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Catalog = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
@@ -1807,7 +1807,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Parser = Semantic.Parser
         local VerbFrameParser = Semantic.VerbFrameParser
         local ClausePreParser = Semantic.ClausePreParser
@@ -2145,7 +2145,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             package.path,
         }, ";")
 
-        local Sem = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        local Sem = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         require "PNC/Semantics/PNC_SemanticCatalog"
         pcall(require, "PNC/Semantics/PNC_SemanticConsumptionCatalog")
         require "PNC/Semantics/PNC_CoreSemanticPack"
@@ -2393,7 +2393,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -2599,7 +2599,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         local Context = Semantic.Context
         Context.ClearResolvers()
@@ -2664,7 +2664,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",

@@ -65,10 +65,10 @@ function Formatter.ResolveTokenRaw(tokens, key)
 end
 
 local function getGrammar()
-    local g = PsychopatzCore and PsychopatzCore.Semantics
-        and PsychopatzCore.Semantics.EnglishGrammar or nil
+    local g = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+        and PsychopatzCore.ConvoEngine.NLU.EnglishGrammar or nil
     if type(g) == "table" then return g end
-    local ok, loaded = pcall(require, "PsychopatzCore/Semantics/PsychopatzSemanticEnglishGrammar")
+    local ok, loaded = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticEnglishGrammar")
     if ok and type(loaded) == "table" then return loaded end
     return nil
 end

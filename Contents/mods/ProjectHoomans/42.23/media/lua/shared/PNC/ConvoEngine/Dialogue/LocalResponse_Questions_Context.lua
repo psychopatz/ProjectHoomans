@@ -14,7 +14,7 @@ if type(Facts) ~= "table" then
     local loaded = require "PNC/ConvoEngine/Dialogue/Facts"
     Facts = type(loaded) == "table" and loaded or nil
 end
-local Semantic = PsychopatzCore and PsychopatzCore.Semantics or nil
+local Semantic = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU or nil
 local IR = Semantic and Semantic.IR or nil
 local resolveMedicalBiteStatus = Internal.ResolveMedicalBiteStatus
 local resolveResidenceQuestion = Internal.ResolveResidenceQuestion

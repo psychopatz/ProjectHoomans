@@ -105,7 +105,7 @@ function Handshake.Report()
         return Handshake.LastReport.ok == true, Handshake.LastReport
     end
 
-    local semantic = PsychopatzCore and PsychopatzCore.Semantics or nil
+    local semantic = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU or nil
     local convoEngine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
     local parser = semantic and semantic.Parser or nil
     local router = convoEngine and convoEngine.DialogueRouter or nil

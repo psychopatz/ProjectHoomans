@@ -56,7 +56,7 @@ local function appendUnique(list, seen, value)
 end
 
 local function semanticRegistry()
-    local core = PsychopatzCore and PsychopatzCore.Semantics
+    local core = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
     return core and core.Registry or nil
 end
 

@@ -179,7 +179,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -595,7 +595,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             "it's nice to see you jordan",
         }
         for _, phrase in ipairs(pleasantries) do
-            local greetIR = PsychopatzCore.Semantics.Parser.Parse(phrase, { groupParticipants = jordanParticipants })
+            local greetIR = PsychopatzCore.ConvoEngine.NLU.Parser.Parse(phrase, { groupParticipants = jordanParticipants })
             T.equal(greetIR.intent, "GREET", "pleasantry parses as GREET: " .. phrase)
             local greetDecision = Policy.Decide(greetIR, state, {
                 llmEnabled = false,
@@ -629,7 +629,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             "1-on-1 projection populates groupParticipants for a known NPC")
         T.equal(projected.groupParticipants[1].fullName, "Jordan Bennett",
             "1-on-1 projection carries the known presentation displayName")
-        local oneOnOneGreet = PsychopatzCore.Semantics.Parser.Parse("nice to see you jordan", {
+        local oneOnOneGreet = PsychopatzCore.ConvoEngine.NLU.Parser.Parse("nice to see you jordan", {
             groupParticipants = projected.groupParticipants,
         })
         T.equal(oneOnOneGreet.intent, "GREET",
@@ -657,7 +657,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             { text = "so sorry about that", intent = "APOLOGIZE" },
         }
         for _, row in ipairs(casualExpectations) do
-            local res = PsychopatzCore.Semantics.Parser.Parse(row.text)
+            local res = PsychopatzCore.ConvoEngine.NLU.Parser.Parse(row.text)
             T.equal(res.intent, row.intent, "casual NLP parses '" .. row.text .. "' as " .. row.intent)
         end
 
@@ -665,7 +665,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         local DialogueTurn = T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueTurn.lua")
         local compoundTurn, compoundReason = DialogueTurn.Parse(
             "thanks jordan, nice to see you jordan",
-            function(clause, opts) return PsychopatzCore.Semantics.Parser.ParseCandidates(clause, opts) end,
+            function(clause, opts) return PsychopatzCore.ConvoEngine.NLU.Parser.ParseCandidates(clause, opts) end,
             { groupParticipants = jordanParticipants }
         )
         T.equal(compoundReason, "compound", "social + vocative comma turn splits into compound clauses")
@@ -675,7 +675,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
 
         local periodCompound, periodCompoundReason = DialogueTurn.Parse(
             "im psycho. nice to meet you jordan",
-            function(clause, opts) return PsychopatzCore.Semantics.Parser.ParseCandidates(clause, opts) end,
+            function(clause, opts) return PsychopatzCore.ConvoEngine.NLU.Parser.ParseCandidates(clause, opts) end,
             { groupParticipants = jordanParticipants }
         )
         T.equal(periodCompoundReason, "compound", "identity + pleasantry period turn splits into compound clauses")
@@ -684,7 +684,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(periodCompound.parts[2].candidates.selected.ir.intent, "GREET", "part 2 is GREET")
 
         -- Bare name answer during pendingIdentityExchange routes to IDENTITY_CLAIM_RECEIVED:
-        local bareNameIR = PsychopatzCore.Semantics.Parser.Parse("Psycho", {
+        local bareNameIR = PsychopatzCore.ConvoEngine.NLU.Parser.Parse("Psycho", {
             context = { pendingIdentityExchange = { kind = "PLAYER_NAME" } },
         })
         T.equal(bareNameIR.intent, "INFORM", "bare name during pendingIdentityExchange parses as INFORM")
@@ -716,7 +716,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             "zxvbnm plmokn",
         }
         for _, junk in ipairs(negativeControls) do
-            local res = PsychopatzCore.Semantics.Parser.Parse(junk)
+            local res = PsychopatzCore.ConvoEngine.NLU.Parser.Parse(junk)
             T.equal(res.action, nil, "negative control triggers no action: " .. junk)
             T.equal(res.intent, nil, "negative control triggers no intent: " .. junk)
         end
@@ -1095,7 +1095,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")

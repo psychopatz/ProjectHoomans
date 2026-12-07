@@ -9,7 +9,7 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Response = PNC.ConvoEngine.LocalResponse
 local Internal = Response and Response.Internal or {}
 Response.Internal = Internal
-local Semantic = PsychopatzCore and PsychopatzCore.Semantics or nil
+local Semantic = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU or nil
 local IR = Semantic and Semantic.IR or nil
 
 local RepeatAsk = require "PNC/ConvoEngine/Dialogue/LocalResponse_RepeatAsk"

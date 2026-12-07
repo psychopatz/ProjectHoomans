@@ -217,7 +217,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
                 SetCandidateSelector = function() end,
             },
         }
-        PsychopatzCore.Semantics = {
+        PsychopatzCore.ConvoEngine.NLU = {
             VERSION = 1,
             IR = { Validate = function() return true end },
             Parser = {
@@ -318,9 +318,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
             "capability handshake is emitted as a structured event")
 
         Handshake.LastReport = nil
-        local parserCandidates = PsychopatzCore.Semantics.Parser.ParseCandidates
+        local parserCandidates = PsychopatzCore.ConvoEngine.NLU.Parser.ParseCandidates
         local manifestSource = CustomTranslationManager.Systems.ProjectHoomans.Conversation
-        PsychopatzCore.Semantics.Parser.ParseCandidates = nil
+        PsychopatzCore.ConvoEngine.NLU.Parser.ParseCandidates = nil
         manifestSource.manifestPath = nil
         manifestSource._manifestState = "error"
         manifestSource._manifestPath = nil
@@ -334,7 +334,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.equal(traceEntries[#traceEntries].event,
             "semantic.capability_handshake",
             "capability mismatch remains visible as a structured event")
-        PsychopatzCore.Semantics.Parser.ParseCandidates = parserCandidates
+        PsychopatzCore.ConvoEngine.NLU.Parser.ParseCandidates = parserCandidates
         manifestSource.manifestPath = "media/translation/manifests/Conversation.json"
         manifestSource._manifestState = "loaded"
         manifestSource._manifestPath = "media/translation/manifests/Conversation.json"
@@ -355,7 +355,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -1598,7 +1598,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -2517,7 +2517,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -2807,7 +2807,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")

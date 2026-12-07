@@ -2886,7 +2886,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         local Plan = T.load(
             "ProjectHoomans",

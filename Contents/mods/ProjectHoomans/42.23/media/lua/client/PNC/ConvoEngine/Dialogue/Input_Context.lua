@@ -11,7 +11,7 @@ PNC.ConvoEngine.DialogueInput = Input
 local Internal = Input.Internal or {}
 Input.Internal = Internal
 
-local Semantic = PsychopatzCore.Semantics
+local Semantic = PsychopatzCore.ConvoEngine.NLU
 PsychopatzCore.ConvoEngine = PsychopatzCore.ConvoEngine or {}
 local ConvoEngine = PsychopatzCore.ConvoEngine
 local DialogueRouter = ConvoEngine.DialogueRouter

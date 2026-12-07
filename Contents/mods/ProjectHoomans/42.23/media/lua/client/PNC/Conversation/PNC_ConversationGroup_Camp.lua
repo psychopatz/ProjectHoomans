@@ -4,7 +4,7 @@ local runtimeNow = Internal.RuntimeNow
 local audit = Internal.Audit
 
 local function cloneIR(value)
-    local semantics = PsychopatzCore and PsychopatzCore.Semantics
+    local semantics = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
     local ir = semantics and semantics.IR or nil
     if ir and type(ir.Clone) == "function" then return ir.Clone(value) end
     return value

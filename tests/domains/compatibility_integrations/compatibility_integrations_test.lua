@@ -2172,7 +2172,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         local CoreActors = require "PsychopatzCore/Actors/PsychopatzActors"
         local PlayerIdentity = CoreActors.PlayerIdentity
         local Social = CoreActors.Social
-        local Semantics = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        local Semantics = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local PackRegistry = Semantics.PackRegistry
         local ActorConversationService = require "PsychopatzCore/Conversation/PsychopatzActorConversationService"
 
@@ -3062,7 +3062,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         -- Hoomans semantic catalog selects the response and its bounded plan.
         PNC = { Semantics = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",

@@ -1427,7 +1427,7 @@ T.suite("presence_body.presence_body_delta", function()
         end, "leader-loss-message-test")
 
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
             "shared",

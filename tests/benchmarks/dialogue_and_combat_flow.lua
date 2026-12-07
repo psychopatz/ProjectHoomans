@@ -145,7 +145,7 @@ PNC.PerceptionService = {
 
 -- Load Core + ProjectHoomans ConvoEngine & Combat stack
 T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-local Semantic = T.load("PsychopatzCore", "common", "PsychopatzCore/Semantics/PsychopatzSemantic.lua")
+local Semantic = T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
 T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
 T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
 T.load("PsychopatzCore", "common", "PsychopatzCore/Events/PC_EventBus.lua")
@@ -490,7 +490,7 @@ end
 print("\n=== 2B. CROSS-MOD HELLO + HEADLESS + SEMANTIC FAREWELL ===")
 PNC.Translation = PNC.Translation or { GetKey = function(_, fb) return fb end }
 package.loaded["PNC/ConvoEngine/Registry"] = nil
-package.preload["PsychopatzCore/Semantics/PsychopatzSemantic"] = function() return Semantic end
+package.preload["PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"] = function() return Semantic end
 DTCommon = { GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry" }
 require "DTCommon/DTCommon_SemanticPack"
 T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ContextState.lua")

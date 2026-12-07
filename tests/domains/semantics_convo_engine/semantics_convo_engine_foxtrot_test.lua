@@ -13,7 +13,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -109,7 +109,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -121,7 +121,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local GeneratedLexicon = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/Generated/Lexicon/Catalog.lua"
+            "PsychopatzCore/ConvoEngine/NLU/Generated/Lexicon/Catalog.lua"
         )
         local Policy = T.load(
             "ProjectHoomans",
@@ -367,7 +367,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -577,7 +577,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -865,7 +865,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         PNC = {}
 
         local Semantic = T.load(
-            "PsychopatzCore", "common", "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCatalog.lua"
@@ -1544,7 +1544,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -1883,7 +1883,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -2608,7 +2608,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.addPackagePaths()
 
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Catalog = T.load(
             "ProjectHoomans",
             "shared",
@@ -2884,7 +2884,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.addPackagePaths()
 
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"

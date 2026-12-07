@@ -4,7 +4,7 @@
 PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 
-local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local Result = PNC.Semantics.LLMResult or {}
 PNC.Semantics.LLMResult = Result
 

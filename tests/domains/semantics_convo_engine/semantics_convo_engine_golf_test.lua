@@ -13,7 +13,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -1131,9 +1131,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
 
         -- uses shared kernel T
 
-        local Registry = require "PsychopatzCore/Semantics/PsychopatzSemanticRegistry"
-        local Parser = require "PsychopatzCore/Semantics/PsychopatzSemanticParser"
-        local Classifier = require "PsychopatzCore/Semantics/PsychopatzSemanticIntentClassifier"
+        local Registry = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticRegistry"
+        local Parser = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticParser"
+        local Classifier = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIntentClassifier"
 
         Registry.Reset()
         Classifier.ResetDatasets()
@@ -2325,7 +2325,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",
@@ -2650,7 +2650,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans",

@@ -177,7 +177,7 @@ T.suite("health_medical.health_medical_alpha", function()
             },
         }
 
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require "PNC/ConvoEngine/SpeechRealization"
         require "PNC/ConvoEngine/Social/Reaction"

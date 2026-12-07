@@ -1430,7 +1430,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
 
         T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/S11PolicyEvaluator.lua")
-        local Predicate = require "PsychopatzCore/Semantics/PsychopatzSemanticPredicate"
+        local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
         T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
@@ -1855,7 +1855,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         -- Current metadata contains the real authority boundary, never the phase
         -- vocabulary that described how the repository got here.
         PNC = { Semantics = {} }
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load("ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         local Reactions = T.load("ProjectHoomans", "shared",

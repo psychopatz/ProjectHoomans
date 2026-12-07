@@ -15,9 +15,8 @@ Pack.VERSION = 1
 
 function Pack.Register(core)
     core = core or PsychopatzCore
-    if not core or not core.Semantics
-        or type(core.Semantics.RegisterPack) ~= "function"
-    then
+    local nlu = core and core.ConvoEngine and core.ConvoEngine.NLU or nil
+    if not nlu or type(nlu.RegisterPack) ~= "function" then
         return nil, "core_semantics_unavailable"
     end
 
@@ -271,7 +270,7 @@ function Pack.Register(core)
         },
     }
 
-    local ok, err = core.Semantics.RegisterPack(spec)
+    local ok, err = nlu.RegisterPack(spec)
     if not ok then
         return nil, err
     end
@@ -279,7 +278,7 @@ function Pack.Register(core)
 end
 
 -- Auto-register if PsychopatzCore is already loaded
-if PsychopatzCore and PsychopatzCore.Semantics then
+if PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU then
     Pack.Register(PsychopatzCore)
 end
 

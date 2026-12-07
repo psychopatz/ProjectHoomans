@@ -9,7 +9,7 @@ PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
-local Semantic = PsychopatzCore.Semantics
+local Semantic = PsychopatzCore.ConvoEngine.NLU
 local IR = Semantic.IR
 local Normalizer = Semantic.Normalizer
 local Input = PNC.ConvoEngine.DialogueInput or {}

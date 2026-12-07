@@ -1,4 +1,4 @@
--- Intent phrase dataset for ConvoEngine / PsychopatzCore.Semantics.IntentClassifier.
+-- Intent phrase dataset for ConvoEngine / PsychopatzCore.ConvoEngine.NLU.IntentClassifier.
 -- Synced from companion_intents.json via compile_intent_dataset.py (no pre-exploded weight bloat).
 
 local dataset = {
@@ -525,8 +525,8 @@ local dataset = {
     },
 }
 
-if PsychopatzCore and PsychopatzCore.Semantics and PsychopatzCore.Semantics.IntentClassifier then
-    PsychopatzCore.Semantics.IntentClassifier.RegisterDataset("project_hoomans_en", dataset)
+if PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IntentClassifier then
+    PsychopatzCore.ConvoEngine.NLU.IntentClassifier.RegisterDataset("project_hoomans_en", dataset)
 end
 
 return dataset

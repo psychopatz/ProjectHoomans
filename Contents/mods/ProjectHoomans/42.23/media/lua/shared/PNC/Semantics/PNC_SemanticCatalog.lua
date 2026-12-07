@@ -1,11 +1,11 @@
 PNC = PNC or {}
 PNC.Semantics = PNC.Semantics or {}
 
-local Semantic = require "PsychopatzCore/Semantics/PsychopatzSemantic"
+local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
 local Registry = Semantic.Registry
 local Normalizer = Semantic.Normalizer
 local GeneratedLexicon = require
-    "PsychopatzCore/Semantics/Generated/Lexicon/Catalog"
+    "PsychopatzCore/ConvoEngine/NLU/Generated/Lexicon/Catalog"
 local ConversationRegistry = require
     "PNC/ConvoEngine/Registry"
 local CampSite = PNC.Semantics.CampSite

@@ -1287,7 +1287,7 @@ T.suite("presence_body.presence_body_juliet", function()
         local Semantic = T.load(
             "PsychopatzCore",
             "common",
-            "PsychopatzCore/Semantics/PsychopatzSemantic.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
@@ -1599,7 +1599,7 @@ T.suite("presence_body.presence_body_juliet", function()
             ConvoEngine = {},
         }
 
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         require "PsychopatzCore/ConvoEngine/DialogueState"
         require "PsychopatzCore/ConvoEngine/DialogueRouter"
         local Affordance = require "PsychopatzCore/ConvoEngine/Affordance"
@@ -2779,7 +2779,7 @@ T.suite("presence_body.presence_body_juliet", function()
 
         PNC = { Semantics = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
-        require "PsychopatzCore/Semantics/PsychopatzSemantic"
+        require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         local Catalog = T.load(
             "ProjectHoomans",
             "shared",
