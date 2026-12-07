@@ -161,6 +161,17 @@ local function closeInlineAsGoodbye()
 end
 
 function InlineChat.Submit(view, value, part)
+    -- If an active looter toll demand is open, allow natural free-text replies
+    -- ("pay", "take it", "backing out", "screw you") directly in InlineChat.
+    local tollConvo = PNC.FactionTollConversation
+    if tollConvo and tollConvo.ActiveDemand
+        and type(tollConvo.SubmitFreeText) == "function"
+        and tollConvo.SubmitFreeText(value) == true
+    then
+        State.hasUserSubmitted = true
+        InlineChat.Close("toll_decision_submitted")
+        return true, "toll_decision_submitted"
+    end
     if view and view.session
         and (view.session.busy == true or #(view.session.queue or {}) > 0)
     then

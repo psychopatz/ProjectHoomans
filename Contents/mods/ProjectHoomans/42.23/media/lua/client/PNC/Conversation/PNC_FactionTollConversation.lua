@@ -83,6 +83,26 @@ function TollConvo.BuildChoices(demand)
     }
 end
 
+local function resolveSpeakerEntry(args)
+    local npcId = args and args.leaderNPCID and tostring(args.leaderNPCID) or nil
+    if not npcId or npcId == "" then return nil end
+    local snap = PNC.Network and PNC.Network.ClientState
+        and PNC.Network.ClientState.snapshots
+        and PNC.Network.ClientState.snapshots[npcId] or nil
+    local zombie = nil
+    if PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function" then
+        zombie = PNC.Registry.GetLiveZombie(npcId)
+    elseif PNC.ClientPresenceSync and type(PNC.ClientPresenceSync.ResolveBodyForNPC) == "function" then
+        zombie = PNC.ClientPresenceSync.ResolveBodyForNPC(npcId, snap)
+    end
+    return {
+        id = npcId,
+        name = (snap and snap.name) or tostring(args.factionName or "Looters"),
+        snapshot = snap,
+        zombie = zombie,
+    }
+end
+
 function TollConvo.HandleServerMessage(args)
     args = type(args) == "table" and args or {}
     if args.kind == "result" then
@@ -96,23 +116,22 @@ function TollConvo.HandleServerMessage(args)
     TollConvo.ActiveDemand = args
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
     local conv = PNC.Conversation
-    -- Open live conversation / toll prompt: try InlineChat on the looter
-    -- speaker if available, and always surface the interactive toll window so
-    -- the player sees the MarketSense item/cash demand and can Pay/Leave/Refuse.
-    if conv and conv.InlineChat and args.leaderNPCID
+    local entry = resolveSpeakerEntry(args) or args.guardEntry
+    -- Open strictly through the unified InlineChat / Conversation UI surface
+    -- (never the legacy standalone ISPNCFactionTollWindow popup).
+    if conv and conv.InlineChat and entry
         and type(conv.InlineChat.OpenForTarget) == "function"
     then
-        conv.InlineChat.OpenForTarget(args.leaderNPCID, player)
-    elseif conv and type(conv.Open) == "function" and args.guardEntry then
-        conv.Open(args.guardEntry, player)
+        conv.InlineChat.OpenForTarget(entry)
+        return true
     end
-    local tollUI = PNC.FactionTollUI
-    if not tollUI then
-        local ok, mod = pcall(require, "PNC/UI/Factions/PNC_FactionTollWindow")
-        if ok and type(mod) == "table" then tollUI = mod end
+    if conv and conv.InlineChat and type(conv.InlineChat.Open) == "function" then
+        conv.InlineChat.Open()
+        return true
     end
-    if tollUI and type(tollUI.Open) == "function" then
-        tollUI.Open(args)
+    if conv and type(conv.Open) == "function" and entry then
+        conv.Open(entry, player)
+        return true
     end
     return true
 end

@@ -210,15 +210,73 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.falsy(PNC.Factions.AreAtWar("fac_looters_mob", "fac_player"), "not at war during active standoff")
         T.truthy(PNC.FactionTolls.IsStandoffActive(companion, looter), "standoff gate active during player demand")
 
-        -- Verify client TollConvo opens real UI (TollWindow + InlineChat.OpenForTarget).
-        local openedUI = false
-        local openedInlineTarget = nil
-        PNC.FactionTollUI = { Open = function() openedUI = true end }
-        PNC.Conversation = { InlineChat = { OpenForTarget = function(id) openedInlineTarget = id end } }
+        -- Verify client TollConvo opens headless InlineChat (with entry table) and NOT legacy popup.
+        local openedLegacyUI = false
+        local openedInlineEntry = nil
+        PNC.FactionTollUI = { Open = function() openedLegacyUI = true end }
+        PNC.Conversation = { InlineChat = { OpenForTarget = function(entry) openedInlineEntry = entry end } }
         T.load("ProjectHoomans", "client", "PNC/Conversation/PNC_FactionTollConversation.lua")
         PNC.FactionTollConversation.HandleServerMessage(env.sent[1].payload)
-        T.truthy(openedUI, "client opened FactionTollUI")
-        T.equal(openedInlineTarget, "looter_1", "client opened InlineChat on looter speaker")
+        T.falsy(openedLegacyUI, "legacy ISPNCFactionTollWindow must NOT open")
+        T.truthy(type(openedInlineEntry) == "table" and openedInlineEntry.id == "looter_1", "headless InlineChat opened on looter speaker entry")
+    end)
+
+    T.test("respects_perception_los_hiding_and_never_demands_zero_dollars", function()
+        local env = bootstrapTollEnv()
+        env.addFaction({ id = "fac_l_vis", name = "Iron Hounds", archetypeID = "looter", status = "active", tags = { mobileToll = true } })
+        env.addFaction({ id = "fac_n_vis", name = "Travelers", archetypeID = "community", status = "active" })
+        local looter = { id = "l_vis", name = "Cliff", alive = true, presenceState = "live", factionID = "fac_l_vis", x = 100, y = 100, z = 0, health = { state = "normal" }, runtime = {} }
+        local neutral = { id = "n_vis", name = "Elena", alive = true, presenceState = "live", factionID = "fac_n_vis", x = 106, y = 100, z = 0, cash = 30, armed = false, personality = { bravery = 0.3 }, health = { state = "normal" }, runtime = {} }
+        env.addNPC(looter)
+        env.addNPC(neutral)
+
+        -- Player is closer (3 tiles) but hiding behind a wall (LOS blocked), wearing only clothes + ID Card.
+        local wornShirt = {
+            getFullType = function() return "Base.Tshirt_LongSleeve" end,
+            getDisplayName = function() return "Long Sleeve T-Shirt" end,
+            isEquipped = function() return true end,
+            getActualWeight = function() return 0.5 end,
+        }
+        local idCard = {
+            getFullType = function() return "Base.IDCard" end,
+            getDisplayName = function() return "ID Card" end,
+            isEquipped = function() return false end,
+            getActualWeight = function() return 0.1 end,
+        }
+        local hiddenPlayer = {
+            _username = "hidden_p",
+            getX = function() return 103 end,
+            getY = function() return 100 end,
+            getZ = function() return 0 end,
+            getInventory = function()
+                return {
+                    getItemsFromType = function() return { size = function() return 0 end } end,
+                    getItems = function()
+                        local arr = { wornShirt, idCard }
+                        return { size = function() return #arr end, get = function(_, idx) return arr[idx + 1] end }
+                    end,
+                }
+            end,
+        }
+        env.addPlayer(hiddenPlayer)
+
+        -- LOS blocked to player (x=103), clear to neutral NPC (x=106).
+        PNC.Perception = {
+            CheckTileLOS = function(x1, y1, z1, x2, y2, z2)
+                if math.floor(x2) == 103 then return false, "blocked" end
+                return true, "clear"
+            end,
+        }
+
+        local created = PNC.FactionTolls.Pump(6000)
+        T.equal(created, 1, "looter engaged visible neutral NPC instead of hidden player")
+        T.equal(#env.sent, 0, "hidden player behind wall received NO toll demand")
+        T.truthy(PNC.FactionTolls.IsStandoffActive(looter, neutral), "looter started standoff with visible neutral NPC")
+
+        -- Verify InspectTargetTribute skips worn clothes/IDCard and never asks $0.
+        local tribute = PNC.FactionTollServiceInternal.InspectTargetTribute(hiddenPlayer, 12)
+        T.equal(tribute.mode, "cash_only", "worn clothes and IDCard skipped")
+        T.truthy((tonumber(tribute.cashAmount) or 0) >= 10, "cash demand is never $0")
     end)
 
     T.test("player_timeout_and_player_flee_escalate_to_aggro", function()

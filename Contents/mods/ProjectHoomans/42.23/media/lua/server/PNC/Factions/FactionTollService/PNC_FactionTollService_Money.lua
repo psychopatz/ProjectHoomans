@@ -88,11 +88,20 @@ local function marketSenseItemValue(fullType, item, opts)
     return math.max(5, math.floor(weight * 12))
 end
 
-local function isSkipTributeType(fullType)
+local function isSkipTributeType(fullType, item)
     local lower = string.lower(tostring(fullType or ""))
-    if lower == "" or lower == "base.money" or string.find(lower, "keyring", 1, true)
+    if lower == "" or lower == "base.money"
+        or string.find(lower, "keyring", 1, true)
         or string.find(lower, "key", 1, true)
+        or string.find(lower, "idcard", 1, true)
+        or string.find(lower, "socks", 1, true)
+        or string.find(lower, "underwear", 1, true)
+        or string.find(lower, "belt", 1, true)
     then
+        return true
+    end
+    -- Never demand basic equipped/worn clothes off someone's back.
+    if item and type(item.isEquipped) == "function" and item:isEquipped() == true then
         return true
     end
     return false
@@ -121,7 +130,7 @@ function H.InspectTargetTribute(actor, cashDemand, opts)
             for i = 0, math.min(count, 64) - 1 do
                 local item = items:get(i)
                 local ft = item and item.getFullType and tostring(item:getFullType() or "") or ""
-                if ft ~= "" and not isSkipTributeType(ft) then
+                if ft ~= "" and not isSkipTributeType(ft, item) then
                     local val = marketSenseItemValue(ft, item, opts)
                     if val > bestValue then
                         bestValue = val
@@ -203,7 +212,7 @@ function H.InspectTargetTribute(actor, cashDemand, opts)
 
     return {
         mode = "cash_only",
-        cashAmount = cashDemand,
+        cashAmount = math.max(10, cashDemand),
         itemFullType = nil,
         itemName = nil,
         itemValue = 0,

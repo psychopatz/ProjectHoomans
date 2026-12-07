@@ -548,22 +548,40 @@ function Tolls.ResolveNPCTollEncounter(looterRecord, looterFaction, victimRecord
     }
 end
 
-local function isWithinMobileRange(a, b)
-    local ax = a and (a.getX and tonumber(a:getX()) or tonumber(a.x)) or nil
-    local ay = a and (a.getY and tonumber(a:getY()) or tonumber(a.y)) or nil
-    local az = a and (a.getZ and tonumber(a:getZ()) or tonumber(a.z)) or 0
-    local bx = b and (b.getX and tonumber(b:getX()) or tonumber(b.x)) or nil
-    local by = b and (b.getY and tonumber(b:getY()) or tonumber(b.y)) or nil
-    local bz = b and (b.getZ and tonumber(b:getZ()) or tonumber(b.z)) or 0
-    if not ax or not ay or not bx or not by then return false end
-    if math.abs(az - bz) >= 1 then return false end
-    local dx = ax - bx
-    local dy = ay - by
-    return (dx * dx + dy * dy) <= MOBILE_TOLL_RANGE_SQ
+local SNEAK_TOLL_RANGE_SQ = 6 * 6
+local BUDGETED_LOS_OPTS = { budgeted = true }
+
+local function canLooterPerceiveTarget(looter, target)
+    local lx = looter and (looter.getX and tonumber(looter:getX()) or tonumber(looter.x)) or nil
+    local ly = looter and (looter.getY and tonumber(looter:getY()) or tonumber(looter.y)) or nil
+    local lz = looter and (looter.getZ and tonumber(looter:getZ()) or tonumber(looter.z)) or 0
+    local tx = target and (target.getX and tonumber(target:getX()) or tonumber(target.x)) or nil
+    local ty = target and (target.getY and tonumber(target:getY()) or tonumber(target.y)) or nil
+    local tz = target and (target.getZ and tonumber(target:getZ()) or tonumber(target.z)) or 0
+    if not lx or not ly or not tx or not ty then return false, math.huge end
+    if math.abs(lz - tz) >= 1 then return false, math.huge end
+    local dx = lx - tx
+    local dy = ly - ty
+    local dSq = dx * dx + dy * dy
+    local isSneaking = target.isSneaking and target:isSneaking() == true
+    local maxSq = isSneaking and SNEAK_TOLL_RANGE_SQ or MOBILE_TOLL_RANGE_SQ
+    if dSq > maxSq then return false, dSq end
+
+    -- Respect PNC.Perception shared budgeted LOS cache so players hiding
+    -- behind walls, fences, or inside houses are never spotted through walls.
+    if PNC.Perception and type(PNC.Perception.CheckTileLOS) == "function" then
+        local clear = PNC.Perception.CheckTileLOS(lx, ly, lz, tx, ty, tz, BUDGETED_LOS_OPTS)
+        if clear ~= true then
+            return false, dSq
+        end
+    end
+    return true, dSq
 end
 
 ---Bounded 1s encounter pump for mobile looter groups (players + neutral NPCs)
 ---and settled looters encountering neutral NPCs/teams.
+---Uses perception/LOS and picks the NEAREST perceived target (player or neutral
+---NPC) so looters never short-circuit to a hidden player over a visible neutral.
 function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
     now = nowMs(now)
     at = tonumber(at) or H.WorldAgeHours()
@@ -605,7 +623,13 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
             and Factions and type(Factions.IsMobileTollFaction) == "function"
             and Factions.IsMobileTollFaction(fac) == true
 
-        -- 1. Mobile looter group vs. Players.
+        -- Find the NEAREST perceived eligible target (player OR neutral NPC/team)
+        -- so looters naturally confront whoever they actually see closest first.
+        local bestTarget = nil
+        local bestKind = nil
+        local bestDistSq = math.huge
+        local bestPlayerKey = nil
+
         if isMobileLooter and Core and type(Core.ForEachPlayer) == "function" then
             Core.ForEachPlayer(function(player)
                 local key = H.PlayerKey(player, at)
@@ -613,45 +637,27 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                 local playerFaction = Factions
                     and Factions.GetDiplomacyFactionForPlayerKey
                     and Factions.GetDiplomacyFactionForPlayerKey(key) or nil
-                if H.Eligible(fac, playerFaction, key, at)
-                    and isWithinMobileRange(looter, player)
-                then
-                    if type(insideByPlayer) == "table" then
-                        insideByPlayer[key] = insideByPlayer[key] or {}
-                        insideByPlayer[key][fac.id] = true
-                    end
-                    local previous = Tolls.InsideByPlayerKey[key] or {}
-                    if not previous[fac.id] and not Tolls.PendingByPlayerKey[key] then
-                        local squadCount = countNearbySquadMembers(
-                            looter,
-                            function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
-                            16
-                        )
-                        local mobileSite = {
-                            id = "mobile:" .. tostring(fac.id),
-                            name = tostring(fac.name or "Looters") .. " Patrol",
-                            currentPopulation = squadCount,
-                            leaderId = looter.id,
-                            mobile = true,
-                        }
-                        if H.CreateDemand(player, key, fac, mobileSite, at) then
-                            local demand = Tolls.PendingByPlayerKey[key]
-                            Tolls.EmitTollConvoBeat(
-                                looter,
-                                player,
-                                demandRoleForTribute(demand),
-                                demand,
-                                now
-                            )
-                            triggered = triggered + 1
+                if H.Eligible(fac, playerFaction, key, at) then
+                    local perceived, dSq = canLooterPerceiveTarget(looter, player)
+                    if perceived then
+                        if type(insideByPlayer) == "table" then
+                            insideByPlayer[key] = insideByPlayer[key] or {}
+                            insideByPlayer[key][fac.id] = true
+                        end
+                        local previous = Tolls.InsideByPlayerKey[key] or {}
+                        if not previous[fac.id] and not Tolls.PendingByPlayerKey[key]
+                            and dSq < bestDistSq
+                        then
+                            bestDistSq = dSq
+                            bestTarget = player
+                            bestKind = "player"
+                            bestPlayerKey = key
                         end
                     end
                 end
             end)
         end
 
-        -- 2. Any looter squad (mobile OR settled) vs. Neutral NPCs / Other Teams
-        --    (strictly excluding player-owned companions!).
         local lx = tonumber(looter.x)
         local ly = tonumber(looter.y)
         if lx and ly then
@@ -666,7 +672,6 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                     end
                 end
             end
-            local handledVictims = {}
             local limit = math.min(#nearby, MAX_NEARBY_VICTIMS)
             for j = 1, limit do
                 local victim = nearby[j]
@@ -675,22 +680,58 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                     and (not victim.health or victim.health.state ~= "incapacitated")
                     and not isPlayerOwnedCompanion(victim)
                     and not Tolls.IsLooterRecord(victim)
-                    and isWithinMobileRange(looter, victim)
                 then
-                    local vKey = Tolls.VictimGroupKey(victim)
-                    if vKey and not handledVictims[vKey] then
-                        handledVictims[vKey] = true
-                        local ok = Tolls.ResolveNPCTollEncounter(
-                            looter,
-                            fac,
-                            victim,
-                            { now = now, worldAgeHours = at }
-                        )
-                        if ok then
-                            triggered = triggered + 1
+                    local perceived, dSq = canLooterPerceiveTarget(looter, victim)
+                    if perceived and dSq < bestDistSq then
+                        local vKey = Tolls.VictimGroupKey(victim)
+                        local key = pairKey(entry.groupKey, vKey)
+                        if vKey and not Tolls.ActiveStandoffs[key]
+                            and not Tolls.IsTargetPacified(entry.groupKey, vKey, at)
+                            and (tonumber(Tolls.EncounterCooldownByPair[key]) or 0) <= now
+                        then
+                            bestDistSq = dSq
+                            bestTarget = victim
+                            bestKind = "npc"
+                            bestPlayerKey = nil
                         end
                     end
                 end
+            end
+        end
+
+        if bestKind == "player" and bestTarget and bestPlayerKey then
+            local squadCount = countNearbySquadMembers(
+                looter,
+                function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
+                16
+            )
+            local mobileSite = {
+                id = "mobile:" .. tostring(fac.id),
+                name = tostring(fac.name or "Looters") .. " Patrol",
+                currentPopulation = squadCount,
+                leaderId = looter.id,
+                mobile = true,
+            }
+            if H.CreateDemand(bestTarget, bestPlayerKey, fac, mobileSite, at) then
+                local demand = Tolls.PendingByPlayerKey[bestPlayerKey]
+                Tolls.EmitTollConvoBeat(
+                    looter,
+                    bestTarget,
+                    demandRoleForTribute(demand),
+                    demand,
+                    now
+                )
+                triggered = triggered + 1
+            end
+        elseif bestKind == "npc" and bestTarget then
+            local ok = Tolls.ResolveNPCTollEncounter(
+                looter,
+                fac,
+                bestTarget,
+                { now = now, worldAgeHours = at }
+            )
+            if ok then
+                triggered = triggered + 1
             end
         end
     end
