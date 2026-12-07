@@ -150,6 +150,9 @@ function Behavior.ResolveIntent(observerRecord, target, context)
             PNC.FactionTolls.VictimGroupKey(targetRecord),
             at
         ) == true
+    local activeStandoff = PNC.FactionTolls
+        and type(PNC.FactionTolls.IsStandoffActive) == "function"
+        and PNC.FactionTolls.IsStandoffActive(observerRecord, target) == true
     local spec = {
         archetypeID = observerFaction.archetypeID,
         policy = observerFaction.policy,
@@ -172,7 +175,7 @@ function Behavior.ResolveIntent(observerRecord, target, context)
         immediateSelfDefense =
             context.immediateSelfDefense == true
             or runtimeSelfDefense,
-        conversationParley = activeParley,
+        conversationParley = activeParley or activeStandoff,
         targetAggression = context.targetAggression == true
             or runtimeSelfDefense,
         observerStrength = context.observerStrength,

@@ -94,24 +94,25 @@ function TollConvo.HandleServerMessage(args)
     if args.kind ~= "demand" then return false end
 
     TollConvo.ActiveDemand = args
-    local choices = TollConvo.BuildChoices(args)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
     local conv = PNC.Conversation
-    -- Open through the unified InlineChat / Conversation UI surface (no legacy popup).
-    if conv and conv.InlineChat and type(conv.InlineChat.OpenPrompt) == "function" then
-        conv.InlineChat.OpenPrompt({
-            storyID = "convo.faction.looter_toll",
-            speakerName = tostring(args.factionName or "Looters"),
-            demandID = args.demandID,
-            choices = choices,
-            onChoice = function(choiceID) TollConvo.SubmitDecision(choiceID) end,
-            onFreeText = function(text) return TollConvo.SubmitFreeText(text) end,
-        }, player)
-        return true
-    end
-    if conv and type(conv.Open) == "function" and args.guardEntry then
+    -- Open live conversation / toll prompt: try InlineChat on the looter
+    -- speaker if available, and always surface the interactive toll window so
+    -- the player sees the MarketSense item/cash demand and can Pay/Leave/Refuse.
+    if conv and conv.InlineChat and args.leaderNPCID
+        and type(conv.InlineChat.OpenForTarget) == "function"
+    then
+        conv.InlineChat.OpenForTarget(args.leaderNPCID, player)
+    elseif conv and type(conv.Open) == "function" and args.guardEntry then
         conv.Open(args.guardEntry, player)
-        return true
+    end
+    local tollUI = PNC.FactionTollUI
+    if not tollUI then
+        local ok, mod = pcall(require, "PNC/UI/Factions/PNC_FactionTollWindow")
+        if ok and type(mod) == "table" then tollUI = mod end
+    end
+    if tollUI and type(tollUI.Open) == "function" then
+        tollUI.Open(args)
     end
     return true
 end

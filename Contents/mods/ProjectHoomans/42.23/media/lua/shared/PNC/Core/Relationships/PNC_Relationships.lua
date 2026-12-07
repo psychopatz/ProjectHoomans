@@ -16,6 +16,45 @@ local function tacticalClassOf(value)
     return Types.ResolveTacticalClass(value)
 end
 
+local function isPeacefulTollLooter(record, otherRecord, factions, otherOrg)
+    if not record or not factions or type(factions.IsLooterTollFaction) ~= "function" then
+        return false
+    end
+    local fid = factions.GetFactionID and factions.GetFactionID(record)
+        or record.factionID or record.factionId
+        or (record.affiliation and record.affiliation.factionID)
+    if not fid then return false end
+    local fac = factions.Registry and factions.Registry.byID
+        and factions.Registry.byID[fid] or nil
+    if not fac or not factions.IsLooterTollFaction(fac) then return false end
+    local now = Core and Core.Now and tonumber(Core.Now()) or 0
+    local rt = record.runtime
+    if type(rt) == "table" then
+        if (tonumber(rt.factionSelfDefenseUntil) or 0) > now then
+            return false
+        end
+        if rt.attackAction ~= nil then
+            return false
+        end
+    end
+    if otherOrg and factions.AreAtWar and factions.AreAtWar(fid, otherOrg) then
+        return false
+    end
+    -- If other is a player companion, check whether looters are at war with the
+    -- owner player's diplomacy faction.
+    if otherRecord and (otherRecord.recruited == true or otherRecord.ownerUsername or otherRecord.ownerOnlineID)
+        and factions.GetDiplomacyFactionForPlayerKey and factions.AreAtWar
+    then
+        local ownerKey = otherRecord.ownerPlayerKey
+            or (otherRecord.ownerUsername and ("player:" .. tostring(otherRecord.ownerUsername)))
+        local ownerFac = ownerKey and factions.GetDiplomacyFactionForPlayerKey(ownerKey) or nil
+        if ownerFac and factions.AreAtWar(fid, ownerFac.id) then
+            return false
+        end
+    end
+    return true
+end
+
 function Relationships.AreNPCsEnemies(source, target, options)
     local sourceTacticalClass
     local targetTacticalClass
@@ -53,6 +92,16 @@ function Relationships.AreNPCsEnemies(source, target, options)
             {}
         )
         return intent and intent.attackAllowed == true
+    end
+    if PNC.FactionTolls and type(PNC.FactionTolls.IsStandoffActive) == "function"
+        and PNC.FactionTolls.IsStandoffActive(source, target) == true
+    then
+        return false
+    end
+    if isPeacefulTollLooter(target, source, factions, sourceOrganization)
+        or isPeacefulTollLooter(source, target, factions, targetOrganization)
+    then
+        return false
     end
     if sourceOrganization and targetOrganization then
         if sourceOrganization == targetOrganization then

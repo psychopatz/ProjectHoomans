@@ -19,6 +19,39 @@ local DEMAND_LIFETIME_HOURS = 0.05
 local DEPARTURE_GRACE_HOURS = 0.02
 local PAID_PACIFICATION_HOURS = 24
 
+local FLEE_ESCALATE_DIST_SQ = 20 * 20
+
+local function escalatePlayerDemand(player, key, pending, reason, beatRole, at, now)
+    Tolls.PendingByPlayerKey[key] = nil
+    local previous = Tolls.InsideByPlayerKey[key] or {}
+    previous[pending.factionID] = nil
+    if PNC.CeasefireService and type(PNC.CeasefireService.RevokeCeasefire) == "function" then
+        PNC.CeasefireService.RevokeCeasefire(key, pending.factionID, reason)
+    end
+    local diplomacyFaction = Factions.GetDiplomacyFactionForPlayerKey
+        and Factions.GetDiplomacyFactionForPlayerKey(key) or nil
+    if not diplomacyFaction and Factions.EnsurePlayerDiplomacyFaction then
+        local ensured, _, createdFac = Factions.EnsurePlayerDiplomacyFaction(player, { worldAgeHours = at })
+        if ensured then diplomacyFaction = createdFac end
+    end
+    if diplomacyFaction and Factions.DeclareWar then
+        Factions.DeclareWar(pending.factionID, diplomacyFaction.id, {
+            worldAgeHours = at,
+            reason = "scripted",
+            instigatorFactionID = pending.factionID,
+        })
+    end
+    local leader = pending.leaderNPCID and PNC.Registry and PNC.Registry.Get
+        and PNC.Registry.Get(pending.leaderNPCID) or nil
+    if leader and type(Tolls.EmitTollConvoBeat) == "function" then
+        Tolls.EmitTollConvoBeat(leader, player, beatRole, pending, now)
+    end
+    if leader and type(Tolls.ActivateSquadAggro) == "function" then
+        Tolls.ActivateSquadAggro(leader, now)
+    end
+    H.Result(player, true, reason, pending)
+end
+
 function Tolls.Pump(now)
     now = tonumber(now) or (Core.Now and Core.Now()) or 0
     if Tolls.LastPumpAt
@@ -28,6 +61,9 @@ function Tolls.Pump(now)
     end
     Tolls.LastPumpAt = now
     local at = H.WorldAgeHours()
+    if type(Tolls.PumpActiveStandoffs) == "function" then
+        Tolls.PumpActiveStandoffs(now, at)
+    end
     local communities = Communities
         and Communities.List and Communities.List() or {}
     table.sort(communities, function(left, right)
@@ -43,11 +79,22 @@ function Tolls.Pump(now)
         local key = H.PlayerKey(player, at)
         if not key then return end
         local pending = Tolls.PendingByPlayerKey[key]
-        if pending and pending.expiresAt <= at then
-            Tolls.PendingByPlayerKey[key] = nil
-            local previous =
-                Tolls.InsideByPlayerKey[key] or {}
-            previous[pending.factionID] = nil
+        if pending then
+            local timedOut = (pending.expiresAtMs ~= nil and now >= pending.expiresAtMs)
+                or (pending.expiresAt ~= nil and pending.expiresAt <= at)
+            local fledOutOfRange = false
+            if not timedOut and pending.originX and pending.originY
+                and player and player.getX and player.getY
+            then
+                local dx = (tonumber(player:getX()) or 0) - pending.originX
+                local dy = (tonumber(player:getY()) or 0) - pending.originY
+                fledOutOfRange = (dx * dx + dy * dy) > FLEE_ESCALATE_DIST_SQ
+            end
+            if timedOut then
+                escalatePlayerDemand(player, key, pending, "toll_timeout_war", "toll_timeout_open", at, now)
+            elseif fledOutOfRange then
+                escalatePlayerDemand(player, key, pending, "toll_flee_war", "toll_flee_chase_open", at, now)
+            end
         end
         local previous =
             Tolls.InsideByPlayerKey[key] or {}

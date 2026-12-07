@@ -198,6 +198,7 @@ function Factions.ReconcileTerritorialLooterFactions()
             and faction.archetypeID == "looter"
             and not Factions.IsTerritorialTollFaction(faction)
         then
+            local matchedSettled = false
             for _, community in ipairs(
                 PNC.Communities.GetForFaction(factionID)
                     or {}
@@ -206,7 +207,23 @@ function Factions.ReconcileTerritorialLooterFactions()
                     and community.mode == "settled"
                 then
                     candidates[#candidates + 1] = factionID
+                    matchedSettled = true
                     break
+                end
+            end
+            if not matchedSettled
+                and type(faction.mobile) == "table"
+                and not (type(faction.tags) == "table" and faction.tags.noToll == true)
+                and not (type(faction.tags) == "table" and faction.tags.mobileToll == true)
+            then
+                faction.tags = type(faction.tags) == "table" and faction.tags or {}
+                faction.tags.mobileToll = true
+                Internal.touchFaction(faction)
+                if PNC.FactionBehavior and PNC.FactionBehavior.ReconcileFaction then
+                    PNC.FactionBehavior.ReconcileFaction(
+                        faction.id,
+                        "existing_mobile_looter_reconciled"
+                    )
                 end
             end
         end

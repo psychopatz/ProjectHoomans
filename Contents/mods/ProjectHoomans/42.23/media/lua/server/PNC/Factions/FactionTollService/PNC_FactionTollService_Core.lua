@@ -113,6 +113,8 @@ function H.Eligible(faction, playerFaction, key, at)
     )
 end
 
+local DEMAND_TIMEOUT_MS = 25000
+
 function H.CreateDemand(
     player,
     key,
@@ -121,12 +123,16 @@ function H.CreateDemand(
     at
 )
     if Tolls.PendingByPlayerKey[key] then return false end
+    local now = Core and Core.Now and tonumber(Core.Now()) or 0
     local baseAmount = H.DemandAmount(community)
     local tribute = type(H.InspectTargetTribute) == "function"
         and H.InspectTargetTribute(player, baseAmount) or {
             mode = "cash_only",
             cashAmount = baseAmount,
         }
+    local leaderNPCID = community and community.leaderId
+        or (type(H.RepresentativeNPCID) == "function" and H.RepresentativeNPCID(faction.id))
+        or nil
     local demand = {
         id = table.concat({
             faction.id,
@@ -138,6 +144,7 @@ function H.CreateDemand(
         factionName = faction.name,
         communityID = community.id,
         communityName = community.name,
+        leaderNPCID = leaderNPCID,
         amount = tribute.cashAmount or baseAmount,
         tributeMode = tribute.mode or "cash_only",
         itemFullType = tribute.itemFullType,
@@ -146,6 +153,10 @@ function H.CreateDemand(
         storyID = "convo.faction.looter_toll",
         createdAt = at,
         expiresAt = at + DEMAND_LIFETIME_HOURS,
+        createdAtMs = now,
+        expiresAtMs = now + DEMAND_TIMEOUT_MS,
+        originX = player and player.getX and tonumber(player:getX()) or nil,
+        originY = player and player.getY and tonumber(player:getY()) or nil,
     }
     Tolls.PendingByPlayerKey[key] = demand
     H.Send(player, {
@@ -155,6 +166,8 @@ function H.CreateDemand(
         factionName = demand.factionName,
         communityID = demand.communityID,
         communityName = demand.communityName,
+        leaderNPCID = demand.leaderNPCID,
+        timeoutMs = DEMAND_TIMEOUT_MS,
         amount = demand.amount,
         tributeMode = demand.tributeMode,
         itemFullType = demand.itemFullType,

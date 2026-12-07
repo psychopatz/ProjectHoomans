@@ -1,13 +1,18 @@
 -- Target-agnostic mobile & NPC-vs-NPC looter hold-up encounters.
 --
--- Extends PNC.FactionTolls beyond static settled communities + players so that:
---   1. Mobile looter groups (archetypeID == "looter" / groupType == "LOOTER")
---      demand money/tribute on sight before attacking (never shoot-on-sight).
---   2. Neutral NPCs that turned hostile (provokedByPlayer / self-defense) are
---      strictly excluded — extortion is exclusively a looter modus operandi.
---   3. Both players AND neutral NPCs/teams receive looter hold-up demands,
---      resolving via personality + combat odds + wealth (pay / flee / fight)
---      with spoken dialogue beats for nearby witnesses.
+-- Runs an O(active) staged conversation state machine driven directly by
+-- `world_looter_toll.convo` (`dialogue semantic.world.toll.demand`):
+--   Stage 1 (DEMANDING):  Looter inspects target cash/items via MarketSense,
+--                         faces target, holds fire, and speaks the demand beat.
+--   Stage 2 (RESPONDING): ~2.8s later, neutral NPC/team evaluates traits +
+--                         MarketSense value + combat odds and speaks reply
+--                         (pay / refuse / flee).
+--   Stage 3 (RESOLVING):  ~1.5s later, looter speaks final line and resolves:
+--                         pay -> 24h truce; refuse -> firefight/war;
+--                         flee -> looter barks chase line & turns aggro!
+--
+-- Strictly excludes player-owned companions (tolled once via their player) and
+-- provoked-hostile neutral NPCs (extortion is exclusively a looter MO).
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
@@ -26,11 +31,15 @@ local MOBILE_TOLL_RANGE = 14
 local MOBILE_TOLL_RANGE_SQ = MOBILE_TOLL_RANGE * MOBILE_TOLL_RANGE
 local ENCOUNTER_COOLDOWN_MS = 15000
 local PAID_PACIFICATION_HOURS = 24
+local STANDOFF_REPLY_DELAY_MS = 2800
+local STANDOFF_RESOLVE_DELAY_MS = 1500
 local MAX_LIVE_LOOTER_SCANS = 16
 local MAX_NEARBY_VICTIMS = 12
 
 Tolls.NPCPacifiedByPair = Tolls.NPCPacifiedByPair or {}
 Tolls.EncounterCooldownByPair = Tolls.EncounterCooldownByPair or {}
+Tolls.ActiveStandoffs = Tolls.ActiveStandoffs or {}
+Tolls.ActiveStandoffCount = tonumber(Tolls.ActiveStandoffCount) or 0
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -58,6 +67,14 @@ local function factionOf(record)
     local fac = Factions.Registry and Factions.Registry.byID
         and Factions.Registry.byID[fid] or nil
     return fac, fid
+end
+
+local function isPlayerOwnedCompanion(record)
+    if type(record) ~= "table" then return false end
+    return record.recruited == true
+        or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
+        or (record.ownerOnlineID ~= nil)
+        or (record.ownerPlayerKey ~= nil and tostring(record.ownerPlayerKey) ~= "")
 end
 
 ---Returns true ONLY for genuine looters (looter archetype faction or mobile
@@ -116,18 +133,68 @@ function Tolls.PacifyTargetPair(looterKey, victimKey, at, durationHours)
     return true
 end
 
-local function emitTollBeat(speaker, partner, role, now)
-    local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
-    if Beats and type(Beats.Emit) == "function" then
-        Beats.Emit("combat.looter_toll", {
-            anchor = speaker,
-            speaker = speaker,
-            partner = partner,
-            role = role,
-            poolID = "semantic.combat.looter_toll",
-            allowInCombat = false,
-        }, now)
+---O(1) hold-fire standoff check used by AreNPCsEnemies & FactionBehavior_Intent.
+function Tolls.IsStandoffActive(actorA, actorB)
+    if Tolls.ActiveStandoffCount > 0 and type(actorA) == "table" and type(actorB) == "table" then
+        local lA = Tolls.LooterGroupKey(actorA, factionOf(actorA))
+        local vB = Tolls.VictimGroupKey(actorB)
+        if lA and vB and Tolls.ActiveStandoffs[pairKey(lA, vB)] then
+            return true
+        end
+        local lB = Tolls.LooterGroupKey(actorB, factionOf(actorB))
+        local vA = Tolls.VictimGroupKey(actorA)
+        if lB and vA and Tolls.ActiveStandoffs[pairKey(lB, vA)] then
+            return true
+        end
     end
+    -- Check active pending player demand so neither the looter nor the player's
+    -- companions open fire while the player is reading/answering the toll.
+    local _, fidA = factionOf(actorA)
+    local _, fidB = factionOf(actorB)
+    for _, demand in pairs(Tolls.PendingByPlayerKey or {}) do
+        if type(demand) == "table" and demand.factionID then
+            if (fidA and fidA == demand.factionID) or (fidB and fidB == demand.factionID) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function demandRoleForTribute(tribute)
+    local mode = type(tribute) == "table" and tostring(tribute.tributeMode or tribute.mode or "") or ""
+    if mode == "item_and_cash" then return "toll_demand_item_cash_open" end
+    if mode == "item_only" then return "toll_demand_item_open" end
+    return "toll_demand_cash_open"
+end
+
+---Emits an actor-agnostic overhead dialogue beat from `world_looter_toll.convo`
+---(`dialogue semantic.world.toll.demand`) with MarketSense slot tokens.
+function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
+    local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not Beats or type(Beats.Emit) ~= "function" then return false end
+    local amount = tributeOrDemand and (tributeOrDemand.amount or tributeOrDemand.cashAmount) or 0
+    local itemName = tributeOrDemand and tributeOrDemand.itemName or "gear"
+    local partnerName = "stranger"
+    if type(partner) == "table" then
+        partnerName = tostring(partner.name or partner.username or partner.id or "stranger")
+    elseif partner ~= nil and partner.getUsername then
+        partnerName = tostring(partner:getUsername() or "stranger")
+    end
+    Beats.Emit("world.toll.demand", {
+        anchor = speaker,
+        speaker = speaker,
+        partner = partner,
+        role = tostring(role or "toll_demand_cash_open"),
+        poolID = "semantic.world.toll.demand",
+        tokens = {
+            ["slot.toll.amount"] = tostring(amount),
+            ["slot.item.name"] = tostring(itemName),
+            ["addressee.name"] = partnerName,
+        },
+        allowInCombat = false,
+    }, now)
+    return true
 end
 
 local function countNearbySquadMembers(originRecord, groupKeyFn, radius)
@@ -169,12 +236,32 @@ local function countNearbySquadMembers(originRecord, groupKeyFn, radius)
     return #members, members
 end
 
-local function readBravery(record)
-    local p = type(record) == "table" and (record.personality or record.traits) or nil
-    if type(p) == "table" and p.bravery ~= nil then
-        return clamp(p.bravery, 0, 1)
+function Tolls.ActivateSquadAggro(leaderRecord, now)
+    now = nowMs(now)
+    local _, members = countNearbySquadMembers(
+        leaderRecord,
+        function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
+        20
+    )
+    local hostileUntil = now + 60000
+    for i = 1, #members do
+        local m = members[i]
+        m.runtime = m.runtime or {}
+        m.runtime.factionSelfDefenseUntil = math.max(
+            tonumber(m.runtime.factionSelfDefenseUntil) or 0,
+            hostileUntil
+        )
+        m.isHostile = true
     end
-    return 0.5
+    return #members
+end
+
+local function readTrait(record, name, fallback)
+    local p = type(record) == "table" and (record.personality or record.traits) or nil
+    if type(p) == "table" and p[name] ~= nil then
+        return clamp(p[name], 0, 1)
+    end
+    return fallback
 end
 
 local function isRecordArmed(record)
@@ -182,43 +269,194 @@ local function isRecordArmed(record)
     if tostring(record.attackType or "") == tostring(PNC.Const and PNC.Const.ATTACK_TYPE_NONE or "none") then
         return false
     end
-    if record.equippedWeapon or record.primaryWeapon then return true end
-    local inv = record.inventory
-    if type(inv) == "table" and (inv.hasWeapon == true or inv.weapon ~= nil) then
-        return true
-    end
-    return record.armed ~= false
+    if record.armed == false then return false end
+    return true
 end
 
-local function readNPCWealth(record)
-    if type(record) ~= "table" then return 0 end
-    if tonumber(record.cash) ~= nil then
-        return math.max(0, math.floor(tonumber(record.cash) or 0))
+local function faceEachOther(a, b)
+    if not PNC.Registry or type(PNC.Registry.GetLiveZombie) ~= "function" then return end
+    local ba = a and a.id and PNC.Registry.GetLiveZombie(a.id) or nil
+    local bb = b and b.id and PNC.Registry.GetLiveZombie(b.id) or nil
+    if ba and bb and ba.faceLocation and bb.getX and bb.getY then
+        ba:faceLocation(bb:getX(), bb:getY())
     end
-    if type(record.inventory) == "table" and tonumber(record.inventory.cash) ~= nil then
-        return math.max(0, math.floor(tonumber(record.inventory.cash) or 0))
+    if bb and ba and bb.faceLocation and ba.getX and ba.getY then
+        bb:faceLocation(ba:getX(), ba:getY())
     end
-    return 0
 end
 
-local function deductNPCWealth(record, amount)
-    amount = math.max(0, math.floor(tonumber(amount) or 0))
-    if amount <= 0 then return true end
-    if tonumber(record.cash) ~= nil then
-        if record.cash < amount then return false end
-        record.cash = record.cash - amount
-        return true
+local function removeStandoff(key)
+    if Tolls.ActiveStandoffs[key] ~= nil then
+        Tolls.ActiveStandoffs[key] = nil
+        Tolls.ActiveStandoffCount = math.max(0, Tolls.ActiveStandoffCount - 1)
     end
-    if type(record.inventory) == "table" and tonumber(record.inventory.cash) ~= nil then
-        if record.inventory.cash < amount then return false end
-        record.inventory.cash = record.inventory.cash - amount
-        return true
-    end
-    return false
 end
 
----Target-agnostic AI-vs-AI looter toll resolution.
----Victim leader evaluates bravery, combat odds, and wealth -> pay | flee | refuse.
+local function evaluateEmergentNPCDecision(victim, looterCount, victimCount, tribute)
+    local bravery = readTrait(victim, "bravery", 0.5)
+    local aggression = readTrait(victim, "aggression", readTrait(victim, "temper", 0.35))
+    local greed = readTrait(victim, "greed", readTrait(victim, "selfish", 0.35))
+    local armed = isRecordArmed(victim)
+    local odds = victimCount / math.max(1, looterCount)
+    local cashNeed = tonumber(tribute.cashAmount) or 0
+    local cashHave = tonumber(tribute.cashAvailable) or 0
+    local hasItem = tribute.itemFullType ~= nil and tribute.itemFullType ~= ""
+    local canPay = (cashHave >= cashNeed) and (hasItem or cashNeed > 0)
+    local itemPain = clamp((tonumber(tribute.itemValue) or 0) / 100, 0, 0.45)
+
+    local fightScore = (bravery * 0.48)
+        + (aggression * 0.22)
+        + (greed * itemPain)
+        + (armed and 0.25 or -0.35)
+        + clamp((odds - 1.0) * 0.40, -0.40, 0.40)
+
+    if fightScore >= 0.62 then
+        return "refuse"
+    end
+    if canPay and (bravery >= 0.20 or odds >= 0.5) and (greed < 0.85 or not armed) then
+        return "pay"
+    end
+    return "flee"
+end
+
+local function finalizeStandoff(standoff, now, at)
+    local looter = standoff.looter
+    local victim = standoff.victim
+    local decision = standoff.decision
+    local tribute = standoff.tribute
+    removeStandoff(standoff.key)
+    Tolls.EncounterCooldownByPair[standoff.key] = now + ENCOUNTER_COOLDOWN_MS
+
+    if not looter or looter.alive == false or not victim or victim.alive == false then
+        return "standoff_aborted"
+    end
+
+    if decision == "pay" then
+        local paid = type(H.RemoveNPCTribute) == "function"
+            and H.RemoveNPCTribute(victim, tribute.cashAmount, tribute.itemFullType)
+            or false
+        if paid then
+            Tolls.PacifyTargetPair(standoff.looterKey, standoff.victimKey, at, PAID_PACIFICATION_HOURS)
+            Tolls.EmitTollConvoBeat(looter, victim, "toll_paid_open", tribute, now)
+            return "npc_toll_paid"
+        end
+        -- Victim couldn't actually hand over the demanded tribute -> looter turns aggro!
+        decision = "refuse"
+    end
+
+    if decision == "flee" then
+        Tolls.EmitTollConvoBeat(looter, victim, "toll_flee_chase_open", tribute, now)
+        local _, victimMembers = countNearbySquadMembers(victim, Tolls.VictimGroupKey, 16)
+        if PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
+            for i = 1, #victimMembers do
+                PNC.BehaviorFlee.StartFlee(victimMembers[i], {
+                    threatX = looter.x,
+                    threatY = looter.y,
+                    reason = "looter_toll_flee",
+                }, now)
+            end
+        end
+        -- Fleeing without paying turns the looters aggro so they pursue!
+        Tolls.ActivateSquadAggro(looter, now)
+        local _, victimFactionID = factionOf(victim)
+        if standoff.looterFaction and victimFactionID and Factions
+            and type(Factions.DeclareWar) == "function"
+        then
+            Factions.DeclareWar(standoff.looterFaction.id, victimFactionID, {
+                worldAgeHours = at,
+                reason = "scripted",
+                instigatorFactionID = standoff.looterFaction.id,
+            })
+        end
+        return "npc_toll_fled"
+    end
+
+    -- Refusal -> looter barks aggro line and both squads enter combat!
+    Tolls.EmitTollConvoBeat(looter, victim, "toll_refused_open", tribute, now)
+    if PNC.CeasefireService and type(PNC.CeasefireService.RevokeCeasefire) == "function" then
+        PNC.CeasefireService.RevokeCeasefire(standoff.victimKey, standoff.looterKey, "toll_refused")
+    end
+    local _, victimFactionID = factionOf(victim)
+    if standoff.looterFaction and victimFactionID and Factions
+        and type(Factions.DeclareWar) == "function"
+    then
+        Factions.DeclareWar(standoff.looterFaction.id, victimFactionID, {
+            worldAgeHours = at,
+            reason = "scripted",
+            instigatorFactionID = standoff.looterFaction.id,
+        })
+    end
+    Tolls.ActivateSquadAggro(looter, now)
+    local _, victimMembers = countNearbySquadMembers(victim, Tolls.VictimGroupKey, 16)
+    local hostileUntil = now + 60000
+    for i = 1, #victimMembers do
+        local v = victimMembers[i]
+        v.runtime = v.runtime or {}
+        v.runtime.factionSelfDefenseUntil = math.max(
+            tonumber(v.runtime.factionSelfDefenseUntil) or 0,
+            hostileUntil
+        )
+    end
+    return "npc_toll_refused_combat"
+end
+
+local function stepStandoff(standoff, now, at)
+    local looter = standoff.looter
+    local victim = standoff.victim
+    if not looter or looter.alive == false or not victim or victim.alive == false then
+        removeStandoff(standoff.key)
+        return "standoff_aborted"
+    end
+    if standoff.stage == "DEMANDING" then
+        if now < standoff.nextStageAt then return "demanding" end
+        local looterCount = countNearbySquadMembers(
+            looter,
+            function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
+            16
+        )
+        local victimCount = countNearbySquadMembers(victim, Tolls.VictimGroupKey, 16)
+        standoff.decision = standoff.forcedDecision
+            or evaluateEmergentNPCDecision(victim, looterCount, victimCount, standoff.tribute)
+        local replyRole = standoff.decision == "pay" and "toll_paid_reply"
+            or (standoff.decision == "flee" and "toll_flee_reply" or "toll_refused_reply")
+        Tolls.EmitTollConvoBeat(victim, looter, replyRole, standoff.tribute, now)
+        if standoff.decision == "flee" then
+            -- Victim bolts immediately after speaking; looter chases!
+            return finalizeStandoff(standoff, now, at)
+        end
+        standoff.stage = "RESPONDING"
+        standoff.nextStageAt = now + STANDOFF_RESOLVE_DELAY_MS
+        return "responding"
+    end
+    if standoff.stage == "RESPONDING" then
+        if now < standoff.nextStageAt then return "responding" end
+        return finalizeStandoff(standoff, now, at)
+    end
+    removeStandoff(standoff.key)
+    return "standoff_closed"
+end
+
+---O(active) pump for in-progress AI-vs-AI looter hold-up standoffs.
+function Tolls.PumpActiveStandoffs(now, at)
+    if Tolls.ActiveStandoffCount <= 0 then return 0 end
+    now = nowMs(now)
+    at = tonumber(at) or H.WorldAgeHours()
+    local list = {}
+    for _, standoff in pairs(Tolls.ActiveStandoffs) do
+        list[#list + 1] = standoff
+    end
+    local stepped = 0
+    for i = 1, #list do
+        if Tolls.ActiveStandoffs[list[i].key] == list[i] then
+            stepStandoff(list[i], now, at)
+            stepped = stepped + 1
+        end
+    end
+    return stepped
+end
+
+---Starts a staged `.convo` hold-up standoff between a looter squad and a
+---neutral NPC/team. Pass `opts.immediate = true` to step straight to outcome.
 function Tolls.ResolveNPCTollEncounter(looterRecord, looterFaction, victimRecord, opts)
     opts = type(opts) == "table" and opts or {}
     if not Tolls.IsLooterRecord(looterRecord) then
@@ -230,6 +468,9 @@ function Tolls.ResolveNPCTollEncounter(looterRecord, looterFaction, victimRecord
     if victimRecord.health and victimRecord.health.state == "incapacitated" then
         return false, "victim_incapacitated"
     end
+    if isPlayerOwnedCompanion(victimRecord) then
+        return false, "victim_is_player_companion"
+    end
     if Tolls.IsLooterRecord(victimRecord) then
         return false, "victim_is_looter"
     end
@@ -240,15 +481,18 @@ function Tolls.ResolveNPCTollEncounter(looterRecord, looterFaction, victimRecord
     local vKey = Tolls.VictimGroupKey(victimRecord)
     if lKey == vKey then return false, "same_group" end
 
+    local key = pairKey(lKey, vKey)
+    if Tolls.ActiveStandoffs[key] then
+        return false, "standoff_already_active"
+    end
     if Tolls.IsTargetPacified(lKey, vKey, at) then
         return false, "already_pacified"
     end
-    local cdKey = pairKey(lKey, vKey)
-    if (tonumber(Tolls.EncounterCooldownByPair[cdKey]) or 0) > now then
+    if (tonumber(Tolls.EncounterCooldownByPair[key]) or 0) > now then
         return false, "encounter_cooldown"
     end
 
-    local victimFaction, victimFactionID = factionOf(victimRecord)
+    local _, victimFactionID = factionOf(victimRecord)
     if looterFaction and victimFactionID and Factions then
         if Factions.AreAtWar and Factions.AreAtWar(looterFaction.id, victimFactionID) then
             return false, "already_at_war"
@@ -258,106 +502,47 @@ function Tolls.ResolveNPCTollEncounter(looterRecord, looterFaction, victimRecord
         end
     end
 
-    local looterCount, looterMembers = countNearbySquadMembers(
+    local looterCount = countNearbySquadMembers(
         looterRecord,
         function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
         16
     )
-    local victimCount, victimMembers = countNearbySquadMembers(
-        victimRecord,
-        Tolls.VictimGroupKey,
-        16
-    )
-    local demandAmount = tonumber(opts.amount)
-        or math.max(10, math.min(40, 8 + looterCount * 3))
-    local bravery = readBravery(victimRecord)
-    local armed = isRecordArmed(victimRecord)
-    local wealth = readNPCWealth(victimRecord)
-    local canPay = wealth >= demandAmount
-    local odds = victimCount / math.max(1, looterCount)
+    local baseAmount = tonumber(opts.amount) or math.max(10, math.min(40, 8 + looterCount * 3))
+    local tribute = type(H.InspectTargetTribute) == "function"
+        and H.InspectTargetTribute(victimRecord, baseAmount, opts)
+        or { mode = "cash_only", cashAmount = baseAmount, cashAvailable = tonumber(victimRecord.cash) or 0 }
 
-    -- Emit looter hold-up demand beat first so nearby players witness it.
-    emitTollBeat(looterRecord, victimRecord, "looter_toll_demand", now)
+    local standoff = {
+        key = key,
+        looterKey = lKey,
+        victimKey = vKey,
+        looter = looterRecord,
+        looterFaction = looterFaction,
+        victim = victimRecord,
+        tribute = tribute,
+        forcedDecision = opts.forcedDecision,
+        stage = "DEMANDING",
+        startedAt = now,
+        nextStageAt = now + STANDOFF_REPLY_DELAY_MS,
+    }
+    Tolls.ActiveStandoffs[key] = standoff
+    Tolls.ActiveStandoffCount = Tolls.ActiveStandoffCount + 1
 
-    local decision = opts.forcedDecision
-    if not decision then
-        local fightScore = (bravery * 0.55)
-            + (armed and 0.25 or -0.35)
-            + clamp((odds - 1.0) * 0.45, -0.45, 0.45)
-        if fightScore >= 0.62 then
-            decision = "refuse"
-        elseif canPay and (bravery >= 0.25 or odds >= 0.5) then
-            decision = "pay"
-        else
-            decision = "flee"
+    faceEachOther(looterRecord, victimRecord)
+    Tolls.EmitTollConvoBeat(looterRecord, victimRecord, demandRoleForTribute(tribute), tribute, now)
+
+    if opts.immediate == true then
+        local r1 = stepStandoff(standoff, now + STANDOFF_REPLY_DELAY_MS + 1, at)
+        if r1 == "responding" then
+            local r2 = stepStandoff(standoff, now + STANDOFF_REPLY_DELAY_MS + STANDOFF_RESOLVE_DELAY_MS + 2, at)
+            return true, r2, { tribute = tribute, looterKey = lKey, victimKey = vKey }
         end
+        return true, r1, { tribute = tribute, looterKey = lKey, victimKey = vKey }
     end
 
-    Tolls.EncounterCooldownByPair[cdKey] = now + ENCOUNTER_COOLDOWN_MS
-
-    if decision == "pay" and canPay then
-        deductNPCWealth(victimRecord, demandAmount)
-        Tolls.PacifyTargetPair(lKey, vKey, at, PAID_PACIFICATION_HOURS)
-        emitTollBeat(victimRecord, looterRecord, "looter_toll_paid", now)
-        return true, "npc_toll_paid", {
-            amount = demandAmount,
-            looterKey = lKey,
-            victimKey = vKey,
-        }
-    end
-
-    if decision == "flee" or (decision == "pay" and not canPay) then
-        emitTollBeat(victimRecord, looterRecord, "looter_toll_flee", now)
-        if PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
-            for i = 1, #victimMembers do
-                PNC.BehaviorFlee.StartFlee(victimMembers[i], {
-                    threatX = looterRecord.x,
-                    threatY = looterRecord.y,
-                    reason = "looter_toll_intimidated",
-                }, now)
-            end
-        end
-        return true, "npc_toll_fled", {
-            amount = demandAmount,
-            looterKey = lKey,
-            victimKey = vKey,
-        }
-    end
-
-    -- Refusal -> escalate to live hostility/war between looter squad and victim team!
-    emitTollBeat(victimRecord, looterRecord, "looter_toll_refused", now)
-    if PNC.CeasefireService and type(PNC.CeasefireService.RevokeCeasefire) == "function" then
-        PNC.CeasefireService.RevokeCeasefire(vKey, lKey, "toll_refused")
-    end
-    if looterFaction and victimFactionID and Factions
-        and type(Factions.DeclareWar) == "function"
-    then
-        Factions.DeclareWar(looterFaction.id, victimFactionID, {
-            worldAgeHours = at,
-            reason = "scripted",
-            instigatorFactionID = looterFaction.id,
-        })
-    end
-    local hostileUntil = now + 60000
-    for i = 1, #looterMembers do
-        local m = looterMembers[i]
-        m.runtime = m.runtime or {}
-        m.runtime.factionSelfDefenseUntil = math.max(
-            tonumber(m.runtime.factionSelfDefenseUntil) or 0,
-            hostileUntil
-        )
-        m.isHostile = true
-    end
-    for i = 1, #victimMembers do
-        local v = victimMembers[i]
-        v.runtime = v.runtime or {}
-        v.runtime.factionSelfDefenseUntil = math.max(
-            tonumber(v.runtime.factionSelfDefenseUntil) or 0,
-            hostileUntil
-        )
-    end
-    return true, "npc_toll_refused_combat", {
-        amount = demandAmount,
+    return true, "standoff_started", {
+        standoff = standoff,
+        tribute = tribute,
         looterKey = lKey,
         victimKey = vKey,
     }
@@ -385,7 +570,6 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
     local registry = PNC.Registry
     if not registry then return 0 end
 
-    -- Collect one live representative per active looter group (bounded).
     local repsByGroup = {}
     local repList = {}
     local scanned = 0
@@ -398,11 +582,7 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
         local gKey = Tolls.LooterGroupKey(rec, fac)
         if not gKey or repsByGroup[gKey] then return end
         scanned = scanned + 1
-        repsByGroup[gKey] = {
-            record = rec,
-            faction = fac,
-            groupKey = gKey,
-        }
+        repsByGroup[gKey] = { record = rec, faction = fac, groupKey = gKey }
         repList[#repList + 1] = repsByGroup[gKey]
     end
 
@@ -425,8 +605,7 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
             and Factions and type(Factions.IsMobileTollFaction) == "function"
             and Factions.IsMobileTollFaction(fac) == true
 
-        -- 1. Mobile looter group vs. Players (settled looters are already
-        --    handled by static community territory in Tolls.Pump).
+        -- 1. Mobile looter group vs. Players.
         if isMobileLooter and Core and type(Core.ForEachPlayer) == "function" then
             Core.ForEachPlayer(function(player)
                 local key = H.PlayerKey(player, at)
@@ -452,10 +631,18 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                             id = "mobile:" .. tostring(fac.id),
                             name = tostring(fac.name or "Looters") .. " Patrol",
                             currentPopulation = squadCount,
+                            leaderId = looter.id,
                             mobile = true,
                         }
                         if H.CreateDemand(player, key, fac, mobileSite, at) then
-                            emitTollBeat(looter, player, "looter_toll_demand", now)
+                            local demand = Tolls.PendingByPlayerKey[key]
+                            Tolls.EmitTollConvoBeat(
+                                looter,
+                                player,
+                                demandRoleForTribute(demand),
+                                demand,
+                                now
+                            )
                             triggered = triggered + 1
                         end
                     end
@@ -463,7 +650,8 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
             end)
         end
 
-        -- 2. Any looter squad (mobile OR settled) vs. Neutral NPCs / Other Teams!
+        -- 2. Any looter squad (mobile OR settled) vs. Neutral NPCs / Other Teams
+        --    (strictly excluding player-owned companions!).
         local lx = tonumber(looter.x)
         local ly = tonumber(looter.y)
         if lx and ly then
@@ -485,6 +673,7 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                 if victim and victim.id ~= looter.id
                     and victim.alive ~= false
                     and (not victim.health or victim.health.state ~= "incapacitated")
+                    and not isPlayerOwnedCompanion(victim)
                     and not Tolls.IsLooterRecord(victim)
                     and isWithinMobileRange(looter, victim)
                 then
@@ -511,6 +700,8 @@ end
 function Tolls.ResetEncounters()
     Tolls.NPCPacifiedByPair = {}
     Tolls.EncounterCooldownByPair = {}
+    Tolls.ActiveStandoffs = {}
+    Tolls.ActiveStandoffCount = 0
 end
 
 return Tolls

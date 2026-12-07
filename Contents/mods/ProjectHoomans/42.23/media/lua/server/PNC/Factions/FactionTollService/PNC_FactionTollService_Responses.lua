@@ -100,6 +100,11 @@ function Tolls.HandleResponse(player, args)
             }
         )
         Tolls.PendingByPlayerKey[key] = nil
+        local leader = demand.leaderNPCID and PNC.Registry and PNC.Registry.Get
+            and PNC.Registry.Get(demand.leaderNPCID) or nil
+        if leader and type(Tolls.EmitTollConvoBeat) == "function" then
+            Tolls.EmitTollConvoBeat(leader, player, "toll_paid_open", demand, Core.Now and Core.Now() or 0)
+        end
         return H.Result(
             player,
             true,
@@ -160,6 +165,14 @@ function Tolls.HandleResponse(player, args)
             }
         )
         Tolls.PendingByPlayerKey[key] = nil
+        local leader = demand.leaderNPCID and PNC.Registry and PNC.Registry.Get
+            and PNC.Registry.Get(demand.leaderNPCID) or nil
+        if leader and type(Tolls.EmitTollConvoBeat) == "function" then
+            Tolls.EmitTollConvoBeat(leader, player, "toll_refused_open", demand, Core.Now and Core.Now() or 0)
+        end
+        if leader and type(Tolls.ActivateSquadAggro) == "function" then
+            Tolls.ActivateSquadAggro(leader, Core.Now and Core.Now() or 0)
+        end
         return H.Result(
             player,
             true,
@@ -169,6 +182,11 @@ function Tolls.HandleResponse(player, args)
     end
     if response == "leave" then
         Tolls.PendingByPlayerKey[key] = nil
+        local leader = demand.leaderNPCID and PNC.Registry and PNC.Registry.Get
+            and PNC.Registry.Get(demand.leaderNPCID) or nil
+        if leader and type(Tolls.EmitTollConvoBeat) == "function" then
+            Tolls.EmitTollConvoBeat(leader, player, "toll_leave_open", demand, Core.Now and Core.Now() or 0)
+        end
         Tolls.DepartureByPlayerKey[key] = {
             demand = demand,
             expiresAt = at + DEPARTURE_GRACE_HOURS,

@@ -105,6 +105,9 @@ function H.InspectTargetTribute(actor, cashDemand, opts)
     cashDemand = math.max(1, math.floor(tonumber(cashDemand) or 10))
     local inventory = actor and actor.getInventory and actor:getInventory() or nil
     local cashAvailable = 0
+    local bestItem = nil
+    local bestValue = 0
+
     if inventory then
         if Currency and type(Currency.Snapshot) == "function" then
             local snap = Currency.Snapshot(inventory, { recursive = true })
@@ -112,25 +115,53 @@ function H.InspectTargetTribute(actor, cashDemand, opts)
         else
             cashAvailable = #H.MoneyItems(inventory, "Base.Money")
         end
-    end
-
-    local bestItem = nil
-    local bestValue = 0
-    if inventory and type(inventory.getItems) == "function" then
-        local items = inventory:getItems()
-        local count = items and items.size and tonumber(items:size()) or 0
-        for i = 0, math.min(count, 64) - 1 do
-            local item = items:get(i)
-            local ft = item and item.getFullType and tostring(item:getFullType() or "") or ""
-            if ft ~= "" and not isSkipTributeType(ft) then
-                local val = marketSenseItemValue(ft, item, opts)
-                if val > bestValue then
-                    bestValue = val
-                    bestItem = {
-                        fullType = ft,
-                        displayName = (item.getDisplayName and tostring(item:getDisplayName() or "")) or ft,
-                        value = val,
-                    }
+        if type(inventory.getItems) == "function" then
+            local items = inventory:getItems()
+            local count = items and items.size and tonumber(items:size()) or 0
+            for i = 0, math.min(count, 64) - 1 do
+                local item = items:get(i)
+                local ft = item and item.getFullType and tostring(item:getFullType() or "") or ""
+                if ft ~= "" and not isSkipTributeType(ft) then
+                    local val = marketSenseItemValue(ft, item, opts)
+                    if val > bestValue then
+                        bestValue = val
+                        bestItem = {
+                            fullType = ft,
+                            displayName = (item.getDisplayName and tostring(item:getDisplayName() or "")) or ft,
+                            value = val,
+                        }
+                    end
+                end
+            end
+        end
+    elseif type(actor) == "table" then
+        -- Neutral NPC record inspection (cash + MarketSense-valued inventory items).
+        cashAvailable = math.max(0, math.floor(
+            tonumber(actor.cash)
+            or (type(actor.inventory) == "table" and tonumber(actor.inventory.cash))
+            or 0
+        ))
+        local invItems = type(actor.inventory) == "table"
+            and type(actor.inventory.items) == "table"
+            and actor.inventory.items or nil
+        if invItems then
+            local scanned = 0
+            for _, entry in ipairs(invItems) do
+                scanned = scanned + 1
+                if scanned > 32 then break end
+                local ft = type(entry) == "table"
+                    and tostring(entry.fullType or entry.type or "")
+                    or (type(entry) == "string" and entry or "")
+                if ft ~= "" and not isSkipTributeType(ft) then
+                    local val = marketSenseItemValue(ft, nil, opts)
+                    if val > bestValue then
+                        bestValue = val
+                        bestItem = {
+                            fullType = ft,
+                            displayName = (type(entry) == "table" and entry.name) or ft,
+                            value = val,
+                        }
+                    end
                 end
             end
         end
@@ -178,6 +209,41 @@ function H.InspectTargetTribute(actor, cashDemand, opts)
         itemValue = 0,
         cashAvailable = cashAvailable,
     }
+end
+
+function H.RemoveNPCTribute(record, cashAmount, itemFullType)
+    if type(record) ~= "table" then return false end
+    cashAmount = math.max(0, math.floor(tonumber(cashAmount) or 0))
+    if cashAmount > 0 then
+        if tonumber(record.cash) ~= nil then
+            if record.cash < cashAmount then return false end
+            record.cash = record.cash - cashAmount
+        elseif type(record.inventory) == "table" and tonumber(record.inventory.cash) ~= nil then
+            if record.inventory.cash < cashAmount then return false end
+            record.inventory.cash = record.inventory.cash - cashAmount
+        else
+            return false
+        end
+    end
+    if itemFullType and itemFullType ~= "" then
+        local invItems = type(record.inventory) == "table"
+            and type(record.inventory.items) == "table"
+            and record.inventory.items or nil
+        if invItems then
+            for i = 1, #invItems do
+                local entry = invItems[i]
+                local ft = type(entry) == "table"
+                    and tostring(entry.fullType or entry.type or "")
+                    or tostring(entry or "")
+                if ft == itemFullType then
+                    table.remove(invItems, i)
+                    return true
+                end
+            end
+        end
+        return false
+    end
+    return true
 end
 
 function H.RemoveDemandedItem(actor, fullType)

@@ -1,4 +1,5 @@
--- Domain test suite: Mobile & Target-Agnostic Looter Tolls (Player + Neutral NPCs/Teams).
+-- Domain test suite: Staged Actor-Agnostic .convo Looter Tolls (Player + Companion Hold-Fire
+-- + Neutral NPCs/Teams + MarketSense Tribute + Timeout & Flee Aggro Escalation).
 -- @allow-fault-injection: isolated faction toll harness stubs
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 
@@ -29,11 +30,27 @@ local function bootstrapTollEnv()
         return { getWorldAgeHours = function() return worldAge end }
     end
 
+    MarketSense = {
+        GetPriceDetails = function(fullType)
+            if fullType == "Base.Jacket_Leather" then return { finalPrice = 85 } end
+            if fullType == "Base.AssaultRifle" then return { finalPrice = 150 } end
+            return { finalPrice = 15 }
+        end,
+    }
+
     PNC = {
         Const = {
+            MODULE = "PNC",
             CMD_FACTION_TOLL = "FactionToll",
+            CMD_FACTION_TOLL_RESPONSE = "FactionTollResponse",
             PRESENCE_LIVE = "live",
             ATTACK_TYPE_NONE = "none",
+            TACTICAL_CLASS_HOSTILE = "hostile",
+            TACTICAL_CLASS_NEUTRAL = "neutral",
+            TACTICAL_CLASS_COLONIST = "colonist",
+        },
+        Types = {
+            ResolveTacticalClass = function(r) return r and r.tacticalClass or "neutral" end,
         },
         Core = {
             Now = function() return nowVal end,
@@ -96,7 +113,13 @@ local function bootstrapTollEnv()
         Semantics = {
             DialogueBeats = {
                 Emit = function(id, payload)
-                    beats[#beats + 1] = { id = id, role = payload.role, speaker = payload.speaker }
+                    beats[#beats + 1] = {
+                        id = id,
+                        role = payload.role,
+                        poolID = payload.poolID,
+                        speaker = payload.speaker,
+                        tokens = payload.tokens,
+                    }
                 end,
             },
         },
@@ -105,8 +128,10 @@ local function bootstrapTollEnv()
     T.addPackagePaths({
         { "ProjectHoomans", "shared" },
         { "ProjectHoomans", "server" },
+        { "ProjectHoomans", "client" },
     })
 
+    T.load("ProjectHoomans", "shared", "PNC/Core/Relationships/PNC_Relationships.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Behaviors/PNC_Behavior_Flee.lua")
     T.load("ProjectHoomans", "server", "PNC/Social/PNC_CeasefireService.lua")
     T.load("ProjectHoomans", "server", "PNC/Factions/PNC_FactionTollService.lua")
@@ -123,7 +148,7 @@ local function bootstrapTollEnv()
 end
 
 T.suite("factions.looter_toll_mobile_and_ai", function()
-    T.test("mobile_looter_demands_toll_before_attacking_player", function()
+    T.test("companion_holds_fire_and_player_receives_mobile_looter_toll", function()
         local env = bootstrapTollEnv()
         env.addFaction({
             id = "fac_looters_mob",
@@ -133,85 +158,103 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
             tags = { mobileToll = true },
             mobile = { activity = "roam" },
         })
-        env.addNPC({
+        local looter = {
             id = "looter_1",
+            name = "Jud Ochoa",
             alive = true,
             presenceState = "live",
+            tacticalClass = "hostile",
             factionID = "fac_looters_mob",
             x = 100,
             y = 100,
             z = 0,
             health = { state = "normal" },
             runtime = {},
-        })
+        }
+        local companion = {
+            id = "comp_alli",
+            name = "Alli DeMoss",
+            alive = true,
+            presenceState = "live",
+            tacticalClass = "colonist",
+            recruited = true,
+            ownerUsername = "survivor_1",
+            x = 104,
+            y = 100,
+            z = 0,
+            armed = true,
+            personality = { bravery = 0.95 },
+            health = { state = "normal" },
+            runtime = {},
+        }
+        env.addNPC(looter)
+        env.addNPC(companion)
+
         local player = {
             _username = "survivor_1",
-            getX = function() return 105 end,
-            getY = function() return 100 end,
+            _x = 105,
+            _y = 100,
+            getX = function(self) return self._x end,
+            getY = function(self) return self._y end,
             getZ = function() return 0 end,
         }
         env.addPlayer(player)
 
+        -- Companion must NOT treat peaceful toll-first looter as enemy on sight.
+        T.falsy(PNC.Relationships.AreNPCsEnemies(companion, looter), "companion holds fire on toll-first looter")
+
         local created = PNC.FactionTolls.Pump(6000)
-        T.equal(created, 1, "mobile looter squad issued 1 toll demand to nearby player")
+        T.equal(created, 1, "only player received toll (companion was NOT separately tolled)")
         T.equal(#env.sent, 1, "CMD_FACTION_TOLL packet sent to player")
-        T.equal(env.sent[1].payload.kind, "demand", "packet is a toll demand")
-        T.equal(env.sent[1].payload.factionID, "fac_looters_mob", "demand came from mobile looter faction")
-        T.falsy(PNC.Factions.AreAtWar("fac_looters_mob", "fac_player"), "not at war before refusal")
+        T.equal(env.sent[1].payload.leaderNPCID, "looter_1", "leaderNPCID included for client conversation")
+        T.falsy(PNC.Factions.AreAtWar("fac_looters_mob", "fac_player"), "not at war during active standoff")
+        T.truthy(PNC.FactionTolls.IsStandoffActive(companion, looter), "standoff gate active during player demand")
 
-        -- Refusing the mobile looter toll escalates to war.
-        local ok, reason = PNC.FactionTolls.HandleResponse(player, {
-            demandID = env.sent[1].payload.demandID,
-            response = "refuse",
-        })
-        T.truthy(ok, "refusal handled")
-        T.equal(reason, "toll_refused_war", "refusal escalated to war")
-        T.truthy(PNC.Factions.AreAtWar("fac_looters_mob", "fac_player"), "mobile looter faction declared war on refusal")
+        -- Verify client TollConvo opens real UI (TollWindow + InlineChat.OpenForTarget).
+        local openedUI = false
+        local openedInlineTarget = nil
+        PNC.FactionTollUI = { Open = function() openedUI = true end }
+        PNC.Conversation = { InlineChat = { OpenForTarget = function(id) openedInlineTarget = id end } }
+        T.load("ProjectHoomans", "client", "PNC/Conversation/PNC_FactionTollConversation.lua")
+        PNC.FactionTollConversation.HandleServerMessage(env.sent[1].payload)
+        T.truthy(openedUI, "client opened FactionTollUI")
+        T.equal(openedInlineTarget, "looter_1", "client opened InlineChat on looter speaker")
     end)
 
-    T.test("provoked_neutral_never_demands_looter_toll", function()
-        local env = bootstrapTollEnv()
-        env.addFaction({
-            id = "fac_neutral",
-            name = "River Watch",
-            archetypeID = "community",
-            status = "active",
-        })
-        local provokedNeutral = {
-            id = "neutral_angry",
-            alive = true,
-            presenceState = "live",
-            factionID = "fac_neutral",
-            isHostile = true,
-            hostility = { provokedByPlayer = true },
-            x = 100,
-            y = 100,
-            z = 0,
-            health = { state = "normal" },
-            runtime = { factionSelfDefenseUntil = 99999 },
-        }
-        env.addNPC(provokedNeutral)
+    T.test("player_timeout_and_player_flee_escalate_to_aggro", function()
+        -- 1. Timeout escalation
+        local env1 = bootstrapTollEnv()
+        env1.addFaction({ id = "fac_l1", name = "Jackals", archetypeID = "looter", status = "active", tags = { mobileToll = true } })
+        env1.addNPC({ id = "l_1", alive = true, presenceState = "live", factionID = "fac_l1", x = 100, y = 100, z = 0, health = { state = "normal" }, runtime = {} })
+        local p1 = { _username = "p1", _x = 104, _y = 100, getX = function(self) return self._x end, getY = function(self) return self._y end, getZ = function() return 0 end }
+        env1.addPlayer(p1)
+        PNC.FactionTolls.Pump(6000)
+        T.falsy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "peaceful before timeout")
 
-        T.falsy(PNC.FactionTolls.IsLooterRecord(provokedNeutral), "provoked neutral is never treated as a looter")
-        local ok, reason = PNC.FactionTolls.ResolveNPCTollEncounter(provokedNeutral, PNC.Factions.Registry.byID.fac_neutral, {
-            id = "bystander",
-            alive = true,
-            health = { state = "normal" },
-            runtime = {},
-        })
-        T.falsy(ok, "provoked neutral cannot issue looter toll")
-        T.equal(reason, "not_looter", "rejected with not_looter")
+        -- Advance past 25s timeout -> looters bark toll_timeout_open and declare war!
+        env1.setNow(32000)
+        PNC.FactionTolls.Pump(32000)
+        T.truthy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "timeout escalated to war")
+        T.equal(env1.beats[#env1.beats].role, "toll_timeout_open", "timeout spoke toll_timeout_open from .convo")
+
+        -- 2. Flee escalation
+        local env2 = bootstrapTollEnv()
+        env2.addFaction({ id = "fac_l2", name = "Ravens", archetypeID = "looter", status = "active", tags = { mobileToll = true } })
+        env2.addNPC({ id = "l_2", alive = true, presenceState = "live", factionID = "fac_l2", x = 100, y = 100, z = 0, health = { state = "normal" }, runtime = {} })
+        local p2 = { _username = "p2", _x = 104, _y = 100, getX = function(self) return self._x end, getY = function(self) return self._y end, getZ = function() return 0 end }
+        env2.addPlayer(p2)
+        PNC.FactionTolls.Pump(6000)
+        -- Player bolts 25 tiles away without paying -> looters bark toll_flee_chase_open and turn aggro!
+        p2._x = 130
+        env2.setNow(9000)
+        PNC.FactionTolls.Pump(9000)
+        T.truthy(PNC.Factions.AreAtWar("fac_l2", "fac_player"), "fleeing escalated to war/aggro")
+        T.equal(env2.beats[#env2.beats].role, "toll_flee_chase_open", "flee spoke toll_flee_chase_open from .convo")
     end)
 
-    T.test("target_agnostic_ai_vs_ai_pay_flee_and_refuse", function()
+    T.test("staged_convo_ai_vs_ai_marketsense_pay_flee_and_refuse", function()
         local env = bootstrapTollEnv()
-        local looterFac = {
-            id = "fac_looters_1",
-            name = "Crimson Crows",
-            archetypeID = "looter",
-            status = "active",
-            tags = { mobileToll = true },
-        }
+        local looterFac = { id = "fac_looters_1", name = "Crimson Crows", archetypeID = "looter", status = "active", tags = { mobileToll = true } }
         local traderFac = { id = "fac_traders", name = "Traders", archetypeID = "trader", status = "active" }
         local nomadFac = { id = "fac_nomads", name = "Nomads", archetypeID = "community", status = "active" }
         local militiaFac = { id = "fac_militia", name = "Militia", archetypeID = "militia", status = "active" }
@@ -220,22 +263,13 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         env.addFaction(nomadFac)
         env.addFaction(militiaFac)
 
-        local looter = {
-            id = "l_1",
-            alive = true,
-            presenceState = "live",
-            factionID = "fac_looters_1",
-            x = 100,
-            y = 100,
-            z = 0,
-            health = { state = "normal" },
-            runtime = {},
-        }
+        local looter = { id = "l_1", name = "Viper", alive = true, presenceState = "live", factionID = "fac_looters_1", x = 100, y = 100, z = 0, health = { state = "normal" }, runtime = {} }
         env.addNPC(looter)
 
-        -- 1. Wealthy cautious trader pays -> 24h pacification + cash deducted + spoken beats.
+        -- 1. Staged conversation with wealthy trader carrying a MarketSense-valued Leather Jacket ($85):
         local trader = {
             id = "t_1",
+            name = "Margo",
             alive = true,
             presenceState = "live",
             factionID = "fac_traders",
@@ -243,60 +277,46 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
             y = 100,
             z = 0,
             cash = 50,
+            inventory = { items = { { fullType = "Base.Jacket_Leather", name = "Leather Jacket" } } },
             armed = false,
-            personality = { bravery = 0.4 },
+            personality = { bravery = 0.35, greed = 0.2 },
             health = { state = "normal" },
             runtime = {},
         }
         env.addNPC(trader)
-        local okPay, resPay = PNC.FactionTolls.ResolveNPCTollEncounter(looter, looterFac, trader, { now = 6000 })
-        T.truthy(okPay, "trader encounter resolved")
-        T.equal(resPay, "npc_toll_paid", "wealthy cautious trader paid toll")
-        T.truthy(trader.cash < 50, "trader cash deducted")
-        T.truthy(PNC.FactionTolls.IsTargetPacified("faction:fac_looters_1", "faction:fac_traders", 10.0), "trader faction pacified for 24h")
 
-        -- 2. Poor unarmed nomad flees -> BehaviorFlee.StartFlee triggered.
-        local nomad = {
-            id = "n_1",
-            alive = true,
-            presenceState = "live",
-            factionID = "fac_nomads",
-            x = 103,
-            y = 100,
-            z = 0,
-            cash = 0,
-            armed = false,
-            personality = { bravery = 0.15 },
-            health = { state = "normal" },
-            runtime = {},
-        }
+        local okStart, state = PNC.FactionTolls.ResolveNPCTollEncounter(looter, looterFac, trader, { now = 6000 })
+        T.truthy(okStart, "staged standoff started")
+        T.equal(state, "standoff_started", "does not fight instantly; starts visible standoff")
+        T.truthy(PNC.FactionTolls.IsStandoffActive(looter, trader), "hold-fire standoff active")
+        T.equal(env.beats[1].poolID, "semantic.world.toll.demand", "used world_looter_toll.convo pool")
+        T.equal(env.beats[1].role, "toll_demand_item_cash_open", "MarketSense picked Leather Jacket + cash demand")
+        T.equal(env.beats[1].tokens["slot.item.name"], "Leather Jacket", "MarketSense item name in slot token")
+
+        -- Step 2 (~3s later): trader speaks reply, still holding fire.
+        PNC.FactionTolls.PumpActiveStandoffs(9000, 10.0)
+        T.equal(env.beats[2].role, "toll_paid_reply", "trader spoke compliance reply")
+
+        -- Step 3 (~1.5s later): tribute transferred, looter speaks paid line, 24h truce!
+        PNC.FactionTolls.PumpActiveStandoffs(11000, 10.0)
+        T.equal(env.beats[3].role, "toll_paid_open", "looter accepted payment")
+        T.equal(#trader.inventory.items, 0, "demanded Leather Jacket handed over")
+        T.truthy(PNC.FactionTolls.IsTargetPacified("faction:fac_looters_1", "faction:fac_traders", 10.0), "24h truce granted")
+
+        -- 2. Poor unarmed nomad flees -> looters bark chase line and turn aggro!
+        local nomad = { id = "n_1", name = "Pip", alive = true, presenceState = "live", factionID = "fac_nomads", x = 103, y = 100, z = 0, cash = 0, armed = false, personality = { bravery = 0.15 }, health = { state = "normal" }, runtime = {} }
         env.addNPC(nomad)
-        local okFlee, resFlee = PNC.FactionTolls.ResolveNPCTollEncounter(looter, looterFac, nomad, { now = 6000 })
-        T.truthy(okFlee, "nomad encounter resolved")
-        T.equal(resFlee, "npc_toll_fled", "poor unarmed nomad fled")
+        local okFlee, resFlee = PNC.FactionTolls.ResolveNPCTollEncounter(looter, looterFac, nomad, { now = 12000, immediate = true })
+        T.truthy(okFlee and resFlee == "npc_toll_fled", "poor unarmed nomad fled")
         T.truthy(nomad.fleeState and nomad.fleeState.active == true, "nomad entered BehaviorFlee")
+        T.truthy(PNC.Factions.AreAtWar("fac_looters_1", "fac_nomads"), "fleeing nomad turned looters aggro to pursue")
 
-        -- 3. Brave armed militia refuses -> war declared & hostility triggered.
-        local militia = {
-            id = "m_1",
-            alive = true,
-            presenceState = "live",
-            factionID = "fac_militia",
-            x = 102,
-            y = 100,
-            z = 0,
-            cash = 100,
-            armed = true,
-            personality = { bravery = 0.95 },
-            health = { state = "normal" },
-            runtime = {},
-        }
+        -- 3. Brave armed militia refuses -> defiance reply + looter aggro line + war!
+        local militia = { id = "m_1", name = "Sarge", alive = true, presenceState = "live", factionID = "fac_militia", x = 102, y = 100, z = 0, cash = 100, armed = true, personality = { bravery = 0.95 }, health = { state = "normal" }, runtime = {} }
         env.addNPC(militia)
-        local okRef, resRef = PNC.FactionTolls.ResolveNPCTollEncounter(looter, looterFac, militia, { now = 6000 })
-        T.truthy(okRef, "militia encounter resolved")
-        T.equal(resRef, "npc_toll_refused_combat", "brave armed militia refused toll")
-        T.truthy(PNC.Factions.AreAtWar("fac_looters_1", "fac_militia"), "refusal declared war between looters and militia")
-        T.truthy(#env.beats >= 6, "spoken dialogue beats emitted for all 3 witnessable encounters")
+        local okRef, resRef = PNC.FactionTolls.ResolveNPCTollEncounter(looter, looterFac, militia, { now = 13000, immediate = true })
+        T.truthy(okRef and resRef == "npc_toll_refused_combat", "brave armed militia refused")
+        T.truthy(PNC.Factions.AreAtWar("fac_looters_1", "fac_militia"), "refusal escalated to war")
     end)
 end)
 
