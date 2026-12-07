@@ -244,12 +244,26 @@ function Morale.OnActorDamaged(victimRecord, attacker, opts)
     end
 
     local now = nowMs(opts.now)
+    local hpRatio = readHpRatio(victimRecord)
+    victimRecord.runtime = victimRecord.runtime or {}
+    local alreadyFleeing = type(victimRecord.fleeState) == "table" and victimRecord.fleeState.active == true
+    local lastEvalAt = tonumber(victimRecord.runtime._lastMoraleEvalAt) or 0
+    -- Throttle rapid multi-hit bursts (shotgun pellets / fast melee) to avoid
+    -- repeated spatial ally fan-outs in the same second unless critically low HP.
+    if alreadyFleeing and hpRatio > 0.45 and (now - lastEvalAt) < 1500 then
+        return "flee", { retaliate = 0, flee = 0 }
+    end
+    if not alreadyFleeing and hpRatio > 0.45 and lastEvalAt > 0 and (now - lastEvalAt) < 750 then
+        applyRetaliationWindow(victimRecord, now)
+        return "retaliate", { retaliate = 0, flee = 0 }
+    end
+    victimRecord.runtime._lastMoraleEvalAt = now
+
     local oppRef = buildOpponentRef(attacker, opts)
     local threatX = (oppRef and oppRef.x) or tonumber(opts.threatX) or tonumber(victimRecord.x) or 0
     local threatY = (oppRef and oppRef.y) or tonumber(opts.threatY) or tonumber(victimRecord.y) or 0
     local allies = collectNearbyStandingAllies(victimRecord)
     local aliveSquadmates = 1 + #allies
-    local hpRatio = readHpRatio(victimRecord)
 
     local victimOutcome = "retaliate"
     local isCompanion = isPlayerCompanion(victimRecord)
@@ -294,18 +308,23 @@ function Morale.OnActorDamaged(victimRecord, attacker, opts)
     local allyReactions = { retaliate = 0, flee = 0 }
     for i = 1, #allies do
         local ally = allies[i]
-        local allyAction = isPlayerCompanion(ally) and "retaliate"
-            or Morale.EvaluateFightOrFlee(ally, {
-                allyCount = aliveSquadmates,
-                threatCount = tonumber(opts.threatCount) or 1,
-                panic = opts.panic,
-            })
-        if allyAction == "flee" then
-            startMoraleFlee(ally, threatX, threatY, "ally_attacked_morale_break", now)
+        local allyAlreadyFleeing = type(ally.fleeState) == "table" and ally.fleeState.active == true
+        if allyAlreadyFleeing then
             allyReactions.flee = allyReactions.flee + 1
         else
-            applyRetaliationWindow(ally, now)
-            allyReactions.retaliate = allyReactions.retaliate + 1
+            local allyAction = isPlayerCompanion(ally) and "retaliate"
+                or Morale.EvaluateFightOrFlee(ally, {
+                    allyCount = aliveSquadmates,
+                    threatCount = tonumber(opts.threatCount) or 1,
+                    panic = opts.panic,
+                })
+            if allyAction == "flee" then
+                startMoraleFlee(ally, threatX, threatY, "ally_attacked_morale_break", now)
+                allyReactions.flee = allyReactions.flee + 1
+            else
+                applyRetaliationWindow(ally, now)
+                allyReactions.retaliate = allyReactions.retaliate + 1
+            end
         end
     end
 

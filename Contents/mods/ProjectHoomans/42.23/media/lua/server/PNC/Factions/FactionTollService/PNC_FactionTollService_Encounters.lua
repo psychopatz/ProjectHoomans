@@ -179,8 +179,8 @@ local function ensureTollBeatHookRegistered(Beats)
     tollBeatHookRegistered = true
     Beats.RegisterHook("world.toll.demand", {
         eventTypes = { "world.toll.demand" },
-        priority = 90,
-        cooldownMs = 150,
+        priority = 100,
+        cooldownMs = 0,
         evaluate = function(_, payload)
             if type(Beats.BuildWorldThread) ~= "function" then return nil end
             local speaker = payload and (payload.speaker or payload.anchor)
@@ -191,14 +191,17 @@ local function ensureTollBeatHookRegistered(Beats)
                 family = "world_looter_toll",
                 poolID = "semantic.world.toll.demand",
                 eventType = "world_looter_toll",
-                domain = "social",
-                channel = "social",
+                domain = "combat",
+                channel = "combat",
                 topic = "looter_toll",
                 openAct = "INFORM",
                 openRole = tostring(payload.role or "toll_demand_cash_open"),
-                priority = 90,
+                priority = 100,
+                pumpImmediately = true,
+                interruptAmbient = true,
+                cooldowns = { ambientMs = 0, familyMs = 0, speakerMs = 0 },
                 tokens = payload.tokens,
-                allowInCombat = payload.allowInCombat == true,
+                allowInCombat = true,
                 context = { topic = "looter_toll" },
             })
         end,
@@ -214,10 +217,17 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
     local amount = tributeOrDemand and (tributeOrDemand.amount or tributeOrDemand.cashAmount) or 0
     local itemName = tributeOrDemand and tributeOrDemand.itemName or "gear"
     local partnerName = "stranger"
-    if type(partner) == "table" then
-        partnerName = tostring(partner.name or partner.username or partner.id or "stranger")
-    elseif partner ~= nil and partner.getUsername then
-        partnerName = tostring(partner:getUsername() or "stranger")
+    local actorRef = PNC.ActorReference
+    if type(actorRef) == "table" and type(actorRef.NameFor) == "function" and partner ~= nil then
+        partnerName = actorRef.NameFor(speaker, partner, {
+            role = "vocative",
+            unknownAddress = "stranger",
+        }) or "stranger"
+    end
+    -- Interrupt any lower-priority ambient/gossip speech on the speaker so toll demands win.
+    local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    if Perf and type(Perf.Interrupt) == "function" and type(speaker) == "table" then
+        pcall(Perf.Interrupt, speaker, "looter_toll_override", now)
     end
     Beats.Emit("world.toll.demand", {
         anchor = speaker,
@@ -225,12 +235,15 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
         partner = partner,
         role = tostring(role or "toll_demand_cash_open"),
         poolID = "semantic.world.toll.demand",
+        priority = 100,
+        pumpImmediately = true,
+        interruptAmbient = true,
         tokens = {
             ["slot.toll.amount"] = tostring(amount),
             ["slot.item.name"] = tostring(itemName),
             ["addressee.name"] = partnerName,
         },
-        allowInCombat = false,
+        allowInCombat = true,
     }, now)
     return true
 end
