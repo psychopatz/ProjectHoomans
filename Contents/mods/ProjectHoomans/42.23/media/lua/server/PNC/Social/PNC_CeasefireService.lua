@@ -211,6 +211,10 @@ local function ensureSurrenderBeatHookRegistered(Beats)
             if type(speaker) ~= "table" then return nil end
             return Beats.BuildWorldThread(speaker, payload and payload.partner or nil, {
                 refPrefix = "combat_surrender:" .. tostring(speaker.id or "npc"),
+                lane = "scene",
+                sceneKey = "scene:surrender:" .. tostring(speaker.id or "npc"),
+                sceneLockMs = payload and payload.sceneLockMs or nil,
+                sceneMinPriority = 95,
                 family = "combat_surrender",
                 poolID = "semantic.combat.surrender",
                 eventType = "combat_surrender",
@@ -297,6 +301,7 @@ local function emitSurrenderBeat(speaker, responder, role, now, extraTokens)
             partner = responder,
             role = mappedRole,
             poolID = "semantic.combat.surrender",
+            sceneLockMs = role == "surrender_plea" and 125000 or nil,
             tokens = tokens,
             anim = role == "surrender_plea" and "surrender" or nil,
             animDurationMs = 5000,
@@ -523,6 +528,10 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
     local oppKey = tostring(playerRef.key or playerRef.id or "player")
     local st = getOrCreateConflict(conflictKey(surrKey, oppKey))
     st.pendingMercy = false
+    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    if transport and type(transport.ReleaseSceneLock) == "function" then
+        transport.ReleaseSceneLock("scene:surrender:" .. tostring(npcRecord.id or "npc"))
+    end
     if type(npcRecord.runtime) == "table" then
         npcRecord.runtime.surrenderingUntil = 0
     end

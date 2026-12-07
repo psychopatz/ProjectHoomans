@@ -509,13 +509,18 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         local okPay, payReason = PNC.FactionTolls.HandleResponse(player, { demandID = demand.id, response = "pay" })
         T.truthy(okPay and payReason == "toll_paid", "player paid demand")
 
-        -- +4s -> leader gloats with feminine pronoun ('her')
+        -- Load TokenFormatter so EmitTollConvoBeat attaches canonical addressee.* pronouns
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/TokenFormatter_Grammar.lua")
+
+        -- +4s -> leader gloats with canonical feminine pronoun ('addressee.pos' == 'her')
         PNC.FactionTolls.Pump(15000)
         local sawGloatLeader = false
         for i = 1, #env.beats do
             if env.beats[i].role == "toll_gloat_leader" then
                 sawGloatLeader = true
-                T.equal(env.beats[i].tokens["victim.poss_pronoun"], "her", "female victim gets 'her' pronoun")
+                T.equal(env.beats[i].tokens["addressee.pos"], "her", "female victim gets canonical 'addressee.pos' == 'her'")
+                T.equal(env.beats[i].tokens["addressee.obj"], "her", "female victim gets canonical 'addressee.obj' == 'her'")
+                T.equal(env.beats[i].tokens["addressee.sub"], "she", "female victim gets canonical 'addressee.sub' == 'she'")
             end
         end
         T.truthy(sawGloatLeader, "leader emitted post-robbery gloat")

@@ -296,6 +296,9 @@ local function escalatePlayerDemand(player, key, pending, reason, beatRole, at, 
     if leader and type(Tolls.ActivateSquadAggro) == "function" then
         Tolls.ActivateSquadAggro(leader, now)
     end
+    if type(Tolls.ReleaseTollSceneLock) == "function" and pending and pending.sceneKey then
+        Tolls.ReleaseTollSceneLock(pending.sceneKey)
+    end
     H.Result(player, true, reason, pending)
 end
 
@@ -422,6 +425,9 @@ function Tolls.Pump(now)
                 Tolls.PendingByPlayerKey[key] = nil
                 if type(Tolls.EmitTollConvoBeat) == "function" then
                     Tolls.EmitTollConvoBeat(leader, player, "toll_zombie_interrupt_open", pending, now)
+                end
+                if type(Tolls.ReleaseTollSceneLock) == "function" and pending.sceneKey then
+                    Tolls.ReleaseTollSceneLock(pending.sceneKey)
                 end
                 H.Result(player, true, "toll_interrupted_by_zombies", pending)
             else

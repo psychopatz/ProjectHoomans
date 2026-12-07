@@ -453,6 +453,9 @@ function Beats.BuildWorldThread(a, b, spec)
         opening = {
             speaker = a,
             addressee = b,
+            target = spec.target,
+            lane = spec.lane,
+            sceneKey = spec.sceneKey,
             poolID = spec.poolID,
             eventType = spec.eventType,
             domain = spec.domain or "world",
@@ -487,6 +490,9 @@ function Beats.BuildWorldThread(a, b, spec)
         plan.replies[#plan.replies + 1] = {
             speaker = b,
             addressee = a,
+            target = spec.target,
+            lane = spec.lane,
+            sceneKey = spec.sceneKey,
             poolID = spec.poolID,
             eventType = spec.eventType,
             domain = spec.domain or "world",
@@ -562,6 +568,23 @@ function Beats.BuildWorldThread(a, b, spec)
                 tokens = copySpecTokens(),
                 context = buildTurnContext(nil),
             }
+        end
+    end
+    if spec.lane == "scene" and tonumber(spec.sceneLockMs) and tonumber(spec.sceneLockMs) > 0 then
+        local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+        if transport and type(transport.AcquireSceneLock) == "function" then
+            local lockIds = {}
+            if type(a) == "table" and a.id ~= nil then lockIds[#lockIds + 1] = tostring(a.id) end
+            if type(b) == "table" and b.id ~= nil then lockIds[#lockIds + 1] = tostring(b.id) end
+            if type(c) == "table" and c.id ~= nil then lockIds[#lockIds + 1] = tostring(c.id) end
+            if #lockIds > 0 then
+                transport.AcquireSceneLock(spec.sceneKey or ref, lockIds, {
+                    ownerFamily = spec.family,
+                    ownerTopic = spec.topic,
+                    minPriority = tonumber(spec.sceneMinPriority) or 75,
+                    ttlMs = tonumber(spec.sceneLockMs),
+                })
+            end
         end
     end
     return plan
@@ -868,6 +891,10 @@ Beats.RegisterHook("environment.helicopter_start", {
         if type(a) ~= "table" or a.alive == false then return nil end
         return Beats.BuildWorldThread(a, payload.partner, {
             refPrefix = "world:chopper_start:" .. tostring(payload.groupIndex or 1),
+            lane = "scene",
+            sceneKey = "scene:helicopter_start:" .. tostring(payload.groupIndex or 1),
+            sceneLockMs = 15000,
+            sceneMinPriority = 75,
             family = "world_chopper_start",
             poolID = "semantic.world.chopper.react",
             eventType = "world_event_beat",
@@ -898,6 +925,10 @@ Beats.RegisterHook("environment.helicopter_ended", {
         if type(a) ~= "table" or a.alive == false then return nil end
         return Beats.BuildWorldThread(a, payload.partner, {
             refPrefix = "world:chopper_ended:" .. tostring(payload.groupIndex or 1),
+            lane = "scene",
+            sceneKey = "scene:helicopter_ended:" .. tostring(payload.groupIndex or 1),
+            sceneLockMs = 12000,
+            sceneMinPriority = 75,
             family = "world_chopper_ended",
             poolID = "semantic.world.chopper.react",
             eventType = "world_event_beat",

@@ -310,4 +310,96 @@ T.test("abstract_recovery_heals_over_days_and_stalls_without_medical_or_food", f
     T.equal(records.neutral_1.health.current, 100, "HP should be full")
 end)
 
+T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function()
+    resetPNCModules()
+    local delivered = {}
+    local nowVal = 5000
+
+    PsychopatzCore = {
+        RuntimeRole = { AllowsServerCode = function() return true end },
+    }
+    PNC = {
+        Core = {
+            Now = function() return nowVal end,
+            ForEachPlayer = function(fn)
+                fn({ _username = "p1", getX = function() return 100 end, getY = function() return 100 end, getZ = function() return 0 end })
+            end,
+        },
+        Network = {
+            SendConversationRelationshipForNPC = function(_, payload)
+                delivered[#delivered + 1] = payload
+                return true
+            end,
+        },
+        Semantics = {},
+        ConvoEngine = {},
+    }
+
+    local Transport = require("PNC/Semantics/PNC_SemanticSpeechTransport")
+    Transport.ResetSceneLocks()
+    Transport.CanHear = function() return true end
+    Transport.ReserveNeutralCooldown = function() return true end
+
+    local npc = { id = "looter_scene_1", alive = true, x = 101, y = 100, z = 0 }
+
+    -- Acquire a scene lock for looter hold-up
+    local locked = Transport.AcquireSceneLock("scene:looter:1", { "looter_scene_1" }, {
+        ownerFamily = "world_looter_toll",
+        ownerTopic = "looter_toll",
+        minPriority = 95,
+        ttlMs = 10000,
+        now = nowVal,
+    })
+    T.truthy(locked, "AcquireSceneLock should succeed")
+
+    -- 1. Unrelated ambient/loot beat MUST be dropped while locked
+    local sentLoot = Transport.Deliver(npc, nowVal + 500, {
+        eventRef = "loot_1",
+        eventType = "world_loot",
+        family = "world_loot",
+        topic = "loot",
+        lane = "beat",
+        priority = 45,
+        text = "Got something!",
+    })
+    T.equal(sentLoot, 0, "unrelated loot beat must be dropped while scene lock is active")
+
+    -- 2. Scene-owned line MUST pass through
+    local sentScene = Transport.Deliver(npc, nowVal + 600, {
+        eventRef = "toll_1",
+        eventType = "world_looter_toll",
+        family = "world_looter_toll",
+        topic = "looter_toll",
+        lane = "scene",
+        priority = 80,
+        text = "Hand over the cash!",
+    })
+    T.equal(sentScene, 1, "scene-owned line must pass through active scene lock")
+
+    -- 3. Urgent crisis (>= minPriority) MUST still break through
+    local sentCrisis = Transport.Deliver(npc, nowVal + 700, {
+        eventRef = "bite_1",
+        eventType = "combat_bite",
+        family = "combat_wound",
+        topic = "combat_wound",
+        lane = "beat",
+        priority = 98,
+        text = "Agh, I'm bitten!",
+    })
+    T.equal(sentCrisis, 1, "urgent crisis >= minPriority must break through scene lock")
+
+    -- 4. After releasing the lock, normal beats flow again
+    Transport.ReleaseSceneLock("scene:looter:1")
+    local sentAfter = Transport.Deliver(npc, nowVal + 800, {
+        eventRef = "loot_2",
+        eventType = "world_loot",
+        family = "world_loot",
+        topic = "loot",
+        lane = "beat",
+        priority = 45,
+        text = "Got something!",
+    })
+    T.equal(sentAfter, 1, "normal beats must resume after ReleaseSceneLock")
+end)
+
 T.finish()

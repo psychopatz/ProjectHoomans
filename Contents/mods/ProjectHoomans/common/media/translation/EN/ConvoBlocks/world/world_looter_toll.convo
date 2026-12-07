@@ -69,14 +69,14 @@ dialogue semantic.world.toll.demand
   say [role=toll_flee_reply] as toll_flee_reply_default:
     "Not sticking around for this—move!"
   say [role=toll_flee_chase_open] as toll_flee_chase_open:
-    "Hey! {addressee.name}'s making a run for it—don't let {victim.obj_pronoun} get away!"
-    "Runner! Chase {victim.obj_pronoun} down and take everything!"
+    "Hey! {addressee.name}'s making a run for it—don't let {addressee.obj} get away!"
+    "Runner! Chase {addressee.obj} down and take everything!"
   say [role=toll_flee_chase_mate] as toll_flee_chase_mate:
-    "Cut {victim.obj_pronoun} off! Nobody bolts on us!"
-    "After {victim.obj_pronoun}! Don't let {victim.obj_pronoun} slip away!"
+    "Cut {addressee.obj} off! Nobody bolts on us!"
+    "After {addressee.obj}! Don't let {addressee.obj} slip away!"
   say [role=toll_gloat_leader] as toll_gloat_leader:
-    "Hahaha! Did you see the look on {victim.poss_pronoun} face?!"
-    "Heh, easy pickings! Thought {victim.subj_pronoun} was gonna cry!"
+    "Hahaha! Did you see the look on {addressee.pos} face?!"
+    "Heh, easy pickings! Thought {addressee.sub} was gonna cry!"
   say [role=toll_gloat_mate] as toll_gloat_mate:
     "Yeah, those weak-asses can't even handle a fight!"
     "Hah, barely had to raise a finger. What a pushover!"
@@ -84,7 +84,7 @@ dialogue semantic.world.toll.demand
     "Still hanging around, {addressee.name}? Beat it before we take your boots too!"
     "What are you still staring at, {addressee.name}? Keep walking before we change our minds!"
   say [role=toll_linger_mock_mate] as toll_linger_mock_mate:
-    "Looks like {victim.subj_pronoun}'s begging for round two, boss."
+    "Looks like {addressee.sub}'s begging for round two, boss."
     "Didn't get the message the first time, huh? Let's take the rest!"
   say [role=toll_linger_hostile_open] as toll_linger_hostile_open:
     "Alright, you asked for it! Clean 'em out completely!"

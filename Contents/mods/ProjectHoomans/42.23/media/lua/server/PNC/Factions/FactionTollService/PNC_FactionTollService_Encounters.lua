@@ -190,6 +190,8 @@ local function ensureTollBeatHookRegistered(Beats)
             local partner = payload and payload.partner or nil
             return Beats.BuildWorldThread(speaker, partner, {
                 refPrefix = "looter_toll:" .. tostring(speaker.id or "looter"),
+                lane = "scene",
+                sceneKey = payload and payload.sceneKey or nil,
                 family = "world_looter_toll",
                 poolID = "semantic.world.toll.demand",
                 eventType = "world_looter_toll",
@@ -210,6 +212,47 @@ local function ensureTollBeatHookRegistered(Beats)
     })
 end
 
+function Tolls.AcquireTollSceneLock(sceneKey, leaderRecord, squadMembers, ttlMs, now)
+    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    if not transport or type(transport.AcquireSceneLock) ~= "function" then return false end
+    local ids = {}
+    local seen = {}
+    local function push(rec)
+        if type(rec) == "table" and rec.id ~= nil then
+            local id = tostring(rec.id)
+            if not seen[id] then
+                seen[id] = true
+                ids[#ids + 1] = id
+            end
+        end
+    end
+    push(leaderRecord)
+    if type(squadMembers) == "table" then
+        for i = 1, #squadMembers do push(squadMembers[i]) end
+    elseif type(leaderRecord) == "table" then
+        local _, members = countNearbySquadMembers(
+            leaderRecord,
+            function(r) return Tolls.LooterGroupKey(r, factionOf(r)) end,
+            18
+        )
+        for i = 1, #(members or {}) do push(members[i]) end
+    end
+    if #ids == 0 then return false end
+    return transport.AcquireSceneLock(sceneKey, ids, {
+        ownerFamily = "world_looter_toll",
+        ownerTopic = "looter_toll",
+        minPriority = 95,
+        ttlMs = tonumber(ttlMs) or 125000,
+        now = now,
+    })
+end
+
+function Tolls.ReleaseTollSceneLock(sceneKey)
+    local transport = PNC.Semantics and PNC.Semantics.SpeechTransport or nil
+    if not transport or type(transport.ReleaseSceneLock) ~= "function" then return false end
+    return transport.ReleaseSceneLock(sceneKey)
+end
+
 ---Emits an actor-agnostic overhead dialogue beat from `world_looter_toll.convo`
 ---(`dialogue semantic.world.toll.demand`) with MarketSense slot tokens.
 function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
@@ -226,19 +269,21 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
             unknownAddress = "stranger",
         }) or "stranger"
     end
-    local isVictimFemale = false
-    if type(tributeOrDemand) == "table" and tributeOrDemand.victimFemale ~= nil then
-        isVictimFemale = tributeOrDemand.victimFemale == true
-    elseif type(partner) == "table" then
-        if type(partner.isFemale) == "function" then
-            local okF, fem = pcall(partner.isFemale, partner)
-            isVictimFemale = okF and fem == true
-        else
-            isVictimFemale = partner.female == true or partner.isFemale == true
+    local tokens = {
+        ["slot.toll.amount"] = tostring(amount),
+        ["slot.item.name"] = tostring(itemName),
+        ["addressee.name"] = partnerName,
+    }
+    -- Attach canonical addressee pronouns via TokenFormatter (single source of truth).
+    local Formatter = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil
+    if Formatter and type(Formatter.AttachPronouns) == "function" then
+        local pronounTarget = partner
+        if pronounTarget == nil and type(tributeOrDemand) == "table" and tributeOrDemand.victimFemale ~= nil then
+            pronounTarget = { female = tributeOrDemand.victimFemale == true }
         end
-    elseif partner ~= nil and type(partner.isFemale) == "function" then
-        local okF, fem = pcall(partner.isFemale, partner)
-        isVictimFemale = okF and fem == true
+        if pronounTarget ~= nil then
+            Formatter.AttachPronouns(tokens, "addressee", pronounTarget)
+        end
     end
     -- Interrupt any lower-priority ambient/gossip speech on the speaker so toll demands win.
     local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
@@ -249,19 +294,14 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
         anchor = speaker,
         speaker = speaker,
         partner = partner,
+        lane = "scene",
+        sceneKey = type(tributeOrDemand) == "table" and tributeOrDemand.sceneKey or nil,
         role = tostring(role or "toll_demand_cash_open"),
         poolID = "semantic.world.toll.demand",
         priority = 100,
         pumpImmediately = true,
         interruptAmbient = true,
-        tokens = {
-            ["slot.toll.amount"] = tostring(amount),
-            ["slot.item.name"] = tostring(itemName),
-            ["addressee.name"] = partnerName,
-            ["victim.obj_pronoun"] = isVictimFemale and "her" or "him",
-            ["victim.poss_pronoun"] = isVictimFemale and "her" or "his",
-            ["victim.subj_pronoun"] = isVictimFemale and "she" or "he",
-        },
+        tokens = tokens,
         allowInCombat = true,
     }, now)
     return true
@@ -842,6 +882,9 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
                 }
                 if H.CreateDemand(bestTarget, bestPlayerKey, fac, mobileSite, at) then
                     local demand = Tolls.PendingByPlayerKey[bestPlayerKey]
+                    local sceneKey = "scene:looter_toll:" .. tostring(demand and demand.id or bestPlayerKey)
+                    if type(demand) == "table" then demand.sceneKey = sceneKey end
+                    Tolls.AcquireTollSceneLock(sceneKey, looter, squadMembers, 125000, now)
                     -- Raise weapons on leader + up to 2 squadmates for visible hold-up choreography.
                     if PNC.Equipment and type(PNC.Equipment.ApplyCombatState) == "function" then
                         local raised = 0

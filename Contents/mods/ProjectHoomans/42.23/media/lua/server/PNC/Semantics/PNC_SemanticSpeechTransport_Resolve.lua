@@ -413,6 +413,9 @@ function Transport.ResolveLine(rec, opts)
         if type(opts.addressee) == "table" or opts.addressee ~= nil then
             TokenFormatter.AttachPronouns(mergedTokens, "addressee", opts.addressee)
         end
+        if type(opts.target) == "table" or opts.target ~= nil then
+            TokenFormatter.AttachPronouns(mergedTokens, "target", opts.target)
+        end
     end
     if Lexicon and type(Lexicon.Expand) == "function" then
         context.npcID = context.npcID or tostring(rec.id)

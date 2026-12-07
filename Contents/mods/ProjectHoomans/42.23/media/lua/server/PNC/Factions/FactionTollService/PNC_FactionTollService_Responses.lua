@@ -173,6 +173,10 @@ function Tolls.HandleResponse(player, args)
             Tolls.EmitTollConvoBeat(leader, player, "toll_paid_open", demand, now)
         end
         setSquadHoldUpStance(leader, false)
+        if type(Tolls.AcquireTollSceneLock) == "function" and demand.sceneKey and leader then
+            -- Keep lock briefly through the post-robbery gloat (~8s), then release automatically.
+            Tolls.AcquireTollSceneLock(demand.sceneKey, leader, nil, 8000, now)
+        end
         if leader then
             local victimFemale = false
             if player and type(player.isFemale) == "function" then
@@ -260,6 +264,9 @@ function Tolls.HandleResponse(player, args)
         if leader and type(Tolls.ActivateSquadAggro) == "function" then
             Tolls.ActivateSquadAggro(leader, Core.Now and Core.Now() or 0)
         end
+        if type(Tolls.ReleaseTollSceneLock) == "function" and demand.sceneKey then
+            Tolls.ReleaseTollSceneLock(demand.sceneKey)
+        end
         return H.Result(
             player,
             true,
@@ -289,6 +296,9 @@ function Tolls.HandleResponse(player, args)
                 local py = player and player.getY and tonumber(player:getY()) or leader.y
                 PNC.BehaviorFlee.StartFlee(leader, { threatX = px, threatY = py, reason = "intimidated" }, now)
             end
+            if type(Tolls.ReleaseTollSceneLock) == "function" and demand.sceneKey then
+                Tolls.ReleaseTollSceneLock(demand.sceneKey)
+            end
             return H.Result(player, true, "toll_intimidated", demand)
         end
         if PNC.CeasefireService and type(PNC.CeasefireService.RevokeCeasefire) == "function" then
@@ -312,6 +322,9 @@ function Tolls.HandleResponse(player, args)
         if leader and type(Tolls.ActivateSquadAggro) == "function" then
             Tolls.ActivateSquadAggro(leader, now)
         end
+        if type(Tolls.ReleaseTollSceneLock) == "function" and demand.sceneKey then
+            Tolls.ReleaseTollSceneLock(demand.sceneKey)
+        end
         return H.Result(player, true, "toll_intimidate_failed_war", demand)
     end
     if response == "leave" then
@@ -331,6 +344,9 @@ function Tolls.HandleResponse(player, args)
             demand = demand,
             expiresAt = at + DEPARTURE_GRACE_HOURS,
         }
+        if type(Tolls.ReleaseTollSceneLock) == "function" and demand.sceneKey then
+            Tolls.ReleaseTollSceneLock(demand.sceneKey)
+        end
         return H.Result(
             player,
             true,
