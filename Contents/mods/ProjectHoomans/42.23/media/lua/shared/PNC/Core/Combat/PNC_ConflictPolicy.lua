@@ -122,12 +122,16 @@ function Policy.EvaluateRelation(observer, target, opts)
         return "self", "same_actor"
     end
 
-    -- 1. Actively fleeing observers do not initiate new offensive engagements.
-    if type(observer) == "table" and type(observer.fleeState) == "table"
-        and observer.fleeState.active == true
-        and opts.ignoreFleeState ~= true
-    then
-        return "fleeing", "observer_fleeing"
+    -- 1. Actively fleeing or surrendering observers do not initiate offensive engagements.
+    if type(observer) == "table" and opts.ignoreFleeState ~= true then
+        if type(observer.fleeState) == "table" and observer.fleeState.active == true then
+            return "fleeing", "observer_fleeing"
+        end
+        if type(observer.runtime) == "table"
+            and (tonumber(observer.runtime.surrenderingUntil) or 0) > nowMs()
+        then
+            return "fleeing", "observer_surrendering"
+        end
     end
 
     -- 2. Active looter toll standoff holds fire on BOTH sides.

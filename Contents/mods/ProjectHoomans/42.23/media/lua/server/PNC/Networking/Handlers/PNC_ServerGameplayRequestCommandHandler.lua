@@ -126,6 +126,33 @@ Router.Register(Const.CMD_MAP_COMMAND, function(player, args)
 end)
 
 Router.Register(Const.CMD_FACTION_TOLL_RESPONSE, function(player, args)
+    args = type(args) == "table" and args or {}
+    if args.kind == "surrender_mercy"
+        or string.sub(tostring(args.demandID or ""), 1, 10) == "surrender:"
+    then
+        local ceasefire = PNC.CeasefireService
+        local npcID = tostring(args.surrendererID or string.sub(tostring(args.demandID or ""), 11))
+        local npcRecord = npcID ~= "" and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcID) or nil
+        if ceasefire and type(ceasefire.ResolveMercyDecision) == "function" and npcRecord then
+            local uname = player and player.getUsername and tostring(player:getUsername() or "") or "player"
+            local playerRef = {
+                isPlayer = true,
+                key = "player:" .. uname,
+                id = uname,
+                x = player and player.getX and tonumber(player:getX()) or 0,
+                y = player and player.getY and tonumber(player:getY()) or 0,
+                actor = player,
+            }
+            local ok, reason = ceasefire.ResolveMercyDecision(npcRecord, playerRef, args.response)
+            sendToPlayer(player, Const.CMD_FACTION_TOLL, {
+                kind = "result",
+                ok = ok == true,
+                reason = reason,
+                demandID = args.demandID,
+            })
+        end
+        return
+    end
     local tolls = PNC.FactionTolls
     if tolls and tolls.HandleResponse then
         tolls.HandleResponse(player, args)

@@ -190,7 +190,7 @@ function Morale.EvaluateFightOrFlee(record, ctx)
     local panic = tonumber(ctx.panic) or readPanic(record, 0.15)
 
     -- Critically wounded NPCs break morale unless exceptionally brave.
-    if hpRatio <= 0.22 and bravery < 0.85 then
+    if hpRatio <= 0.30 and bravery < 0.85 then
         return "flee", -0.5
     end
     -- Unarmed civilians flee unless very brave.
@@ -198,15 +198,15 @@ function Morale.EvaluateFightOrFlee(record, ctx)
         return "flee", -0.35
     end
 
-    local oddsTerm = clamp(((allyCount / threatCount) - 1.0) * 0.30, -0.30, 0.30)
-    local hpTerm = clamp((hpRatio - 0.35) * 0.60, -0.35, 0.35)
+    local oddsTerm = clamp(((allyCount / threatCount) - 1.0) * 0.35, -0.35, 0.30)
+    local hpTerm = clamp((hpRatio - 0.50) * 0.85, -0.40, 0.35)
     local resolve = (bravery * 0.50)
         + (armed and 0.25 or -0.35)
         + hpTerm
         + oddsTerm
-        - (panic * 0.25)
+        - (panic * 0.30)
 
-    if resolve < 0.28 then
+    if resolve < 0.36 then
         return "flee", resolve
     end
     return "retaliate", resolve
@@ -258,7 +258,7 @@ function Morale.OnActorDamaged(victimRecord, attacker, opts)
     if not isCompanion
         and oppRef ~= nil
         and aliveSquadmates <= 1
-        and hpRatio <= 0.35
+        and hpRatio <= 0.45
         and PNC.CeasefireService
         and type(PNC.CeasefireService.CheckLastManStandingSurrender) == "function"
     then
@@ -333,7 +333,7 @@ function Morale.OnAllyDowned(downedRecord, reason, opts)
         and type(PNC.CeasefireService.CheckLastManStandingSurrender) == "function"
     then
         local lastMan = standingAllies[1]
-        if readHpRatio(lastMan) <= 0.65 or readBravery(lastMan) < 0.70 then
+        if readHpRatio(lastMan) <= 0.75 or readBravery(lastMan) < 0.75 then
             local ok = PNC.CeasefireService.CheckLastManStandingSurrender(
                 lastMan,
                 1,
@@ -351,7 +351,7 @@ function Morale.OnAllyDowned(downedRecord, reason, opts)
             local action = Morale.EvaluateFightOrFlee(ally, {
                 allyCount = #standingAllies,
                 threatCount = math.max(1, tonumber(opts.threatCount) or 2),
-                panic = math.max(readPanic(ally, 0.2), 0.45),
+                panic = math.max(readPanic(ally, 0.25), 0.55),
             })
             if action == "flee" then
                 startMoraleFlee(ally, threatX, threatY, "squadmate_downed", now)

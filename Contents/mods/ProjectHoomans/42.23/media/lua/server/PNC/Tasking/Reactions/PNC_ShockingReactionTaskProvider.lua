@@ -364,7 +364,7 @@ function Provider.Tick(lease)
         if PNC.BehaviorFlee and type(PNC.BehaviorFlee.Step) == "function"
             and type(rec.fleeState) == "table" and rec.fleeState.active == true
         then
-            PNC.BehaviorFlee.Step(rec, zombie, at)
+            PNC.BehaviorFlee.Step(rec, at, zombie)
         else
             moveAwayFrom(rec, zombie, st.targetX, st.targetY, st.targetZ, 18.0, "reaction_smart_flee")
         end

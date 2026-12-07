@@ -161,6 +161,31 @@ T.suite("combat.combat_retaliation_morale", function()
 
         local outcome = PNC.CombatMoraleService.OnActorDamaged(loneRaider, player, { now = 10000 })
         T.equal(outcome, "surrender:pending_player_mercy", "critically wounded lone human raider pleads for mercy")
+        T.truthy((loneRaider.runtime and loneRaider.runtime.surrenderingUntil or 0) > 10000, "surrendering raider enters hold-fire window")
+
+        -- Verify drop_gear mercy choice strips non-worn gear/cash and starts flee!
+        loneRaider.cash = 25
+        loneRaider.inventory = { items = { { fullType = "Base.Crowbar", equipped = false }, { fullType = "Base.Jacket", equipped = true } } }
+        local okDrop, dropReason, dropDetail = PNC.CeasefireService.ResolveMercyDecision(
+            loneRaider,
+            { isPlayer = true, key = "player:hero", id = "hero", x = 98, y = 100 },
+            "drop_gear",
+            { now = 11000 }
+        )
+        T.truthy(okDrop, "drop_gear mercy decision succeeded")
+        T.equal(dropReason, "dropped_gear_and_fleeing", "surrenderer drops gear and flees")
+        T.equal(loneRaider.cash, 0, "cash dropped")
+        T.equal(#loneRaider.inventory.items, 1, "only worn clothing kept")
+        T.equal(dropDetail.dropped, 2, "dropped 1 item + cash")
+        T.truthy(loneRaider.fleeState and loneRaider.fleeState.active == true, "spared surrenderer enters BehaviorFlee")
+
+        -- Verify client InlineChat exposes 3 surrender mercy quick-reply chips.
+        T.load("ProjectHoomans", "client", "PNC/Conversation/PNC_FactionTollConversation.lua")
+        local mercyChoices = PNC.FactionTollConversation.BuildChoices({ kind = "surrender_mercy", demandID = "surrender:raider_lone" })
+        T.equal(#mercyChoices, 3, "InlineChat exposes 3 surrender mercy chips")
+        T.equal(mercyChoices[1].id, "spare", "first chip is spare")
+        T.equal(mercyChoices[2].id, "drop_gear", "second chip is drop_gear")
+        T.equal(mercyChoices[3].id, "no_mercy", "third chip is no_mercy")
     end)
 
     T.test("unified_conflict_policy_prevents_flee_overwrite_and_handles_npc_vs_npc", function()

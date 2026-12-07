@@ -129,8 +129,8 @@ local function activeQuickReplies(view)
             local rows = {}
             for i = 1, #choices do
                 local c = choices[i]
-                local variant = c.id == "pay" and "positive"
-                    or (c.id == "refuse" and "danger" or "neutral")
+                local variant = (c.id == "pay" or c.id == "spare") and "positive"
+                    or ((c.id == "refuse" or c.id == "no_mercy") and "danger" or "neutral")
                 rows[i] = {
                     id = tostring(c.id or ""),
                     label = tostring(c.label or c.id or ""),

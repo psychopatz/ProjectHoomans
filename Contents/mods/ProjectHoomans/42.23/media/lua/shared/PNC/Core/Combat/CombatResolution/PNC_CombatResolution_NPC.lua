@@ -257,6 +257,27 @@ function Resolution.ApplyNPCDamage(targetRecord, targetBody, hit)
     end
     if targetWasAlive
         and targetRecord.alive == false
+        and PNC.CombatMoraleService
+        and type(PNC.CombatMoraleService.OnAllyDowned) == "function"
+    then
+        local killerActor = attackerRecord
+        if not killerActor and hit and hit.attackerKind == "player" then
+            killerActor = Core and Core.ResolvePlayerByOnlineID
+                and Core.ResolvePlayerByOnlineID(hit.attackerOnlineID)
+                or Core and Core.ResolvePlayerByUsername
+                    and Core.ResolvePlayerByUsername(hit.attackerUsername)
+                or nil
+        end
+        PNC.CombatMoraleService.OnAllyDowned(targetRecord, "killed", {
+            attacker = killerActor,
+            attackerKind = hit and hit.attackerKind or nil,
+            attackerUsername = hit and hit.attackerUsername or nil,
+            threatX = (killerActor and (killerActor.getX and killerActor:getX() or killerActor.x)) or (hit and hit.x),
+            threatY = (killerActor and (killerActor.getY and killerActor:getY() or killerActor.y)) or (hit and hit.y),
+        })
+    end
+    if targetWasAlive
+        and targetRecord.alive == false
         and hit and hit.attackerKind == "npc"
         and hit.attackerID
         and attackerRecord

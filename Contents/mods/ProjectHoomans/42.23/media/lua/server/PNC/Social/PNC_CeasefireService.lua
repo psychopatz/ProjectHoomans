@@ -155,11 +155,33 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         return false, "ceasefire_already_used"
     end
 
-    -- If an AI NPC surrenders to a human player, open the unified mercy choice UI!
+    -- If an AI NPC surrenders to a human player, hold fire, plead, and open InlineChat mercy chips!
     if surrenderer.isPlayer ~= true and primaryOpp.isPlayer == true and opts.autoResolve ~= true then
         st.attempted = true
         st.pendingMercy = true
+        clearCombatTargets(surrenderer)
+        surrenderer.activeBehavior = "surrender"
+        surrenderer.isHostile = false
+        surrenderer.runtime = surrenderer.runtime or {}
+        surrenderer.runtime.surrenderingUntil = now + 30000
         emitSurrenderBeat(surrenderer, primaryOpp, "surrender_plea", now)
+        local targetPlayer = primaryOpp.actor
+        if not targetPlayer and primaryOpp.id and PNC.Core and type(PNC.Core.ResolvePlayerByUsername) == "function" then
+            targetPlayer = PNC.Core.ResolvePlayerByUsername(primaryOpp.id)
+        end
+        if targetPlayer and PNC.Network and type(PNC.Network.SendToPlayer) == "function"
+            and PNC.Const and PNC.Const.CMD_FACTION_TOLL
+        then
+            PNC.Network.SendToPlayer(targetPlayer, PNC.Const.CMD_FACTION_TOLL, {
+                kind = "surrender_mercy",
+                demandID = "surrender:" .. tostring(surrenderer.id or ""),
+                surrendererID = tostring(surrenderer.id or ""),
+                leaderNPCID = tostring(surrenderer.id or ""),
+                npcName = tostring(surrenderer.name or "Survivor"),
+                conflictKey = key,
+                storyID = "convo.combat.surrender_mercy",
+            })
+        end
         return true, "pending_player_mercy", {
             storyID = "convo.combat.surrender_mercy",
             surrendererID = surrenderer.id,
@@ -203,7 +225,46 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
     return false, "ceasefire_rejected_roll"
 end
 
--- Resolves the player's Spare vs No Mercy decision when an AI NPC surrenders.
+local function dropSurrendererGear(npcRecord)
+    if type(npcRecord) ~= "table" then return 0 end
+    local dropped = 0
+    local cell = getCell and getCell() or nil
+    local sq = cell and cell.getGridSquare
+        and cell:getGridSquare(math.floor(tonumber(npcRecord.x) or 0), math.floor(tonumber(npcRecord.y) or 0), math.floor(tonumber(npcRecord.z) or 0))
+        or nil
+    local inv = npcRecord.inventory
+    if type(inv) == "table" and type(inv.items) == "table" then
+        local kept = {}
+        for i = 1, #inv.items do
+            local item = inv.items[i]
+            local ft = type(item) == "table" and (item.fullType or item.type) or (type(item) == "string" and item or nil)
+            local isWorn = type(item) == "table" and item.equipped == true
+            if ft and not isWorn then
+                if sq and sq.AddWorldInventoryItem then
+                    pcall(sq.AddWorldInventoryItem, sq, tostring(ft), 0.3, 0.3, 0)
+                end
+                dropped = dropped + 1
+            else
+                kept[#kept + 1] = item
+            end
+        end
+        inv.items = kept
+    end
+    local cash = math.floor(tonumber(npcRecord.cash) or 0)
+    if cash > 0 then
+        npcRecord.cash = 0
+        if sq and sq.AddWorldInventoryItem then
+            local bills = math.min(20, cash)
+            for _ = 1, bills do
+                pcall(sq.AddWorldInventoryItem, sq, "Base.Money", 0.4, 0.4, 0)
+            end
+        end
+        dropped = dropped + 1
+    end
+    return dropped
+end
+
+-- Resolves the player's Spare / Drop Gear / No Mercy decision when an AI NPC surrenders.
 function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
     opts = type(opts) == "table" and opts or {}
     if type(npcRecord) ~= "table" or type(playerRef) ~= "table" then
@@ -215,8 +276,13 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
     local oppKey = tostring(playerRef.key or playerRef.id or "player")
     local st = getOrCreateConflict(conflictKey(surrKey, oppKey))
     st.pendingMercy = false
+    if type(npcRecord.runtime) == "table" then
+        npcRecord.runtime.surrenderingUntil = 0
+    end
 
-    if tostring(decision or "") == "spare" then
+    local choice = tostring(decision or "")
+    if choice == "spare" or choice == "drop_gear" then
+        local droppedCount = choice == "drop_gear" and dropSurrendererGear(npcRecord) or 0
         st.activeUntil = hours + CEASEFIRE_DURATION_HOURS
         clearCombatTargets(npcRecord)
         if PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
@@ -227,7 +293,7 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
             }, now)
         end
         emitSurrenderBeat(npcRecord, playerRef, "surrender_accept", now)
-        return true, "spared_and_fleeing"
+        return true, choice == "drop_gear" and "dropped_gear_and_fleeing" or "spared_and_fleeing", { dropped = droppedCount }
     end
 
     -- No mercy -> revoke ceasefire and immediately turn hostile again!

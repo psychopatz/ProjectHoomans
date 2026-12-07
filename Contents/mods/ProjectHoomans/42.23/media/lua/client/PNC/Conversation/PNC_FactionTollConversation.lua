@@ -9,17 +9,20 @@ local Const = PNC.Const
 
 TollConvo.ActiveDemand = TollConvo.ActiveDemand or nil
 
-local function sendTollDecision(demandID, decision)
+local function sendTollDecision(demandID, decision, demand)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
     if not player or not sendClientCommand or not demandID then return false end
     local choice = tostring(decision or "leave")
     local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
     if Perf and type(Perf.PerformForPlayer) == "function" then
-        local act = choice == "pay" and "ACCEPT" or (choice == "refuse" and "REFUSE" or "DEPART")
+        local act = (choice == "pay" or choice == "spare") and "ACCEPT"
+            or ((choice == "refuse" or choice == "no_mercy") and "REFUSE" or "DEPART")
         Perf.PerformForPlayer(player, { act = act })
     end
     sendClientCommand(player, Const.MODULE, Const.CMD_FACTION_TOLL_RESPONSE, {
+        kind = demand and demand.kind or "demand",
         demandID = demandID,
+        surrendererID = demand and demand.surrendererID or nil,
         response = choice,
     })
     TollConvo.ActiveDemand = nil
@@ -29,6 +32,23 @@ end
 function TollConvo.ParseFreeTextDecision(text)
     local s = string.lower(tostring(text or ""))
     if s == "" then return nil end
+    local isMercy = type(TollConvo.ActiveDemand) == "table" and TollConvo.ActiveDemand.kind == "surrender_mercy"
+    if isMercy then
+        if string.find(s, "drop", 1, true) or string.find(s, "gear", 1, true) or string.find(s, "stuff", 1, true) then
+            return "drop_gear"
+        end
+        if string.find(s, "no mercy", 1, true) or string.find(s, "kill", 1, true) or string.find(s, "die", 1, true)
+            or string.find(s, "finish", 1, true) or s == "no"
+        then
+            return "no_mercy"
+        end
+        if string.find(s, "spare", 1, true) or string.find(s, "run", 1, true) or string.find(s, "go", 1, true)
+            or string.find(s, "leave", 1, true) or string.find(s, "fine", 1, true)
+        then
+            return "spare"
+        end
+        return nil
+    end
     if string.find(s, "refuse", 1, true) or string.find(s, "screw", 1, true)
         or string.find(s, "fight", 1, true) or string.find(s, "come take", 1, true)
         or string.find(s, "hell", 1, true) or string.find(s, "no deal", 1, true)
@@ -55,7 +75,7 @@ end
 function TollConvo.SubmitDecision(decision)
     local d = TollConvo.ActiveDemand
     if not d or not d.demandID then return false end
-    return sendTollDecision(d.demandID, decision)
+    return sendTollDecision(d.demandID, decision, d)
 end
 
 function TollConvo.SubmitFreeText(text)
@@ -66,6 +86,13 @@ end
 
 function TollConvo.BuildChoices(demand)
     demand = type(demand) == "table" and demand or {}
+    if demand.kind == "surrender_mercy" then
+        return {
+            { id = "spare", label = "Spare them — let them run", enabled = true, intent = "ACCEPT", subject = "SURRENDER" },
+            { id = "drop_gear", label = "Drop your gear and get out", enabled = true, intent = "DEMAND", subject = "SURRENDER" },
+            { id = "no_mercy", label = "No mercy", enabled = true, intent = "REFUSE", subject = "SURRENDER" },
+        }
+    end
     local amt = tonumber(demand.amount) or 0
     local cashAvail = tonumber(demand.cashAvailable)
     local itemName = demand.itemName
@@ -129,7 +156,7 @@ function TollConvo.HandleServerMessage(args)
         end
         return true
     end
-    if args.kind ~= "demand" then return false end
+    if args.kind ~= "demand" and args.kind ~= "surrender_mercy" then return false end
 
     TollConvo.ActiveDemand = args
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
