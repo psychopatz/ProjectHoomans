@@ -376,6 +376,53 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.truthy(okRef and resRef == "npc_toll_refused_combat", "brave armed militia refused")
         T.truthy(PNC.Factions.AreAtWar("fac_looters_1", "fac_militia"), "refusal escalated to war")
     end)
+
+    T.test("settled_community_toll_respects_perception_los_when_guards_present", function()
+        local env = bootstrapTollEnv()
+        env.addFaction({ id = "fac_settled_l", name = "Gatekeepers", archetypeID = "looter", status = "active", tags = { territorialToll = true } })
+        local settledComm = { id = "comm_gate", factionID = "fac_settled_l", x = 100, y = 100, radius = 20 }
+        PNC.Communities = {
+            List = function() return { settledComm } end,
+        }
+        PNC.FactionTollServiceInternal.Inside = function(comm, p)
+            local dx = (p:getX() or 0) - comm.x
+            local dy = (p:getY() or 0) - comm.y
+            return (dx * dx + dy * dy) <= (comm.radius * comm.radius)
+        end
+        local guard = {
+            id = "guard_settled_1",
+            name = "Mace",
+            alive = true,
+            presenceState = "live",
+            factionID = "fac_settled_l",
+            x = 100, y = 100, z = 0,
+            health = { state = "normal" },
+            runtime = {},
+        }
+        env.addNPC(guard)
+        local player = {
+            _username = "sneak_p",
+            getX = function() return 105 end,
+            getY = function() return 100 end,
+            getZ = function() return 0 end,
+            isSneaking = function() return false end,
+        }
+        env.addPlayer(player)
+
+        local losClear = false
+        PNC.Perception = {
+            CheckTileLOS = function() return losClear, losClear and "clear" or "blocked" end,
+        }
+
+        local createdHidden = PNC.FactionTolls.Pump(6000)
+        T.equal(createdHidden, 0, "settled looter community does NOT toll player hidden behind walls")
+        T.equal(#env.sent, 0, "no toll packet sent while hidden")
+
+        losClear = true
+        local createdVisible = PNC.FactionTolls.Pump(8000)
+        T.equal(createdVisible, 1, "settled looter community tolls player once guard has LOS")
+        T.equal(#env.sent, 1, "toll packet sent once spotted")
+    end)
 end)
 
 T.finish()

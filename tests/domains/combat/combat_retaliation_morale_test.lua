@@ -162,6 +162,69 @@ T.suite("combat.combat_retaliation_morale", function()
         local outcome = PNC.CombatMoraleService.OnActorDamaged(loneRaider, player, { now = 10000 })
         T.equal(outcome, "surrender:pending_player_mercy", "critically wounded lone human raider pleads for mercy")
     end)
+
+    T.test("unified_conflict_policy_prevents_flee_overwrite_and_handles_npc_vs_npc", function()
+        bootstrapMoraleEnv()
+        PNC.Const = {
+            TACTICAL_CLASS_NEUTRAL = "neutral",
+            TACTICAL_CLASS_HOSTILE = "hostile",
+            ORDER_HOSTILE_HUNT = "hostile_hunt",
+        }
+        PNC.Types = {
+            ResolveTacticalClass = function(r) return type(r) == "table" and (r.tacticalClass or "neutral") or "neutral" end,
+            NormalizeTacticalClass = function(v) return tostring(v or "neutral") end,
+            DefaultHostility = function(c) return { attackPlayers = (c == "hostile"), attackNPCs = (c == "hostile") } end,
+        }
+        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/PNC_ConflictPolicy.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Relationships/PNC_Relationships.lua")
+
+        -- 1. NPC-vs-NPC hit through ConflictPolicy.OnDamageEvent triggers flee on unarmed neutral.
+        local coward = {
+            id = "npc_coward_u2",
+            alive = true,
+            tacticalClass = "neutral",
+            factionID = "fac_civ",
+            x = 100, y = 100, z = 0,
+            armed = false,
+            personality = { bravery = 0.2 },
+            health = { state = "normal", hp = 80, maxHp = 100 },
+            runtime = {},
+        }
+        local attackerNPC = {
+            id = "npc_bandit_u2",
+            alive = true,
+            tacticalClass = "hostile",
+            factionID = "fac_raiders",
+            x = 96, y = 100, z = 0,
+            armed = true,
+            health = { state = "normal", hp = 100, maxHp = 100 },
+            runtime = {},
+        }
+        local outcome = PNC.ConflictPolicy.OnDamageEvent(coward, attackerNPC, {
+            attackerKind = "npc",
+            damage = 15,
+            now = 12000,
+        })
+        T.equal(outcome, "flee", "NPC-vs-NPC damage routed through ConflictPolicy triggers morale flee")
+        T.truthy(coward.fleeState and coward.fleeState.active == true, "victim entered active fleeState")
+
+        -- 2. EvaluateRelation respects fleeing posture and CanAttack returns false.
+        local stance, reason = PNC.ConflictPolicy.EvaluateRelation(coward, attackerNPC)
+        T.equal(stance, "fleeing", "fleeing observer evaluates as fleeing")
+        T.equal(reason, "observer_fleeing", "fleeing reason reported")
+        T.falsy(PNC.ConflictPolicy.CanAttack(coward, attackerNPC), "fleeing observer cannot initiate attack")
+
+        -- 3. ProvokeNeutralByPlayer does NOT overwrite a fleeing neutral into hostile hunt.
+        local provoked, provokeReason = PNC.Relationships.ProvokeNeutralByPlayer(coward)
+        T.falsy(provoked, "ProvokeNeutralByPlayer refuses to overwrite fleeing neutral")
+        T.equal(provokeReason, "fleeing", "provoke refusal reason is fleeing")
+        T.equal(coward.tacticalClass, "neutral", "fleeing neutral remains neutral, not hostile hunt")
+
+        -- 4. ShouldReconciliationPreserveState preserves active flee.
+        local preserve, preserveReason = PNC.ConflictPolicy.ShouldReconciliationPreserveState(coward, 12000)
+        T.truthy(preserve, "reconciliation preserves active flee state")
+        T.equal(preserveReason, "active_flee", "preserve reason is active_flee")
+    end)
 end)
 
 T.finish()

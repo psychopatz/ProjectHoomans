@@ -34,6 +34,11 @@ local function settledCommunityPerceivesPlayer(community, player)
         candidates = PNC.SpatialIndex.QueryNPCs(px, py, 24)
     elseif PNC.Registry and type(PNC.Registry.List) == "function" then
         candidates = PNC.Registry.List()
+    elseif PNC.Registry and type(PNC.Registry.ForEachLive) == "function" then
+        candidates = {}
+        PNC.Registry.ForEachLive(function(r)
+            candidates[#candidates + 1] = r
+        end)
     end
     if type(candidates) ~= "table" or #candidates == 0 then
         return true
@@ -98,8 +103,9 @@ function Tolls.Pump(now)
     if type(Tolls.PumpActiveStandoffs) == "function" then
         Tolls.PumpActiveStandoffs(now, at)
     end
-    local communities = Communities
-        and Communities.List and Communities.List() or {}
+    local communitiesApi = PNC.Communities or Communities
+    local communities = communitiesApi
+        and communitiesApi.List and communitiesApi.List() or {}
     table.sort(communities, function(left, right)
         return tostring(left.id) < tostring(right.id)
     end)

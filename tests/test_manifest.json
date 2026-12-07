@@ -4593,6 +4593,13 @@
         "end": 3866
       }
     ],
+    "companion_holds_fire_and_player_receives_mobile_looter_toll": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 151,
+        "end": 222
+      }
+    ],
     "companion_mirror_sit_and_needs": [
       {
         "file": "tests/domains/health_medical/health_medical_alpha_test.lua",
@@ -6868,13 +6875,6 @@
         "end": 3924
       }
     ],
-    "mobile_looter_demands_toll_before_attacking_player": [
-      {
-        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
-        "start": 126,
-        "end": 170
-      }
-    ],
     "mobile_rain_shelter": [
       {
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
@@ -8058,6 +8058,13 @@
         "end": 2395
       }
     ],
+    "player_timeout_and_player_flee_escalate_to_aggro": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 282,
+        "end": 311
+      }
+    ],
     "population_director": [
       {
         "file": "tests/domains/factions_communities/factions_communities_bravo_test.lua",
@@ -8294,13 +8301,6 @@
         "file": "tests/domains/tasking_work/tasking_work_charlie_test.lua",
         "start": 1881,
         "end": 2086
-      }
-    ],
-    "provoked_neutral_never_demands_looter_toll": [
-      {
-        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
-        "start": 172,
-        "end": 204
       }
     ],
     "psychopatz_bridge_runtime_policy": [
@@ -8546,6 +8546,13 @@
         "file": "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
         "start": 1717,
         "end": 1820
+      }
+    ],
+    "respects_perception_los_hiding_and_never_demands_zero_dollars": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 224,
+        "end": 280
       }
     ],
     "response_catalog_integrity": [
@@ -9885,6 +9892,13 @@
         "end": 1297
       }
     ],
+    "settled_community_toll_respects_perception_los_when_guards_present": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 380,
+        "end": 425
+      }
+    ],
     "settlement_foundation": [
       {
         "file": "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
@@ -10093,6 +10107,13 @@
         "file": "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
         "start": 1863,
         "end": 1979
+      }
+    ],
+    "staged_convo_ai_vs_ai_marketsense_pay_flee_and_refuse": [
+      {
+        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
+        "start": 313,
+        "end": 378
       }
     ],
     "stale_shell_corpse_cleanup": [
@@ -10324,13 +10345,6 @@
         "file": "tests/domains/presence_body/presence_body_juliet_test.lua",
         "start": 816,
         "end": 981
-      }
-    ],
-    "target_agnostic_ai_vs_ai_pay_flee_and_refuse": [
-      {
-        "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
-        "start": 206,
-        "end": 300
       }
     ],
     "target_reassessment": [
@@ -10681,6 +10695,13 @@
         "file": "tests/domains/tasking_work/tasking_work_charlie_test.lua",
         "start": 4707,
         "end": 5000
+      }
+    ],
+    "unified_conflict_policy_prevents_flee_overwrite_and_handles_npc_vs_npc": [
+      {
+        "file": "tests/domains/combat/combat_retaliation_morale_test.lua",
+        "start": 166,
+        "end": 227
       }
     ],
     "unified_disposition_projection": [
