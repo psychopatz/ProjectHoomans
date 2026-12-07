@@ -229,10 +229,15 @@ local function realizeStoryNode(storyID, nodeID, dialogueAct, projection, actorI
         storyID = storyID,
         storyNodeID = node.id,
     }
-    local plan = ResponsePlan.Attach(response, dialogueAct or "INFORM", nil)
+    local plan = ResponsePlan.Attach(response, dialogueAct or "INFORM", node.responsePool)
     if type(plan) == "table" then
         plan.storyID = storyID
         plan.storyNodeID = node.id
+        if type(node.branchOffers) == "table" and #node.branchOffers > 0
+            and type(plan.turns) == "table" and type(plan.turns[1]) == "table"
+        then
+            plan.turns[1].offers = node.branchOffers
+        end
     end
     return response
 end
