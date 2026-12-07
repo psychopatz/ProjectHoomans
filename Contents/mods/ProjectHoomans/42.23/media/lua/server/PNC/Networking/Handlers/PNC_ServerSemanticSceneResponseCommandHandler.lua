@@ -9,8 +9,6 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Router = PNC.ServerCommandRouter
 local Const = PNC.Const
-local Runtime = require "PNC/ConvoEngine/Interaction/SceneRuntime"
-local Transport = require "PNC/ConvoEngine/Interaction/SceneTransport"
 
 local function clean(value, maximum)
     value = tostring(value or "")
@@ -75,60 +73,20 @@ local function handle(player, args)
     if not semantic then return false, semanticReason end
 
     local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
-    if sessionSvc and type(sessionSvc.GetSession) == "function"
-        and sessionSvc.GetSession(sceneID) ~= nil
-    then
-        local step, stepReason = sessionSvc.SubmitPlayerInput(
-            sceneID,
-            key,
-            clean(args.choiceID, 128) or semantic,
-            { rawText = clean(args.rawText, 256) }
-        )
-        if not step then return false, stepReason end
-        return true, step
+    if not sessionSvc or type(sessionSvc.GetSession) ~= "function" then
+        return false, "convo_session_service_unavailable"
     end
-
-    local result, reason = Runtime.ResumePlayer(
+    if sessionSvc.GetSession(sceneID) == nil then
+        return false, "scene_not_found"
+    end
+    local step, stepReason = sessionSvc.SubmitPlayerInput(
         sceneID,
         key,
-        tonumber(args.expectedSceneSequence),
-        semantic
+        clean(args.choiceID, 128) or semantic,
+        { rawText = clean(args.rawText, 256) }
     )
-    if not result
-        and args.joinScene == true
-        and (reason == "scene_player_not_participant" or reason == "scene_not_waiting_for_player")
-    then
-        result, reason = Runtime.JoinAndEmit(
-            sceneID,
-            { id = key, actor = player },
-            clean(args.responderID, 96),
-            semantic
-        )
-    end
-    if not result then return false, reason end
-
-    local scene = Runtime.Get(sceneID)
-    if scene then
-        Transport.Deliver(scene, result, {
-            {
-                player = player,
-                actorID = key,
-                role = "recipient",
-            },
-        })
-        local socialAdopters = PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneAdopters or nil
-        if socialAdopters
-            and type(socialAdopters.ResumeSocialAfterPlayer) == "function"
-        then
-            socialAdopters.ResumeSocialAfterPlayer(scene, result, key)
-        end
-        if result.continuation
-            and result.continuation.mode == "terminate"
-        then
-            Runtime.Close(sceneID, "continuation_terminate")
-        end
-    end
-    return true, "scene_response_accepted"
+    if not step then return false, stepReason end
+    return true, step
 end
 
 Router.Register(Const.CMD_SEMANTIC_SCENE_RESPONSE, handle)

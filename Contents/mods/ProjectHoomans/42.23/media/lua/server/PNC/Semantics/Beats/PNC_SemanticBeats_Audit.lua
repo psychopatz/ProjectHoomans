@@ -212,7 +212,7 @@ function Beats.ClassifyDeliveryOrigin(meta)
     local srcKind = string.lower(tostring(meta.sourceKind or ""))
     local ch = string.lower(tostring(meta.channel or ""))
     if string.sub(ev, 1, 7) == "street." then return "StreetInteraction" end
-    if lane == "scene" or string.find(ev, "scene", 1, true) then return "SceneAdopters" end
+    if lane == "scene" or string.find(ev, "scene", 1, true) then return "ConvoSession" end
     if ch == "combat" or string.find(ev, "combat", 1, true) or string.find(ev, "kill", 1, true)
         or string.find(ev, "horde", 1, true) or string.find(ev, "wound", 1, true)
     then
@@ -233,7 +233,7 @@ function Beats.RecordDeliveryOrigin(entry)
         deliveryMonitor = {
             byOrigin = {
                 DialogueBeats = 0,
-                SceneAdopters = 0,
+                ConvoSession = 0,
                 StreetInteraction = 0,
                 InteractiveConvo = 0,
                 Combat = 0,
@@ -289,7 +289,7 @@ function Beats.GetDeliveryMonitor()
         return {
             byOrigin = {
                 DialogueBeats = 0,
-                SceneAdopters = 0,
+                ConvoSession = 0,
                 StreetInteraction = 0,
                 InteractiveConvo = 0,
                 Combat = 0,

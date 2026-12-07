@@ -1457,16 +1457,13 @@ T.suite("health_medical.health_medical_charlie", function()
         T.equal(#selectedResponders, 2, "severe injury selects bonded and medic responders")
         T.truthy(#arbitrationCandidates > #selectedResponders, "arbitration prunes the candidate roster")
 
-        -- Exercise the real Scene handoff and production SceneRuntime Open/Close APIs.
-        local SceneRuntime = require "PNC/ConvoEngine/Interaction/SceneRuntime"
-        SceneRuntime.ResetForTests({ clock = function() return nowMs end, maxActiveScenes = 4 })
+        -- Exercise the real lightweight injury triage scene handoff.
         local sceneStarted = os.clock()
         local sceneOpened, sceneClosed = 0, 0
         for i = 1, 200 do
             local helper = cohort[i]
             local injured = cohort[(i % #cohort) + 1]
             local scene = Callouts.HandoffInjuryBeatToScene(helper, "wound-scale:" .. tostring(i), {
-                runtime = SceneRuntime,
                 playerID = "player:scale",
                 context = { playerID = "player:scale", player = { id = "player:scale", isPlayer = true } },
                 participants = { injured },
@@ -1475,12 +1472,13 @@ T.suite("health_medical.health_medical_charlie", function()
             })
             if scene then
                 sceneOpened = sceneOpened + 1
-                if SceneRuntime.Close(scene.id, "scale_complete") then sceneClosed = sceneClosed + 1 end
+                Callouts._activeTriageScenes[scene.id] = nil
+                sceneClosed = sceneClosed + 1
             end
         end
         local sceneMs = (os.clock() - sceneStarted) * 1000
         T.equal(sceneOpened, 200, "production injury handoff opens 200 bounded Scenes")
-        T.equal(sceneClosed, 200, "production SceneRuntime closes each opened Scene")
+        T.equal(sceneClosed, 200, "production triage scene table closes each opened Scene")
 
         -- Regression checks: continuous micro-healing must not spam sync/dirty/revision,
         -- witness cache stays bounded on observer runtime, and undelivered encounters back off.

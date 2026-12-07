@@ -88,9 +88,16 @@ local function recordChoice(scene, injured, helper, offer)
     })
 end
 
-local function closeBinding(helper, binding, runtime, reason)
+local function closeBinding(helper, binding, S, reason)
     helper.runtime.activeInjuryObservation = nil
-    if binding.sceneID then runtime.Close(binding.sceneID, reason) end
+    if binding.sceneID and type(S) == "table" and type(S._activeTriageScenes) == "table" then
+        local scene = S._activeTriageScenes[binding.sceneID]
+        if type(scene) == "table" then
+            scene.closed = true
+            scene.closeReason = reason
+        end
+        S._activeTriageScenes[binding.sceneID] = nil
+    end
 end
 
 local FOLLOWUP = {
@@ -129,13 +136,15 @@ function Observation.Respond(player, playerID, helper, beat, offerID, now)
     local injured = registry and registry.Get and registry.Get(binding.targetID)
     if not injured or injured.alive == false then return false, "injured_actor_unavailable" end
 
-    local runtime = require "PNC/ConvoEngine/Interaction/SceneRuntime"
     local S = PNC.Semantics.CombatTargetCallouts
     local Aid = require "PNC/Semantics/PNC_SemanticInjuryAid"
     local role, nextNode, inspection
     if binding.sceneID then
-        local scene = runtime.Get(binding.sceneID)
-        if not scene then return false, "injury_observation_scene_expired" end
+        local scenes = type(S._activeTriageScenes) == "table" and S._activeTriageScenes or {}
+        local scene = scenes[binding.sceneID]
+        if not scene or scene.closed or (tonumber(scene.expiresAt) or 0) > 0 and now >= scene.expiresAt then
+            return false, "injury_observation_scene_expired"
+        end
         recordChoice(scene, injured, helper, offer)
         if binding.completedAid then
             role = FOLLOWUP[branch]
@@ -193,7 +202,7 @@ function Observation.Respond(player, playerID, helper, beat, offerID, now)
     end
 
     local sent = sendOutcome(helper, player, binding, role, nextNode, now, inspection)
-    if not sent or not nextNode then closeBinding(helper, binding, runtime, role) end
+    if not sent or not nextNode then closeBinding(helper, binding, S, role) end
     return true, role
 end
 

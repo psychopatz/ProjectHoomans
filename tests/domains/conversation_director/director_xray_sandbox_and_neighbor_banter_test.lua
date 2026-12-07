@@ -346,24 +346,14 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
             assert(type(joinable) == "table" and joinable.sceneID == "scene:overheard:1",
                 "Overheard joinable scene must be cached for clicking either conversing NPC")
 
-            -- Verify SocialDirector respects Sandbox ChatterDensity=0 (Off)
-            local SocialDirector = require("PNC/ConvoEngine/Social/Director")
-            local fakeMgr = { Admit = function() return { accepted = true, sceneID = "s1" } end }
-            local sDir = SocialDirector.New(fakeMgr, { clock = function() return 100000 end })
+            -- Verify CoPresenceService respects Sandbox ChatterDensity=0 (Off)
             SandboxVars.ProjectHoomans.ChatterDensity = 0
-            local rej = sDir:Submit({
-                motive = "SOCIALIZE",
-                intent = "SOCIAL_BANTER",
-                speechAct = "CHAT",
-                speakerID = "roamer_a",
-                recipientID = "roamer_b",
-                participants = {
-                    { id = "roamer_a", actor = roamerA, kind = "npc" },
-                    { id = "roamer_b", actor = roamerB, kind = "npc" },
-                },
+            local okOff, offReason = CoPresence.TryTriggerAmbientBubble(100000, {
+                player = env.players[1],
+                candidates = { roamerA, roamerB },
             })
-            assert(rej.accepted == false and rej.reason == "social_sandbox_disabled",
-                "SocialDirector must honor Sandbox ChatterDensity=Off for ambient motives")
+            assert(okOff == false and offReason == "SANDBOX_DISABLED",
+                "CoPresenceService must honor Sandbox ChatterDensity=Off, got: " .. tostring(offReason))
             SandboxVars.ProjectHoomans.ChatterDensity = 2
     end)
 
@@ -409,7 +399,6 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
     T.test("actor_dialogue_profile_differentiates_looter_trader_guard_and_neutral_choices_and_voice", function()
             local env = setupRealStack()
             local ActorProfile = require("PNC/ConvoEngine/ActorDialogueProfile")
-            local ChoicePolicy = require("PNC/ConvoEngine/Social/ChoicePolicy")
             local Catalog = PNC.ConvoEngine.ResponseCatalog
 
             local looter = { id = "npc_looter", name = "Slick", archetypeID = "pnc_raider_heavy", x = 101, y = 100, z = 0, alive = true }
@@ -422,26 +411,6 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
             assert(pLooter.role == "looter" and pLooter.voiceRegister == "rough", "looter -> rough")
             assert(pTrader.role == "trader" and pTrader.voiceRegister == "mercantile", "trader -> mercantile")
             assert(pGuard.role == "guard" and pGuard.voiceRegister == "tactical", "guard -> tactical")
-
-            -- Same 2-button frontier: looter picks DISAGREE while trader picks NEGOTIATE
-            local frontier = {
-                { strategy = "DISAGREE", stance = "NEGATIVE", eligibility = { allowed = true } },
-                { strategy = "NEGOTIATE", stance = "NEUTRAL", eligibility = { allowed = true } },
-            }
-            local looterPick = ChoicePolicy.Select(frontier, {
-                motive = "SOCIALIZE",
-                relevance = 0.9,
-                responderProjection = { actor = { role = pLooter.role, disposition = {} } },
-            })
-            local traderPick = ChoicePolicy.Select(frontier, {
-                motive = "SOCIALIZE",
-                relevance = 0.9,
-                responderProjection = { actor = { role = pTrader.role, disposition = {} } },
-            })
-            assert(looterPick.selected and looterPick.selected.strategy == "DISAGREE",
-                "Looter must favor DISAGREE over NEGOTIATE")
-            assert(traderPick.selected and traderPick.selected.strategy == "NEGOTIATE",
-                "Trader must favor NEGOTIATE over DISAGREE")
 
             -- Real .convo affordance_strategies resolution differs by voice_register
             local roughLine = Catalog.Select("semantic.affordance.strategy", { topic = "DISAGREE", actorVoiceRegister = "rough" }, "s1")

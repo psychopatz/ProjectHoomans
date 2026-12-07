@@ -117,9 +117,6 @@ T.suite("conversation_director.conversation_director_delta", function()
         local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")
         local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
         ConvoDSL.Reload("EN", { deferStream = false })
-        local ChoicePolicy = require("PNC/ConvoEngine/Social/ChoicePolicy")
-        local TurnPolicy = require("PNC/ConvoEngine/Social/TurnPolicy")
-        local Conversation = require("PNC/ConvoEngine/Social/Conversation")
         local GeneratedAffordances = require("PNC/ConvoEngine/Suggestions/GeneratedAffordanceProvider")
         local UtterancePlan = require("PNC/ConvoEngine/UtterancePlan")
 
@@ -225,82 +222,6 @@ T.suite("conversation_director.conversation_director_delta", function()
         local checkinOffers, checkinCount = filterOffers("wellbeing.needs.checkin")
         T.truthy(checkinCount >= 3 and checkinCount <= 8, "wellbeing checkin story exposes bounded player branchOffers")
 
-        -- 3. Numeric disposition + demeanor + condition + epistemic provenance drive SocialChoicePolicy selection.
-        local function cand(strategy, stance)
-            return { id = "gen." .. string.lower(strategy), strategy = strategy, stance = stance, eligibility = { allowed = true } }
-        end
-
-        local epistemicCandidates = {
-            cand("CORROBORATE", "POSITIVE"),
-            cand("CONTRADICT", "NEGATIVE"),
-            cand("EXPRESS_UNCERTAINTY", "NEUTRAL"),
-            cand("REVEAL_SOURCE", "POSITIVE"),
-            cand("PROTECT_SOURCE", "NEUTRAL"),
-        }
-
-        local witnessedChoice = ChoicePolicy.Select(epistemicCandidates, {
-            motive = "EPISTEMIC",
-            epistemic = { provenance = "witnessed", status = "known", corroborated = true },
-            relationship = { approval = 35, respect = 30, trust = 40 },
-            responderProjection = {
-                actor = { disposition = { aggression = 25, confidence = 80, bravery = 70, compassion = 65, forgiveness = 60, sociability = 75, loyalty = 80 } },
-            },
-        })
-        T.equal(witnessedChoice.selected.strategy, "CORROBORATE",
-            "high-confidence witness selects CORROBORATE")
-
-        local indoorHeardChoice = ChoicePolicy.Select(epistemicCandidates, {
-            motive = "EPISTEMIC",
-            epistemic = { provenance = "environmental", status = "uncertain" },
-            relationship = { approval = 0, respect = 0, trust = -10 },
-            responderProjection = {
-                actor = { disposition = { aggression = 30, confidence = 40, bravery = 45, compassion = 55, forgiveness = 50, sociability = 40, loyalty = 50 } },
-            },
-        })
-        T.equal(indoorHeardChoice.selected.strategy, "EXPRESS_UNCERTAINTY",
-            "indoor environmental provenance selects EXPRESS_UNCERTAINTY")
-
-        local contradictedChoice = ChoicePolicy.Select(epistemicCandidates, {
-            motive = "EPISTEMIC",
-            epistemic = { provenance = "witnessed", status = "known", contradicted = true },
-            relationship = { approval = -35, respect = -20, trust = -25 },
-            responderProjection = {
-                actor = { disposition = { aggression = 65, confidence = 85, bravery = 75, compassion = 30, forgiveness = 30, sociability = 50, loyalty = 50 } },
-            },
-        })
-        T.equal(contradictedChoice.selected.strategy, "CONTRADICT",
-            "contradicting firsthand witness selects CONTRADICT")
-
-        local careChoice = ChoicePolicy.Select({
-            cand("ACCEPT_TREATMENT", "POSITIVE"),
-            cand("REFUSE_TREATMENT", "NEGATIVE"),
-        }, {
-            motive = "REQUEST",
-            condition = { injured = true, pain = 0.6 },
-            relationship = { approval = 40, respect = 35, trust = 50 },
-            responderProjection = {
-                actor = { disposition = { compassion = 70, forgiveness = 65, sociability = 60 } },
-            },
-        })
-        T.equal(careChoice.selected.strategy, "ACCEPT_TREATMENT",
-            "injured trusting actor selects ACCEPT_TREATMENT")
-
-        local unsafeWorkChoice = ChoicePolicy.Select({
-            cand("VOLUNTEER", "POSITIVE"),
-            cand("NEGOTIATE", "NEUTRAL"),
-            cand("REFUSE_UNSAFE_WORK", "NEGATIVE"),
-        }, {
-            motive = "COORDINATE",
-            worldKnowledge = { outdoorHazard = true },
-            condition = { fatigue = 85, injured = true },
-            relationship = { approval = -20, trust = -20 },
-            responderProjection = {
-                actor = { disposition = { aggression = 55, bravery = 35, forgiveness = 30, loyalty = 30 } },
-            },
-        })
-        T.equal(unsafeWorkChoice.selected.strategy, "REFUSE_UNSAFE_WORK",
-            "exhausted actor under outdoor hazard selects REFUSE_UNSAFE_WORK")
-
         -- 4. GeneratedAffordanceProvider produces bounded semantic affordances (<= 8) with grounded epistemic realizations.
         local gaCandidates = GeneratedAffordances.collectForResponder({
             dialogueIR = { intent = "QUESTION", speechAct = "QUESTION", subject = "NEWS" },
@@ -330,33 +251,6 @@ T.suite("conversation_director.conversation_director_delta", function()
         T.equal(gaCandidates[1].strategy, "CORROBORATE",
             "witnessed context surfaces CORROBORATE affordance cleanly")
         UtterancePlan.ResetCatalogForTests()
-
-        -- 5. Multi-actor scene turn arbitration (<= 4 participants, <= 8 turns) supports third-party interjection outcomes.
-        local witnessTurn = TurnPolicy.Select({
-            participants = {
-                { id = "npc_a", kind = "npc" },
-                { id = "npc_b", kind = "npc" },
-                { id = "npc_witness", kind = "npc" },
-                { id = "npc_mediator", kind = "npc" },
-            },
-            currentSpeakerID = "npc_a",
-            currentRecipientID = "player_1",
-            allowInterjectionOverPlayerWait = true,
-            choicesByActor = {
-                npc_b = { selected = nil, reason = "no_eligible_affordance" },
-                npc_witness = { selected = cand("CORROBORATE", "POSITIVE"), selectedScore = 0.88, targetID = "npc_a" },
-                npc_mediator = { selected = cand("MEDIATE", "POSITIVE"), selectedScore = 0.80, targetID = "npc_a" },
-            },
-            interjections = {
-                npc_witness = { allowed = true, priority = 0.28, motive = "EPISTEMIC", role = "witness", outcome = "witness_corroborates" },
-                npc_mediator = { allowed = true, priority = 0.20, motive = "MEDIATE", role = "mediator", outcome = "mediator_deescalates" },
-            },
-        })
-        T.equal(witnessTurn.mode, "emit", "witness third-party interjection fires cleanly")
-        T.equal(witnessTurn.actorID, "npc_witness", "highest-utility eligible third party wins turn")
-        T.equal(witnessTurn.interjectionOutcome, "witness_corroborates", "turn records witness_corroborates outcome")
-        T.equal(TurnPolicy.MAX_PARTICIPANTS, 4, "scene participant bound remains 4")
-        T.equal(Conversation.MAX_STEPS, 8, "scene step bound allows up to 8 turns")
     end)
 
     T.test("psychopatz_conversation_choices_hover", function()

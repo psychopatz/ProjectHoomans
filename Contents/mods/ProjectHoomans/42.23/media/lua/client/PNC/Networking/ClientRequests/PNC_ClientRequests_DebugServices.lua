@@ -177,12 +177,12 @@ function Client.RequestSemanticSocialDebug()
         end
         return false, "player_unavailable"
     end
-    local audit = PNC.ConvoEngine and PNC.ConvoEngine.SocialDirectorAudit or nil
-    if not audit or type(audit.BuildSnapshot) ~= "function" then
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if not sessionSvc or type(sessionSvc.Snapshot) ~= "function" then
         return false, "semantic_social_debug_unavailable"
     end
     ClientState.semanticSocialDebugAuthorized = true
-    ClientState.semanticSocialDebug = audit.BuildSnapshot()
+    ClientState.semanticSocialDebug = sessionSvc.Snapshot()
     ClientState.semanticSocialDebugReason = nil
     ClientState.lastSemanticSocialDebugReceiveAt = Core.Now()
     return true

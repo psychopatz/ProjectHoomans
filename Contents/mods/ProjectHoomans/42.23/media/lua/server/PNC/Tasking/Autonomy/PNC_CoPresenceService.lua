@@ -57,20 +57,16 @@ local function resolveRecordById(npcId)
 end
 
 local function buildParticipantsAndAudience(record, peerRecords, roleMap, radius)
-    local okCtx, ctxMod = pcall(require, "PNC/ConvoEngine/Interaction/SceneAdopters_Context")
     local participants = {}
     local function makeRow(rec, role)
         if type(rec) ~= "table" or not rec.id or rec.alive == false then return nil end
-        local row
-        if okCtx and type(ctxMod) == "table" and type(ctxMod.Participant) == "function" then
-            row = ctxMod.Participant(rec)
-        else
-            row = { id = tostring(rec.id), actor = rec, kind = "npc", adapterContext = {} }
-        end
-        if row then
-            row.role = role or "participant"
-        end
-        return row
+        return {
+            id = tostring(rec.id),
+            actor = rec,
+            kind = "npc",
+            adapterContext = {},
+            role = role or "participant",
+        }
     end
 
     local p1 = makeRow(record, roleMap and roleMap[tostring(record.id)] or "initiator")
@@ -209,11 +205,29 @@ local function resolveSubmitter(opts)
     if type(opts) == "table" and type(opts.submitSocial) == "function" then
         return opts.submitSocial
     end
-    local convo = PNC.ConvoEngine
-    local adopters = convo and (convo.InteractionSceneAdopters
-        or (convo.Interaction and convo.Interaction.SceneAdopters)) or nil
-    if adopters and type(adopters.SubmitSocial) == "function" then
-        return adopters.SubmitSocial
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if sessionSvc and type(sessionSvc.StartCircle) == "function" then
+        return function(payload)
+            if type(payload) ~= "table" then return false, "invalid_payload" end
+            local records = {}
+            for _, p in ipairs(payload.participants or {}) do
+                records[#records + 1] = (type(p) == "table" and p.actor) or p
+            end
+            local storyID = payload.storyID or FAMILY_TO_STORY[tostring(payload.topic or "")] or "convo.camp_rest_break"
+            local ok, res = sessionSvc.StartCircle({
+                id = payload.id,
+                storyID = storyID,
+                topic = payload.topic or "small_talk",
+                subject = payload.subject,
+                maxTurns = tonumber(payload.maxTurns) or 4,
+                participants = records,
+                now = tonumber(payload.now or payload.at) or 0,
+            })
+            if ok == true then
+                return true, "CONVO_SESSION_STARTED", res
+            end
+            return false, tostring(res or "session_start_failed")
+        end
     end
     return nil
 end

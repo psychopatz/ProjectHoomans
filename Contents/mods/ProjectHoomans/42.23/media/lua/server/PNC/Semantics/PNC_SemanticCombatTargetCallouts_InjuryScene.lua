@@ -101,14 +101,14 @@ function S.HandoffInjuryBeatToScene(record, threadID, spec)
         cancelled = cancelled + (tonumber(beatsApi.CancelThread(tid)) or 0)
     end
 
-    local runtime = spec.runtime or (PNC.ConvoEngine and PNC.ConvoEngine.InteractionSceneRuntime)
-    if type(runtime) ~= "table" then
-        local loaded = require "PNC/ConvoEngine/Interaction/SceneRuntime"
-        runtime = type(loaded) == "table" and loaded or nil
-    end
+    S._activeTriageScenes = S._activeTriageScenes or {}
+    local runtime = spec.runtime
 
     local participants = buildParticipants(record, context, spec)
     local sceneID = cleanId(spec.sceneID or ("scene:triage:" .. tid))
+    local now = (S.Finite and S.Finite(spec.now))
+        or (PNC.Core and type(PNC.Core.Now) == "function" and tonumber(PNC.Core.Now()))
+        or 0
     local scene, openedID
     if type(runtime) == "table" then
         local existing = type(runtime.Get) == "function"
@@ -132,6 +132,29 @@ function S.HandoffInjuryBeatToScene(record, threadID, spec)
                 scene, openedID = runtime.Open(openSpec)
             end
         end
+    else
+        local existing = S._activeTriageScenes[sceneID]
+        if type(existing) == "table" and not existing.closed then
+            scene, openedID = existing, existing.id
+        elseif #participants >= 2 then
+            scene = {
+                id = sceneID,
+                topic = "combat_injury",
+                participants = participants,
+                playerParticipant = true,
+                perceived = true,
+                openedAt = now,
+                expiresAt = now + (tonumber(spec.ttlMs) or 20000),
+                closed = false,
+                emittedActs = {},
+                EmitSemanticAct = function(self, act)
+                    self.emittedActs[#self.emittedActs + 1] = act
+                    return true
+                end,
+            }
+            S._activeTriageScenes[sceneID] = scene
+            openedID = sceneID
+        end
     end
 
     local ir = type(spec.ir) == "table" and spec.ir or nil
@@ -140,9 +163,6 @@ function S.HandoffInjuryBeatToScene(record, threadID, spec)
         or (ir and (ir.stateValue or (ir.slots and ir.slots.state and ir.slots.state.value)))
         or nil
     local nodeId = (flow and (flow.toNodeId or flow.nodeId)) or spec.nodeId or "injury_report_open"
-    local now = (S.Finite and S.Finite(spec.now))
-        or (PNC.Core and type(PNC.Core.Now) == "function" and tonumber(PNC.Core.Now()))
-        or 0
 
     local triageState = {
         threadID = tid,

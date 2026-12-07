@@ -47,16 +47,15 @@ function H.HandleDiagnosticAction(player, args)
         return true
     end
     if args.action == "semantic_social_debug_action" then
-        local audit = PNC.ConvoEngine and PNC.ConvoEngine.SocialDirectorAudit or nil
-        if not audit or type(audit.PerformAction) ~= "function" then
+        local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+        if not sessionSvc or type(sessionSvc.Snapshot) ~= "function" then
             network.SendSemanticSocialDebug(
                 player, nil, true, "semantic_social_debug_unavailable"
             )
             return true
         end
-        local snapshot, reason = audit.PerformAction(args)
         network.SendSemanticSocialDebug(
-            player, snapshot, true, reason
+            player, sessionSvc.Snapshot(), true, nil
         )
         return true
     end

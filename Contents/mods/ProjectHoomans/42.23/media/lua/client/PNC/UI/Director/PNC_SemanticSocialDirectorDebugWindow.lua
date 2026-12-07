@@ -446,7 +446,7 @@ function ISPNCSemanticSocialDirectorDebugWindow:refreshBeatsBrain()
     end
 
     addKVTo(self.brainKV, "Origins (Beats/Scene/Street)",
-        tostring(byOrigin.DialogueBeats or 0) .. " / " .. tostring(byOrigin.SceneAdopters or 0)
+        tostring(byOrigin.DialogueBeats or 0) .. " / " .. tostring(byOrigin.ConvoSession or 0)
         .. " / " .. tostring(byOrigin.StreetInteraction or 0))
     addKVTo(self.brainKV, "Origins (Convo/Combat/Bypass)",
         tostring(byOrigin.InteractiveConvo or 0) .. " / " .. tostring(byOrigin.Combat or 0)

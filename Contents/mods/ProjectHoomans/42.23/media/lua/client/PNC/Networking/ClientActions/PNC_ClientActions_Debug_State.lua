@@ -84,17 +84,17 @@ return {
         return snapshot ~= nil
     end,
 
-    semantic_social_debug_action = function(_, args)
-        local audit = PNC.ConvoEngine and PNC.ConvoEngine.SocialDirectorAudit or nil
-        if not audit or type(audit.PerformAction) ~= "function" then
+    semantic_social_debug_action = function(_, _)
+        local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+        if not sessionSvc or type(sessionSvc.Snapshot) ~= "function" then
             return false
         end
-        local snapshot, reason = audit.PerformAction(args)
+        local snapshot = sessionSvc.Snapshot()
         ClientState.semanticSocialDebugAuthorized = snapshot ~= nil
         ClientState.semanticSocialDebug = snapshot
-        ClientState.semanticSocialDebugReason = reason
+        ClientState.semanticSocialDebugReason = nil
         ClientState.lastSemanticSocialDebugReceiveAt = Core.Now()
-        return snapshot ~= nil, reason
+        return snapshot ~= nil, nil
     end,
 
     unified_ai_debug_action = function(player, args)

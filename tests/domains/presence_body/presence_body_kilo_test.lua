@@ -118,10 +118,6 @@ T.suite("presence_body.presence_body_kilo", function()
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Interaction/ActorAdapter_ProjectHoomans.lua"
         )
-        local ChoicePolicy = T.load(
-            "ProjectHoomans", "shared",
-            "PNC/ConvoEngine/Social/ChoicePolicy.lua"
-        )
         local AffordanceResponder = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Suggestions/AffordanceResponder.lua"
@@ -169,23 +165,6 @@ T.suite("presence_body.presence_body_kilo", function()
         local numericBraveResolved = Projection.Resolve(numericBraveActor)
         T.equal(numericBraveResolved.styleProfile, "brave",
             "high numeric bravery/confidence resolves brave style without Brave trait")
-
-        local frontier = {
-            { id = "generated.call_bluff", strategy = "CALL_BLUFF", stance = "NEGATIVE",
-              eligibility = { allowed = true, status = "allowed" } },
-            { id = "generated.apologize", strategy = "APOLOGIZE", stance = "POSITIVE",
-              eligibility = { allowed = true, status = "allowed" } },
-        }
-        local numericBraveChoice = ChoicePolicy.Select(frontier, {
-            motive = "DISPUTE",
-            relevance = 0.9,
-            responderProjection = {
-                actor = numericBraveActor,
-                relationship = { approval = -0.3, respect = -0.2 },
-            },
-        })
-        T.equal(numericBraveChoice.selected.strategy, "CALL_BLUFF",
-            "high numeric bravery/confidence selects courageous choice without Brave trait")
 
         local hostileContext = {
             affordanceRecipientRef = "npc-target",
@@ -316,18 +295,6 @@ T.suite("presence_body.presence_body_kilo", function()
             "Brave trait is not double-counted onto existing numeric bravery")
         T.equal(rWith.baseDisposition.compassion, rWithout.baseDisposition.compassion,
             "Kind/Empathetic traits are not double-counted onto existing numeric compassion")
-        local cWithout = ChoicePolicy.Select(frontier, {
-            motive = "REACT",
-            relevance = 0.8,
-            responderProjection = { actor = withoutTraits, relationship = {} },
-        })
-        local cWith = ChoicePolicy.Select(frontier, {
-            motive = "REACT",
-            relevance = 0.8,
-            responderProjection = { actor = withTraits, relationship = {} },
-        })
-        T.equal(cWith.selectedScore, cWithout.selectedScore,
-            "ChoicePolicy produces identical scores without trait double-counting")
 
         -- 5. Temporary demeanor modulates effectiveDisposition without mutating
         --    baseDisposition or stored social.personality, and integrates in ActorAdapter

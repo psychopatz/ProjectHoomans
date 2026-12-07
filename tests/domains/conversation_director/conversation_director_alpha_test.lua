@@ -1683,29 +1683,6 @@ T.suite("conversation_director.conversation_director_alpha", function()
             local startNode = flow.nodes[flow.initial]
             T.truthy(startNode and type(startNode.branchOffers) == "table" and #startNode.branchOffers >= 4,
                 "triage_exchange initial node exposes player branchOffers")
-
-            -- Check ChoicePolicy scores psychopath THREATEN vs friend MEDIATE appropriately.
-            local ChoicePolicy = require "PNC/ConvoEngine/Social/ChoicePolicy"
-            local candidates = {
-                { id = "gen.threaten", strategy = "THREATEN", stance = "NEGATIVE", eligibility = { allowed = true } },
-                { id = "gen.mediate", strategy = "MEDIATE", stance = "POSITIVE", eligibility = { allowed = true } },
-            }
-            local psychoPick = ChoicePolicy.Select(candidates, {
-                motive = "DISPUTE",
-                responderProjection = {
-                    actor = { capabilities = { speech = true }, disposition = { aggression = 90, confidence = 80, compassion = 5, forgiveness = 10 } },
-                    relationship = { approval = -30, respect = -20 },
-                },
-            })
-            T.equal(psychoPick.selected.strategy, "THREATEN", "psychopath/low-rel chooses THREATEN interjection over MEDIATE")
-            local friendPick = ChoicePolicy.Select(candidates, {
-                motive = "MEDIATE",
-                responderProjection = {
-                    actor = { capabilities = { speech = true }, disposition = { aggression = 20, confidence = 65, compassion = 90, forgiveness = 85 } },
-                    relationship = { approval = 75, respect = 60 },
-                },
-            })
-            T.equal(friendPick.selected.strategy, "MEDIATE", "compassionate ally chooses MEDIATE over THREATEN")
         end
 
         -- 5. Stitch/Splint patched tracking, zombie wound beat emission, and multi-NPC TurnPolicy + Conversation execution.
@@ -1746,61 +1723,6 @@ T.suite("conversation_director.conversation_director_alpha", function()
             T.truthy(#deliveredBarks >= 1, "surviving zombie wound emits wound beat callout")
             T.equal(deliveredBarks[1].ambientFlavor.speechEventID, "semantic.combat.wound.received_beat.laceration",
                 "zombie wound beat matches laceration tier")
-
-            -- 5c. Multi-NPC TurnPolicy + Conversation controller handles combat.injury.triage_exchange witness interjection.
-            local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
-            local TurnPolicy = require "PNC/ConvoEngine/Social/TurnPolicy"
-            local Conversation = require "PNC/ConvoEngine/Social/Conversation"
-            local Scene = require "PNC/ConvoEngine/Interaction/Scene"
-            local Providers = require "PNC/ConvoEngine/Interaction/Providers"
-            local flow = FlowRegistry.Get("combat.injury.triage_exchange")
-            local biteNode = flow.nodes[flow.initial]
-            local controller = Conversation.New()
-            T.truthy(controller and Scene and Providers and FlowRegistry, "Scene/Conversation/TurnPolicy stack loads cleanly")
-
-            local psychoChoice = require("PNC/ConvoEngine/Social/ChoicePolicy").Select({
-                { id = "bite.threaten", strategy = "THREATEN", stance = "NEGATIVE", eligibility = { allowed = true } },
-                { id = "bite.ask", strategy = "ASK_FOLLOWUP", stance = "NEUTRAL", eligibility = { allowed = true } },
-            }, {
-                motive = "DISPUTE",
-                responderProjection = {
-                    actor = { capabilities = { speech = true }, disposition = { aggression = 95, compassion = 5 } },
-                    relationship = { approval = -30 },
-                },
-            })
-            local friendChoice = require("PNC/ConvoEngine/Social/ChoicePolicy").Select({
-                { id = "bite.mediate", strategy = "MEDIATE", stance = "POSITIVE", eligibility = { allowed = true } },
-                { id = "bite.corroborate", strategy = "CORROBORATE", stance = "POSITIVE", eligibility = { allowed = true } },
-            }, {
-                motive = "MEDIATE",
-                responderProjection = {
-                    actor = { capabilities = { speech = true }, disposition = { aggression = 15, compassion = 90 } },
-                    relationship = { approval = 80 },
-                },
-            })
-            local turn = TurnPolicy.Select({
-                participants = {
-                    { id = "bitten_npc", kind = "npc" },
-                    { id = "player_1", kind = "player", isPlayer = true },
-                    { id = "psycho_ally", kind = "npc" },
-                    { id = "friend_ally", kind = "npc" },
-                },
-                currentSpeakerID = "bitten_npc",
-                currentRecipientID = "player_1",
-                allowInterjectionOverPlayerWait = true,
-                choicesByActor = {
-                    psycho_ally = psychoChoice,
-                    friend_ally = friendChoice,
-                },
-                interjections = {
-                    psycho_ally = { allowed = true, priority = 0.55, motive = "DISPUTE", role = "witness", outcome = "bite_execution_threat" },
-                    friend_ally = { allowed = true, priority = 0.15, motive = "MEDIATE", role = "mediator", outcome = "mediator_deescalates" },
-                },
-            })
-            T.equal(turn.mode, "emit", "multi-NPC turn arbitration fires witness interjection on triage exchange")
-            T.equal(turn.actorID, "psycho_ally", "higher-priority hostile interjection surfaces first")
-            T.truthy(biteNode and controller:History("combat.injury.triage_exchange") ~= nil,
-                "Conversation controller history initializes cleanly for triage_exchange")
         end
     end)
 

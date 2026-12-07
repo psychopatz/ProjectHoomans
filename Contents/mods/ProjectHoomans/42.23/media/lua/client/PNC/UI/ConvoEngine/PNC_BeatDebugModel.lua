@@ -350,7 +350,7 @@ function Model.BuildOverview()
         local bo = mon.byOrigin or {}
         kv[#kv + 1] = {
             label = "Origins (Beats/Scene/Street)",
-            value = tostring(bo.DialogueBeats or 0) .. " / " .. tostring(bo.SceneAdopters or 0) .. " / " .. tostring(bo.StreetInteraction or 0),
+            value = tostring(bo.DialogueBeats or 0) .. " / " .. tostring(bo.ConvoSession or 0) .. " / " .. tostring(bo.StreetInteraction or 0),
         }
         kv[#kv + 1] = {
             label = "Origins (Convo/Combat/Bypass)",

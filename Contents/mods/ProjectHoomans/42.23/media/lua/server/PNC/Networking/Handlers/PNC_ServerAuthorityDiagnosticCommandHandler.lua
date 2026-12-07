@@ -112,15 +112,15 @@ Router.Register(Const.CMD_SEMANTIC_SOCIAL_DEBUG_REQUEST,
             )
             return
         end
-        local audit = PNC.ConvoEngine and PNC.ConvoEngine.SocialDirectorAudit or nil
-        if not audit or type(audit.BuildSnapshot) ~= "function" then
+        local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+        if not sessionSvc or type(sessionSvc.Snapshot) ~= "function" then
             Network.SendSemanticSocialDebug(
                 player, nil, true, "semantic_social_debug_unavailable"
             )
             return
         end
         Network.SendSemanticSocialDebug(
-            player, audit.BuildSnapshot(), true, nil
+            player, sessionSvc.Snapshot(), true, nil
         )
     end
 )

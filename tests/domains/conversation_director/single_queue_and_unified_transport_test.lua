@@ -74,16 +74,13 @@ local function setupRealC1Stack(topology)
 
     local Beats = require("PNC/Semantics/PNC_SemanticDialogueBeats")
     local Callouts = require("PNC/Semantics/PNC_SemanticCombatTargetCallouts_AllyReplies")
-    local Adopters = require("PNC/ConvoEngine/Interaction/SceneAdopters")
 
     Beats.ResetRuntime()
     Callouts.ResetRuntime()
-    Adopters.ResetForTests()
 
     return {
         Beats = Beats,
         Callouts = Callouts,
-        Adopters = Adopters,
         players = players,
         sentCommands = sentCommands,
         getClock = function() return clockMs end,
@@ -117,7 +114,6 @@ T.suite("conversation_director.single_queue_and_unified_transport", function()
             local env = setupRealC1Stack(topology)
             local Beats = env.Beats
             local Callouts = env.Callouts
-            local Adopters = env.Adopters
 
             env.players[1] = makePlayer(1, 100, 100, 0)
             local ally = { id = "npc_ally_1", name = "Glenn", x = 102, y = 100, z = 0, alive = true, runtime = { target = { id = "z1" } } }
@@ -143,129 +139,42 @@ T.suite("conversation_director.single_queue_and_unified_transport", function()
             assert(fired >= 1, topology .. ": Beats.Pump(now) must drain combat ally reply")
             assert(Beats.CountPendingByTag("ally_reply") == 0, topology .. ": ally_reply drained")
 
-            -- 2. SceneAdopters multi-step social scene schedules into DialogueBeats and aborts on speaker death
-            local Providers = require("PNC/ConvoEngine/Interaction/Providers")
-            local Catalog = require("PNC/ConvoEngine/Interaction/Catalog")
-            local SocialDirector = require("PNC/ConvoEngine/Social/Director")
-            Catalog.ResetDraftOverlay()
-            local regOk, regErr = Catalog.Behaviors.RegisterDraft({
-                id = "behavior.test.single_queue_social",
-                owner = "SingleQueueTest",
-                act = "ACKNOWLEDGE",
-                mode = "one_shot",
-                stimuli = { "AMBIENT_SOCIAL_OPPORTUNITY", "NPC_SEMANTIC_ACT" },
-                requiredCapabilities = { "speech" },
-                outputs = {
-                    speech = { dialogueAct = "ACKNOWLEDGE", contentTemplateID = "social.acknowledged" },
-                },
-                continuation = { mode = "emit", target = "source", expectedResponse = "ANSWER_OR_ACK" },
-                baseRelevance = 1,
-                modifiers = {},
+            -- 2. Standalone paced scene_step entries share DialogueBeats queue and abort on death or fatal shock
+            local npcA = { id = "npc_sa", kind = "npc", name = "Alice", x = 101, y = 100, z = 0, alive = true }
+            local npcB = { id = "npc_sb", kind = "npc", name = "Bob", x = 102, y = 100, z = 0, alive = true }
+            local firedDeadStep = 0
+            Beats.SchedulePacedStep({
+                tag = "scene_step",
+                threadID = "c1-scene-" .. topology,
+                dueAt = env.getClock() + 1000,
+                speaker = npcA,
+                addressee = npcB,
+                deliver = function() firedDeadStep = firedDeadStep + 1; return true end,
             })
-            assert(regOk == true, topology .. ": RegisterDraft must succeed: " .. tostring(regErr))
-            SocialDirector.RegisterProvider()
-
-            local function makeProjection(id)
-                return {
-                    actor = Providers.NormalizeActor({
-                        id = id,
-                        capabilities = { speech = true, emote = true, movement = true },
-                        disposition = { aggression = 0.4, confidence = 0.5, forgiveness = 0.5, sociability = 0.6, empathy = 0.5, riskTolerance = 0.5 },
-                        condition = { panic = 0, stress = 0 },
-                        activity = { currentTask = "idle", idle = true },
-                    }, "single.queue.test"),
-                    relationship = Providers.NormalizeRelationship({ state = "neutral", familiarity = 2, approval = 0, respect = 0 }, "single.queue.test"),
-                    knowledge = Providers.NormalizeKnowledge({ available = true, factRefs = {} }, "single.queue.test"),
-                    evidence = { schemaVersion = 1, rows = {}, providers = {}, truncated = false, matched = 0 },
-                    provenance = { actor = "single.queue.test", relationship = "single.queue.test", knowledge = "single.queue.test" },
-                }
-            end
-
-            require("PNC/Core/Registry/PNC_Registry")
-            local npcA = { id = "npc_sa", kind = "npc", name = "Alice", x = 101, y = 100, z = 0, alive = true, projection = makeProjection("npc_sa") }
-            local npcB = { id = "npc_sb", kind = "npc", name = "Bob", x = 102, y = 100, z = 0, alive = true, projection = makeProjection("npc_sb") }
-            local npcC = { id = "npc_sc", kind = "npc", name = "Cara", x = 103, y = 100, z = 0, alive = true, projection = makeProjection("npc_sc") }
-            PNC.Registry.AddRecord(npcA)
-            PNC.Registry.AddRecord(npcB)
-            PNC.Registry.AddRecord(npcC)
-            local okSub, subReason = Adopters.SubmitSocial({
-                id = "c1-scene-" .. topology,
-                motive = "SOCIALIZE",
-                relevance = 0.9,
-                priority = 55,
-                eventType = "AMBIENT_SOCIAL_OPPORTUNITY",
-                eventID = "ev-c1-" .. topology,
-                intent = "SOCIAL_TEST_SINGLE_QUEUE",
-                speechAct = "INFORM",
-                topic = "NEWS",
-                speakerID = "npc_sa",
-                recipientID = "npc_sb",
-                participants = { npcA, npcB, npcC },
-                audience = {
-                    { actorID = "npc_sa", kind = "npc" },
-                    { actorID = "npc_sb", kind = "npc" },
-                    { actorID = "npc_sc", kind = "npc" },
-                },
-                areaKey = "camp-c1-" .. topology,
-                perceived = false,
-                maxTurns = 3,
-                at = env.getClock(),
-                maxSocialSteps = 3,
-            })
-            assert(okSub == true, topology .. ": SubmitSocial must succeed, got reason=" .. tostring(subReason))
-            assert(Adopters.PendingStepCount() > 0, topology .. ": SceneAdopters must queue follow-up steps into DialogueBeats")
-            assert(Adopters.PendingStepCount() == Beats.CountPendingByTag("scene_step"),
-                topology .. ": Adopters.PendingStepCount must delegate to DialogueBeats scene_step tag")
-
-            -- Kill speakers mid-scene -> Beats.Pump must drop dead-speaker scene steps cleanly
+            assert(Beats.CountPendingByTag("scene_step") == 1, topology .. ": scene_step queued in DialogueBeats")
             npcA.alive = false
-            npcB.alive = false
-            npcC.alive = false
-            env.advanceClock(10000)
+            env.advanceClock(2000)
             local firedDead = Beats.Pump(env.getClock())
-            assert(firedDead == 0, topology .. ": dead speakers must not fire SceneAdopters steps")
-            assert(Adopters.PendingStepCount() == 0, topology .. ": dead-speaker scene steps cleaned up")
+            assert(firedDead == 0 and firedDeadStep == 0, topology .. ": dead speakers must not fire scene_step")
+            assert(Beats.CountPendingByTag("scene_step") == 0, topology .. ": dead-speaker scene steps cleaned up")
 
-            -- 2b. Fatal ShockingEvent near a non-combat SceneAdopters participant cancels pending scene_step turns
-            Adopters.ResetForTests()
-            local npcD = { id = "npc_sd", kind = "npc", name = "Dave", x = 101, y = 100, z = 0, alive = true, projection = makeProjection("npc_sd") }
-            local npcE = { id = "npc_se", kind = "npc", name = "Eve", x = 102, y = 100, z = 0, alive = true, projection = makeProjection("npc_se") }
-            local npcF = { id = "npc_sf", kind = "npc", name = "Frank", x = 103, y = 100, z = 0, alive = true, projection = makeProjection("npc_sf") }
-            PNC.Registry.AddRecord(npcD)
-            PNC.Registry.AddRecord(npcE)
-            PNC.Registry.AddRecord(npcF)
-            local okShockSub, shockSubReason = Adopters.SubmitSocial({
-                id = "c5r1-shock-scene-" .. topology,
-                motive = "SOCIALIZE",
-                relevance = 0.9,
-                priority = 55,
-                eventType = "AMBIENT_SOCIAL_OPPORTUNITY",
-                eventID = "ev-c5r1-shock-" .. topology,
-                intent = "SOCIAL_TEST_SINGLE_QUEUE",
-                speechAct = "INFORM",
-                topic = "SUPPLIES",
-                speakerID = "npc_sd",
-                recipientID = "npc_se",
-                participants = { npcD, npcE, npcF },
-                audience = {
-                    { actorID = "npc_sd", kind = "npc" },
-                    { actorID = "npc_se", kind = "npc" },
-                    { actorID = "npc_sf", kind = "npc" },
-                },
-                areaKey = "camp-shock-" .. topology,
-                perceived = false,
-                maxTurns = 3,
-                at = env.getClock(),
-                maxSocialSteps = 3,
+            local npcD = { id = "npc_sd", kind = "npc", name = "Dave", x = 101, y = 100, z = 0, alive = true }
+            local npcE = { id = "npc_se", kind = "npc", name = "Eve", x = 102, y = 100, z = 0, alive = true }
+            Beats.SchedulePacedStep({
+                tag = "scene_step",
+                threadID = "c5r1-shock-" .. topology,
+                dueAt = env.getClock() + 2000,
+                speaker = npcD,
+                addressee = npcE,
+                deliver = function() return true end,
             })
-            assert(okShockSub == true, topology .. ": shock SubmitSocial must succeed, got " .. tostring(shockSubReason))
-            assert(Adopters.PendingStepCount() > 0, topology .. ": shock scene must queue scene_step entries")
+            assert(Beats.CountPendingByTag("scene_step") == 1, topology .. ": shock scene_step queued")
             local shockAffected = Beats.HandleShockingEvent({
                 x = 101, y = 100, z = 0, radius = 15, fatal = true, severity = "critical", eventType = "explosion",
             }, env.getClock())
-            assert(shockAffected >= 1, topology .. ": fatal shock must affect standalone SceneAdopters entries")
-            assert(Adopters.PendingStepCount() == 0 and Beats.CountPendingByTag("scene_step") == 0,
-                topology .. ": fatal shock must cancel pending SceneAdopters scene_step turns cleanly")
+            assert(shockAffected >= 1, topology .. ": fatal shock must affect standalone scene_step entries")
+            assert(Beats.CountPendingByTag("scene_step") == 0,
+                topology .. ": fatal shock must cancel pending scene_step turns cleanly")
 
             -- 3. Bubble-scoped floor isolation for combat callouts
             local bA = Beats.ResolveBubbleKey(100, 100)
