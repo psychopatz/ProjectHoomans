@@ -72,12 +72,15 @@ function Internal.AddWound(record, part, woundType, now, woundDamage, options)
     if Internal.Events and Internal.EventTypes then
         Internal.Events.emit(Internal.EventTypes.NPC_WOUNDED, record, part.id, wound.type, severityDamage)
     end
-    if PNC.MedicalCareService and PNC.MedicalCareService.RequestNPC then
+    local isIncap = record.health and record.health.state == "incapacitated"
+    if PNC.MedicalCareService and PNC.MedicalCareService.RequestNPC
+        and (normalizedType ~= "bruise" or isIncap)
+    then
         PNC.MedicalCareService.RequestNPC(record, {
             source = "wound",
             sourceRef = tostring(record.id) .. ":" .. tostring(part.id),
             severity = severityDamage,
-            incapacitated = record.health and record.health.state == "incapacitated",
+            incapacitated = isIncap,
         })
     end
     return wound, stats.damage
@@ -124,12 +127,14 @@ function Wounds.ApplyCombatDamage(record, npcBody, damageEvent)
             zombieWound = damageEvent and damageEvent.attackerKind == "zombie",
             attackerKind = damageEvent and damageEvent.attackerKind,
         })
-        Internal.NotifyWoundCallout(record, part.id, wound, amount, hitAt, {
-            woundType = woundType,
-            attackerKind = damageEvent and damageEvent.attackerKind,
-            attackerID = damageEvent and damageEvent.attackerID,
-            attackType = damageEvent and damageEvent.attackType,
-        })
+        if woundType ~= "bruise" then
+            Internal.NotifyWoundCallout(record, part.id, wound, amount, hitAt, {
+                woundType = woundType,
+                attackerKind = damageEvent and damageEvent.attackerKind,
+                attackerID = damageEvent and damageEvent.attackerID,
+                attackType = damageEvent and damageEvent.attackType,
+            })
+        end
     end
     record.runtime = record.runtime or {}
     record.runtime.forceSyncEvent = record.alive == false and "death" or "combat_damage"

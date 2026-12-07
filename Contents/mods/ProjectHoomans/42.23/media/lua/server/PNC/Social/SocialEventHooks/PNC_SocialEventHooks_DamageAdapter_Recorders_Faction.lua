@@ -32,6 +32,11 @@ local damageAttackerID = H.DamageAttackerID
 local deliverTeammateDamageFlavor = H.DeliverTeammateDamageFlavor
 local copyHurtContext = H.DamageCopyHurtContext
 
+local FACTION_MEMBER_ATTACK_COOLDOWN_MS = 4000
+local FACTION_MEMBER_ATTACK_MAX_KEYS = 128
+local factionMemberAttackAt = {}
+local factionMemberAttackCount = 0
+
 function H.RecordFactionMemberAttack(player, record, hit, actorKey)
     local victimFactionID
     local playerFactionID
@@ -67,6 +72,23 @@ function H.RecordFactionMemberAttack(player, record, hit, actorKey)
             "victimNPCID=" .. tostring(record.id),
         })
         return 0, 0, "victim_faction_missing"
+    end
+    local isKill = record.alive == false
+    if not isKill then
+        local now = tonumber(nowMillis and nowMillis()) or 0
+        local throttleKey = tostring(actorKey) .. "|" .. tostring(victimFactionID)
+        local lastAt = factionMemberAttackAt[throttleKey]
+        if lastAt ~= nil and now > 0 and (now - lastAt) < FACTION_MEMBER_ATTACK_COOLDOWN_MS then
+            return 0, 0, "faction_member_attack_throttled"
+        end
+        if lastAt == nil then
+            factionMemberAttackCount = factionMemberAttackCount + 1
+            if factionMemberAttackCount > FACTION_MEMBER_ATTACK_MAX_KEYS then
+                factionMemberAttackAt = {}
+                factionMemberAttackCount = 1
+            end
+        end
+        factionMemberAttackAt[throttleKey] = now
     end
     playerFactionID = playerFactionIDFor(player, actorKey)
     if not playerFactionID then

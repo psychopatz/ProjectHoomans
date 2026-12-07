@@ -35,6 +35,11 @@ local PLAYER_HURT_WITNESS_COOLDOWN_MS =
     tonumber(Hooks.PlayerHurtWitnessCooldownMs) or 750
 local PLAYER_HURT_WITNESS_MAX_KEYS = 256
 
+local PLAYER_DAMAGED_NPC_COOLDOWN_MS = 1500
+local PLAYER_DAMAGED_NPC_MAX_KEYS = 256
+local playerDamagedNPCAt = {}
+local playerDamagedNPCCount = 0
+
 function H.RecordPlayerDamagedNPC(player, record, hit)
     local actorKey
     local amount
@@ -62,6 +67,23 @@ function H.RecordPlayerDamagedNPC(player, record, hit)
     end
     if amount <= 0 then
         return false, "invalid_damage"
+    end
+    local isKill = record.alive == false
+    if not isKill then
+        local now = tonumber(nowMillis and nowMillis()) or 0
+        local throttleKey = tostring(actorKey) .. "|" .. tostring(record.id)
+        local lastAt = playerDamagedNPCAt[throttleKey]
+        if lastAt ~= nil and now > 0 and (now - lastAt) < PLAYER_DAMAGED_NPC_COOLDOWN_MS then
+            return false, "player_damaged_npc_throttled"
+        end
+        if lastAt == nil then
+            playerDamagedNPCCount = playerDamagedNPCCount + 1
+            if playerDamagedNPCCount > PLAYER_DAMAGED_NPC_MAX_KEYS then
+                playerDamagedNPCAt = {}
+                playerDamagedNPCCount = 1
+            end
+        end
+        playerDamagedNPCAt[throttleKey] = now
     end
     eventID = nextEventID("player_damaged_npc", actorKey, record.id)
     context = {
