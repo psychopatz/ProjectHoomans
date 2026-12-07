@@ -164,8 +164,17 @@ function TollConvo.HandleServerMessage(args)
     end
     if args.kind == "result" then
         if args.ok == true or not args.reopen then
+            local hadDemand = TollConvo.ActiveDemand ~= nil
             TollConvo.ActiveDemand = nil
-            refreshInlineControls()
+            if hadDemand and conv and conv.InlineChat
+                and type(conv.InlineChat.IsActive) == "function"
+                and conv.InlineChat.IsActive() == true
+                and type(conv.InlineChat.Close) == "function"
+            then
+                conv.InlineChat.Close("toll_result")
+            else
+                refreshInlineControls()
+            end
         end
         return true
     end

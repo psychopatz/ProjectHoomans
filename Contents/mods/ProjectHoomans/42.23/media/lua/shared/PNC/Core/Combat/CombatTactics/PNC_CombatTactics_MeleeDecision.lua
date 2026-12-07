@@ -226,7 +226,7 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
             end
             return false, "exhausted_lone_counter", nil
         end
-        retreatDistance = math.max(0.8, safetyRadius - dist + safetyBuffer)
+        retreatDistance = math.max(4.5, safetyRadius - dist + safetyBuffer)
         record.runtime.combatTactical.decision = "exhausted_recovery_retreat"
         continued, continueReason = Internal.StartRetreat(
             record, zombie, target, retreatDistance, "walk", 0.3,

@@ -181,6 +181,14 @@ function Internal.ContinueLockedRetreat(record, zombie, target, state, now)
         recordHordeSurvival(record, state, currentX, currentY)
         state.retryAt = 0
         state.retreatStallCount = 0
+        local stillInDanger = safetyRadius
+            and target and target.x ~= nil and target.y ~= nil
+            and Core.DistanceSq(currentX, currentY, target.x, target.y)
+                < (safetyRadius * safetyRadius)
+        if stillInDanger then
+            -- Threat closed in while retreating: never stop to catch breath inside zombie bite range.
+            return false, "retreat_still_in_danger"
+        end
         if (reengagePending or recoveryRetreat) and not Tactics.CanReengage(record) then
             state.lowStaminaPhase = "recover"
             if Tactics.BeginStaminaRecovery then
