@@ -200,6 +200,16 @@ function Resolution.ApplyNPCDamage(targetRecord, targetBody, hit)
     if not applied then
         return false, "npc_damage_rejected", result
     end
+    -- If a carrying NPC takes damage, interrupt the carry so they drop their
+    -- passenger and react normally instead of staying locked in carry locomotion.
+    if targetRecord.alive ~= false
+        and PNC.ActorControl and type(PNC.ActorControl.IsLocomotiveCarrier) == "function"
+        and PNC.ActorControl.IsLocomotiveCarrier(targetRecord) == true
+        and PNC.CarryService and PNC.CarryService.Commands
+        and type(PNC.CarryService.Commands.OnCarrierInterrupted) == "function"
+    then
+        pcall(PNC.CarryService.Commands.OnCarrierInterrupted, targetRecord, "combat_damage")
+    end
     if hit and hit.attackerKind == "npc"
         and hit.attackerID
         and PNC.SocialEventHooksInternal

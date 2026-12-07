@@ -32,7 +32,7 @@ local damageAttackerID = H.DamageAttackerID
 local deliverTeammateDamageFlavor = H.DeliverTeammateDamageFlavor
 local copyHurtContext = H.DamageCopyHurtContext
 local PLAYER_HURT_WITNESS_COOLDOWN_MS =
-    tonumber(Hooks.PlayerHurtWitnessCooldownMs) or 750
+    tonumber(Hooks.PlayerHurtWitnessCooldownMs) or 3000
 local PLAYER_HURT_WITNESS_MAX_KEYS = 256
 
 local PLAYER_DAMAGED_NPC_COOLDOWN_MS = 1500

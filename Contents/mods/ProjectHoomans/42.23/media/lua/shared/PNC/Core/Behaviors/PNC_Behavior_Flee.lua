@@ -5,14 +5,89 @@ PNC.BehaviorFlee = PNC.BehaviorFlee or {}
 
 local Flee = PNC.BehaviorFlee
 
-local DEFAULT_SAFE_DISTANCE = 55
+local DEFAULT_SAFE_DISTANCE = 40
 local DEFAULT_STEP_DISTANCE = 18
 local DEFAULT_MIGRATE_MIN_DIST = 350
 local DEFAULT_MIGRATE_MAX_DIST = 1400
 local GOAL_RECOMPUTE_MS = 2500
 local STUCK_CHECK_MS = 1500
 local STUCK_MIN_MOVE_SQ = 0.6 * 0.6
+local STUCK_ABSTRACT_MS = 8000
+local STUCK_ABSTRACT_MIN_DIST = 22
 local ESCAPE_ANGLE_OFFSETS = { 0, 45, -45, 90, -90, 135, -135 }
+
+local function isPlayerOwnedRecord(record)
+    if type(record) ~= "table" then return false end
+    return record.recruited == true
+        or record.colonyOwned == true
+        or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
+        or (record.ownerOnlineID ~= nil)
+        or (record.ownerPlayerKey ~= nil and tostring(record.ownerPlayerKey) ~= "")
+end
+
+local function findNearestPlayerCoords(record)
+    local rx = tonumber(record and record.x)
+    local ry = tonumber(record and record.y)
+    if not rx or not ry then return nil, nil, nil end
+    local bestX, bestY, bestDistSq = nil, nil, math.huge
+    local function consider(p)
+        if not p or (p.isDead and p:isDead()) then return end
+        local px = p.getX and tonumber(p:getX()) or tonumber(p.x)
+        local py = p.getY and tonumber(p:getY()) or tonumber(p.y)
+        if not px or not py then return end
+        local dx, dy = rx - px, ry - py
+        local dSq = dx * dx + dy * dy
+        if dSq < bestDistSq then
+            bestDistSq = dSq
+            bestX, bestY = px, py
+        end
+    end
+    if PNC.Core and type(PNC.Core.ForEachPlayer) == "function" then
+        PNC.Core.ForEachPlayer(consider)
+    elseif type(getSpecificPlayer) == "function" then
+        consider(getSpecificPlayer(0))
+    end
+    if bestX == nil then return nil, nil, nil end
+    return bestX, bestY, math.sqrt(bestDistSq)
+end
+
+local function abstractFleeingActor(record, st, at)
+    local carriedPassenger = nil
+    if PNC.CarryService and type(PNC.CarryService.GetActiveByCarrier) == "function" then
+        local session = PNC.CarryService.GetActiveByCarrier(record.id)
+        if type(session) == "table" and session.passengerId
+            and PNC.Registry and type(PNC.Registry.Get) == "function"
+        then
+            carriedPassenger = PNC.Registry.Get(session.passengerId)
+        end
+    end
+    local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
+    if fleeRescue and type(fleeRescue.OnCarrierReachedSafety) == "function" then
+        fleeRescue.OnCarrierReachedSafety(record, "flee_safe_arrival")
+    end
+    local Traversal = PNC.AbstractTraversal
+    local group = record.abstractGroupId and PNC.AbstractGroups
+        and PNC.AbstractGroups.Get and PNC.AbstractGroups.Get(record.abstractGroupId) or nil
+    local migrated = false
+    if group and Traversal and type(Traversal.BeginFarMigration) == "function" then
+        local ok = Traversal.BeginFarMigration(group, {
+            threatX = st.threatX,
+            threatY = st.threatY,
+            minDistance = DEFAULT_MIGRATE_MIN_DIST,
+            maxDistance = DEFAULT_MIGRATE_MAX_DIST,
+        }, at)
+        migrated = ok == true
+    end
+    if PNC.Presence and type(PNC.Presence.Abstract) == "function" then
+        if carriedPassenger and carriedPassenger.alive ~= false
+            and not isPlayerOwnedRecord(carriedPassenger)
+        then
+            pcall(PNC.Presence.Abstract, carriedPassenger, "fled_rescued_to_abstract")
+        end
+        pcall(PNC.Presence.Abstract, record, "fled_to_safety")
+    end
+    return true, migrated and "far_migration_started" or "flee_safe_abstracted"
+end
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -164,36 +239,47 @@ function Flee.Step(record, at, zombie)
         return false, "not_fleeing"
     end
     local st = record.fleeState
+    local now = nowMs(at)
     local rx = tonumber(record.x) or 0
     local ry = tonumber(record.y) or 0
-    local dx = rx - (tonumber(st.threatX) or rx)
-    local dy = ry - (tonumber(st.threatY) or ry)
-    local dist = math.sqrt(dx * dx + dy * dy)
+    local nonPlayerOwned = not isPlayerOwnedRecord(record)
 
-    if dist >= (tonumber(st.safeDist) or DEFAULT_SAFE_DISTANCE) then
+    -- For non-player-owned NPCs, flee directly away from the nearest live player
+    -- and transition cleanly to abstract once >= 40m away (or stuck >= 8s past 22m).
+    local dist
+    if nonPlayerOwned then
+        local px, py, pDist = findNearestPlayerCoords(record)
+        if px and py and pDist then
+            st.threatX = px
+            st.threatY = py
+            dist = pDist
+        end
+    end
+    if dist == nil then
+        local dx = rx - (tonumber(st.threatX) or rx)
+        local dy = ry - (tonumber(st.threatY) or ry)
+        dist = math.sqrt(dx * dx + dy * dy)
+    end
+
+    local safeDist = tonumber(st.safeDist) or DEFAULT_SAFE_DISTANCE
+    local stuckLongEnough = nonPlayerOwned
+        and (tonumber(st.stuckSinceAt) or 0) > 0
+        and (now - st.stuckSinceAt) >= STUCK_ABSTRACT_MS
+        and dist >= STUCK_ABSTRACT_MIN_DIST
+
+    if dist >= safeDist or stuckLongEnough then
         st.active = false
         st.migrated = true
+        if nonPlayerOwned then
+            return abstractFleeingActor(record, st, at)
+        end
         local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
         if fleeRescue and type(fleeRescue.OnCarrierReachedSafety) == "function" then
             fleeRescue.OnCarrierReachedSafety(record, "flee_safe_arrival")
         end
-        -- Handoff to strengthened AbstractTraversal far-migration!
-        local Traversal = PNC.AbstractTraversal
-        local group = record.abstractGroupId and PNC.AbstractGroups
-            and PNC.AbstractGroups.Get and PNC.AbstractGroups.Get(record.abstractGroupId) or nil
-        if group and Traversal and type(Traversal.BeginFarMigration) == "function" then
-            local ok, reason = Traversal.BeginFarMigration(group, {
-                threatX = st.threatX,
-                threatY = st.threatY,
-                minDistance = DEFAULT_MIGRATE_MIN_DIST,
-                maxDistance = DEFAULT_MIGRATE_MAX_DIST,
-            }, at)
-            return ok, ok and "far_migration_started" or reason
-        end
         return true, "flee_safe_clear"
     end
 
-    local now = nowMs(at)
     local needRecompute = (st.goalX == nil or st.goalY == nil)
         or (now - (tonumber(st.goalComputedAt) or 0) >= GOAL_RECOMPUTE_MS)
     if not needRecompute then
@@ -208,7 +294,10 @@ function Flee.Step(record, at, zombie)
         local mdy = ry - (tonumber(st.lastCheckY) or ry)
         if (mdx * mdx + mdy * mdy) < STUCK_MIN_MOVE_SQ then
             st.escapeAngleOffset = ((tonumber(st.escapeAngleOffset) or 0) + 60) % 360
+            st.stuckSinceAt = st.stuckSinceAt or now
             needRecompute = true
+        else
+            st.stuckSinceAt = nil
         end
         st.lastCheckX = rx
         st.lastCheckY = ry

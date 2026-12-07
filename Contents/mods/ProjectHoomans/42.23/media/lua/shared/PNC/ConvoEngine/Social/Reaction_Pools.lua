@@ -21,6 +21,9 @@ local ALLY_WARN_SITUATION_ROLES = {
 
 local DIRECT_EVENT_POOLS = {
     world_weather_beat = "semantic.world.weather.rain",
+    world_looter_toll = "semantic.world.toll.demand",
+    combat_flee = "semantic.combat.flee",
+    combat_surrender = "semantic.combat.surrender",
     chronology_milestone_beat = "semantic.world.chronology.milestone",
     world_event_food_crisis = "semantic.world.event.food_crisis",
     world_event_raider_surge = "semantic.world.event.raider_surge",
