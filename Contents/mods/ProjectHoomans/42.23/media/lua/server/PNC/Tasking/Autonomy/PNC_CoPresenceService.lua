@@ -503,6 +503,25 @@ local function isHostilePair(a, b)
     return ma == "hostile" or mb == "hostile"
 end
 
+local function auditAmbientProbe(ok, reason, extraFields)
+    local beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not beats or type(beats.IsAuditEnabled) ~= "function" or beats.IsAuditEnabled() ~= true
+        or type(beats.AuditLog) ~= "function"
+    then
+        return
+    end
+    local fields = {
+        "ok=" .. tostring(ok == true),
+        "reason=" .. tostring(reason or "ok"),
+    }
+    if type(extraFields) == "table" then
+        for i = 1, #extraFields do
+            fields[#fields + 1] = extraFields[i]
+        end
+    end
+    beats.AuditLog("social_ambient_probe", fields)
+end
+
 -- Unified player-bubble ambient conversation trigger (zero split emitters).
 -- Routes calm nearby NPC pairs/groups (roamers, neighbors, same-faction, companions)
 -- directly into SceneAdopters.SubmitSocial -> SocialConversation.
@@ -513,15 +532,18 @@ function Service.TryTriggerAmbientBubble(at, opts)
     local Dir = PNC.Semantics and PNC.Semantics.ConversationDirector or nil
     local tuning = Dir and type(Dir.GetSandboxTuning) == "function" and Dir.GetSandboxTuning() or nil
     if not forceProbe and tuning and tuning.ambientEnabled == false then
+        auditAmbientProbe(false, "SANDBOX_DISABLED")
         return false, "SANDBOX_DISABLED"
     end
     local cdScale = (tuning and tonumber(tuning.cooldownScale)) or 1.0
     if not forceProbe and current < (tonumber(Service.AmbientGlobalCooldownUntil) or 0) then
+        auditAmbientProbe(false, "GLOBAL_COOLDOWN")
         return false, "GLOBAL_COOLDOWN"
     end
 
     local submitSocial = resolveSubmitter(opts)
     if not submitSocial then
+        auditAmbientProbe(false, "SCENE_ADOPTERS_UNAVAILABLE")
         return false, "SCENE_ADOPTERS_UNAVAILABLE"
     end
 
@@ -561,6 +583,7 @@ function Service.TryTriggerAmbientBubble(at, opts)
         end
     end
     if #calm < 2 then
+        auditAmbientProbe(false, "INSUFFICIENT_CALM_NPCS", { "queried=" .. tostring(#nearby), "calm=" .. tostring(#calm) })
         return false, "INSUFFICIENT_CALM_NPCS"
     end
 
@@ -606,6 +629,7 @@ function Service.TryTriggerAmbientBubble(at, opts)
     end
 
     if not bestA or not bestB then
+        auditAmbientProbe(false, "NO_ELIGIBLE_PAIR", { "calm=" .. tostring(#calm) })
         return false, "NO_ELIGIBLE_PAIR"
     end
 
@@ -669,9 +693,20 @@ function Service.TryTriggerAmbientBubble(at, opts)
             participants = participantIds,
             topic = seed.topic,
         })
+        auditAmbientProbe(true, "SUBMITTED", {
+            "speaker=" .. tostring(bestA.id),
+            "topic=" .. tostring(seed.topic or "social"),
+            "calm=" .. tostring(#calm),
+        })
         return true, "SUBMITTED", submitResult
     end
-    return false, tostring(submitReason or "SUBMIT_REJECTED"), submitResult
+    local rejReason = tostring(submitReason or "SUBMIT_REJECTED")
+    auditAmbientProbe(false, rejReason, {
+        "speaker=" .. tostring(bestA.id),
+        "topic=" .. tostring(seed.topic or "social"),
+        "calm=" .. tostring(#calm),
+    })
+    return false, rejReason, submitResult
 end
 
 -- Cooldown-gated player-proximity first-sight awareness (zero extra loop).

@@ -171,7 +171,7 @@ local function findNearestPlayerName(x, y)
     return bestName or "friend"
 end
 
-local function findCalmGroupsNearPoint(x, y, radius, now, maxGroups)
+local function findCalmGroupsNearPoint(x, y, radius, now, maxGroups, allowAlerted)
     local perc, sp = PNC.Perception, PNC.SpatialIndex
     local audit = type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true
     if not sp or type(sp.QueryNPCs) ~= "function" then
@@ -195,6 +195,9 @@ local function findCalmGroupsNearPoint(x, y, radius, now, maxGroups)
         local rec = list[i]
         local tk = perc and perc.GetTeamKey and perc.GetTeamKey(rec) or nil
         local rej = calmRejectionReason(rec, tk, now)
+        if allowAlerted == true and (rej == "has_target" or rej == "in_combat" or rej == "active_skirmish") then
+            rej = nil
+        end
         if rej == nil then
             local factionId = (type(rec.affiliation) == "table" and rec.affiliation.factionID) or rec.factionID
             local gKey = tostring(tk or factionId or ("solo:" .. tostring(rec.id)))
@@ -701,7 +704,7 @@ function Beats.EmitForNearbyGroups(eventName, basePayload, now, radius, maxGroup
     basePayload = type(basePayload) == "table" and basePayload or {}
     local groups
     if basePayload.x ~= nil and basePayload.y ~= nil and basePayload.usePlayerProximity ~= true then
-        groups = findCalmGroupsNearPoint(basePayload.x, basePayload.y, radius or 28, now, maxGroups or 3)
+        groups = findCalmGroupsNearPoint(basePayload.x, basePayload.y, radius or 28, now, maxGroups or 3, basePayload.allowAlerted == true)
     else
         groups = findCalmGroupsNearPlayer(now, maxGroups or 3, radius or 18)
     end

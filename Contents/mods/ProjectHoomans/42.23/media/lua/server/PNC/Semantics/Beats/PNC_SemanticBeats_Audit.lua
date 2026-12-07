@@ -427,6 +427,7 @@ function Beats.AuditLog(eventName, fields)
             elseif k == "deferredMs" then trace.floorWaitMs = tonumber(v) or 0
             elseif k == "decision" then trace.turnState = tostring(eventName or "eval") .. ":" .. v
             elseif k == "reason" or k == "dropCode" then trace.dropReason = v
+            elseif k == "result" and v ~= "ok" and v ~= "nil" and v ~= "true" then trace.dropReason = trace.dropReason or v
             elseif k == "speaker" then trace.speaker = v
             elseif k == "line" then trace.line = v
             elseif k == "frontier" then trace.frontierCount = tonumber(v)

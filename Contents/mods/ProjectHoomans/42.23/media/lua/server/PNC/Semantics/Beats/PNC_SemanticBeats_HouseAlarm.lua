@@ -13,7 +13,7 @@ local ALARM_RETRY_MS = 3000
 local ALARM_SILENCE_END_MS = 7000
 local ALARM_AMBIENT_DURATION_MS = 50000
 local ALARM_BUCKET_TILES = 16
-local ALARM_HEAR_RADIUS = 32
+local ALARM_HEAR_RADIUS = 64
 local MAX_BUCKETS = 32
 
 local seenBuckets = {}
@@ -113,6 +113,8 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
             x = nx,
             y = ny,
             z = tonumber(z) or 0,
+            allowAlerted = true,
+            allowInCombat = true,
         }, now, ALARM_HEAR_RADIUS, 3)
     else
         local anchor, partner = nil, nil
@@ -228,6 +230,7 @@ Beats.RegisterHook("environment.house_alarm", {
             priority = 42,
             delayMs = 950,
             chimeDelayMs = 2100,
+            allowInCombat = true,
             offerIDs = (not b) and { "alarm.move_out", "alarm.hold_ground" } or nil,
         })
     end,
