@@ -116,12 +116,12 @@ local function collapseMissingTokens(text)
     -- Parenthesized optional token.
     out = string.gsub(out, "%s*%({[^}]+}%)", "")
 
-    -- Comma- or dash-bounded middle vocative: "Hey, {addressee.name}, watch out".
+    -- Comma- or dash-bounded middle vocative: "Hey, {listener.name}, watch out".
     out = string.gsub(out, ",%s*{[^}]+}%s*,%s*", ", ")
     out = string.gsub(out, "%s*\226\128\148%s*{[^}]+}%s*\226\128\148%s*", " ")
     out = string.gsub(out, "%s*%-%-%s*{[^}]+}%s*%-%-%s*", " ")
 
-    -- Trailing or pre-punctuation vocative: "Watch out, {addressee.name}!".
+    -- Trailing or pre-punctuation vocative: "Watch out, {listener.name}!".
     out = string.gsub(out, ",%s*{[^}]+}%s*([%.%!%?%;%:])", "%1")
     out = string.gsub(out, "\226\128\148%s*{[^}]+}%s*([%.%!%?%;%:])", "%1")
     out = string.gsub(out, "{[^}]+}%s*,%s*", "")

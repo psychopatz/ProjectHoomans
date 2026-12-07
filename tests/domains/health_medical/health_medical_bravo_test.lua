@@ -2502,7 +2502,7 @@ T.suite("health_medical.health_medical_bravo", function()
             },
             Semantics = {
                 SpeechTransport = {
-                    ResolveLine = function(_, spec) return tostring(spec.role) .. "|" .. tostring(spec.tokens["addressee.name"]), { poolID = spec.poolID } end,
+                    ResolveLine = function(_, spec) return tostring(spec.role) .. "|" .. tostring(spec.tokens["listener.name"]), { poolID = spec.poolID } end,
                     Deliver = function(_, _, opts) spoken[#spoken + 1] = opts.text return true end,
                 },
             },

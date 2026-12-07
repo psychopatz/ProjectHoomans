@@ -162,9 +162,9 @@ dialogue semantic.ambient.player_sight
   say [topic=armed] as armed_default:
     "Whoa, easy with that weapon. We're not looking for trouble."
   say [topic=reunion, actor.social_style=friendly|protective] as reunion_warm:
-    "Hey, {addressee.name}! Good to see you're still in one piece."
+    "Hey, {listener.name}! Good to see you're still in one piece."
   say [topic=reunion] as reunion_default:
-    "Hey, {addressee.name}. Crossing paths again."
+    "Hey, {listener.name}. Crossing paths again."
   say [topic=unarmed, actor.social_style=friendly|protective] as unarmed_friendly:
     "Hey there—roads been quiet your way?"
   say [topic=unarmed, actor.social_style=guarded|withdrawn] as unarmed_guarded:

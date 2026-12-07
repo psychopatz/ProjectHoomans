@@ -634,7 +634,7 @@ local function speakCompanionLine(speaker, addressee, poolID, role, act, topic, 
     opts = type(opts) == "table" and opts or {}
     local ref = tostring(opts.refPrefix or "comp_need") .. ":" .. tostring(speaker.id) .. ":" .. tostring(math.floor(now))
     local tokens = {
-        ["addressee.name"] = tostring(leaderName or "boss"),
+        ["listener.name"] = tostring(leaderName or "boss"),
         ["slot.need"] = tostring(opts.need or "rest"),
     }
     local ctx = {

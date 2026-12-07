@@ -23,7 +23,7 @@ dialogue semantic.combat.assist.gratitude
   say [role=assist_gratitude_wary] as wary_general:
     "{opener.wary|cap}, didn't expect you to help with those {noun.zombie|s}... alright, I owe you one."
   say [role=assist_gratitude_warm] as warm_general:
-    "Knew I could count on you, {addressee.name}. {clause.thanks_backup}"
+    "Knew I could count on you, {listener.name}. {clause.thanks_backup}"
 
   # General assist
   say [role=assist_gratitude_general] as general_composed:

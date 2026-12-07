@@ -3,7 +3,7 @@
   "choice.weather": "Ilang panahon ang nararanasan natin.",
   "offer.quiet_day.utterance": "Tahimik na araw hanggang ngayon.",
   "offer.weather.utterance": "Ilang panahon ang nararanasan natin.",
-  "opening": "Palagi akong may oras para sa iyo, {addressee.name}.",
+  "opening": "Palagi akong may oras para sa iyo, {listener.name}.",
   "response.quiet_day": "Kung gayon, gugulin mo ang bahagi nito kasama ako.",
   "response.weather": "bahagya kong napansin. pinapanood kita."
 }

@@ -31,7 +31,7 @@ local function buildWoundTokens(addr, profile)
     local addrName = (S.FirstTokenName and S.FirstTokenName(addr and (addr.name or addr.fullName)))
         or tostring(addr and addr.name or "friend")
     return {
-        ["addressee.name"] = addrName,
+        ["listener.name"] = addrName,
         ["slot.wound.part"] = profile.partToken,
         ["slot.wound.label"] = profile.woundLabel,
     }

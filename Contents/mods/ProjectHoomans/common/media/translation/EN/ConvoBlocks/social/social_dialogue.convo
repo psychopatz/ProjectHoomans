@@ -290,19 +290,19 @@ dialogue social.farewell.depart
   say [default] as default:
     "Take care."
   say [topic=friendly] as friendly:
-    "Take care, {addressee.name}. I will see you soon."
+    "Take care, {listener.name}. I will see you soon."
   say [topic=hostile] as hostile:
     "Get out of my sight."
   say [topic=wary] as wary:
     "Keep your distance out there."
   say [topic=colonist] as colonist:
-    "Watch your perimeter out there, {addressee.name}."
+    "Watch your perimeter out there, {listener.name}."
   say [topic=friend] as friend:
-    "Stay safe out there, {addressee.name}. Come back in one piece."
+    "Stay safe out there, {listener.name}. Come back in one piece."
   say [topic=family] as family:
     "Be careful out there. You know how much you mean to me."
   say [topic=lover] as lover:
-    "Come back to me safely, {addressee.name}. Please don't stay gone long."
+    "Come back to me safely, {listener.name}. Please don't stay gone long."
   say [topic=player_default] as player_default:
     "Stay safe out there."
   say [topic=player_hostile] as player_hostile:
@@ -310,11 +310,11 @@ dialogue social.farewell.depart
   say [topic=player_wary] as player_wary:
     "I'm heading out. Stay sharp."
   say [topic=player_colonist] as player_colonist:
-    "Keep holding the line, {addressee.name}. I'll check back soon."
+    "Keep holding the line, {listener.name}. I'll check back soon."
   say [topic=player_friend] as player_friend:
-    "Take care of yourself, {addressee.name}. Talk soon."
+    "Take care of yourself, {listener.name}. Talk soon."
   say [topic=player_family] as player_family:
-    "Be safe while I'm out, {addressee.name}. I'll be right back."
+    "Be safe while I'm out, {listener.name}. I'll be right back."
   say [topic=player_lover] as player_lover:
     "Stay safe for me. I'll come right back to you."
 
@@ -536,35 +536,35 @@ dialogue conversation.acknowledged.default
 
 dialogue emote.player.clap
   say [default] as neutral:
-    "Well done, {addressee.name}."
+    "Well done, {listener.name}."
 
 dialogue emote.player.insult
   say [default] as neutral:
-    "Back off, {addressee.name}."
+    "Back off, {listener.name}."
 
 dialogue emote.player.salute
   say [default] as neutral:
-    "Respect, {addressee.name}."
+    "Respect, {listener.name}."
 
 dialogue emote.player.thankyou
   say [default] as neutral:
-    "Thanks, {addressee.name}."
+    "Thanks, {listener.name}."
 
 dialogue emote.player.thumbsdown
   say [default] as neutral:
-    "No. That's not good enough, {addressee.name}."
+    "No. That's not good enough, {listener.name}."
 
 dialogue emote.player.thumbsup
   say [default] as neutral:
-    "Good work, {addressee.name}."
+    "Good work, {listener.name}."
 
 dialogue emote.player.wavebye
   say [default] as neutral:
-    "Take care, {addressee.name}."
+    "Take care, {listener.name}."
 
 dialogue emote.player.wavehi
   say [default] as neutral:
-    "Hey, {addressee.name}."
+    "Hey, {listener.name}."
 
 dialogue emote.reply.clap
   say [default] as neutral:

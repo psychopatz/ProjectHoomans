@@ -4,9 +4,9 @@ namespace hoomans
 
 dialogue semantic.banter.group
   say [role=reply_friction] as friction_reply:
-    "Easy for you to say, {addressee.name}. Maybe try pulling your weight before lecturing the rest of us."
-    "Cut it out, {addressee.name}. Talking nonstop isn't gonna keep the dead off our backs."
-    "I don't need a pep talk right now, {addressee.name}. Just focus on watching your own flank."
+    "Easy for you to say, {listener.name}. Maybe try pulling your weight before lecturing the rest of us."
+    "Cut it out, {listener.name}. Talking nonstop isn't gonna keep the dead off our backs."
+    "I don't need a pep talk right now, {listener.name}. Just focus on watching your own flank."
   say [role=chime_defuse] as friction_defuse:
     "Hey, both of you, cool it. We're all tired, don't start snapping at each other."
     "Take a breath. The dead are bad enough without us picking fights with our own people."

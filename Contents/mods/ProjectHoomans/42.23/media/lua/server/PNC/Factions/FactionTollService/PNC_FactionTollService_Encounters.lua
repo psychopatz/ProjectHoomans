@@ -271,8 +271,8 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
     end
     local tokens = {
         ["slot.toll.amount"] = tostring(amount),
-        ["slot.item.name"] = tostring(itemName),
-        ["addressee.name"] = partnerName,
+        ["slot.item"] = tostring(itemName),
+        ["listener.name"] = partnerName,
     }
     -- Attach canonical addressee pronouns via TokenFormatter (single source of truth).
     local Formatter = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil
@@ -282,7 +282,7 @@ function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
             pronounTarget = { female = tributeOrDemand.victimFemale == true }
         end
         if pronounTarget ~= nil then
-            Formatter.AttachPronouns(tokens, "addressee", pronounTarget)
+            Formatter.AttachPronouns(tokens, "listener", pronounTarget)
         end
     end
     -- Interrupt any lower-priority ambient/gossip speech on the speaker so toll demands win.

@@ -3,10 +3,10 @@
   "convo.knowledge.gossip.exchange.reply.blocked.say.1.negative": "Itigil muna ang kuwentuhan. Bantayan mo ang kalye.",
   "convo.knowledge.gossip.exchange.reply.contradicted.say.1.default": "Hindi, hindi iyan tugma sa totoong nangyari roon. Maling kuwento ang umabot sa'yo.",
   "convo.knowledge.gossip.exchange.reply.corroborated.say.1.contextual": "Magkatugma ang mga ulat—mula sa radyo hanggang sa nakita sa {slot.location}, totoo ang balitang iyan.",
-  "convo.knowledge.gossip.exchange.reply.corroborated.say.1.default": "Tugma iyan sa nakita ko mismo malapit sa {slot.location}, {addressee.name}. Parehong palatandaan.",
-  "convo.knowledge.gossip.exchange.reply.known.say.1.contextual": "Mapapatunayan ko ang parte niyan, {addressee.name}: may nakita akong bagong bakas at bukas na pinto malapit sa {slot.location} kahapon.",
+  "convo.knowledge.gossip.exchange.reply.corroborated.say.1.default": "Tugma iyan sa nakita ko mismo malapit sa {slot.location}, {listener.name}. Parehong palatandaan.",
+  "convo.knowledge.gossip.exchange.reply.known.say.1.contextual": "Mapapatunayan ko ang parte niyan, {listener.name}: may nakita akong bagong bakas at bukas na pinto malapit sa {slot.location} kahapon.",
   "convo.knowledge.gossip.exchange.reply.known.say.1.default": "Oo, nakita ko mismo—barado sa {slot.location}, kaya umiwas ka roon kung marunong kang mag-ingat.",
-  "convo.knowledge.gossip.exchange.reply.known.say.1.positive": "Oo naman—{addressee.name}, sigurado ang balitang 'yan. Tandaan mo para sa lakad mo.",
+  "convo.knowledge.gossip.exchange.reply.known.say.1.positive": "Oo naman—{listener.name}, sigurado ang balitang 'yan. Tandaan mo para sa lakad mo.",
   "convo.knowledge.gossip.exchange.reply.protect_source.say.1.default": "Hindi na mahalaga kung sino ang naghatid ng balita. Tanggapin ang babala, huwag na magtanong ng pangalan.",
   "convo.knowledge.gossip.exchange.reply.refused.say.1.default": "Hindi ako nakikisali sa mga sabi-sabi. Sa iba ka na lang magtanong.",
   "convo.knowledge.gossip.exchange.reply.refused.say.1.negative": "Huwag mo akong idamay diyan. Mabilis kumalat ang balita, pati na rin ang gulo.",
@@ -28,7 +28,7 @@
   "convo.knowledge.gossip.exchange.say.1.neutral": "Ano'ng balita rito nitong mga nakaraang araw—may galaw ba sa highway o malapit sa bayan?",
   "convo.knowledge.gossip.exchange.say.1.neutral.1": "Ano'ng balita rito nitong mga nakaraang araw—may galaw ba sa highway o malapit sa bayan?",
   "convo.knowledge.gossip.exchange.say.1.neutral.2": "May kailangan ba akong malaman bago tumawid sa susunod na kanto?",
-  "convo.knowledge.gossip.exchange.say.1.positive": "Buti nagkita tayo rito, {addressee.name}—may magandang balita ka ba tungkol sa malinis na daan o gamit sa malapit?",
-  "convo.knowledge.gossip.exchange.say.1.positive.1": "Buti nagkita tayo rito, {addressee.name}—may magandang balita ka ba tungkol sa malinis na daan o gamit sa malapit?",
+  "convo.knowledge.gossip.exchange.say.1.positive": "Buti nagkita tayo rito, {listener.name}—may magandang balita ka ba tungkol sa malinis na daan o gamit sa malapit?",
+  "convo.knowledge.gossip.exchange.say.1.positive.1": "Buti nagkita tayo rito, {listener.name}—may magandang balita ka ba tungkol sa malinis na daan o gamit sa malapit?",
   "convo.knowledge.gossip.exchange.say.1.positive.2": "May sandali ka ba para magpalitan ng balita? Malaking bagay kapag nagtutulungan sa impormasyon."
 }

@@ -6,7 +6,7 @@ blueprint offer.social_repair
   choice repair.apologize:
     when: [player.rude]
     label: "Apologize for snapping"
-    say: "Sorry, {addressee.name}—didn't mean to snap like that."
+    say: "Sorry, {listener.name}—didn't mean to snap like that."
     utility: openness
     intent: APOLOGIZE
     subject: SOCIAL
@@ -14,8 +14,8 @@ blueprint offer.social_repair
 blueprint offer.post_assist_nudges
   choice assist.check_wound:
     when: [any.injured]
-    label: "Check on {addressee.pos} wound"
-    say: "Hold still—let me check {addressee.pos} wound{end}"
+    label: "Check on {listener.his_her} wound"
+    say: "Hold still—let me check {listener.his_her} wound{end}"
     utility: compassion
     intent: OFFER
     subject: MEDICAL
@@ -28,7 +28,7 @@ blueprint offer.post_assist_nudges
     subject: INVENTORY
 
   choice assist.stay_safe:
-    label: "Tell {addressee.obj} to stay safe"
+    label: "Tell {listener.him_her} to stay safe"
     say: "{clause.stay_sharp}"
     utility: caution
     intent: FAREWELL

@@ -4,8 +4,8 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=weather_talk, role=open] as weather_open:
-    "This weather's miserable, {addressee.name}—cuts visibility right down."
-    "At least the rain masks our footsteps a little, {addressee.name}."
+    "This weather's miserable, {listener.name}—cuts visibility right down."
+    "At least the rain masks our footsteps a little, {listener.name}."
   say [topic=weather_talk, role=reply] as weather_reply:
     "Masks theirs too, though. Keep your head on a swivel."
     "True—just hope we don't catch a cold out in this."

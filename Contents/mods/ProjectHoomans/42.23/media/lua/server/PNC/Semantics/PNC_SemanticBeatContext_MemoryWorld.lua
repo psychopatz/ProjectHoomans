@@ -293,7 +293,7 @@ BC.RegisterProvider("memory_and_world", function(ctx, speaker, _, opts)
     }
 
     if type(ctx.tokens) == "table" then
-        if placeName then ctx.tokens["place.name"] = tostring(placeName) end
+        if placeName then ctx.tokens["scene.location"] = tostring(placeName) end
         if ctx.state.jobLabel then ctx.tokens["state.job"] = ctx.state.jobLabel end
         if ctx.state.posture then ctx.tokens["state.posture"] = ctx.state.posture end
         if ctx.state.orderKind then ctx.tokens["state.order_kind"] = ctx.state.orderKind end

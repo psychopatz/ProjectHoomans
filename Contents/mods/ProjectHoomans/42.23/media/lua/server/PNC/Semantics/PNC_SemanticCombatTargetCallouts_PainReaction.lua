@@ -45,7 +45,7 @@ function S.EmitImmediatePainReaction(record, hitSpec, profile, now, opts)
     local addrName = (S.FirstTokenName and S.FirstTokenName(record.name or record.fullName))
         or tostring(record.name or "survivor")
     local toks = {
-        ["addressee.name"] = addrName,
+        ["listener.name"] = addrName,
         ["slot.wound.part"] = profile.partToken,
         ["slot.wound.label"] = profile.woundLabel,
     }

@@ -368,30 +368,31 @@ function Transport.ResolveLine(rec, opts)
             rec.name or rec.fullName or rec.displayName
         )
     end
-    if mergedTokens["addressee.name"] == nil or cleanText(mergedTokens["addressee.name"]) == nil then
-        local addr = type(opts.addressee) == "table" and opts.addressee or nil
+    local listenerActor = opts.listener or opts.addressee
+    if mergedTokens["listener.name"] == nil or cleanText(mergedTokens["listener.name"]) == nil then
+        local addr = type(listenerActor) == "table" and listenerActor or nil
         local ref = PNC.ActorReference or (PNC.Semantics and PNC.Semantics.ActorReference)
         local addrAllowed = addr == nil
             or (addr.identityKnown ~= false and addr.isUnknown ~= true
                 and (not ref or type(ref.KnowsName) ~= "function" or ref.KnowsName(rec, addr) == true))
-        local rawAddressee = addrAllowed and addr
+        local rawListener = addrAllowed and addr
             and (addr.name or addr.fullName or addr.displayName) or nil
-        if rawAddressee == nil then
+        if rawListener == nil then
             if context.playerNameKnown == true then
-                rawAddressee = opts.addresseeName or context.addresseeName
-                    or context.playerAddressName or context.playerName
+                rawListener = opts.listenerName or opts.addresseeName or context.listenerName
+                    or context.addresseeName or context.playerAddressName or context.playerName
             elseif context.playerNameKnown == false then
-                rawAddressee = context.playerAddressName or context.player
+                rawListener = context.playerAddressName or context.player
             else
-                rawAddressee = opts.addresseeName or context.targetName
+                rawListener = opts.listenerName or opts.addresseeName or context.targetName
             end
         end
-        if rawAddressee == nil and context.npcIdentityKnown == true then
-            rawAddressee = context.npcName
+        if rawListener == nil and context.npcIdentityKnown == true then
+            rawListener = context.npcName
         end
-        mergedTokens["addressee.name"] = TokenFormatter.FirstTokenName(rawAddressee)
+        mergedTokens["listener.name"] = TokenFormatter.FirstTokenName(rawListener)
     else
-        mergedTokens["addressee.name"] = TokenFormatter.CleanName(mergedTokens["addressee.name"])
+        mergedTokens["listener.name"] = TokenFormatter.CleanName(mergedTokens["listener.name"])
     end
     if mergedTokens["scene.location"] == nil then
         mergedTokens["scene.location"] = TokenFormatter.CleanLocation(
@@ -410,8 +411,8 @@ function Transport.ResolveLine(rec, opts)
     end
     if type(TokenFormatter.AttachPronouns) == "function" then
         TokenFormatter.AttachPronouns(mergedTokens, "speaker", rec)
-        if type(opts.addressee) == "table" or opts.addressee ~= nil then
-            TokenFormatter.AttachPronouns(mergedTokens, "addressee", opts.addressee)
+        if type(listenerActor) == "table" or listenerActor ~= nil then
+            TokenFormatter.AttachPronouns(mergedTokens, "listener", listenerActor)
         end
         if type(opts.target) == "table" or opts.target ~= nil then
             TokenFormatter.AttachPronouns(mergedTokens, "target", opts.target)

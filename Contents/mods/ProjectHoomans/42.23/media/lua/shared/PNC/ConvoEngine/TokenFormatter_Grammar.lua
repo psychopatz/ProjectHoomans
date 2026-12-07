@@ -247,15 +247,51 @@ end
 function Formatter.BuildPronouns(actor, opts)
     opts = type(opts) == "table" and opts or {}
     if opts.plural == true then
-        return { sub = "they", obj = "them", pos = "their", poss = "theirs", ref = "themselves", be = "are", was = "were", plural = true }
+        return {
+            he_she = "they",
+            him_her = "them",
+            his_her = "their",
+            his_hers = "theirs",
+            himself_herself = "themselves",
+            is_are = "are",
+            was_were = "were",
+            plural = true,
+        }
     end
     local female = detectFemale(actor)
     if female == true then
-        return { sub = "she", obj = "her", pos = "her", poss = "hers", ref = "herself", be = "is", was = "was", plural = false }
+        return {
+            he_she = "she",
+            him_her = "her",
+            his_her = "her",
+            his_hers = "hers",
+            himself_herself = "herself",
+            is_are = "is",
+            was_were = "was",
+            plural = false,
+        }
     elseif female == false then
-        return { sub = "he", obj = "him", pos = "his", poss = "his", ref = "himself", be = "is", was = "was", plural = false }
+        return {
+            he_she = "he",
+            him_her = "him",
+            his_her = "his",
+            his_hers = "his",
+            himself_herself = "himself",
+            is_are = "is",
+            was_were = "was",
+            plural = false,
+        }
     end
-    return { sub = "they", obj = "them", pos = "their", poss = "theirs", ref = "themselves", be = "are", was = "were", plural = true }
+    return {
+        he_she = "they",
+        him_her = "them",
+        his_her = "their",
+        his_hers = "theirs",
+        himself_herself = "themselves",
+        is_are = "are",
+        was_were = "were",
+        plural = true,
+    }
 end
 
 function Formatter.AttachPronouns(tokens, prefix, actor, opts)
@@ -263,13 +299,13 @@ function Formatter.AttachPronouns(tokens, prefix, actor, opts)
         return tokens
     end
     local p = Formatter.BuildPronouns(actor, opts)
-    tokens[prefix .. ".sub"] = p.sub
-    tokens[prefix .. ".obj"] = p.obj
-    tokens[prefix .. ".pos"] = p.pos
-    tokens[prefix .. ".poss"] = p.poss
-    tokens[prefix .. ".ref"] = p.ref
-    tokens[prefix .. ".be"] = p.be
-    tokens[prefix .. ".was"] = p.was
+    tokens[prefix .. ".he_she"] = p.he_she
+    tokens[prefix .. ".him_her"] = p.him_her
+    tokens[prefix .. ".his_her"] = p.his_her
+    tokens[prefix .. ".his_hers"] = p.his_hers
+    tokens[prefix .. ".himself_herself"] = p.himself_herself
+    tokens[prefix .. ".is_are"] = p.is_are
+    tokens[prefix .. ".was_were"] = p.was_were
     tokens[prefix .. ".plural"] = p.plural
     return tokens
 end

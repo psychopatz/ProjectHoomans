@@ -5,8 +5,8 @@ namespace hoomans
 dialogue semantic.social.street
   # --- GREET ---
   say [role=greet_reply, rel.tier=friendly|trusted|ally] as greet_warm:
-    "Hey there, {?addressee.name}. Good to see a familiar face on this road."
-    "Still breathing, {?addressee.name}? Glad we crossed paths."
+    "Hey there, {?listener.name}. Good to see a familiar face on this road."
+    "Still breathing, {?listener.name}? Glad we crossed paths."
     "Hey! Always better running into someone I actually trust."
   say [role=greet_reply, actor.social_style=guarded|withdrawn|hostile] as greet_guarded:
     "Keep your hands where I can see 'em. What do you need?"

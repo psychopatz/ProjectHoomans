@@ -416,8 +416,8 @@ function Beats.EmitWorldLootPackFullDelegate(record, delegateRecord, containerNa
         anchor = record,
         partner = delegateRecord,
         tokens = {
-            ["addressee.name"] = addr,
-            ["delegate.name"] = delName,
+            ["listener.name"] = addr,
+            ["target.name"] = delName,
             ["slot.container"] = label,
             ["slot.containerRef"] = formatContainerRef(label),
             ["slot.source"] = "in the " .. label,
@@ -437,7 +437,7 @@ function Beats.EmitWorldLootPackFull(record, leaderActor, nowMs)
     return b.Emit("ambient.world_loot_pack_full", {
         anchor = record,
         tokens = {
-            ["addressee.name"] = addr,
+            ["listener.name"] = addr,
         },
     }, nowMs)
 end
@@ -466,12 +466,12 @@ function Beats.EmitWorldLootTheft(witness, thief, itemFullType, nowMs, target)
     local tokens = {
         ["slot.item"] = humanizeItemName(itemFullType, target and target.item or nil),
         ["slot.source"] = resolveSourcePhrase(target),
-        ["addressee.name"] = "thief",
-        ["thief.name"] = "that thief",
-        ["thief.subj"] = "they",
+        ["listener.name"] = "thief",
+        ["target.name"] = "that thief",
+        ["target.he_she"] = "they",
         ["thief.Subj"] = "They",
-        ["thief.obj"] = "them",
-        ["thief.poss"] = "their",
+        ["target.him_her"] = "them",
+        ["target.his_her"] = "their",
         ["thief.Poss"] = "Their",
     }
     if ref and type(ref.BuildTokens) == "function" then
@@ -482,7 +482,7 @@ function Beats.EmitWorldLootTheft(witness, thief, itemFullType, nowMs, target)
         for k, v in pairs(built) do tokens[k] = v end
     end
     if ref and type(ref.NameFor) == "function" then
-        tokens["addressee.name"] = ref.NameFor(witness, thief, {
+        tokens["listener.name"] = ref.NameFor(witness, thief, {
             role = "vocative",
             unknownAddress = "thief",
         })
@@ -509,7 +509,7 @@ local function buildContainerOrderTokens(record, containerName, categoriesSummar
         ["slot.container"] = label,
         ["slot.containerRef"] = formatContainerRef(label),
         ["slot.source"] = "in the " .. label,
-        ["addressee.name"] = addr,
+        ["listener.name"] = addr,
     }
 end
 

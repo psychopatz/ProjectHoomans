@@ -858,13 +858,13 @@ T.suite("presence_body.presence_body_bravo", function()
 
         -- 2. Pronoun bundles + 3rd-person verb agreement
         local tokF = Formatter.AttachPronouns({ act = "bleed" }, "subject", { female = true })
-        T.equal(Formatter.Format("{subject.sub|cap} {act|verb:subject} from {subject.pos} arm.", tokF),
+        T.equal(Formatter.Format("{subject.he_she|cap} {act|verb:subject} from {subject.his_her} arm.", tokF),
             "She bleeds from her arm.", "female pronoun + 3sg verb")
         local tokM = Formatter.AttachPronouns({ act = "be" }, "subject", { female = false })
-        T.equal(Formatter.Format("{subject.sub|cap} {act|verb:subject} hurt.", tokM),
+        T.equal(Formatter.Format("{subject.he_she|cap} {act|verb:subject} hurt.", tokM),
             "He is hurt.", "male pronoun + irregular be")
         local tokP = Formatter.AttachPronouns({ act = "bleed" }, "subject", {}, { plural = true })
-        T.equal(Formatter.Format("{subject.sub|cap} {act|verb:subject} together.", tokP),
+        T.equal(Formatter.Format("{subject.he_she|cap} {act|verb:subject} together.", tokP),
             "They bleed together.", "plural pronoun + base verb")
 
         -- 3. Contextual Lexicon expansion: personality style + optional night/rain clauses + variety
@@ -878,7 +878,7 @@ T.suite("presence_body.presence_body_bravo", function()
                 npcID = "npc_1",
                 speakerStyle = (i % 2 == 0) and "tactical" or "shaken",
                 isNightOrDusk = (i % 3 == 0),
-            }, { ["addressee.name"] = "Pat" }, { salt = "ev:" .. tostring(i) })
+            }, { ["listener.name"] = "Pat" }, { salt = "ev:" .. tostring(i) })
             T.truthy(not string.find(line, "{", 1, true), "no raw braces left in: " .. line)
             if not seen[line] then
                 seen[line] = true

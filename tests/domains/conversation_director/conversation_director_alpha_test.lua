@@ -1133,12 +1133,12 @@ T.suite("conversation_director.conversation_director_alpha", function()
         -- Stub delivery and semantic line resolver to capture exact tokens & rendered text.
         local capturedCalls = {}
         S.ResolveSemanticLine = function(speaker, eventType, act, tCls, ref, _, toks, opts)
-            local raw = "Reloading! Cover me, {addressee.name}!"
+            local raw = "Reloading! Cover me, {listener.name}!"
             local rendered = TokenFormatter.Format(raw, toks or {})
             capturedCalls[#capturedCalls + 1] = {
                 speakerId = speaker.id,
                 role = opts and opts.replyRole,
-                addresseeToken = toks and toks["addressee.name"],
+                addresseeToken = toks and toks["listener.name"],
                 rendered = rendered,
             }
             return rendered, { realizationID = "test.reload", presentationClass = "BARK" }

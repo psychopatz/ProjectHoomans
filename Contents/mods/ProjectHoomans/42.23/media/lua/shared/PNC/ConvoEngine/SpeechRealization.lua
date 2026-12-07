@@ -371,7 +371,7 @@ local function applySegment(segment, style, blocked, context, salt, localSelecti
         local addr = familyAddress or relationshipArgument(style, "familyAddress")
         if type(addr) == "string" and addr ~= "" then
             output.args.familyAddress = addr
-            output.args["addressee.name"] = addr
+            output.args["listener.name"] = addr
         else
             fb = stripResidualPlaceholders(fb)
             stripped = true
@@ -577,7 +577,7 @@ function Realization.Apply(response, context)
                 local addr = familyAddress or relationshipArgument(style, "familyAddress")
                 if type(addr) == "string" and addr ~= "" then
                     output.args.familyAddress = addr
-                    output.args["addressee.name"] = addr
+                    output.args["listener.name"] = addr
                 else
                     fb = stripResidualPlaceholders(fb)
                     stripped = true

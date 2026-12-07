@@ -78,26 +78,26 @@ extend semantic.companion.need_request
     "I'm getting hungry... could really use something to eat."
 
   say [role=reassure_eat, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_eat_critical_warm:
-    "Hang in there, {addressee.name}—we'll find food for you soon, I promise."
-    "Stay with me, {addressee.name}. Don't push yourself—we're going to get you something to eat."
+    "Hang in there, {listener.name}—we'll find food for you soon, I promise."
+    "Stay with me, {listener.name}. Don't push yourself—we're going to get you something to eat."
   say [role=reassure_eat, need.urgency=critical, actor.social_style=hostile|guarded|withdrawn] as reassure_eat_critical_guarded:
-    "Don't pass out on me, {addressee.name}. Keep your head up—we'll scavenge some rations soon."
-    "Hold it together, {addressee.name}. Next kitchen we pass, we're getting you food."
+    "Don't pass out on me, {listener.name}. Keep your head up—we'll scavenge some rations soon."
+    "Hold it together, {listener.name}. Next kitchen we pass, we're getting you food."
   say [role=reassure_eat, need.urgency=critical] as reassure_eat_critical:
-    "Hang in there, {addressee.name}—we'll find food for ya soon."
-    "Easy, {addressee.name}, take it slow. We'll get something in your stomach as soon as we can."
+    "Hang in there, {listener.name}—we'll find food for ya soon."
+    "Easy, {listener.name}, take it slow. We'll get something in your stomach as soon as we can."
   say [role=reassure_eat, need.urgency=medium, actor.social_style=warm|friendly|protective] as reassure_eat_medium_warm:
-    "I know, {addressee.name}—we'll keep an eye out for food as soon as we clear the area."
+    "I know, {listener.name}—we'll keep an eye out for food as soon as we clear the area."
   say [role=reassure_eat, need.urgency=medium, actor.social_style=hostile|guarded|withdrawn] as reassure_eat_medium_guarded:
-    "Hang on a bit longer, {addressee.name}. We'll check the next house for supplies."
+    "Hang on a bit longer, {listener.name}. We'll check the next house for supplies."
   say [role=reassure_eat, need.urgency=medium] as reassure_eat_medium:
-    "Hang in there, {addressee.name}—we'll track down something to eat soon."
-    "Same here, {addressee.name}. Let's keep our eyes open for a kitchen or pantry."
+    "Hang in there, {listener.name}—we'll track down something to eat soon."
+    "Same here, {listener.name}. Let's keep our eyes open for a kitchen or pantry."
   say [role=reassure_eat, need.urgency=light] as reassure_eat_light:
-    "We'll grab a bite as soon as things quiet down, {addressee.name}."
-    "Yeah, a quick snack sounds good once we get a breather, {addressee.name}."
+    "We'll grab a bite as soon as things quiet down, {listener.name}."
+    "Yeah, a quick snack sounds good once we get a breather, {listener.name}."
   say [role=reassure_eat] as reassure_eat_default:
-    "Hang in there, {addressee.name}—we'll find some food soon."
+    "Hang in there, {listener.name}—we'll find some food soon."
 
 extend semantic.question.needs.offer
   say [need.type=hunger, need.urgency=moderate|severe|emergency|critical] as hunger:

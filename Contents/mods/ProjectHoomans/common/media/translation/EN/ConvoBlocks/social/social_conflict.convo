@@ -62,10 +62,10 @@ dialogue semantic.combat.assault.friendly_fire
 
 dialogue semantic.combat.assault.hostile_taunt
   say [loot.category=backpack] as backpack:
-    "Nice {slot.loot.name} on your back! Drop it before I pry it off you!"
+    "Nice {slot.item} on your back! Drop it before I pry it off you!"
   say [loot.category=weapon] as weapon:
-    "Nice {slot.loot.name} you've got there! It'll look better in my hands!"
+    "Nice {slot.item} you've got there! It'll look better in my hands!"
   say [loot.category=money] as money:
-    "Still carrying {slot.loot.name} around? Empty your pockets!"
+    "Still carrying {slot.item} around? Empty your pockets!"
   say [default] as general:
     "Empty your pockets now or bleed for every scrap you're carrying!"

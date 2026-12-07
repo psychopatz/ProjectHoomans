@@ -2995,7 +2995,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
                 SpeechTransport = {
                     ResolveLine = function(speaker, spec)
                         return tostring(speaker.id) .. ":" .. tostring(spec.role)
-                            .. ":addr=" .. tostring(spec.tokens["addressee.name"])
+                            .. ":addr=" .. tostring(spec.tokens["listener.name"])
                             .. ":giver=" .. tostring(spec.tokens["slot.giver_address"])
                             .. ":item=" .. tostring(spec.tokens["slot.item"]),
                             { poolID = spec.poolID }

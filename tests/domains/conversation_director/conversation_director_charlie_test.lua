@@ -1346,14 +1346,14 @@ T.suite("conversation_director.conversation_director_charlie", function()
 
         S.ResolveAllyWarnTone = function() return "shaken" end
         S.BuildRichSpeechTokens = function(_, addr)
-            return { ["addressee.name"] = addr and (addr.displayName or addr.name) or "partner" }
+            return { ["listener.name"] = addr and (addr.displayName or addr.name) or "partner" }
         end
         S.ResolveSemanticLine = function(speaker, _, _, _, _, _, toks, extra)
             local role = extra and extra.replyRole or "default"
             resolvedRoles[#resolvedRoles + 1] = {
                 speakerId = speaker.id,
                 role = role,
-                addressee = toks and toks["addressee.name"],
+                addressee = toks and toks["listener.name"],
             }
             return role, { realizationID = "test." .. role, presentationClass = "BARK" }
         end

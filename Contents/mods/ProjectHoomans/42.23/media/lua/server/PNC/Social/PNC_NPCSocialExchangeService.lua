@@ -409,7 +409,7 @@ function Service.TryExchange(recA, recB, opts)
             elseif hearsayPropagated or worldTopic then
                 stage = "gossip"
                 exchangeTokens["slot.gossip_time"] = (worldTopic and worldTopic.timeLabel) or "earlier"
-                exchangeTokens["slot.gossip_location"] = (worldTopic and worldTopic.locationLabel) or "nearby"
+                exchangeTokens["scene.location"] = (worldTopic and worldTopic.locationLabel) or "nearby"
                 exchangeTokens["slot.gossip_headline"] = (worldTopic and worldTopic.subjectLabel) or ""
             else
                 stage = "chat"

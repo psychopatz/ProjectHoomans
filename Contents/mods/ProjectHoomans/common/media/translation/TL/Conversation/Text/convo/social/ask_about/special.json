@@ -3,7 +3,7 @@
   "choice.skills": "Ano ang ipinagmamalaki mo?",
   "offer.background.utterance": "Sabihin mo sa akin ang tungkol sa iyong dating buhay.",
   "offer.skills.utterance": "Ano ang ipinagmamalaki mo?",
-  "opening": "Maaari mo akong tanungin tungkol sa kahit ano, {addressee.name}.",
+  "opening": "Maaari mo akong tanungin tungkol sa kahit ano, {listener.name}.",
   "response.background": "Kung sasabihin mo lang sa akin ang tungkol sa iyo pagkatapos.",
   "response.skills": "Nakaligtas nang sapat upang makilala ka."
 }

@@ -71,83 +71,83 @@ dialogue semantic.combat.final_kill
   say [role=solo_neutral] as solo_neutral_default:
     "Phew... thought I was done for there."
 
-  # --- Group / Ally Reactions Addressing the Slayer ({addressee.name}) ---
+  # --- Group / Ally Reactions Addressing the Slayer ({listener.name}) ---
   say [role=ally_applaud_straggler, actor.social_style=warm|friendly|protective] as ally_strag_warm:
-    "Clean work, {addressee.name}. All clear."
+    "Clean work, {listener.name}. All clear."
   say [role=ally_applaud_straggler, actor.social_style=hostile|guarded|withdrawn] as ally_strag_guarded:
-    "Good. One less problem, {addressee.name}."
+    "Good. One less problem, {listener.name}."
   say [role=ally_applaud_straggler] as ally_strag_default:
-    "Nice finish, {addressee.name}. We're clear."
+    "Nice finish, {listener.name}. We're clear."
 
   say [role=ally_applaud_couple, actor.social_style=warm|friendly|protective] as ally_couple_warm:
-    "Nice work wrapping those up, {addressee.name}! Glad we've got you."
+    "Nice work wrapping those up, {listener.name}! Glad we've got you."
   say [role=ally_applaud_couple, actor.social_style=hostile|guarded|withdrawn] as ally_couple_guarded:
-    "Couple of them down. Solid finish, {addressee.name}."
+    "Couple of them down. Solid finish, {listener.name}."
   say [role=ally_applaud_couple] as ally_couple_default:
-    "Good job dropping the last one, {addressee.name}. That's all of them."
+    "Good job dropping the last one, {listener.name}. That's all of them."
 
   say [role=ally_applaud_horde, actor.social_style=warm|friendly|protective] as ally_horde_warm:
-    "Phew! What a pack - you really came through on that last one, {addressee.name}!"
+    "Phew! What a pack - you really came through on that last one, {listener.name}!"
   say [role=ally_applaud_horde, actor.social_style=hostile|guarded|withdrawn] as ally_horde_guarded:
-    "Hell of a horde. Good finish, {addressee.name} - thought we were buried."
+    "Hell of a horde. Good finish, {listener.name} - thought we were buried."
   say [role=ally_applaud_horde] as ally_horde_default:
-    "Whoa, that was a whole horde! Way to finish them off, {addressee.name}!"
+    "Whoa, that was a whole horde! Way to finish them off, {listener.name}!"
 
   say [role=ally_applaud_human, actor.social_style=warm|friendly|protective] as ally_human_warm:
-    "Thank god you dropped them, {addressee.name}... fighting people is terrifying."
+    "Thank god you dropped them, {listener.name}... fighting people is terrifying."
   say [role=ally_applaud_human, actor.social_style=hostile|guarded|withdrawn] as ally_human_guarded:
-    "Good riddance. Clean takedown, {addressee.name}."
+    "Good riddance. Clean takedown, {listener.name}."
   say [role=ally_applaud_human] as ally_human_default:
-    "That was tense... nice work putting them down, {addressee.name}."
+    "That was tense... nice work putting them down, {listener.name}."
 
   say [role=ally_wounded_relief, actor.social_style=warm|friendly|protective] as ally_wounded_warm:
-    "Phew, thank god that's the last of them, {addressee.name}! Someone check on {slot.injured.name}!"
+    "Phew, thank god that's the last of them, {listener.name}! Someone check on {slot.injured.name}!"
   say [role=ally_wounded_relief, actor.social_style=hostile|guarded|withdrawn] as ally_wounded_guarded:
-    "Too damn close, {addressee.name}. {slot.injured.name} took a hit - patch it up before more show."
+    "Too damn close, {listener.name}. {slot.injured.name} took a hit - patch it up before more show."
   say [role=ally_wounded_relief] as ally_wounded_default:
-    "Phew, that was way too close! Good finish, {addressee.name} - let's check {slot.injured.name}'s wounds."
+    "Phew, that was way too close! Good finish, {listener.name} - let's check {slot.injured.name}'s wounds."
 
   # --- Group Archetype Flavors (Guard, Trader, Hostile, Neutral) ---
   say [role=ally_guard_wounded] as ally_guard_wounded:
-    "Area's clear, good finish {addressee.name}. {slot.injured.name}'s hit - get a bandage on it!"
+    "Area's clear, good finish {listener.name}. {slot.injured.name}'s hit - get a bandage on it!"
   say [role=ally_guard_clear] as ally_guard_clear:
-    "Last hostile down. Solid work, {addressee.name} - perimeter's secure."
+    "Last hostile down. Solid work, {listener.name} - perimeter's secure."
 
   say [role=ally_trader_wounded] as ally_trader_wounded:
-    "Too close for comfort! Good job finishing it, {addressee.name} - let's tend to {slot.injured.name}."
+    "Too close for comfort! Good job finishing it, {listener.name} - let's tend to {slot.injured.name}."
   say [role=ally_trader_relief] as ally_trader_relief:
-    "Phew! You earned your keep today, {addressee.name}. Glad the stock survived."
+    "Phew! You earned your keep today, {listener.name}. Glad the stock survived."
 
   say [role=ally_hostile_bravado] as ally_hostile_bravado:
-    "Hah! Dropped the last one, {addressee.name}! That's how we do it!"
+    "Hah! Dropped the last one, {listener.name}! That's how we do it!"
 
   say [role=ally_neutral_wounded] as ally_neutral_wounded:
-    "Oh god... thanks for ending that, {addressee.name}. {slot.injured.name} is hurt!"
+    "Oh god... thanks for ending that, {listener.name}. {slot.injured.name} is hurt!"
   say [role=ally_neutral_relief] as ally_neutral_relief:
-    "Phew... my heart's pounding. Good thing you got that last one, {addressee.name}."
+    "Phew... my heart's pounding. Good thing you got that last one, {listener.name}."
 
   # --- Slayer Replies & Relief Chimes ---
   say [role=slayer_reply_wounded, actor.social_style=warm|friendly|protective] as slayer_wounded_warm:
-    "Just glad we all made it out, {addressee.name}. Let's patch up and breathe."
+    "Just glad we all made it out, {listener.name}. Let's patch up and breathe."
   say [role=slayer_reply_wounded] as slayer_wounded_default:
-    "Too close for my liking, {addressee.name}. Let's tend those wounds."
+    "Too close for my liking, {listener.name}. Let's tend those wounds."
 
   say [role=slayer_reply_heavy, actor.social_style=warm|friendly|protective] as slayer_heavy_warm:
-    "Couldn't have done it without you watching my back, {addressee.name}."
+    "Couldn't have done it without you watching my back, {listener.name}."
   say [role=slayer_reply_heavy] as slayer_heavy_default:
-    "Phew... yeah, that took everything we had, {addressee.name}."
+    "Phew... yeah, that took everything we had, {listener.name}."
 
   say [role=slayer_reply_guard] as slayer_reply_guard:
-    "Just doing my job, {addressee.name}. Stay sharp."
+    "Just doing my job, {listener.name}. Stay sharp."
   say [role=slayer_reply_hostile] as slayer_reply_hostile:
     "Damn right. Nobody messes with us."
 
   say [role=slayer_reply, actor.social_style=warm|friendly|protective] as slayer_reply_warm:
-    "Thanks, {addressee.name}. Just glad everyone's alright."
+    "Thanks, {listener.name}. Just glad everyone's alright."
   say [role=slayer_reply, actor.social_style=hostile|guarded|withdrawn] as slayer_reply_guarded:
     "Yeah, yeah. Keep moving."
   say [role=slayer_reply] as slayer_reply_default:
-    "Appreciate it, {addressee.name}. All clear now."
+    "Appreciate it, {listener.name}. All clear now."
 
   say [role=ally_relief_wounded_chime] as chime_wounded:
     "Phew... thought we were goners. Let's get everyone patched up."

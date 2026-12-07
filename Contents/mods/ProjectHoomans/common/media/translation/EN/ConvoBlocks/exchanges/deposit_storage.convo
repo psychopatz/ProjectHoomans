@@ -65,14 +65,14 @@ dialogue command.companion.deposit_storage_return
 
 dialogue command.player.deposit_storage
   say [default] as neutral:
-    "{addressee.name}, deposit your loot at base."
-    "{addressee.name}, haul that loot back to storage."
-    "{addressee.name}, take what you're carrying back to the stockpile."
+    "{listener.name}, deposit your loot at base."
+    "{listener.name}, haul that loot back to storage."
+    "{listener.name}, take what you're carrying back to the stockpile."
 
 dialogue command.player.deposit_storage_return
   say [default] as neutral:
-    "{addressee.name}, run that loot back to base and rejoin me."
-    "{addressee.name}, drop your haul at storage and come right back."
+    "{listener.name}, run that loot back to base and rejoin me."
+    "{listener.name}, drop your haul at storage and come right back."
 
 dialogue command.reply.deposit_storage
   say [default] as neutral:
@@ -87,12 +87,12 @@ dialogue command.reply.deposit_storage_return
 
 extend semantic.command.player
   say [command.id=deposit_storage] as deposit_storage:
-    "{addressee.name}, deposit your loot at base."
-    "{addressee.name}, drop off your haul at storage."
-    "{addressee.name}, head back and unload into base storage."
+    "{listener.name}, deposit your loot at base."
+    "{listener.name}, drop off your haul at storage."
+    "{listener.name}, head back and unload into base storage."
   say [command.id=deposit_storage_return] as deposit_storage_return:
-    "{addressee.name}, drop your loot at base and come back."
-    "{addressee.name}, run your haul to storage and rejoin me."
+    "{listener.name}, drop your loot at base and come back."
+    "{listener.name}, run your haul to storage and rejoin me."
 
 extend semantic.command.reply
   say [command.id=deposit_storage] as deposit_storage:

@@ -171,7 +171,7 @@ T.suite("hoomans.api_boundaries", function()
             T.equal(type(PNC.AbstractGroups[name]), "function",
                 "entry point preserves AbstractGroups." .. name)
         end
-        T.equal(publicCount, 18, "abstract-group-manager public function count")
+        T.equal(publicCount, 19, "abstract-group-manager public function count")
         T.equal(type(PNC.AbstractGroups.Metrics), "table",
             "group metrics remain initialized")
 

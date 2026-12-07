@@ -106,7 +106,7 @@ Beats.RegisterHook("combat.ally_reanimated", {
             allowInCombat = true,
             acousticClass = "shout",
             tokens = {
-                ["slot.victim.name"] = tostring(payload.victimName or "them"),
+                ["target.name"] = tostring(payload.victimName or "them"),
                 ["slot.bond.vocative"] = tostring(payload.bondVocative or payload.victimName or "them"),
                 ["slot.bond.noun"] = tostring(payload.bondNoun or payload.victimName or "them"),
             },
@@ -139,7 +139,7 @@ Beats.RegisterHook("combat.ally_death_witness", {
             allowInCombat = true,
             acousticClass = "shout",
             tokens = {
-                ["slot.victim.name"] = tostring(payload.victimName or "them"),
+                ["target.name"] = tostring(payload.victimName or "them"),
                 ["slot.bond.vocative"] = tostring(payload.bondVocative or payload.victimName or "them"),
                 ["slot.bond.noun"] = tostring(payload.bondNoun or payload.victimName or "them"),
             },

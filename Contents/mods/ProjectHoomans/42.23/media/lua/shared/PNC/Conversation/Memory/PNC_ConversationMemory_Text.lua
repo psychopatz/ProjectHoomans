@@ -145,9 +145,9 @@ function Memory.RenderText(template, arguments)
             return arguments.faction or arguments.factionName
         elseif name == "slot.killer.name" then
             return arguments.killer or arguments.killerName
-        elseif name == "slot.place.name" or name == "place.name" then
+        elseif name == "slot.place.name" or name == "scene.location" then
             return arguments.place or arguments.location or arguments.placeName
-        elseif name == "addressee.name" then
+        elseif name == "listener.name" then
             return arguments.addressee or arguments.playerName or arguments.familyAddress
         end
         return nil

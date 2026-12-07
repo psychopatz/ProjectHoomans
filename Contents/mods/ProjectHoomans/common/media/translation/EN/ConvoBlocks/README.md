@@ -163,14 +163,22 @@ You never need to write `(priority ...)` numbers:
 
 ## 5. Variables, Tokens & Filters (`{...}`)
 
-### Built-in Runtime Variables
+### Built-in Runtime Variables (Zero-Shim Canonical Standard)
 | Token | Meaning |
 | --- | --- |
 | `{speaker.name}` | Speaking NPC's name |
-| `{addressee.name}` | Listener's name (player or NPC) |
-| `{term.address}` | Persona/bond-aware address (`love`, `kiddo`, `partner`, `pal`, or `{addressee.name}`) |
-| `{scene.location}` / `{place.name}` | Current room, building, or settlement name |
+| `{listener.name}` | Listener's name (player or NPC being spoken to) |
+| `{target.name}` | 3rd-person subject's name (person being talked about) |
+| `{speaker\|listener\|target.he_she}` | Subject pronoun (`he` / `she` / `they`; use `\|cap` at start of sentence) |
+| `{speaker\|listener\|target.him_her}` | Object pronoun (`him` / `her` / `them`) |
+| `{speaker\|listener\|target.his_her}` | Possessive determiner (`his` / `her` / `their` — e.g. `{listener.his_her} face`) |
+| `{speaker\|listener\|target.his_hers}` | Possessive pronoun (`his` / `hers` / `theirs` — e.g. `that pack is {listener.his_hers}`) |
+| `{speaker\|listener\|target.himself_herself}` | Reflexive pronoun (`himself` / `herself` / `themselves`) |
+| `{speaker\|listener\|target.is_are}` / `.was_were` | Matching `be` verb (`is`/`are`, `was`/`were`) |
+| `{term.address}` | Persona/bond-aware address (`love`, `kiddo`, `partner`, `pal`, or `{listener.name}`) |
+| `{scene.location}` | Current room, building, or settlement name (single canonical location token) |
 | `{scene.clock}` | Formatted current in-game time |
+| `{slot.item}` | Event item display name (single canonical item token) |
 | `{claimed.name}` | Name claimed during identity exchange |
 | `{state.job}` | NPC's current job/activity |
 | `{mention.items}` | Mentioned items list (use with `|list` or `|list_a`) |

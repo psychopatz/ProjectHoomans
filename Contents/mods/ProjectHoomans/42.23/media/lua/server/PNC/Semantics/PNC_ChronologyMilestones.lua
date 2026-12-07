@@ -337,7 +337,7 @@ local function deliverMilestoneBeat(record, milestone, fact, nowMs, opts)
         role = role,
         factRefs = fact and { fact.factID } or {},
         tokens = {
-            ["addressee.name"] = addresseeName,
+            ["listener.name"] = addresseeName,
             ["npc.name"] = tostring(record.name or "Survivor"),
         },
         context = {

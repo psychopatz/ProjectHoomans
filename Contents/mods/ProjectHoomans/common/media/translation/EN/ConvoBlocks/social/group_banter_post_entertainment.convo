@@ -4,9 +4,9 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=post_entertainment, role=open] as post_ent_open:
-    "Catching {slot.show.name} earlier almost made me forget about the dead for a minute, {addressee.name}."
+    "Catching {slot.show.name} earlier almost made me forget about the dead for a minute, {listener.name}."
   say [topic=post_entertainment, role=reply] as post_ent_reply:
-    "We needed that, {addressee.name}. Even a short break keeps your head straight."
+    "We needed that, {listener.name}. Even a short break keeps your head straight."
   say [topic=post_entertainment, role=chime] as post_ent_chime:
     "Here's hoping we find a few more decent tapes or CDs along the way."
   say [topic=post_entertainment, role=wrap] as post_ent_wrap:

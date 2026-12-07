@@ -4,9 +4,9 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=post_survivor_radio, role=open] as post_surv_open:
-    "Still wondering about those folks we heard on {slot.broadcast.channel}, {addressee.name}."
+    "Still wondering about those folks we heard on {slot.broadcast.channel}, {listener.name}."
   say [topic=post_survivor_radio, role=reply] as post_surv_reply:
-    "Me too, {addressee.name}. Hope whoever sent {slot.broadcast.topic} made it somewhere safe."
+    "Me too, {listener.name}. Hope whoever sent {slot.broadcast.topic} made it somewhere safe."
   say [topic=post_survivor_radio, role=chime] as post_surv_chime:
     "Good reminder we're not the last ones left out here."
   say [topic=post_survivor_radio, role=wrap] as post_surv_wrap:

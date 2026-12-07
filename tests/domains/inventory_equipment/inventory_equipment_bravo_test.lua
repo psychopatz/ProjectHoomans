@@ -3862,10 +3862,10 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         T.truthy(#emittedDialogueBeats >= 1 and emittedDialogueBeats[1].eventName == "ambient.world_loot_theft",
             "safe-zone theft emits semantic ambient.world_loot_theft beat")
         local theftTokens = emittedDialogueBeats[1].payload.tokens
-        T.equal(theftTokens["addressee.name"], "thief", "unknown looter does not bleed proper name")
-        T.equal(theftTokens["thief.subj"], "she", "ActorReference resolves female subject pronoun")
-        T.equal(theftTokens["thief.obj"], "her", "ActorReference resolves female object pronoun")
-        T.equal(theftTokens["thief.poss"], "her", "ActorReference resolves female possessive pronoun")
+        T.equal(theftTokens["listener.name"], "thief", "unknown looter does not bleed proper name")
+        T.equal(theftTokens["target.he_she"], "she", "ActorReference resolves female subject pronoun")
+        T.equal(theftTokens["target.him_her"], "her", "ActorReference resolves female object pronoun")
+        T.equal(theftTokens["target.his_her"], "her", "ActorReference resolves female possessive pronoun")
         T.equal(theftTokens["slot.item"], "water bottle full", "item name is humanized for dialogue")
 
         -- 10. MarketSense-aware "just found" variants (treat, high-value jackpot, quality, container source)
@@ -4245,7 +4245,7 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         T.equal(roomyNpc.runtime.lootContainerOrder.containerType, "fridge")
         T.equal(emittedDialogueBeats[delBefore + 1].eventName, "ambient.world_loot_pack_full_delegate",
             "emits ambient.world_loot_pack_full_delegate when handing off to squadmate")
-        T.equal(emittedDialogueBeats[delBefore + 1].payload.tokens["delegate.name"], "Armand")
+        T.equal(emittedDialogueBeats[delBefore + 1].payload.tokens["target.name"], "Armand")
 
         -- 18. All-full squad on loot_container dispatch emits a single pack_full beat and returns squad_inventory_full
         local fullNpc1 = {

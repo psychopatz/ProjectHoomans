@@ -4,11 +4,11 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=camp_life, role=open] as camp_open:
-    "Gotta admit, {addressee.name}, having a spot to catch our breath beats living out of a backpack."
-    "Think this camp holds if a few wanderers drift by, {addressee.name}?"
-    "Feels good to sit down for five minutes without checking over my shoulder, {addressee.name}."
+    "Gotta admit, {listener.name}, having a spot to catch our breath beats living out of a backpack."
+    "Think this camp holds if a few wanderers drift by, {listener.name}?"
+    "Feels good to sit down for five minutes without checking over my shoulder, {listener.name}."
   say [topic=camp_life, role=reply] as camp_reply:
-    "Don't get too cozy, {addressee.name}, but yeah—my feet definitely needed the break."
+    "Don't get too cozy, {listener.name}, but yeah—my feet definitely needed the break."
     "As long as we keep the noise down and watch the exits, we'll be alright."
     "Same here. A dry spot and people watching your back is worth its weight in gold."
   say [topic=camp_life, role=chime] as camp_chime:

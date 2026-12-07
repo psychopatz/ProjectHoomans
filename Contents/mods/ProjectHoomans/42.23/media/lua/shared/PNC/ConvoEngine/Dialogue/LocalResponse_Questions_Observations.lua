@@ -372,7 +372,7 @@ local function resolveActivity(ir, state, context)
         or nil
     local jobLabel = context["state.job"] or (rawJob and ("working on " .. tostring(rawJob)) or nil)
     local isWorking = context.stateWorking == true or (rawJob ~= nil and not isSleeping)
-    local placeName = context["place.name"] or npcState.settlementName or npcState.zoneName or nil
+    local placeName = context["scene.location"] or npcState.settlementName or npcState.zoneName or nil
     local inSettlement = context.placeInSettlement == true or (npcState.settlementID ~= nil)
     local world = type(context.worldContext) == "table" and context.worldContext or {}
     local util = type(world.utilities) == "table" and world.utilities or {}
@@ -393,7 +393,7 @@ local function resolveActivity(ir, state, context)
             stateWorking = isWorking,
             stateJob = rawJob,
             ["state.job"] = jobLabel,
-            ["place.name"] = placeName,
+            ["scene.location"] = placeName,
             placeInSettlement = inSettlement,
             worldPowerOff = context.worldPowerOff == true or util.powerOn == false,
             worldWaterOff = context.worldWaterOff == true or util.waterOn == false,

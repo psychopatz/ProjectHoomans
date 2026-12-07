@@ -24,23 +24,23 @@ dialogue command.companion.stay
 
 dialogue command.player.attack_auto
   say [default] as neutral:
-    "{addressee.name}, use your best judgment."
+    "{listener.name}, use your best judgment."
 
 dialogue command.player.attack_melee
   say [default] as neutral:
-    "{addressee.name}, keep it close."
+    "{listener.name}, keep it close."
 
 dialogue command.player.attack_none
   say [default] as neutral:
-    "{addressee.name}, stay out of the fight."
+    "{listener.name}, stay out of the fight."
 
 dialogue command.player.attack_ranged
   say [default] as neutral:
-    "{addressee.name}, keep your distance."
+    "{listener.name}, keep your distance."
 
 dialogue command.player.camp
   say [default] as neutral:
-    "Make camp here, {addressee.name}."
+    "Make camp here, {listener.name}."
 
 dialogue command.player.camp_none
   say [default] as neutral:
@@ -52,19 +52,19 @@ dialogue command.player.camp_rejected
 
 dialogue command.player.follow
   say [default] as neutral:
-    "{addressee.name}, on me."
+    "{listener.name}, on me."
 
 dialogue command.player.generic
   say [default] as neutral:
-    "Understood, {addressee.name}."
+    "Understood, {listener.name}."
 
 dialogue command.player.return_home
   say [default] as neutral:
-    "{addressee.name}, head home."
+    "{listener.name}, head home."
 
 dialogue command.player.stay
   say [default] as neutral:
-    "{addressee.name}, wait here."
+    "{listener.name}, wait here."
 
 dialogue command.reply.attack_auto
   say [default] as neutral:

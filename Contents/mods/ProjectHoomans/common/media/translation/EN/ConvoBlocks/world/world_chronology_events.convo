@@ -4,7 +4,7 @@ namespace hoomans
 
 dialogue semantic.world.chronology.milestone
   say [milestone.stage=first_week, actor.social_style=warm|friendly|protective] as first_week_warm:
-    "We made it through the first week together, {addressee.name}—glad you're still here."
+    "We made it through the first week together, {listener.name}—glad you're still here."
   say [milestone.stage=first_week, actor.social_style=guarded|withdrawn|hostile] as first_week_guarded:
     "One week down. Don't get comfortable."
   say [milestone.stage=first_week] as first_week_steady:

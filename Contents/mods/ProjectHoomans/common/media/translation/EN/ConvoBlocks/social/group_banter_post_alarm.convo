@@ -4,10 +4,10 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=post_alarm, role=open] as post_alarm_open:
-    "My ears are still ringing from that house alarm, {addressee.name}. Thought half the block was gonna pour in."
-    "We got lucky with that alarm earlier, {addressee.name}. Next door we pry open, let's check our exit first."
+    "My ears are still ringing from that house alarm, {listener.name}. Thought half the block was gonna pour in."
+    "We got lucky with that alarm earlier, {listener.name}. Next door we pry open, let's check our exit first."
   say [topic=post_alarm, role=reply] as post_alarm_reply:
-    "No kidding, {addressee.name}. Alarms are basically dinner bells out here."
+    "No kidding, {listener.name}. Alarms are basically dinner bells out here."
     "We handled it clean, though. Kept moving instead of freezing up."
   say [topic=post_alarm, role=chime] as post_alarm_chime:
     "Still makes my heart jump every time one goes off. Glad it finally shut up."

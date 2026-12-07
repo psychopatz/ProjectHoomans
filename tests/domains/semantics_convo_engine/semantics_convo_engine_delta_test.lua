@@ -2057,7 +2057,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
                 SpeechTransport = {
                     ResolveLine = function(rec, spec)
                         return tostring(rec.id) .. ":" .. tostring(spec.poolID) .. ":" .. tostring(spec.role)
-                            .. ":" .. tostring(spec.tokens["addressee.name"])
+                            .. ":" .. tostring(spec.tokens["listener.name"])
                             .. ":" .. tostring(spec.tokens["slot.target"]), { poolID = spec.poolID }
                     end,
                     Deliver = function(rec, at, opts)

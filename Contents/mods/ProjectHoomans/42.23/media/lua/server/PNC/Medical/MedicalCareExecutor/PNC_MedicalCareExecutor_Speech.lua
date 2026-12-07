@@ -46,7 +46,7 @@ local function speakCareLine(speaker, addressee, patientKind, variant, partId, n
     now = tonumber(now) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
     local ref = "medcare:" .. tostring(speaker.id) .. ":" .. tostring(math.floor(now)) .. ":" .. tostring(suffix)
     local toks = {
-        ["addressee.name"] = addresseeNameFor(addressee, patientKind),
+        ["listener.name"] = addresseeNameFor(addressee, patientKind),
         ["slot.wound.part"] = resolvePartLabel(partId),
     }
     local ctx = {

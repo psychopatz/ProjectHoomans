@@ -322,7 +322,13 @@ T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function
         Core = {
             Now = function() return nowVal end,
             ForEachPlayer = function(fn)
-                fn({ _username = "p1", getX = function() return 100 end, getY = function() return 100 end, getZ = function() return 0 end })
+                fn({
+                    _username = "p1",
+                    getUsername = function() return "p1" end,
+                    getX = function() return 100 end,
+                    getY = function() return 100 end,
+                    getZ = function() return 0 end,
+                })
             end,
         },
         Network = {
@@ -352,6 +358,8 @@ T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function
     })
     T.truthy(locked, "AcquireSceneLock should succeed")
 
+    local allowAll = function() return true end
+
     -- 1. Unrelated ambient/loot beat MUST be dropped while locked
     local sentLoot = Transport.Deliver(npc, nowVal + 500, {
         eventRef = "loot_1",
@@ -361,6 +369,7 @@ T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function
         lane = "beat",
         priority = 45,
         text = "Got something!",
+        audienceFilter = allowAll,
     })
     T.equal(sentLoot, 0, "unrelated loot beat must be dropped while scene lock is active")
 
@@ -373,6 +382,7 @@ T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function
         lane = "scene",
         priority = 80,
         text = "Hand over the cash!",
+        audienceFilter = allowAll,
     })
     T.equal(sentScene, 1, "scene-owned line must pass through active scene lock")
 
@@ -385,6 +395,7 @@ T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function
         lane = "beat",
         priority = 98,
         text = "Agh, I'm bitten!",
+        audienceFilter = allowAll,
     })
     T.equal(sentCrisis, 1, "urgent crisis >= minPriority must break through scene lock")
 
@@ -398,6 +409,7 @@ T.test("scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly", function
         lane = "beat",
         priority = 45,
         text = "Got something!",
+        audienceFilter = allowAll,
     })
     T.equal(sentAfter, 1, "normal beats must resume after ReleaseSceneLock")
 end)

@@ -421,8 +421,8 @@ function Beats.BuildWorldThread(a, b, spec)
     if type(spec.tokens) == "table" then
         for k, v in pairs(spec.tokens) do openTokens[k] = v end
     end
-    if not openTokens["addressee.name"] and playerName then
-        openTokens["addressee.name"] = playerName
+    if not openTokens["listener.name"] and playerName then
+        openTokens["listener.name"] = playerName
     end
     local function buildTurnContext(extra)
         local c = {}
@@ -1078,7 +1078,7 @@ Beats.RegisterHook("ambient.player_sight", {
             domain = "social",
             topic = tostring(payload.topic or "unarmed"),
             priority = 36,
-            tokens = payload.playerName and { ["addressee.name"] = payload.playerName } or nil,
+            tokens = payload.playerName and { ["listener.name"] = payload.playerName } or nil,
         })
     end,
 })

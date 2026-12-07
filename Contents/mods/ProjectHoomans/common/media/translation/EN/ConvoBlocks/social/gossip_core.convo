@@ -12,19 +12,19 @@ dialogue semantic.gossip.world.opening
   say [topic=helicopter_event] as chopper:
     "That chopper came over {slot.gossip_time} and drew half the dead in the county right through here."
   say [topic=medical_wreck] as medical_wreck:
-    "I saw a crashed ambulance {slot.gossip_time}, {slot.gossip_location}—might still have medical supplies."
+    "I saw a crashed ambulance {slot.gossip_time}, {scene.location}—might still have medical supplies."
   say [topic=police_blockade] as police_blockade:
-    "Ran into a police blockade {slot.gossip_time}, {slot.gossip_location}. Looked like things went sideways."
+    "Ran into a police blockade {slot.gossip_time}, {scene.location}. Looked like things went sideways."
   say [topic=bandit_activity] as bandit_activity:
-    "People spotted bandits on the road {slot.gossip_time}, {slot.gossip_location}. Best to stay sharp."
+    "People spotted bandits on the road {slot.gossip_time}, {scene.location}. Best to stay sharp."
   say [topic=horde_sighting] as horde_sighting:
-    "Saw a big horde {slot.gossip_time}, {slot.gossip_location}. Wouldn't wander over there alone."
+    "Saw a big horde {slot.gossip_time}, {scene.location}. Wouldn't wander over there alone."
   say [topic=meta_gunshot] as meta_gunshot:
-    "Heard gunfire {slot.gossip_time}, {slot.gossip_location}. Somebody's still fighting out there."
+    "Heard gunfire {slot.gossip_time}, {scene.location}. Somebody's still fighting out there."
   say [topic=meta_scream] as meta_scream:
-    "Heard someone screaming {slot.gossip_time}, {slot.gossip_location}. Doesn't sound like they made it."
+    "Heard someone screaming {slot.gossip_time}, {scene.location}. Doesn't sound like they made it."
   say [default] as default:
-    "I spotted something strange {slot.gossip_time}, {slot.gossip_location}."
+    "I spotted something strange {slot.gossip_time}, {scene.location}."
 
 dialogue semantic.gossip.world.followup
   use offer.gossip_followup_stances
@@ -35,7 +35,7 @@ dialogue semantic.gossip.world.followup
   say [action=stance_negative] as generic_stance_neg:
     "Fair enough—maybe it really is bullshit. Better skeptical than dead out here."
   say [action=where] as detail_where:
-    "It was {slot.gossip_location}. {clause.gossip_closure}"
+    "It was {scene.location}. {clause.gossip_closure}"
   say [action=when] as detail_when:
     "Happened {slot.gossip_time}, right before things quieted down. {clause.gossip_closure}"
   say [action=who] as detail_who:

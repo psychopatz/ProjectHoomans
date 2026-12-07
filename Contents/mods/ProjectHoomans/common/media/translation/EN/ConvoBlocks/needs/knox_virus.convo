@@ -23,34 +23,34 @@ extend semantic.companion.need_request
 
   # Stage 3 (critical): Terminal delirium, zombie-like urges, growling SFX
   say [role=self_knox_critical, actor.social_style=hostile|guarded|withdrawn] as self_knox_critical_guarded:
-    "*grrrgh*... {addressee.name}... why do you smell so good...?! Get away from me before I snap!"
+    "*grrrgh*... {listener.name}... why do you smell so good...?! Get away from me before I snap!"
     "My head's screaming... *snarl*... don't come any closer, I can't control myself!"
   say [role=self_knox_critical] as self_knox_critical_default:
-    "{addressee.name}... you look... tasty... OMG I'm losing it! Stay back, please!"
-    "*grrrgh*... I can't think straight... {addressee.name}, you smell... no, NO—get away from me, I'm losing my mind!"
+    "{listener.name}... you look... tasty... OMG I'm losing it! Stay back, please!"
+    "*grrrgh*... I can't think straight... {listener.name}, you smell... no, NO—get away from me, I'm losing my mind!"
     "My teeth ache... *hrrgh*... I'm so hungry for... oh god, I'm turning—run!"
 
   # Nearby NPC reactions per stage (3 distinct social-style / stance branches)
   say [role=react_knox_light, actor.social_style=warm|friendly|protective] as react_knox_light_warm:
-    "Hey, {addressee.name}, take it easy—maybe it's just a normal cold. We'll keep an eye on you."
+    "Hey, {listener.name}, take it easy—maybe it's just a normal cold. We'll keep an eye on you."
   say [role=react_knox_light, actor.social_style=hostile|guarded|withdrawn] as react_knox_light_guarded:
-    "Wait a second, {addressee.name}... did you get scratched? Don't lie to us."
+    "Wait a second, {listener.name}... did you get scratched? Don't lie to us."
   say [role=react_knox_light] as react_knox_light_default:
-    "You don't look great, {addressee.name}... let's hope that's just a bug and not the Knox."
+    "You don't look great, {listener.name}... let's hope that's just a bug and not the Knox."
 
   say [role=react_knox_medium, actor.social_style=warm|friendly|protective] as react_knox_medium_warm:
-    "Hang in there, {addressee.name}... breathe slow, I'm right here—we won't abandon you."
+    "Hang in there, {listener.name}... breathe slow, I'm right here—we won't abandon you."
   say [role=react_knox_medium, actor.social_style=hostile|guarded|withdrawn] as react_knox_medium_guarded:
-    "Back up, {addressee.name}! You're wheezing and burning up—keep your distance from the group!"
+    "Back up, {listener.name}! You're wheezing and burning up—keep your distance from the group!"
   say [role=react_knox_medium] as react_knox_medium_default:
-    "Oh man, {addressee.name}... that cough sounds bad. Give us a little space while we figure out what to do."
+    "Oh man, {listener.name}... that cough sounds bad. Give us a little space while we figure out what to do."
 
   say [role=react_knox_critical, actor.social_style=warm|friendly|protective] as react_knox_critical_warm:
-    "{addressee.name}, fight it—look at me! Stay with us, don't let it take you!"
+    "{listener.name}, fight it—look at me! Stay with us, don't let it take you!"
   say [role=react_knox_critical, actor.social_style=hostile|guarded|withdrawn] as react_knox_critical_guarded:
-    "Shit! {addressee.name}'s turning! Keep your weapons ready and stay back!"
+    "Shit! {listener.name}'s turning! Keep your weapons ready and stay back!"
   say [role=react_knox_critical] as react_knox_critical_default:
-    "Whoa—easy, {addressee.name}! Step back right now, you're scaring everyone!"
+    "Whoa—easy, {listener.name}! Step back right now, you're scaring everyone!"
 
   say [role=react_knox_chime] as react_knox_chime_default:
     "God... stay alert everybody, watch their hands!"
@@ -75,14 +75,14 @@ extend semantic.companion.need_request
   # Critical Knox (>=90%) Firearm Suicide Sequence — Resolve, Intervention, Insistence, Compliance, Mourning
   # Phase 1: Infected NPC resolves to end it on their own terms before turning
   say [role=suicide_resolve, actor.social_style=warm|friendly|protective] as suicide_resolve_warm:
-    "{addressee.name}... I can feel it taking my mind. I'm not going to turn on you. Let me go out as myself..."
-    "I'm sorry, {addressee.name}... I can't fight it anymore. I'd rather end this with my {slot.weapon} than bite someone I care about..."
+    "{listener.name}... I can feel it taking my mind. I'm not going to turn on you. Let me go out as myself..."
+    "I'm sorry, {listener.name}... I can't fight it anymore. I'd rather end this with my {slot.weapon} than bite someone I care about..."
   say [role=suicide_resolve, actor.social_style=hostile|guarded|withdrawn] as suicide_resolve_guarded:
-    "I'm done, {addressee.name}. Ninety percent gone already—I'm not ending up one of those things."
-    "Don't look, {addressee.name}. My hands are still mine for one last minute, and I'm using this {slot.weapon}."
+    "I'm done, {listener.name}. Ninety percent gone already—I'm not ending up one of those things."
+    "Don't look, {listener.name}. My hands are still mine for one last minute, and I'm using this {slot.weapon}."
   say [role=suicide_resolve] as suicide_resolve_default:
-    "{addressee.name}... I'm losing myself. I can't let it turn me—this is the only way out..."
-    "It's over for me, {addressee.name}... I'm ending this before I become one of them."
+    "{listener.name}... I'm losing myself. I can't let it turn me—this is the only way out..."
+    "It's over for me, {listener.name}... I'm ending this before I become one of them."
 
   # Phase 1 (solo): Infected NPC alone with no witnesses
   say [role=suicide_resolve_solo, actor.social_style=hostile|guarded|withdrawn] as suicide_resolve_solo_guarded:
@@ -93,54 +93,54 @@ extend semantic.companion.need_request
 
   # Phase 2: Nearby witness NPC tries to stop them at first
   say [role=suicide_intervene, actor.social_style=warm|friendly|protective] as suicide_intervene_warm:
-    "No—{victim.name}, put the {slot.weapon} down! Please, don't do this, we can still figure something out!"
-    "{victim.name}, stop! Lower that {slot.weapon}, please—I'm not ready to lose you!"
+    "No—{target.name}, put the {slot.weapon} down! Please, don't do this, we can still figure something out!"
+    "{target.name}, stop! Lower that {slot.weapon}, please—I'm not ready to lose you!"
   say [role=suicide_intervene, actor.social_style=hostile|guarded|withdrawn] as suicide_intervene_guarded:
-    "Hey! {victim.name}, hold on—drop the {slot.weapon}! Don't do anything stupid yet!"
-    "Whoa—easy, {victim.name}! Put that {slot.weapon} down for a second and think!"
+    "Hey! {target.name}, hold on—drop the {slot.weapon}! Don't do anything stupid yet!"
+    "Whoa—easy, {target.name}! Put that {slot.weapon} down for a second and think!"
   say [role=suicide_intervene] as suicide_intervene_default:
-    "Wait—{victim.name}, stop! Put the {slot.weapon} down, don't do this!"
-    "{victim.name}, please—wait a second! Don't pull that trigger!"
+    "Wait—{target.name}, stop! Put the {slot.weapon} down, don't do this!"
+    "{target.name}, please—wait a second! Don't pull that trigger!"
 
   # Phase 3: Infected NPC insists it's too late and asks witness to let them go
   say [role=suicide_insist, actor.social_style=warm|friendly|protective] as suicide_insist_warm:
-    "Please, {addressee.name}... look at me, I'm already slipping. If you care about me, let me go while I still remember your face..."
-    "There's no cure, {addressee.name}... *wheeze*... I'm begging you, don't make me wake up as a monster."
+    "Please, {listener.name}... look at me, I'm already slipping. If you care about me, let me go while I still remember your face..."
+    "There's no cure, {listener.name}... *wheeze*... I'm begging you, don't make me wake up as a monster."
   say [role=suicide_insist, actor.social_style=hostile|guarded|withdrawn] as suicide_insist_guarded:
-    "Step back, {addressee.name}. You know how this ends—either I do it now, or you have to put me down later."
-    "Don't lie to me, {addressee.name}. It's already over. Let me finish this myself."
+    "Step back, {listener.name}. You know how this ends—either I do it now, or you have to put me down later."
+    "Don't lie to me, {listener.name}. It's already over. Let me finish this myself."
   say [role=suicide_insist] as suicide_insist_default:
-    "You know there's no coming back from this, {addressee.name}... please, just let me go out human..."
-    "I can barely hold on, {addressee.name}... *cough*... step back and let me do this."
+    "You know there's no coming back from this, {listener.name}... please, just let me go out human..."
+    "I can barely hold on, {listener.name}... *cough*... step back and let me do this."
 
   # Phase 4: Witness NPC reluctantly complies and gives their farewell
   say [role=suicide_comply, actor.social_style=warm|friendly|protective] as suicide_comply_warm:
-    "God... okay... okay, {victim.name}. I won't stop you. I'm so sorry... rest easy, my friend..."
-    "I'm sorry I couldn't save you, {victim.name}... go in peace. We'll remember you..."
+    "God... okay... okay, {target.name}. I won't stop you. I'm so sorry... rest easy, my friend..."
+    "I'm sorry I couldn't save you, {target.name}... go in peace. We'll remember you..."
   say [role=suicide_comply, actor.social_style=hostile|guarded|withdrawn] as suicide_comply_guarded:
-    "...Damn it. Alright, {victim.name}. I'll step back. At least you're going out on your own feet."
-    "Fine... I won't get in your way, {victim.name}. Make it quick."
+    "...Damn it. Alright, {target.name}. I'll step back. At least you're going out on your own feet."
+    "Fine... I won't get in your way, {target.name}. Make it quick."
   say [role=suicide_comply] as suicide_comply_default:
-    "...Okay, {victim.name}. I understand. I'll step back... goodbye..."
-    "God help us... alright, {victim.name}. I won't stop you. Rest in peace..."
+    "...Okay, {target.name}. I understand. I'll step back... goodbye..."
+    "God help us... alright, {target.name}. I won't stop you. Rest in peace..."
 
   # Phase 7: Witness NPC mourns after the shot using proper pronouns
   say [role=suicide_mourn, actor.social_style=warm|friendly|protective] as suicide_mourn_warm:
-    "Oh god... {victim.name}... {victim.Subj} deserved so much better than this. Rest in peace..."
-    "Goodbye, {victim.name}... I'll never forget what {victim.subj} did for us. At least {victim.subj} didn't turn..."
+    "Oh god... {target.name}... {target.he_she|cap} deserved so much better than this. Rest in peace..."
+    "Goodbye, {target.name}... I'll never forget what {target.he_she} did for us. At least {target.he_she} didn't turn..."
   say [role=suicide_mourn, actor.social_style=hostile|guarded|withdrawn] as suicide_mourn_guarded:
-    "Damn this world... {victim.name} went out on {victim.poss} own terms. Respect."
-    "{victim.Subj} had the guts to end it before turning... rest easy, {victim.name}."
+    "Damn this world... {target.name} went out on {target.his_her} own terms. Respect."
+    "{target.he_she|cap} had the guts to end it before turning... rest easy, {target.name}."
   say [role=suicide_mourn] as suicide_mourn_default:
-    "Rest in peace, {victim.name}... {victim.subj} went out human, at least."
-    "God... {victim.subj}'s really gone. I'm sorry we couldn't save {victim.obj}..."
+    "Rest in peace, {target.name}... {target.he_she} went out human, at least."
+    "God... {target.he_she}'s really gone. I'm sorry we couldn't save {target.him_her}..."
 
   # Optional second witness mourning chime
   say [role=suicide_mourn_chime, actor.social_style=warm|friendly|protective] as suicide_mourn_chime_warm:
-    "Poor {victim.name}... {victim.subj} was so brave right to the end..."
-    "I can't believe {victim.subj}'s gone... we'll bury {victim.obj} right when it's safe..."
+    "Poor {target.name}... {target.he_she} was so brave right to the end..."
+    "I can't believe {target.he_she}'s gone... we'll bury {target.him_her} right when it's safe..."
   say [role=suicide_mourn_chime, actor.social_style=hostile|guarded|withdrawn] as suicide_mourn_chime_guarded:
-    "Nothing left to do for {victim.obj} now... keep moving before that shot draws every deadhead in town."
+    "Nothing left to do for {target.him_her} now... keep moving before that shot draws every deadhead in town."
   say [role=suicide_mourn_chime] as suicide_mourn_chime_default:
-    "Goodbye, {victim.name}... at least {victim.poss} suffering is over."
-    "That took courage... rest easy, {victim.name}."
+    "Goodbye, {target.name}... at least {target.his_her} suffering is over."
+    "That took courage... rest easy, {target.name}."

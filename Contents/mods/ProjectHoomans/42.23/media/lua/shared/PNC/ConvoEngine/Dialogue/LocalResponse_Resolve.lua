@@ -164,7 +164,7 @@ local function buildWorldTopicTokens(topic)
         and meta.topicLabel or (headline ~= "" and headline or showName)
     return {
         ["slot.gossip_time"] = timeLabel,
-        ["slot.gossip_location"] = locLabel,
+        ["scene.location"] = locLabel,
         ["slot.gossip_headline"] = headline,
         ["slot.gossip_raid_count"] = tostring(raidCount),
         ["slot.show.name"] = showName,

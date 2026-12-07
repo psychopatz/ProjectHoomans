@@ -51,12 +51,12 @@ extend semantic.companion.need_request
     "Carrying way too much weight right now."
 
   say [role=reassure_drop_load, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_drop_load_critical_warm:
-    "Hang in there, {addressee.name}—don't wreck your back, we'll stop and split that gear up soon."
+    "Hang in there, {listener.name}—don't wreck your back, we'll stop and split that gear up soon."
   say [role=reassure_drop_load, need.urgency=critical] as reassure_drop_load_critical:
-    "Easy, {addressee.name}—drop the junk you don't need, no gear is worth getting caught slow."
+    "Easy, {listener.name}—drop the junk you don't need, no gear is worth getting caught slow."
   say [role=reassure_drop_load, need.urgency=medium] as reassure_drop_load_medium:
-    "Hold on, {addressee.name}—we'll stash the extra loot as soon as we hit a safe spot."
+    "Hold on, {listener.name}—we'll stash the extra loot as soon as we hit a safe spot."
   say [role=reassure_drop_load, need.urgency=light] as reassure_drop_load_light:
-    "We can sort packs once things quiet down, {addressee.name}."
+    "We can sort packs once things quiet down, {listener.name}."
   say [role=reassure_drop_load] as reassure_drop_load_default:
-    "We'll lighten that load soon, {addressee.name}."
+    "We'll lighten that load soon, {listener.name}."

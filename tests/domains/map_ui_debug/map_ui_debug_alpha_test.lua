@@ -1767,6 +1767,17 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             return false
         end
 
+        local function expandTokenExpr(expr, tokens)
+            local base, filt = string.match(expr, "^([^|]+)|?(.*)$")
+            local val = tokens[base]
+            if val == nil then return "{" .. expr .. "}" end
+            val = tostring(val)
+            if filt == "cap" and #val > 0 then
+                val = string.upper(string.sub(val, 1, 1)) .. string.sub(val, 2)
+            end
+            return val
+        end
+
         local function resolveCompiledLine(role, style, tokens)
             local fallback = nil
             for _, cand in ipairs(pool.variants or {}) do
@@ -1776,7 +1787,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
                     local line = cand.fallback or cand.text
                     if line then
                         if styleCond and style and whenMatches(styleCond, style) then
-                            return (string.gsub(line, "{([%w_%.]+)}", function(k) return tostring(tokens[k] or ("{" .. k .. "}")) end))
+                            return (string.gsub(line, "{([%w_%.|]+)}", function(k) return expandTokenExpr(k, tokens) end))
                         elseif not styleCond then
                             fallback = line
                         end
@@ -1784,7 +1795,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
                 end
             end
             if fallback then
-                return (string.gsub(fallback, "{([%w_%.]+)}", function(k) return tostring(tokens[k] or ("{" .. k .. "}")) end))
+                return (string.gsub(fallback, "{([%w_%.|]+)}", function(k) return expandTokenExpr(k, tokens) end))
             end
             return nil
         end
@@ -1799,12 +1810,11 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "suicide_mourn_chime",
         }) do
             local sample = resolveCompiledLine(role, "warm", {
-                ["addressee.name"] = "Marcus",
-                ["victim.name"] = "Elena",
-                ["victim.subj"] = "she",
-                ["victim.Subj"] = "She",
-                ["victim.obj"] = "her",
-                ["victim.poss"] = "her",
+                ["listener.name"] = "Marcus",
+                ["target.name"] = "Elena",
+                ["target.he_she"] = "she",
+                ["target.him_her"] = "her",
+                ["target.his_her"] = "her",
                 ["slot.weapon"] = "pistol",
             })
             T.truthy(sample and sample ~= "", "missing ConvoDSL line for role=" .. role)
@@ -1815,18 +1825,16 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
 
         -- 2. Gender-aware pronouns
         local femaleTokens = Suicide.BuildPronounTokens({ name = "Elena", isFemale = true })
-        T.equal(femaleTokens["victim.subj"], "she", "female subject pronoun mismatch")
-        T.equal(femaleTokens["victim.Subj"], "She", "female capitalized subject pronoun mismatch")
-        T.equal(femaleTokens["victim.obj"], "her", "female object pronoun mismatch")
-        T.equal(femaleTokens["victim.poss"], "her", "female possessive pronoun mismatch")
-        T.equal(femaleTokens["victim.refl"], "herself", "female reflexive pronoun mismatch")
+        T.equal(femaleTokens["target.he_she"], "she", "female subject pronoun mismatch")
+        T.equal(femaleTokens["target.him_her"], "her", "female object pronoun mismatch")
+        T.equal(femaleTokens["target.his_her"], "her", "female possessive pronoun mismatch")
+        T.equal(femaleTokens["target.himself_herself"], "herself", "female reflexive pronoun mismatch")
 
         local maleTokens = Suicide.BuildPronounTokens({ name = "Marcus", isFemale = false })
-        T.equal(maleTokens["victim.subj"], "he", "male subject pronoun mismatch")
-        T.equal(maleTokens["victim.Subj"], "He", "male capitalized subject pronoun mismatch")
-        T.equal(maleTokens["victim.obj"], "him", "male object pronoun mismatch")
-        T.equal(maleTokens["victim.poss"], "his", "male possessive pronoun mismatch")
-        T.equal(maleTokens["victim.refl"], "himself", "male reflexive pronoun mismatch")
+        T.equal(maleTokens["target.he_she"], "he", "male subject pronoun mismatch")
+        T.equal(maleTokens["target.him_her"], "him", "male object pronoun mismatch")
+        T.equal(maleTokens["target.his_her"], "his", "male possessive pronoun mismatch")
+        T.equal(maleTokens["target.himself_herself"], "himself", "male reflexive pronoun mismatch")
 
         -- 3. Firearm & ammo gating
         T.falsy(Suicide.FindFirearm({ id = "n1", equipment = { primaryFullType = "Base.Hammer" } }),

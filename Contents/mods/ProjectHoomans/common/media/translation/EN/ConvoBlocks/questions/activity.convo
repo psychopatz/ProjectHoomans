@@ -24,11 +24,11 @@ dialogue semantic.question.activity
   say [state.sleeping] as sleeping:
     "Trying to catch some sleep... {?clause.night_warning}"
   say [state.sitting, place.in_settlement] as sitting_settlement:
-    "Just sitting down here at {place.name}, taking the weight off my feet. {?mood.tail} {?clause.world_pressure}"
+    "Just sitting down here at {scene.location}, taking the weight off my feet. {?mood.tail} {?clause.world_pressure}"
   say [state.sitting] as sitting:
     "Just sitting down for a bit—giving my legs a break. {?mood.tail} {?clause.night_warning}"
   say [state.working, place.in_settlement] as working_settlement:
-    "{?mood.opener} Busy {state.job} here at {place.name}{end} {?clause.world_pressure}"
+    "{?mood.opener} Busy {state.job} here at {scene.location}{end} {?clause.world_pressure}"
   say [state.working] as working_job:
     "{?mood.opener} Right now I'm {state.job}{end} {?mood.tail} {?clause.world_pressure}"
   say [actor.activity=combat] as combat:

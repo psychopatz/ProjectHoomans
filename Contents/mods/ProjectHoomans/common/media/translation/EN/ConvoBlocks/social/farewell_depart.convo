@@ -10,11 +10,11 @@ dialogue semantic.social.farewell.depart
   say [social.farewell_speaker=player, social.role=lover] as player_lover:
     "Stay safe for me. I'll come right back to you."
   say [social.farewell_speaker=player, social.role=family] as player_family:
-    "Be safe while I'm out, {addressee.name}. I'll be right back."
+    "Be safe while I'm out, {listener.name}. I'll be right back."
   say [social.farewell_speaker=player, social.role=friend] as player_friend:
-    "Take care of yourself, {addressee.name}. Talk soon."
+    "Take care of yourself, {listener.name}. Talk soon."
   say [social.farewell_speaker=player, social.role=colonist] as player_colonist:
-    "Keep holding the line, {addressee.name}. I'll check back soon."
+    "Keep holding the line, {listener.name}. I'll check back soon."
   say [social.farewell_speaker=player] as player_default:
     "Stay safe out there."
   say [social.role=hostile] as hostile:
@@ -22,14 +22,14 @@ dialogue semantic.social.farewell.depart
   say [social.role=wary] as wary:
     "Keep your distance out there."
   say [social.role=lover] as lover:
-    "Come back to me safely, {addressee.name}. Please don't stay gone long."
+    "Come back to me safely, {listener.name}. Please don't stay gone long."
   say [social.role=family] as family:
     "Be careful out there. You know how much you mean to me."
   say [social.role=friend] as friend:
-    "Stay safe out there, {addressee.name}. Come back in one piece."
+    "Stay safe out there, {listener.name}. Come back in one piece."
   say [social.role=colonist] as colonist:
-    "Watch your perimeter out there, {addressee.name}."
+    "Watch your perimeter out there, {listener.name}."
   say [actor.social_style=friendly|protective] as friendly:
-    "Take care, {addressee.name}. I will see you soon."
+    "Take care, {listener.name}. I will see you soon."
   say [default] as default:
     "Take care."

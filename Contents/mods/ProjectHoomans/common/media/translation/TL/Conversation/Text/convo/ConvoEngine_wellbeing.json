@@ -14,8 +14,8 @@
   "convo.wellbeing.needs.checkin.reply.refuse_treatment.say.1.default": "Itabi mo muna ang benda para sa mas malala ang sugat—kaya ko ito mamaya.",
   "convo.wellbeing.needs.checkin.reply.reluctant.say.1.default": "Sige, tingnan mo nang mabilis, tapos balik agad sa pagbabantay.",
   "convo.wellbeing.needs.checkin.reply.strained.say.1.default": "Nakakapagod na rin para sa lahat ngayong tuyo ang mga gripo, hindi lang sa akin.",
-  "convo.wellbeing.needs.checkin.reply.supported.say.1.default": "Salamat, {addressee.name}. Malaking bagay nang may nagbabantay at nagtatanong.",
-  "convo.wellbeing.needs.checkin.reply.supported.say.1.positive": "Salamat, {addressee.name}. Malaking tulong na 'yan sa panahong 'to.",
+  "convo.wellbeing.needs.checkin.reply.supported.say.1.default": "Salamat, {listener.name}. Malaking bagay nang may nagbabantay at nagtatanong.",
+  "convo.wellbeing.needs.checkin.reply.supported.say.1.positive": "Salamat, {listener.name}. Malaking tulong na 'yan sa panahong 'to.",
   "convo.wellbeing.needs.checkin.say.1.contextual": "Ngayong wala nang tulo ang gripo at lumalamig na ang gabi, nakakaya mo pa ba?",
   "convo.wellbeing.needs.checkin.say.1.contextual.1": "Ngayong wala nang tulo ang gripo at lumalamig na ang gabi, nakakaya mo pa ba?",
   "convo.wellbeing.needs.checkin.say.1.contextual.2": "Mahaba-haba ang nilakad natin sa mga kalyeng 'to—may lakas ka pa ba para magpatuloy?",
@@ -28,7 +28,7 @@
   "convo.wellbeing.needs.checkin.say.1.neutral": "Kinukumusta lang kita. Kinakapos ka ba sa malinis na tubig, pagkain, o panlinis ng sugat?",
   "convo.wellbeing.needs.checkin.say.1.neutral.1": "Kinukumusta lang kita. Kinakapos ka ba sa malinis na tubig, pagkain, o panlinis ng sugat?",
   "convo.wellbeing.needs.checkin.say.1.neutral.2": "Kamusta ang katawan mo ngayon—gutom, pagod, o kaya pa naman?",
-  "convo.wellbeing.needs.checkin.say.1.positive": "Buti naman at nakatayo ka pa nang maayos, {addressee.name}. May kailangan ka ba habang tahimik pa?",
-  "convo.wellbeing.needs.checkin.say.1.positive.1": "Buti naman at nakatayo ka pa nang maayos, {addressee.name}. May kailangan ka ba habang tahimik pa?",
+  "convo.wellbeing.needs.checkin.say.1.positive": "Buti naman at nakatayo ka pa nang maayos, {listener.name}. May kailangan ka ba habang tahimik pa?",
+  "convo.wellbeing.needs.checkin.say.1.positive.1": "Buti naman at nakatayo ka pa nang maayos, {listener.name}. May kailangan ka ba habang tahimik pa?",
   "convo.wellbeing.needs.checkin.say.1.positive.2": "Mas matatag ka pa tingnan kaysa sa karamihan dito. Maayos pa ba ang lagay mo?"
 }

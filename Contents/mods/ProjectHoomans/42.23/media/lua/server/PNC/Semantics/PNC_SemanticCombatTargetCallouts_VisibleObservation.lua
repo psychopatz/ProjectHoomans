@@ -116,7 +116,7 @@ function S.OnVisibleConditionObserved(obs, inj, now, opts)
         variant = OPEN_OBSERVATION_ROLES[getAid().ObserverPolicy(obs, inj)] or variant
     end
     local addrName = (S.FirstTokenName and S.FirstTokenName(inj.name or inj.fullName)) or tostring(inj.name or "survivor")
-    local toks = { ["addressee.name"] = addrName, ["slot.wound.part"] = prof.partToken, ["slot.wound.label"] = prof.woundLabel }
+    local toks = { ["listener.name"] = addrName, ["slot.wound.part"] = prof.partToken, ["slot.wound.label"] = prof.woundLabel }
     local ref = "vis-obs:" .. tostring(obs.id) .. ":" .. tostring(inj.id) .. ":" .. tostring(math.floor(now))
     local ctx = {
         combatReactionRole = variant, combatWoundType = prof.effectiveWoundTier,

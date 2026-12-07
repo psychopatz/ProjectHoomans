@@ -117,14 +117,14 @@ function Controller.BuildContext(actor, partner, baseContext)
     ctx.moodCheerful = ctx.moodCheerful == true or md.cheerful == true
 
     local tokens = type(ctx.tokens) == "table" and ctx.tokens or {}
-    if partner.name and not tokens["addressee.name"] then
-        tokens["addressee.name"] = tostring(partner.name)
+    if partner.name and not tokens["listener.name"] then
+        tokens["listener.name"] = tostring(partner.name)
     elseif actor.name and not tokens["speaker.name"] then
         tokens["speaker.name"] = tostring(actor.name)
     end
     if kinTitle then tokens["rel.kin_title"] = kinTitle end
     if ctx["state.job"] then tokens["state.job"] = ctx["state.job"] end
-    if ctx["place.name"] then tokens["place.name"] = ctx["place.name"] end
+    if ctx["scene.location"] then tokens["scene.location"] = ctx["scene.location"] end
     return ctx, tokens
 end
 

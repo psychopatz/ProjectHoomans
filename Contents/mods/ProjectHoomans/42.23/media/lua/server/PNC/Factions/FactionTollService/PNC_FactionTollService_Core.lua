@@ -212,7 +212,7 @@ function H.CreateDemand(
         storyID = demand.storyID,
         tokens = {
             ["slot.toll.amount"] = tostring(demand.amount or 0),
-            ["slot.item.name"] = tostring(demand.itemName or "gear"),
+            ["slot.item"] = tostring(demand.itemName or "gear"),
         },
     })
     return true

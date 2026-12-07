@@ -566,7 +566,7 @@ if type(Beats.RegisterHook) == "function" then
                 delayMs = 1400,
                 priority = intensity == "critical" and 62 or 54,
                 tokens = {
-                    ["addressee.name"] = tostring(payload.donorAddress or recipient.name or "friend"),
+                    ["listener.name"] = tostring(payload.donorAddress or recipient.name or "friend"),
                     ["term.address"] = tostring(payload.donorAddress or recipient.name or "friend"),
                     ["slot.giver_address"] = tostring(payload.recipAddress or donor.name or "friend"),
                     ["slot.item"] = tostring(payload.itemName or "supplies"),
@@ -638,7 +638,7 @@ function Beats.TryShareItem(donor, recipient, needKind, intensity, opts)
                     poolID = "semantic.social.item_share",
                     role = role,
                     tokens = {
-                        ["addressee.name"] = addrLabel,
+                        ["listener.name"] = addrLabel,
                         ["term.address"] = addrLabel,
                         ["slot.giver_address"] = recipAddress,
                         ["slot.item"] = itemName,

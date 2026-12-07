@@ -500,7 +500,7 @@ function Model.ExecuteBeat(selectedActors, poolID, overrides)
         condCtx, tokens = switchCtrl.BuildContext(speaker, addressee, baseCtx)
     else
         condCtx = baseCtx
-        tokens = { ["addressee.name"] = addressee.rawName or addressee.name }
+        tokens = { ["listener.name"] = addressee.rawName or addressee.name }
     end
 
     Model.execCounter = Model.execCounter + 1

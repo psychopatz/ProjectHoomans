@@ -25,14 +25,14 @@ extend semantic.companion.need_request
     "I'm bleeding... need to get this wrapped up soon."
 
   say [role=reassure_bleed, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_bleed_critical_warm:
-    "Hold pressure on it, {addressee.name}! Stay with me—we're getting you bandaged right now!"
+    "Hold pressure on it, {listener.name}! Stay with me—we're getting you bandaged right now!"
   say [role=reassure_bleed, need.urgency=critical, actor.social_style=hostile|guarded|withdrawn] as reassure_bleed_critical_guarded:
-    "Keep pressure on the wound, {addressee.name}—don't black out on me! We'll get a rag on it!"
+    "Keep pressure on the wound, {listener.name}—don't black out on me! We'll get a rag on it!"
   say [role=reassure_bleed, need.urgency=critical] as reassure_bleed_critical:
-    "Hang in there, {addressee.name}—press down on it, we'll get bandages for you right away!"
+    "Hang in there, {listener.name}—press down on it, we'll get bandages for you right away!"
   say [role=reassure_bleed, need.urgency=medium] as reassure_bleed_medium:
-    "Don't let that bleed too long, {addressee.name}—let's get a clean dressing on it soon."
+    "Don't let that bleed too long, {listener.name}—let's get a clean dressing on it soon."
   say [role=reassure_bleed, need.urgency=light] as reassure_bleed_light:
-    "Keep an eye on that scratch, {addressee.name}, we'll clean it up when we stop."
+    "Keep an eye on that scratch, {listener.name}, we'll clean it up when we stop."
   say [role=reassure_bleed] as reassure_bleed_default:
-    "Hang in there, {addressee.name}—we'll get that patched up."
+    "Hang in there, {listener.name}—we'll get that patched up."

@@ -980,7 +980,7 @@ T.suite("presence_body.presence_body_alpha", function()
                     Resolve = function(spec)
                         return {
                             realizationID = "test:" .. tostring(spec.poolID),
-                            fallback = "[" .. tostring(spec.context and spec.context.topic or "") .. "|{addressee.name}]",
+                            fallback = "[" .. tostring(spec.context and spec.context.topic or "") .. "|{listener.name}]",
                             presentationClass = "BARK",
                             poolID = spec.poolID,
                         }
@@ -1010,13 +1010,13 @@ T.suite("presence_body.presence_body_alpha", function()
         T.equal(a1.count, 1, "Self must be excluded; only nearby player counted")
         T.equal(a1.label, "Pat", "Solo player addressee uses forename")
         T.equal(a1.isPlural, false, "Single listener is singular")
-        T.equal(a1.tokens["target.pronoun"], "it", "Single target pronoun is 'it'")
+        T.equal(a1.tokens["target.him_her"], "it", "Single target pronoun is 'it'")
 
         local a2 = Aud.Resolve(alex, { sam }, { includeNearbyPlayer = true, targetCount = 3 })
         T.equal(a2.count, 2, "NPC + nearby player = 2 listeners")
         T.equal(a2.isPlural, true, "2 listeners is plural")
         T.equal(a2.includesPlayer, true, "Player included alongside squadmate")
-        T.equal(a2.tokens["target.pronoun"], "them", "Plural target pronoun is 'them'")
+        T.equal(a2.tokens["target.him_her"], "them", "Plural target pronoun is 'them'")
         T.equal(a2.tokens["target.verb_be"], "are", "Plural target verb is 'are'")
 
         local a3 = Aud.Resolve(alex, { sam, morgan }, { includeNearbyPlayer = true })
@@ -1801,7 +1801,7 @@ T.suite("presence_body.presence_body_alpha", function()
 
         -- Update mock SpeechTransport ResolveLine to expose slot.item.name as well
         _G.PNC.Semantics.SpeechTransport.ResolveLine = function(rec, opts)
-            local tok = (opts.tokens and (opts.tokens["slot.plan.summary"] or opts.tokens["slot.item.name"])) or ""
+            local tok = (opts.tokens and (opts.tokens["slot.plan.summary"] or opts.tokens["slot.item"])) or ""
             return tostring(opts.role) .. ":" .. tostring(tok), {
                 poolID = opts.poolID,
                 realizationID = "test." .. tostring(opts.role),
@@ -1889,7 +1889,7 @@ T.suite("presence_body.presence_body_alpha", function()
             return true
         end
         _G.PNC.Semantics.SpeechTransport.ResolveLine = function(rec, opts)
-            local tok = (opts.tokens and (opts.tokens["slot.loot.summary"] or opts.tokens["slot.plan.summary"] or opts.tokens["slot.item.name"])) or ""
+            local tok = (opts.tokens and (opts.tokens["slot.loot.summary"] or opts.tokens["slot.plan.summary"] or opts.tokens["slot.item"])) or ""
             return tostring(opts.role) .. ":" .. tostring(tok), {
                 poolID = opts.poolID,
                 realizationID = "test." .. tostring(opts.role),

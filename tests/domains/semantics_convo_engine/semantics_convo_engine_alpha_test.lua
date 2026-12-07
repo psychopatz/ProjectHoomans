@@ -209,7 +209,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
             "semantic offer frame preserved without text reparsing")
 
         local rendered, renderReason = TextBinding.Render(
-            "{speaker.name} tells {addressee.name} about {target.name}.",
+            "{speaker.name} tells {listener.name} about {target.name}.",
             {
                 speaker = {name = "Alice"},
                 addressee = {name = "One"},
@@ -620,7 +620,7 @@ extend story convo.travel_excursion
             npcID = "npc_1",
             socialStyle = "warm",
             isNightOrDusk = true,
-        }, { ["addressee.name"] = "Pat" }, { salt = "sleep_salt" })
+        }, { ["listener.name"] = "Pat" }, { salt = "sleep_salt" })
         T.truthy(type(sleepLine) == "string" and #sleepLine > 15 and not string.find(sleepLine, "{", 1, true),
             "composable sleep line expanded cleanly: " .. tostring(sleepLine))
 

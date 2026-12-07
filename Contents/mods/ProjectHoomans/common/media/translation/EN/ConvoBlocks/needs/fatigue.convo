@@ -65,17 +65,17 @@ extend semantic.companion.need_request
     "Could use a minute to catch my breath."
 
   say [role=reassure_sit, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_sit_critical_warm:
-    "Easy, {addressee.name}—take a breath, we've got your back while you rest your legs."
+    "Easy, {listener.name}—take a breath, we've got your back while you rest your legs."
   say [role=reassure_sit, need.urgency=critical, actor.social_style=hostile|guarded|withdrawn] as reassure_sit_critical_guarded:
-    "Pace yourself, {addressee.name}. Catch your wind—just stay sharp."
+    "Pace yourself, {listener.name}. Catch your wind—just stay sharp."
   say [role=reassure_sit, need.urgency=critical] as reassure_sit_critical:
-    "Hang in there, {addressee.name}—take it slow, we'll let you catch your breath."
+    "Hang in there, {listener.name}—take it slow, we'll let you catch your breath."
   say [role=reassure_sit, need.urgency=medium] as reassure_sit_medium:
-    "Take it easy, {addressee.name}—we'll grab a breather as soon as we can."
+    "Take it easy, {listener.name}—we'll grab a breather as soon as we can."
   say [role=reassure_sit, need.urgency=light] as reassure_sit_light:
-    "We can slow down for a minute when things are clear, {addressee.name}."
+    "We can slow down for a minute when things are clear, {listener.name}."
   say [role=reassure_sit] as reassure_sit_default:
-    "Catch your breath when you need to, {addressee.name}."
+    "Catch your breath when you need to, {listener.name}."
 
 extend semantic.question.needs.offer
   say [need.type=fatigue, need.urgency=moderate|severe|emergency|critical] as fatigue:

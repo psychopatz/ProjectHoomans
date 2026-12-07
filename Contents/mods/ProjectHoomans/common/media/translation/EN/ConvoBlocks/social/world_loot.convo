@@ -86,14 +86,14 @@ dialogue semantic.social.world_loot
 
   # --- STEALING: Safe-zone witness confrontation (knowledge-gated name + pronouns) ---
   say [role=theft_witness_challenge, actor.social_style=hostile|guarded|withdrawn] as theft_challenge_guarded:
-    "Hey, {addressee.name}! Drop that {slot.item} right now! Stop {thief.obj}—{thief.subj}'s raiding our stash!"
-    "Get your hands off our {slot.item}, {addressee.name}! {thief.Subj}'s stealing from {slot.source}!"
+    "Hey, {listener.name}! Drop that {slot.item} right now! Stop {target.him_her}—{target.he_she}'s raiding our stash!"
+    "Get your hands off our {slot.item}, {listener.name}! {thief.Subj}'s stealing from {slot.source}!"
   say [role=theft_witness_challenge, actor.social_style=warm|friendly|protective] as theft_challenge_warm:
-    "Hold on, {addressee.name}—that {slot.item} belongs to us! Somebody stop {thief.obj} before {thief.subj} cleans us out!"
-    "Hey! {thief.Subj}'s taking our {slot.item} from {slot.source}! Put it back, {addressee.name}!"
+    "Hold on, {listener.name}—that {slot.item} belongs to us! Somebody stop {target.him_her} before {target.he_she} cleans us out!"
+    "Hey! {thief.Subj}'s taking our {slot.item} from {slot.source}! Put it back, {listener.name}!"
   say [role=theft_witness_challenge] as theft_challenge_default:
-    "Thief! {addressee.name}, drop that {slot.item}! Stop {thief.obj}—{thief.subj}'s stealing our supplies!"
-    "Hey! {thief.name} is looting our safe zone—don't let {thief.obj} get away with {thief.poss} haul!"
+    "Thief! {listener.name}, drop that {slot.item}! Stop {target.him_her}—{target.he_she}'s stealing our supplies!"
+    "Hey! {target.name} is looting our safe zone—don't let {target.him_her} get away with {target.his_her} haul!"
 
   # Looter/raider defiant reply when caught stealing inside a safe zone
   say [role=theft_looter_reply, actor.social_style=hostile|guarded|withdrawn] as theft_reply_guarded:
@@ -105,8 +105,8 @@ dialogue semantic.social.world_loot
 
   # --- PACK FULL ---
   say [role=loot_pack_full, actor.social_style=warm|friendly|protective] as pack_full_warm:
-    "Hey {addressee.name}, my pack's full—I can't carry any more!"
-    "I'm loaded down, {addressee.name}. No more room in my bag."
+    "Hey {listener.name}, my pack's full—I can't carry any more!"
+    "I'm loaded down, {listener.name}. No more room in my bag."
   say [role=loot_pack_full, actor.social_style=hostile|guarded|withdrawn] as pack_full_guarded:
     "Pack's maxed out. Not hauling another ounce."
   say [role=loot_pack_full] as pack_full_default:
@@ -134,30 +134,30 @@ dialogue semantic.social.world_loot
 
   # --- SQUAD LOOT ORDER: Companion acknowledgement ---
   say [role=loot_order_ack, actor.social_style=warm|friendly|protective] as order_ack_warm:
-    "On it, {addressee.name}—grabbing the {slot.categories} from {slot.containerRef}!"
-    "Got it, {addressee.name}, checking the {slot.container} now."
+    "On it, {listener.name}—grabbing the {slot.categories} from {slot.containerRef}!"
+    "Got it, {listener.name}, checking the {slot.container} now."
   say [role=loot_order_ack, actor.social_style=hostile|guarded|withdrawn] as order_ack_guarded:
     "Yeah, I'll check the {slot.container}."
     "On it—clearing out the {slot.container}."
   say [role=loot_order_ack] as order_ack_default:
-    "Copy that, {addressee.name}—looting the {slot.container}."
+    "Copy that, {listener.name}—looting the {slot.container}."
     "On it, checking the {slot.container} for {slot.categories}."
 
   # --- SQUAD LOOT ORDER: Container literally empty (0 items) ---
   say [role=loot_container_empty, actor.social_style=warm|friendly|protective] as container_empty_warm:
-    "Nothing in {slot.containerRef}, {addressee.name}—it's completely empty."
-    "Already cleaned out, {addressee.name}—there's nothing left in {slot.containerRef}."
+    "Nothing in {slot.containerRef}, {listener.name}—it's completely empty."
+    "Already cleaned out, {listener.name}—there's nothing left in {slot.containerRef}."
   say [role=loot_container_empty, actor.social_style=hostile|guarded|withdrawn] as container_empty_guarded:
     "Empty. Nothing in {slot.containerRef}."
     "Cleaned out—{slot.containerRef} are bone dry."
   say [role=loot_container_empty] as container_empty_default:
     "There's nothing in {slot.containerRef} - completely empty."
-    "Nothing left in the {slot.container}, {addressee.name}."
+    "Nothing left in the {slot.container}, {listener.name}."
 
   # --- SQUAD LOOT ORDER: Container has items, none match active scavenge filters ---
   say [role=loot_container_no_usable, actor.social_style=warm|friendly|protective] as container_no_usable_warm:
-    "Checked the {slot.container}, {addressee.name}—no {slot.categories} in there, nothing usable for us."
-    "Nothing we need in {slot.containerRef}, {addressee.name}—no usable items at all."
+    "Checked the {slot.container}, {listener.name}—no {slot.categories} in there, nothing usable for us."
+    "Nothing we need in {slot.containerRef}, {listener.name}—no usable items at all."
   say [role=loot_container_no_usable, actor.social_style=hostile|guarded|withdrawn] as container_no_usable_guarded:
     "Nothing usable in {slot.containerRef}. Not worth hauling."
     "No {slot.categories} in there—just junk we don't need."
@@ -167,11 +167,11 @@ dialogue semantic.social.world_loot
 
   # --- PACK FULL: Delegating remaining loot to a squadmate with free space ---
   say [role=loot_pack_full_delegate, actor.social_style=warm|friendly|protective] as pack_full_delegate_warm:
-    "My pack's full, {addressee.name}—{delegate.name}, can you grab the rest from {slot.containerRef}?"
-    "I'm all out of room—hey {delegate.name}, take over on {slot.containerRef}!"
+    "My pack's full, {listener.name}—{target.name}, can you grab the rest from {slot.containerRef}?"
+    "I'm all out of room—hey {target.name}, take over on {slot.containerRef}!"
   say [role=loot_pack_full_delegate, actor.social_style=hostile|guarded|withdrawn] as pack_full_delegate_guarded:
-    "Bag's maxed out. {delegate.name}, grab the rest from {slot.containerRef}."
-    "Can't carry another ounce—{delegate.name}, you're up on the {slot.container}."
+    "Bag's maxed out. {target.name}, grab the rest from {slot.containerRef}."
+    "Can't carry another ounce—{target.name}, you're up on the {slot.container}."
   say [role=loot_pack_full_delegate] as pack_full_delegate_default:
-    "My pack's full—{delegate.name}, grab the rest from {slot.containerRef}!"
-    "Out of space here. {delegate.name}, you take the {slot.container}."
+    "My pack's full—{target.name}, grab the rest from {slot.containerRef}!"
+    "Out of space here. {target.name}, you take the {slot.container}."

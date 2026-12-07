@@ -86,7 +86,7 @@ local function suggestionTokenMap(viewOrContext, frame)
         tokens["claimed.name"] = speakerName
     end
     if type(npcName) == "string" and npcName ~= "" then
-        tokens["addressee.name"] = npcName
+        tokens["listener.name"] = npcName
         tokens["npc.name"] = npcName
     end
     return tokens

@@ -3230,9 +3230,9 @@ T.suite("conversation_director.conversation_director_bravo", function()
 
         -- 5. Dynamic .convo Offer Blueprints (Player button labels + Colonist autonomous choice)
         local tokens = Formatter.AttachPronouns({
-            ["addressee.name"] = "Elena",
+            ["listener.name"] = "Elena",
             ["mention.items"] = { "bandage", "apple", "water" },
-        }, "addressee", { female = true })
+        }, "listener", { female = true })
 
         local offers = OfferRealizer.BuildForPool("semantic.combat.assist.gratitude", {
             anyInjured = true,
@@ -3312,7 +3312,7 @@ families = [
 ]
 
 allowed_placeholders = {
-    "addressee.name", "speaker.name", "scene.location", "scene.clock",
+    "listener.name", "speaker.name", "scene.location", "scene.clock",
     "slot.show.name", "show.name",
 }
 placeholder_re = re.compile(r"\{([^}]+)\}")
@@ -3412,40 +3412,40 @@ print("PY_VOICE_GUARD_OK")
         end
 
         seedPlan("chronology.milestone.react", {
-            { id = "first_week_steady", line = "Seven days since the world went sideways. Still breathing, {addressee.name}." },
-            { id = "first_week_warm", line = "A whole week still standing, {addressee.name}. Glad I'm not alone." },
+            { id = "first_week_steady", line = "Seven days since the world went sideways. Still breathing, {listener.name}." },
+            { id = "first_week_warm", line = "A whole week still standing, {listener.name}. Glad I'm not alone." },
             { id = "first_week_guarded", line = "Week one. Don't get comfortable out here." },
-            { id = "first_month_steady", line = "Thirty days since everything fell apart, {addressee.name}." },
-            { id = "first_month_warm", line = "We made it a whole month, {addressee.name}." },
+            { id = "first_month_steady", line = "Thirty days since everything fell apart, {listener.name}." },
+            { id = "first_month_warm", line = "We made it a whole month, {listener.name}." },
             { id = "first_month_guarded", line = "Month's gone by. Canned goods are thinning out." },
-            { id = "first_season_steady", line = "Whole season gone by since the outbreak, {addressee.name}." },
-            { id = "first_season_warm", line = "An entire season together out here, {addressee.name}." },
+            { id = "first_season_steady", line = "Whole season gone by since the outbreak, {listener.name}." },
+            { id = "first_season_warm", line = "An entire season together out here, {listener.name}." },
             { id = "first_season_guarded", line = "Three months in. Stay sharp." },
-            { id = "first_year_steady", line = "A full year, {addressee.name}. Three hundred sixty-five days." },
-            { id = "first_year_warm", line = "A full year, {addressee.name}. Against every odd, we're still here." },
+            { id = "first_year_steady", line = "A full year, {listener.name}. Three hundred sixty-five days." },
+            { id = "first_year_warm", line = "A full year, {listener.name}. Against every odd, we're still here." },
             { id = "first_year_guarded", line = "One year. Don't celebrate too loud." },
-            { id = "anniversary_steady", line = "Funny how a day like today brings old memories back, {addressee.name}." },
-            { id = "anniversary_warm", line = "Days like today hit a little harder, {addressee.name}." },
-            { id = "anniversary_guarded", line = "Calendar's just numbers now, {addressee.name}." },
+            { id = "anniversary_steady", line = "Funny how a day like today brings old memories back, {listener.name}." },
+            { id = "anniversary_warm", line = "Days like today hit a little harder, {listener.name}." },
+            { id = "anniversary_guarded", line = "Calendar's just numbers now, {listener.name}." },
         })
         seedPlan("world.event.food_crisis", {
-            { id = "experienced", line = "We're scraping the bottom of the pantry here, {addressee.name}." },
-            { id = "rumor", line = "Word is food's getting scarce down the road, {addressee.name}." },
-            { id = "uncertain", line = "Can't swear to it, {addressee.name}, but talk is food's getting hard to find." },
-            { id = "reply", line = "Yeah, {addressee.name}, I noticed our rations thinning out too." },
+            { id = "experienced", line = "We're scraping the bottom of the pantry here, {listener.name}." },
+            { id = "rumor", line = "Word is food's getting scarce down the road, {listener.name}." },
+            { id = "uncertain", line = "Can't swear to it, {listener.name}, but talk is food's getting hard to find." },
+            { id = "reply", line = "Yeah, {listener.name}, I noticed our rations thinning out too." },
         })
         seedPlan("world.event.raider_surge", {
-            { id = "experienced", line = "Ran into armed crews along the road myself, {addressee.name}." },
-            { id = "witnessed", line = "Saw armed crews working the highway from the treeline, {addressee.name}." },
-            { id = "rumor", line = "Heard armed crews are working the highway, {addressee.name}." },
-            { id = "uncertain", line = "Not sure how organized they are, {addressee.name}, but I keep hearing talk of roadblocks." },
-            { id = "reply", line = "Copy that, {addressee.name}. Keep a shell chambered." },
+            { id = "experienced", line = "Ran into armed crews along the road myself, {listener.name}." },
+            { id = "witnessed", line = "Saw armed crews working the highway from the treeline, {listener.name}." },
+            { id = "rumor", line = "Heard armed crews are working the highway, {listener.name}." },
+            { id = "uncertain", line = "Not sure how organized they are, {listener.name}, but I keep hearing talk of roadblocks." },
+            { id = "reply", line = "Copy that, {listener.name}. Keep a shell chambered." },
         })
         seedPlan("world.event.surplus", {
-            { id = "experienced", line = "Garden plots are finally paying off, {addressee.name}." },
-            { id = "rumor", line = "Word is the farms outside town brought in a strong harvest, {addressee.name}." },
-            { id = "uncertain", line = "Can't say how long it'll last, {addressee.name}, but folks say there's extra harvest." },
-            { id = "reply", line = "Good to hear, {addressee.name}. Let's get what we can jarred." },
+            { id = "experienced", line = "Garden plots are finally paying off, {listener.name}." },
+            { id = "rumor", line = "Word is the farms outside town brought in a strong harvest, {listener.name}." },
+            { id = "uncertain", line = "Can't say how long it'll last, {listener.name}, but folks say there's extra harvest." },
+            { id = "reply", line = "Good to hear, {listener.name}. Let's get what we can jarred." },
         })
 
         require "PNC/ConvoEngine/Foundation"
@@ -3552,19 +3552,19 @@ print("PY_VOICE_GUARD_OK")
 
         -- Known name + location resolve cleanly
         T.equal(
-            SpeechTransport.FormatTokens("Hey, {addressee.name}, watch out {scene.location}!", {
-                ["addressee.name"] = "Marcus",
+            SpeechTransport.FormatTokens("Hey, {listener.name}, watch out {scene.location}!", {
+                ["listener.name"] = "Marcus",
                 ["scene.location"] = "by the fence",
             }),
             "Hey, Marcus, watch out by the fence!"
         )
 
         -- Missing / nil / empty tokens cleanly collapse vocative punctuation with zero raw {token} leaks
-        T.equal(SpeechTransport.FormatTokens("Hey, {addressee.name}, watch out!", {}), "Hey, watch out!")
-        T.equal(SpeechTransport.FormatTokens("{addressee.name}, watch out!", nil), "Watch out!")
-        T.equal(SpeechTransport.FormatTokens("Take care, {addressee.name}.", { ["addressee.name"] = "" }), "Take care.")
+        T.equal(SpeechTransport.FormatTokens("Hey, {listener.name}, watch out!", {}), "Hey, watch out!")
+        T.equal(SpeechTransport.FormatTokens("{listener.name}, watch out!", nil), "Watch out!")
+        T.equal(SpeechTransport.FormatTokens("Take care, {listener.name}.", { ["listener.name"] = "" }), "Take care.")
         T.equal(
-            SpeechTransport.FormatTokens("{scene.clock}—and the lights died, {addressee.name}.", {}),
+            SpeechTransport.FormatTokens("{scene.clock}—and the lights died, {listener.name}.", {}),
             "And the lights died."
         )
         T.equal(TokenFormatter.FirstTokenName("Unknown Survivor"), nil)
@@ -3584,7 +3584,7 @@ print("PY_VOICE_GUARD_OK")
         T.falsy(string.find(formatted, "{", 1, true), "ResolveLine leaves no raw {token} placeholders")
         T.contains(formatted, "Ellie", "ResolveLine populates known addressee.name")
 
-        -- Missing/unknown addressee name collapses cleanly in ResolveLine without leaking {addressee.name}
+        -- Missing/unknown addressee name collapses cleanly in ResolveLine without leaking {listener.name}
         local unknownFormatted = SpeechTransport.ResolveLine(
             { id = "npc:tok2", name = "Caleb Mercer" },
             {
@@ -3712,7 +3712,7 @@ print("PY_VOICE_GUARD_OK")
                 },
                 SpeechTransport = {
                     ResolveLine = function(speaker, spec)
-                        return tostring(speaker.id) .. ":" .. tostring(spec.role) .. ":" .. tostring(spec.tokens["addressee.name"])
+                        return tostring(speaker.id) .. ":" .. tostring(spec.role) .. ":" .. tostring(spec.tokens["listener.name"])
                             .. ":" .. tostring(spec.tokens["slot.injured.name"]), { poolID = spec.poolID }
                     end,
                     Deliver = function(speaker, at, opts)

@@ -5,18 +5,18 @@ namespace hoomans
 story colony.work.status_exchange
   trigger intent=QUESTION, subject=COLONY_WORK
   say [default]:
-    "Back fence still has a loose plank {scene.location}, {addressee.name}, and the rain barrels need checking. How are we looking on chores?"
+    "Back fence still has a loose plank {scene.location}, {listener.name}, and the rain barrels need checking. How are we looking on chores?"
 
     choice agreed (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "agreed"
       reply [default]:
-        "Good, {addressee.name}. Grab a hammer and some nails—we'll get it buttoned up before dark."
+        "Good, {listener.name}. Grab a hammer and some nails—we'll get it buttoned up before dark."
         end
 
     choice checked_in (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "checked_in"
       reply [default]:
-        "It's holding for now {scene.location}, {addressee.name}, just needs another pair of hands when we get a quiet hour."
+        "It's holding for now {scene.location}, {listener.name}, just needs another pair of hands when we get a quiet hour."
         end
 
     choice deferred (intent=SUGGEST, subject=SOCIAL, tone=neutral):
@@ -28,7 +28,7 @@ story colony.work.status_exchange
     choice negotiate (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "negotiate"
       reply [default]:
-        "I'll haul timber for you, {addressee.name}, as long as somebody splits dusk watch with me."
+        "I'll haul timber for you, {listener.name}, as long as somebody splits dusk watch with me."
         end
 
     choice refuse_unsafe_work (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -58,7 +58,7 @@ story colony.work.status_exchange
 story combat.aftermath.debrief_exchange
   trigger intent=INFORM, subject=COMBAT
   say [default]:
-    "That got ugly fast, {addressee.name}. You catch any scratches or bites back there?"
+    "That got ugly fast, {listener.name}. You catch any scratches or bites back there?"
 
     choice cleared (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "cleared"
@@ -69,7 +69,7 @@ story combat.aftermath.debrief_exchange
     choice contradicted (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "contradicted"
       reply [default]:
-        "Those weren't raiders, {addressee.name}—some panicked kid set off a burglar alarm down the block."
+        "Those weren't raiders, {listener.name}—some panicked kid set off a burglar alarm down the block."
         end
 
     choice corroborated (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -81,7 +81,7 @@ story combat.aftermath.debrief_exchange
     choice debriefed (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "debriefed"
       reply [default]:
-        "Nothing through the jacket, thank God, {addressee.name}. Door's wedged shut—let's catch our breath and check our gear."
+        "Nothing through the jacket, thank God, {listener.name}. Door's wedged shut—let's catch our breath and check our gear."
         end
 
     choice refused (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -175,7 +175,7 @@ story social.identity.personal_history
   say [default]:
     "Hard to picture what this county looked like before July. Where were you when things fell apart?"
   say [actor.social_style=warm|friendly|protective]:
-    "Feels good talking to someone who remembers normal life, {addressee.name}. What did you used to do around here?"
+    "Feels good talking to someone who remembers normal life, {listener.name}. What did you used to do around here?"
   say [actor.social_style=guarded|withdrawn|hostile]:
     "Folks out here don't talk much about who they used to be. Doesn't always end well."
   say [topic=contextual]:
@@ -223,16 +223,16 @@ story social.identity.personal_history
     choice reveal_source (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "reveal_source"
       reply [default]:
-        "Alright, {addressee.name}—our old crew split near the rail yard, and that's where I got my rig."
+        "Alright, {listener.name}—our old crew split near the rail yard, and that's where I got my rig."
         end
 
     choice shared (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "shared"
       reply [default]:
-        "Funny how fast a regular job turns into useless trivia, huh, {addressee.name}? Good knowing a bit about you."
+        "Funny how fast a regular job turns into useless trivia, huh, {listener.name}? Good knowing a bit about you."
         end
       reply [actor.social_style=warm|friendly|protective]:
-        "Feels good remembering we had real lives once, {addressee.name}. Appreciate you sharing that."
+        "Feels good remembering we had real lives once, {listener.name}. Appreciate you sharing that."
         end
 
     choice withdraw (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -246,7 +246,7 @@ story knowledge.gossip.exchange
   say [default]:
     "Heard any word from down the road? Trying to piece together what's still standing."
   say [actor.social_style=warm|friendly|protective]:
-    "Good catching you here, {addressee.name}—heard anything useful about clear roads or decent supplies nearby?"
+    "Good catching you here, {listener.name}—heard anything useful about clear roads or decent supplies nearby?"
   say [actor.social_style=guarded|withdrawn|hostile]:
     "Lot of wild rumors flying around lately. You heard anything that actually checks out?"
   say [topic=contextual]:
@@ -270,7 +270,7 @@ story knowledge.gossip.exchange
     choice corroborated (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "corroborated"
       reply [default]:
-        "That tracks with what I witnessed near {slot.location}, {addressee.name}. Same signs, same direction."
+        "That tracks with what I witnessed near {slot.location}, {listener.name}. Same signs, same direction."
         end
       reply [topic=contextual]:
         "Both reports line up—between the emergency broadcast and firsthand sightings out by {slot.location}, we know it's real."
@@ -282,10 +282,10 @@ story knowledge.gossip.exchange
         "Yeah, I saw that myself—{slot.location} is choked up, so steer clear if you're smart."
         end
       reply [actor.social_style=warm|friendly|protective]:
-        "Actually, yes—{addressee.name}, word is solid on that. Worth keeping in your pocket."
+        "Actually, yes—{listener.name}, word is solid on that. Worth keeping in your pocket."
         end
       reply [topic=contextual]:
-        "Can vouch for part of it, {addressee.name}: saw fresh tracks and open shutters near {slot.location} yesterday."
+        "Can vouch for part of it, {listener.name}: saw fresh tracks and open shutters near {slot.location} yesterday."
         end
 
     choice protect_source (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -321,18 +321,18 @@ story knowledge.gossip.exchange
 story social.conflict.mediate_exchange
   trigger intent=SUGGEST, subject=CONFLICT
   say [default]:
-    "Everyone's snapping at each other over the watch schedule and the pantry, {addressee.name}. We need to sort this out before someone walks out."
+    "Everyone's snapping at each other over the watch schedule and the pantry, {listener.name}. We need to sort this out before someone walks out."
 
     choice acknowledged (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "acknowledged"
       reply [default]:
-        "I hear you, {addressee.name}. Nobody's trying to shortchange anyone here—we just need clearer rules."
+        "I hear you, {listener.name}. Nobody's trying to shortchange anyone here—we just need clearer rules."
         end
 
     choice apologize (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "apologize"
       reply [default]:
-        "You're right—I snapped too hard over the rations. That one's on me, {addressee.name}."
+        "You're right—I snapped too hard over the rations. That one's on me, {listener.name}."
         end
 
     choice challenge (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -362,7 +362,7 @@ story social.conflict.mediate_exchange
     choice reconciled (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "reconciled"
       reply [default]:
-        "Alright, {addressee.name}. We're all tired and short on sleep. Let's split the watch evenly and drop it."
+        "Alright, {listener.name}. We're all tired and short on sleep. Let's split the watch evenly and drop it."
         end
 
     choice strained (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -374,18 +374,18 @@ story social.conflict.mediate_exchange
 story travel.excursion.plan_exchange
   trigger intent=SUGGEST, subject=TRAVEL
   say [default]:
-    "We're running low on canned goods and spare batteries, {addressee.name}. Think we can make a quick run {scene.location}?"
+    "We're running low on canned goods and spare batteries, {listener.name}. Think we can make a quick run {scene.location}?"
 
     choice agreed (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "agreed"
       reply [default]:
-        "Alright, {addressee.name}. Pack light, keep the crowbar handy, and we stick to the side streets."
+        "Alright, {listener.name}. Pack light, keep the crowbar handy, and we stick to the side streets."
         end
 
     choice assessed (intent=INFORM, subject=SOCIAL, tone=neutral):
       label: "assessed"
       reply [default]:
-        "Roads looked quiet earlier {scene.location}, {addressee.name}, though there's always a few stragglers near the gas station."
+        "Roads looked quiet earlier {scene.location}, {listener.name}, though there's always a few stragglers near the gas station."
         end
 
     choice deferred (intent=SUGGEST, subject=SOCIAL, tone=neutral):
@@ -409,7 +409,7 @@ story travel.excursion.plan_exchange
     choice reluctant (intent=SUGGEST, subject=SOCIAL, tone=guarded):
       label: "Hesitate"
       reply [default]:
-        "I don't love the odds on that road, {addressee.name}, though I'll tag along carefully."
+        "I don't love the odds on that road, {listener.name}, though I'll tag along carefully."
         end
 
     choice request_escort (intent=INFORM, subject=SOCIAL, tone=neutral):
@@ -429,7 +429,7 @@ story wellbeing.needs.checkin
   say [default]:
     "You holding up all right? You look like you've had a rough stretch."
   say [actor.social_style=warm|friendly|protective]:
-    "Glad to see you still on your feet, {addressee.name}. Need anything while we've got a quiet moment?"
+    "Glad to see you still on your feet, {listener.name}. Need anything while we've got a quiet moment?"
   say [actor.social_style=guarded|withdrawn|hostile]:
     "You look half-spent. Don't tell me you're fine if you're running on empty."
   say [topic=contextual]:

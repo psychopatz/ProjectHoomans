@@ -212,8 +212,8 @@ local function ambientPayload(
         ["slot.weapon.name"] = context.combatWeaponDisplayName,
         ["combatWeaponDisplayName"] = context.combatWeaponDisplayName,
         ["loot.item"] = lootName,
-        ["slot.loot.name"] = lootName,
-        ["addressee.name"] = TokenFormatter.FirstTokenName(context.addresseeName),
+        ["slot.item"] = lootName,
+        ["listener.name"] = TokenFormatter.FirstTokenName(context.addresseeName),
         ["speaker.name"] = TokenFormatter.FirstTokenName(
             record.name or record.fullName or record.displayName
         ),

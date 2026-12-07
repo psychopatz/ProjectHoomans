@@ -1328,9 +1328,9 @@ T.suite("presence_body.presence_body_juliet", function()
         local groundedTokens = {
             ["speaker.name"] = "Psycho",
             ["speaker.alias"] = "Alex",
-            ["addressee.name"] = "Jordan",
-            ["addressee.pos"] = "your",
-            ["addressee.obj"] = "you",
+            ["listener.name"] = "Jordan",
+            ["listener.his_her"] = "your",
+            ["listener.him_her"] = "you",
             ["player.name"] = "Psycho",
             ["npc.name"] = "Jordan",
             ["claimed.name"] = "Psycho",
@@ -1339,12 +1339,12 @@ T.suite("presence_body.presence_body_juliet", function()
             ["scene.location"] = "the alley",
             ["scene.clock"] = "two o'clock",
             ["scene.relative"] = "ahead",
-            ["location.phrase"] = "in the kitchen",
+            ["scene.location"] = "in the kitchen",
             ["opener.casual"] = "Hey",
-            ["victim.name"] = "Mara",
-            ["victim.subj"] = "she",
-            ["lost.name"] = "Sam",
-            ["thief.obj"] = "him",
+            ["target.name"] = "Mara",
+            ["target.he_she"] = "she",
+            ["target.name"] = "Sam",
+            ["target.him_her"] = "him",
             ["end"] = ".",
             ["value"] = "clear",
             ["content"] = "supplies",
@@ -1365,8 +1365,8 @@ T.suite("presence_body.presence_body_juliet", function()
             ["slot.wound.part"] = "left arm",
             ["slot.wound.label"] = "deep wound",
             ["slot.item"] = "water",
-            ["slot.item.name"] = "Water Bottle",
-            ["slot.loot.name"] = "canned beans",
+            ["slot.item"] = "Water Bottle",
+            ["slot.item"] = "canned beans",
             ["slot.weapon"] = "crowbar",
             ["slot.weapon.name"] = "Crowbar",
             ["slot.skill.name"] = "Carpentry",
@@ -1379,7 +1379,7 @@ T.suite("presence_body.presence_body_juliet", function()
             ["slot.show.name"] = "Life and Living",
             ["slot.source"] = "radio",
             ["slot.gossip_time"] = "earlier",
-            ["slot.gossip_location"] = "downtown",
+            ["scene.location"] = "downtown",
             ["slot.giver_address"] = "friend",
             ["slot.known_value"] = "clear",
             ["slot.time_estimate"] = "afternoon",
@@ -1527,7 +1527,7 @@ T.suite("presence_body.presence_body_juliet", function()
         T.equal(ir.slots and ir.slots.identityClaim and ir.slots.identityClaim.name, "Psycho",
             "provider identity IR preserves slots.identityClaim.name")
 
-        -- 3) Regression: even a direct raw .convo branch offer with {speaker.name} / {addressee.name}
+        -- 3) Regression: even a direct raw .convo branch offer with {speaker.name} / {listener.name}
         --    must resolve tokens cleanly when converted via FrameToIR or ResolveFrameText.
         local rawBranchView = {
             spec = {
@@ -1546,8 +1546,8 @@ T.suite("presence_body.presence_body_juliet", function()
                         branchOffers = {
                             {
                                 id = "test.raw_branch_offer",
-                                labelFallback = "Introduce yourself to {addressee.name}",
-                                utteranceFallback = "I'm {speaker.name}, nice to meet you, {addressee.name}.",
+                                labelFallback = "Introduce yourself to {listener.name}",
+                                utteranceFallback = "I'm {speaker.name}, nice to meet you, {listener.name}.",
                                 frame = { intent = "INFORM", subject = "IDENTITY" },
                             },
                         },
@@ -1564,7 +1564,7 @@ T.suite("presence_body.presence_body_juliet", function()
         local branchIR, branchErr = Suggestions.FrameToIR(rawFrame, rawBranchView)
         T.truthy(branchIR ~= nil, "raw branch offer converts to IR (err=" .. tostring(branchErr) .. ")")
         T.equal(branchIR.rawText, "I'm Psycho, nice to meet you, Jordan.",
-            "raw branch offer resolves both {speaker.name} and {addressee.name}")
+            "raw branch offer resolves both {speaker.name} and {listener.name}")
         T.falsy(string.find(branchIR.rawText, "{", 1, true), "raw branch offer IR leaks no braces")
     end)
 

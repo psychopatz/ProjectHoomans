@@ -44,27 +44,27 @@ dialogue semantic.combat.injury.pain_reaction
 dialogue semantic.combat.injury.visible_observation
   use offer.combat_injury_nudges
   say [role=open_wound] as open_wound:
-    "You've got an open wound on your {slot.wound.part}, {addressee.name}. You should get that covered."
+    "You've got an open wound on your {slot.wound.part}, {listener.name}. You should get that covered."
   say [role=heavy_bleeding] as heavy_bleeding:
-    "You're bleeding hard from your {slot.wound.part}, {addressee.name}! Patch it up right now!"
+    "You're bleeding hard from your {slot.wound.part}, {listener.name}! Patch it up right now!"
   say [role=dirty_bandage] as dirty_bandage:
-    "That bandage on your {slot.wound.part} looks filthy, {addressee.name}. Change it when you can."
+    "That bandage on your {slot.wound.part} looks filthy, {listener.name}. Change it when you can."
   say [role=suspected_infection] as suspected_infection:
-    "That wound on your {slot.wound.part} might be infected, {addressee.name}."
+    "That wound on your {slot.wound.part} might be infected, {listener.name}."
   say [role=medic_infection_assessment] as medic_infection_assessment:
-    "Hold still, {addressee.name}. That wound on your {slot.wound.part} is inflamed, we need to disinfect and dress it."
+    "Hold still, {listener.name}. That wound on your {slot.wound.part} is inflamed, we need to disinfect and dress it."
   say [role=medic_triage_offer] as medic_triage_offer:
-    "Hold still, {addressee.name}. Let me see that {slot.wound.part}."
+    "Hold still, {listener.name}. Let me see that {slot.wound.part}."
   say [role=limp_mobility] as limp_mobility:
-    "You're favoring your {slot.wound.part} and limping, {addressee.name}. Don't push your stride too hard."
+    "You're favoring your {slot.wound.part} and limping, {listener.name}. Don't push your stride too hard."
   say [role=multiple_wounds_escalation] as multiple_wounds_escalation:
-    "You got hit again on your {slot.wound.part}, {addressee.name}! You're taking too many wounds!"
+    "You got hit again on your {slot.wound.part}, {listener.name}! You're taking too many wounds!"
   say [role=new_wound_noticed] as new_wound_noticed:
-    "Wait, {addressee.name}, you took a new hit on your {slot.wound.part} too?"
+    "Wait, {listener.name}, you took a new hit on your {slot.wound.part} too?"
   say [role=visible_bite] as visible_bite:
-    "Wait... is that a bite mark on your {slot.wound.part}, {addressee.name}?"
+    "Wait... is that a bite mark on your {slot.wound.part}, {listener.name}?"
   say [role=feverish_weak] as feverish_weak:
-    "You look feverish, {addressee.name}. Can you sit for a minute?"
+    "You look feverish, {listener.name}. Can you sit for a minute?"
   say [role=aid_supply_offer] as aid_supply_offer:
     "I've got a bandage I can spare. Want it?"
   say [role=aid_treatment_offer] as aid_treatment_offer:
@@ -106,4 +106,4 @@ dialogue semantic.combat.injury.visible_observation
   say [role=aid_reassured] as aid_reassured:
     "I'm sure. You're the one who needs it."
   say [default] as default:
-    "You're hurt on your {slot.wound.part}, {addressee.name}. Take care of that wound."
+    "You're hurt on your {slot.wound.part}, {listener.name}. Take care of that wound."

@@ -240,7 +240,7 @@ function Bridge.EmitIRFeedback(player, ir, targets, outcome, opts)
             local cdKey = tostring(rec.id) .. ":" .. tostring(ir.action or "") .. ":" .. tostring(role)
             if now >= (tonumber(recentEmitAt[cdKey]) or 0) then
                 local tokens = {
-                    ["addressee.name"] = addrName,
+                    ["listener.name"] = addrName,
                     ["slot.target"] = tostring(ir.target or "there"),
                     ["slot.task"] = tostring(opts.taskLabel or ir.action or "task"),
                 }

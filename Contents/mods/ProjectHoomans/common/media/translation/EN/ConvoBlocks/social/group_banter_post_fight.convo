@@ -4,10 +4,10 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=post_fight, role=open] as post_fight_open:
-    "That last scrap got way too close, {addressee.name}. Everybody still in one piece?"
-    "Catch your breath, {addressee.name}. That fight took more out of us than I expected."
+    "That last scrap got way too close, {listener.name}. Everybody still in one piece?"
+    "Catch your breath, {listener.name}. That fight took more out of us than I expected."
   say [topic=post_fight, role=reply] as post_fight_reply:
-    "Still breathing, {addressee.name}. Shaking a little, but we put them down."
+    "Still breathing, {listener.name}. Shaking a little, but we put them down."
     "Could've gone sideways fast if we hadn't covered each other."
   say [topic=post_fight, role=chime] as post_fight_chime:
     "Check your gear and bandages while it's quiet. Never know when the next pack shows up."

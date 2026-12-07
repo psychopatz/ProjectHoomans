@@ -149,12 +149,11 @@ function Suicide.BuildPronounTokens(record, liveZombie, observer)
             or "stranger"
     )
     return {
-        ["victim.name"] = name,
-        ["victim.subj"] = female and "she" or "he",
-        ["victim.Subj"] = female and "She" or "He",
-        ["victim.obj"] = female and "her" or "him",
-        ["victim.poss"] = female and "her" or "his",
-        ["victim.refl"] = female and "herself" or "himself",
+        ["target.name"] = name,
+        ["target.he_she"] = female and "she" or "he",
+        ["target.him_her"] = female and "her" or "him",
+        ["target.his_her"] = female and "her" or "his",
+        ["target.himself_herself"] = female and "herself" or "himself",
         ["victim.gender"] = female and "female" or "male",
     }
 end
@@ -165,15 +164,15 @@ local function buildSpeakerTokens(speaker, addressee, victimSnapshot, firearmLab
     tokens["slot.weapon"] = firearmLabel or "gun"
     if addressee then
         if ref and type(ref.NameFor) == "function" then
-            tokens["addressee.name"] = ref.NameFor(speaker, addressee, {
+            tokens["listener.name"] = ref.NameFor(speaker, addressee, {
                 role = "vocative",
                 unknownAddress = "friend",
             })
         else
-            tokens["addressee.name"] = tostring(addressee.name or addressee.fullName or "friend")
+            tokens["listener.name"] = tostring(addressee.name or addressee.fullName or "friend")
         end
     else
-        tokens["addressee.name"] = "everyone"
+        tokens["listener.name"] = "everyone"
     end
     if type(extraTokens) == "table" then
         for k, v in pairs(extraTokens) do
@@ -1207,7 +1206,7 @@ local function tickWitnessState(record, zombie, wState, now)
                 "victim=" .. tostring(wState.victimId),
                 "cause=" .. tostring(wState.causeId),
                 "role=" .. tostring(roleKey),
-                "pronoun=" .. tostring(wState.tokens and wState.tokens["victim.subj"] or "?"),
+                "pronoun=" .. tostring(wState.tokens and wState.tokens["target.he_she"] or "?"),
             })
         end
         releaseWitness(record)
@@ -1373,10 +1372,10 @@ function Suicide.OnBondedNPCDeath(deceasedRecord, at, opts)
             rollFn = opts.rollFn,
             force = opts.force,
             extraTokens = {
-                ["lost.name"] = lostName,
-                ["lost.obj"] = lostPronouns.obj,
-                ["lost.subj"] = lostPronouns.subj,
-                ["lost.poss"] = lostPronouns.poss,
+                ["target.name"] = lostName,
+                ["target.him_her"] = lostPronouns.obj,
+                ["target.he_she"] = lostPronouns.subj,
+                ["target.his_her"] = lostPronouns.poss,
             },
         })
         if ok then triggered = true end

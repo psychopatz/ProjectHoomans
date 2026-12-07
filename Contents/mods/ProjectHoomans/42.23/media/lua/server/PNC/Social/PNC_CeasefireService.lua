@@ -292,8 +292,8 @@ local function emitSurrenderBeat(speaker, responder, role, now, extraTokens)
             }) or "stranger"
         end
         local tokens = {
-            ["addressee.name"] = addrName,
-            ["slot.item.name"] = tostring(extraTokens and extraTokens["slot.item.name"] or "gear"),
+            ["listener.name"] = addrName,
+            ["slot.item"] = tostring(extraTokens and extraTokens["slot.item"] or "gear"),
         }
         Beats.Emit("combat.surrender", {
             anchor = speaker,
@@ -379,7 +379,7 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
         st.demandedItemFullType = demandItemFullType
         st.demandedCash = demandCash
         emitSurrenderBeat(surrenderer, primaryOpp, "surrender_plea", now, {
-            ["slot.item.name"] = demandItemName or "gear",
+            ["slot.item"] = demandItemName or "gear",
         })
         emitCompanionMercyChime(primaryOpp.actor or primaryOpp, surrenderer, now)
         local targetPlayer = primaryOpp.actor

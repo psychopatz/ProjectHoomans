@@ -4,20 +4,20 @@ namespace hoomans
 
 dialogue semantic.emote.player
   say [action=insult] as insult:
-    "Back off, {addressee.name}!"
+    "Back off, {listener.name}!"
   say [action=thumbsdown] as thumbsdown:
-    "No. That's not good enough, {addressee.name}."
+    "No. That's not good enough, {listener.name}."
   say [action=wavehi] as wavehi:
-    "Hey, {addressee.name}!"
+    "Hey, {listener.name}!"
   say [action=wavebye] as wavebye:
-    "Take care, {addressee.name}."
+    "Take care, {listener.name}."
   say [action=thankyou] as thankyou:
-    "Thanks, {addressee.name}."
+    "Thanks, {listener.name}."
   say [action=thumbsup] as thumbsup:
-    "Good work, {addressee.name}."
+    "Good work, {listener.name}."
   say [action=clap] as clap:
-    "Well done, {addressee.name}!"
+    "Well done, {listener.name}!"
   say [action=salute] as salute:
-    "Respect, {addressee.name}."
+    "Respect, {listener.name}."
   say [action=surrender] as surrender:
-    "Hands up, {addressee.name}! Don't shoot!"
+    "Hands up, {listener.name}! Don't shoot!"

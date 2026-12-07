@@ -47,20 +47,20 @@ extend semantic.companion.need_request
     "I'm freezing... really need to warm up soon."
 
   say [role=reassure_cold, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_cold_critical_warm:
-    "Hang in there, {addressee.name}—keep your arms moving, we'll get you somewhere warm right away."
-    "Stay close to us, {addressee.name}. Don't stop moving—we're finding shelter and heat for you."
+    "Hang in there, {listener.name}—keep your arms moving, we'll get you somewhere warm right away."
+    "Stay close to us, {listener.name}. Don't stop moving—we're finding shelter and heat for you."
   say [role=reassure_cold, need.urgency=critical, actor.social_style=hostile|guarded|withdrawn] as reassure_cold_critical_guarded:
-    "Keep your blood moving, {addressee.name}—don't freeze up on us. We'll get you indoors soon."
+    "Keep your blood moving, {listener.name}—don't freeze up on us. We'll get you indoors soon."
   say [role=reassure_cold, need.urgency=critical] as reassure_cold_critical:
-    "Hang in there, {addressee.name}—we'll find a warm spot for ya soon."
-    "Keep flexing your hands, {addressee.name}, we'll get you out of this cold as fast as we can."
+    "Hang in there, {listener.name}—we'll find a warm spot for ya soon."
+    "Keep flexing your hands, {listener.name}, we'll get you out of this cold as fast as we can."
   say [role=reassure_cold, need.urgency=medium, actor.social_style=warm|friendly|protective] as reassure_cold_medium_warm:
-    "Hold on, {addressee.name}—we'll duck inside and warm up as soon as we can."
+    "Hold on, {listener.name}—we'll duck inside and warm up as soon as we can."
   say [role=reassure_cold, need.urgency=medium] as reassure_cold_medium:
-    "Hang in there, {addressee.name}—let's find somewhere out of the chill soon."
-    "I hear you, {addressee.name}. Next solid building we see, we'll warm up."
+    "Hang in there, {listener.name}—let's find somewhere out of the chill soon."
+    "I hear you, {listener.name}. Next solid building we see, we'll warm up."
   say [role=reassure_cold, need.urgency=light] as reassure_cold_light:
-    "Try to keep moving, {addressee.name}, it'll keep the chill off."
-    "We'll get somewhere warmer before long, {addressee.name}."
+    "Try to keep moving, {listener.name}, it'll keep the chill off."
+    "We'll get somewhere warmer before long, {listener.name}."
   say [role=reassure_cold] as reassure_cold_default:
-    "Hang in there, {addressee.name}—we'll get you warmed up soon."
+    "Hang in there, {listener.name}—we'll get you warmed up soon."

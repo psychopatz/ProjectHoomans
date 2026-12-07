@@ -272,11 +272,11 @@ function Audience.Resolve(speaker, listeners, opts)
 
     local targetCount = math.max(1, math.floor(tonumber(opts.targetCount) or 1))
     local tokens = {
-        ["addressee.name"] = label,
+        ["listener.name"] = label,
         ["audience.label"] = label,
         ["audience.count"] = tostring(count),
         ["audience.pronoun"] = isPlural and "you all" or "you",
-        ["target.pronoun"] = targetCount > 1 and "them" or "it",
+        ["target.him_her"] = targetCount > 1 and "them" or "it",
         ["target.verb_be"] = targetCount > 1 and "are" or "is",
     }
     if playerName then

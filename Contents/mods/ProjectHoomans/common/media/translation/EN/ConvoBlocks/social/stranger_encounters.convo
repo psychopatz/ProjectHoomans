@@ -7,14 +7,14 @@ namespace hoomans
 dialogue semantic.social.stranger.encounter
   # Wary armed challenge (speaker draws & aims pistol/rifle at unfamiliar stranger)
   say [role=standoff_challenge_armed, actor.social_style=hostile|guarded|withdrawn] as standoff_armed_guarded:
-    "Freeze, {addressee.name}! Hands where I can see 'em—one wrong move and this {slot.weapon} talks!"
-    "Hold it right there, {addressee.name}. Don't take another step—who are you with?!"
+    "Freeze, {listener.name}! Hands where I can see 'em—one wrong move and this {slot.weapon} talks!"
+    "Hold it right there, {listener.name}. Don't take another step—who are you with?!"
   say [role=standoff_challenge_armed, actor.social_style=warm|friendly|protective] as standoff_armed_protective:
-    "Easy now, {addressee.name}—keep your hands visible! I don't want trouble, just tell me who you are!"
-    "Whoa—hold up, {addressee.name}! Keep back a pace until I know you're not hostile!"
+    "Easy now, {listener.name}—keep your hands visible! I don't want trouble, just tell me who you are!"
+    "Whoa—hold up, {listener.name}! Keep back a pace until I know you're not hostile!"
   say [role=standoff_challenge_armed] as standoff_armed_default:
-    "Stop right there, {addressee.name}! Hands up—state your business!"
-    "Easy, {addressee.name}—don't reach for anything. Who are you and what do you want?"
+    "Stop right there, {listener.name}! Hands up—state your business!"
+    "Easy, {listener.name}—don't reach for anything. Who are you and what do you want?"
 
   # 3-stance autonomous responses to an armed standoff
   say [role=standoff_reply_comply, actor.social_style=warm|friendly|protective] as standoff_comply_warm:
@@ -51,49 +51,49 @@ dialogue semantic.social.stranger.encounter
 
   # Re-encounter / Reunion when two acquainted NPCs from different factions cross paths again
   say [role=reunion_open, actor.social_style=warm|friendly|protective] as reunion_open_warm:
-    "Hey, {addressee.name}! Glad to see you're still breathing on this side of town!"
-    "{addressee.name}! Didn't expect to run into you again—how're you holding up?"
+    "Hey, {listener.name}! Glad to see you're still breathing on this side of town!"
+    "{listener.name}! Didn't expect to run into you again—how're you holding up?"
   say [role=reunion_open, actor.social_style=hostile|guarded|withdrawn] as reunion_open_guarded:
-    "Look who's still kicking—{addressee.name}. Road treating you any better?"
-    "{addressee.name}. Surprised you're still in one piece."
+    "Look who's still kicking—{listener.name}. Road treating you any better?"
+    "{listener.name}. Surprised you're still in one piece."
   say [role=reunion_open] as reunion_open_default:
-    "Hey, {addressee.name}—good seeing a familiar face out here."
-    "Well hey, {addressee.name}. Still hanging in there?"
+    "Hey, {listener.name}—good seeing a familiar face out here."
+    "Well hey, {listener.name}. Still hanging in there?"
 
   say [role=reunion_reply, actor.social_style=warm|friendly|protective] as reunion_reply_warm:
-    "Good to see you too, {addressee.name}! Still alive—that counts as a win these days."
+    "Good to see you too, {listener.name}! Still alive—that counts as a win these days."
   say [role=reunion_reply, actor.social_style=hostile|guarded|withdrawn] as reunion_reply_guarded:
-    "Still breathing, {addressee.name}. Barely. Watch the corners around here."
+    "Still breathing, {listener.name}. Barely. Watch the corners around here."
   say [role=reunion_reply] as reunion_reply_default:
-    "Same to you, {addressee.name}. Taking it one block at a time."
+    "Same to you, {listener.name}. Taking it one block at a time."
 
   # Grounded WorldKnowledge rumor / road warning swap between travelers
   say [role=rumor_warn_open] as rumor_warn_open_default:
-    "Heads up, {addressee.name}—{slot.rumor}."
-    "Word of advice before you head out, {addressee.name}: {slot.rumor}."
+    "Heads up, {listener.name}—{slot.rumor}."
+    "Word of advice before you head out, {listener.name}: {slot.rumor}."
   say [role=rumor_warn_reply] as rumor_warn_reply_default:
-    "Appreciate the heads-up, {addressee.name}. We'll keep our eyes open."
-    "Good to know, {addressee.name}—thanks for the warning."
+    "Appreciate the heads-up, {listener.name}. We'll keep our eyes open."
+    "Good to know, {listener.name}—thanks for the warning."
 
   # Bonded-loss grief suicide resolve lines (plugged into PNC.BehaviorSuicide grief_loss cause)
   say [role=grief_suicide_resolve, actor.social_style=warm|friendly|protective] as grief_suicide_resolve_warm:
-    "{addressee.name}... {lost.name} is gone. I can't keep walking through this dead world without {lost.obj}..."
-    "I'm sorry, {addressee.name}... losing {lost.name} broke whatever was left in me. I just want it to stop..."
+    "{listener.name}... {target.name} is gone. I can't keep walking through this dead world without {target.him_her}..."
+    "I'm sorry, {listener.name}... losing {target.name} broke whatever was left in me. I just want it to stop..."
   say [role=grief_suicide_resolve] as grief_suicide_resolve_default:
-    "{lost.name} is gone, {addressee.name}... there's nothing left for me out here anymore..."
-    "I can't do this without {lost.name}, {addressee.name}... I'm done running..."
+    "{target.name} is gone, {listener.name}... there's nothing left for me out here anymore..."
+    "I can't do this without {target.name}, {listener.name}... I'm done running..."
   say [role=grief_suicide_resolve_solo] as grief_suicide_resolve_solo_default:
-    "{lost.name}... I'm sorry I couldn't save you. Wait for me..."
-    "Nothing left to live for without {lost.name}... I'm coming..."
+    "{target.name}... I'm sorry I couldn't save you. Wait for me..."
+    "Nothing left to live for without {target.name}... I'm coming..."
 
   # Territory / Camp boundary challenge (actor-agnostic: NPC <-> NPC or NPC <-> Player)
   say [role=territory_challenge_open, actor.social_style=hostile|guarded|withdrawn] as territory_open_guarded:
-    "Hold up, {addressee.name}—you're standing right on our doorstep. State your business or keep walking."
-    "This camp is spoken for, {addressee.name}. What are you doing snooping around here?"
+    "Hold up, {listener.name}—you're standing right on our doorstep. State your business or keep walking."
+    "This camp is spoken for, {listener.name}. What are you doing snooping around here?"
   say [role=territory_challenge_open, actor.social_style=warm|friendly|protective] as territory_open_warm:
-    "Hey there, {addressee.name}—you're near our camp. Everything alright? Just checking who's coming through."
+    "Hey there, {listener.name}—you're near our camp. Everything alright? Just checking who's coming through."
   say [role=territory_challenge_open] as territory_open_default:
-    "Easy, {addressee.name}—you're close to our camp. Passing through, or looking for something?"
+    "Easy, {listener.name}—you're close to our camp. Passing through, or looking for something?"
 
   say [role=territory_reply_peaceful] as territory_reply_peaceful_default:
     "No trouble—I'm {claimed.name}. Just trying to catch my breath somewhere safe."
@@ -114,18 +114,18 @@ dialogue semantic.social.stranger.encounter
 
   # Mercy / Micro-Aid request from a hurt, hungry, or thirsty stranger (actor-agnostic)
   say [role=aid_request_open, actor.social_style=hostile|guarded|withdrawn] as aid_open_guarded:
-    "Look, {addressee.name}... I hate asking, but I'm in rough shape. You got {slot.need} to spare?"
+    "Look, {listener.name}... I hate asking, but I'm in rough shape. You got {slot.need} to spare?"
   say [role=aid_request_open, actor.social_style=warm|friendly|protective] as aid_open_warm:
-    "Please, {addressee.name}... I wouldn't bother you if I wasn't desperate—could you spare {slot.need}?"
+    "Please, {listener.name}... I wouldn't bother you if I wasn't desperate—could you spare {slot.need}?"
   say [role=aid_request_open] as aid_open_default:
-    "Hey, {addressee.name}... rough stretch out here. Any chance you can spare {slot.need}?"
+    "Hey, {listener.name}... rough stretch out here. Any chance you can spare {slot.need}?"
 
   say [role=aid_reply_help, actor.social_style=warm|friendly|protective] as aid_help_warm:
     "Here, take what I can spare—I'm {claimed.name}. We've got to look out for each other out here."
   say [role=aid_reply_help] as aid_help_default:
     "Alright, I can help a little. Name's {claimed.name}—just pay it forward if you make it."
   say [role=aid_reply_none] as aid_none_default:
-    "Sorry, {addressee.name}—I'm running on fumes myself. Wish I had extra."
+    "Sorry, {listener.name}—I'm running on fumes myself. Wish I had extra."
   say [role=aid_reply_refuse] as aid_refuse_default:
     "Not my problem. Everybody's scraping by—find your own."
 
@@ -138,9 +138,9 @@ dialogue semantic.social.stranger.encounter
 
   # Passing stranger witnessing someone mourning a fallen survivor
   say [role=mourning_witness, actor.social_style=warm|friendly|protective] as mourning_witness_warm:
-    "I'm so sorry for your loss, {addressee.name}... this world takes the best of us."
-    "Take a moment if you need it, {addressee.name}... I'll watch the street while you say goodbye."
+    "I'm so sorry for your loss, {listener.name}... this world takes the best of us."
+    "Take a moment if you need it, {listener.name}... I'll watch the street while you say goodbye."
   say [role=mourning_witness, actor.social_style=hostile|guarded|withdrawn] as mourning_witness_guarded:
-    "Don't linger over the dead, {addressee.name}. That noise is gonna bring walkers."
+    "Don't linger over the dead, {listener.name}. That noise is gonna bring walkers."
   say [role=mourning_witness] as mourning_witness_default:
-    "Rough way to lose someone, {addressee.name}... sorry you had to go through that."
+    "Rough way to lose someone, {listener.name}... sorry you had to go through that."

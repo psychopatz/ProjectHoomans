@@ -220,7 +220,7 @@ local function turnTokens(turn, ctx)
         toks = S.BuildRichSpeechTokens(sp, addr, turn.desc, ctx and ctx.now or 0, nil, { skipLocation = true })
     else
         local addrName = Transport.FirstTokenName(addr and (addr.name or addr.fullName)) or "friend"
-        toks = { ["addressee.name"] = addrName }
+        toks = { ["listener.name"] = addrName }
     end
     if type(ctx and ctx.tokens) == "table" then
         for k, v in pairs(ctx.tokens) do toks[k] = v end

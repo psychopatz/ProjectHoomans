@@ -5,7 +5,7 @@ namespace hoomans
 block social.personal.special.trust (block_id=projecthoomans:personal_special, category=projecthoomans:personal, audiences=special, target=convo/social/personal/special/trust, domain=pnc.convo.social.personal.special.trust)
   when [relationship.speakerToAddressee.familiarity>=10]
   turn opening (key=opening):
-    "All right, {addressee.name}. We can talk about us."
+    "All right, {listener.name}. We can talk about us."
     offer trust (intent=REQUEST, subject=TRUST, topic=personal, choice_key=choice.trust, response_key=response.trust):
       effect pnc:relationship (approval=2, familiarity=2)
       label: "You can trust me."
@@ -15,7 +15,7 @@ block social.personal.special.trust (block_id=projecthoomans:personal_special, c
 block social.relationship.special.affinity (block_id=projecthoomans:relationship_special, category=projecthoomans:relationship, audiences=special, target=convo/social/relationship/special/affinity, domain=pnc.convo.social.relationship.special.affinity)
   when [relationship.speakerToAddressee.approval>=20]
   turn opening (key=opening):
-    "I'm listening, {addressee.name}. Say what you need to say."
+    "I'm listening, {listener.name}. Say what you need to say."
     offer us (intent=QUESTION, subject=RELATIONSHIP, topic=relationship, choice_key=choice.us, response_key=response.us):
       effect pnc:relationship (approval=2, familiarity=2)
       label: "Can we talk about us?"

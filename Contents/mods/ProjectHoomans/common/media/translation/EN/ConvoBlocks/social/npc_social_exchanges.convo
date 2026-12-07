@@ -10,24 +10,24 @@ dialogue semantic.social.npc_exchange.intro
 
 dialogue semantic.social.npc_exchange.friend
   say [role=open] as open:
-    "Honestly {addressee.name}, it's good knowing I can count on you."
+    "Honestly {listener.name}, it's good knowing I can count on you."
   say [role=reply] as reply:
-    "Same goes for you, {addressee.name}. We'll look out for each other."
+    "Same goes for you, {listener.name}. We'll look out for each other."
 
 dialogue semantic.social.npc_exchange.lover
   say [role=open] as open:
-    "You know, {addressee.name}, I'm really glad we found each other out here."
+    "You know, {listener.name}, I'm really glad we found each other out here."
   say [role=reply] as reply:
-    "Me too, {addressee.name}. I've got your back—always."
+    "Me too, {listener.name}. I've got your back—always."
 
 dialogue semantic.social.npc_exchange.gossip
   say [role=open] as open:
-    "Hey {addressee.name}, did you hear what happened {slot.gossip_time}, {slot.gossip_location}?"
+    "Hey {listener.name}, did you hear what happened {slot.gossip_time}, {scene.location}?"
   say [role=reply] as reply:
-    "Really? Good to know, {addressee.name}. I'll keep an eye out."
+    "Really? Good to know, {listener.name}. I'll keep an eye out."
 
 dialogue semantic.social.npc_exchange.chat
   say [role=open] as open:
-    "Holding up alright, {addressee.name}?"
+    "Holding up alright, {listener.name}?"
   say [role=reply] as reply:
-    "Managing so far, {addressee.name}. Just taking it day by day."
+    "Managing so far, {listener.name}. Just taking it day by day."

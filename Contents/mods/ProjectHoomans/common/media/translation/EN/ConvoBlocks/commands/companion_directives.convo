@@ -4,29 +4,29 @@ namespace hoomans
 
 dialogue semantic.command.player
   say [command.id=follow] as follow:
-    "{addressee.name}, on me."
-    "Stay with me, {addressee.name}."
-    "Follow my lead, {addressee.name}."
+    "{listener.name}, on me."
+    "Stay with me, {listener.name}."
+    "Follow my lead, {listener.name}."
   say [command.id=stay] as stay:
-    "{addressee.name}, wait here."
+    "{listener.name}, wait here."
   say [command.id=camp] as camp:
-    "Make camp here, {addressee.name}."
+    "Make camp here, {listener.name}."
   say [command.id=camp, command.outcome=none] as camp_none:
     "..."
   say [command.id=camp, command.outcome=invalid] as camp_rejected:
     "I can't find a safe room or campfire nearby."
   say [command.id=return_home] as return_home:
-    "{addressee.name}, head home."
+    "{listener.name}, head home."
   say [command.id=attack_auto] as attack_auto:
-    "{addressee.name}, use your best judgment."
+    "{listener.name}, use your best judgment."
   say [command.id=attack_melee] as attack_melee:
-    "{addressee.name}, keep it close."
+    "{listener.name}, keep it close."
   say [command.id=attack_ranged] as attack_ranged:
-    "{addressee.name}, keep your distance."
+    "{listener.name}, keep your distance."
   say [command.id=attack_none] as attack_none:
-    "{addressee.name}, stay out of the fight."
+    "{listener.name}, stay out of the fight."
   say [default] as generic:
-    "Understood, {addressee.name}."
+    "Understood, {listener.name}."
 
 dialogue semantic.command.reply
   say [command.id=follow] as follow:

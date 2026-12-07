@@ -4,13 +4,13 @@ namespace hoomans
 
 dialogue semantic.world.utility.outage
   say [role=power_shutoff_open] as power_shutoff_open:
-    "The grid's finally gone... no more power, {addressee.name}."
+    "The grid's finally gone... no more power, {listener.name}."
   say [role=power_shutoff_reply] as power_shutoff_reply:
     "Knew it was coming. We'll need generators and flashlights now."
   say [role=power_shutoff_chime] as power_shutoff_chime:
     "Everything in the fridges is going to spoil fast—let's grab what's still good."
   say [role=water_shutoff_open] as water_shutoff_open:
-    "Taps just ran dry, {addressee.name}. Water pressure's gone."
+    "Taps just ran dry, {listener.name}. Water pressure's gone."
   say [role=water_shutoff_reply] as water_shutoff_reply:
     "Time to start collecting rain and rationing every bottle."
   say [role=water_shutoff_chime] as water_shutoff_chime:

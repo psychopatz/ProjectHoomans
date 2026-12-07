@@ -272,7 +272,7 @@ function Farewell.Schedule(spec, state, reason)
         )
     end
     local npcTokens = {
-        ["addressee.name"] = npcFarewellCtx.playerNameKnown == true
+        ["listener.name"] = npcFarewellCtx.playerNameKnown == true
             and TokenFormatter.FirstTokenName(
                 npcFarewellCtx.playerFirstName
                 or npcFarewellCtx.playerAddressName
@@ -285,7 +285,7 @@ function Farewell.Schedule(spec, state, reason)
             ) or nil,
     }
     local playerTokens = {
-        ["addressee.name"] = npcFarewellCtx.npcIdentityKnown == true
+        ["listener.name"] = npcFarewellCtx.npcIdentityKnown == true
             and TokenFormatter.FirstTokenName(
                 npcFarewellCtx.npcFirstName
                 or npcFarewellCtx.npcAddress

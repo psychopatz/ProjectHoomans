@@ -218,7 +218,7 @@ function S.SendReplyBark(rec, now, ev, act, ref, text, res, toks, opts, threadId
             targetLabel = toks and toks["target.name"] or nil,
             targetCount = toks and tonumber(toks["target.count"]) or nil,
             locationLabel = toks and toks["scene.location"] or nil,
-            callerName = toks and toks["addressee.name"] or nil,
+            callerName = toks and toks["listener.name"] or nil,
         },
     })
 end

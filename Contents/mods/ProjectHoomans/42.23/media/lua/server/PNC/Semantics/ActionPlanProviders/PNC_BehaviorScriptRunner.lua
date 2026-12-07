@@ -148,7 +148,7 @@ local function speakScriptLine(record, player, role, summary, now, extraTokens, 
     local cleanSummary = summary and GrammarJoin.CleanSurface(summary) or "handle that"
     local ref = "bscript:" .. tostring(record.id) .. ":" .. tostring(role) .. ":" .. tostring(math.floor(now))
     local tokens = {
-        ["addressee.name"] = addrName,
+        ["listener.name"] = addrName,
         ["slot.plan.summary"] = cleanSummary,
     }
     if type(extraTokens) == "table" then
@@ -536,7 +536,7 @@ local function emitLootGrabBeat(record, itemName, now)
         topic = "command_ack",
         poolID = "semantic.command.ack",
         role = "loot_grab_item",
-        tokens = { ["slot.item.name"] = cleanItem },
+        tokens = { ["slot.item"] = cleanItem },
         context = ctx,
         inCombat = false,
     })

@@ -51,20 +51,20 @@ lexicon opener.wary
 
 # Orthogonal persona-address & role-flavor lexicons
 lexicon term.address
-  [relationship.bond=lover|spouse]:   "love" | "babe" | "sweetheart" | "{addressee.name}"
-  [relationship.bond=parent]:         "{rel.kin_title}" | "{addressee.name}"
-  [relationship.bond=child]:          "kiddo" | "kid" | "{addressee.name}"
-  [relationship.bond=sibling|family]: "{addressee.name}" | "fam"
+  [relationship.bond=lover|spouse]:   "love" | "babe" | "sweetheart" | "{listener.name}"
+  [relationship.bond=parent]:         "{rel.kin_title}" | "{listener.name}"
+  [relationship.bond=child]:          "kiddo" | "kid" | "{listener.name}"
+  [relationship.bond=sibling|family]: "{listener.name}" | "fam"
   [actor.role=looter|bandit]: "pal" | "tough guy" | "stranger"
-  [actor.role=trader]:        "traveler" | "friend" | "{addressee.name}"
-  [actor.age_band=elder]:     "kiddo" | "youngster" | "{addressee.name}"
-  [relationship.tier=ally|trusted]:    "partner" | "{addressee.name}"
-  [default]:                          "{addressee.name}"
+  [actor.role=trader]:        "traveler" | "friend" | "{listener.name}"
+  [actor.age_band=elder]:     "kiddo" | "youngster" | "{listener.name}"
+  [relationship.tier=ally|trusted]:    "partner" | "{listener.name}"
+  [default]:                          "{listener.name}"
 
 lexicon role.greeting_tail
   [actor.role=trader]:                "Looking to buy or sell?" | "Got fresh stock if you're trading."
   [actor.role=looter|bandit]:         "Make it quick. What do you want?" | "Keep your hands where I can see them."
-  [actor.role=colonist, state.working]: "Busy {state.job} here at {place.name}." | "Just wrapping up {state.job}."
+  [actor.role=colonist, state.working]: "Busy {state.job} here at {scene.location}." | "Just wrapping up {state.job}."
   [actor.role=colonist, state.sitting]: "Just catching a breather here." | "Taking the weight off my feet for a minute."
   [actor.role=colonist]:               "Everything holding steady around camp?" | "What do you need?"
   [actor.role=companion]:              "Right with you—what's the call?" | "Watching your back. Need something?"

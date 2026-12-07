@@ -177,10 +177,10 @@ T.suite("social_relationships.social_relationships_alpha", function()
             "stranger addressing unknown colonist must use fallback")
 
         local strangerTokens = Ref.BuildTokens(colonist, stranger, "victim", { role = "reference" })
-        T.equal(strangerTokens["victim.name"], "stranger", "victim.name must not leak 'Catalina'")
+        T.equal(strangerTokens["target.name"], "stranger", "victim.name must not leak 'Catalina'")
         T.equal(strangerTokens["victim.known"], "false", "victim.known must be false")
-        T.equal(strangerTokens["victim.subj"], "she", "pronouns must remain visually accurate")
-        T.equal(strangerTokens["victim.poss"], "her", "possessive pronoun must remain visually accurate")
+        T.equal(strangerTokens["target.he_she"], "she", "pronouns must remain visually accurate")
+        T.equal(strangerTokens["target.his_her"], "her", "possessive pronoun must remain visually accurate")
 
         -- 2. Colonist <-> Fellow Colonist: knows proper first name
         T.equal(Ref.KnowsName(colonist, fellowColonist), true, "colonists in same colony must know each other")
@@ -237,11 +237,11 @@ T.suite("social_relationships.social_relationships_alpha", function()
             ResolveLine = function(_, req)
                 local t = req.tokens or {}
                 if req.role == "suicide_resolve" then
-                    return "Goodbye, " .. tostring(t["addressee.name"]), { poolID = req.poolID }
+                    return "Goodbye, " .. tostring(t["listener.name"]), { poolID = req.poolID }
                 elseif req.role == "suicide_intervene" then
-                    return "Stop, " .. tostring(t["victim.name"]) .. "!", { poolID = req.poolID }
+                    return "Stop, " .. tostring(t["target.name"]) .. "!", { poolID = req.poolID }
                 elseif req.role == "suicide_mourn" then
-                    return "Rest in peace, " .. tostring(t["victim.name"]) .. "... " .. tostring(t["victim.subj"]) .. " went out human.", { poolID = req.poolID }
+                    return "Rest in peace, " .. tostring(t["target.name"]) .. "... " .. tostring(t["target.he_she"]) .. " went out human.", { poolID = req.poolID }
                 end
                 return "ok", { poolID = req.poolID }
             end,
@@ -2655,7 +2655,7 @@ T.suite("social_relationships.social_relationships_alpha", function()
         T.equal(flat.stateWorking, true, "working state plumbed")
         T.equal(flat.stateJob, "farming", "farming job ID plumbed")
         T.equal(ctx.tokens["state.job"], "tending the crops", "human-readable job label token")
-        T.equal(ctx.tokens["place.name"], "Riverside Camp", "settlement name token")
+        T.equal(ctx.tokens["scene.location"], "Riverside Camp", "settlement name token")
 
         -- 2. Selecting semantic.question.activity for working farmer produces grounded answer mentioning job + settlement + food crisis!
         local sel = Catalog.Select("semantic.question.activity", flat, "s1")

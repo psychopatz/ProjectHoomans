@@ -241,7 +241,7 @@ end
 local function enrichPresentationArgs(args, context)
     if type(context) ~= "table" then return args end
     args = type(args) == "table" and args or {}
-    if args["addressee.name"] == nil then
+    if args["listener.name"] == nil then
         -- Name knowledge is an explicit capability.  A missing flag must not
         -- be treated as permission to expose the player's real name: older
         -- ambient/response payloads legitimately omit it.
@@ -257,7 +257,7 @@ local function enrichPresentationArgs(args, context)
             -- addresseeName field when the NPC is explicitly name-blind.
             raw = context.playerAddressName or context.player
         end
-        args["addressee.name"] = TokenFormatter.FirstTokenName(raw)
+        args["listener.name"] = TokenFormatter.FirstTokenName(raw)
     end
     if args["speaker.name"] == nil then
         args["speaker.name"] = TokenFormatter.FirstTokenName(

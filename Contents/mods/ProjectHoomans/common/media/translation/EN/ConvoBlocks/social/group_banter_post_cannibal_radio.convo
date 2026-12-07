@@ -4,9 +4,9 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=post_cannibal_radio, role=open] as post_cann_open:
-    "I still can't get {slot.broadcast.topic} out of my head, {addressee.name}. Sick world we're living in."
+    "I still can't get {slot.broadcast.topic} out of my head, {listener.name}. Sick world we're living in."
   say [topic=post_cannibal_radio, role=reply] as post_cann_reply:
-    "Don't dwell on them, {addressee.name}, just stay sharp so we never end up in their sights."
+    "Don't dwell on them, {listener.name}, just stay sharp so we never end up in their sights."
   say [topic=post_cannibal_radio, role=chime] as post_cann_chime:
     "We stick together and nobody touches us."
   say [topic=post_cannibal_radio, role=wrap] as post_cann_wrap:

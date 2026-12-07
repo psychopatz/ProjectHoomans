@@ -1502,8 +1502,8 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         local griefTriggered = Suicide.OnBondedNPCDeath(deceased, 500000, { force = true })
         T.truthy(griefTriggered, "OnBondedNPCDeath must trigger grief_loss for bonded armed family member")
         T.equal(brother.runtime.suicideState.causeId, "grief_loss", "suicide causeId must be grief_loss")
-        T.equal(brother.runtime.suicideState.tokens["lost.name"], "Hannah", "grief tokens must carry lost.name")
-        T.equal(brother.runtime.suicideState.tokens["lost.obj"], "her", "grief tokens must carry proper lost.obj pronoun")
+        T.equal(brother.runtime.suicideState.tokens["target.name"], "Hannah", "grief tokens must carry lost.name")
+        T.equal(brother.runtime.suicideState.tokens["target.him_her"], "her", "grief tokens must carry proper lost.obj pronoun")
 
         -- 6. Actor-agnostic Stranger NPC -> Player armed standoff + 3-stance player resolution
         local playerActor = {

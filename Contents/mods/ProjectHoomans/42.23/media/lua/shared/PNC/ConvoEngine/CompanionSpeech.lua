@@ -85,7 +85,7 @@ local function formatTokens(text, context)
     -- Missing knowledge is fail-closed.  Only an explicit true may bind the
     -- player's real name into a command token.
     local addresseeKnown = ctx.playerNameKnown == true
-    local rawAddressee = tokens["addressee.name"]
+    local rawAddressee = tokens["listener.name"]
         or tokens.names
         or tokens.name
     if rawAddressee == nil and addresseeKnown then
@@ -96,7 +96,7 @@ local function formatTokens(text, context)
     end
     rawAddressee = rawAddressee
         or (ctx.npcIdentityKnown == true and (ctx.npcFirstName or ctx.npcName))
-    tokens["addressee.name"] = TokenFormatter.CleanName(rawAddressee)
+    tokens["listener.name"] = TokenFormatter.CleanName(rawAddressee)
 
     local rec = type(ctx.npcRecord) == "table" and ctx.npcRecord
         or (type(ctx.target) == "table" and ctx.target or nil)

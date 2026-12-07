@@ -263,7 +263,7 @@ function Composer.SetIdentityArguments(context, values)
         firstName = values.npcFirstName,
         lastName = values.npcLastName,
     }
-    values.addressee = values.addressee or {
+    values.listener = values.listener or {
         id = context.characterUUID,
         name = values.playerName,
         fullName = values.playerFullName,

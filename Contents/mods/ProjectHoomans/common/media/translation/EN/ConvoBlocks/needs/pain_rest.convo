@@ -53,14 +53,14 @@ extend semantic.companion.need_request
     "I'm hurting... could really use a minute to rest."
 
   say [role=reassure_rest, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_rest_critical_warm:
-    "Hang in there, {addressee.name}—take it slow, we'll find painkillers and a safe place to rest."
+    "Hang in there, {listener.name}—take it slow, we'll find painkillers and a safe place to rest."
   say [role=reassure_rest, need.urgency=critical, actor.social_style=hostile|guarded|withdrawn] as reassure_rest_critical_guarded:
-    "Grit your teeth, {addressee.name}—don't fold on us now. We'll patch you up when we're clear."
+    "Grit your teeth, {listener.name}—don't fold on us now. We'll patch you up when we're clear."
   say [role=reassure_rest, need.urgency=critical] as reassure_rest_critical:
-    "Hang in there, {addressee.name}—we'll get you somewhere safe to rest right away."
+    "Hang in there, {listener.name}—we'll get you somewhere safe to rest right away."
   say [role=reassure_rest, need.urgency=medium] as reassure_rest_medium:
-    "Take it easy, {addressee.name}—let's keep our pace steady until we can stop."
+    "Take it easy, {listener.name}—let's keep our pace steady until we can stop."
   say [role=reassure_rest, need.urgency=light] as reassure_rest_light:
-    "Let us know if it starts hurting worse, {addressee.name}."
+    "Let us know if it starts hurting worse, {listener.name}."
   say [role=reassure_rest] as reassure_rest_default:
-    "Hang in there, {addressee.name}—we'll get you some rest soon."
+    "Hang in there, {listener.name}—we'll get you some rest soon."

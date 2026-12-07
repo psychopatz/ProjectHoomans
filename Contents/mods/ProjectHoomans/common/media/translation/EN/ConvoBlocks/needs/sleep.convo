@@ -79,14 +79,14 @@ extend semantic.companion.need_request
     "Could really use some sleep soon."
 
   say [role=reassure_sleep, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_sleep_critical_warm:
-    "Hang in there, {addressee.name}—we'll find a safe spot for you to crash, I'll keep watch."
+    "Hang in there, {listener.name}—we'll find a safe spot for you to crash, I'll keep watch."
   say [role=reassure_sleep, need.urgency=critical, actor.social_style=hostile|guarded|withdrawn] as reassure_sleep_critical_guarded:
-    "Stay awake a little longer, {addressee.name}—we'll hole up soon and you can get some shut-eye."
+    "Stay awake a little longer, {listener.name}—we'll hole up soon and you can get some shut-eye."
   say [role=reassure_sleep, need.urgency=critical] as reassure_sleep_critical:
-    "Hang in there, {addressee.name}—we'll get you somewhere safe to sleep soon."
+    "Hang in there, {listener.name}—we'll get you somewhere safe to sleep soon."
   say [role=reassure_sleep, need.urgency=medium] as reassure_sleep_medium:
-    "Hold on a bit longer, {addressee.name}—we'll turn in as soon as we're somewhere safe."
+    "Hold on a bit longer, {listener.name}—we'll turn in as soon as we're somewhere safe."
   say [role=reassure_sleep, need.urgency=light] as reassure_sleep_light:
-    "We'll get some rest once things settle down, {addressee.name}."
+    "We'll get some rest once things settle down, {listener.name}."
   say [role=reassure_sleep] as reassure_sleep_default:
-    "Hang in there, {addressee.name}—we'll get you some sleep soon."
+    "Hang in there, {listener.name}—we'll get you some sleep soon."

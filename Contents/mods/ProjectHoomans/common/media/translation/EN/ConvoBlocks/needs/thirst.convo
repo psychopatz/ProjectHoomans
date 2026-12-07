@@ -74,20 +74,20 @@ extend semantic.companion.need_request
     "I'm thirsty... could really use some water soon."
 
   say [role=reassure_drink, need.urgency=critical, actor.social_style=warm|friendly|protective] as reassure_drink_critical_warm:
-    "Hang in there, {addressee.name}—we'll find clean water for you soon, just stay steady."
-    "Take slow breaths, {addressee.name}. We're going to get you a drink as soon as we can."
+    "Hang in there, {listener.name}—we'll find clean water for you soon, just stay steady."
+    "Take slow breaths, {listener.name}. We're going to get you a drink as soon as we can."
   say [role=reassure_drink, need.urgency=critical, actor.social_style=hostile|guarded|withdrawn] as reassure_drink_critical_guarded:
-    "Keep going a little further, {addressee.name}—we'll check the next sink or tap for water."
+    "Keep going a little further, {listener.name}—we'll check the next sink or tap for water."
   say [role=reassure_drink, need.urgency=critical] as reassure_drink_critical:
-    "Hang in there, {addressee.name}—we'll get you some water soon."
-    "Stay with us, {addressee.name}, we'll find something to drink for ya right away."
+    "Hang in there, {listener.name}—we'll get you some water soon."
+    "Stay with us, {listener.name}, we'll find something to drink for ya right away."
   say [role=reassure_drink, need.urgency=medium] as reassure_drink_medium:
-    "Hold on, {addressee.name}—we'll look for water at the next stop."
-    "Hang in there, {addressee.name}, we'll get everyone topped up on water soon."
+    "Hold on, {listener.name}—we'll look for water at the next stop."
+    "Hang in there, {listener.name}, we'll get everyone topped up on water soon."
   say [role=reassure_drink, need.urgency=light] as reassure_drink_light:
-    "We'll grab a drink once we catch a breather, {addressee.name}."
+    "We'll grab a drink once we catch a breather, {listener.name}."
   say [role=reassure_drink] as reassure_drink_default:
-    "Hang in there, {addressee.name}—we'll find some water soon."
+    "Hang in there, {listener.name}—we'll find some water soon."
 
 extend semantic.question.needs.offer
   say [need.type=thirst, need.urgency=moderate|severe|emergency|critical] as thirst:

@@ -4,7 +4,7 @@ namespace hoomans
 
 block social.ask_about.member (block_id=projecthoomans:ask_about_member, category=projecthoomans:ask_about, audience=member, target=convo/social/ask_about/member, domain=pnc.convo.social.ask_about.member)
   turn opening (key=opening):
-    "Go ahead, {addressee.name}. What do you want to ask about?"
+    "Go ahead, {listener.name}. What do you want to ask about?"
     offer background (intent=QUESTION, subject=BACKGROUND, topic=ask_about, choice_key=choice.background, response_key=response.background):
       label: "Tell me about your old life."
       say: "Tell me about your old life."
@@ -28,7 +28,7 @@ block social.ask_about.neutral (block_id=projecthoomans:ask_about_neutral, categ
 
 block social.ask_about.special (block_id=projecthoomans:ask_about_special, category=projecthoomans:ask_about, audience=special, target=convo/social/ask_about/special, domain=pnc.convo.social.ask_about.special)
   turn opening (key=opening):
-    "You can ask me anything, {addressee.name}."
+    "You can ask me anything, {listener.name}."
     offer background (intent=QUESTION, subject=BACKGROUND, topic=ask_about, choice_key=choice.background, response_key=response.background):
       label: "Tell me something about your old life."
       say: "Tell me something about your old life."

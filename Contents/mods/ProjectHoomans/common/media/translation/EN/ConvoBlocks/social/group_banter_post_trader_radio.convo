@@ -4,9 +4,9 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=post_trader_radio, role=open] as post_trader_open:
-    "Think we should try to catch up with {slot.broadcast.topic} we heard earlier, {addressee.name}?"
+    "Think we should try to catch up with {slot.broadcast.topic} we heard earlier, {listener.name}?"
   say [topic=post_trader_radio, role=reply] as post_trader_reply:
-    "Could be worth it, {addressee.name}, if we've got spare gear to trade."
+    "Could be worth it, {listener.name}, if we've got spare gear to trade."
   say [topic=post_trader_radio, role=chime] as post_trader_chime:
     "A fair trade beats kicking down ten locked doors any day."
   say [topic=post_trader_radio, role=wrap] as post_trader_wrap:

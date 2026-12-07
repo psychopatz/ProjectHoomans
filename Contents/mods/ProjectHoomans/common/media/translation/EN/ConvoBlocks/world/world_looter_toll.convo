@@ -4,18 +4,18 @@ namespace hoomans
 
 dialogue semantic.world.toll.demand
   say [role=toll_demand_item_cash_open] as toll_demand_item_cash_open:
-    "Whoa—nice {slot.item.name}, {addressee.name}! Hand it over with ${slot.toll.amount} and we leave you in one piece!"
-    "Hold up, {addressee.name}! That {slot.item.name} and ${slot.toll.amount} buys you safe passage—pay up or bleed!"
+    "Whoa—nice {slot.item}, {listener.name}! Hand it over with ${slot.toll.amount} and we leave you in one piece!"
+    "Hold up, {listener.name}! That {slot.item} and ${slot.toll.amount} buys you safe passage—pay up or bleed!"
   say [role=toll_demand_item_open] as toll_demand_item_open:
-    "Nice {slot.item.name}, {addressee.name}! Short on cash? Hand over that {slot.item.name} and we'll call it even!"
-    "Stop right there, {addressee.name}! Drop that {slot.item.name} as our toll and you walk away breathing!"
+    "Nice {slot.item}, {listener.name}! Short on cash? Hand over that {slot.item} and we'll call it even!"
+    "Stop right there, {listener.name}! Drop that {slot.item} as our toll and you walk away breathing!"
   say [role=toll_demand_cash_open] as toll_demand_cash_open:
-    "Freeze, {addressee.name}! This is our turf—${slot.toll.amount} buys you safe passage. Pay up or get out!"
-    "Hold it, {addressee.name}! Toll's ${slot.toll.amount} if you want to cross our block in one piece."
+    "Freeze, {listener.name}! This is our turf—${slot.toll.amount} buys you safe passage. Pay up or get out!"
+    "Hold it, {listener.name}! Toll's ${slot.toll.amount} if you want to cross our block in one piece."
 
   say [role=toll_paid_open] as toll_paid_open:
-    "Okay, we're chill—for now! Move along, {addressee.name}, and don't cause trouble."
-    "Pleasure doing business, {addressee.name}. You're clear on our turf for the day."
+    "Okay, we're chill—for now! Move along, {listener.name}, and don't cause trouble."
+    "Pleasure doing business, {listener.name}. You're clear on our turf for the day."
   say [role=toll_paid_reply, actor.style=brave] as toll_paid_reply_brave:
     "Enjoy it while you can. Next time we meet, things won't be this easy."
   say [role=toll_paid_reply, actor.style=shaken] as toll_paid_reply_shaken:
@@ -24,14 +24,14 @@ dialogue semantic.world.toll.demand
     "Fine. Keep your word and let us pass."
 
   say [role=toll_leave_open] as toll_leave_open:
-    "Smart choice—get off our block before we change our minds, {addressee.name}!"
+    "Smart choice—get off our block before we change our minds, {listener.name}!"
   say [role=toll_leave_reply, actor.style=brave] as toll_leave_reply_brave:
     "We're leaving on our own terms—don't follow us."
   say [role=toll_leave_reply] as toll_leave_reply_default:
     "Relax, we're backing out now."
 
   say [role=toll_refused_open] as toll_refused_open:
-    "Wrong answer, {addressee.name}! Boys, take everything off 'em!"
+    "Wrong answer, {listener.name}! Boys, take everything off 'em!"
     "You asked for this—light 'em up!"
   say [role=toll_refused_reply, actor.style=brave] as toll_refused_reply_brave:
     "Come and try it! You're not taking a single thing from us!"
@@ -41,26 +41,26 @@ dialogue semantic.world.toll.demand
     "No deal! Back off or we fight!"
 
   say [role=toll_timeout_open] as toll_timeout_open:
-    "Time's up, {addressee.name}! You had your chance—take 'em down!"
+    "Time's up, {listener.name}! You had your chance—take 'em down!"
     "Done waiting! Light 'em up and take everything!"
   say [role=toll_countdown_mid] as toll_countdown_mid:
-    "Clock's ticking, {addressee.name}! Hand it over or we take it off your body!"
-    "You've got ten seconds left, {addressee.name}. Don't make me count twice!"
+    "Clock's ticking, {listener.name}! Hand it over or we take it off your body!"
+    "You've got ten seconds left, {listener.name}. Don't make me count twice!"
   say [role=toll_countdown_final] as toll_countdown_final:
-    "Five... four... three... last chance, {addressee.name}!"
+    "Five... four... three... last chance, {listener.name}!"
     "Time's almost up! Ready up, boys—looks like we're doing this the hard way!"
   say [role=toll_banter_broke] as toll_banter_broke:
     "Look at 'em—empty pockets. Just scalp 'em and move on."
     "Not even a dime on 'em? Why are we wasting breath—drop 'em!"
   say [role=toll_banter_item] as toll_banter_item:
-    "Hey boss, I should get that {slot.item.name}—you boys split the rest!"
-    "I call dibs on that {slot.item.name}! Come on, hand it over!"
+    "Hey boss, I should get that {slot.item}—you boys split the rest!"
+    "I call dibs on that {slot.item}! Come on, hand it over!"
   say [role=toll_banter_cash] as toll_banter_cash:
     "I'll take the ${slot.toll.amount} and you guys can have whatever else they're carrying."
     "Easy money—${slot.toll.amount} straight to us. Pay up already!"
   say [role=toll_banter_armed] as toll_banter_armed:
     "Careful, boss—they're armed. Keep your sights on 'em."
-    "Don't even think about reaching for that weapon, {addressee.name}!"
+    "Don't even think about reaching for that weapon, {listener.name}!"
   say [role=toll_banter_injured] as toll_banter_injured:
     "Hah, already bleeding—this one won't last two seconds."
     "Look how beat up they are. Just pay up before you collapse!"
@@ -69,22 +69,22 @@ dialogue semantic.world.toll.demand
   say [role=toll_flee_reply] as toll_flee_reply_default:
     "Not sticking around for this—move!"
   say [role=toll_flee_chase_open] as toll_flee_chase_open:
-    "Hey! {addressee.name}'s making a run for it—don't let {addressee.obj} get away!"
-    "Runner! Chase {addressee.obj} down and take everything!"
+    "Hey! {listener.name}'s making a run for it—don't let {listener.him_her} get away!"
+    "Runner! Chase {listener.him_her} down and take everything!"
   say [role=toll_flee_chase_mate] as toll_flee_chase_mate:
-    "Cut {addressee.obj} off! Nobody bolts on us!"
-    "After {addressee.obj}! Don't let {addressee.obj} slip away!"
+    "Cut {listener.him_her} off! Nobody bolts on us!"
+    "After {listener.him_her}! Don't let {listener.him_her} slip away!"
   say [role=toll_gloat_leader] as toll_gloat_leader:
-    "Hahaha! Did you see the look on {addressee.pos} face?!"
-    "Heh, easy pickings! Thought {addressee.sub} was gonna cry!"
+    "Hahaha! Did you see the look on {listener.his_her} face?!"
+    "Heh, easy pickings! Thought {listener.he_she} was gonna cry!"
   say [role=toll_gloat_mate] as toll_gloat_mate:
     "Yeah, those weak-asses can't even handle a fight!"
     "Hah, barely had to raise a finger. What a pushover!"
   say [role=toll_linger_mock_open] as toll_linger_mock_open:
-    "Still hanging around, {addressee.name}? Beat it before we take your boots too!"
-    "What are you still staring at, {addressee.name}? Keep walking before we change our minds!"
+    "Still hanging around, {listener.name}? Beat it before we take your boots too!"
+    "What are you still staring at, {listener.name}? Keep walking before we change our minds!"
   say [role=toll_linger_mock_mate] as toll_linger_mock_mate:
-    "Looks like {addressee.sub}'s begging for round two, boss."
+    "Looks like {listener.he_she}'s begging for round two, boss."
     "Didn't get the message the first time, huh? Let's take the rest!"
   say [role=toll_linger_hostile_open] as toll_linger_hostile_open:
     "Alright, you asked for it! Clean 'em out completely!"
@@ -93,13 +93,13 @@ dialogue semantic.world.toll.demand
     "Whoa—easy! Keep that iron pointed away—we're walking, alright?!"
     "Tch—not worth getting ventilated over. Fall back, boys—they're not worth it!"
   say [role=toll_intimidate_fail_open] as toll_intimidate_fail_open:
-    "Big talk, {addressee.name}! Let's see if you've got the guts to pull that trigger!"
+    "Big talk, {listener.name}! Let's see if you've got the guts to pull that trigger!"
     "Hah! You think you can bluff us? Light 'em up, boys!"
   say [role=toll_recognized_mercy_open] as toll_recognized_mercy_open:
     "Hold it, boys—that's the one who let us walk last time. Stand down, you pass free."
     "Wait—I remember you. You spared us before. Keep moving, no toll today."
   say [role=toll_loot_score_open] as toll_loot_score_open:
-    "Score! That {slot.item.name} is gonna fetch plenty."
+    "Score! That {slot.item} is gonna fetch plenty."
     "Heh—pleasure doing business. Easy haul, boys!"
   say [role=toll_zombie_interrupt_open] as toll_zombie_interrupt_open:
     "Deadheads right on us! Deal with the zeds first—we'll settle this after!"

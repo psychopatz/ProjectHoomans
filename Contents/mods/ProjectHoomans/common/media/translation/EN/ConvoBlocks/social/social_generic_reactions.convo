@@ -38,33 +38,33 @@ dialogue semantic.corpse.reanimated
     "NO—God, no! {slot.bond.vocative} is turning!! Somebody help me, I can't—that's {slot.bond.noun}!"
     "{slot.bond.vocative}?! Oh God, they're getting back up—please, don't make me do this!"
   say [topic=family, role=reply] as family_reanimated_reply:
-    "Get back! That's not {slot.victim.name} anymore—let me handle it, don't look!"
+    "Get back! That's not {target.name} anymore—let me handle it, don't look!"
     "I'm so sorry—step behind me, we have to put them down before they bite someone!"
   say [topic=lover, role=open] as lover_reanimated_open:
-    "No, no, no—{slot.victim.name} is coming back! Oh God, I can't shoot them—somebody help!"
-    "{slot.victim.name}, please—they're gone, they're turning! God, why?!"
+    "No, no, no—{target.name} is coming back! Oh God, I can't shoot them—somebody help!"
+    "{target.name}, please—they're gone, they're turning! God, why?!"
   say [topic=lover, role=reply] as lover_reanimated_reply:
-    "Move back, I'll do it—don't watch! That's not {slot.victim.name} anymore!"
+    "Move back, I'll do it—don't watch! That's not {target.name} anymore!"
     "Step back right now! I'm sorry, I've got this—just get clear!"
   say [topic=friend, role=open] as friend_reanimated_open:
-    "Aw hell, {slot.victim.name} turned!! Back off—they're not with us anymore!"
-    "Shit—{slot.victim.name} is getting back up! I hate this, watch out!"
+    "Aw hell, {target.name} turned!! Back off—they're not with us anymore!"
+    "Shit—{target.name} is getting back up! I hate this, watch out!"
   say [topic=friend, role=reply] as friend_reanimated_reply:
     "Put 'em to rest quick—they wouldn't want to walk around like that."
     "Dammit... stay clear, I'll end it fast."
   say [role=open, actor.voice_register=rough] as rough_reanimated_open:
-    "Hah—{slot.victim.name} couldn't even stay dead! Put a round in 'em and grab their gear!"
-    "Watch it, {slot.victim.name} is getting back up! Drop 'em!"
+    "Hah—{target.name} couldn't even stay dead! Put a round in 'em and grab their gear!"
+    "Watch it, {target.name} is getting back up! Drop 'em!"
   say [role=open, actor.voice_register=mercantile] as mercantile_reanimated_open:
-    "Bad for business—{slot.victim.name} just turned! Clear the road!"
+    "Bad for business—{target.name} just turned! Clear the road!"
   say [role=open] as squad_reanimated_open:
-    "Watch out—{slot.victim.name} just turned! Put 'em down!"
-    "Shit! {slot.victim.name} is reanimating—weapons up!"
+    "Watch out—{target.name} just turned! Put 'em down!"
+    "Shit! {target.name} is reanimating—weapons up!"
   say [role=reply] as squad_reanimated_reply:
     "Eyes sharp—don't hesitate, they're one of the dead now!"
     "I've got 'em—keep your distance!"
   say [default] as default_reanimated:
-    "Watch out—{slot.victim.name} turned into a walker! Put 'em down!"
+    "Watch out—{target.name} turned into a walker! Put 'em down!"
 
 dialogue semantic.corpse.death_witness
   say [topic=family, role=open] as family_death_open:
@@ -72,28 +72,28 @@ dialogue semantic.corpse.death_witness
     "Oh God, no—{slot.bond.noun} is gone!! Somebody help them, please!!"
   say [topic=family, role=reply] as family_death_reply:
     "I'm so sorry—we have to keep moving or they'll get us too! Stay with me!"
-    "Hold on to me—there's nothing left we can do for {slot.victim.name}, we can't die here too!"
+    "Hold on to me—there's nothing left we can do for {target.name}, we can't die here too!"
   say [topic=lover, role=open] as lover_death_open:
-    "{slot.victim.name}!! No, no, no—wake up! You promised we'd make it out of this!"
-    "Oh God, {slot.victim.name}... please don't go—not like this!"
+    "{target.name}!! No, no, no—wake up! You promised we'd make it out of this!"
+    "Oh God, {target.name}... please don't go—not like this!"
   say [topic=lover, role=reply] as lover_death_reply:
     "I know, I know—I'm so sorry. Let's get you clear of the dead first!"
-    "Come on, stay on your feet—{slot.victim.name} wouldn't want you going down next!"
+    "Come on, stay on your feet—{target.name} wouldn't want you going down next!"
   say [topic=friend, role=open] as friend_death_open:
-    "Dammit, we lost {slot.victim.name}!! Rest easy, friend—we'll make 'em pay!"
-    "No—{slot.victim.name} is down for good! Shit, I can't believe it!"
+    "Dammit, we lost {target.name}!! Rest easy, friend—we'll make 'em pay!"
+    "No—{target.name} is down for good! Shit, I can't believe it!"
   say [topic=friend, role=reply] as friend_death_reply:
-    "Keep your head up—we honor {slot.victim.name} by making it through this."
+    "Keep your head up—we honor {target.name} by making it through this."
     "Damn shame... stay sharp, don't let them take another one of us."
   say [role=open, actor.voice_register=rough] as rough_death_open:
-    "{slot.victim.name}'s done. Tough luck—keep moving and grab what's useful!"
+    "{target.name}'s done. Tough luck—keep moving and grab what's useful!"
   say [role=open, actor.voice_register=mercantile] as mercantile_death_open:
-    "Damn shame... {slot.victim.name} didn't make it. Too dangerous to linger here."
+    "Damn shame... {target.name} didn't make it. Too dangerous to linger here."
   say [role=open] as squad_death_open:
-    "{slot.victim.name} is down! We lost one—watch your flanks!"
-    "Shit, {slot.victim.name} didn't make it! Tighten up!"
+    "{target.name} is down! We lost one—watch your flanks!"
+    "Shit, {target.name} didn't make it! Tighten up!"
   say [role=reply] as squad_death_reply:
     "Keep moving—don't freeze up on me now!"
     "Eyes front! We mourn when we're safe!"
   say [default] as default_death:
-    "{slot.victim.name} is down! Watch your flank!"
+    "{target.name} is down! Watch your flank!"

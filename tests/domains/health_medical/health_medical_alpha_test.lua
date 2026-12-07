@@ -1591,9 +1591,9 @@ T.suite("health_medical.health_medical_alpha", function()
                             poolID = tostring(spec.poolID),
                             role = tostring(spec.role),
                             needUrgency = tostring(urgency),
-                            addressee = tostring(spec.tokens["addressee.name"]),
+                            addressee = tostring(spec.tokens["listener.name"]),
                         }
-                        return tostring(speaker.id) .. ":" .. tostring(spec.poolID) .. ":" .. tostring(spec.role) .. ":" .. tostring(spec.tokens["addressee.name"]), { poolID = spec.poolID }
+                        return tostring(speaker.id) .. ":" .. tostring(spec.poolID) .. ":" .. tostring(spec.role) .. ":" .. tostring(spec.tokens["listener.name"]), { poolID = spec.poolID }
                     end,
                     Deliver = function(_, _, opts)
                         spoken[#spoken + 1] = opts.text

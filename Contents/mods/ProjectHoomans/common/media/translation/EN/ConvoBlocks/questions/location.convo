@@ -4,29 +4,29 @@ namespace hoomans
 
 dialogue semantic.question.current_location
   say [npc.annoyed] as annoyed:
-    "We're {location.phrase}. Keep your bearings."
+    "We're {scene.location}. Keep your bearings."
   say [mood.panicked] as panicked:
-    "We're {location.phrase}—just keep moving and stay sharp!"
+    "We're {scene.location}—just keep moving and stay sharp!"
   say [relationship.bond=lover|spouse] as lover:
-    "We're {location.phrase}, {?term.address}. Stick close to me."
+    "We're {scene.location}, {?term.address}. Stick close to me."
   say [actor.role=trader] as trader:
-    "We're {location.phrase}. Good landmark to keep on your map."
+    "We're {scene.location}. Good landmark to keep on your map."
   say [actor.role=looter|bandit] as bandit_looter:
-    "You're {location.phrase}. Why do you care?"
+    "You're {scene.location}. Why do you care?"
   say [default] as default:
-    "We're {location.phrase}."
-    "Looks like we're {location.phrase}."
-    "Right now we're {location.phrase}."
+    "We're {scene.location}."
+    "Looks like we're {scene.location}."
+    "Right now we're {scene.location}."
 
 dialogue semantic.question.current_location.local
   say [relationship.bond=lover|spouse] as lover:
-    "I grew up around here, {?term.address}—we're {location.phrase}."
+    "I grew up around here, {?term.address}—we're {scene.location}."
   say [actor.role=trader] as trader:
-    "Home turf for me—we're {location.phrase}."
+    "Home turf for me—we're {scene.location}."
   say [default] as default:
-    "I know this area well—we're {location.phrase}."
-    "I grew up around here. We're {location.phrase}."
-    "Familiar ground—we're {location.phrase}."
+    "I know this area well—we're {scene.location}."
+    "I grew up around here. We're {scene.location}."
+    "Familiar ground—we're {scene.location}."
 
 dialogue semantic.question.current_location.unfamiliar_room
   say [default] as default:

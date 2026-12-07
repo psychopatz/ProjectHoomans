@@ -174,7 +174,7 @@ local function resolveCurrentLocation(ir, state, context)
     end
 
     local args = {
-        ["location.phrase"] = known and loc.phrase or "",
+        ["scene.location"] = known and loc.phrase or "",
         ["location.immediate"] = immediate,
         location = known and loc.phrase or "",
         town = loc and loc.townName or nil,

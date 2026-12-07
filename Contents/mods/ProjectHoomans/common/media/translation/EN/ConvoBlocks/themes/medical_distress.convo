@@ -77,7 +77,7 @@ dialogue semantic.medical.distress.treatment
 
 dialogue semantic.medical.care.assisted
   say [role=start_patch_npc] as start_patch_npc:
-    "Hold still, {addressee.name}, let me wrap your {slot.wound.part}."
+    "Hold still, {listener.name}, let me wrap your {slot.wound.part}."
   say [role=start_patch_player] as start_patch_player:
     "Hold still—let me get a clean wrap on your {slot.wound.part}."
   say [role=start_change_dirty] as start_change_dirty:
@@ -87,14 +87,14 @@ dialogue semantic.medical.care.assisted
   say [role=complete_change_dirty] as complete_change_dirty:
     "Fresh dressing is on your {slot.wound.part}. Keep it clean."
   say [role=patient_thanks] as patient_thanks:
-    "Thanks for patching up my {slot.wound.part}, {addressee.name}—owe you one."
+    "Thanks for patching up my {slot.wound.part}, {listener.name}—owe you one."
   say [role=patient_moved_away, actor.social_style=hostile|guarded|withdrawn] as moved_away_guarded:
-    "Hey, stop moving! I can't bandage you if you keep walking off, {addressee.name}."
+    "Hey, stop moving! I can't bandage you if you keep walking off, {listener.name}."
   say [role=patient_moved_away, actor.social_style=warm|friendly|protective] as moved_away_warm:
-    "Whoa, hold still {addressee.name}! Stand put for a second so I can finish wrapping your {slot.wound.part}."
+    "Whoa, hold still {listener.name}! Stand put for a second so I can finish wrapping your {slot.wound.part}."
   say [role=patient_moved_away] as moved_away_default:
-    "Stop moving, {addressee.name}! Can't wrap your {slot.wound.part} while you're walking away."
+    "Stop moving, {listener.name}! Can't wrap your {slot.wound.part} while you're walking away."
   say [role=hostile_interrupted] as hostile_interrupted:
-    "Forget the bandage for a second—hostiles! Watch out, {addressee.name}!"
+    "Forget the bandage for a second—hostiles! Watch out, {listener.name}!"
   say [default] as default:
     "Hold still, let me patch up that {slot.wound.part}."

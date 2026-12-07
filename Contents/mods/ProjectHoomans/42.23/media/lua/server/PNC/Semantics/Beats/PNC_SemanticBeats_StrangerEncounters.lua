@@ -688,7 +688,7 @@ function Beats.TryCrossFactionEncounter(groups, now, density, audit)
                                 anchor = a,
                                 partner = b,
                                 tokens = {
-                                    ["addressee.name"] = ref.NameFor(a, b, { role = "vocative", unknownAddress = "stranger" }),
+                                    ["listener.name"] = ref.NameFor(a, b, { role = "vocative", unknownAddress = "stranger" }),
                                 },
                             }, now)
                             if ok then
@@ -764,7 +764,7 @@ function Beats.TryCrossFactionEncounter(groups, now, density, audit)
                                 end
 
                                 local standoffTokens = {
-                                    ["addressee.name"] = "stranger",
+                                    ["listener.name"] = "stranger",
                                     ["speaker.name"] = firstNameOf(a),
                                     ["claimed.name"] = firstNameOf(b),
                                     ["slot.weapon"] = firearmA.weaponLabel or "gun",
@@ -847,7 +847,7 @@ function Beats.TryCrossFactionEncounter(groups, now, density, audit)
                                     or (act == "CLARIFY" and "territory_resolve_cautious" or "territory_resolve_welcome")
                             end
                             local tTokens = {
-                                ["addressee.name"] = "stranger",
+                                ["listener.name"] = "stranger",
                                 ["speaker.name"] = firstNameOf(a),
                                 ["claimed.name"] = firstNameOf(b),
                             }
@@ -899,7 +899,7 @@ function Beats.TryCrossFactionEncounter(groups, now, density, audit)
                                         or (act == "CLARIFY" and "aid_resolve_understand" or "aid_resolve_grateful")
                                 end
                                 local aidTokens = {
-                                    ["addressee.name"] = "friend",
+                                    ["listener.name"] = "friend",
                                     ["speaker.name"] = firstNameOf(a),
                                     ["claimed.name"] = firstNameOf(b),
                                     ["slot.need"] = needLabel,

@@ -4,51 +4,51 @@ namespace hoomans
 
 dialogue semantic.world.base.setup
   say [role=open_air_open] as open_air_open:
-    "Are you sure this is our base, {addressee.name}? Why's it got no walls?"
-    "Hold on, {addressee.name}—we're setting up camp right out in the open? No roof, no walls?"
-    "Uh, {addressee.name}... are we really calling an empty patch of ground our base? We're wide open out here!"
+    "Are you sure this is our base, {listener.name}? Why's it got no walls?"
+    "Hold on, {listener.name}—we're setting up camp right out in the open? No roof, no walls?"
+    "Uh, {listener.name}... are we really calling an empty patch of ground our base? We're wide open out here!"
   say [role=open_air_reply] as open_air_reply:
-    "Yeah, we're exposed on all sides, {addressee.name}—we'd better haul some planks and put up walls fast."
-    "Not much cover yet, {addressee.name}, that's for sure. First storm or herd rolls through and we'll feel it."
-    "I'm with you, {addressee.name}. Either we build a perimeter quick or we expand into a real building."
+    "Yeah, we're exposed on all sides, {listener.name}—we'd better haul some planks and put up walls fast."
+    "Not much cover yet, {listener.name}, that's for sure. First storm or herd rolls through and we'll feel it."
+    "I'm with you, {listener.name}. Either we build a perimeter quick or we expand into a real building."
   say [role=open_air_chime] as open_air_chime:
     "At least we've got room to build—let's keep watch until there's a wall at our backs."
     "Better start gathering lumber before dark, or it's gonna be a long night."
 
   say [role=partial_shelter_open] as partial_shelter_open:
-    "Not bad, {addressee.name}—we've got some indoor cover here plus yard space to work with."
-    "Half roof, half open air, {addressee.name}. Good start if we expand inside or fence off the yard."
-    "I can see the plan, {addressee.name}—shelter inside and space out back for storage or crops."
+    "Not bad, {listener.name}—we've got some indoor cover here plus yard space to work with."
+    "Half roof, half open air, {listener.name}. Good start if we expand inside or fence off the yard."
+    "I can see the plan, {listener.name}—shelter inside and space out back for storage or crops."
   say [role=partial_shelter_reply] as partial_shelter_reply:
-    "Agreed, {addressee.name}. Let's claim more of the interior when we can so everyone's got a dry spot."
-    "Works for me, {addressee.name}—just keep an eye on the open side until it's walled off."
+    "Agreed, {listener.name}. Let's claim more of the interior when we can so everyone's got a dry spot."
+    "Works for me, {listener.name}—just keep an eye on the open side until it's walled off."
   say [role=partial_shelter_chime] as partial_shelter_chime:
     "Once we set up a living area and some beds inside, this place will feel solid."
 
   say [role=enclosed_indoor_open] as enclosed_indoor_open:
-    "Solid walls and a roof over our heads, {addressee.name}—this could actually feel like home."
-    "Now this is a proper base, {addressee.name}. Four walls, a roof, and room to breathe."
-    "Good call claiming this place, {addressee.name}. Way better than sleeping out in the open."
+    "Solid walls and a roof over our heads, {listener.name}—this could actually feel like home."
+    "Now this is a proper base, {listener.name}. Four walls, a roof, and room to breathe."
+    "Good call claiming this place, {listener.name}. Way better than sleeping out in the open."
   say [role=enclosed_indoor_reply] as enclosed_indoor_reply:
     "Right? Let's check the windows, claim our beds, and get everyone settled in."
-    "Feels good to have a real roof again, {addressee.name}. We can make this place work."
+    "Feels good to have a real roof again, {listener.name}. We can make this place work."
   say [role=enclosed_indoor_chime] as enclosed_indoor_chime:
     "I'll help get the living space sorted out once we're unpacked."
 
   say [role=walls_added_open] as walls_added_open:
-    "Now we're talking, {addressee.name}—actual walls and a roof inside our base!"
-    "Oh thank goodness, {addressee.name}—we finally expanded into some real shelter."
+    "Now we're talking, {listener.name}—actual walls and a roof inside our base!"
+    "Oh thank goodness, {listener.name}—we finally expanded into some real shelter."
   say [role=walls_added_reply] as walls_added_reply:
-    "Much better than standing out in the open, {addressee.name}. I'm moving my gear inside."
-    "That's a huge upgrade, {addressee.name}. Feels way safer already."
+    "Much better than standing out in the open, {listener.name}. I'm moving my gear inside."
+    "That's a huge upgrade, {listener.name}. Feels way safer already."
   say [role=walls_added_chime] as walls_added_chime:
     "About time we had a dry ceiling to sleep under."
 
   say [role=room_designated_open] as room_designated_open:
-    "Nice—we've got a proper room set up now, {addressee.name}. Place is starting to feel organized."
-    "Look at that, {addressee.name}—actual rooms in the base now. Feels almost civilized."
+    "Nice—we've got a proper room set up now, {listener.name}. Place is starting to feel organized."
+    "Look at that, {listener.name}—actual rooms in the base now. Feels almost civilized."
   say [role=room_designated_reply] as room_designated_reply:
-    "Makes a big difference having a real spot to unwind between runs, {addressee.name}."
-    "Yeah, beats standing around in the hallway, {addressee.name}."
+    "Makes a big difference having a real spot to unwind between runs, {listener.name}."
+    "Yeah, beats standing around in the hallway, {listener.name}."
   say [role=room_designated_chime] as room_designated_chime:
     "Keep expanding the base like this and nobody's gonna want to leave."

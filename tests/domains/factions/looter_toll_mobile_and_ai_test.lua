@@ -378,7 +378,7 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.truthy(PNC.FactionTolls.IsStandoffActive(looter, trader), "hold-fire standoff active")
         T.equal(env.beats[1].poolID, "semantic.world.toll.demand", "used world_looter_toll.convo pool")
         T.equal(env.beats[1].role, "toll_demand_item_cash_open", "MarketSense picked Leather Jacket + cash demand")
-        T.equal(env.beats[1].tokens["slot.item.name"], "Leather Jacket", "MarketSense item name in slot token")
+        T.equal(env.beats[1].tokens["slot.item"], "Leather Jacket", "MarketSense item name in slot token")
 
         -- Step 2 (~3s later): trader speaks reply, still holding fire.
         PNC.FactionTolls.PumpActiveStandoffs(9000, 10.0)
@@ -512,15 +512,15 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         -- Load TokenFormatter so EmitTollConvoBeat attaches canonical addressee.* pronouns
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/TokenFormatter_Grammar.lua")
 
-        -- +4s -> leader gloats with canonical feminine pronoun ('addressee.pos' == 'her')
+        -- +4s -> leader gloats with canonical feminine pronoun ('listener.his_her' == 'her')
         PNC.FactionTolls.Pump(15000)
         local sawGloatLeader = false
         for i = 1, #env.beats do
             if env.beats[i].role == "toll_gloat_leader" then
                 sawGloatLeader = true
-                T.equal(env.beats[i].tokens["addressee.pos"], "her", "female victim gets canonical 'addressee.pos' == 'her'")
-                T.equal(env.beats[i].tokens["addressee.obj"], "her", "female victim gets canonical 'addressee.obj' == 'her'")
-                T.equal(env.beats[i].tokens["addressee.sub"], "she", "female victim gets canonical 'addressee.sub' == 'she'")
+                T.equal(env.beats[i].tokens["listener.his_her"], "her", "female victim gets canonical 'listener.his_her' == 'her'")
+                T.equal(env.beats[i].tokens["listener.him_her"], "her", "female victim gets canonical 'listener.him_her' == 'her'")
+                T.equal(env.beats[i].tokens["listener.he_she"], "she", "female victim gets canonical 'listener.he_she' == 'she'")
             end
         end
         T.truthy(sawGloatLeader, "leader emitted post-robbery gloat")

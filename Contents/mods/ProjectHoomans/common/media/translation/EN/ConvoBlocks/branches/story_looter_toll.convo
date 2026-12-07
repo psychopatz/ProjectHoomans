@@ -7,10 +7,10 @@ story convo.faction.looter_toll
   guard safe_to_talk
 
   say [default]:
-    "Hold it right there, {term.address}! Nice {slot.item.name}—how about you hand that over with ${slot.toll.amount} and we leave you in one piece?"
+    "Hold it right there, {term.address}! Nice {slot.item}—how about you hand that over with ${slot.toll.amount} and we leave you in one piece?"
 
     choice pay (intent=ACCEPT, subject=TOLL, utility=caution, ai_bias=caution+|compassion+|bravery-|shaken+):
-      label: "Pay the toll (${slot.toll.amount} / {slot.item.name})"
+      label: "Pay the toll (${slot.toll.amount} / {slot.item})"
       say: "Fine, take it—just keep your weapons lowered and let us pass."
 
       reply [actor.style=aggressive|hostile]:

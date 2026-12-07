@@ -4,8 +4,8 @@ namespace hoomans
 
 extend semantic.banter.group
   say [topic=supplies_check, role=open] as supplies_open:
-    "How are we holding up on food and water, {addressee.name}?"
-    "We should keep an eye out for extra bandages and canned goods next stop, {addressee.name}."
+    "How are we holding up on food and water, {listener.name}?"
+    "We should keep an eye out for extra bandages and canned goods next stop, {listener.name}."
   say [topic=supplies_check, role=reply] as supplies_reply:
     "Enough to get by for now, but I wouldn't turn down a clean supply run."
     "Agreed—never hurts to top off our packs while we still find untouched shelves."

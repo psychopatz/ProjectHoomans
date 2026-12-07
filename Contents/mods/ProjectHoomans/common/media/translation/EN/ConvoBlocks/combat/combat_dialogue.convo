@@ -4,67 +4,67 @@ namespace hoomans
 
 dialogue combat.callout.reply_alerted
   say [topic=alerted_neutral] as alerted_neutral:
-    "Heard you, {addressee.name}! Looking for {target.name} {scene.location} now!"
+    "Heard you, {listener.name}! Looking for {target.name} {scene.location} now!"
   say [topic=alerted_tactical] as alerted_tactical:
-    "Copy contact, {addressee.name}! Scanning for {target.name} {scene.location}!"
+    "Copy contact, {listener.name}! Scanning for {target.name} {scene.location}!"
   say [topic=alerted_hostile] as alerted_hostile:
-    "Keep {target.name} busy {scene.location}, {addressee.name}! Coming over now!"
+    "Keep {target.name} busy {scene.location}, {listener.name}! Coming over now!"
   say [topic=blindside_reply] as blindside_reply:
-    "Whoa, good catch, {addressee.name}! I'm on it!"
+    "Whoa, good catch, {listener.name}! I'm on it!"
   say [topic=last_one_reply] as last_one_reply:
-    "Finish it off, {addressee.name}, I've got your back!"
+    "Finish it off, {listener.name}, I've got your back!"
 
 dialogue combat.callout.reply_defensive
   say [topic=defensive_neutral] as defensive_neutral:
-    "Whoa, {addressee.name}, keeping clear of {target.name} {scene.location}!"
+    "Whoa, {listener.name}, keeping clear of {target.name} {scene.location}!"
   say [topic=defensive_shaken] as defensive_shaken:
-    "Be careful with {target.name} {scene.location}, {addressee.name}, I'm staying back!"
+    "Be careful with {target.name} {scene.location}, {listener.name}, I'm staying back!"
   say [topic=wingman_defensive] as wingman_defensive:
-    "You handle {target.name}, {addressee.name}! I'm staying clear!"
+    "You handle {target.name}, {listener.name}! I'm staying clear!"
 
 dialogue combat.callout.reply_engage
   say [topic=engaging_neutral] as engaging_neutral:
-    "I see {target.name} {scene.location}, {addressee.name}! Moving in!"
+    "I see {target.name} {scene.location}, {listener.name}! Moving in!"
   say [topic=engaging_tactical] as engaging_tactical:
-    "Visual confirmed on {target.name} {scene.location}, {addressee.name}, engaging!"
+    "Visual confirmed on {target.name} {scene.location}, {listener.name}, engaging!"
   say [topic=engaging_hostile] as engaging_hostile:
-    "Got {target.name} in my sights {scene.location}, {addressee.name}! Finishing this!"
+    "Got {target.name} in my sights {scene.location}, {listener.name}! Finishing this!"
   say [topic=engaging_shaken] as engaging_shaken:
-    "Oh shit, {addressee.name}, {target.name}?! Stay right by me!"
+    "Oh shit, {listener.name}, {target.name}?! Stay right by me!"
   say [topic=engaging_brave] as engaging_brave:
-    "I'm ready, {addressee.name}. Let's drop {target.name}."
+    "I'm ready, {listener.name}. Let's drop {target.name}."
   say [topic=engaging_aggressive] as engaging_aggressive:
-    "Hell yeah, {addressee.name}, save {target.name} for me!"
+    "Hell yeah, {listener.name}, save {target.name} for me!"
   say [topic=engaging_supportive] as engaging_supportive:
-    "Stay behind me if it gets ugly, {addressee.name}!"
+    "Stay behind me if it gets ugly, {listener.name}!"
   say [topic=engaging_exhausted] as engaging_exhausted:
-    "I'm beat, {addressee.name}, but I'll still watch your flank."
+    "I'm beat, {listener.name}, but I'll still watch your flank."
   say [topic=anchor_combat] as anchor_combat:
-    "I've got the rear covered, {addressee.name}!"
+    "I've got the rear covered, {listener.name}!"
   say [topic=anchor_tactical] as anchor_tactical:
-    "Rear guard set, {addressee.name}, push forward!"
+    "Rear guard set, {listener.name}, push forward!"
 
 dialogue combat.callout.reply_wingman
   say [topic=engaging_neutral] as engaging_neutral:
-    "Right behind you, {addressee.name}! I'll flank {target.name}!"
+    "Right behind you, {listener.name}! I'll flank {target.name}!"
   say [topic=engaging_tactical] as engaging_tactical:
-    "Flanking wide, {addressee.name}, keep {target.name} pinned!"
+    "Flanking wide, {listener.name}, keep {target.name} pinned!"
   say [topic=engaging_hostile] as engaging_hostile:
-    "Save some of {target.name} for me, {addressee.name}! Going around!"
+    "Save some of {target.name} for me, {listener.name}! Going around!"
   say [topic=shaken] as shaken:
-    "Oh shit, there's more? Stay close, {addressee.name}!"
+    "Oh shit, there's more? Stay close, {listener.name}!"
   say [topic=brave] as brave:
-    "I'm ready too, {addressee.name}. Let's finish them."
+    "I'm ready too, {listener.name}. Let's finish them."
   say [topic=aggressive] as aggressive:
-    "Save one for me, {addressee.name}!"
+    "Save one for me, {listener.name}!"
   say [topic=alerted_neutral] as alerted_neutral:
-    "Moving up behind you, {addressee.name}! Watching for {target.name}!"
+    "Moving up behind you, {listener.name}! Watching for {target.name}!"
   say [topic=alerted_tactical] as alerted_tactical:
-    "Covering your six, {addressee.name}, scanning for {target.name}!"
+    "Covering your six, {listener.name}, scanning for {target.name}!"
 
 dialogue combat.callout.threat
   say [topic=zombie_neutral] as zombie_neutral:
-    "Heads up, {addressee.name}, {target.name} moving {scene.location}!"
+    "Heads up, {listener.name}, {target.name} moving {scene.location}!"
   say [topic=zombie_tactical] as zombie_tactical:
     "Contact, {scene.location}! {target.name}, weapons up!"
   say [topic=zombie_hostile] as zombie_hostile:
@@ -78,57 +78,57 @@ dialogue combat.callout.threat
   say [topic=crawler] as crawler:
     "Watch your feet! Got {target.name} dragging {scene.location}!"
   say [topic=blindside] as blindside:
-    "Look out, {addressee.name}! Got {target.name} right behind you!"
+    "Look out, {listener.name}! Got {target.name} right behind you!"
   say [topic=last_one] as last_one:
     "Just this last one left! Put {target.name} down!"
 
 dialogue combat.checkin.reply
   say [topic=ok] as ok:
-    "All good here, {addressee.name}, barely broke a sweat."
+    "All good here, {listener.name}, barely broke a sweat."
 
 dialogue combat.checkin.warn
   say [topic=injured] as injured:
-    "All clear! Are you okay, {addressee.name}?"
+    "All clear! Are you okay, {listener.name}?"
   say [topic=clear] as clear:
-    "That's the last of them, {addressee.name}. Everybody good?"
+    "That's the last of them, {listener.name}. Everybody good?"
 
 dialogue condition.stamina.reply
   say [topic=cover_winded] as cover_winded:
-    "I've got you covered, {addressee.name}! Catch your breath!"
+    "I've got you covered, {listener.name}! Catch your breath!"
 
 dialogue condition.stamina.warn
   say [topic=winded] as winded:
-    "Whoa, {addressee.name}, give me a second to catch my breath."
+    "Whoa, {listener.name}, give me a second to catch my breath."
   say [topic=exhausted] as exhausted:
-    "I'm completely gassed, {addressee.name}! Cover me while I catch my breath!"
+    "I'm completely gassed, {listener.name}! Cover me while I catch my breath!"
 
 dialogue medical.bandage.cover_reply
   say [topic=cover_bandage] as cover_bandage:
-    "I've got you covered, {addressee.name}! Take your time!"
+    "I've got you covered, {listener.name}! Take your time!"
 
 dialogue medical.bandage.cover_warn
   say [topic=self] as self:
-    "Cover me, {addressee.name}, I'm bandaging up!"
+    "Cover me, {listener.name}, I'm bandaging up!"
   say [topic=ally] as ally:
-    "Cover us {scene.location}, {addressee.name}, I'm bandaging {target.name}!"
+    "Cover us {scene.location}, {listener.name}, I'm bandaging {target.name}!"
 
 dialogue medical.injury.status_reply
   say [topic=injured_has_bandage] as injured_has_bandage:
-    "I'm bleeding a bit, {addressee.name}, got bandages on me so I'll patch it up."
+    "I'm bleeding a bit, {listener.name}, got bandages on me so I'll patch it up."
   say [topic=injured_no_bandage] as injured_no_bandage:
-    "I'm bleeding, {addressee.name}, and I'm out of bandages!"
+    "I'm bleeding, {listener.name}, and I'm out of bandages!"
   say [topic=medic_has_bandage] as medic_has_bandage:
-    "Hang on, {addressee.name}, I've got a spare bandage! Hold still!"
+    "Hang on, {listener.name}, I've got a spare bandage! Hold still!"
   say [topic=medic_no_bandage] as medic_no_bandage:
-    "I'm out too, {addressee.name}! Keep pressure on it while we look for bandages!"
+    "I'm out too, {listener.name}! Keep pressure on it while we look for bandages!"
 
 dialogue world.weather.rain_reply
   say [topic=rain_reply] as rain_reply:
-    "Tell me about it, {addressee.name}. Keep your eyes peeled, rain hides their footsteps."
+    "Tell me about it, {listener.name}. Keep your eyes peeled, rain hides their footsteps."
 
 dialogue world.weather.rain_warn
   say [topic=rain_open] as rain_open:
-    "Great, it's starting to pour, {addressee.name}. We might want some cover soon."
+    "Great, it's starting to pour, {listener.name}. We might want some cover soon."
 
 dialogue combat.horde.ack
   say [topic=avoid_default] as avoid_default:
@@ -306,7 +306,7 @@ dialogue combat.reaction.kill_witness_supportive
 
 dialogue combat.assault.betrayal
   say [default] as default:
-    "I wasn't even looking for a fight, {addressee.name}! Now you're dead!"
+    "I wasn't even looking for a fight, {listener.name}! Now you're dead!"
   say [topic=shaken] as shaken:
     "Why are you attacking me?! Stay back! I'll fight if I have to!"
   say [topic=brave] as brave:
@@ -316,19 +316,19 @@ dialogue combat.assault.betrayal
 
 dialogue combat.assault.friendly_fire
   say [topic=first] as first:
-    "Whoa, easy there, {addressee.name}! I'm on your side!"
+    "Whoa, easy there, {listener.name}! I'm on your side!"
   say [topic=warn] as warn:
-    "Seriously, {addressee.name}, knock it off with the shoving!"
+    "Seriously, {listener.name}, knock it off with the shoving!"
   say [topic=penalty] as penalty:
-    "That does it, {addressee.name}. Keep pulling this stunt and we're going to have real trouble."
+    "That does it, {listener.name}. Keep pulling this stunt and we're going to have real trouble."
 
 dialogue combat.assault.hostile_taunt
   say [topic=backpack] as backpack:
-    "Nice {slot.loot.name} on your back! Drop it before I pry it off you!"
+    "Nice {slot.item} on your back! Drop it before I pry it off you!"
   say [topic=weapon] as weapon:
-    "Nice {slot.loot.name} you've got there! It'll look better in my hands!"
+    "Nice {slot.item} you've got there! It'll look better in my hands!"
   say [topic=money] as money:
-    "Still carrying {slot.loot.name} around like banks still matter? Drop your pack!"
+    "Still carrying {slot.item} around like banks still matter? Drop your pack!"
   say [topic=general] as general:
     "Empty your pockets now or bleed for every scrap you're carrying!"
 
