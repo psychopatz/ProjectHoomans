@@ -1,14 +1,31 @@
-# Subject: TACTICAL FLEE & FAR-MIGRATION CALLOUTS.
+# Subject: TACTICAL FLEE & FAR-MIGRATION CALLOUTS (Archetype, Grounded, & Carrier Variants).
 language EN
 namespace hoomans
 
 dialogue semantic.combat.flee
+  say [role=flee_looter_open] as flee_looter_open:
+    "This mark's crazy—bail! We'll hit an easier target!"
+    "Not worth bleeding out over scraps—scatter!"
+    "Screw this score—fall back before we all end up dead!"
+  say [role=flee_civilian_open] as flee_civilian_open:
+    "Don't hurt me—I'm getting out of here!"
+    "Please, just let me run! I don't want any trouble!"
+    "Stay back—I'm leaving!"
+  say [role=flee_grounded_open] as flee_grounded_open:
+    "Don't leave me here! Somebody grab me!"
+    "Wait—I can't get up! Help me!"
+    "Hey! Don't run off without me—I'm down!"
+  say [role=flee_carrying_open] as flee_carrying_open:
+    "Got you, hang on—I'm getting us out of here!"
+    "Hold tight, {slot.passenger.name}—we're getting clear of this mess!"
+    "I'm not leaving you behind—moving out!"
   say [role=flee_last_standing_open] as flee_last_standing_open:
     "Everyone's dead—screw this, I'm getting out of here!"
     "I'm the last one left—fall back! I'm not dying for this turf!"
   say [role=flee_spared_open] as flee_spared_open:
     "I'm running—don't shoot! Heading far away from here!"
     "Moving out, hands clear—I'm gone for good!"
+    "Taking my buddy and clearing out—don't shoot!"
   say [role=flee_morale_break_open] as flee_morale_break_open:
     "Too hot—bail out! Scatter and regroup miles from here!"
     "Not worth dying over—I'm out!"

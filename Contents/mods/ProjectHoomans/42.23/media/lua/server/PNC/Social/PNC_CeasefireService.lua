@@ -103,15 +103,112 @@ local function clearCombatTargets(record)
     end
 end
 
-local function emitSurrenderBeat(speaker, responder, role, now)
+local surrenderBeatHookRegistered = false
+
+local function ensureSurrenderBeatHookRegistered(Beats)
+    if surrenderBeatHookRegistered or type(Beats) ~= "table"
+        or type(Beats.RegisterHook) ~= "function"
+    then
+        return
+    end
+    surrenderBeatHookRegistered = true
+    Beats.RegisterHook("combat.surrender", {
+        eventTypes = { "combat.surrender" },
+        priority = 100,
+        cooldownMs = 0,
+        evaluate = function(_, payload)
+            if type(Beats.BuildWorldThread) ~= "function" then return nil end
+            local speaker = payload and (payload.speaker or payload.anchor)
+            if type(speaker) ~= "table" then return nil end
+            return Beats.BuildWorldThread(speaker, payload and payload.partner or nil, {
+                refPrefix = "combat_surrender:" .. tostring(speaker.id or "npc"),
+                family = "combat_surrender",
+                poolID = "semantic.combat.surrender",
+                eventType = "combat_surrender",
+                domain = "combat",
+                channel = "combat",
+                topic = "combat_surrender",
+                openAct = "INFORM",
+                openRole = tostring(payload.role or "surrender_plea_open"),
+                priority = 100,
+                pumpImmediately = true,
+                interruptAmbient = true,
+                cooldowns = { ambientMs = 0, familyMs = 0, speakerMs = 0 },
+                tokens = payload.tokens,
+                allowInCombat = true,
+                context = { topic = "combat_surrender" },
+            })
+        end,
+    })
+end
+
+local function mapSurrenderRole(speaker, role)
+    if role == "surrender_plea" then
+        if type(speaker) == "table" and speaker.health and speaker.health.state == "incapacitated" then
+            return "surrender_plea_grounded_open"
+        end
+        if PNC.FactionTolls and type(PNC.FactionTolls.IsLooterRecord) == "function"
+            and PNC.FactionTolls.IsLooterRecord(speaker) == true
+        then
+            return "surrender_plea_looter_open"
+        end
+        return "surrender_plea_open"
+    end
+    if role == "surrender_accept" then return "surrender_accept_reply" end
+    if role == "surrender_reject" then return "surrender_reject_reply" end
+    if role == "surrender_revoked" then return "surrender_revoked_reply" end
+    if role == "surrender_no_mercy" then return "surrender_no_mercy_reply" end
+    return tostring(role or "surrender_plea_open")
+end
+
+local function pickSurrenderDemand(npcRecord)
+    if type(npcRecord) ~= "table" then return nil, nil, 0 end
+    local candidates = {}
+    local inv = npcRecord.inventory
+    if type(inv) == "table" and type(inv.items) == "table" then
+        for i = 1, #inv.items do
+            local item = inv.items[i]
+            local isWorn = type(item) == "table" and item.equipped == true
+            local ft = type(item) == "table" and (item.fullType or item.type) or (type(item) == "string" and item or nil)
+            if ft and tostring(ft) ~= "" and not isWorn then
+                local label = (type(item) == "table" and (item.name or item.displayName))
+                    or tostring(ft):gsub("^[^%.]+%.", "")
+                candidates[#candidates + 1] = { fullType = tostring(ft), name = tostring(label) }
+            end
+        end
+    end
+    local cash = math.floor(tonumber(npcRecord.cash) or 0)
+    if #candidates > 0 then
+        local idx = (type(ZombRand) == "function" and (ZombRand(#candidates) + 1)) or math.random(1, #candidates)
+        local pick = candidates[idx] or candidates[1]
+        return pick.name, pick.fullType, cash
+    end
+    return nil, nil, cash
+end
+
+local function emitSurrenderBeat(speaker, responder, role, now, extraTokens)
     local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    local mappedRole = mapSurrenderRole(speaker, role)
     if Beats and type(Beats.Emit) == "function" then
+        ensureSurrenderBeatHookRegistered(Beats)
+        local addrName = "stranger"
+        if responder and PNC.ActorReference and type(PNC.ActorReference.NameFor) == "function" then
+            addrName = PNC.ActorReference.NameFor(speaker, responder, {
+                role = "vocative",
+                unknownAddress = "stranger",
+            }) or "stranger"
+        end
+        local tokens = {
+            ["addressee.name"] = addrName,
+            ["slot.item.name"] = tostring(extraTokens and extraTokens["slot.item.name"] or "gear"),
+        }
         Beats.Emit("combat.surrender", {
             anchor = speaker,
             speaker = speaker,
             partner = responder,
-            role = role,
+            role = mappedRole,
             poolID = "semantic.combat.surrender",
+            tokens = tokens,
             anim = role == "surrender_plea" and "surrender" or nil,
             animDurationMs = 5000,
             voice = role == "surrender_plea" and "surrender" or nil,
@@ -188,7 +285,13 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
                 })
             end
         end
-        emitSurrenderBeat(surrenderer, primaryOpp, "surrender_plea", now)
+        local demandItemName, demandItemFullType, demandCash = pickSurrenderDemand(surrenderer)
+        st.demandedItemName = demandItemName
+        st.demandedItemFullType = demandItemFullType
+        st.demandedCash = demandCash
+        emitSurrenderBeat(surrenderer, primaryOpp, "surrender_plea", now, {
+            ["slot.item.name"] = demandItemName or "gear",
+        })
         local targetPlayer = primaryOpp.actor
         if not targetPlayer and primaryOpp.id and PNC.Core and type(PNC.Core.ResolvePlayerByUsername) == "function" then
             targetPlayer = PNC.Core.ResolvePlayerByUsername(primaryOpp.id)
@@ -202,6 +305,9 @@ function Ceasefire.AttemptSurrender(surrenderer, opponents, opts)
                 surrendererID = tostring(surrenderer.id or ""),
                 leaderNPCID = tostring(surrenderer.id or ""),
                 npcName = tostring(surrenderer.name or "Survivor"),
+                demandItemName = demandItemName,
+                demandItemFullType = demandItemFullType,
+                demandCash = demandCash,
                 conflictKey = key,
                 storyID = "convo.combat.surrender_mercy",
             })
@@ -335,12 +441,33 @@ function Ceasefire.ResolveMercyDecision(npcRecord, playerRef, decision, opts)
     if choice == "spare" or choice == "drop_gear" then
         local droppedCount = choice == "drop_gear" and dropSurrendererGear(npcRecord) or 0
         st.activeUntil = hours + CEASEFIRE_DURATION_HOURS
+        -- Record active ceasefire under (playerKey, npcFaction) and (playerKey, npcId)
+        -- so BOTH player companions and the spared NPC's squad hold fire until re-provoked.
+        local npcFid = (PNC.Factions and type(PNC.Factions.GetFactionID) == "function"
+            and PNC.Factions.GetFactionID(npcRecord))
+            or npcRecord.factionID or npcRecord.factionId
+        if oppKey and npcFid then
+            local fst = getOrCreateConflict(conflictKey(oppKey, tostring(npcFid)))
+            if fst.revoked ~= true then
+                fst.attempted = true
+                fst.activeUntil = math.max(tonumber(fst.activeUntil) or 0, hours + CEASEFIRE_DURATION_HOURS)
+            end
+        end
+        if oppKey and npcRecord.id then
+            local nst = getOrCreateConflict(conflictKey(oppKey, tostring(npcRecord.id)))
+            if nst.revoked ~= true then
+                nst.attempted = true
+                nst.activeUntil = math.max(tonumber(nst.activeUntil) or 0, hours + CEASEFIRE_DURATION_HOURS)
+            end
+        end
         clearCombatTargets(npcRecord)
-        if PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
+        local isDowned = npcRecord.health and npcRecord.health.state == "incapacitated"
+        if not isDowned and PNC.BehaviorFlee and type(PNC.BehaviorFlee.StartFlee) == "function" then
             PNC.BehaviorFlee.StartFlee(npcRecord, {
                 threatX = playerRef.x,
                 threatY = playerRef.y,
                 reason = "spared",
+                sparedRescue = true,
             }, now)
         end
         emitSurrenderBeat(npcRecord, playerRef, "surrender_accept", now)

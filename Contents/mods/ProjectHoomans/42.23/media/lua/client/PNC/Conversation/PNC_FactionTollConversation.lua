@@ -87,9 +87,15 @@ end
 function TollConvo.BuildChoices(demand)
     demand = type(demand) == "table" and demand or {}
     if demand.kind == "surrender_mercy" then
+        local demandLabel = "Drop your gear and get out"
+        if demand.demandItemName and tostring(demand.demandItemName) ~= "" then
+            demandLabel = "Demand " .. tostring(demand.demandItemName) .. " and let them go"
+        elseif (tonumber(demand.demandCash) or 0) > 0 then
+            demandLabel = "Demand $" .. tostring(math.floor(tonumber(demand.demandCash))) .. " and let them go"
+        end
         return {
-            { id = "spare", label = "Spare them — let them run", enabled = true, intent = "ACCEPT", subject = "SURRENDER" },
-            { id = "drop_gear", label = "Drop your gear and get out", enabled = true, intent = "DEMAND", subject = "SURRENDER" },
+            { id = "spare", label = "Spare them freely", enabled = true, intent = "ACCEPT", subject = "SURRENDER" },
+            { id = "drop_gear", label = demandLabel, enabled = true, intent = "DEMAND", subject = "SURRENDER" },
             { id = "no_mercy", label = "No mercy", enabled = true, intent = "REFUSE", subject = "SURRENDER" },
         }
     end

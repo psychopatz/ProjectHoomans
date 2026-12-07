@@ -3,6 +3,12 @@ language EN
 namespace hoomans
 
 dialogue semantic.combat.surrender
+  say [role=surrender_plea_looter_open] as surrender_plea_looter_open:
+    "Alright, alright—you win! Take my {slot.item.name}, just let me grab my crew and walk!"
+    "Easy! Hands up—we picked the wrong mark! Take what you want and let us go!"
+  say [role=surrender_plea_grounded_open] as surrender_plea_grounded_open:
+    "Wait—don't finish me! I'm down, I can't even fight—take my {slot.item.name} and let me live!"
+    "Please, I'm bleeding out here—spare me and you can have whatever I've got!"
   say [role=surrender_plea_open, actor.style=brave] as surrender_plea_brave:
     "Hold fire, {addressee.name}! Hands are up—you won this round, let's call a truce!"
   say [role=surrender_plea_open, actor.style=shaken] as surrender_plea_shaken:

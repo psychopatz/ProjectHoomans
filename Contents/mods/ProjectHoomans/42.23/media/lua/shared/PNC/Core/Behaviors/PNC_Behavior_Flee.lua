@@ -97,6 +97,103 @@ local function nowMs(at)
     return 0
 end
 
+local fleeBeatHookRegistered = false
+
+local function ensureFleeBeatHookRegistered(Beats)
+    if fleeBeatHookRegistered or type(Beats) ~= "table"
+        or type(Beats.RegisterHook) ~= "function"
+    then
+        return
+    end
+    fleeBeatHookRegistered = true
+    Beats.RegisterHook("combat.flee", {
+        eventTypes = { "combat.flee" },
+        priority = 95,
+        cooldownMs = 150,
+        evaluate = function(_, payload)
+            if type(Beats.BuildWorldThread) ~= "function" then return nil end
+            local speaker = payload and (payload.speaker or payload.anchor)
+            if type(speaker) ~= "table" then return nil end
+            return Beats.BuildWorldThread(speaker, payload and payload.partner or nil, {
+                refPrefix = "combat_flee:" .. tostring(speaker.id or "npc"),
+                family = "combat_flee",
+                poolID = "semantic.combat.flee",
+                eventType = "combat_flee",
+                domain = "combat",
+                channel = "combat",
+                topic = "combat_flee",
+                openAct = "WARN",
+                openRole = tostring(payload.role or "flee_morale_break_open"),
+                priority = 95,
+                pumpImmediately = true,
+                interruptAmbient = true,
+                cooldowns = { ambientMs = 0, familyMs = 0, speakerMs = 0 },
+                tokens = payload.tokens,
+                allowInCombat = true,
+                context = { topic = "combat_flee" },
+            })
+        end,
+    })
+end
+
+local function resolveFleeRole(record, reason, opts)
+    opts = type(opts) == "table" and opts or {}
+    if opts.carrying == true
+        or (PNC.ActorControl and type(PNC.ActorControl.IsLocomotiveCarrier) == "function"
+            and PNC.ActorControl.IsLocomotiveCarrier(record) == true)
+    then
+        return "flee_carrying_open"
+    end
+    if record and record.health and record.health.state == "incapacitated" then
+        return "flee_grounded_open"
+    end
+    if reason == "spared" then return "flee_spared_open" end
+    if reason == "last_standing" then return "flee_last_standing_open" end
+    if PNC.FactionTolls and type(PNC.FactionTolls.IsLooterRecord) == "function"
+        and PNC.FactionTolls.IsLooterRecord(record) == true
+    then
+        return "flee_looter_open"
+    end
+    local tc = tostring(record and record.tacticalClass or "")
+    if tc == "neutral" then return "flee_civilian_open" end
+    return "flee_morale_break_open"
+end
+
+function Flee.EmitFleeBeat(record, role, tokens, at)
+    local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
+    if not Beats or type(Beats.Emit) ~= "function" then return false end
+    ensureFleeBeatHookRegistered(Beats)
+    local now = nowMs(at)
+    local Perf = PNC.Semantics and PNC.Semantics.SpeechPerformance or nil
+    if Perf and type(Perf.Interrupt) == "function" and type(record) == "table" then
+        pcall(Perf.Interrupt, record, "combat_flee_override", now)
+    end
+    Beats.Emit("combat.flee", {
+        anchor = record,
+        speaker = record,
+        role = tostring(role or "flee_morale_break_open"),
+        poolID = "semantic.combat.flee",
+        tokens = tokens,
+        allowInCombat = true,
+    }, now)
+    return true
+end
+
+function Flee.EmitCarryingFleeBeat(carrier, passenger, at)
+    local pName = "buddy"
+    if passenger and PNC.ActorReference and type(PNC.ActorReference.NameFor) == "function" then
+        pName = PNC.ActorReference.NameFor(carrier, passenger, {
+            role = "vocative",
+            unknownAddress = "buddy",
+        }) or "buddy"
+    elseif type(passenger) == "table" and passenger.name then
+        pName = tostring(passenger.name)
+    end
+    return Flee.EmitFleeBeat(carrier, "flee_carrying_open", {
+        ["slot.passenger.name"] = pName,
+    }, at)
+end
+
 local function isTileStandable(x, y, z)
     local query = PNC.TraversalQuery
     if query and type(query.GetOccupancyReason) == "function" then
@@ -209,27 +306,22 @@ function Flee.StartFlee(record, opts, at)
         migrated = false,
     }
 
-    local Beats = PNC.Semantics and PNC.Semantics.DialogueBeats or nil
-    if Beats and type(Beats.Emit) == "function" then
-        local role = reason == "spared" and "flee_spared"
-            or (reason == "last_standing" and "flee_last_standing" or "flee_morale_break")
-        Beats.Emit("combat.flee", {
-            anchor = record,
-            speaker = record,
-            role = role,
-            poolID = "semantic.combat.flee",
-        }, now)
-    end
+    local role = resolveFleeRole(record, reason, opts)
+    Flee.EmitFleeBeat(record, role, opts.tokens, now)
     local fleeRescue = PNC.CarryService and PNC.CarryService.FleeRescue or nil
     if fleeRescue and type(fleeRescue.ConsiderRescueForFleeingActor) == "function" then
-        fleeRescue.ConsiderRescueForFleeingActor(record, {
+        local rescued = fleeRescue.ConsiderRescueForFleeingActor(record, {
             threatX = tx,
             threatY = ty,
             reason = reason,
+            sparedRescue = opts.sparedRescue == true,
             panic = opts.panic,
             stress = opts.stress,
             threatCount = opts.threatCount,
         })
+        if rescued == true then
+            Flee.EmitCarryingFleeBeat(record, nil, now)
+        end
     end
     return true, record.fleeState
 end

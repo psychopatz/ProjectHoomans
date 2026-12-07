@@ -337,10 +337,30 @@ function Morale.OnAllyDowned(downedRecord, reason, opts)
     opts = type(opts) == "table" and opts or {}
     if type(downedRecord) ~= "table" then return 0 end
     local now = nowMs(opts.now)
-    local standingAllies = collectNearbyStandingAllies(downedRecord)
-    if #standingAllies == 0 then return 0 end
-
     local oppRef = buildOpponentRef(opts.attacker, opts)
+    local standingAllies = collectNearbyStandingAllies(downedRecord)
+
+    -- If this NPC was incapacitated (not killed) and has NO standing squadmates left
+    -- against a human opponent, let them plead for mercy from the ground!
+    if #standingAllies == 0 then
+        if reason ~= "killed"
+            and downedRecord.alive ~= false
+            and oppRef ~= nil
+            and not isPlayerCompanion(downedRecord)
+            and PNC.CeasefireService
+            and type(PNC.CeasefireService.CheckLastManStandingSurrender) == "function"
+        then
+            local ok = PNC.CeasefireService.CheckLastManStandingSurrender(
+                downedRecord,
+                1,
+                { oppRef },
+                { now = now, autoResolve = opts.autoResolve, roll = opts.roll }
+            )
+            if ok then return 1 end
+        end
+        return 0
+    end
+
     local threatX = (oppRef and oppRef.x) or tonumber(opts.threatX) or tonumber(downedRecord.x) or 0
     local threatY = (oppRef and oppRef.y) or tonumber(opts.threatY) or tonumber(downedRecord.y) or 0
 
@@ -377,6 +397,11 @@ function Morale.OnAllyDowned(downedRecord, reason, opts)
                 fledCount = fledCount + 1
             end
         end
+    end
+    if fledCount > 0 and reason ~= "killed" and downedRecord.alive ~= false
+        and PNC.BehaviorFlee and type(PNC.BehaviorFlee.EmitFleeBeat) == "function"
+    then
+        PNC.BehaviorFlee.EmitFleeBeat(downedRecord, "flee_grounded_open", nil, now)
     end
     return fledCount
 end
