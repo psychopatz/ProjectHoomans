@@ -228,6 +228,11 @@ function Policy.EvaluateRelation(observer, target, opts)
     end
 
     -- 6. Authoritative faction intent resolver (covers war, self-defense, pacification, parley).
+    if targetIsPlayer and ((type(observer.hostility) == "table" and observer.hostility.provokedByPlayer == true)
+        or (type(observer.runtime) == "table" and observer.runtime.provokedByPlayer == true))
+    then
+        return "hostile", "provoked_by_player"
+    end
     if PNC.FactionBehavior and type(PNC.FactionBehavior.ResolveIntent) == "function"
         and obsFid
     then

@@ -61,5 +61,22 @@ dialogue semantic.combat.surrender
     "They're beaten—let 'em grab their friend and get out of here."
     "No need for more blood, boss. Let 'em walk."
 
+  say [role=ambush_looter_warn_bystander] as ambush_looter_warn_bystander:
+    "Shut up! And you—keep walking, stranger, unless you want a bullet too!"
+    "Stay out of this! This ain't your fight—move along or you're next!"
+    "Mind your own business, stranger! One more step and we drop you too!"
+  say [role=ambush_companion_chime] as ambush_companion_chime:
+    "Boss, those raiders jumped someone—we stepping in or keeping moving?"
+    "Looks like looters cornered a survivor. Your call—help 'em or stay clear?"
+  say [role=ambush_looter_intimidate_backoff] as ambush_looter_intimidate_backoff:
+    "Alright, alright—not worth dying over! Crew, fall back!"
+    "Tch—too much heat. Leave the mark, we're moving out!"
+  say [role=ambush_neutral_betrayed] as ambush_neutral_betrayed:
+    "Wait—don't just leave me here! Come back!"
+    "You're really just walking away?! Damn you!"
+  say [role=ambush_neutral_rescued_thanks] as ambush_neutral_rescued_thanks:
+    "You actually stepped in—I owe you my life! Thank you!"
+    "I thought I was dead for sure. Thanks for having my back out there!"
+
   say [default] as default:
     "Hands up—ceasefire!"

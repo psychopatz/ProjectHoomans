@@ -546,6 +546,58 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.truthy(PNC.Factions.AreAtWar("fac_gloat", "fac_player") or PNC.Factions.AreAtWar("fac_gloat", "fac_player_g"), "lingering past mock triggers hostility/war")
         T.truthy(leader.isHostile == true, "lingering past mock activates squad aggro")
     end)
+
+    T.test("bystander_ambush_hold_fire_and_intimidate_nerve_check", function()
+        local env = bootstrapTollEnv()
+        local ConflictPolicy = require("PNC/Core/Combat/PNC_ConflictPolicy")
+        local looterFac = { id = "fac_looter_ambush", name = "Iron Dogs", archetypeID = "looter", status = "active", tags = { mobileToll = true } }
+        env.addFaction(looterFac)
+
+        local neutral = { id = "npc_neutral_1", name = "Sam", alive = true, x = 102, y = 100, z = 0, runtime = {} }
+        local looter = {
+            id = "npc_looter_1",
+            name = "Viper",
+            alive = true,
+            factionID = "fac_looter_ambush",
+            x = 100,
+            y = 100,
+            z = 0,
+            hostility = { attackPlayers = true, attackNPCs = true },
+            runtime = {
+                combatTarget = neutral,
+                attackAction = { kind = "firearm" },
+                factionSelfDefenseUntil = 999999,
+            },
+        }
+        local bystanderPlayer = {
+            isPlayer = true,
+            getUsername = function() return "bystander_p1" end,
+            getOnlineID = function() return 1 end,
+            getPrimaryHandItem = function() return nil end,
+        }
+        -- Unprovoked bystander player must NOT be short-circuit attacked while looter fights neutral NPC.
+        local stance1 = ConflictPolicy.EvaluateRelation(looter, bystanderPlayer)
+        T.equal(stance1, "standoff_toll", "looter fighting neutral NPC holds fire on unprovoked bystander player")
+
+        -- Once player provokes looter (e.g., chooses help_neutral), looter becomes hostile to player.
+        looter.hostility.provokedByPlayer = true
+        local stance2 = ConflictPolicy.EvaluateRelation(looter, bystanderPlayer)
+        T.equal(stance2, "hostile", "provoked looter engages player")
+
+        -- Intimidate nerve check: unarmed solo player fails against 2 healthy looters
+        local looter2 = { id = "npc_looter_2", alive = true, health = { current = 100 } }
+        local passWeak = PNC.FactionTollServiceInternal.EvaluateAmbushIntimidateNerve(bystanderPlayer, {}, { looter, looter2 })
+        T.equal(passWeak, false, "unarmed solo player fails nerve check against 2 healthy looters")
+
+        -- Armed player with firearm + 1 companion passes against 2 looters
+        local armedPlayer = {
+            getPrimaryHandItem = function()
+                return { isRanged = function() return true end, IsWeapon = function() return true end }
+            end,
+        }
+        local passStrong = PNC.FactionTollServiceInternal.EvaluateAmbushIntimidateNerve(armedPlayer, { { id = "comp_1" } }, { looter, looter2 })
+        T.equal(passStrong, true, "firearm-armed player + companion passes intimidate nerve check against 2 looters")
+    end)
 end)
 
 T.finish()
