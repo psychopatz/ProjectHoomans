@@ -34,6 +34,10 @@ PNC.NameplateToolFeedbackCatalog = PNC.NameplateToolFeedbackCatalog or {
         key = "UI_PNC_ToolFeedback_AttackDisabled",
         fallback = "Attack disabled",
     },
+    attack_enable = {
+        key = "UI_PNC_ToolFeedback_AttackEnabled",
+        fallback = "Attack enabled",
+    },
 }
 
 return PNC.NameplateToolFeedbackCatalog

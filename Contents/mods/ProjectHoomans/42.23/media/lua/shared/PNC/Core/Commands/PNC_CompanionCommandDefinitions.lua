@@ -550,4 +550,18 @@ Commands.Register({
     squadFollowerEffect = true,
 })
 
+Commands.Register({
+    id = "attack_enable",
+    group = "attack_type",
+    labelKey = "UI_PNC_CommandEnableAttack",
+    label = "Enable Attack",
+    emote = "signalok",
+    icon = "media/ui/Emotes/PNC_EmoteProtect.png",
+    allowGroupScope = true,
+    squadFollowerEffect = true,
+    apply = function(record)
+        return Commands.SetAttackEnabled(record, true, "attack_enable")
+    end,
+})
+
 return Commands

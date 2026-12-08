@@ -751,29 +751,12 @@ T.suite("combat_zombies.combat_zombies_bravo", function()
         T.equal(reason, "lone_threat_counter", "lone counter reason")
         T.equal(action, "shove", "lone near miss did not counter-shove")
 
-        -- An exhausted fighter commits a weakened emergency strike against one
-        -- adjacent zombie instead of entering a stamina-draining shove loop.
+        -- A low-stamina fighter immediately peels back to recover stamina
+        -- instead of face-tanking in melee while exhausted.
         now = now + 250
         canSpendAttack = false
         record = makeRecord("exhausted_counter")
         record.stamina.current = 5
-        moved, reason, action = PNC.CombatTactics.PreAttackDecision(
-            record,
-            {},
-            target,
-            "melee",
-            { hasWeapon = true }
-        )
-        T.equal(moved, false, "exhausted lone fighter entered retreat first")
-        T.equal(reason, "exhausted_lone_counter",
-            "exhausted lone counter reason")
-        T.equal(action, nil, "exhausted lone fighter did not commit melee")
-        T.equal(record.runtime.emergencyMeleeUntil, now + 300,
-            "emergency melee lease was not armed")
-
-        -- The counter window is finite. Afterwards the NPC takes one bounded step
-        -- outside the red circle, then holds position until enough stamina returns.
-        now = now + 1801
         moved, reason = PNC.CombatTactics.PreAttackDecision(
             record,
             {},
@@ -781,8 +764,8 @@ T.suite("combat_zombies.combat_zombies_bravo", function()
             "melee",
             { hasWeapon = true }
         )
-        T.equal(moved, true, "exhausted counter never yielded to retreat")
-        T.equal(reason, "exhausted_recovery_retreat",
+        T.equal(moved, true, "exhausted fighter did not peel back to recover")
+        T.equal(reason, "recovering_stamina",
             "exhausted recovery retreat reason")
         local recoverySnapshot = PNC.CombatTactics.BuildStaminaRecoverySnapshot(record)
         T.equal(recoverySnapshot.active, true,
@@ -792,8 +775,8 @@ T.suite("combat_zombies.combat_zombies_bravo", function()
         T.truthy(recoverySnapshot.emoteKey ~= nil,
             "recovery presentation did not select an emote")
         local firstRecoveryEmote = recoverySnapshot.emoteKey
-        record.x = -1.3
-        target.distSq = 5.29
+        record.x = -4.0
+        target.distSq = 25.0
         now = now + 250
         moved, reason = PNC.CombatTactics.PreAttackDecision(
             record,
@@ -809,7 +792,7 @@ T.suite("combat_zombies.combat_zombies_bravo", function()
         recoverySnapshot = PNC.CombatTactics.BuildStaminaRecoverySnapshot(record)
         T.equal(recoverySnapshot.emoteKey, firstRecoveryEmote,
             "recovery emote changed inside one recovery session")
-        record.stamina.current = 35
+        record.stamina.current = 60
         record.x = 0
         target.distSq = 1
         now = now + 250
@@ -1021,7 +1004,7 @@ T.suite("combat_zombies.combat_zombies_bravo", function()
         )
         T.equal(moved, true, "damaged fighter does not attack below stamina threshold")
         T.equal(reason, "recovering_stamina_safe", "damage retreat recovery reason")
-        record.stamina.current = 35
+        record.stamina.current = 60
         now = now + 250
         moved = PNC.CombatTactics.PreAttackDecision(
             record,

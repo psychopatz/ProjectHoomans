@@ -231,7 +231,10 @@ local function ensureState(record, nowOverride)
     averageCombat = Skills.GetAverage(record, MAX_STAMINA_SKILLS)
     endurance = Skills.GetLevel(record, "Fitness")
     strength = Skills.GetLevel(record, "Strength")
-    resolvedMax = math.floor(100 + ((averageCombat + endurance + strength) * 2.5))
+    resolvedMax = math.floor(
+        (tonumber(Const and Const.STAMINA_BASE_MAX) or 130)
+            + ((averageCombat + endurance + strength) * 2.5)
+    )
     encumbrance = PNC.Inventory
         and PNC.Inventory.GetEncumbranceState
         and PNC.Inventory.GetEncumbranceState(record)
@@ -473,16 +476,17 @@ function Stamina.GetAttackDrain(record, attackType, skillID, weaponItem)
     local skillLevel
     local normalized
     if kind == "ranged" then
-        baseCost = tonumber(Const.STAMINA_RANGED_COST) or 3
+        baseCost = tonumber(Const.STAMINA_RANGED_COST) or 0.75
     elseif kind == "downed_shove" then
-        baseCost = tonumber(Const.STAMINA_DOWNED_SHOVE_COST) or 8
+        baseCost = tonumber(Const.STAMINA_DOWNED_SHOVE_COST) or 6
     else
-        baseCost = tonumber(Const.STAMINA_MELEE_COST) or 20
+        baseCost = tonumber(Const.STAMINA_MELEE_COST) or 12
     end
     skillLevel = Skills and Skills.GetLevel
         and Skills.GetLevel(record, skillID or "Strength") or 0
     normalized = clamp(skillLevel / 10, 0, 1)
-    local drain = math.max(1, baseCost * (1 - (normalized * 0.65)))
+    local floorDrain = kind == "ranged" and 0.25 or 1
+    local drain = math.max(floorDrain, baseCost * (1 - (normalized * 0.65)))
     if kind ~= "ranged" and kind ~= "downed_shove" then
         if weaponItem ~= nil then
             drain = drain * readWeaponExertionMultiplier(weaponItem)
@@ -503,7 +507,7 @@ function Stamina.GetAttackDrain(record, attackType, skillID, weaponItem)
     if cache and cache.traitDrainMult and kind ~= "ranged" then
         drain = drain * cache.traitDrainMult
     end
-    return math.max(0.5, drain)
+    return math.max(kind == "ranged" and 0.25 or 0.5, drain)
 end
 
 function Stamina.CanSpendAttack(record, attackType, skillID, weaponItem)
@@ -541,17 +545,17 @@ function Stamina.SpendAction(record, actionKind, opts)
 
     if kind == "defend_evade" or kind == "defend_shove" then
         local nearbyCount = math.max(1, math.floor(tonumber(opts and opts.nearbyCount) or 1))
-        local crowdMult = 1.0 + math.min(6, math.max(0, nearbyCount - 1)) * 0.25
+        local crowdMult = 1.0 + math.min(6, math.max(0, nearbyCount - 1)) * 0.22
         local side = string.lower(tostring(opts and opts.attackSide or "front"))
-        local behindMult = (side == "behind" or side == "back") and 1.35 or 1.0
+        local behindMult = (side == "behind" or side == "back") and 1.30 or 1.0
         if kind == "defend_shove" then
             local mitigation = 1.0 - ((fitness * 0.30 + strength * 0.15) / 10)
-            drain = clamp(10.0 * crowdMult * behindMult * mitigation * traitMult, 4.0, 28.0)
-            regenBlockMs = 1500
+            drain = clamp(6.5 * crowdMult * behindMult * mitigation * traitMult, 2.5, 18.0)
+            regenBlockMs = 900
         else
             local mitigation = 1.0 - ((fitness / 10) * 0.45)
-            drain = clamp(6.0 * crowdMult * behindMult * mitigation * traitMult, 2.0, 22.0)
-            regenBlockMs = 1200
+            drain = clamp(4.0 * crowdMult * behindMult * mitigation * traitMult, 1.5, 14.0)
+            regenBlockMs = 700
         end
     elseif kind == "melee_whiff" then
         drain = Stamina.GetAttackDrain(
@@ -560,12 +564,18 @@ function Stamina.SpendAction(record, actionKind, opts)
         regenBlockMs = 500
     elseif kind == "vault_fence" then
         local mitigation = 1.0 - ((fitness / 10) * 0.35)
-        drain = clamp(8.0 * mitigation * traitMult, 3.0, 14.0)
-        regenBlockMs = 700
+        drain = clamp(4.5 * mitigation * traitMult, 2.0, 8.5)
+        regenBlockMs = 450
+    elseif kind == "climb_wall" then
+        local encMult = tonumber(stamina.encumbranceDrainMultiplier) or 1
+        local mitigation = 1.0 - ((fitness * 0.25 + strength * 0.20) / 10)
+        drain = clamp(12.5 * mitigation * encMult * traitMult, 5.0, 24.0)
+        regenBlockMs = 1100
     elseif kind == "climb_window" then
+        local encMult = tonumber(stamina.encumbranceDrainMultiplier) or 1
         local mitigation = 1.0 - ((fitness / 10) * 0.35)
-        drain = clamp(10.0 * mitigation * traitMult, 4.0, 18.0)
-        regenBlockMs = 900
+        drain = clamp(7.5 * mitigation * encMult * traitMult, 3.0, 14.0)
+        regenBlockMs = 700
     elseif kind == "exercise" then
         local baseAmount = tonumber(opts and opts.amount) or 3.5
         local mitigation = 1.0 - ((fitness / 10) * 0.25)
@@ -697,7 +707,10 @@ function Stamina.Update(record, zombie, now)
         if restMult > 1.0 then
             recoverRate = (tonumber(Const.STAMINA_RECOVERY_IDLE) or 6.5) * restMult
         elseif moving then
-            recoverRate = tonumber(Const.STAMINA_RECOVERY_MOVING) or 1.5
+            recoverRate = math.max(
+                tonumber(Const.STAMINA_RECOVERY_MOVING) or 3.5,
+                3.5
+            )
         elseif record.health and record.health.state == "incapacitated" then
             recoverRate = tonumber(Const.STAMINA_RECOVERY_DOWNED) or 2.5
         elseif runtime and runtime.target ~= nil then
@@ -711,14 +724,18 @@ function Stamina.Update(record, zombie, now)
             if not moving then
                 recoverRate = math.max(
                     recoverRate,
-                    tonumber(Const.STAMINA_RECOVERY_IDLE) or 6.5
+                    tonumber(Const.STAMINA_RECOVERY_RETREAT_HOLD)
+                        or tonumber(Const.STAMINA_RECOVERY_IDLE)
+                        or 9.5
                 )
             else
                 -- Backing away in recovery walk still catches breath faster
                 -- than ordinary travel walking so exhausted retreats converge.
                 recoverRate = math.max(
                     recoverRate,
-                    tonumber(Const.STAMINA_RECOVERY_COMBAT) or 2.5
+                    tonumber(Const.STAMINA_RECOVERY_RETREAT_WALK)
+                        or tonumber(Const.STAMINA_RECOVERY_COMBAT)
+                        or 4.5
                 )
             end
         end

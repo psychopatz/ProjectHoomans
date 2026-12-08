@@ -21,6 +21,8 @@ function I.EmitSituationCallout(speaker, addr, desc, role, now, ref, extraTokens
         or (role == "reloading_cover" or role == "reloading_panic") and "combat_reloading"
         or role == "swarm_rescue_thanks" and "combat_swarm_rescue"
         or role == "stamina_exhausted" and "combat_exhausted"
+        or (role == "swarm_peel" or role == "damage_disengage"
+            or role == "ranged_strafe" or role == "ranged_low_hp_fallback") and "combat_tactical_maneuver"
         or "combat_situation"
     local dirScope = "sit:" .. tostring(speaker and speaker.id or "nil") .. ":" .. tostring(role or "generic")
     if Dir and type(Dir.GateEmitter) == "function" then
@@ -54,7 +56,9 @@ function I.EmitSituationCallout(speaker, addr, desc, role, now, ref, extraTokens
             or role == "swarm_help"
             or role == "swarm_overwhelmed"
             or role == "swarm_bystander_help"
-            or role == "reloading_panic",
+            or role == "reloading_panic"
+            or role == "swarm_peel"
+            or role == "ranged_low_hp_fallback",
         clientCooldowns = SIT_BARK_OPTS.clientCooldowns, threadID = ref,
         streamKey = "ally-warn-sit:" .. tostring(speaker.id),
         eventRef = ref, text = text, presentationClass = res and res.presentationClass or "BARK",

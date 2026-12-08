@@ -22,6 +22,34 @@ local function isFollowingOrder(record)
         and tostring(order.kind or "") == tostring(Const.ORDER_FOLLOW or "follow")
 end
 
+local function resolveSquadToggleMode(player, radius, primaryRecord, includeAllCommandable)
+    local noneType = tostring(Const.ATTACK_TYPE_NONE or "none")
+    if primaryRecord ~= nil then
+        return tostring(primaryRecord.attackType or "") == noneType
+            and "resume" or "disable"
+    end
+    local anyDisabled = false
+    Registry.ForEach(function(record)
+        if anyDisabled or not record then return end
+        if not includeAllCommandable and not isFollowingOrder(record) then return end
+        if not Commands.CanPlayerCommand(record, player, radius) then return end
+        if tostring(record.attackType or "") == noneType then
+            anyDisabled = true
+        end
+    end)
+    return anyDisabled and "resume" or "disable"
+end
+
+local function withToggleMode(args, toggleMode)
+    if not toggleMode then return args end
+    local copy = {}
+    if type(args) == "table" then
+        for k, v in pairs(args) do copy[k] = v end
+    end
+    copy.toggleAttackNoneMode = toggleMode
+    return copy
+end
+
 local function applyToSquadFollowers(
     player,
     commandID,
@@ -98,12 +126,15 @@ function Commands.Execute(player, args)
             end
         end)
         if not closestRecord then return 0, "no_targets" end
+        local execArgs = commandID == "attack_none"
+            and withToggleMode(args, resolveSquadToggleMode(player, radius, closestRecord, false))
+            or args
         applied, reason, details = Commands.Apply(
             closestRecord,
             player,
             commandID,
             radius,
-            args
+            execArgs
         )
         if applied then
             affected = 1
@@ -113,7 +144,7 @@ function Commands.Execute(player, args)
                     player,
                     commandID,
                     radius,
-                    args,
+                    execArgs,
                     closestRecord.id,
                     affectedTargets
                 )
@@ -122,12 +153,16 @@ function Commands.Execute(player, args)
         return affected, reason, affectedTargets, details
     end
     if targetID ~= nil then
+        local targetRecord = Registry.Get(targetID)
+        local execArgs = commandID == "attack_none"
+            and withToggleMode(args, resolveSquadToggleMode(player, radius, targetRecord, false))
+            or args
         applied, reason, details = Commands.Apply(
-            Registry.Get(targetID),
+            targetRecord,
             player,
             commandID,
             radius,
-            args
+            execArgs
         )
         if applied then
             affected = 1
@@ -137,7 +172,7 @@ function Commands.Execute(player, args)
                     player,
                     commandID,
                     radius,
-                    args,
+                    execArgs,
                     targetID,
                     affectedTargets
                 )
@@ -148,9 +183,12 @@ function Commands.Execute(player, args)
     if definition.attackType ~= nil and not isGroupAttackAllowed(definition) then
         return 0, "personalized_command"
     end
+    local groupArgs = commandID == "attack_none"
+        and withToggleMode(args, resolveSquadToggleMode(player, radius, nil, true))
+        or args
     Registry.ForEach(function(record)
         applied, reason, details = Commands.Apply(
-            record, player, commandID, radius, args)
+            record, player, commandID, radius, groupArgs)
         if applied then
             affected = affected + 1
             affectedTargets[#affectedTargets + 1] = tostring(record.id)

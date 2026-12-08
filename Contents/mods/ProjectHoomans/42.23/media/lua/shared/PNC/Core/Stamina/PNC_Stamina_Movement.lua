@@ -197,57 +197,26 @@ function Stamina.ApplyMovementDrain(record, elapsedSeconds, zombie)
         profileKey = "run"
     end
     staminaMode = tostring(lane.staminaMode or "travel")
-    local encRatio = tonumber(stamina.encumbranceRatio) or 0
-    local heavyEncumbered = encRatio >= 1.25
-    local exhausted = runtime and runtime.moveExhausted == true or false
-    local isWalkProfile = profileKey == "walk"
-        or profileKey == "recovery_walk"
-        or profileKey == "limp"
-        or profileKey == "recovery_limp"
-    local isRecoveryProfile = profileKey == "recovery_walk"
-        or profileKey == "recovery_sneak"
-        or profileKey == "recovery_limp"
-        or staminaMode == "combat_retreat"
-        or (runtime and runtime.staminaRecoveryMode == "retreat")
+    local isDrainingGait = profileKey == "run" or profileKey == "crawl"
 
-    -- Vanilla Build 42 parity + recovery retreat guarantee:
-    -- Normal unencumbered walking and non-running recovery/retreat walking
-    -- never drain stamina; Stamina.Update handles recovery so an exhausted
-    -- NPC backing away from zombies actually regains stamina instead of
-    -- staying pinned at 0.
-    if profileKey ~= "run"
-        and isRecoveryProfile
-        and not heavyEncumbered
-    then
+    -- Simplified stamina rule: simple walking (walk, recovery_walk, limp,
+    -- sneak) NEVER drains stamina and instead allows Stamina.Update to
+    -- regenerate stamina while moving. Only sprinting ("run") and crawling
+    -- consume movement stamina.
+    if not isDrainingGait then
         if runtime.staminaRecoveryMode ~= "retreat" then
             runtime.staminaRecoveryMode = "move_recovery"
         end
         return 0, false
     end
-    if isWalkProfile and not heavyEncumbered and not exhausted
-        and staminaMode ~= "combat_close"
-    then
-        runtime.staminaRecoveryMode = staminaMode
-        return 0, false
-    end
 
     drainPerSecond = getDrainPerSecond(profileKey)
-    if isWalkProfile and heavyEncumbered and not exhausted then
-        drainPerSecond = math.max(1.2, drainPerSecond * 0.6)
-    end
-    if staminaMode == "combat_close" then
-        drainPerSecond = drainPerSecond + 1.0
-    elseif staminaMode == "combat_retreat" and profileKey == "run" then
-        drainPerSecond = drainPerSecond + 1.5
+    if staminaMode == "combat_retreat" and profileKey == "run" then
+        drainPerSecond = drainPerSecond * 0.85
     elseif staminaMode == "crawl" then
         drainPerSecond = math.max(0.5, drainPerSecond - 0.2)
     end
-    if exhausted then
-        drainPerSecond = math.max(0.5, drainPerSecond * 0.55)
-        runtime.staminaRecoveryMode = "move_recovery"
-    else
-        runtime.staminaRecoveryMode = staminaMode
-    end
+    runtime.staminaRecoveryMode = staminaMode
     local cache = runtime and runtime.staminaDerivedCache or nil
     drainPerSecond = drainPerSecond
         * (tonumber(stamina.encumbranceDrainMultiplier) or 1)

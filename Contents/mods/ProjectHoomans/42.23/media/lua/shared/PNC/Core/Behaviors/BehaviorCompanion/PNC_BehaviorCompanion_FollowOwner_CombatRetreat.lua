@@ -31,6 +31,34 @@ function H.TryHandle(record, zombie, now)
     retreatState = CombatTactics.Internal.EnsureRetreatState(record)
     if retreatState and retreatState.lowStaminaPhase == "recover" then
         if CombatTactics.CanReengage and not CombatTactics.CanReengage(record) then
+            -- Never freeze in place to catch breath if the owner is moving away
+            -- or out of close range, or if zombies are closing in: yield to
+            -- FollowOwner movement so the companion keeps up with the player.
+            local Common = PNC.BehaviorCommon
+            local owner = Common and Common.GetOwner and Common.GetOwner(record) or nil
+            local followState = Companion.Internal and Companion.Internal.GetFollowState
+                and Companion.Internal.GetFollowState(record) or nil
+            local ownerMoving = followState and followState.ownerMoving == true
+            local ownerFar = false
+            if owner and owner.getX and owner.getY and PNC.Core and PNC.Core.DistanceSq then
+                local walkDist = tonumber(Const and Const.FOLLOW_WALK_DISTANCE) or 4.0
+                ownerFar = PNC.Core.DistanceSq(
+                    record.x, record.y, owner:getX(), owner:getY()
+                ) >= (walkDist * walkDist)
+            end
+            local threatTooClose = false
+            local activeTarget = record.runtime and record.runtime.target or nil
+            if activeTarget and activeTarget.x ~= nil and activeTarget.y ~= nil
+                and PNC.Core and PNC.Core.DistanceSq
+            then
+                local safeRad = tonumber(Const and Const.COMBAT_RECOVERY_SAFETY_RADIUS) or 4.6
+                threatTooClose = PNC.Core.DistanceSq(
+                    record.x, record.y, activeTarget.x, activeTarget.y
+                ) < (safeRad * safeRad)
+            end
+            if ownerMoving or ownerFar or threatTooClose then
+                return false, retreatState
+            end
             if CombatTactics.Internal.RequestHold then
                 CombatTactics.Internal.RequestHold(record, zombie, "recovering_stamina_safe")
             end
@@ -75,7 +103,10 @@ function H.TryHandle(record, zombie, now)
         and not (CombatTactics.NeedsRecoveryRetreat
             and CombatTactics.NeedsRecoveryRetreat(record) == true)
     then
-        if combatTarget and combatTarget.kind == "zombie"
+        if combatTarget
+            and (combatTarget.kind == "zombie"
+                or combatTarget.kind == "npc"
+                or combatTarget.kind == "player")
             and BehaviorCombat and BehaviorCombat.TickEngage
             and tostring(record.attackType or Const.ATTACK_TYPE_AUTO)
                 ~= tostring(Const.ATTACK_TYPE_NONE or "none")

@@ -98,8 +98,34 @@ dialogue semantic.combat.ally_warn.callout.zombie
     "Great, it's starting to pour, {listener.name}. We might want some cover soon."
   say [role=stamina_winded] as stamina_winded:
     "Whoa, {listener.name}, give me a second to catch my breath."
+    "Pulling back a step, {listener.name}, need to catch my breath!"
   say [role=stamina_exhausted] as stamina_exhausted:
     "I'm completely gassed, {listener.name}! Cover me while I catch my breath!"
+  say [role=swarm_peel, combat.style=tactical] as swarm_peel_tactical:
+    "Getting boxed in! Peeling back to open space, {listener.name}!"
+    "Too tight here, {listener.name}! Breaking contact to reset the angle!"
+  say [role=swarm_peel, combat.style=shaken] as swarm_peel_shaken:
+    "Too close, too close! Backing out, {listener.name}!"
+    "Shit, they're closing in all around me! Pulling back, {listener.name}!"
+  say [role=swarm_peel, combat.style=hostile] as swarm_peel_hostile:
+    "Back off, you bastards! Pulling out for room, {listener.name}!"
+    "Not getting cornered here! Shifting out, {listener.name}!"
+  say [role=swarm_peel] as swarm_peel_default:
+    "Too crowded, pulling back to get some room, {listener.name}!"
+    "Getting surrounded! Breaking out, watch my flank, {listener.name}!"
+  say [role=damage_disengage, combat.style=tactical] as damage_disengage_tactical:
+    "Took a hit, disengaging to reset spacing, {listener.name}!"
+    "Clipped me! Creating distance, {listener.name}!"
+  say [role=damage_disengage, combat.style=shaken] as damage_disengage_shaken:
+    "Agh, one got me! Backing off, {listener.name}!"
+    "Shit, I'm hit! Need room, {listener.name}!"
+  say [role=damage_disengage] as damage_disengage_default:
+    "Damn, clipped me! Backing off to reset, {listener.name}!"
+    "Argh, took a hit! Getting some space, {listener.name}!"
+  say [role=ranged_strafe] as ranged_strafe_default:
+    "Shifting angle, {listener.name}, staying mobile!"
+  say [role=ranged_low_hp_fallback] as ranged_low_hp_fallback_default:
+    "I'm hurting bad, {listener.name}! Falling back for cover!"
   say [rel.bond=family|parent|child|sibling|lover|spouse] as bond_zombie_warn:
     "Stay behind me, {slot.bond.vocative}! Got {target.name} {scene.location}!"
     "{slot.bond.vocative}, watch out—{target.name} {scene.location}!"
@@ -218,8 +244,51 @@ dialogue semantic.combat.ally_warn.callout.hostile
     "Great, it's starting to pour, {listener.name}. We might want some cover soon."
   say [role=stamina_winded] as stamina_winded:
     "Whoa, {listener.name}, give me a second to catch my breath."
+    "Pulling back a step, {listener.name}, need to catch my breath!"
   say [role=stamina_exhausted] as stamina_exhausted:
     "I'm completely gassed, {listener.name}! Cover me while I catch my breath!"
+  say [role=swarm_peel, combat.style=tactical] as swarm_peel_tactical:
+    "Getting boxed in! Peeling back to open space, {listener.name}!"
+    "Too tight here, {listener.name}! Breaking contact to reset the angle!"
+  say [role=swarm_peel, combat.style=shaken] as swarm_peel_shaken:
+    "Too close, too close! Backing out, {listener.name}!"
+    "Shit, they're closing in all around me! Pulling back, {listener.name}!"
+  say [role=swarm_peel, combat.style=hostile] as swarm_peel_hostile:
+    "Back off, you bastards! Pulling out for room, {listener.name}!"
+    "Not getting cornered here! Shifting out, {listener.name}!"
+  say [role=swarm_peel] as swarm_peel_default:
+    "Too crowded, pulling back to get some room, {listener.name}!"
+    "Getting surrounded! Breaking out, watch my flank, {listener.name}!"
+  say [role=damage_disengage, combat.style=tactical] as damage_disengage_tactical:
+    "Took a hit, disengaging to reset spacing, {listener.name}!"
+    "Clipped me! Creating distance, {listener.name}!"
+  say [role=damage_disengage, combat.style=shaken] as damage_disengage_shaken:
+    "Agh, one got me! Backing off, {listener.name}!"
+    "Shit, I'm hit! Need room, {listener.name}!"
+  say [role=damage_disengage] as damage_disengage_default:
+    "Damn, clipped me! Backing off to reset, {listener.name}!"
+    "Argh, took a hit! Getting some space, {listener.name}!"
+  say [role=ranged_strafe, combat.style=tactical] as ranged_strafe_tactical:
+    "Taking fire! Shifting laterally, {listener.name}, don't bunch up!"
+    "Suppressing fire on me! Moving off the X, {listener.name}!"
+  say [role=ranged_strafe, combat.style=shaken] as ranged_strafe_shaken:
+    "Shit, they're shooting right at me! Moving, {listener.name}!"
+    "Whoa, close shot! Shifting out of their line of fire, {listener.name}!"
+  say [role=ranged_strafe, combat.style=hostile] as ranged_strafe_hostile:
+    "Nice try, asshole! Shifting angle, {listener.name}!"
+    "Keep shooting, see if you hit me! Flanking wide, {listener.name}!"
+  say [role=ranged_strafe] as ranged_strafe_default:
+    "Taking fire! Moving laterally, {listener.name}!"
+    "Shifting angle, {listener.name}, staying out of their sights!"
+  say [role=ranged_low_hp_fallback, combat.style=tactical] as ranged_low_hp_fallback_tactical:
+    "I'm hit bad, {listener.name}, breaking line of sight! Cover my retreat!"
+    "Taking too much fire, {listener.name}, falling back to hard cover!"
+  say [role=ranged_low_hp_fallback, combat.style=shaken] as ranged_low_hp_fallback_shaken:
+    "Shit, I'm bleeding out here! Falling back, cover me, {listener.name}!"
+    "Can't take another shot, {listener.name}! Getting behind cover!"
+  say [role=ranged_low_hp_fallback] as ranged_low_hp_fallback_default:
+    "I'm hit bad, {listener.name}! Falling back for cover!"
+    "Can't stay in this line of fire! Pulling back, {listener.name}!"
   say [combat.style=hostile] as hostile:
     "Flush {target.him_her} out, {listener.name}! Got {target.name} {scene.location}!"
   say [combat.style=tactical] as tactical:
@@ -326,6 +395,14 @@ dialogue semantic.combat.ally_warn.reply.defensive
     "Tell me about it, {listener.name}. Keep your eyes peeled, rain hides their footsteps."
   say [role=cover_winded] as cover_winded:
     "I've got you covered, {listener.name}! Catch your breath!"
+  say [role=tactical_cover_reply] as tactical_cover_reply:
+    "Move, {listener.name}! I'll keep 'em off your heels!"
+    "Got your flank, {listener.name}, reposition!"
+    "Keep moving, {listener.name}, I'm covering you!"
+  say [role=tactical_fallback_reply] as tactical_fallback_reply:
+    "Get to cover, {listener.name}! I'll hold 'em back!"
+    "Fall back, {listener.name}, I've got this lane!"
+    "Go, {listener.name}, get out of the line of fire, I'll cover!"
   say [role=wingman] as wingman_defensive:
     "You handle {target.name}, {listener.name}! I'm staying clear!"
   say [combat.style=shaken] as defensive_shaken:

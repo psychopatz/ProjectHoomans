@@ -13,8 +13,10 @@ if type(H) ~= "table" then return Companion end
 local Registry = H.Registry
 local AnimationScenes = H.AnimationScenes
 local Diagnostics = H.Diagnostics
-local EncounterIntent = PNC.ConvoEngine
-    and PNC.ConvoEngine.CombatEncounterIntent or nil
+
+local function getEncounterIntent()
+    return PNC.ConvoEngine and PNC.ConvoEngine.CombatEncounterIntent or nil
+end
 
 function H.Prepare(record, zombie, owner, now)
     local ownerCharacterUUID = PNC.PlayerCharacters
@@ -46,10 +48,11 @@ function H.Prepare(record, zombie, owner, now)
     end
     local followState = Internal.UpdateOwnerMotionState(record, owner, now)
     local ownerEngaged = Internal.UpdateOwnerCombatState(record, owner, now)
-    if EncounterIntent
-        and type(EncounterIntent.ObserveOwnerEngaged) == "function"
+    local intentService = getEncounterIntent()
+    if intentService
+        and type(intentService.ObserveOwnerEngaged) == "function"
     then
-        EncounterIntent.ObserveOwnerEngaged(
+        intentService.ObserveOwnerEngaged(
             record, ownerEngaged == true, now
         )
     end

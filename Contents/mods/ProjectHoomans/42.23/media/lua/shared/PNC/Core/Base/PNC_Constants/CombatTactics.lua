@@ -3,17 +3,30 @@ PNC.Const = PNC.Const or {}
 
 local Const = PNC.Const
 
--- Recovery retreat is an absolute reserve rule. NPC maximum stamina scales
--- with skills, so a ratio made trained NPCs flee while they still had plenty
--- of usable stamina.
-Const.COMBAT_RETREAT_STAMINA_CURRENT = 20
-Const.COMBAT_RETREAT_STAMINA_RATIO = 0.10
-Const.COMBAT_REENGAGE_STAMINA_RATIO = 0.28
--- Low-stamina melee uses a short counter window, then creates only enough
--- space to clear the red defense circle and recovers before re-engaging.
-Const.COMBAT_EXHAUSTED_COUNTER_MS = 1800
-Const.COMBAT_EXHAUSTED_REENGAGE_CURRENT = 35
+-- Recovery retreat uses a 35% stamina threshold (above the 30% zombie-damage
+-- exposure floor) with a hysteresis re-engage band so NPCs kite to recover
+-- before their stamina shield fails and don't oscillate.
+Const.STAMINA_BASE_MAX = 130
+Const.STAMINA_RECOVERY_RETREAT_WALK = 4.5
+Const.STAMINA_RECOVERY_RETREAT_HOLD = 9.5
+Const.COMBAT_RETREAT_STAMINA_CURRENT = 35
+Const.COMBAT_RETREAT_STAMINA_RATIO = 0.35
+Const.COMBAT_REENGAGE_STAMINA_RATIO = 0.58
+-- Low-stamina fallback counter window (used only when physically cornered).
+Const.COMBAT_EXHAUSTED_COUNTER_MS = 1200
+Const.COMBAT_EXHAUSTED_REENGAGE_CURRENT = 55
 Const.COMBAT_RETREAT_SAFETY_BUFFER = 0.25
+Const.COMBAT_RECOVERY_SAFETY_RADIUS = 4.6
+Const.COMBAT_RANGED_RECOVERY_SAFETY_RADIUS = 6.2
+Const.COMBAT_SWARM_KITE_COOLDOWN_MS = 900
+Const.COMBAT_DAMAGE_KITE_COOLDOWN_MS = 1200
+Const.COMBAT_MELEE_FOOTWORK_STEP = 1.15
+Const.COMBAT_MELEE_FOOTWORK_LOCK_MS = 420
+Const.COMBAT_MELEE_FOOTWORK_COOLDOWN_MS = 650
+Const.COMBAT_RANGED_STRAFE_DISTANCE = 2.2
+Const.COMBAT_RANGED_STRAFE_LOCK_MS = 600
+Const.COMBAT_RANGED_STRAFE_COOLDOWN_MS = 950
+Const.COMBAT_RANGED_LOW_HP_RATIO = 0.45
 Const.COMBAT_SURROUND_RADIUS = 1.8
 Const.COMBAT_SURROUND_COUNT = 3
 Const.COMBAT_PRESSURE_RADIUS = 3.0

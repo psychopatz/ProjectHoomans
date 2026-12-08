@@ -52,11 +52,35 @@ function H.TryHandle(
             Internal.SetFollowMode(record, "combat_self_defense")
             return true
         end
+        -- In Don't Attack mode, if the owner is stationary and zombies are
+        -- closing right onto the companion, run away from the threat instead
+        -- of standing still in HoldAndFaceOwner.
+        if (not followState or followState.ownerMoving ~= true)
+            and (tonumber(ownerDist) or 0) < 3.5
+            and PNC.Perception and PNC.Perception.FindImmediateZombieThreat
+            and PNC.CombatTactics and PNC.CombatTactics.AvoidThreat
+        then
+            local nearThreat = PNC.Perception.FindImmediateZombieThreat(record)
+            if nearThreat and (tonumber(nearThreat.distSq) or math.huge) <= (3.2 * 3.2) then
+                local avoided = PNC.CombatTactics.AvoidThreat(record, zombie, nearThreat, {
+                    forceAvoid = true,
+                    mode = "run",
+                    distance = 4.0,
+                    radius = 8,
+                    reason = "pacifist_evade_threat",
+                })
+                if avoided then
+                    Internal.SetFollowMode(record, "combat_retreat")
+                    return true
+                end
+            end
+        end
         return false
     end
 
     -- Combat retreat owns movement once it has started. The provider keeps
-    -- the retreat lease ahead of formation and horde-steering movement.
+    -- the retreat lease ahead of formation and horde-steering movement
+    -- (while yielding recovery holds whenever the owner moves away).
     if RetreatHandoff and RetreatHandoff.TryHandle then
         retreatHandled, retreatState = RetreatHandoff.TryHandle(
             record,
@@ -96,6 +120,16 @@ function H.TryHandle(
             Internal.SetFollowMode(record, "combat_self_defense")
             return true
         end
+    end
+    if prioritizeOwner then
+        if PNC.BehaviorCommon and PNC.BehaviorCommon.ClearCombatTarget then
+            PNC.BehaviorCommon.ClearCombatTarget(
+                record,
+                "prioritize_owner_follow",
+                zombie
+            )
+        end
+        return false
     end
     if HordeHandoff and HordeHandoff.TryHandle then
         hordeHandled = HordeHandoff.TryHandle(

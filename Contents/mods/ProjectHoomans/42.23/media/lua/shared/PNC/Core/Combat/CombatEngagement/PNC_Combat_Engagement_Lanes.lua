@@ -161,8 +161,67 @@ local function handleMelee(context, debugMode, allowApproach)
     local needsRecovery = reason == "stamina_exhausted"
         or (Tactics and Tactics.NeedsRecoveryRetreat
             and Tactics.NeedsRecoveryRetreat(context.record) == true)
+    -- Anti-swarm charge guard: never suicidally march a melee NPC head-first
+    -- into a dense zombie cluster. Bait/kite at safe skirmish distance so
+    -- zombies peel out 1-2 at a time instead of surrounding the NPC.
+    local swarmChargeBlocked = false
     if allowApproach ~= false
         and not needsRecovery
+        and context.target
+        and context.target.kind == "zombie"
+        and (tonumber(context.distance) or 0) > commitRange
+        and Tactics
+        and Tactics.Internal
+        and type(Tactics.Internal.AssessThreat) == "function"
+    then
+        local report = Tactics.Internal.AssessThreat(context.record, context.target)
+        local targetCrowd = tonumber(report and report.targetCrowdCount) or 0
+        local hordeCount = tonumber(report and report.hordeCount) or 0
+        local crowdLimit = tonumber(Const.COMBAT_TARGET_CROWD_COUNT) or 3
+        local hordeLimit = tonumber(Const.COMBAT_HORDE_COUNT) or 4
+        if targetCrowd >= crowdLimit or hordeCount >= hordeLimit then
+            swarmChargeBlocked = true
+            local isFollowing = context.record.orderSpec
+                and tostring(context.record.orderSpec.kind or "")
+                    == tostring(Const.ORDER_FOLLOW or "follow")
+            if (tonumber(context.distance) or math.huge) < 3.6
+                and Tactics.AvoidThreat
+            then
+                local avoided, avoidReason = Tactics.AvoidThreat(
+                    context.record,
+                    context.zombie,
+                    context.target,
+                    {
+                        forceAvoid = true,
+                        distance = 3.2,
+                        radius = 8,
+                        reason = "swarm_bait_kite",
+                    }
+                )
+                if avoided then
+                    setDebug(context, avoidReason or "swarm_bait_kite", debugMode)
+                    return true
+                end
+            end
+            -- Followers must yield back to FollowOwner movement instead of
+            -- halting in place next to a swarm where they can be surrounded.
+            if isFollowing then
+                setDebug(context, "yielding_to_follow_outside_swarm", debugMode)
+                return false
+            end
+            haltForAttack(context, "holding_outside_swarm")
+            if Combat and Combat.FaceTarget then
+                Combat.FaceTarget(
+                    context.record, context.zombie, context.target, 350, "swarm_watch"
+                )
+            end
+            setDebug(context, "holding_outside_swarm", debugMode)
+            return true
+        end
+    end
+    if allowApproach ~= false
+        and not needsRecovery
+        and not swarmChargeBlocked
         -- Distance is authoritative even if another gate (cooldown,
         -- or a stale action lease) supplied the reason. Never march an
         -- exhausted NPC back into melee instead of recovering stamina.
@@ -265,8 +324,9 @@ local function handleRanged(context, debugMode, stopFactor)
     -- not a reason to replace every rapid-fire shot with a 650ms retreat lock
     -- while the target is still at safe shooting distance. Once a disengage
     -- lock is already active, allow it to finish while aiming builds.
+    local preferredSpacing = tonumber(Const.RANGED_PREFERRED_MIN_DISTANCE) or 5.0
     if (reason == "cooldown_active" or (activeReposition and reason == "aiming"))
-        and (activeReposition or (tonumber(context.distance) or 0) < 3.4)
+        and (activeReposition or (tonumber(context.distance) or 0) < preferredSpacing)
         and maintainRangedSpacing(context)
     then
         return true

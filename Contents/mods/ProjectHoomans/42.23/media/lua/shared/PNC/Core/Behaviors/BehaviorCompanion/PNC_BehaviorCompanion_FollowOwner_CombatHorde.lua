@@ -16,8 +16,10 @@ local BehaviorCombat = H.BehaviorCombat
 local Perception = H.Perception
 local TryRespondToImmediateThreat = H.TryRespondToImmediateThreat
 local SetFollowMode = H.SetFollowMode
-local EncounterIntent = PNC.ConvoEngine
-    and PNC.ConvoEngine.CombatEncounterIntent or nil
+
+local function getEncounterIntent()
+    return PNC.ConvoEngine and PNC.ConvoEngine.CombatEncounterIntent or nil
+end
 
 function H.TryHandle(record, zombie, followState, hazard, retreatState, now)
     local hordeCount = tonumber(hazard and hazard.count) or 0
@@ -69,6 +71,7 @@ function H.TryHandle(record, zombie, followState, hazard, retreatState, now)
         return true
     end
     combatTarget = record.runtime and record.runtime.target or nil
+    local EncounterIntent = getEncounterIntent()
     local encounterIntent = EncounterIntent
         and type(EncounterIntent.IntentFor) == "function"
         and EncounterIntent.IntentFor(record) or nil

@@ -111,7 +111,11 @@ function Internal.beginTraversalAction(zombie, record, lane, spec)
     if PNC.Stamina and type(PNC.Stamina.SpendAction) == "function" then
         local travKind = tostring(lane.traversalAction.kind or "")
         if travKind == "fence_climb" then
-            PNC.Stamina.SpendAction(record, "vault_fence", { now = now })
+            PNC.Stamina.SpendAction(
+                record,
+                spec.tall == true and "climb_wall" or "vault_fence",
+                { now = now }
+            )
         elseif travKind == "window_climb" then
             PNC.Stamina.SpendAction(record, "climb_window", { now = now })
         end

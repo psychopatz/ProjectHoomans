@@ -213,21 +213,34 @@ function Provider.ExecutePosture(record, body, step, context)
 end
 
 -- ENGAGE primitive: hold_fire vs attack/weapons_free.
+-- Routes through the single authoritative CompanionCommands attack-enabled
+-- pipeline so dialogue, radial, and context commands share one state owner.
 function Provider.ExecuteEngage(record, body, step, context)
     context = type(context) == "table" and context or {}
     local allowed, authReason = Compiler.CanExecuteScript(record, context.player)
     if not allowed then return false, authReason end
 
     local mode = lower(step.mode or "hold_fire")
-    record.runtime = record.runtime or {}
-    if mode == "hold_fire" then
-        record.runtime.holdFire = true
-        record.runtime.target = nil
-        record.runtime.combatTarget = nil
-        return true, "holding_fire"
+    local enableAttack = mode ~= "hold_fire"
+    local commands = PNC.CompanionCommands
+    if commands and type(commands.SetAttackEnabled) == "function" then
+        commands.SetAttackEnabled(
+            record,
+            enableAttack,
+            enableAttack and "semantic_weapons_free" or "semantic_hold_fire"
+        )
+        if PNC.Network and type(PNC.Network.BroadcastRecord) == "function" then
+            PNC.Network.BroadcastRecord(
+                record,
+                enableAttack and "companion_command_attack_enable" or "companion_command_attack_none"
+            )
+        end
+    else
+        local noneType = tostring(PNC.Const and PNC.Const.ATTACK_TYPE_NONE or "none")
+        local autoType = tostring(PNC.Const and PNC.Const.ATTACK_TYPE_AUTO or "auto")
+        record.attackType = enableAttack and (record.previousAttackType or autoType) or noneType
     end
-    record.runtime.holdFire = false
-    return true, "weapons_free"
+    return true, enableAttack and "weapons_free" or "holding_fire"
 end
 
 -- EMOTE primitive: plays a social emote (dance, wave, salute, clap, cheer).

@@ -8,8 +8,10 @@ local Targeting = PNC.BehaviorTargeting
 local BehaviorCombat = PNC.BehaviorCombat
 local Perception = PNC.Perception
 local CombatTactics = PNC.CombatTactics
-local EncounterIntent = PNC.ConvoEngine
-    and PNC.ConvoEngine.CombatEncounterIntent or nil
+
+local function getEncounterIntent()
+    return PNC.ConvoEngine and PNC.ConvoEngine.CombatEncounterIntent or nil
+end
 
 local function targetWithinConstraint(target, constraint)
     local dx
@@ -116,7 +118,10 @@ local function tryAvoidThreat(record, zombie, options, forced)
     if not threat or not CombatTactics or not CombatTactics.AvoidThreat then
         return false
     end
-    moved, reason = CombatTactics.AvoidThreat(record, zombie, threat)
+    moved, reason = CombatTactics.AvoidThreat(record, zombie, threat, {
+        forceAvoid = true,
+        reason = forced == true and "encounter_avoiding_horde" or "companion_avoiding_threat",
+    })
     if moved then
         record.activeBehavior = "AvoidThreat:no_attack"
         Common.SetCombatDebug(
@@ -191,18 +196,26 @@ end
 
 function Internal.TryRespondToThreat(record, zombie, constraint, options)
     local encounterIntent
-    if EncounterIntent
-        and type(EncounterIntent.ObserveOwnerEngaged) == "function"
+    local intentService = getEncounterIntent()
+    if intentService
+        and type(intentService.ObserveOwnerEngaged) == "function"
     then
-        encounterIntent = EncounterIntent.ObserveOwnerEngaged(
+        encounterIntent = intentService.ObserveOwnerEngaged(
             record,
             options and options.ownerEngaged == true,
             PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
         )
-    elseif EncounterIntent
-        and type(EncounterIntent.IntentFor) == "function"
+    elseif intentService
+        and type(intentService.IntentFor) == "function"
     then
-        encounterIntent = EncounterIntent.IntentFor(record)
+        encounterIntent = intentService.IntentFor(record)
+    end
+    if isNoAttackMode(record) then
+        Common.ClearCombatTarget(record, "attack_disabled", zombie)
+        if Internal.TryPushNearbyThreat(record, zombie) then
+            return true
+        end
+        return tryAvoidThreat(record, zombie, options, false)
     end
     if encounterIntent == "avoid" then
         return tryAvoidThreat(record, zombie, options, true)
@@ -210,10 +223,6 @@ function Internal.TryRespondToThreat(record, zombie, constraint, options)
     if encounterIntent == "hold" or encounterIntent == "undecided" then
         Common.ClearCombatTarget(record, "encounter_" .. encounterIntent, zombie)
         return false
-    end
-    if isNoAttackMode(record) then
-        Common.ClearCombatTarget(record, "attack_disabled", zombie)
-        return Internal.TryPushNearbyThreat(record, zombie)
     end
     return tryEngageTarget(record, zombie, constraint, options)
 end

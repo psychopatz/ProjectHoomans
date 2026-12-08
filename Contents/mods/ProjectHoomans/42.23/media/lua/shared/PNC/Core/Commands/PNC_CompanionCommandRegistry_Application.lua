@@ -23,20 +23,37 @@ local function refreshEquipmentState(record)
     record.runtime.weaponStatus = equipmentInfo.weaponStatus
 end
 
-local function applyAttackType(record, definition)
-    local attackType = Commands.NormalizeAttackType(definition.attackType)
-    local zombie
-    if definition.attackType == nil then return false end
-    record.attackType = attackType
-    if attackType == (Const.ATTACK_TYPE_AUTO or "auto") then
+function Commands.SetAttackEnabled(record, enabled, reason)
+    if type(record) ~= "table" then return false, "npc_not_found" end
+    local noneType = tostring(Const.ATTACK_TYPE_NONE or "none")
+    local autoType = tostring(Const.ATTACK_TYPE_AUTO or "auto")
+    local current = Commands.NormalizeAttackType(record.attackType or autoType)
+    local targetType
+    if enabled == false then
+        if current ~= noneType then
+            record.previousAttackType = current
+        end
+        targetType = noneType
+    else
+        local restored = Commands.NormalizeAttackType(
+            record.previousAttackType or autoType
+        )
+        if restored == noneType then
+            restored = autoType
+        end
+        targetType = restored
+    end
+    record.attackType = targetType
+    if targetType == autoType then
         record.weaponMode = "mixed"
-    elseif attackType == (Const.ATTACK_TYPE_MELEE or "melee") then
+    elseif targetType == (Const.ATTACK_TYPE_MELEE or "melee") then
         record.weaponMode = "melee"
-    elseif attackType == (Const.ATTACK_TYPE_RANGED or "ranged") then
+    elseif targetType == (Const.ATTACK_TYPE_RANGED or "ranged") then
         record.weaponMode = "ranged"
     end
-    if attackType == (Const.ATTACK_TYPE_NONE or "none") then
-        zombie = record.id and Registry.GetLiveZombie(record.id) or nil
+    if targetType == noneType then
+        local zombie = record.id and Registry and Registry.GetLiveZombie
+            and Registry.GetLiveZombie(record.id) or nil
         if PNC.Combat and PNC.Combat.FinishAttackAction then
             PNC.Combat.FinishAttackAction(record, zombie)
         elseif record.runtime then
@@ -48,7 +65,7 @@ local function applyAttackType(record, definition)
         if PNC.BehaviorCommon and PNC.BehaviorCommon.ClearCombatTarget then
             PNC.BehaviorCommon.ClearCombatTarget(
                 record,
-                "attack_type_none",
+                tostring(reason or "attack_type_none"),
                 zombie
             )
         end
@@ -59,14 +76,52 @@ local function applyAttackType(record, definition)
         end
     end
     refreshEquipmentState(record)
-    if attackType == (Const.ATTACK_TYPE_NONE or "none") then
-        record.runtime = record.runtime or {}
+    record.runtime = record.runtime or {}
+    if targetType == noneType then
         record.runtime.combatModeResolved = "none"
         record.runtime.weaponStatus = "holstered"
         record.runtime.combatBlockReason = "attack_type_none"
+    elseif record.runtime.combatBlockReason == "attack_type_none" then
+        record.runtime.combatBlockReason = nil
     end
-    Registry.MarkDirty(record, "equipment")
-    Registry.MarkDirty(record, "combat")
+    if Registry and Registry.MarkDirty then
+        Registry.MarkDirty(record, "equipment")
+        Registry.MarkDirty(record, "combat")
+    end
+    return true, targetType
+end
+
+local function applyAttackType(record, definition, commandContext)
+    local noneType = tostring(Const.ATTACK_TYPE_NONE or "none")
+    local autoType = tostring(Const.ATTACK_TYPE_AUTO or "auto")
+    if definition.attackType == nil then return false end
+    local attackType = Commands.NormalizeAttackType(definition.attackType)
+    if attackType == noneType then
+        local current = Commands.NormalizeAttackType(record.attackType or autoType)
+        local toggleMode = type(commandContext) == "table"
+            and tostring(commandContext.toggleAttackNoneMode or "") or ""
+        local shouldResume = toggleMode == "resume"
+            or (toggleMode == "" and current == noneType)
+        Commands.SetAttackEnabled(record, shouldResume, shouldResume and "attack_enable" or "attack_type_none")
+        return true
+    end
+    record.previousAttackType = attackType
+    record.attackType = attackType
+    if attackType == autoType then
+        record.weaponMode = "mixed"
+    elseif attackType == (Const.ATTACK_TYPE_MELEE or "melee") then
+        record.weaponMode = "melee"
+    elseif attackType == (Const.ATTACK_TYPE_RANGED or "ranged") then
+        record.weaponMode = "ranged"
+    end
+    refreshEquipmentState(record)
+    if record.runtime and record.runtime.combatBlockReason == "attack_type_none" then
+        record.runtime.combatBlockReason = nil
+    end
+    if Registry and Registry.MarkDirty then
+        Registry.MarkDirty(record, "equipment")
+        Registry.MarkDirty(record, "combat")
+    end
     return true
 end
 
@@ -240,7 +295,7 @@ function Commands.Apply(record, player, commandID, radius, commandContext)
         end
         OrderSystem.SetOrder(record, orderSpec)
     end
-    applyAttackType(record, definition)
+    applyAttackType(record, definition, commandContext)
     if type(definition.apply) == "function" then
         local applied
         local applyReason

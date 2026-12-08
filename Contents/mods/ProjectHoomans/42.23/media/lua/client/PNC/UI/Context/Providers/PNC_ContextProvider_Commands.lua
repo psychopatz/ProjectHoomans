@@ -63,7 +63,12 @@ function Provider.addOptions(menu, entry, player)
     local groupRoot
     local targetMenu
     local groupIcon
-    local abstractFollowOnly = isAbstractTarget(commandTarget(entry))
+    local targetRecord = commandTarget(entry)
+    local abstractFollowOnly = isAbstractTarget(targetRecord)
+    local noneType = tostring(PNC.Const and PNC.Const.ATTACK_TYPE_NONE or "none")
+    local attackDisabled = Commands.GetCurrentAttackType
+        and tostring(Commands.GetCurrentAttackType(targetRecord) or "") == noneType
+        or (targetRecord and tostring(targetRecord.attackType or "") == noneType)
     menu:addSubMenu(root, commandMenu)
     if root and getTexture then
         root.iconTexture = getTexture(
@@ -72,7 +77,11 @@ function Provider.addOptions(menu, entry, player)
     end
     for i = 1, #definitions do
         definition = definitions[i]
-        if abstractFollowOnly and definition.id ~= "follow" then
+        if (definition.id == "attack_none" and attackDisabled)
+            or (definition.id == "attack_enable" and not attackDisabled)
+        then
+            definition = nil
+        elseif abstractFollowOnly and definition.id ~= "follow" then
             definition = nil
         elseif definition.semanticOnly == true then
             definition = nil

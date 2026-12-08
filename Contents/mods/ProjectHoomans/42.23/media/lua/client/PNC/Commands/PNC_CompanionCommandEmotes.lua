@@ -93,9 +93,23 @@ function Emotes.BuildMenuDefinition(scope, target, nestedMenus)
     local groupID
     local groupKey
     local commandKey
+    local noneType = tostring(PNC.Const and PNC.Const.ATTACK_TYPE_NONE or "none")
+    local attackDisabled = target and tostring(target.attackType or "") == noneType
+    if not attackDisabled and scope == "group"
+        and PNC.UI and PNC.UI.SquadAttackIndicator
+        and type(PNC.UI.SquadAttackIndicator.CountDisabledFollowers) == "function"
+    then
+        local disabledCount = PNC.UI.SquadAttackIndicator.CountDisabledFollowers(
+            getSpecificPlayer and getSpecificPlayer(0) or nil
+        )
+        attackDisabled = (tonumber(disabledCount) or 0) > 0
+    end
     for i = 1, #definitions do
         definition = definitions[i]
-        if definition.contextOnly ~= true
+        local hideToggleVariant = (definition.id == "attack_none" and attackDisabled)
+            or (definition.id == "attack_enable" and not attackDisabled)
+        if not hideToggleVariant
+            and definition.contextOnly ~= true
             and definition.semanticOnly ~= true
             and not (scope == "group" and ((definition.attackType ~= nil
                 and definition.allowGroupScope ~= true
@@ -106,14 +120,14 @@ function Emotes.BuildMenuDefinition(scope, target, nestedMenus)
             group = Commands and Commands.GetGroup
                 and Commands.GetGroup(groupID) or nil
             commandKey = commandPrefix .. definition.id
+            local labelText = tr(definition.labelKey, definition.label)
             if scope == "closest" and group and group.nested == true then
                 groupKey = CLOSEST_GROUP_PREFIX .. groupID
                 nested[groupID] = nested[groupID] or {
                     labels = {},
                     order = {},
                 }
-                nested[groupID].labels[commandKey] =
-                    tr(definition.labelKey, definition.label)
+                nested[groupID].labels[commandKey] = labelText
                 nested[groupID].order[#nested[groupID].order + 1] =
                     commandKey
                 output[groupKey] = tr(
@@ -121,8 +135,7 @@ function Emotes.BuildMenuDefinition(scope, target, nestedMenus)
                     group.label or groupID
                 )
             else
-                output[commandKey] =
-                    tr(definition.labelKey, definition.label)
+                output[commandKey] = labelText
             end
             if definition.icon and getTexture then
                 ISEmoteRadialMenu.icons[commandKey] =

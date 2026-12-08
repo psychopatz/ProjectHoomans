@@ -43,6 +43,7 @@ local COMMAND_ACTS = {
     attack_melee = "DIRECTIVE",
     attack_ranged = "DIRECTIVE",
     attack_none = "DIRECTIVE",
+    attack_enable = "DIRECTIVE",
 }
 
 local function copied(value, depth)

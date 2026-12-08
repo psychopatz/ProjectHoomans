@@ -147,6 +147,18 @@ function Internal.EnsureRetreatState(record)
     state.lastZombieDamageX = state.lastZombieDamageX ~= nil and tonumber(state.lastZombieDamageX) or nil
     state.lastZombieDamageY = state.lastZombieDamageY ~= nil and tonumber(state.lastZombieDamageY) or nil
     state.lastZombieDamageZ = state.lastZombieDamageZ ~= nil and tonumber(state.lastZombieDamageZ) or nil
+    state.lastDamageAt = tonumber(state.lastDamageAt) or 0
+    state.lastDamageKind = state.lastDamageKind or nil
+    state.lastDamageAttackType = state.lastDamageAttackType or nil
+    state.lastDamageAmount = tonumber(state.lastDamageAmount) or 0
+    state.lastDamageX = state.lastDamageX ~= nil and tonumber(state.lastDamageX) or nil
+    state.lastDamageY = state.lastDamageY ~= nil and tonumber(state.lastDamageY) or nil
+    state.lastDamageZ = state.lastDamageZ ~= nil and tonumber(state.lastDamageZ) or nil
+    state.damageKiteCooldownUntil = tonumber(state.damageKiteCooldownUntil) or 0
+    state.swarmKiteCooldownUntil = tonumber(state.swarmKiteCooldownUntil) or 0
+    state.footworkCooldownUntil = tonumber(state.footworkCooldownUntil) or 0
+    state.strafeCooldownUntil = tonumber(state.strafeCooldownUntil) or 0
+    state.strafeDir = tonumber(state.strafeDir) or 1
     state.nearMissUntil = tonumber(state.nearMissUntil) or 0
     state.lastNearMissAt = tonumber(state.lastNearMissAt) or 0
     state.lastNearMissX = state.lastNearMissX ~= nil
@@ -263,11 +275,11 @@ function Tactics.CanReengage(record)
     local current = Internal.StaminaCurrent(record)
     local stamina = record and record.stamina
     local maximum = tonumber(stamina and stamina.max) or 0
-    local currentThreshold = tonumber(Const.COMBAT_EXHAUSTED_REENGAGE_CURRENT) or 35
+    local currentThreshold = tonumber(Const.COMBAT_EXHAUSTED_REENGAGE_CURRENT) or 55
     local safeRatio = resolveShieldSafeRatio()
     local ratioThreshold = math.max(
-        tonumber(Const.COMBAT_REENGAGE_STAMINA_RATIO) or 0.28,
-        safeRatio > 0 and (safeRatio + 0.05) or 0
+        tonumber(Const.COMBAT_REENGAGE_STAMINA_RATIO) or 0.58,
+        safeRatio > 0 and (safeRatio + 0.15) or 0
     )
     local threshold = currentThreshold
     if maximum > 0 then
@@ -302,10 +314,11 @@ function Tactics.ShouldInterruptAttackForRetreat(record)
         return true, state.reason or "combat_retreat"
     end
     now = Core.Now and Core.Now() or 0
-    -- O(1) early exit: IsHordeAttackRetreatTriggered requires active zombie
-    -- attackPressureUntil >= now. Skip perception and threat assessment on
-    -- committed attack ticks when no zombie attack pressure is active.
-    if (tonumber(state.attackPressureUntil) or 0) < now then
+    local hasAttackPressure = (tonumber(state.attackPressureUntil) or 0) >= now
+    local hasDamagePressure = (tonumber(state.damagePressureUntil) or 0) >= now
+        and now >= (tonumber(state.damageKiteCooldownUntil) or 0)
+    -- O(1) early exit when no recent attack/damage pressure is active.
+    if not hasAttackPressure and not hasDamagePressure then
         return false, nil
     end
     runtime = record.runtime or {}
@@ -323,9 +336,11 @@ function Tactics.ShouldInterruptAttackForRetreat(record)
             )
         end
     end
-    if not target or target.kind ~= "zombie"
-        or not Internal.AssessThreat
-    then
+    if hasDamagePressure then
+        return true, state.lastDamageKind == "zombie"
+            and "zombie_damage_retreat" or "combat_damage_kite"
+    end
+    if not target or not Internal.AssessThreat then
         return false, nil
     end
     report = Internal.AssessThreat(record, target)
@@ -333,27 +348,58 @@ function Tactics.ShouldInterruptAttackForRetreat(record)
         return true, state.lastZombieAttackOutcome == "damaged"
             and "zombie_damage_retreat" or "near_miss_kite"
     end
+    if (tonumber(report and report.surroundedCount) or 0)
+        >= (tonumber(Const.COMBAT_SURROUND_COUNT) or 3)
+        and now >= (tonumber(state.swarmKiteCooldownUntil) or 0)
+    then
+        return true, "swarm_surround_kite"
+    end
     return false, nil
 end
 
-function Tactics.MarkZombieDamage(record, sourceX, sourceY, sourceZ, now)
+function Tactics.MarkCombatDamage(
+    record,
+    attackerKind,
+    sourceX,
+    sourceY,
+    sourceZ,
+    amount,
+    now,
+    attackType
+)
     local state = Internal.EnsureRetreatState(record)
+    local kind = tostring(attackerKind or "zombie")
     now = tonumber(now) or Core.Now()
     if not state then
         return
     end
-    state.lastZombieDamageAt = now
-    state.lastZombieDamageX = sourceX ~= nil and tonumber(sourceX) or nil
-    state.lastZombieDamageY = sourceY ~= nil and tonumber(sourceY) or nil
-    state.lastZombieDamageZ = sourceZ ~= nil and tonumber(sourceZ) or nil
-    state.lastZombieAttackAt = now
-    state.lastZombieAttackX = state.lastZombieDamageX
-    state.lastZombieAttackY = state.lastZombieDamageY
-    state.lastZombieAttackZ = state.lastZombieDamageZ
-    state.lastZombieAttackOutcome = "damaged"
+    state.lastDamageAt = now
+    state.lastDamageKind = kind
+    state.lastDamageAttackType = attackType and tostring(attackType) or nil
+    state.lastDamageAmount = tonumber(amount) or 0
+    state.lastDamageX = sourceX ~= nil and tonumber(sourceX) or nil
+    state.lastDamageY = sourceY ~= nil and tonumber(sourceY) or nil
+    state.lastDamageZ = sourceZ ~= nil and tonumber(sourceZ) or nil
+    if kind == "zombie" then
+        state.lastZombieDamageAt = now
+        state.lastZombieDamageX = state.lastDamageX
+        state.lastZombieDamageY = state.lastDamageY
+        state.lastZombieDamageZ = state.lastDamageZ
+        state.lastZombieAttackAt = now
+        state.lastZombieAttackX = state.lastDamageX
+        state.lastZombieAttackY = state.lastDamageY
+        state.lastZombieAttackZ = state.lastDamageZ
+        state.lastZombieAttackOutcome = "damaged"
+    end
     state.attackPressureUntil = now
         + (tonumber(Const.COMBAT_KITE_DAMAGE_PRESSURE_MS) or 2500)
     state.damagePressureUntil = state.attackPressureUntil
+end
+
+function Tactics.MarkZombieDamage(record, sourceX, sourceY, sourceZ, now)
+    Tactics.MarkCombatDamage(
+        record, "zombie", sourceX, sourceY, sourceZ, 0, now, "melee"
+    )
 end
 
 function Tactics.MarkZombieNearMiss(record, sourceX, sourceY, sourceZ, now)
@@ -371,27 +417,25 @@ function Tactics.MarkZombieNearMiss(record, sourceX, sourceY, sourceZ, now)
     state.lastZombieAttackOutcome = "near_miss"
     state.attackPressureUntil = now
         + (tonumber(Const.COMBAT_KITE_DAMAGE_PRESSURE_MS) or 2500)
-    state.damagePressureUntil = state.attackPressureUntil
     state.nearMissUntil = now
         + (tonumber(Const.COMBAT_KITE_NEAR_MISS_WINDOW_MS) or 1400)
 end
 
 function Tactics.NeedsRecoveryRetreat(record)
     local current = Internal.StaminaCurrent(record)
-    if current < (tonumber(Const.COMBAT_RETREAT_STAMINA_CURRENT) or 20) then
-        return true
-    end
     local stamina = record and record.stamina
     local maximum = tonumber(stamina and stamina.max) or 0
-    if maximum <= 0 then
-        return false
+    if maximum > 0 then
+        local safeRatio = resolveShieldSafeRatio()
+        local triggerRatio = math.max(
+            tonumber(Const.COMBAT_RETREAT_STAMINA_RATIO) or 0.35,
+            safeRatio > 0 and math.min(0.45, safeRatio + 0.05) or 0
+        )
+        if (current / maximum) <= triggerRatio then
+            return true
+        end
     end
-    local safeRatio = resolveShieldSafeRatio()
-    local triggerRatio = math.max(
-        tonumber(Const.COMBAT_RETREAT_STAMINA_RATIO) or 0.10,
-        safeRatio > 0 and math.max(0.10, safeRatio - 0.02) or 0
-    )
-    return (current / maximum) <= triggerRatio
+    return current < (tonumber(Const.COMBAT_RETREAT_STAMINA_CURRENT) or 35)
 end
 
 return Tactics

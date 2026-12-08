@@ -270,6 +270,7 @@ local function beginFenceAction(
             context.lane,
             {
                 kind = "fence_climb",
+                tall = fence.tall == true,
                 anim = profile.anim or (
                     fence.tall == true
                     and "PNC_ClimbFenceTall" or "PNC_ClimbFence"
@@ -364,6 +365,13 @@ local function beginVanillaFenceAction(
     if LiveBodyControl and LiveBodyControl.SetManagedBodyUseless then
         LiveBodyControl.SetManagedBodyUseless(
             context.zombie, false, true
+        )
+    end
+    if PNC.Stamina and type(PNC.Stamina.SpendAction) == "function" then
+        PNC.Stamina.SpendAction(
+            context.record,
+            fence.tall == true and "climb_wall" or "vault_fence",
+            { now = now }
         )
     end
     return true

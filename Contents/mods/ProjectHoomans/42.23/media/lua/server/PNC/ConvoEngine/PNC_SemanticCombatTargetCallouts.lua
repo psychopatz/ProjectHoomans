@@ -17,6 +17,7 @@ S.WITNESS_RADIUS = tonumber(PNC.Const and PNC.Const.ZOMBIE_TARGET_RADIUS) or 12
 
 require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Medical"
 require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Stamina"
+require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_Tactics"
 require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts_TargetHelpers"
 
 local Common, Core = PNC.BehaviorCommon, PNC.Core

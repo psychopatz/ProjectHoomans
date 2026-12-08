@@ -123,9 +123,15 @@ function Tactics.MaintainRangedSpacing(record, zombie, target)
         return false, nil
     end
     if pressure then
-        sourceX, sourceY, centroidCount = Internal.BuildZombieThreatCentroid(
-            record, Const.COMBAT_HORDE_RADIUS
-        )
+        if Internal.BuildUnifiedThreatCentroid then
+            sourceX, sourceY, centroidCount = Internal.BuildUnifiedThreatCentroid(
+                record, target, Const.COMBAT_HORDE_RADIUS
+            )
+        else
+            sourceX, sourceY, centroidCount = Internal.BuildZombieThreatCentroid(
+                record, Const.COMBAT_HORDE_RADIUS
+            )
+        end
     end
     retreatDistance = (tonumber(Const.RANGED_RETREAT_STEP) or 3.2)
         + math.max(0, preferredMin - dist)

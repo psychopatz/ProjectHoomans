@@ -84,24 +84,41 @@ end
 
 local function rememberDamageSource(record, damageEvent, now)
     local tactics
+    local attackerKind
     Health.MarkRecentDamage(record, now, damageEvent)
     if PNC.Perception and PNC.Perception.RememberAttacker then
         PNC.Perception.RememberAttacker(record, damageEvent, now)
     end
-    if not damageEvent or damageEvent.attackerKind ~= "zombie" then
+    if not damageEvent then
         return
     end
-    record.runtime.targetKind = "zombie"
-    record.runtime.combatBlockReason = "taking_zombie_damage"
-    tactics = Internal.ResolveCombatTactics()
-    if tactics and tactics.MarkZombieDamage then
-        tactics.MarkZombieDamage(
-            record,
-            damageEvent.x,
-            damageEvent.y,
-            damageEvent.z,
-            now
-        )
+    attackerKind = tostring(damageEvent.attackerKind or "")
+    if attackerKind == "zombie" then
+        record.runtime.targetKind = "zombie"
+        record.runtime.combatBlockReason = "taking_zombie_damage"
+    end
+    if attackerKind == "zombie" or attackerKind == "npc" or attackerKind == "player" then
+        tactics = Internal.ResolveCombatTactics()
+        if tactics and tactics.MarkCombatDamage then
+            tactics.MarkCombatDamage(
+                record,
+                attackerKind,
+                damageEvent.x,
+                damageEvent.y,
+                damageEvent.z,
+                damageEvent.amount,
+                now,
+                damageEvent.attackType or damageEvent.attackKind
+            )
+        elseif attackerKind == "zombie" and tactics and tactics.MarkZombieDamage then
+            tactics.MarkZombieDamage(
+                record,
+                damageEvent.x,
+                damageEvent.y,
+                damageEvent.z,
+                now
+            )
+        end
     end
 end
 

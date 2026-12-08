@@ -52,7 +52,17 @@ function S.OnStaminaFatigue(record, staminaState, now, opts)
     if not addressee then return false end
 
     local role = staminaState == "exhausted" and "stamina_exhausted" or "stamina_winded"
-    local desc = { semanticClass = "human_hostile", enemyType = "hostile", x = record.x, y = record.y, z = record.z }
+    local tgt = (type(opts) == "table" and type(opts.target) == "table") and opts.target
+        or (type(record.runtime) == "table" and record.runtime.target) or nil
+    local isZombie = type(tgt) == "table"
+        and (tostring(tgt.kind or "") == "zombie" or tostring(tgt.threatClass or "") == "zombie")
+    local desc = {
+        semanticClass = isZombie and "zombie" or "human_hostile",
+        enemyType = isZombie and "zombie" or "hostile",
+        x = record.x,
+        y = record.y,
+        z = record.z,
+    }
     local ref = "stamina:" .. tostring(record.id) .. ":" .. tostring(math.floor(now))
     local spoke = I.EmitSituationCallout(record, addressee, desc, role, now, ref)
     if not spoke then return false end

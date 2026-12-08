@@ -109,6 +109,7 @@ function Internal.EnterAvoidance(record, zombie, state, target, threatContext)
     moved, reason = Tactics.AvoidThreat(record, zombie, target, {
         radius = threatContext.radius,
         reason = "threat_guard_avoid",
+        forceAvoid = not Internal.AttackEnabled(record),
     })
     if not moved then return false end
     state.phase = "avoid"

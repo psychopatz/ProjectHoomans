@@ -177,6 +177,16 @@ function BehaviorCombat.TickCommittedAction(record, zombie)
 end
 
 function BehaviorCombat.TickEngage(record, zombie, target)
+    local noneType = tostring(PNC.Const and PNC.Const.ATTACK_TYPE_NONE or "none")
+    if record and tostring(record.attackType or "auto") == noneType then
+        if Combat and Combat.CancelAttackAction then
+            Combat.CancelAttackAction(record, zombie, nil, "attack_disabled")
+        end
+        if Common and Common.ClearCombatTarget then
+            Common.ClearCombatTarget(record, "attack_disabled", zombie)
+        end
+        return false
+    end
     if PNC.ActorControl then
         if PNC.ActorControl.IsTetheredPassenger
             and PNC.ActorControl.IsTetheredPassenger(record)

@@ -2680,7 +2680,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "manual refill preserves the facility rejection reason")
         PNC.FacilityJobs = nil
 
-        T.equal(#PNC.CompanionCommands.List(), 21, "registered command count")
+        T.equal(#PNC.CompanionCommands.List(), 22, "registered command count")
         T.equal(PNC.CompanionCommands.Get("scavenge_nearby").clientOnly, true,
             "scavenge command opens its client setup UI")
         T.equal(#PNC.CompanionCommands.ListGroups(), 3,
@@ -3048,6 +3048,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
         })
         T.equal(affected, 2, "all-nearby go-home target count")
         T.equal(reason, "commanded", "all-nearby go-home result")
+        records.owned.attackType = "auto"
         records.owned.runtime.attackAction = { finishAt = 9999 }
         affected, reason = PNC.CompanionCommands.Execute(player, {
             id = "owned",
@@ -3061,6 +3062,12 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "don't attack cancelled committed attack")
         T.equal(PNC.CompanionCommands.IsCurrent(records.owned, "attack_none"),
             true, "current attack type")
+        affected, reason = PNC.CompanionCommands.Execute(player, {
+            id = "owned",
+            commandID = "attack_none",
+        })
+        T.equal(affected, 1, "second don't attack command toggles back")
+        T.equal(records.owned.attackType, "auto", "second toggle restored auto attack")
         T.truthy(#broadcasts >= 2, "companion changes were not broadcast")
 
         local spoken = {}
@@ -3301,8 +3308,10 @@ T.suite("companion_orders.companion_orders_alpha", function()
         T.truthy(attackOpt, "nested attack type root")
         local attackOptions = attackOpt.submenu.options
         T.equal(#attackOptions, 4, "attack type definitions")
-        T.equal(attackOptions[4].notAvailable, true,
-            "current attack type is disabled and red")
+        T.equal(attackOptions[4].name, "Enable Attack",
+            "context menu swaps don't attack to enable attack when disabled")
+        T.equal(attackOptions[4].notAvailable, nil,
+            "enable attack option is clickable when attack is disabled")
         T.equal(
             attackOpt.iconTexture,
             "media/ui/Emotes/PNC_EmoteAttackNone.png",
@@ -3478,9 +3487,20 @@ T.suite("companion_orders.companion_orders_alpha", function()
         )
         T.equal(
             radial.PNCCommandNestedMenus.PNC_ClosestCommandGroup_attack_type
+                .subMenu.PNC_ClosestCommand_attack_enable,
+            "Enable Attack",
+            "radial nested enable attack slice replaces don't attack when disabled"
+        )
+        T.equal(
+            radial.PNCCommandNestedMenus.PNC_ClosestCommandGroup_attack_type
                 .subMenu.PNC_ClosestCommand_attack_none,
-            "Don't Attack",
-            "radial nested don't attack slice"
+            nil,
+            "radial nested don't attack slice hidden when already disabled"
+        )
+        T.equal(
+            ISEmoteRadialMenu.icons.PNC_ClosestCommand_attack_enable,
+            "media/ui/Emotes/PNC_EmoteProtect.png",
+            "radial enable attack slice uses swapped protect icon"
         )
         T.equal(
             ISEmoteRadialMenu.icons.PNC_GroupCompanionCommands,
@@ -3518,8 +3538,8 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "nested radial attack commands plus back")
         T.equal(radialSlices[1].value, "PNC_ClosestCommand_attack_auto",
             "nested radial stable auto order")
-        T.equal(radialSlices[4].value, "PNC_ClosestCommand_attack_none",
-            "nested radial stable don't-attack order")
+        T.equal(radialSlices[4].value, "PNC_ClosestCommand_attack_enable",
+            "nested radial stable enable-attack swap order")
         T.equal(radialSlices[5].value, "PNC_ClosestCompanionCommands",
             "nested radial back target")
         T.equal(displayed, 1, "nested radial displayed")

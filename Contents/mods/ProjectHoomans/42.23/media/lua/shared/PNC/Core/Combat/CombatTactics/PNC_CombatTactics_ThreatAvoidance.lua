@@ -45,7 +45,9 @@ function Tactics.AvoidThreat(record, zombie, target, options)
         return false, "retreat_stalled"
     end
     report = Internal.AssessThreat(record, target)
-    if not Tactics.IsHordeAttackRetreatTriggered(state, report, now) then
+    if options.forceAvoid ~= true
+        and not Tactics.IsHordeAttackRetreatTriggered(state, report, now)
+    then
         Internal.ClearActiveRetreat(record, state)
         state.retryAt = 0
         return false, "retreat_trigger_not_met"
@@ -104,6 +106,8 @@ function Tactics.TryReposition(record, zombie, target, effectiveMode, reason, eq
     local report
     local now
     local state
+    local sourceX
+    local sourceY
     if not record or not zombie or not target then return false, nil end
     if reason == "friendly_fire_risk" then
         return Tactics.RepositionForClearShot(record, zombie, target)
@@ -115,19 +119,71 @@ function Tactics.TryReposition(record, zombie, target, effectiveMode, reason, eq
     if Internal.ContinueLockedRetreat(record, zombie, target, state, now) then
         return true, state.reason or "combat_retreat"
     end
+    if Internal.TryCombatDamageKite
+        and Internal.TryCombatDamageKite(
+            record, zombie, target, state, now, report, dist, effectiveMode
+        )
+    then
+        return true, state.reason or "combat_damage_kite"
+    end
     if Internal.TryNearMissRetreat(record, zombie, target, state, now, report) then
         return true, state.reason or "near_miss_kite"
     end
-    if Tactics.NeedsRecoveryRetreat(record)
-        and report.pressureCount
-            >= (tonumber(Const.COMBAT_TACTICAL_RETREAT_MIN_PRESSURE) or 2)
-    then
-        return Internal.StartRetreat(
+    if Tactics.NeedsRecoveryRetreat(record) then
+        if Internal.BuildUnifiedThreatCentroid then
+            sourceX, sourceY = Internal.BuildUnifiedThreatCentroid(
+                record, target, Const.COMBAT_HORDE_RADIUS
+            )
+        end
+        local safeRadius = (effectiveMode == "ranged" or effectiveMode == "mixed")
+            and (tonumber(Const.COMBAT_RANGED_RECOVERY_SAFETY_RADIUS) or 6.2)
+            or (tonumber(Const.COMBAT_RECOVERY_SAFETY_RADIUS) or 4.6)
+        local moveMode = (dist < 2.2 and (tonumber(report.staminaRatio) or 1) > 0.18)
+            and "run" or "walk"
+        local started, startReason = Internal.StartRetreat(
             record, zombie, target,
-            3.8 + math.min(report.pressureCount, 4) * 0.35,
-            "walk", 0.8, Const.COMBAT_KITE_RETREAT_LOCK_MS,
-            "recovering_stamina", "retreat"
+            3.6 + math.min(report.pressureCount, 4) * 0.35,
+            moveMode, 0.55, Const.COMBAT_KITE_RETREAT_LOCK_MS,
+            "recovering_stamina", "retreat",
+            sourceX, sourceY, record.z, safeRadius, true
         )
+        if started then
+            state.lowStaminaPhase = "retreat"
+            return true, startReason or "recovering_stamina"
+        end
+    end
+    -- 1v1 and multi-threat melee footwork: step back cleanly between melee
+    -- swings so NPCs kite like players instead of standing still during cooldown.
+    if effectiveMode == "melee"
+        and reason == "cooldown_active"
+        and now >= (tonumber(state.footworkCooldownUntil) or 0)
+        and not (target.kind == "zombie" and Tactics.IsGroundTarget
+            and Tactics.IsGroundTarget(target) == true)
+    then
+        local commitRange = (tonumber(Const.MELEE_COMMIT_RANGE) or 1.35) + 0.55
+        if dist <= commitRange then
+            if Internal.BuildUnifiedThreatCentroid then
+                sourceX, sourceY = Internal.BuildUnifiedThreatCentroid(
+                    record, target, Const.COMBAT_PRESSURE_RADIUS
+                )
+            end
+            local stepDist = tonumber(Const.COMBAT_MELEE_FOOTWORK_STEP) or 1.15
+            local footMode = (report.pressureCount >= 2
+                and (tonumber(report.staminaRatio) or 1) > 0.35)
+                and "run" or "walk"
+            local started, startReason = Internal.StartRetreat(
+                record, zombie, target,
+                stepDist, footMode, 0.25,
+                tonumber(Const.COMBAT_MELEE_FOOTWORK_LOCK_MS) or 420,
+                "melee_footwork_kite", nil,
+                sourceX, sourceY, record.z, nil, false
+            )
+            if started then
+                state.footworkCooldownUntil = now
+                    + (tonumber(Const.COMBAT_MELEE_FOOTWORK_COOLDOWN_MS) or 650)
+                return true, startReason or "melee_footwork_kite"
+            end
+        end
     end
     Internal.ClearActiveRetreat(record, state)
     if effectiveMode == "ranged" or effectiveMode == "mixed" then
@@ -137,13 +193,40 @@ function Tactics.TryReposition(record, zombie, target, effectiveMode, reason, eq
         if (target.kind == "zombie" or target.kind == "npc" or target.kind == "player")
             and dist < standoff
         then
+            if Internal.BuildUnifiedThreatCentroid then
+                sourceX, sourceY = Internal.BuildUnifiedThreatCentroid(
+                    record, target, Const.COMBAT_HORDE_RADIUS
+                )
+            end
             return Internal.StartRetreat(
                 record, zombie, target,
-                1.8 + math.min(aiming, 6) * 0.12,
+                2.2 + math.min(aiming, 6) * 0.14,
                 (report.pressureCount >= 2 or dist < 1.8) and "run" or "walk",
                 0.25, Const.COMBAT_KITE_RETREAT_LOCK_MS,
-                "maintaining_range", nil
+                "maintaining_range", nil,
+                sourceX, sourceY, record.z
             )
+        end
+        -- Against human opponents at mid/long range, strafe laterally between
+        -- shots so ranged duels aren't static turret exchanges.
+        if (target.kind == "npc" or target.kind == "player")
+            and reason == "cooldown_active"
+            and dist >= standoff
+            and now >= (tonumber(state.strafeCooldownUntil) or 0)
+            and Internal.StartLateralStrafe
+        then
+            local strafed, strafeReason = Internal.StartLateralStrafe(
+                record, zombie, target, state,
+                tonumber(Const.COMBAT_RANGED_STRAFE_DISTANCE) or 2.2,
+                (tonumber(report.staminaRatio) or 1) > 0.40 and "run" or "walk",
+                tonumber(Const.COMBAT_RANGED_STRAFE_LOCK_MS) or 600,
+                "ranged_duel_strafe"
+            )
+            if strafed then
+                state.strafeCooldownUntil = now
+                    + (tonumber(Const.COMBAT_RANGED_STRAFE_COOLDOWN_MS) or 950)
+                return true, strafeReason or "ranged_duel_strafe"
+            end
         end
         return false, nil
     end
