@@ -46,6 +46,12 @@ function H.TryHandle(
                 zombie
             )
         end
+        -- If the player is far away (>= leash), never stop to shove zombies —
+        -- run straight to the player.
+        local leash = tonumber(Const.FOLLOW_COMBAT_LEASH_DISTANCE) or 5.5
+        if (tonumber(ownerDist) or 0) >= leash then
+            return false
+        end
         if Internal.TryPushNearbyThreat
             and Internal.TryPushNearbyThreat(record, zombie, now)
         then

@@ -182,7 +182,16 @@ function BiteInternal.BeginGrapple(entry, record, zombie, npcBody, now)
     local applyDelay = tonumber(Const and Const.ZOMBIE_BITE_APPLY_DELAY_MS) or 450
     if record then
         record.runtime = record.runtime or {}
-        record.runtime.grappleHoldUntil = now + applyDelay + 150
+        local isNoAttack = tostring(record.attackType or "")
+            == tostring(Const and Const.ATTACK_TYPE_NONE or "none")
+        -- Only hard-hold movement during a real multi-zombie drag-down or a
+        -- brief struggle window; never chain-freeze a fleeing/Don't-Attack NPC
+        -- for 600ms on every zombie lunge.
+        if dragDown then
+            record.runtime.grappleHoldUntil = now + applyDelay + 150
+        elseif not isNoAttack then
+            record.runtime.grappleHoldUntil = now + math.min(applyDelay, 260)
+        end
     end
     return npcBump
 end
@@ -192,6 +201,11 @@ function BiteInternal.ResolveGrappleOutcome(
 )
     local isLow = isNPCLowPosture(npcBody, record)
     local dragDown = entry and entry.dragDown == true or false
+    if record and record.runtime and not dragDown then
+        -- Always release the movement hold once the lunge resolves (avoided,
+        -- pushed, or impacted) so the NPC can immediately kite or follow.
+        record.runtime.grappleHoldUntil = nil
+    end
     if avoided and entry and entry.pushed == true then
         local shoveBump = BiteInternal.ResolveNPCShoveBump(npcBody)
         entry.npcOutcomeBump = shoveBump

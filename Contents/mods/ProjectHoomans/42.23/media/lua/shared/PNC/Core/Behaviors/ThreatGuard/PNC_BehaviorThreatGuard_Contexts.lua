@@ -333,19 +333,44 @@ local function followContext(record, order)
     local ownerY = owner and owner.getY and owner:getY() or nil
     local ownerZ = owner and owner.getZ and owner:getZ() or nil
     local followKind = tostring(Const.ORDER_FOLLOW or "follow")
+    local leashDist = firstNumber(
+        order.threatRadius,
+        Const.FOLLOW_COMBAT_LEASH_DISTANCE,
+        Const.GUARD_ENGAGE_RADIUS,
+        Const.TARGET_IMMEDIATE_THREAT_RADIUS,
+        5.5
+    )
+    -- Respect the follow leash, active owner movement, and encounter intent
+    -- BEFORE ThreatGuard preempts FollowOwner. Otherwise ThreatGuard hijacks
+    -- the companion on every tick while the player runs away, creating an
+    -- infinite fight-vs-follow oscillation loop and breaking the leash.
+    if ownerX ~= nil and ownerY ~= nil
+        and tonumber(record.x) ~= nil and tonumber(record.y) ~= nil
+    then
+        local dx = tonumber(record.x) - tonumber(ownerX)
+        local dy = tonumber(record.y) - tonumber(ownerY)
+        if ((dx * dx) + (dy * dy)) >= (leashDist * leashDist) then
+            return nil
+        end
+    end
+    local followState = record.runtime and record.runtime.followState or nil
+    if type(followState) == "table" and followState.ownerMoving == true then
+        return nil
+    end
+    local intentSvc = PNC.ConvoEngine and PNC.ConvoEngine.CombatEncounterIntent or nil
+    if intentSvc and type(intentSvc.IntentFor) == "function" then
+        local intent = intentSvc.IntentFor(record)
+        if intent == "avoid" or intent == "hold" or intent == "undecided" then
+            return nil
+        end
+    end
     return context(
         followKind,
         followKind,
         firstNumber(ownerX, order.x, record.x, record.anchorX),
         firstNumber(ownerY, order.y, record.y, record.anchorY),
         firstNumber(ownerZ, order.z, record.z, record.anchorZ),
-        firstNumber(
-            order.threatRadius,
-            Const.FOLLOW_COMBAT_LEASH_DISTANCE,
-            Const.GUARD_ENGAGE_RADIUS,
-            Const.TARGET_IMMEDIATE_THREAT_RADIUS,
-            6
-        ),
+        leashDist,
         nil,
         ownerToken(record, followKind, followKind),
         "owner"
