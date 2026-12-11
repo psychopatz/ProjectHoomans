@@ -212,5 +212,8 @@ end
 if Events and Events.OnResetLua and Events.OnResetLua.Add then
     Events.OnResetLua.Add(Dispatcher.Reset)
 end
+if Events and Events.OnMainMenuEnter and Events.OnMainMenuEnter.Add then
+    Events.OnMainMenuEnter.Add(Dispatcher.Reset)
+end
 
 return Dispatcher

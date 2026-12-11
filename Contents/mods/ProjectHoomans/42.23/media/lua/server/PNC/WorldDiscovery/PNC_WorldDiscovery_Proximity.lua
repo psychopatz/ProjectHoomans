@@ -11,14 +11,18 @@ Discovery.ProximityStateByPlayer =
     Discovery.ProximityStateByPlayer or {}
 
 local function onlinePlayers()
+    local players = PsychopatzCore and PsychopatzCore.Players or nil
+    if players and type(players.List) == "function" then
+        return players.List()
+    end
     local output = {}
     if isServer and isServer() and getOnlinePlayers then
-        local players = getOnlinePlayers()
-        if players and type(players.size) == "function"
-            and type(players.get) == "function"
+        local list = getOnlinePlayers()
+        if list and type(list.size) == "function"
+            and type(list.get) == "function"
         then
-            for index = 0, players:size() - 1 do
-                output[#output + 1] = players:get(index)
+            for index = 0, list:size() - 1 do
+                output[#output + 1] = list:get(index)
             end
         end
     else

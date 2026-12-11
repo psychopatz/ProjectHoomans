@@ -141,6 +141,9 @@ end
 if Events and Events.OnResetLua then
     Events.OnResetLua.Add(onResetLua)
 end
+if Events and Events.OnMainMenuEnter then
+    Events.OnMainMenuEnter.Add(onResetLua)
+end
 
 -- Connection lifecycle clears only transient binding state; full-sync retries
 -- within an existing connection must not reset incarnation freshness.

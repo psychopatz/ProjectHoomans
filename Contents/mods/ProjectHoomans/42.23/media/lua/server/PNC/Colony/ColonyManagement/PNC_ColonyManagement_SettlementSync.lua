@@ -33,18 +33,23 @@ local function sendToPlayer(player, base, settlement)
 end
 
 local function eachOnlinePlayer(callback)
+    local players = PsychopatzCore and PsychopatzCore.Players or nil
+    if players and type(players.ForEachAuthorityPlayer) == "function" then
+        players.ForEachAuthorityPlayer(callback)
+        return
+    end
     if isServer and isServer() and getOnlinePlayers then
-        local players = getOnlinePlayers()
-        if players and type(players.size) == "function"
-            and type(players.get) == "function"
+        local online = getOnlinePlayers()
+        if online and type(online.size) == "function"
+            and type(online.get) == "function"
         then
-            for index = 0, players:size() - 1 do
-                callback(players:get(index))
+            for index = 0, online:size() - 1 do
+                callback(online:get(index))
             end
             return
         end
-        if type(players) == "table" then
-            for _, player in ipairs(players) do callback(player) end
+        if type(online) == "table" then
+            for _, player in ipairs(online) do callback(player) end
             return
         end
     end

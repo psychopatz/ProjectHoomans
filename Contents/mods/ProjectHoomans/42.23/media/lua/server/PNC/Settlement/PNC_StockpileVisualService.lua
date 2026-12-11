@@ -386,9 +386,17 @@ if Events and Events.OnInitGlobalModData and not Service.InitHookRegistered then
     Events.OnInitGlobalModData.Add(function() Service.Reconcile() end)
     Service.InitHookRegistered = true
 end
-if Events and Events.OnGameStart and not Service.StartHookRegistered then
-    Events.OnGameStart.Add(function() Service.Reconcile() end)
-    Service.StartHookRegistered = true
+if not Service.StartHookRegistered then
+    local readiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+    if readiness and type(readiness.OnWorldAnchored) == "function" then
+        readiness.OnWorldAnchored("pnc.stockpile_visuals.reconcile", function()
+            Service.Reconcile()
+        end, 60)
+        Service.StartHookRegistered = true
+    elseif Events and Events.OnGameStart then
+        Events.OnGameStart.Add(function() Service.Reconcile() end)
+        Service.StartHookRegistered = true
+    end
 end
 if Events and Events.LoadGridsquare and not Service.LoadSquareHookRegistered then
     Events.LoadGridsquare.Add(Service.RepairLoadedSquare)

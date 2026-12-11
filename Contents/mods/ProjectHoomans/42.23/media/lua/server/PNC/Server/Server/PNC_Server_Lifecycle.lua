@@ -224,3 +224,6 @@ Events.OnServerStarted.Add(H.OnServerStarted)
 if Events and Events.OnResetLua and type(Events.OnResetLua.Add) == "function" then
     Events.OnResetLua.Add(H.ResetLifecycleForTests)
 end
+if Events and Events.OnMainMenuEnter and type(Events.OnMainMenuEnter.Add) == "function" then
+    Events.OnMainMenuEnter.Add(H.ResetLifecycleForTests)
+end

@@ -76,6 +76,10 @@ EventMaterializer.RegisterHandler("HAZARD_OVERWHELMED", handleAftermathLoot)
 EventMaterializer.RegisterHandler("COLONIST_SOS", handleColonistSOS)
 
 local function activePlayers()
+    local players = PsychopatzCore and PsychopatzCore.Players or nil
+    if players and type(players.List) == "function" then
+        return players.List()
+    end
     local list = {}
     if type(getOnlinePlayers) == "function" then
         local online = getOnlinePlayers()

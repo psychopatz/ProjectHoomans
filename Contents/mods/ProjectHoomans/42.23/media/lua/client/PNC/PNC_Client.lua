@@ -237,6 +237,9 @@ end
 if Events and Events.OnResetLua then
     Events.OnResetLua.Add(onResetLua)
 end
+if Events and Events.OnMainMenuEnter then
+    Events.OnMainMenuEnter.Add(onResetLua)
+end
 local _clientTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
 if _clientTickBus and type(_clientTickBus.Subscribe) == "function" then
     _clientTickBus.Subscribe("pnc.client_combat_replicas", Client.PumpCombatReplicas, { priority = 40 })

@@ -152,13 +152,18 @@ function SeedEvent.ResetForTests(opts)
     return true
 end
 
-if Events and Events.OnResetLua and type(Events.OnResetLua.Add) == "function"
-    and not SeedEvent._resetHookRegistered
-then
+local function onSessionReset()
+    SeedEvent.ResetForTests()
+end
+
+if Events and not SeedEvent._resetHookRegistered then
     SeedEvent._resetHookRegistered = true
-    Events.OnResetLua.Add(function()
-        SeedEvent.ResetForTests()
-    end)
+    if Events.OnResetLua and type(Events.OnResetLua.Add) == "function" then
+        Events.OnResetLua.Add(onSessionReset)
+    end
+    if Events.OnMainMenuEnter and type(Events.OnMainMenuEnter.Add) == "function" then
+        Events.OnMainMenuEnter.Add(onSessionReset)
+    end
 end
 
 return SeedEvent

@@ -355,7 +355,12 @@ if Events and Events.OnCreateLivingCharacter then
     Events.OnCreateLivingCharacter.Add(Lifecycle.OnEarlyLivingCharacter)
 end
 
-if Events and Events.OnGameStart then
+local _bodyStartupReadiness = PsychopatzCore and PsychopatzCore.WorldReadiness or nil
+if _bodyStartupReadiness and type(_bodyStartupReadiness.OnPersistenceLoaded) == "function" then
+    _bodyStartupReadiness.OnPersistenceLoaded("pnc.body_lifecycle.early_world_ready", function()
+        Lifecycle.OnEarlyWorldReady()
+    end, 25)
+elseif Events and Events.OnGameStart then
     if Events.OnGameStart.Remove then
         Events.OnGameStart.Remove(Lifecycle.OnEarlyWorldReady)
     end
