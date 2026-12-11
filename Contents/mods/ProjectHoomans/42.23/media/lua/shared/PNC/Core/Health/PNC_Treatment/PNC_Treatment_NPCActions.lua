@@ -5,6 +5,7 @@ PNC.Treatment.Internal = PNC.Treatment.Internal or {}
 local Treatment = PNC.Treatment
 local Internal = Treatment.Internal
 local Skills = PNC.Skills
+local ContainerSync = require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 
 local function audit(record, eventName, route, status, reason, actorId,
     targetId, partId, itemType, mode, firstAidLevel)
@@ -104,11 +105,7 @@ function Treatment.DisposeRemovedDressing(actor, fullType, body)
         if corpseCont then
             local okAdd, addedItem = pcall(corpseCont.AddItem, corpseCont, tostring(fullType))
             if okAdd and addedItem ~= nil then
-                if type(isServer) == "function" and isServer() == true
-                    and type(sendAddItemToContainer) == "function"
-                then
-                    pcall(sendAddItemToContainer, corpseCont, addedItem)
-                end
+                ContainerSync.SyncAddedItem(corpseCont, addedItem)
                 return true, "disposed_on_corpse"
             end
         end

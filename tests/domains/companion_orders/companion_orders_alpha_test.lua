@@ -4121,6 +4121,9 @@ T.suite("companion_orders.companion_orders_alpha", function()
             CreateItem = function(fullType) return makeItem(fullType) end,
         }
 
+        isServer = function() return true end
+        isClient = function() return false end
+
         sendAddItemToContainer = function()
             syncedAdds = syncedAdds + 1
         end

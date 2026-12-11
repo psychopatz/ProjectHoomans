@@ -3,6 +3,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
 local CoreInventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+local ContainerSync = CoreInventory.ContainerSync
+    or require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 
 PNC = PNC or {}
 PNC.WorldItemExecutor = PNC.WorldItemExecutor or {}
@@ -55,21 +57,8 @@ local function removeFromWorldSource(cand)
             pcall(cand.object.removeWornItem, cand.object, item)
         end
     end
-    local removed = false
-    if container.DoRemoveItem then
-        container:DoRemoveItem(item)
-        removed = true
-    elseif container.Remove then
-        container:Remove(item)
-        removed = true
-    elseif container.RemoveItem then
-        container:RemoveItem(item)
-        removed = true
-    end
+    local removed = ContainerSync.RemoveAndSync(container, item, true)
     if not removed then return false, "container_remove_failed" end
-    if isServer and isServer() == true and sendRemoveItemFromContainer then
-        pcall(sendRemoveItemFromContainer, container, item)
-    end
     return true
 end
 

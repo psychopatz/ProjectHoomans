@@ -13,6 +13,7 @@ require "PNC/Scavenge/PNC_WorldLoot_Scanner"
 
 local Compiler = PNC.ConvoEngine and PNC.ConvoEngine.BehaviorScriptCompiler
     or require "PNC/ConvoEngine/BehaviorScriptCompiler"
+local ContainerSync = require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 
 local Provider = PNC.ConvoEngine.ActionPlanProviders.Pickup or {}
 PNC.ConvoEngine.ActionPlanProviders.Pickup = Provider
@@ -291,8 +292,8 @@ local function takeFromContainer(record, body, container, filter, remaining, pic
                 local prox = PsychopatzCore and PsychopatzCore.PlayerProximity or nil
                 if prox and type(prox.SyncWorldItemRemoval) == "function" then
                     prox.SyncWorldItemRemoval(container, item, nil)
-                elseif type(isServer) == "function" and isServer() == true and type(sendRemoveItemFromContainer) == "function" then
-                    pcall(sendRemoveItemFromContainer, container, item)
+                else
+                    ContainerSync.SyncRemovedItem(container, item)
                 end
                 taken = taken + 1
                 if pickedNames then pickedNames[#pickedNames + 1] = name end

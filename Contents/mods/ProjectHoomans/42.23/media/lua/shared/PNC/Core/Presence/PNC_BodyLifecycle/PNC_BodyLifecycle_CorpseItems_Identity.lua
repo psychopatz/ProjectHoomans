@@ -2,6 +2,8 @@ local Lifecycle = PNC.BodyLifecycle
 local Internal = Lifecycle.Internal
 local CorpseItems =
     require "PsychopatzCore/Inventory/PsychopatzCorpseItems"
+local ContainerSync =
+    require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 local ID_CARD_SCHEMA_VERSION = 1
 local INJECTION_KEY_FIELD = CorpseItems.INJECTION_KEY_FIELD
     or "PsychopatzCore_CorpseItemKey"
@@ -121,9 +123,7 @@ function Internal.removeManagedIdentityItems(target)
     end
     for index = 1, #stale do
         if pcall(container.Remove, container, stale[index]) then
-            if sendRemoveItemFromContainer then
-                pcall(sendRemoveItemFromContainer, container, stale[index])
-            end
+            ContainerSync.SyncRemovedItem(container, stale[index])
         end
     end
     return #stale
@@ -167,9 +167,7 @@ function Internal.ensureCorpseIdentityCard(record, target)
         end
         for index = 1, #stale do
             pcall(container.Remove, container, stale[index])
-            if sendRemoveItemFromContainer then
-                pcall(sendRemoveItemFromContainer, container, stale[index])
-            end
+            ContainerSync.SyncRemovedItem(container, stale[index])
         end
     end
     spec = identityCardSpec(record)

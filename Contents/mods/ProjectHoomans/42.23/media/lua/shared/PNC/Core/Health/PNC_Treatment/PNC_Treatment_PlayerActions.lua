@@ -7,6 +7,7 @@ local Internal = Treatment.Internal
 local Core = PNC.Core
 local Const = PNC.Const
 local Registry = PNC.Registry
+local ContainerSync = require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 
 local function audit(record, eventName, status, reason, partId, itemType)
     if Internal.LogDebug then
@@ -43,8 +44,8 @@ local function giveDressing(player, fullType)
     local inventory = player.getInventory and player:getInventory()
     if not inventory or not inventory.AddItem then return end
     local recovered = inventory:AddItem(fullType)
-    if recovered and isServer and isServer() and sendAddItemToContainer then
-        sendAddItemToContainer(inventory, recovered)
+    if recovered then
+        ContainerSync.SyncAddedItem(inventory, recovered)
     end
 end
 
@@ -126,9 +127,7 @@ function Treatment.TryBandage(player, npcId, partId, options)
         if not okSurg then return false, surgReason end
         if options.consumeItem ~= false and not reusable and toolItem and toolCont then
             toolCont:Remove(toolItem)
-            if sendRemoveItemFromContainer then
-                sendRemoveItemFromContainer(toolCont, toolItem)
-            end
+            ContainerSync.SyncRemovedItem(toolCont, toolItem)
         end
         if PNC.Network and PNC.Network.BroadcastRecord then
             PNC.Network.BroadcastRecord(record, surgReason or act)
@@ -169,9 +168,7 @@ function Treatment.TryBandage(player, npcId, partId, options)
     if not applied then return false, reason end
     if options.consumeItem ~= false then
         container:Remove(item)
-        if sendRemoveItemFromContainer then
-            sendRemoveItemFromContainer(container, item)
-        end
+        ContainerSync.SyncRemovedItem(container, item)
         giveDressing(player, returnedItem)
     end
     if PNC.Network and PNC.Network.BroadcastRecord then

@@ -6,6 +6,8 @@ PNC.FacilityCostService = PNC.FacilityCostService or {}
 local Costs = PNC.FacilityCostService
 local CoreInventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
 local MaterialTransaction = CoreInventory.MaterialTransaction
+local ContainerSync = CoreInventory.ContainerSync
+    or require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 
 local function recipeFor(definition)
     if not definition then return {} end
@@ -31,7 +33,7 @@ local function playerSource(player)
     local source = { id = "player", label = "PLAYER", priority = 1,
         store = store }
     function source:onCommitted(receipts)
-        if not (isServer and isServer() and sendRemoveItemFromContainer) then
+        if not ContainerSync.IsMultiplayerServer() then
             return
         end
         for _, receipt in ipairs(receipts or {}) do
@@ -40,7 +42,7 @@ local function playerSource(player)
                 for index, item in ipairs(removed.physicalItems or {}) do
                     local origin = removed.physicalContainers
                         and removed.physicalContainers[index] or container
-                    pcall(sendRemoveItemFromContainer, origin, item)
+                    ContainerSync.SyncRemovedItem(origin, item)
                 end
             end
         end
@@ -49,7 +51,7 @@ local function playerSource(player)
     -- must be pushed to the owning client or the player keeps seeing the
     -- material as spent until the next full inventory resync.
     function source:onRolledBack(receipts)
-        if not (isServer and isServer() and sendAddItemToContainer) then
+        if not ContainerSync.IsMultiplayerServer() then
             return
         end
         for _, receipt in ipairs(receipts or {}) do
@@ -58,7 +60,7 @@ local function playerSource(player)
                 for index, item in ipairs(removed.physicalItems or {}) do
                     local origin = removed.physicalContainers
                         and removed.physicalContainers[index] or container
-                    pcall(sendAddItemToContainer, origin, item)
+                    ContainerSync.SyncAddedItem(origin, item)
                 end
             end
         end

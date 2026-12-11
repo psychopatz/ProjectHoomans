@@ -1,6 +1,7 @@
 local CompanionVehicle = PNC.CompanionVehicle
 local Internal = CompanionVehicle.Internal
 local Core = PNC.Core
+local ContainerSync = require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 
 function Internal.CreateReservationItem()
     local ok
@@ -111,9 +112,7 @@ function Internal.EnsureReservationMarker(
     end
     added = Internal.SafeMethod(container, "AddItem", item)
     if not added then return false, "marker_add_failed" end
-    if sendAddItemToContainer then
-        pcall(sendAddItemToContainer, container, item)
-    end
+    ContainerSync.SyncAddedItem(container, item)
     attachMarker(passenger, vehicle, container, item)
     return true, "marker_added"
 end

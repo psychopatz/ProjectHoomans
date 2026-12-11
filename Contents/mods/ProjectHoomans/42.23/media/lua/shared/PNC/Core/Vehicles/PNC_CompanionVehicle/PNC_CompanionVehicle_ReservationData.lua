@@ -2,6 +2,7 @@ local CompanionVehicle = PNC.CompanionVehicle
 local Internal = CompanionVehicle.Internal
 local Const = PNC.Const
 local Registry = PNC.Registry
+local ContainerSync = require "PsychopatzCore/Inventory/PsychopatzContainerSync"
 local RESERVATION_SCHEMA_VERSION = 1
 
 function Internal.ReservationItemType()
@@ -129,9 +130,7 @@ function Internal.RemoveContainerItem(container, item)
     if type(remove) ~= "function" then return false end
     ok = pcall(remove, container, item)
     if not ok then return false end
-    if sendRemoveItemFromContainer then
-        pcall(sendRemoveItemFromContainer, container, item)
-    end
+    ContainerSync.SyncRemovedItem(container, item)
     return true
 end
 
