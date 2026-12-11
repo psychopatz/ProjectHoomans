@@ -68,6 +68,14 @@ local function readVal(r) return r:readValue() end
 function S.BucketForID(id) return P.bucketIndex(tostring(id or ""), S.BUCKET_COUNT) end
 function S.ResetCache() st.cold, st.hot, st.dCold, st.dHot, st.mask, st.dir = {}, {}, {}, {}, 0, nil end
 
+local SKIP_UNCHANGED_OPTS = { skipIfUnchanged = true }
+
+local function _sortDeathMarkers(a, b)
+    if a.col ~= b.col then return a.col < b.col end
+    if a.at ~= b.at then return a.at < b.at end
+    return tostring(a.id) < tostring(b.id)
+end
+
 function S.PruneDeathMarkers(markers)
     if type(markers) ~= "table" then return {}, 0 end
     local list = {}
@@ -79,11 +87,7 @@ function S.PruneDeathMarkers(markers)
         end
     end
     if #list <= S.MAX_DEATH_MARKERS then return markers, 0 end
-    table.sort(list, function(a, b)
-        if a.col ~= b.col then return a.col < b.col end
-        if a.at ~= b.at then return a.at < b.at end
-        return tostring(a.id) < tostring(b.id)
-    end)
+    table.sort(list, _sortDeathMarkers)
     local drop = #list - S.MAX_DEATH_MARKERS
     for i = 1, drop do markers[list[i].id] = nil end
     return markers, drop
@@ -156,11 +160,11 @@ function S.Flush(dir)
         local c, h = st.cold[b], st.hot[b]
         if hasAny(c) or hasAny(h) then mask = mask + (2 ^ b) end
         if st.dCold[b] then
-            local ok, e = SM.commitShard(S.STORE_EXT, "cold", b, function(w) w:beginSection(1, 0):writeValue(c or {}) end)
+            local ok, e = SM.commitShard(S.STORE_EXT, "cold", b, function(w) w:beginSection(1, 0):writeValue(c or {}) end, SKIP_UNCHANGED_OPTS)
             if not ok then return false, e end; st.dCold[b] = nil
         end
         if st.dHot[b] then
-            local ok, e = SM.commitShard(S.STORE_EXT, "hot", b, function(w) w:beginSection(1, 0):writeValue(h or {}) end)
+            local ok, e = SM.commitShard(S.STORE_EXT, "hot", b, function(w) w:beginSection(1, 0):writeValue(h or {}) end, SKIP_UNCHANGED_OPTS)
             if not ok then return false, e end; st.dHot[b] = nil
         end
     end
@@ -171,7 +175,7 @@ function S.Flush(dir)
             directoryRevision = dir.directoryRevision, activeMask = mask,
             records = dir.records or {}, deathMarkers = dir.deathMarkers or {}, repairVersions = dir.repairVersions or {},
         }
-        local ok, e = SM.commitShard(S.STORE_META, nil, nil, function(w) w:beginSection(1, 0):writeValue(p) end)
+        local ok, e = SM.commitShard(S.STORE_META, nil, nil, function(w) w:beginSection(1, 0):writeValue(p) end, SKIP_UNCHANGED_OPTS)
         if not ok then return false, e end
         st.mask, st.dir = mask, dir
     end

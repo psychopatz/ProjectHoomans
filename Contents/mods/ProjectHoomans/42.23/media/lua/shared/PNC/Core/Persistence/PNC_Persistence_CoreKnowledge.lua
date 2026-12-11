@@ -1,6 +1,5 @@
--- Read-only bridge from the existing Hoomans player dossier into the
--- portable Core actor Knowledge contract. Hoomans remains authoritative for
--- its ModData during the compatibility window; this module never writes it.
+-- Read-only bridge from the Hoomans player dossier into the portable Core actor
+-- Knowledge contract; this module never writes directly to persistence.
 
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}

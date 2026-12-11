@@ -81,12 +81,15 @@ function Storage.IsAvailable() return Backend.isAvailable() end
 function Storage.IsEmpty(value) return empty(value) end
 function Storage.ResolveDescriptor(key, opts) return ensureStore(key, opts) end
 
+local function _sortByStoreId(a, b) return a.storeId < b.storeId end
+local SKIP_UNCHANGED_OPTS = { skipIfUnchanged = true }
+
 function Storage.ListKnownStores()
     local list = {}
     for key, spec in pairs(STORE_MAP) do
         list[#list + 1] = { key = key, storeId = spec[1], baseName = spec[2], scope = spec[3] }
     end
-    table.sort(list, function(a, b) return a.storeId < b.storeId end)
+    table.sort(list, _sortByStoreId)
     return list
 end
 
@@ -119,7 +122,7 @@ function Storage.Write(key, payload, opts)
     local ok, err = StoreManager.commitShard(desc.storeId, nil, nil, function(w)
         local sec = w:beginSection(1, 0)
         sec:writeValue(payload or {})
-    end)
+    end, SKIP_UNCHANGED_OPTS)
     if not ok then return false, tostring(err or "write_failed") end
     return true, "written"
 end
