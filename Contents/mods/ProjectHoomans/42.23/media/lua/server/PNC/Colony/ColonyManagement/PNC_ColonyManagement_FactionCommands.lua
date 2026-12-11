@@ -72,8 +72,6 @@ function Management.RenameForPlayer(player, args)
         PNC.Communities.Commit()
         if PNC.PersistenceCoordinator and PNC.PersistenceCoordinator.Commit then
             PNC.PersistenceCoordinator.Commit("colony_management_rename")
-        elseif PNC.Storage and PNC.Storage.FlushAll then
-            PNC.Storage.FlushAll()
         end
     end
     return Management.BuildSnapshot(player), {

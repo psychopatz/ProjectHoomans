@@ -13,11 +13,15 @@ local Availability = PNC.PBrainZ.Internal.ProviderAvailability or {}
 PNC.PBrainZ.Internal.ProviderAvailability = Availability
 
 local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
+local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
 local Backend = require "PsychopatzCore/Storage/PsychopatzStorageBackend"
 
 Availability.VERSION = 1
-Availability.STATE_PATH = "local/core/bridge/state/provider_state.json"
-Availability.READY_PATH = "local/core/bridge/state/provider_state.ready.txt"
+Availability.LOCAL_NAMESPACE = "core"
+Availability.STATE_LOCAL_PATH = "bridge/state/provider_state.json"
+Availability.READY_LOCAL_PATH = "bridge/state/provider_state.ready.txt"
+Availability.STATE_PATH = "local/" .. Availability.LOCAL_NAMESPACE .. "/" .. Availability.STATE_LOCAL_PATH
+Availability.READY_PATH = "local/" .. Availability.LOCAL_NAMESPACE .. "/" .. Availability.READY_LOCAL_PATH
 Availability.MAX_STATE_BYTES = 8192
 Availability.MAX_MARKER_BYTES = 128
 Availability.MAX_AGE_MS = 4000
@@ -30,25 +34,31 @@ local function trim(value)
     return value
 end
 
+local function normalizeLocalRelPath(path)
+    local norm = string.gsub(tostring(path or ""), "\\", "/")
+    local prefix = "local/" .. Availability.LOCAL_NAMESPACE .. "/"
+    if string.sub(norm, 1, #prefix) == prefix then
+        return string.sub(norm, #prefix + 1)
+    end
+    return norm
+end
+
 local function readFile(path, maximum)
     if not Backend.isAvailable() then
         return nil, "file_reader_unavailable"
     end
-    local reader = Backend.openReader(path)
-    if not reader then return nil, "file_unavailable" end
-    local parts, size = {}, 0
-    local line = reader:readLine()
-    while line do
-        size = size + #line + 1
-        if size > maximum then
-            reader:close()
+    local text, err = StoreManager.loadLocalText(
+        Availability.LOCAL_NAMESPACE,
+        normalizeLocalRelPath(path),
+        maximum
+    )
+    if not text then
+        if type(err) == "string" and string.find(err, "text_limit_exceeded", 1, true) then
             return nil, "size_limit"
         end
-        parts[#parts + 1] = line
-        line = reader:readLine()
+        return nil, "file_unavailable"
     end
-    reader:close()
-    return table.concat(parts, "\n")
+    return text
 end
 
 local function safeRead(path, maximum)

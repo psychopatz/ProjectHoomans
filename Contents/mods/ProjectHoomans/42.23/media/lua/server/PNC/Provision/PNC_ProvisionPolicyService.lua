@@ -64,8 +64,6 @@ function Service.Apply(player, submission)
     PNC.Factions.Commit()
     if PNC.PersistenceCoordinator and PNC.PersistenceCoordinator.Commit then
         PNC.PersistenceCoordinator.Commit("provision_policy_update")
-    elseif PNC.Storage and PNC.Storage.FlushAll then
-        PNC.Storage.FlushAll()
     end
     if PNC.ProvisionScheduler then
         PNC.ProvisionScheduler.MarkFactionDirty(faction.id)

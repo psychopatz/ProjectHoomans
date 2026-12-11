@@ -31,7 +31,6 @@ local STORE_MAP = {
     PNC_ConversationHistory = { "hoomans.conversation_history", "conversation_history", "world", 64 },
     PNC_ProjectALifeRelations = { "hoomans.project_alife_relations", "project_alife_relations", "world", 65 },
     PNC_HuskLedger = { "hoomans.husk_ledger", "husk_ledger", "world", 66 },
-    PNC_RecipeKnowledge_V1 = { "hoomans.recipe_knowledge", "recipe_knowledge", "world", 67 },
     PNC_ConversationMemorySync = { "hoomans.pbrainz_convo_outbox", "pbrainz/convo_outbox", "local", 80 },
     PNC_PBrainZMemory = { "hoomans.pbrainz_memory_outbox", "pbrainz/memory_outbox", "local", 81 },
 }

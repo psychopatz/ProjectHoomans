@@ -7,6 +7,9 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeR
 PNC = PNC or {}
 PNC.PersistenceCoordinator = PNC.PersistenceCoordinator or {}
 
+local RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
+local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
+
 local Coordinator = PNC.PersistenceCoordinator
 local Core = PNC.Core
 
@@ -584,7 +587,7 @@ function Coordinator.Pump(now, options)
     -- flush the dirty Core actor bucket on this bounded pump pass instead of
     -- waiting up to 60s for the next periodic checkpoint. Routine background
     -- pumps without an explicit coreActors mark never rewrite RuntimeStore.
-    local isDedicated = type(isServer) == "function" and isServer() == true
+    local isDedicated = RuntimeRole.IsServer()
     local explicitCoreFlush = Coordinator.PendingDomains.coreActors == true
         or options.flushCoreStore == true
     if isDedicated
@@ -728,26 +731,48 @@ local function onSave()
     end
 end
 
-local function onServerCheckpoint()
+local function onUnifiedSave(reason)
+    if reason == "on_save" then
+        onSave()
+        return
+    end
     if not Coordinator.HasPendingWork() then return end
-    local ok, reason = Coordinator.Commit("server_checkpoint", { immediate = true, flushGlobal = false })
+    local ok, commitReason = Coordinator.Commit("server_checkpoint", { immediate = true, flushGlobal = false })
     if not ok and Core and Core.LogWarn then
         Core.LogWarn("PNC server checkpoint commit failed reason="
-            .. tostring(reason or "unknown"))
+            .. tostring(commitReason or "unknown"))
     end
 end
 
-if Events and Events.OnSave and not Coordinator.SaveHookRegistered then
-    Events.OnSave.Add(onSave)
-    Coordinator.SaveHookRegistered = true
+local function resetDomainsOnUnmount()
+    Coordinator.PendingDomains = {}
+    Coordinator.PendingCommits = 0
+    Coordinator._validatedIdentityRef = nil
+    Coordinator._validatedIdentityRev = nil
+    for i = 1, #DOMAINS do
+        local spec = DOMAINS[i]
+        local service = spec.getService and spec.getService() or nil
+        if type(service) == "table" then
+            if service.Loaded ~= nil then service.Loaded = false end
+            if service.Dirty ~= nil then service.Dirty = false end
+        end
+    end
+    if PNC.SurvivorWorldExtensions then
+        PNC.SurvivorWorldExtensions.Loaded = false
+        PNC.SurvivorWorldExtensions.Dirty = false
+    end
+    if PNC.BodyLifecycle and PNC.BodyLifecycle.HuskLedger then
+        PNC.BodyLifecycle.HuskLedger.loaded = false
+        PNC.BodyLifecycle.HuskLedger.dirty = false
+        PNC.BodyLifecycle.HuskLedger.entries = {}
+    end
 end
 
 if not Coordinator.ServerCheckpointRegistered then
-    local sm = PsychopatzCore and PsychopatzCore.Storage and PsychopatzCore.Storage.StoreManager
-    if sm and type(sm.registerSaveCallback) == "function" then
-        sm.registerSaveCallback("hoomans.persistence", onServerCheckpoint)
-        Coordinator.ServerCheckpointRegistered = true
-    end
+    StoreManager.registerSaveCallback("hoomans.persistence", onUnifiedSave, 10)
+    StoreManager.registerUnmountCallback("hoomans.persistence", resetDomainsOnUnmount)
+    Coordinator.SaveHookRegistered = true
+    Coordinator.ServerCheckpointRegistered = true
 end
 
 return Coordinator

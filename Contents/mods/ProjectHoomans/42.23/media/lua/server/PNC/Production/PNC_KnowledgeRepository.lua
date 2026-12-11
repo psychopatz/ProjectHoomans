@@ -10,12 +10,17 @@ local Storage = PNC.Storage
     or require "PNC/Core/Persistence/PNC_Storage"
 local StoreManager = require "PsychopatzCore/Storage/PsychopatzStoreManager"
 local WorldCatalog = require "PsychopatzCore/Storage/PsychopatzWorldCatalog"
-Repository.MODDATA_KEY = "PNC_RecipeKnowledge_V1"
 Repository.SCHEMA_VERSION = Registry.SCHEMA_VERSION
 Repository.Loaded = Repository.Loaded == true
 Repository.Dirty = Repository.Dirty == true
 
 local DOMAIN = WorldCatalog.DOMAINS.RECIPES
+
+local function resetOnUnmount()
+    Repository.Loaded = false
+    Repository.Dirty = false
+    Registry.Commands.Import(nil)
+end
 
 function Repository.Load(force)
     if Repository.Loaded and force ~= true then return Registry.State end
@@ -34,26 +39,11 @@ function Repository.Load(force)
             nextId = snap.nextId,
             idToKey = snap.types,
         })
-        Repository.Loaded = true
-        Repository.Dirty = false
-        return Registry.State
-    end
-    local raw = Storage.Read(Repository.MODDATA_KEY)
-    local reason = Storage.Check(raw, Repository.SCHEMA_VERSION)
-    Registry.Commands.Import(reason == nil and raw or nil)
-    if reason == nil then
-        WorldCatalog.loadDomainSnapshot(DOMAIN, {
-            revision = Registry.State.revision,
-            nextId = Registry.State.nextId,
-            types = Registry.State.idToKey,
-        })
+    else
+        Registry.Commands.Import(nil)
     end
     Repository.Loaded = true
-    Repository.Dirty = reason ~= nil and reason ~= "empty_state"
-    if Repository.Dirty then
-        Storage.Mark(Repository, raw, Repository.SCHEMA_VERSION, reason,
-            "recipe_knowledge")
-    end
+    Repository.Dirty = false
     return Registry.State
 end
 
@@ -83,11 +73,13 @@ function Repository.Save()
         nextId = payload.nextId,
         types = payload.idToKey,
     })
-    local written = Storage.Write(Repository.MODDATA_KEY, payload)
-    if not written then return false, "storage_unavailable" end
-    Storage.FlushAll()
+    StoreManager.pump(0)
     Repository.Dirty = false
     return true, "saved"
+end
+
+if StoreManager and type(StoreManager.registerUnmountCallback) == "function" then
+    StoreManager.registerUnmountCallback("hoomans.recipe_knowledge", resetOnUnmount)
 end
 
 if Events and Events.OnInitGlobalModData and not Repository.LoadHookRegistered then
