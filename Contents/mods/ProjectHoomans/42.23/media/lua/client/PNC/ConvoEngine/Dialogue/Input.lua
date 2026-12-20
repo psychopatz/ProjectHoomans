@@ -3,7 +3,7 @@
 -- The widget is an optional client presentation integration. Semantic parsing,
 -- policy, and conversation browsing must remain loadable in headless previews
 -- and deterministic tests when the native UI package is unavailable.
-pcall(require, "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput")
+pcall(require, "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput")
 require "PsychopatzCore/ConvoEngine/DialogueRouter"
 require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
 local DialogueRuntime = PNC and PNC.ConvoEngine.SemanticDialogueRuntime or nil

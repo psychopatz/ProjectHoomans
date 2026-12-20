@@ -44,13 +44,13 @@ function ProductionModules.load(context)
     end
 
     local originalRequire = require
-    local originalInputClass = PsychopatzConversationHeadlessInput
+    local originalInputClass = PsychopatzConversationMsgInput
     local headlessModules = {
         ["ISUI/ISButton"] = "native_ui",
         ["ISUI/ISPanel"] = "native_ui",
         ["PsychopatzCore/UI/PsychopatzUI"] = "native_ui",
         ["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationPart"] = "native_ui",
-        ["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput"] = "native_ui",
+        ["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"] = "native_ui",
     }
     local headlessStubs = {
         ["PNC/Semantics/PNC_SemanticTelemetryPrompt"] = {
@@ -106,7 +106,7 @@ function ProductionModules.load(context)
         Runtime.loadedModules[#Runtime.loadedModules + 1] = relative
     end
 
-    PsychopatzConversationHeadlessInput = {
+    PsychopatzConversationMsgInput = {
         new = function(_, x, y, width, height, options)
             return { x = x, y = y, width = width, height = height, options = options }
         end,
@@ -265,7 +265,7 @@ function ProductionModules.load(context)
         and semanticClient.RequestSemanticQuest or nil
     load("ProjectHoomans", "client", "PNC/Networking/ClientRequests/PNC_ClientRequests_Identity.lua", "network")
 
-    PsychopatzConversationHeadlessInput = originalInputClass
+    PsychopatzConversationMsgInput = originalInputClass
     context.Translations.installInstrumentation(context)
     -- Production Core logging is intentionally kept inside the worker
     -- record; raw print output would corrupt the JSON-lines protocol.

@@ -1,5 +1,5 @@
 -- Inline widget construction and unified semantic-first submit/open actions.
-require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput"
+require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"
 
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
@@ -16,7 +16,7 @@ local Targets = Internal.Targets
 local Hosts = Internal.Hosts
 local Open = Internal.Open or {}
 Internal.Open = Open
-local HeadlessInput = PsychopatzConversationHeadlessInput
+local MsgInput = PsychopatzConversationMsgInput
 
 local function reject(reason, details)
     if Diagnostics and Diagnostics.LogOpenRejected then
@@ -253,9 +253,9 @@ function InlineChat.Open(binding)
     then
         PsychopatzCore.Conversation.Inline.Close("hoomans_inline_opened")
     end
-    local part = HeadlessInput:new(0, 0, Config.WIDTH, Config.HEIGHT, {
+    local part = MsgInput:new(0, 0, Config.WIDTH, Config.HEIGHT, {
         owner = State.host,
-        partID = "headlessInput",
+        partID = "msgInput",
         quickReplyLayout = "pills",
         maxTranscriptLines = 0,
         draggable = true,

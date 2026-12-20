@@ -714,12 +714,12 @@ T.suite("presence_body.presence_body_delta", function()
                 },
                 UI = {},
             }
-            PsychopatzConversationHeadlessInput = {
+            PsychopatzConversationMsgInput = {
                 new = function() return {} end,
             }
             package.loaded["PsychopatzCore/Input/PsychopatzKeybinds"] = {}
-            package.loaded["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput"] =
-                PsychopatzConversationHeadlessInput
+            package.loaded["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"] =
+                PsychopatzConversationMsgInput
             package.loaded["PNC/Commands/PNC_CompanionTargetResolver"] = {
                 NormalizeMode = function(m) return m or "nearest" end,
                 NormalizeScope = function(s) return s or "colonists" end,

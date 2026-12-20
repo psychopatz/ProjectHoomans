@@ -21,13 +21,13 @@ function ExtensionParts.Build(npcID, semanticFactory)
             },
         },
         {
-            partID = "headlessInput",
+            partID = "msgInput",
             factory = semanticFactory,
             -- If a dependency is unavailable, hide the part so no nil
             -- factory is passed to the extension presenter.
             visible = semanticFactory ~= nil,
             title = {
-                key = "UI_PsychopatzConversation_Panel_HeadlessInput",
+                key = "UI_PsychopatzConversation_Panel_MsgInput",
                 fallback = "TYPE TO TALK",
             },
         },

@@ -4,7 +4,7 @@
 -- processing. This module provides the compact overhead surface on the same
 -- conversation/semantic pipeline used by the full conversation UI.
 require "PsychopatzCore/Input/PsychopatzKeybinds"
-require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput"
+require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"
 require "PNC/Commands/PNC_CompanionTargetResolver"
 require "PNC/Conversation/InlineChat/PNC_InlineChatConfig"
 
@@ -19,7 +19,7 @@ local Internal = InlineChat.Internal
 local Config = Internal.Config
 local Text = PsychopatzCore.Conversation.Text
 local CoreInline = PsychopatzCore.Conversation.Inline
-local HeadlessInput = PsychopatzConversationHeadlessInput
+local MsgInput = PsychopatzConversationMsgInput
 
 InlineChat.State = InlineChat.State or {}
 
@@ -241,11 +241,11 @@ end
 
 function InlineChat.CreateInputPart(bounds, options)
     options = options or {}
-    options.partID = options.partID or "headlessInput"
+    options.partID = options.partID or "msgInput"
     options.minimumWidth = options.minimumWidth or 280
     options.minimumHeight = options.minimumHeight or 82
     options.title = options.title or {
-        key = "UI_PsychopatzConversation_Panel_HeadlessInput",
+        key = "UI_PsychopatzConversation_Panel_MsgInput",
         fallback = "TYPE TO TALK",
     }
     options.submit = options.submit or submitSemanticFirst
@@ -257,7 +257,7 @@ function InlineChat.CreateInputPart(bounds, options)
         or "UI_PsychopatzConversation_LLM_InputTooltip"
     options.sendKey = options.sendKey or "UI_PsychopatzConversation_LLM_Send"
     options.sendTitle = options.sendTitle or "UI_PsychopatzConversation_LLM_Send"
-    return HeadlessInput:new(bounds.x, bounds.y, bounds.width, bounds.height, options)
+    return MsgInput:new(bounds.x, bounds.y, bounds.width, bounds.height, options)
 end
 
 function InlineChat.IsActive()
