@@ -97,7 +97,7 @@ function ISPNCScavengeSettingsWindow:setPerson(person)
     self.npcId = id
     self.npcName = personName(person)
     if self.setTitle then
-        self:setTitle(tr("UI_PNC_Scavenge_ModalTitle", "Looting Settings") .. " — " .. self.npcName)
+        self:setTitle(tr("UI_PNC_Scavenge_ModalTitle", "Looting Settings") .. " - " .. self.npcName)
     end
     self:syncFromPolicy()
     return true
@@ -375,7 +375,7 @@ function Modal.Open(person)
         return Modal.instance
     end
     local win = UI.NewWindow(ISPNCScavengeSettingsWindow, {
-        title = tr("UI_PNC_Scavenge_ModalTitle", "Looting Settings") .. " — " .. personName(person),
+        title = tr("UI_PNC_Scavenge_ModalTitle", "Looting Settings") .. " - " .. personName(person),
         person = person,
         collapsible = false,
         resizable = false,
