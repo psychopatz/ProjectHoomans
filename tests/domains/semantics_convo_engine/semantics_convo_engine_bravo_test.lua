@@ -586,7 +586,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local LLMInput = {}
+        local HeadlessInput = {}
         local keyDown = true
         local registeredPress
         local keybinds = {
@@ -618,9 +618,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         getKeyCode = function(name) return name == "SLASH" and 53 or 0 end
 
         package.preload["PsychopatzCore/Input/PsychopatzKeybinds"] = function() return keybinds end
-        package.preload["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationLLMInput"] = function()
-            PsychopatzConversationLLMInput = LLMInput
-            return LLMInput
+        package.preload["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput"] = function()
+            PsychopatzConversationHeadlessInput = HeadlessInput
+            return HeadlessInput
         end
         package.preload["PNC/Commands/PNC_CompanionTargetResolver"] = function()
             return PNC.CompanionTargetResolver
@@ -629,7 +629,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.load("ProjectHoomans", "client", "PNC/Conversation/InlineChat/PNC_InlineChat.lua")
         local InlineChat = PNC.Conversation.InlineChat
 
-        function LLMInput:new(_, _, _, _, options) return options end
+        function HeadlessInput:new(_, _, _, _, options) return options end
 
         T.equal(registeredPress.type, keybinds.TYPE_PRESS, "inline talk action uses a single press")
         T.equal(registeredPress.defaultKey, 53, "inline talk key defaults to /")
@@ -1232,11 +1232,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.load(
             "PsychopatzCore",
             "common_client",
-            "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationLLMInput.lua"
+            "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput.lua"
         )
 
         local submitted = {}
-        local input = PsychopatzConversationLLMInput:new(0, 0, 280, 82, {
+        local input = PsychopatzConversationHeadlessInput:new(0, 0, 280, 82, {
             submit = function(_, value)
                 submitted[#submitted + 1] = value
                 return true
@@ -1267,7 +1267,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.truthy(entry.unfocused, "blur operation releases the native text entry")
 
         local interactive = false
-        local dynamicInput = PsychopatzConversationLLMInput:new(0, 0, 280, 82, {
+        local dynamicInput = PsychopatzConversationHeadlessInput:new(0, 0, 280, 82, {
             getState = function()
                 return { visible = true, enabled = interactive }
             end,
@@ -1282,7 +1282,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.equal(dynamicInput.baseUpdateCount, 1,
             "input update keeps the native child update lifecycle")
 
-        local modeInput = PsychopatzConversationLLMInput:new(0, 0, 320, 108, {
+        local modeInput = PsychopatzConversationHeadlessInput:new(0, 0, 320, 108, {
             modeButtons = {
                 { id = "nearest", mode = "nearest", title = "SINGLE NPC", image = "single.png" },
                 { id = "nearby", mode = "nearby", title = "NEARBY NPCS", image = "group.png" },
@@ -1318,7 +1318,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.equal(modeInput.modeButtons[2].button.variant, "quiet",
             "mode refresh restores the unselected button variant")
 
-        local refreshInput = PsychopatzConversationLLMInput:new(0, 0, 320, 108, {
+        local refreshInput = PsychopatzConversationHeadlessInput:new(0, 0, 320, 108, {
             modeButtons = {
                 { id = "nearest", mode = "nearest", title = "SINGLE NPC" },
                 { id = "nearby", mode = "nearby", title = "NEARBY NPCS" },
@@ -1337,7 +1337,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
             "control refresh paints the nearby-target selected style last")
 
         local modeChanges = {}
-        local selectableInput = PsychopatzConversationLLMInput:new(0, 0, 320, 108, {
+        local selectableInput = PsychopatzConversationHeadlessInput:new(0, 0, 320, 108, {
             modeButtons = {
                 { id = "nearest", mode = "nearest", title = "NEAREST NPC" },
                 { id = "nearby", mode = "nearby", title = "NEARBY NPCS" },
@@ -1359,7 +1359,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
             "nearby mode invokes its integration callback live")
 
         local callbackMode
-        local rejectingInput = PsychopatzConversationLLMInput:new(0, 0, 320, 108, {
+        local rejectingInput = PsychopatzConversationHeadlessInput:new(0, 0, 320, 108, {
             modeButtons = {
                 { id = "nearest", mode = "nearest", title = "NEAREST NPC" },
                 { id = "nearby", mode = "nearby", title = "NEARBY NPCS" },
@@ -1378,7 +1378,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
             "rejected mode callback preserves the widget selection")
 
         local toggleChanges = {}
-        local toggleInput = PsychopatzConversationLLMInput:new(0, 0, 320, 108, {
+        local toggleInput = PsychopatzConversationHeadlessInput:new(0, 0, 320, 108, {
             submit = function() return true end,
             toggleButton = {
                 id = "scope",
@@ -1854,7 +1854,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         T.load(
             "PsychopatzCore",
             "common_client",
-            "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationLLMInput.lua"
+            "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput.lua"
         )
         UI.ImageResolver.Resolve = function(path) return path end
         UI.Theme.colors = colors
@@ -1866,7 +1866,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         end
         UI.Theme.GetRevision = function() return themeRevision end
 
-        local input = PsychopatzConversationLLMInput:new(0, 0, 320, 108, {
+        local input = PsychopatzConversationHeadlessInput:new(0, 0, 320, 108, {
             modeButtons = {
                 {
                     id = "nearest",

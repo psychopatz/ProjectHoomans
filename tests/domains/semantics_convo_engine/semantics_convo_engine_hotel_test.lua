@@ -544,7 +544,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local originalRequire = require
         local originalPsychopatzCore = PsychopatzCore
         local originalPNC = PNC
-        local originalInputClass = PsychopatzConversationLLMInput
+        local originalInputClass = PsychopatzConversationHeadlessInput
         local llmCalls = 0
         local registeredFallbacks = {}
 
@@ -569,7 +569,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
                 return true, nil, { accepted = true, status = "dispatched" }
             end,
         }
-        PsychopatzConversationLLMInput = {
+        PsychopatzConversationHeadlessInput = {
             new = function(_, x, y, width, height, options)
                 return { x = x, y = y, width = width, height = height, options = options }
             end,
@@ -1131,7 +1131,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
 
         PNC = originalPNC
         PsychopatzCore = originalPsychopatzCore
-        PsychopatzConversationLLMInput = originalInputClass
+        PsychopatzConversationHeadlessInput = originalInputClass
     end)
 
     T.test("semantic_location_observation", function()

@@ -621,7 +621,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         local originalRequire = require
         local originalCore = PsychopatzCore
         local originalPNC = PNC
-        local originalInputClass = PsychopatzConversationLLMInput
+        local originalInputClass = PsychopatzConversationHeadlessInput
 
         local routed = 0
         local dispatched = 0
@@ -857,7 +857,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
                 end,
             },
         }
-        PsychopatzConversationLLMInput = {
+        PsychopatzConversationHeadlessInput = {
             new = function(_, x, y, width, height, options)
                 return {
                     x = x,
@@ -1029,7 +1029,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         view.session.semanticDialoguePending = nil
 
         local part = Input.CreatePart({ x = 1, y = 2, width = 3, height = 4 }, {})
-        T.equal(part.options.partID, "llmInput", "input factory owns its part id")
+        T.equal(part.options.partID, "headlessInput", "input factory owns its part id")
         T.equal(part.options.submit, Input.Submit, "input factory binds hybrid submit")
 
         local startupState = Input.GetState(nil)
@@ -1446,7 +1446,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
 
         PNC = originalPNC
         PsychopatzCore = originalCore
-        PsychopatzConversationLLMInput = originalInputClass
+        PsychopatzConversationHeadlessInput = originalInputClass
     end)
 
     T.test("semantic_dialogue_response_plan", function()

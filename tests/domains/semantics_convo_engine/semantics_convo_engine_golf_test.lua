@@ -2316,7 +2316,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
                 IsProviderAvailable = function() return false end,
             },
         }
-        PsychopatzConversationLLMInput = {
+        PsychopatzConversationHeadlessInput = {
             new = function(_, x, y, width, height, options)
                 return { x = x, y = y, width = width, height = height, options = options }
             end,

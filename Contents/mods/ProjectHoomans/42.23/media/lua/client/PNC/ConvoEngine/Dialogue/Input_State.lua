@@ -96,8 +96,8 @@ function Input.ResolveText(key, fallback)
 end
 
 function Input.IsAvailable()
-    return type(PsychopatzConversationLLMInput) == "table"
-        and type(PsychopatzConversationLLMInput.new) == "function"
+    return type(PsychopatzConversationHeadlessInput) == "table"
+        and type(PsychopatzConversationHeadlessInput.new) == "function"
 end
 
 function Input.CreatePart(bounds, options)
@@ -106,7 +106,7 @@ function Input.CreatePart(bounds, options)
     local definition = options.definition
     local definitionPartID = type(definition) == "table"
         and definition.partID or nil
-    options.partID = options.partID or definitionPartID or "llmInput"
+    options.partID = options.partID or definitionPartID or "headlessInput"
     if options.title == nil and type(definition) == "table" then
         options.title = definition.title
     end
@@ -128,7 +128,7 @@ function Input.CreatePart(bounds, options)
     options.onNextTarget = options.onNextTarget or function(view)
         return switchTarget(view, 1)
     end
-    return PsychopatzConversationLLMInput:new(
+    return PsychopatzConversationHeadlessInput:new(
         bounds.x, bounds.y, bounds.width, bounds.height, options
     )
 end

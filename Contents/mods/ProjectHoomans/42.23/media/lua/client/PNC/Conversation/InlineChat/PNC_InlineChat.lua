@@ -4,7 +4,7 @@
 -- processing. This module provides the compact overhead surface on the same
 -- conversation/semantic pipeline used by the full conversation UI.
 require "PsychopatzCore/Input/PsychopatzKeybinds"
-require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationLLMInput"
+require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationHeadlessInput"
 require "PNC/Commands/PNC_CompanionTargetResolver"
 require "PNC/Conversation/InlineChat/PNC_InlineChatConfig"
 
@@ -18,7 +18,8 @@ local InlineChat = Conversation.InlineChat
 local Internal = InlineChat.Internal
 local Config = Internal.Config
 local Text = PsychopatzCore.Conversation.Text
-local LLMInput = PsychopatzConversationLLMInput
+local CoreInline = PsychopatzCore.Conversation.Inline
+local HeadlessInput = PsychopatzConversationHeadlessInput
 
 InlineChat.State = InlineChat.State or {}
 
@@ -40,6 +41,9 @@ local function resolveRowLabel(row)
         or (row.display and (row.display.label or row.display.labelFallback))
         or (row.frame and (row.frame.labelFallback or row.frame.utterance))
         or row.id
+    if CoreInline and type(CoreInline.ResolveText) == "function" then
+        return CoreInline.ResolveText(raw, tostring(row.id or ""))
+    end
     if type(raw) == "table" then
         return Text.Resolve(raw, raw.fallback or raw.text or tostring(row.id or ""))
     end
@@ -237,11 +241,11 @@ end
 
 function InlineChat.CreateInputPart(bounds, options)
     options = options or {}
-    options.partID = options.partID or "llmInput"
+    options.partID = options.partID or "headlessInput"
     options.minimumWidth = options.minimumWidth or 280
     options.minimumHeight = options.minimumHeight or 82
     options.title = options.title or {
-        key = "UI_PsychopatzConversation_Panel_LLMInput",
+        key = "UI_PsychopatzConversation_Panel_HeadlessInput",
         fallback = "TYPE TO TALK",
     }
     options.submit = options.submit or submitSemanticFirst
@@ -253,7 +257,7 @@ function InlineChat.CreateInputPart(bounds, options)
         or "UI_PsychopatzConversation_LLM_InputTooltip"
     options.sendKey = options.sendKey or "UI_PsychopatzConversation_LLM_Send"
     options.sendTitle = options.sendTitle or "UI_PsychopatzConversation_LLM_Send"
-    return LLMInput:new(bounds.x, bounds.y, bounds.width, bounds.height, options)
+    return HeadlessInput:new(bounds.x, bounds.y, bounds.width, bounds.height, options)
 end
 
 function InlineChat.IsActive()
