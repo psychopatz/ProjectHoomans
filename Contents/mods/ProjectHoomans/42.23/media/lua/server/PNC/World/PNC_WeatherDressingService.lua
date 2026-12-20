@@ -126,11 +126,15 @@ function Service.SampleWeather(now, override)
         return Service.CurrentBand, Service.WeatherRevision
     end
     Service.NextSampleAt = now + Service.SAMPLE_INTERVAL_MS
-    local cm = not override and type(getClimateManager) == "function"
+    local envSvc = not override and PsychopatzCore and PsychopatzCore.Environment or nil
+    local coreSnap = (envSvc and type(envSvc.Get) == "function") and envSvc.Get(false) or nil
+    local cm = (not override and not coreSnap and type(getClimateManager) == "function")
         and getClimateManager() or nil
     local tempC = tonumber(override and override.tempC)
+        or (coreSnap and tonumber(coreSnap.temperatureC))
         or (cm and cm.getTemperature and tonumber(cm:getTemperature())) or 18.0
     local rain = tonumber(override and override.rain)
+        or (coreSnap and tonumber(coreSnap.rainIntensity))
         or (cm and cm.getRainIntensity and tonumber(cm:getRainIntensity())) or 0.0
     local prev = Service.CurrentBand
     local nextBand = Service.BAND_NORMAL

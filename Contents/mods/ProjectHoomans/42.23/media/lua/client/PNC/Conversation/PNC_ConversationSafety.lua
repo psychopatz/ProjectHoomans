@@ -375,10 +375,21 @@ function Safety.HasDanger(
         end
         return false
     end
+    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
+    if envSvc and type(envSvc.GetNearbyThreat) == "function" then
+        local hasThreat = envSvc.GetNearbyThreat(player, {
+            radius = radius,
+            maxScan = 128,
+            filter = candidateIsDanger,
+            stopOnFirst = true,
+        })
+        return hasThreat == true
+    end
     local list = cell and cell.getZombieList
         and cell:getZombieList() or nil
     if not list then return false end
-    for index = 0, list:size() - 1 do
+    local count = math.min(list:size(), 128)
+    for index = 0, count - 1 do
         if candidateIsDanger(list:get(index)) then return true end
     end
     return false

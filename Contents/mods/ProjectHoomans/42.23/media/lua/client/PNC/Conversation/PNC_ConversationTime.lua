@@ -22,6 +22,13 @@ function Time.GetHour()
             return snap.timeOfDay
         end
     end
+    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
+    if envSvc and type(envSvc.Get) == "function" then
+        local snap = envSvc.Get(false)
+        if snap and tonumber(snap.timeOfDay) ~= nil then
+            return tonumber(snap.timeOfDay)
+        end
+    end
     local gameTime = getGameTime and getGameTime() or nil
     if gameTime and gameTime.getTimeOfDay then
         return tonumber(gameTime:getTimeOfDay()) or 12

@@ -64,9 +64,15 @@ function Wounds.ResolveEnvironmentExposure(record, envOverride)
         if sq and sq.getRoom then indoors = sq:getRoom() ~= nil end
     end
     if indoors == nil then indoors = record and record.sheltered == true or false end
-    local cm = getClimateManager and getClimateManager() or nil
-    local ambientTemp = tonumber(env.ambientTempC) or (cm and cm.getTemperature and tonumber(cm:getTemperature())) or 18.0
-    local rain = tonumber(env.rainIntensity) or (cm and cm.getRainIntensity and tonumber(cm:getRainIntensity())) or 0.0
+    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
+    local coreSnap = (envSvc and type(envSvc.Get) == "function") and envSvc.Get(false) or nil
+    local cm = not coreSnap and getClimateManager and getClimateManager() or nil
+    local ambientTemp = tonumber(env.ambientTempC)
+        or (coreSnap and tonumber(coreSnap.temperatureC))
+        or (cm and cm.getTemperature and tonumber(cm:getTemperature())) or 18.0
+    local rain = tonumber(env.rainIntensity)
+        or (coreSnap and tonumber(coreSnap.rainIntensity))
+        or (cm and cm.getRainIntensity and tonumber(cm:getRainIntensity())) or 0.0
     if indoors then ambientTemp = math.max(ambientTemp, 14.0); rain = 0 end
     local ins = tonumber(env.clothingInsulation) or 0.45
     local waterRes = tonumber(env.clothingWaterRes) or 0.30

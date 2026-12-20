@@ -55,6 +55,11 @@ function H.IsRainShelterActive(context)
     local weatherSvc = PNC and PNC.WeatherDressingService or nil
     if weatherSvc and type(weatherSvc.IsRaining) == "function" then
         raining = weatherSvc.IsRaining() == true
+    elseif PsychopatzCore and PsychopatzCore.Environment
+        and type(PsychopatzCore.Environment.Get) == "function"
+    then
+        local snap = PsychopatzCore.Environment.Get(false)
+        raining = (snap and tonumber(snap.rainIntensity) or 0) >= 0.25
     elseif type(getClimateManager) == "function" then
         local cm = getClimateManager()
         local intensity = cm and cm.getRainIntensity

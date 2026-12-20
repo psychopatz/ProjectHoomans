@@ -58,22 +58,41 @@ function BC.GetWorldWeather(now, force)
     if not force and weatherCache.data and now < (tonumber(weatherCache.expiresAt) or 0) then
         return weatherCache.data
     end
-    local cm = type(getClimateManager) == "function" and getClimateManager() or nil
-    local isRain = safeCall(cm, "isRaining") == true
-    local rain = tonumber(safeCall(cm, "getRainIntensity")) or (isRain and 0.5 or 0)
-    local fog = tonumber(safeCall(cm, "getFogIntensity")) or 0
-    local isSnow = safeCall(cm, "isSnowing") == true
-    local snowIntensity = tonumber(safeCall(cm, "getSnowIntensity")) or (isSnow and 0.5 or 0)
-    local windIntensity = tonumber(safeCall(cm, "getWindIntensity")) or 0
-    local windKph = tonumber(safeCall(cm, "getWindspeedKph")) or 0
-    local temp = tonumber(safeCall(cm, "getTemperature"))
-    local isThunder = safeCall(cm, "getIsThunderStorming") == true
-    local wp = safeCall(cm, "getWeatherPeriod")
-    local wpRunning = wp ~= nil and safeCall(wp, "isRunning") == true
-    local isBlizzard = wpRunning and safeCall(wp, "isBlizzard") == true
-    local isTropical = wpRunning and safeCall(wp, "isTropicalStorm") == true
-    local isPeriodThunder = wpRunning and safeCall(wp, "isThunderStorm") == true
-    local isThunderStorming = isThunder or isPeriodThunder
+    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
+    local coreSnap = (envSvc and type(envSvc.Get) == "function")
+        and envSvc.Get(force == true) or nil
+    local cm = not coreSnap and type(getClimateManager) == "function" and getClimateManager() or nil
+    local isRain, rain, fog, isSnow, snowIntensity, windIntensity, windKph, temp
+    local isBlizzard, isTropical, isThunderStorming
+    if type(coreSnap) == "table" then
+        isRain = coreSnap.isRaining == true
+        rain = tonumber(coreSnap.rainIntensity) or 0
+        fog = tonumber(coreSnap.fogIntensity) or 0
+        isSnow = coreSnap.isSnowing == true
+        snowIntensity = tonumber(coreSnap.snowIntensity) or 0
+        windIntensity = tonumber(coreSnap.windIntensity) or 0
+        windKph = windIntensity * 80
+        temp = coreSnap.temperatureC
+        isBlizzard = coreSnap.isBlizzard == true
+        isTropical = coreSnap.isTropicalStorm == true
+        isThunderStorming = coreSnap.isThunderStorm == true
+    else
+        isRain = safeCall(cm, "isRaining") == true
+        rain = tonumber(safeCall(cm, "getRainIntensity")) or (isRain and 0.5 or 0)
+        fog = tonumber(safeCall(cm, "getFogIntensity")) or 0
+        isSnow = safeCall(cm, "isSnowing") == true
+        snowIntensity = tonumber(safeCall(cm, "getSnowIntensity")) or (isSnow and 0.5 or 0)
+        windIntensity = tonumber(safeCall(cm, "getWindIntensity")) or 0
+        windKph = tonumber(safeCall(cm, "getWindspeedKph")) or 0
+        temp = tonumber(safeCall(cm, "getTemperature"))
+        local isThunder = safeCall(cm, "getIsThunderStorming") == true
+        local wp = safeCall(cm, "getWeatherPeriod")
+        local wpRunning = wp ~= nil and safeCall(wp, "isRunning") == true
+        isBlizzard = wpRunning and safeCall(wp, "isBlizzard") == true
+        isTropical = wpRunning and safeCall(wp, "isTropicalStorm") == true
+        local isPeriodThunder = wpRunning and safeCall(wp, "isThunderStorm") == true
+        isThunderStorming = isThunder or isPeriodThunder
+    end
 
     local clock = PNC.WorldClock
     local hour
