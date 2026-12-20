@@ -124,7 +124,7 @@ function Service.CompleteNPCCourier(record, options)
             end
         end
         if PNC.AbstractAftermathService
-            and type(PNC.AbstractAftermathService.BroadcastRadioNotice) == "function"
+            and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function"
         then
             local npcName = tostring(record.name or record.id or "Courier")
             local skipped = tonumber(skippedCount) or 0
@@ -142,13 +142,12 @@ function Service.CompleteNPCCourier(record, options)
                     "%s dropped off %d item(s) at base storage.",
                     npcName, tonumber(quantity) or 0)
             end
-            pcall(
-                PNC.AbstractAftermathService.BroadcastRadioNotice,
-                "COURIER_DEPOSIT_COMPLETE",
-                tonumber(record.x) or 0,
-                tonumber(record.y) or 0,
-                msg
-            )
+            pcall(PNC.AbstractAftermathService.BroadcastOutcome, {
+                kind = "COURIER_DEPOSIT_COMPLETE",
+                x = tonumber(record.x) or 0,
+                y = tonumber(record.y) or 0,
+                text = msg,
+            })
         end
     else
         Service.Metrics.transferFailures = Service.Metrics.transferFailures + 1

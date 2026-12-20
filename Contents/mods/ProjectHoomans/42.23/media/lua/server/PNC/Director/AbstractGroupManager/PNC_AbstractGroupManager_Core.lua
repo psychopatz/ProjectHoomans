@@ -115,6 +115,23 @@ function Groups.FindByFactionID(factionID)
     return nil
 end
 
+function Groups.FindByMember(npcID)
+    local target = tostring(npcID or "")
+    if target == "" then return nil end
+    Store.EnsureLoaded()
+    for _, group in pairs(Store.Registry.groupsByID) do
+        local members = group.memberIds
+        if type(members) == "table" then
+            for i = 1, #members do
+                if tostring(members[i] or "") == target then
+                    return group
+                end
+            end
+        end
+    end
+    return nil
+end
+
 function Groups.Create(spec)
     if not H.Authority() then return nil, "not_authority" end
     Store.EnsureLoaded()

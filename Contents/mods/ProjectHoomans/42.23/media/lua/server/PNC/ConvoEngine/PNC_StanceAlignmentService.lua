@@ -145,7 +145,7 @@ local function resolveTargetKey(actor)
 end
 
 local function readPairRelation(observerNPC, targetKey)
-    local rel = PNC.Relationships or PNC.RelationshipService
+    local rel = PNC.Relationships
     if rel and type(rel.Get) == "function" and observerNPC and observerNPC.id ~= nil and targetKey then
         local ok, r = pcall(rel.Get, observerNPC.id, targetKey)
         if ok and type(r) == "table" then
@@ -289,7 +289,7 @@ local function applySingleWitness(witness, speakerKey, topic, chosenStance, isDi
     lruPut(topicDedupe, topicDedupeOrder, dedupeKey, prevCount + 1, MAX_TOPIC_DEDUPE)
 
     local applied = false
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if relSvc and type(relSvc.ApplyConversationEffect) == "function" then
         local ok, res = pcall(relSvc.ApplyConversationEffect, witness.id, speakerKey, {
             approval = dApp,

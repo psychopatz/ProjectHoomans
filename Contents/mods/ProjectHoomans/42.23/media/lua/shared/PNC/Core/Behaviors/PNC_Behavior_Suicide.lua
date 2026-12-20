@@ -1316,7 +1316,7 @@ local function hasDeepBond(survivor, deceased)
     if survivor.familyId ~= nil and deceased.familyId ~= nil and survivor.familyId == deceased.familyId then
         return true
     end
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if relSvc and survivor.id ~= nil and deceased.id ~= nil then
         local targetKey = "npc:" .. tostring(deceased.id)
         if type(relSvc.GetDurableBond) == "function" then

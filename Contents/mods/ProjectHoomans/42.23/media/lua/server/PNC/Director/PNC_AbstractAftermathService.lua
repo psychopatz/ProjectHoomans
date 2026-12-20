@@ -136,6 +136,9 @@ local function describeLocation(x, y)
 end
 
 local function buildRadioText(event)
+    if type(event) == "table" and type(event.text) == "string" and event.text ~= "" then
+        return event.text
+    end
     local kind = tostring(event and event.kind or "SKIRMISH")
     local loc = describeLocation(event and event.x, event and event.y)
     if kind == "COLONIST_SOS" then

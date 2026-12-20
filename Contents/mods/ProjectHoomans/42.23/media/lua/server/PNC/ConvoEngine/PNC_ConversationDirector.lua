@@ -746,7 +746,7 @@ local function makeNPCTargetKey(rec)
 end
 
 local function pairApproval(responder, recipient)
-    local rel = PNC.Relationships or PNC.RelationshipService
+    local rel = PNC.Relationships
     if rel and responder and recipient and responder.id ~= nil and recipient.id ~= nil then
         local targetKey = makeNPCTargetKey(recipient)
         if type(rel.Get) == "function" and targetKey then
@@ -861,7 +861,7 @@ function Director.ApplyAutonomousRelationshipDelta(responder, recipient, act, at
     relationshipDeltaCount = relationshipDeltaCount + 1
 
     local applied = false
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     local targetKey = makeNPCTargetKey(recipient)
     if relSvc and type(relSvc.ApplyConversationEffect) == "function" and targetKey then
         local ok, res = pcall(relSvc.ApplyConversationEffect, responder.id, targetKey, {

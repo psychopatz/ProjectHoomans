@@ -241,7 +241,7 @@ local function getPairRelationship(speaker, addressee)
         return nil
     end
     local targetKey = "npc:" .. tostring(addressee.id)
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if relSvc and type(relSvc.GetRelationship) == "function" then
         local ok, rel = pcall(relSvc.GetRelationship, speaker, targetKey)
         if ok and type(rel) == "table" then return rel end
@@ -508,7 +508,7 @@ local function playHandoverScenes(donor, recipient, fullType)
 end
 
 local function applyShareRelationshipGain(donor, recipient, intensity, now)
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if not relSvc or type(relSvc.ApplyConversationEffect) ~= "function" then return end
     local worldHours = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
         and PNC.Core.NowWorldAgeHours() or 0

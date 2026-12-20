@@ -131,16 +131,15 @@ local function collapseCommunity(community, at)
         })
     end
     if PNC.AbstractAftermathService
-        and type(PNC.AbstractAftermathService.BroadcastRadioNotice) == "function"
+        and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function"
     then
-        pcall(
-            PNC.AbstractAftermathService.BroadcastRadioNotice,
-            "SETTLEMENT_COLLAPSED",
-            cx,
-            cy,
-            tostring(community.name or "A nearby settlement")
-                .. " has run out of food and disbanded - refugees spotted heading out."
-        )
+        pcall(PNC.AbstractAftermathService.BroadcastOutcome, {
+            kind = "SETTLEMENT_COLLAPSED",
+            x = cx,
+            y = cy,
+            text = tostring(community.name or "A nearby settlement")
+                .. " has run out of food and disbanded - refugees spotted heading out.",
+        }, at)
     end
     -- Spawn a displaced Refugee group from surviving residents, migrating toward
     -- the nearest healthy settlement (including the player's base).

@@ -97,7 +97,7 @@ local function checkInventorySkepticGate(record, context)
         or style == "guarded" or style == "hostile" or style == "withdrawn" or style == "cold"
     if not isSkeptic then return true end
     local approval, respect = 0, 0
-    local rel = PNC.Relationships or PNC.RelationshipService
+    local rel = PNC.Relationships
     if rel and type(rel.Get) == "function" and record.id ~= nil and context.player then
         local pKey = nil
         if PNC.EntityRef and type(PNC.EntityRef.ForPlayerIdentity) == "function" then

@@ -125,16 +125,15 @@ function Service.OnGroupArriveAtSettlement(group, target, at)
 
         if report.outcome == "PLAYER_BASE_PERIMETER_WARNING" then
             if PNC.AbstractAftermathService
-                and type(PNC.AbstractAftermathService.BroadcastRadioNotice) == "function"
+                and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function"
             then
-                pcall(
-                    PNC.AbstractAftermathService.BroadcastRadioNotice,
-                    "PLAYER_BASE_RAID_WARNING",
-                    cx,
-                    cy,
-                    "Hostile " .. tostring(group.groupType or "raiders")
-                        .. " spotted probing the perimeter of your base!"
-                )
+                pcall(PNC.AbstractAftermathService.BroadcastOutcome, {
+                    kind = "PLAYER_BASE_RAID_WARNING",
+                    x = cx,
+                    y = cy,
+                    text = "Hostile " .. tostring(group.groupType or "raiders")
+                        .. " spotted probing the perimeter of your base!",
+                }, at)
             end
             return true, report
         end
@@ -160,12 +159,17 @@ function Service.OnGroupArriveAtSettlement(group, target, at)
         end
 
         if PNC.AbstractAftermathService
-            and type(PNC.AbstractAftermathService.BroadcastRadioNotice) == "function"
+            and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function"
         then
             local msg = report.outcome == "REPELLED"
                 and (tostring(community.name or "A nearby settlement") .. " repelled a raid!")
                 or (tostring(community.name or "A nearby settlement") .. " was raided for supplies.")
-            pcall(PNC.AbstractAftermathService.BroadcastRadioNotice, "SETTLEMENT_RAIDED", cx, cy, msg)
+            pcall(PNC.AbstractAftermathService.BroadcastOutcome, {
+                kind = "SETTLEMENT_RAIDED",
+                x = cx,
+                y = cy,
+                text = msg,
+            }, at)
         end
 
         if report.attackerShouldFlee
@@ -187,17 +191,16 @@ function Service.OnGroupArriveAtSettlement(group, target, at)
         syncHubDemand(community)
         if barter.savedFromStarvation
             and PNC.AbstractAftermathService
-            and type(PNC.AbstractAftermathService.BroadcastRadioNotice) == "function"
+            and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function"
         then
             local home = type(community.home) == "table" and community.home or target
-            pcall(
-                PNC.AbstractAftermathService.BroadcastRadioNotice,
-                "CARAVAN_RESUPPLY",
-                finite(home.x, target.x),
-                finite(home.y, target.y),
-                "A passing caravan delivered food and water to "
-                    .. tostring(community.name or "a struggling settlement") .. "."
-            )
+            pcall(PNC.AbstractAftermathService.BroadcastOutcome, {
+                kind = "CARAVAN_RESUPPLY",
+                x = finite(home.x, target.x),
+                y = finite(home.y, target.y),
+                text = "A passing caravan delivered food and water to "
+                    .. tostring(community.name or "a struggling settlement") .. ".",
+            }, at)
         end
         return true, barter
     end

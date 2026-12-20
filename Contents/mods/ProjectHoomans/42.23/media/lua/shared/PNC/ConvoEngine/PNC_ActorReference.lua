@@ -190,14 +190,14 @@ local function sharesGroupOrFaction(a, b)
 end
 
 local function hasRelationshipAcquaintance(observer, target)
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if not relSvc then return false end
     local obsId = (type(observer) == "table" and observer.id ~= nil) and tostring(observer.id) or nil
     local keyA = actorEntityKey(observer)
     local keyB = actorEntityKey(target)
     if not keyB then return false end
 
-    -- Canonical PNC.RelationshipService signature: (observerNPCID, targetKey)
+    -- Canonical PNC.Relationships signature: (observerNPCID, targetKey)
     if obsId and type(relSvc.GetFamiliarity) == "function" then
         local ok, fam = pcall(relSvc.GetFamiliarity, obsId, keyB)
         if ok and (tonumber(fam) or 0) >= FAMILIARITY_NAME_THRESHOLD then

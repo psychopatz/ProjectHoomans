@@ -147,10 +147,10 @@ function Beats.ResolveLeaderForCompanion(record)
         end
     end
     local leaderId = record.leaderId or record.groupLeaderId
-    if not leaderId and record.groupId and PNC.AbstractGroupManager
-        and type(PNC.AbstractGroupManager.GetGroup) == "function"
+    if not leaderId and record.groupId and PNC.AbstractGroups
+        and type(PNC.AbstractGroups.Get) == "function"
     then
-        local grp = PNC.AbstractGroupManager.GetGroup(record.groupId)
+        local grp = PNC.AbstractGroups.Get(record.groupId)
         leaderId = grp and grp.leaderId or nil
     end
     if leaderId and tostring(leaderId) ~= tostring(record.id) then
@@ -688,7 +688,7 @@ local function speakCompanionLine(speaker, addressee, poolID, role, act, topic, 
 end
 
 local function applyPairRelationshipDelta(actorA, leader, approval, respect, memoryType, now)
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if not relSvc or type(relSvc.ApplyConversationEffect) ~= "function" then return false end
     local targetKey = leader.kind == "player" and leader.key or ("npc:" .. tostring(leader.id))
     local worldHours = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"

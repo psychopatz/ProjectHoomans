@@ -1977,8 +1977,13 @@ T.suite("settlement_facilities.settlement_facilities_charlie", function()
         storageObj.inventory.maxWeight = 500
         local radioNotices = {}
         PNC.AbstractAftermathService = {
-            BroadcastRadioNotice = function(kind, x, y, msg)
-                radioNotices[#radioNotices + 1] = { kind = kind, x = x, y = y, msg = msg }
+            BroadcastOutcome = function(event, _at)
+                radioNotices[#radioNotices + 1] = {
+                    kind = event and event.kind,
+                    x = event and event.x,
+                    y = event and event.y,
+                    msg = event and event.text,
+                }
             end,
         }
 

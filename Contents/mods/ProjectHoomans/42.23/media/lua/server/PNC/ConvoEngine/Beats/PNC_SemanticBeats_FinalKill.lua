@@ -323,7 +323,7 @@ local function deliverLine(speaker, addressee, role, act, tokens, now, delayMs, 
 end
 
 local function applyApplauseRelationship(ally, skirmish, intensity, now)
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if not relSvc or type(relSvc.ApplyConversationEffect) ~= "function" then return end
     local targetKey = skirmish.slayerKind == "player"
         and skirmish.slayerId

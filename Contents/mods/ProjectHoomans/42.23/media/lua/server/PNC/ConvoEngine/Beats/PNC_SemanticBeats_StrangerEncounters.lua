@@ -305,7 +305,7 @@ local function buildGroundedRumor(now)
 end
 
 local function applyEncounterRelationship(a, b, famDelta, appDelta, resDelta, memType, now)
-    local relSvc = PNC.Relationships or PNC.RelationshipService
+    local relSvc = PNC.Relationships
     if not relSvc or type(relSvc.ApplyConversationEffect) ~= "function" then return false end
     local worldHours = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
         and PNC.Core.NowWorldAgeHours() or 0
