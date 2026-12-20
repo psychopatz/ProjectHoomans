@@ -1,20 +1,19 @@
-# Generated architecture evidence is data, not executable symbol/call ownership.
-docs/Jobs/DomainContextArchitectureRefactor/P*_ARCHITECTURE*.json
-docs/Jobs/DomainContextArchitectureRefactor/P*_MCP_TRACES.json
-docs/Jobs/DomainContextArchitectureRefactor/P*_RETRIEVAL.json
-docs/Jobs/DomainContextArchitectureRefactor/P*_VALIDATION.json
-docs/Jobs/DomainContextArchitectureRefactor/P0_TOOLING_BASELINE.json
-docs/Jobs/DomainContextArchitectureRefactor/DEPENDENCY_DEBT.json
+# Generated job/audit/architecture evidence JSONs are data, not executable code definitions.
+docs/Jobs/**/*.json
+docs/architecture/PROJECT_HOOMANS_REFACTOR.md
+docs/architecture/PROJECT_HOOMANS_MONOLITH_REFACTOR_2026-09.md
 
-docs/Jobs/DomainContextArchitectureRefactor/P*_BOOTSTRAP*.json
+# Translation string catalogs (tens of thousands of JSON key nodes, not symbol definitions)
+Contents/mods/ProjectHoomans/common/media/translation/
+Contents/mods/ProjectHoomans/common/media/lua/shared/Translate/
 
-# Source/hash proof snapshots are generated evidence, not code definitions.
-docs/Jobs/DomainContextArchitectureRefactor/P*_PROOF.json
+# Large generated/static animation debug catalogs (2.3 MB data tables)
+Contents/mods/ProjectHoomans/42.23/media/lua/client/PNC/Debug/PNC_PlayerAnimationDebugCatalog.lua
+Contents/mods/ProjectHoomans/42.23/media/lua/client/PNC/Debug/PNC_AnimationDebugCatalog.lua
 
 # Local decompiled Java scratch dumps
 output/
 
-# Generated test modernization disposition and test manifests
-docs/Jobs/TestPipelineModernization/DISPOSITION_MANIFEST.json
+# Generated test manifests and reports
 tests/test_manifest.json
 tests/reports/
