@@ -148,6 +148,14 @@ local function context(entry)
     }
 end
 
+local function submitReferral(sourceActorID, subjectActorID, facts, options)
+    local client = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if client and type(client.SubmitReferral) == "function" then
+        return client.SubmitReferral(sourceActorID, subjectActorID, facts, options)
+    end
+    return false, "core_referral_unavailable"
+end
+
 local Adapter = {
     getPortraitSpec = portraitSpec,
     getContext = context,
@@ -155,6 +163,7 @@ local Adapter = {
     request = requestKnowledge,
     submitIdentityClaim = submitIdentityClaim,
     requestDisclosure = requestDisclosure,
+    submitReferral = submitReferral,
     generateAlias = generateAlias,
 }
 
@@ -183,16 +192,24 @@ if coreKnowledgeClient and type(coreKnowledgeClient.Subscribe) == "function"
 then
     Adapter._coreKnowledgeSubscribed = true
     coreKnowledgeClient.Subscribe(function(actorID, snapshot, sourceActorID)
-        if type(snapshot) ~= "table" or snapshot.nameKnown ~= true then return end
+        if type(snapshot) ~= "table" then return end
+        if snapshot.nameKnown ~= true and snapshot.roleKnown ~= true then return end
         local key = tostring(sourceActorID or actorID or "")
         if key == "" then return end
         local state = PNC.Network and PNC.Network.ClientState or nil
         if not state then return end
         state.npcPresentations = state.npcPresentations or {}
         local pres = state.npcPresentations[key] or { npcID = key }
-        pres.state = "known"
-        pres.displayName = snapshot.knownName or pres.displayName
-        pres.canAskName = false
+        if snapshot.nameKnown == true then
+            pres.state = "known"
+            pres.displayName = snapshot.knownName or pres.displayName
+            pres.canAskName = false
+        end
+        if snapshot.roleKnown == true then
+            pres.roleKnown = true
+            pres.knownRoleID = snapshot.knownRoleID
+            pres.knownRoleLabel = snapshot.knownRoleLabel
+        end
         pres.knowledgePending = false
         pres.knowledgeRevision = tonumber(snapshot.revision) or pres.knowledgeRevision or 1
         state.npcPresentations[key] = pres
