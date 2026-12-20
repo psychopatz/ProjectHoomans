@@ -21,7 +21,7 @@
 - **Single authority, zero split systems:** Query `PsychopatzCore.RuntimeRole` (`HasServerAuthority`, `HasLocalClient`, `HasRemoteClients`, `IsLocalPlayer`) and `PsychopatzCore.Players` instead of raw `isServer()`/`isClient()` or server-side `getSpecificPlayer(0)`. Delete superseded branches and shims rather than keeping dual paths.
 - **Unified readiness, transport & signals:** Bind world-anchored startup to `PsychopatzCore.WorldReadiness` (gate generation on `IsSimulationActive()`), route server→client packets through `PNC.Network.SendToPlayer` / `PsychopatzCore.Transport.SendToClient` (zero raw `triggerEvent("OnServerCommand")` copies), and consume SP/MP sound/ambient hooks via `PsychopatzCore.EngineSignals` and `PsychopatzCore.TickBus`.
 - **Modular boundaries & Kahlua2 safety:** Keep coarse public APIs with cohesive internal slices (`<= 350 LOC` target for refactored domains). Use `PNC.Core.Sort` / `PsychopatzCore.Util.sort` with static comparators (zero bare `table.sort`), zero hot-path allocations/closures, iterative loops, `WorldAgeHours` simulation clocks, flat network/ModData payloads, and `PsychopatzCore.Util.safeBoundary` at real subsystem boundaries.
-- **Execution hygiene:** Work sequentially as a single agent (no swarms); use `codebase-memory-mcp` for structural discovery before broad reads.
+- **Execution hygiene:** Work sequentially as a single agent (no swarms); use `codebase-memory-mcp` for structural discovery before broad reads. Before implementing any helper, UI widget, math utility, or taxonomy (e.g. spatial/compass bearings, inline chat widgets, item semantics), search and reuse existing PsychopatzCore / MarketSense / Hoomans modules rather than creating duplicate or split systems.
 
 ## Protected calls
 
