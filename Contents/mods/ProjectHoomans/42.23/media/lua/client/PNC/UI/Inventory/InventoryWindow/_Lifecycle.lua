@@ -60,18 +60,35 @@ function InventoryWindow.Open(npcId, options)
     return window
 end
 
+local function getCoreTradeWindow()
+    local ui = PsychopatzCore and PsychopatzCore.UI or nil
+    if ui and ui.TradeWindow then return ui.TradeWindow end
+    return require "PsychopatzCore/UI/Inventory/PsychopatzTradeWindow"
+end
+
 function InventoryWindow.OpenTrade(npcId, traderID, snapshot, options)
     options = type(options) == "table" and options or {}
-    local window = getOrCreateWindow()
-    local endpoint = TransferEndpoint.Trade(traderID, {
+    if InventoryWindow.instance then
+        InventoryWindow.instance:close()
+    end
+    local CoreTradeWindow = getCoreTradeWindow()
+    local window
+    window = CoreTradeWindow.Open(traderID, snapshot, {
         npcID = npcId,
-        snapshot = snapshot,
+        titleName = options.titleName,
+        titleResolver = options.titleResolver,
         requestSnapshot = options.requestSnapshot,
         commit = options.commit,
+        onClose = function()
+            if InventoryWindow.instance == window then
+                InventoryWindow.instance = nil
+            end
+            if type(options.onClose) == "function" then
+                options.onClose()
+            end
+        end,
     })
-    window:setTransferEndpoint(endpoint)
-    window:setConversationMode(nil, nil)
-    window:bringToTop()
+    InventoryWindow.instance = window
     return window
 end
 
@@ -145,8 +162,11 @@ end
 
 function InventoryWindow.OnTradeResult(result)
     local window = InventoryWindow.instance
-    if not window or window.tradeMode ~= true then return false end
-    return window:applyTradeResult(result)
+    if window and window.tradeMode == true and type(window.applyTradeResult) == "function" then
+        return window:applyTradeResult(result)
+    end
+    local coreTrade = PsychopatzCore and PsychopatzCore.UI and PsychopatzCore.UI.TradeWindow or nil
+    return coreTrade and type(coreTrade.OnTradeResult) == "function" and coreTrade.OnTradeResult(result) or false
 end
 
 function InventoryWindow.OnColonyStorageResult(result)
@@ -196,6 +216,8 @@ end
 function InventoryWindow.Close()
     local window = InventoryWindow.instance
     if window then window:close() end
+    local coreTrade = PsychopatzCore and PsychopatzCore.UI and PsychopatzCore.UI.TradeWindow or nil
+    if coreTrade and type(coreTrade.Close) == "function" then coreTrade.Close() end
 end
 
 return InventoryWindow

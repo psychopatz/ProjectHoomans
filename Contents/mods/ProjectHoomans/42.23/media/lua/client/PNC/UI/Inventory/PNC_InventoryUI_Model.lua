@@ -1,12 +1,22 @@
-PNC = PNC or {}
-PNC.InventoryUIModel = PNC.InventoryUIModel or {}
+local CoreModel = require "PsychopatzCore/UI/Inventory/PsychopatzInventoryModel"
+local TooltipOptions = require "PNC/UI/Inventory/PNC_InventoryUI_CoreTooltipOptions"
 
-require "PNC/UI/Inventory/PNC_InventoryUI_Model/_Native"
-require "PNC/UI/Inventory/PNC_InventoryUI_Model/_Grouping"
-require "PNC/UI/Inventory/PNC_InventoryUI_Model/_PlayerContainers"
-require "PNC/UI/Inventory/PNC_InventoryUI_Model/_PlayerRows"
+PNC = PNC or {}
+PNC.InventoryUIModel = CoreModel
+
+CoreModel.SetItemCreator(function(fullType)
+    return PNC.Equipment and PNC.Equipment.CreateItem
+        and PNC.Equipment.CreateItem(fullType) or nil
+end)
+CoreModel.SetGiftValidator(function(fullType, item)
+    return PNC.Gifts and PNC.Gifts.IsValidItemType
+        and PNC.Gifts.IsValidItemType(fullType, item) == true or false
+end)
+CoreModel.SetTooltipOptionsBuilder(function(item, metadata)
+    return TooltipOptions and TooltipOptions.Build
+        and TooltipOptions.Build(item, metadata) or {}
+end)
+
 require "PNC/UI/Inventory/PNC_InventoryUI_Model/_NPCRows"
-require "PNC/UI/Inventory/PNC_InventoryUI_Model/_Weights"
-require "PNC/UI/Inventory/PNC_InventoryUI_Model/_TradeRows"
 
 return PNC.InventoryUIModel
