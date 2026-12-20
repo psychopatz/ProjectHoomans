@@ -445,4 +445,29 @@ function Controller.Reset()
     pendingSwitches = {}
 end
 
+do
+    local ok, socialLines = pcall(require, "PsychopatzCore/Conversation/PsychopatzConversationSocialLines")
+    if ok and type(socialLines) == "table" and type(socialLines.RegisterProvider) == "function" then
+        socialLines.RegisterProvider({
+            ResolvePauseSwitch = function(context, seed)
+                local actor = { id = context and context.npcID, role = context and context.traderRole }
+                return Controller.ResolvePauseSwitch(actor, nil, context, seed)
+            end,
+            ResolveResume = function(context, seed)
+                local actor = { id = context and context.npcID, role = context and context.traderRole }
+                local text = Controller.ResolveOpeningLine({ pausedActors = { [tostring(actor.id or "")] = true } }, actor, nil, context, seed)
+                return text
+            end,
+            ResolveFarewell = function(context, seed)
+                local actor = { id = context and context.npcID, role = context and context.traderRole }
+                local fw = Controller.ResolveFarewell(actor, nil, context, seed)
+                if type(fw) == "table" then
+                    return { playerLine = fw.playerLine, npcReply = fw.npcReply }
+                end
+                return nil
+            end,
+        })
+    end
+end
+
 return Controller
