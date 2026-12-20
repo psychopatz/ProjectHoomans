@@ -144,7 +144,7 @@ local function buildRadioText(event)
         return name .. " broadcast an SOS from a " .. refuge .. " " .. loc .. "."
     elseif kind == "COLONIST_DEAD" then
         local name = tostring(event.npcName or event.npcId or "A survivor")
-        return "Radio silence from " .. name .. " " .. loc .. " — gear may still be out there."
+        return "Radio silence from " .. name .. " " .. loc .. " - gear may still be out there."
     elseif kind == "HAZARD_OVERWHELMED" then
         return "Heavy gunfire and screams heard " .. loc .. " before the signal cut out."
     elseif kind == "CARAVAN_SIGHTING" then

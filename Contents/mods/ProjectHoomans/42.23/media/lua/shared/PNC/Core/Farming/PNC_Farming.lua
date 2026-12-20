@@ -105,21 +105,13 @@ function Farming.ZoneInfo(zone)
     local minX, maxX = math.floor(tonumber(b.minX) or 0), math.floor(tonumber(b.maxX) or -1)
     local minY, maxY = math.floor(tonumber(b.minY) or 0), math.floor(tonumber(b.maxY) or -1)
     local z = math.floor(tonumber(b.minZ or zone.z or b.z) or 0)
-    local built = GridRegion.fromRectangle and GridRegion.fromRectangle(minX, minY, maxX, maxY, z) or nil
-    if not built then
-        local width, height = maxX - minX + 1, maxY - minY + 1
-        if width < 1 or height < 1 then return false, "FARM_ZONE_EMPTY" end
-        if width * height > Farming.MAX_ZONE_TILES then return false, "FARM_ZONE_TILE_LIMIT" end
-        return true, nil, {
-            minX = minX, maxX = maxX, minY = minY, maxY = maxY,
-            z = z, width = width, height = height, tileCount = width * height,
-        }
-    end
-    return Farming.RectangleInfo(built, {
-        maxWidth = Farming.MAX_ZONE_WIDTH,
-        maxHeight = Farming.MAX_ZONE_HEIGHT,
-        maxTiles = Farming.MAX_ZONE_TILES,
-    })
+    local width, height = maxX - minX + 1, maxY - minY + 1
+    if width < 1 or height < 1 then return false, "FARM_ZONE_EMPTY" end
+    if width * height > Farming.MAX_ZONE_TILES then return false, "FARM_ZONE_TILE_LIMIT" end
+    return true, nil, {
+        minX = minX, maxX = maxX, minY = minY, maxY = maxY,
+        z = z, width = width, height = height, tileCount = width * height,
+    }
 end
 
 function Farming.NormalizePlotState(input)

@@ -431,12 +431,7 @@ local function makeRoomZoneValidator(def)
                 return false, tr("UI_PNC_CommandHub_Zone_BaseRequired",
                     "Create a Base Zone first.")
             end
-            if type(GridRegion.isSubset) == "function" then
-                if not GridRegion.isSubset(region, baseRegion) then
-                    return false, tr("UI_PNC_CommandHub_Zone_OutsideBase",
-                        "Room zone must stay inside your Base Zone.")
-                end
-            elseif type(GridRegion.subtract) == "function" then
+            if type(GridRegion.subtract) == "function" then
                 local outside = GridRegion.subtract(region, baseRegion)
                 if GridRegion.countTiles(outside) > 0 then
                     return false, tr("UI_PNC_CommandHub_Zone_OutsideBase",

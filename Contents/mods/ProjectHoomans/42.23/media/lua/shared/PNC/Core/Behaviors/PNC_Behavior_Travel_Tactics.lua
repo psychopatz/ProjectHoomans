@@ -21,9 +21,9 @@ Tactics.GroupCache = Tactics.GroupCache or {}
 Tactics.MAX_GROUP_CACHE = 32
 
 local CALLOUT_LINES = {
-    flank = "Dead ahead — flanking around!",
+    flank = "Dead ahead - flanking around!",
     flee = "Too many! Break contact!",
-    engage = "Watch out — clearing one!",
+    engage = "Watch out - clearing one!",
 }
 
 local function emitTacticalCallout(record, zombie, prevAction, nextAction, now)

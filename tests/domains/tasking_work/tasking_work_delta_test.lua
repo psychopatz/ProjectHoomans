@@ -4122,7 +4122,7 @@ T.suite("tasking_work.tasking_work_delta", function()
                 ~= nil and tonumber(item.cond or 1) > 0
         end)
 
-        function PNC.ColonyStorageService.ReserveProductionMaterials()
+        function PNC.ColonyStorageService.ReserveProductionMaterials(_storageId, _requirements, _owner)
             return {
                 id = "reservation-1",
                 requirements = {{ selectedType = "Base.Axe" }},
@@ -4140,7 +4140,7 @@ T.suite("tasking_work.tasking_work_delta", function()
         function PNC.ColonyStorageService.ReturnCollectedProductionRecords()
             return true
         end
-        function PNC.ColonyStorageService.ReleaseProductionReservation()
+        function PNC.ColonyStorageService.ReleaseProductionReservation(_id)
             return true
         end
 
@@ -4295,7 +4295,7 @@ T.suite("tasking_work.tasking_work_delta", function()
         PNC.WorkItemService.RegisterValidator("farming_tool", function(_, item)
             return tostring(item and item.type or "") == "Base.Trowel"
         end)
-        function PNC.ColonyStorageService.ReserveProductionMaterials(_, reqs)
+        function PNC.ColonyStorageService.ReserveProductionMaterials(_, reqs, _owner)
             local itemTypes = reqs and reqs[1] and reqs[1].itemTypes or {}
             return {
                 id = "res-farm-1",
@@ -5439,7 +5439,7 @@ T.suite("tasking_work.tasking_work_delta", function()
             return nil
         end
 
-        function PNC.FacilityDefinitions.GetLevel()
+        function PNC.FacilityDefinitions.GetLevel(_id, _level)
             return { requiredHQLevel = 1 }
         end
 

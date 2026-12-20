@@ -15,7 +15,7 @@ function Commands.BuildContext(map, x, y, target)
         y + map:getAbsoluteY()
     )
     local root = context:addOption(
-        "NPC Commands — " .. selectionLabel()
+        "NPC Commands - " .. selectionLabel()
     )
     local submenu = ISContextMenu:getNew(context)
     context:addSubMenu(root, submenu)

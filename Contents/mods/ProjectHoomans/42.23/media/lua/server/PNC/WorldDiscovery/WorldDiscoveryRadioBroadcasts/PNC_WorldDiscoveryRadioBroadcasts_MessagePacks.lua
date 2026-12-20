@@ -315,7 +315,7 @@ end, {
     function(context) return lines(
         "<wzzt>",
         voiced(context, "UI_PNC_Discovery_Radio_AmbientBreaking",
-            "You are breaking up around the—"),
+            "You are breaking up around the..."),
         reply(context, "UI_PNC_Discovery_Radio_AmbientAroundWhat",
             "Around the what?"),
         voiced(context, "UI_PNC_Discovery_Radio_AmbientThing",

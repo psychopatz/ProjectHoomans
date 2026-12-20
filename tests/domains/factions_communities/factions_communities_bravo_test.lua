@@ -408,7 +408,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         PNC.Registry = { Data = {} }
         function PNC.Registry.Get(id) return PNC.Registry.Data[id] end
         function PNC.Registry.EnsureLoaded() return true end
-        function PNC.Registry.MarkDirty(record)
+        function PNC.Registry.MarkDirty(record, _domain)
             record.recordRevision = (tonumber(record.recordRevision) or 0) + 1
             return true
         end
@@ -1228,7 +1228,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         PNC.Registry = { Data = {} }
         function PNC.Registry.Get(id) return PNC.Registry.Data[id] end
         function PNC.Registry.EnsureLoaded() return true end
-        function PNC.Registry.MarkDirty(record)
+        function PNC.Registry.MarkDirty(record, _domain)
             if not dirty[record.id] then
                 record.recordRevision =
                     (tonumber(record.recordRevision) or 0) + 1
@@ -3456,9 +3456,9 @@ T.suite("factions_communities.factions_communities_bravo", function()
 
         PNC.Registry = { Data = {} }
         function PNC.Registry.Get(id) return PNC.Registry.Data[tostring(id)] end
-        function PNC.Registry.GetLiveZombie() return nil end
+        function PNC.Registry.GetLiveZombie(_id) return nil end
         function PNC.Registry.EnsureLoaded() return true end
-        function PNC.Registry.MarkDirty(record)
+        function PNC.Registry.MarkDirty(record, _domain)
             record.recordRevision = (tonumber(record.recordRevision) or 0) + 1
             return true
         end
@@ -3476,7 +3476,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
             end,
         }
         PNC.API = {}
-        function PNC.API.Spawn(spec)
+        function PNC.API.Spawn(spec, _prepare)
             sequence = sequence + 1
             local id = "npc_mobile_" .. tostring(sequence)
             local record = {
@@ -3512,7 +3512,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
             end
             return record
         end
-        function PNC.API.Despawn(id)
+        function PNC.API.Despawn(id, _options)
             PNC.Registry.Data[id] = nil
             return true
         end
@@ -4629,8 +4629,8 @@ T.suite("factions_communities.factions_communities_bravo", function()
             end },
         }
         function PNC.Registry.Get(id) return PNC.Registry.Data[id] end
-        function PNC.Registry.GetLiveZombie() return nil end
-        function PNC.Registry.MarkDirty() return true end
+        function PNC.Registry.GetLiveZombie(_id) return nil end
+        function PNC.Registry.MarkDirty(_recordOrID, _domain) return true end
 
         local factionSerial, communitySerial, npcSerial = 0, 0, 0
         local lastMobileSpec, lastCommunitySpec
@@ -4652,7 +4652,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         function PNC.Factions.Get(id)
             return factions[id] and PNC.Core.DeepCopy(factions[id]) or nil
         end
-        function PNC.Factions.List()
+        function PNC.Factions.List(_options)
             local output = {}
             for _, faction in pairs(factions) do output[#output + 1] = PNC.Core.DeepCopy(faction) end
             return output
@@ -4661,7 +4661,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
             local faction = type(value) == "table" and value or factions[value]
             return faction and faction.mobile and faction.mobile.active == true or false
         end
-        function PNC.Factions.ClearMobileGroup(id)
+        function PNC.Factions.ClearMobileGroup(id, _reason)
             if factions[id] then factions[id].mobile = nil end
             return true
         end
@@ -4669,8 +4669,8 @@ T.suite("factions_communities.factions_communities_bravo", function()
             if factions[id] then factions[id].memberIDs[npcID] = nil end
             return true
         end
-        function PNC.Factions.Destroy(id) factions[id] = nil return true end
-        function PNC.Factions.GetByArchetype() return {} end
+        function PNC.Factions.Destroy(id, _reason, _worldAgeHours) factions[id] = nil return true end
+        function PNC.Factions.GetByArchetype(_archetypeID) return {} end
 
         PNC.Communities = {}
         function PNC.Communities.EnsureLoaded() return true end
@@ -4689,7 +4689,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
             end
             return output
         end
-        function PNC.Communities.GetSite() return nil end
+        function PNC.Communities.GetSite(_siteID) return nil end
         function PNC.Communities.ListSites()
             local output = {}
             for _, value in pairs(communities) do output[#output + 1] = value.site end

@@ -138,11 +138,7 @@ function Service.SetZone(player, args)
         local baseZone = Zones.get(base.baseZoneId)
         local baseRegion = baseZone and baseZone.geometry or nil
         if not baseRegion then return { ok = false, reason = "BASE_ZONE_MISSING" } end
-        if type(GridRegion.isSubset) == "function" then
-            if not GridRegion.isSubset(normalized, baseRegion) then
-                return { ok = false, reason = "ROOM_OUTSIDE_BASE" }
-            end
-        elseif type(GridRegion.subtract) == "function" then
+        if type(GridRegion.subtract) == "function" then
             local outside = GridRegion.subtract(normalized, baseRegion)
             if GridRegion.countTiles(outside) > 0 then
                 return { ok = false, reason = "ROOM_OUTSIDE_BASE" }

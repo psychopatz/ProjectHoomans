@@ -653,11 +653,11 @@ function ISPNCSemanticSocialDirectorDebugWindow:render()
         )
     elseif self.activeTab == "brain" then
         UI.DrawSectionTitle(
-            self, "BEATS BRAIN — SANDBOX, FUNNEL & DROPS",
+            self, "BEATS BRAIN - SANDBOX, FUNNEL & DROPS",
             self.layout.left.x, self.layout.left.y - 20, self.layout.left.width
         )
         UI.DrawSectionTitle(
-            self, "NEARBY NPCs (16 TILES) — ELIGIBILITY & BLOCKERS",
+            self, "NEARBY NPCs (16 TILES) - ELIGIBILITY & BLOCKERS",
             self.layout.rightTop.x, self.layout.rightTop.y - 20, self.layout.rightTop.width
         )
         UI.DrawSectionTitle(

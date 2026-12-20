@@ -45,25 +45,25 @@ local function renderCommandStatus(map)
     local regionState = Commands.RegionSelection
     local label
     if regionState and regionState.map == map then
-        label = "Select lumber region — drag across the trees"
+        label = "Select lumber region - drag across the trees"
         local minX, minY, maxX, maxY = regionStateBounds(regionState)
         if minX then
-            label = label .. " · "
+            label = label .. " | "
                 .. tostring((maxX - minX + 1) * (maxY - minY + 1))
                 .. " tiles"
         end
     else
         label = "Commanding " .. selectionLabel()
-            .. " — right-click a destination"
+            .. " - right-click a destination"
     end
     if Commands.LastResult
         and Core.Now() - (tonumber(Commands.LastResultAt) or 0) <= 5000
     then
         if Commands.LastResult.ok == true then
-            label = label .. " · accepted "
+            label = label .. " | accepted "
                 .. tostring(Commands.LastResult.accepted or 0)
         else
-            label = label .. " · failed: "
+            label = label .. " | failed: "
                 .. tostring(Commands.LastResult.reason or "unknown")
         end
     end

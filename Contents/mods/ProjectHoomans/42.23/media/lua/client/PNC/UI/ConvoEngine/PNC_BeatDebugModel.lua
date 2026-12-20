@@ -292,7 +292,7 @@ function Model.BuildOverview()
             end
             kv[#kv + 1] = {
                 label = "Active Scene Locks",
-                value = tostring(#locks) .. " — " .. table.concat(summaries, "; "),
+                value = tostring(#locks) .. " - " .. table.concat(summaries, "; "),
             }
         end
     end

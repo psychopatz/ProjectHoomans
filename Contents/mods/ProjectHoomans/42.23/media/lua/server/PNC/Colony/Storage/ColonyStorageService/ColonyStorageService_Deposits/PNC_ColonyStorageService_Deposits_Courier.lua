@@ -131,7 +131,7 @@ function Service.CompleteNPCCourier(record, options)
             local msg
             if skipped > 0 then
                 msg = string.format(
-                    "%s dropped off %d item(s) at base storage (%d left — storage full).",
+                    "%s dropped off %d item(s) at base storage (%d left - storage full).",
                     npcName, tonumber(quantity) or 0, skipped)
             elseif returnedToPlayer then
                 msg = string.format(

@@ -42,7 +42,7 @@ local function drawSignal(list, y, entry, alternate)
         UIFont.Small
     )
     list:drawText(
-        Presentation.Phase(phase) .. " · " .. Presentation.Kind(entity.kind),
+        Presentation.Phase(phase) .. " | " .. Presentation.Kind(entity.kind),
         10, y + 28,
         color.r, color.g, color.b, color.a,
         UIFont.Small

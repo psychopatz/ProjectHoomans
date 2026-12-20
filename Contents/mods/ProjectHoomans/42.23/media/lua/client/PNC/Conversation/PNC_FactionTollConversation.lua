@@ -189,8 +189,8 @@ function TollConvo.BuildChoices(demand)
     if demand.allowLeave ~= false and demand.isMobile ~= true then
         choices[#choices + 1] = { id = "leave", label = "Back out of their territory", enabled = true, intent = "WITHDRAW", subject = "TOLL" }
     end
-    choices[#choices + 1] = { id = "intimidate", label = "Intimidate — tell them to back off", enabled = true, intent = "THREATEN", subject = "TOLL" }
-    choices[#choices + 1] = { id = "refuse", label = "Refuse — stand your ground", enabled = true, intent = "REFUSE", subject = "TOLL" }
+    choices[#choices + 1] = { id = "intimidate", label = "Intimidate - tell them to back off", enabled = true, intent = "THREATEN", subject = "TOLL" }
+    choices[#choices + 1] = { id = "refuse", label = "Refuse - stand your ground", enabled = true, intent = "REFUSE", subject = "TOLL" }
     return choices
 end
 

@@ -286,19 +286,19 @@ local function buildGroundedRumor(now)
     local util = BC and type(BC.GetWorldUtilities) == "function" and BC.GetWorldUtilities(now) or nil
     if util then
         if util.powerOn == false and util.waterOn == false then
-            return "both power and water are out across the grid—stock up while you can"
+            return "both power and water are out across the grid - stock up while you can"
         elseif util.powerOn == false then
-            return "the power grid's dead in this area—don't get caught indoors without a light"
+            return "the power grid's dead in this area - don't get caught indoors without a light"
         elseif util.waterOn == false then
-            return "water's shut off around here—keep your bottles topped off"
+            return "water's shut off around here - keep your bottles topped off"
         end
     end
     local weather = BC and type(BC.GetWorldWeather) == "function" and BC.GetWorldWeather(now) or nil
     if weather then
         if weather.isRaining == true then
-            return "this rain's covering up footsteps—deadheads sneak right up on you"
+            return "this rain's covering up footsteps - deadheads sneak right up on you"
         elseif weather.isNight == true then
-            return "visibility's awful tonight—stick to clear sightlines"
+            return "visibility's awful tonight - stick to clear sightlines"
         end
     end
     return nil

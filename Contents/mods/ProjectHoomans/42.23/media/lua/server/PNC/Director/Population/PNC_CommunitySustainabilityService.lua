@@ -139,7 +139,7 @@ local function collapseCommunity(community, at)
             cx,
             cy,
             tostring(community.name or "A nearby settlement")
-                .. " has run out of food and disbanded — refugees spotted heading out."
+                .. " has run out of food and disbanded - refugees spotted heading out."
         )
     end
     -- Spawn a displaced Refugee group from surviving residents, migrating toward

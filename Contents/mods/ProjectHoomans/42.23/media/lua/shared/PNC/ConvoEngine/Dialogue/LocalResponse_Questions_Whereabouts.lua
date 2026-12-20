@@ -204,7 +204,7 @@ local function resolveCurrentLocation(ir, state, context)
     elseif fam and fam.familiar == false then
         fallbackLine = immediate ~= ""
             and ("We're " .. immediate .. ", though I'm not really familiar with this town.")
-            or "Honestly, I'm not from around here—I don't really know this area."
+            or "Honestly, I'm not from around here - I don't really know this area."
     else
         fallbackLine = "We're " .. tostring(loc.phrase) .. "."
     end

@@ -795,7 +795,7 @@ function Beats.BuildPlayerKnoxBranchChoices(listenerKeyOrActor, npcId, at)
     end
     local comfortLabel = (type(getTextOrNull) == "function" and getTextOrNull("IGUI_PNC_Knox_Comfort")) or "Hang in there, I'm staying with you"
     local distanceLabel = (type(getTextOrNull) == "function" and getTextOrNull("IGUI_PNC_Knox_Distance")) or "Keep your distance, stay back"
-    local confrontLabel = (type(getTextOrNull) == "function" and getTextOrNull("IGUI_PNC_Knox_Confront")) or "You're turning — get away from us!"
+    local confrontLabel = (type(getTextOrNull) == "function" and getTextOrNull("IGUI_PNC_Knox_Confront")) or "You're turning - get away from us!"
     return {
         {
             id = "knox_comfort:" .. tostring(br.branchId),

@@ -521,7 +521,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
                 UpdateNPC = function() end },
         }
         function PNC.Registry.Get(id) return PNC.Registry.Data[id] end
-        function PNC.Registry.GetLiveZombie() return nil end
+        function PNC.Registry.GetLiveZombie(_id) return nil end
         function PNC.Registry.MarkDirty(record, reason)
             PNC.Registry.Dirty[record.id] = reason
         end
@@ -728,7 +728,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
             end, UpdateNPC = function() end },
         }
         function PNC.Registry.Get(id) return PNC.Registry.Data[id] end
-        function PNC.Registry.GetLiveZombie() return nil end
+        function PNC.Registry.GetLiveZombie(_id) return nil end
         function PNC.Registry.MarkDirty(record, reason) PNC.Registry.Dirty[record.id] = reason end
         PNC.Factions = {
             Get = function(id) return factions[id] end,
@@ -3707,7 +3707,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
 
         PNC.Registry = { Data = {} }
         function PNC.Registry.Get(id) return PNC.Registry.Data[tostring(id)] end
-        function PNC.Registry.MarkDirty() return true end
+        function PNC.Registry.MarkDirty(_recordOrID, _domain) return true end
         PNC.OrderSystem = {
             SetOrder = function(record, order)
                 record.orderSpec = PNC.Core.DeepCopy(order)

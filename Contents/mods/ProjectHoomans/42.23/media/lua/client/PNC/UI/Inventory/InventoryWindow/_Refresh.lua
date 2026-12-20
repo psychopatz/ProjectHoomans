@@ -201,7 +201,7 @@ local function updateCourierStatus(self)
             local skipped = tonumber(courier.skippedCount) or 0
             if skipped > 0 or tostring(courier.reason or "") == "deposited_partial" then
                 self.statusText = string.format(
-                    "%s (%d deposited, %d left — storage full)",
+                    "%s (%d deposited, %d left - storage full)",
                     tr("UI_PNC_Storage_CourierComplete",
                         "Courier job complete"),
                     qty, skipped)

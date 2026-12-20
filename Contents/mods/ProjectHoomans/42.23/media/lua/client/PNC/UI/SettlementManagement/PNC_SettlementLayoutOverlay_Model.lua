@@ -40,7 +40,7 @@ local function formatUsableLabel(obj)
     local lines = {}
     if kind == "sleep_surface" then
         local surface = tostring(obj.sleepSurface or "") == "sofa" and "Sofa" or "Bed"
-        lines[#lines + 1] = surface .. " — Tier: " .. formatBedTier(obj.bedType)
+        lines[#lines + 1] = surface .. " - Tier: " .. formatBedTier(obj.bedType)
         if tostring(obj.role or "") == "hospital" then
             lines[#lines + 1] = "Hospital Bed"
         elseif obj.ownerNpcId then

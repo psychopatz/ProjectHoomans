@@ -148,7 +148,7 @@ end
 local function configuredRows(self)
     local rows = {}
     local function add(label, value, kind, key, level, isGenerated)
-        local displayValue = value == nil and "—" or tostring(value)
+        local displayValue = value == nil and "-" or tostring(value)
         if isGenerated and displayValue ~= "" then
             displayValue = displayValue .. " (Seed)"
         elseif isGenerated then
@@ -202,7 +202,7 @@ function Window:buildDetails()
                 value = "[absent]"
             end
             rows[#rows + 1] = {
-                label = label .. " · " .. tostring(row.fieldID),
+                label = label .. " | " .. tostring(row.fieldID),
                 value = tostring(value) .. " ("
                     .. tostring(row.sourceLabel or "Generated") .. ")",
                 kind = "field",
@@ -240,7 +240,7 @@ function Window:buildDetails()
     end
     local function add(label, value, kind, key, removable)
         rows[#rows + 1] = {
-            label = label, value = value == nil and "—" or text(value),
+            label = label, value = value == nil and "-" or text(value),
             kind = kind or "field", key = key or label,
             removable = removable == true,
         }

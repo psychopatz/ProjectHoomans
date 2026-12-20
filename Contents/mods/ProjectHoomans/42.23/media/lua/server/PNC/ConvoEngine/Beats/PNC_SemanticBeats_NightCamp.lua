@@ -27,17 +27,17 @@ local VARIANT_COUNTS = {
 }
 
 local FALLBACKS = {
-    build_propose = "It's getting dark—let's build a campfire right here before it gets any colder.",
+    build_propose = "It's getting dark - let's build a campfire right here before it gets any colder.",
     build_solo = "Sun's down. Better get a small campfire going before it gets too dark.",
     build_wood = "I've got some dry branches and tinder we can use. Stack 'em right there.",
-    build_lighter = "Here, borrow my lighter—let's get this fire going.",
+    build_lighter = "Here, borrow my lighter - let's get this fire going.",
     story_open = "You know, nights like this by a fire almost make me forget how quiet the towns got.",
     story_reply = "Hah, I hear you, {listener.name}. Hard to believe what used to count as a rough day.",
     story_chime = "At least the fire's warm tonight. Beats shivering in a dark alley.",
     player_invite = "Pull up a spot by the fire, {listener.name}. Plenty of warmth to go around tonight.",
-    watch_handoff_open = "Past eleven already. Everyone get some sleep—I'll take first watch by the fire.",
+    watch_handoff_open = "Past eleven already. Everyone get some sleep - I'll take first watch by the fire.",
     watch_handoff_reply = "Thanks, {listener.name}. Wake me if anything moves out in the dark.",
-    lookout_player = "Quiet watch so far, {listener.name}. Grab some rest if you need—I've got eyes on the perimeter.",
+    lookout_player = "Quiet watch so far, {listener.name}. Grab some rest if you need - I've got eyes on the perimeter.",
 }
 
 local function pickVariantKey(role, seed, now)

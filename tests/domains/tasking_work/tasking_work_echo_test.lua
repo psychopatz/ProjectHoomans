@@ -359,7 +359,7 @@ T.suite("tasking_work.tasking_work_echo", function()
                 requiredTechnology = "facility:workshop" }
         end
 
-        function PNC.FacilityDefinitions.GetLevel()
+        function PNC.FacilityDefinitions.GetLevel(_id, _level)
             return { requiredHQLevel = 1 }
         end
 

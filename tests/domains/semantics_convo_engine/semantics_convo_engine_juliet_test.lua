@@ -2572,7 +2572,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
             }
         end
 
-        function PNC.Factions.GetPlayerFaction()
+        function PNC.Factions.GetPlayerFaction(_player)
             return playerFactionID and { id = playerFactionID } or nil
         end
 

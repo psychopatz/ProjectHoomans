@@ -457,7 +457,7 @@ function ISPNCBedAssignmentWindow:render()
     if isHospital then
         assignText = tr("UI_PNC_BedAssign_CurrentHospital", "Assignment: Hospital Bed (Communal)")
     elseif ownerNpcId then
-        assignText = tr("UI_PNC_BedAssign_CurrentOwner", "Assignment: Bedroom — ")
+        assignText = tr("UI_PNC_BedAssign_CurrentOwner", "Assignment: Bedroom - ")
             .. tostring(ownerName or ownerNpcId)
     else
         assignText = tr("UI_PNC_BedAssign_CurrentCommunal", "Assignment: Bedroom (Communal)")
@@ -473,7 +473,7 @@ function ISPNCBedAssignmentWindow:render()
     if self.listHeaderY then
         local listHeader = isHospital
             and tr("UI_PNC_BedAssign_HospitalLocked",
-                "Hospital beds are communal — switch back to Bedroom to assign an owner.")
+                "Hospital beds are communal - switch back to Bedroom to assign an owner.")
             or tr("UI_PNC_BedAssign_ColonistList",
                 "Owned Colonists (select owner, then click Set Bed Owner):")
         self:drawText(listHeader, rect.x, self.listHeaderY,

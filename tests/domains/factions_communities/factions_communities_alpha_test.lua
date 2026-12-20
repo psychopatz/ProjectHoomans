@@ -555,7 +555,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
             return PNC.Registry.Data[tostring(id)]
         end
         function PNC.Registry.EnsureLoaded() return true end
-        function PNC.Registry.MarkDirty(record)
+        function PNC.Registry.MarkDirty(record, _domain)
             record.recordRevision =
                 (tonumber(record.recordRevision) or 0) + 1
             dirty[record.id] = true
@@ -1441,7 +1441,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
             return PNC.Registry.Data[tostring(id)]
         end
         function PNC.Registry.EnsureLoaded() return true end
-        function PNC.Registry.MarkDirty(record)
+        function PNC.Registry.MarkDirty(record, _domain)
             record.recordRevision =
                 (tonumber(record.recordRevision) or 0) + 1
             return true
@@ -1459,7 +1459,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
             end,
         }
         PNC.API = {}
-        function PNC.API.Spawn(spec)
+        function PNC.API.Spawn(spec, _prepare)
             npcSequence = npcSequence + 1
             local id = "npc_director_" .. tostring(npcSequence)
             local record = {
@@ -1496,7 +1496,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
             end
             return record
         end
-        function PNC.API.Despawn(id)
+        function PNC.API.Despawn(id, _options)
             PNC.Registry.Data[id] = nil
             return true
         end
