@@ -1135,7 +1135,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(insult.intent, "INSULT", "directed profanity becomes an insult")
         T.equal(insult.speechAct, "INSULT", "insult preserves its speech act")
         T.equal(insult.subject, "RECIPIENT", "insult is directed at the recipient")
-        T.equal(insult.diagnostics.matchedPattern, "pnc.social.insult",
+        T.equal(insult.diagnostics.matchedPattern, "core.social.insult",
             "exact insult uses the exact social pattern")
         T.equal(insult.diagnostics.recommendedRoute, "deterministic",
             "known insult stays on the local route")
@@ -1149,7 +1149,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
 
         local prefixed = Parser.Parse("hey, fuck you")
         T.equal(prefixed.intent, "INSULT", "a short conversational prefix is allowed")
-        T.equal(prefixed.diagnostics.matchedPattern, "pnc.social.insult_prefixed",
+        T.equal(prefixed.diagnostics.matchedPattern, "core.social.insult_prefixed",
             "prefixed insult uses its bounded prefix pattern")
         T.truthy(prefixed.confidence >= 0.80,
             "prefixed insult remains sufficiently confident")
@@ -1187,14 +1187,14 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(recipientInsult.subject, "RECIPIENT",
             "second-person insult keeps recipient targeting")
         T.equal(recipientInsult.diagnostics.matchedPattern,
-            "pnc.social.insult_you_are",
+            "core.social.insult_you_are",
             "expanded second-person insult uses its explicit grammar")
 
         local recipientContraction = Parser.Parse("you're an idiot")
         T.equal(recipientContraction.intent, "INSULT",
             "contracted second-person insult is recognized")
         T.equal(recipientContraction.diagnostics.matchedPattern,
-            "pnc.social.insult_you_are",
+            "core.social.insult_you_are",
             "contracted insult uses its explicit grammar")
 
         local malformedSelfPrefix = Parser.Parse("I idiot")
@@ -1255,7 +1255,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
 
         local threat = Parser.Parse("I'll kill you")
         T.equal(threat.intent, "THREATEN", "explicit threat remains distinct from insult")
-        T.equal(threat.diagnostics.matchedPattern, "pnc.social.threaten",
+        T.equal(threat.diagnostics.matchedPattern, "core.social.threaten",
             "explicit threat uses the threat pattern")
 
         local wait = Parser.Parse("stay right here")
@@ -1267,21 +1267,21 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(bareApparelCompliment.speechAct, "COMPLIMENT",
             "bare apparel evaluations keep the compliment speech act")
         T.equal(bareApparelCompliment.diagnostics.matchedPattern,
-            "pnc.social.compliment_adjective_feature",
+            "core.social.compliment_adjective_feature",
             "bare apparel evaluations use the compositional social grammar")
 
         local gotApparelCompliment = Parser.Parse("you got nice dress")
         T.equal(gotApparelCompliment.intent, "COMPLIMENT",
             "colloquial got-possession apparel evaluations are social")
         T.equal(gotApparelCompliment.diagnostics.matchedPattern,
-            "pnc.social.compliment_you_got_feature",
+            "core.social.compliment_you_got_feature",
             "got-possession apparel evaluations use the social grammar")
 
         local gotArticleApparelCompliment = Parser.Parse("you got a nice dress")
         T.equal(gotArticleApparelCompliment.intent, "COMPLIMENT",
             "article-bearing got-possession apparel evaluations are social")
         T.equal(gotArticleApparelCompliment.diagnostics.matchedPattern,
-            "pnc.social.compliment_you_got_feature_a",
+            "core.social.compliment_you_got_feature_a",
             "article-bearing got-possession uses the compositional grammar")
 
         local plainGotInventory = Parser.Parse("you got a dress")
