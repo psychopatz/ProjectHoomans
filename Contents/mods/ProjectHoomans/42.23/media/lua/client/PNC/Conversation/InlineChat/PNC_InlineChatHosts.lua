@@ -31,7 +31,10 @@ function Hosts.Build(entry, player)
     definition.context = definition.context or {}
     definition.context.nameplateConversation = true
     definition.context.guardThreats = false
-    local host = PsychopatzCore.Conversation.CreateHeadless(definition)
+    definition.mode = "in_person"
+    definition.surface = "inline_world"
+    definition.surfaceProfile = "world"
+    local host = PsychopatzCore.Conversation.CreateHeadless(definition, { surface = "inline_world" })
     if not host or host.lifecycleError then
         if print then
             print("[PNC][InlineChat] inline_host_failed reason="
@@ -112,6 +115,14 @@ function Hosts.Rebuild(player, resolved, requestedMode)
     State.targetID = tostring(State.target.id)
     State.host = newHosts[primaryIndex]
     State.groupConversation = nil
+    local groupActorIDs = {}
+    for _, entry in ipairs(entries) do
+        local id = tostring(entry and entry.id or "")
+        if id ~= "" then groupActorIDs[id] = true end
+    end
+    if State.host and State.host.spec then
+        State.host.spec.groupActorIDs = groupActorIDs
+    end
     if mode == Config.MODE_NEARBY and #newHosts > 1
         and SemanticRuntime and type(SemanticRuntime.CreateGroup) == "function"
     then
@@ -148,6 +159,14 @@ function Hosts.RefreshLocked(player)
                 State.target = refreshed
             end
         end
+    end
+    local groupActorIDs = {}
+    for _, entry in ipairs(entries) do
+        local id = tostring(entry and entry.id or "")
+        if id ~= "" then groupActorIDs[id] = true end
+    end
+    if State.host and State.host.spec then
+        State.host.spec.groupActorIDs = groupActorIDs
     end
     if State.groupConversation and type(State.groupConversation.Rebind) == "function" then
         local rebound = State.groupConversation:Rebind(hosts, entries, State.host)

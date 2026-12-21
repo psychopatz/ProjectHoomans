@@ -1,6 +1,4 @@
--- Inline widget construction and unified semantic-first submit/open actions.
-require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"
-
+-- Inline chat open/submit adapter over Core PsychopatzCore.Conversation.OpenInline.
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 PNC.Conversation.InlineChat = PNC.Conversation.InlineChat or {}
@@ -16,7 +14,6 @@ local Targets = Internal.Targets
 local Hosts = Internal.Hosts
 local Open = Internal.Open or {}
 Internal.Open = Open
-local MsgInput = PsychopatzConversationMsgInput
 
 local function reject(reason, details)
     if Diagnostics and Diagnostics.LogOpenRejected then
@@ -247,125 +244,140 @@ function InlineChat.Open(binding)
     State.nextLifecycleAt = 0
     State.nextContextRefreshAt = 0
     State.nextControlsRefreshAt = 0
-    if PsychopatzCore and PsychopatzCore.Conversation
-        and PsychopatzCore.Conversation.Inline
-        and type(PsychopatzCore.Conversation.Inline.Close) == "function"
-    then
-        PsychopatzCore.Conversation.Inline.Close("hoomans_inline_opened")
+    local coreConv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    local coreInline = coreConv and coreConv.Inline or nil
+    if not coreConv or type(coreConv.OpenInline) ~= "function" then
+        return reject("core_open_inline_unavailable")
     end
-    local part = MsgInput:new(0, 0, Config.WIDTH, Config.HEIGHT, {
-        owner = State.host,
-        partID = "msgInput",
-        quickReplyLayout = "pills",
-        maxTranscriptLines = 0,
-        draggable = true,
-        title = Config.TITLE,
-        submit = InlineChat.Submit,
-        getState = InlineChat.GetState,
-        resolveText = InlineChat.ResolveText,
-        maxInputLength = Config.MAX_INPUT_LENGTH,
-        submitOnEnter = true,
-        tooltipKey = "UI_PsychopatzConversation_LLM_InputTooltip",
-        sendKey = "UI_PsychopatzConversation_LLM_Send",
-        sendTitle = "UI_PsychopatzConversation_LLM_Send",
-        modeButtons = Config.MODE_BUTTONS,
-        initialMode = State.mode,
-        onModeChanged = InlineChat.SetMode,
-        onModeCommitted = Diagnostics.OnModeCommitted,
-        onVisualRefresh = Diagnostics.OnVisualRefresh,
-        onNativeControlState = Diagnostics.OnNativeControlState,
-        toggleButton = Config.SCOPE_TOGGLE,
-        initialToggleValue = State.scope == Config.SCOPE_OTHER,
-        onToggleChanged = InlineChat.SetScope,
-        maxInputLines = 6,
-        maxInputHeight = 122,
-        showClose = true,
-        onClose = closeInlineAsGoodbye,
-        closeTitle = "X",
-        onPrevTarget = function() return switchInlineTarget(-1) end,
-        onNextTarget = function() return switchInlineTarget(1) end,
-        onQuickReply = function(_, choiceID)
-            local matched = nil
-            for _, row in ipairs(State.activeQuickReplies or {}) do
-                if tostring(row.id or "") == tostring(choiceID or "") then
-                    matched = row
-                    break
-                end
+    local hostSpec = State.host and State.host.spec or {}
+    hostSpec.existingHost = State.host
+    hostSpec.mode = "in_person"
+    hostSpec.surface = "inline_world"
+    hostSpec.surfaceProfile = "world"
+    hostSpec.inlineWidth = Config.WIDTH
+    hostSpec.inlineHeight = Config.HEIGHT
+    hostSpec.quickReplyLayout = "pills"
+    hostSpec.maxTranscriptLines = 0
+    hostSpec.draggable = true
+    hostSpec.inlineTitle = Config.TITLE
+    hostSpec.onInlineSubmit = function(owner, value, widget)
+        return InlineChat.Submit(owner, value, widget)
+    end
+    hostSpec.getInlineState = function(owner)
+        return InlineChat.GetState(owner, State.part)
+    end
+    hostSpec.resolveText = InlineChat.ResolveText
+    hostSpec.maxInputLength = Config.MAX_INPUT_LENGTH
+    hostSpec.tooltipKey = "UI_PsychopatzConversation_LLM_InputTooltip"
+    hostSpec.sendKey = "UI_PsychopatzConversation_LLM_Send"
+    hostSpec.sendTitle = "UI_PsychopatzConversation_LLM_Send"
+    hostSpec.modeButtons = Config.MODE_BUTTONS
+    hostSpec.initialMode = State.mode
+    hostSpec.onModeChanged = InlineChat.SetMode
+    hostSpec.onModeCommitted = Diagnostics.OnModeCommitted
+    hostSpec.onVisualRefresh = Diagnostics.OnVisualRefresh
+    hostSpec.onNativeControlState = Diagnostics.OnNativeControlState
+    hostSpec.toggleButton = Config.SCOPE_TOGGLE
+    hostSpec.initialToggleValue = State.scope == Config.SCOPE_OTHER
+    hostSpec.onToggleChanged = InlineChat.SetScope
+    hostSpec.maxInputLines = 6
+    hostSpec.maxInputHeight = 122
+    hostSpec.onInlineCloseButton = closeInlineAsGoodbye
+    hostSpec.onInlineClose = function(reason)
+        if State._closingFromCore ~= true and State._closingFromHoomans ~= true then
+            State._closingFromCore = true
+            InlineChat.Close(reason)
+            State._closingFromCore = nil
+        end
+    end
+    hostSpec.onPrevTarget = function() return switchInlineTarget(-1) end
+    hostSpec.onNextTarget = function() return switchInlineTarget(1) end
+    hostSpec.skipInlineTick = true
+    hostSpec.onInlineQuickReply = function(_, choiceID)
+        local matched = nil
+        for _, row in ipairs(State.activeQuickReplies or {}) do
+            if tostring(row.id or "") == tostring(choiceID or "") then
+                matched = row
+                break
             end
-            if matched and matched._source == "faction_toll" then
-                if matched.enabled == false then
-                    return false
-                end
-                local tollConvo = PNC.FactionTollConversation
-                if tollConvo and type(tollConvo.SubmitDecision) == "function" then
-                    local accepted = tollConvo.SubmitDecision(matched.id) == true
-                    if accepted then
-                        State.hasUserSubmitted = true
-                        InlineChat.Close("toll_response")
-                    end
-                    return accepted
-                end
+        end
+        if matched and matched._source == "faction_toll" then
+            if matched.enabled == false then
                 return false
             end
-            local host = State.host
-            if host and type(host.isConversationInteractive) == "function"
-                and not host:isConversationInteractive()
-            then
-                return false
-            end
-            if host and host.session
-                and (host.session.busy == true or #(host.session.queue or {}) > 0)
-            then
-                return false
-            end
-            if not matched or matched._source == "combat_surface" then
-                local surface = PNC.ConvoEngine and PNC.ConvoEngine.CombatResponseSurface or nil
-                if surface and type(surface.Submit) == "function" then
-                    local accepted = surface.Submit(choiceID)
-                    if accepted == true then
-                        State.hasUserSubmitted = true
-                        if State.part and State.part.refreshControls then
-                            State.part:refreshControls()
-                        end
-                    end
-                    return accepted == true
-                end
-            end
-            if matched and matched._source == "semantic_host" then
-                local accepted = false
-                if type(matched.action) == "function" then
-                    local ok, res = pcall(matched.action)
-                    accepted = ok and res ~= false
-                else
-                    local input = semanticInput()
-                    if input and type(input.SubmitSemanticFrame) == "function" and type(matched.frame) == "table" then
-                        local ok, res = pcall(input.SubmitSemanticFrame, State.host, matched.frame)
-                        accepted = ok and res == true
-                    elseif matched.label and matched.label ~= "" then
-                        accepted = InlineChat.Submit(State.host, matched.label, State.part) == true
-                    end
-                end
+            local tollConvo = PNC.FactionTollConversation
+            if tollConvo and type(tollConvo.SubmitDecision) == "function" then
+                local accepted = tollConvo.SubmitDecision(matched.id) == true
                 if accepted then
+                    State.hasUserSubmitted = true
+                    InlineChat.Close("toll_response")
+                end
+                return accepted
+            end
+            return false
+        end
+        local host = State.host
+        if host and type(host.isConversationInteractive) == "function"
+            and not host:isConversationInteractive()
+        then
+            return false
+        end
+        if host and host.session
+            and (host.session.busy == true or #(host.session.queue or {}) > 0)
+        then
+            return false
+        end
+        if not matched or matched._source == "combat_surface" then
+            local surface = PNC.ConvoEngine and PNC.ConvoEngine.CombatResponseSurface or nil
+            if surface and type(surface.Submit) == "function" then
+                local accepted = surface.Submit(choiceID)
+                if accepted == true then
                     State.hasUserSubmitted = true
                     if State.part and State.part.refreshControls then
                         State.part:refreshControls()
                     end
                 end
-                return accepted
+                return accepted == true
             end
-            return false
-        end,
-    })
-    if not part then return reject("input_widget_unavailable") end
-    part:initialise()
-    part:instantiate()
-    part:addToUIManager()
-    part:setReveal(1)
-    if part.setAlwaysOnTop then part:setAlwaysOnTop(true) end
+        end
+        if matched and matched._source == "semantic_host" then
+            local accepted = false
+            if type(matched.action) == "function" then
+                local ok, res = pcall(matched.action)
+                accepted = ok and res ~= false
+            else
+                local input = semanticInput()
+                if input and type(input.SubmitSemanticFrame) == "function" and type(matched.frame) == "table" then
+                    local ok, res = pcall(input.SubmitSemanticFrame, State.host, matched.frame)
+                    accepted = ok and res == true
+                elseif matched.label and matched.label ~= "" then
+                    accepted = InlineChat.Submit(State.host, matched.label, State.part) == true
+                end
+            end
+            if accepted then
+                State.hasUserSubmitted = true
+                if State.part and State.part.refreshControls then
+                    State.part:refreshControls()
+                end
+            end
+            return accepted
+        end
+        return false
+    end
+
+    local openedHost, openErr = coreConv.OpenInline(hostSpec)
+    if not openedHost then
+        return reject(openErr or "input_widget_unavailable")
+    end
+    local inlineActive = coreInline and coreInline.GetActive and coreInline.GetActive() or nil
+    local part = inlineActive and inlineActive.part or nil
+    if not part then
+        return reject("input_widget_unavailable")
+    end
+    State.host = openedHost
     State.part = part
     State.toggleKeyHeld = binding ~= nil
     State.suppressReopenUntilRelease = false
-    part:refreshControls()
     Targets.RefreshHighlights(0)
     Targets.Position(0, player)
     if part.bringToTop then part:bringToTop() end

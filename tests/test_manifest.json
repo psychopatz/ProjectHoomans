@@ -49,6 +49,7 @@
       "tests/domains/conversation_director/convo_token_standard_guard_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
     ],
@@ -1023,6 +1024,12 @@
     ],
     "PNC_ConstructionService": [
       "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_ConversationDefinition_Lifecycle_Disclosure": [
+      "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua"
+    ],
+    "PNC_ConversationDefinition_Lifecycle_Refresh": [
+      "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua"
     ],
     "PNC_ConversationDirector": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
@@ -2079,6 +2086,9 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
+    "PsychopatzActorConversationLanding": [
+      "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua"
+    ],
     "PsychopatzActorConversationService": [
       "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
     ],
@@ -2104,6 +2114,9 @@
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_alpha_test.lua"
+    ],
+    "PsychopatzConversation": [
+      "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua"
     ],
     "PsychopatzConversationChat_Layout": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
@@ -2767,6 +2780,7 @@
       "tests/domains/conversation_director/convo_token_standard_guard_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
@@ -6231,6 +6245,13 @@
         "end": 1129
       }
     ],
+    "inline_chat_open_delegates_to_core_open_inline_without_private_msginput": [
+      {
+        "file": "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua",
+        "start": 226,
+        "end": 234
+      }
+    ],
     "input_presentation_parity": [
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
@@ -6467,6 +6488,13 @@
         "file": "tests/domains/presence_body/presence_body_runtime_scale_a_test.lua",
         "start": 6,
         "end": 263
+      }
+    ],
+    "lifecycle_refresh_and_disclosure_route_through_get_active_host_for_inline_world": [
+      {
+        "file": "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua",
+        "start": 120,
+        "end": 224
       }
     ],
     "lifecycle_semantic_projection": [

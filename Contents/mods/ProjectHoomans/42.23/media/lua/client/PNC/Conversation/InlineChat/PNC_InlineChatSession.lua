@@ -52,10 +52,24 @@ function InlineChat.Close(reason)
     local hosts = State.hosts or {}
     local closed = {}
     local hadInteraction = State.hasUserSubmitted == true
+    local coreInline = PsychopatzCore and PsychopatzCore.Conversation
+        and PsychopatzCore.Conversation.Inline or nil
     if State.groupConversation then
         State.groupConversation.closed = true
     end
     Targets.ClearHighlights(0)
+    if State._closingFromCore ~= true and coreInline and type(coreInline.GetActive) == "function"
+        and type(coreInline.Close) == "function"
+    then
+        local active = coreInline.GetActive()
+        if active and active.part == part and part ~= nil then
+            State._closingFromHoomans = true
+            coreInline.Close(closeReasonForHost(State.host, reason, hadInteraction))
+            State._closingFromHoomans = nil
+            if State.host then closed[State.host] = true end
+            part = nil
+        end
+    end
     if part then
         if part.blurInput then part:blurInput()
         elseif part.entry and part.entry.unfocus then part.entry:unfocus() end

@@ -122,8 +122,10 @@ local function disclosureResponsePayload(result)
 end
 
 function Conversation.ReceiveDisclosureResult(result)
-    local view = PsychopatzCore and PsychopatzCore.Conversation
-        and PsychopatzCore.Conversation.instance or nil
+    local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    local view = (conv and type(conv.GetActiveHost) == "function" and result
+        and conv.GetActiveHost(result.npcID))
+        or (conv and conv.instance or nil)
     local preference = result and result.giftPreference or nil
     local reaction = preference and GIFT_PREFERENCE_RESPONSES[
         tostring(preference.disposition or "")
@@ -152,9 +154,13 @@ function Conversation.ReceiveDisclosureResult(result)
             topic = topicID,
         })
     end
+    local spec = view and view.spec or nil
+    local resultID = result and tostring(result.npcID or "") or ""
+    local groupMatch = type(spec and spec.groupActorIDs) == "table" and spec.groupActorIDs[resultID] == true
     if not view or not result
-        or (tostring(result.npcID) ~= tostring(view.spec and view.spec.npcID)
-            and tostring(result.npcID) ~= tostring(view.spec and view.spec.sourceActorID))
+        or (resultID ~= tostring(spec and spec.npcID)
+            and resultID ~= tostring(spec and spec.sourceActorID)
+            and not groupMatch)
     then return false end
     local function deliverNpcPayload(payload)
         if not view or not view.session then return end
