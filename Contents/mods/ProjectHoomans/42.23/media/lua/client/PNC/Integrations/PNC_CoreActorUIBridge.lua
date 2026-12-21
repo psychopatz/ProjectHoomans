@@ -208,6 +208,23 @@ function Bridge.Install()
         })
     end
 
+    -- Wire DynamicTrading SquadStage "Talk" button into PH's live-NPC Talk
+    -- pipeline whenever the selected member is materialized in-world.
+    local dtConvo = DTCommon and DTCommon.TraderConversation or nil
+    if dtConvo and type(dtConvo.SetExternalTalkMemberHandler) == "function" then
+        dtConvo.SetExternalTalkMemberHandler(function(targetActorID)
+            local sync = PNC and PNC.ClientPresenceSync or nil
+            local body = sync and sync.BodyByID and sync.BodyByID[tostring(targetActorID or "")] or nil
+            if not body then return false end
+            local player = (getSpecificPlayer and getSpecificPlayer(0)) or (getPlayer and getPlayer()) or nil
+            if PNC.Conversation and type(PNC.Conversation.Open) == "function" then
+                local view = PNC.Conversation.Open({ id = tostring(targetActorID), zombie = body }, player)
+                return view ~= nil
+            end
+            return false
+        end)
+    end
+
     Bridge._installed = true
     return true
 end
