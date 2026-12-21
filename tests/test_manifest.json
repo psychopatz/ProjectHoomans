@@ -76,6 +76,7 @@
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
     ],
     "map_ui_debug": [
+      "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua"
@@ -1063,6 +1064,9 @@
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_CoreActorUIBridge": [
+      "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
     ],
     "PNC_CoreGroupTraversalBridge": [
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
@@ -2092,8 +2096,14 @@
     "PsychopatzActorConversationService": [
       "tests/domains/compatibility_integrations/compatibility_integrations_test.lua"
     ],
+    "PsychopatzActorDebugClient": [
+      "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
+    ],
     "PsychopatzActorJourney": [
       "tests/domains/factions_communities/factions_communities_alpha_test.lua"
+    ],
+    "PsychopatzActorMonitorWindow": [
+      "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
     ],
     "PsychopatzActorPresentation": [
       "tests/domains/social_relationships/social_relationships_bravo_test.lua"
@@ -2114,6 +2124,9 @@
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_alpha_test.lua"
+    ],
+    "PsychopatzCharacterWindow": [
+      "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
     ],
     "PsychopatzConversation": [
       "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua"
@@ -2237,6 +2250,9 @@
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzRelationshipDebugWindow": [
+      "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
     ],
     "PsychopatzScopedWorldEvents": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
@@ -8021,6 +8037,13 @@
         "file": "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
         "start": 2079,
         "end": 2282
+      }
+    ],
+    "ph_bridge_replaces_disclaimer_tabs_and_registers_actions": [
+      {
+        "file": "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua",
+        "start": 8,
+        "end": 46
       }
     ],
     "phase0_hotfixes": [
