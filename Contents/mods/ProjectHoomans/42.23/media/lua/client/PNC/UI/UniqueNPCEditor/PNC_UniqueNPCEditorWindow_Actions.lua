@@ -101,7 +101,7 @@ function Window:pullForm()
             and previousNickname ~= nil
         self.draft.displayName = first ~= "" and last ~= ""
             and first .. " " .. last or first .. last
-        self.draft.archetypeID = comboData(self.archetypeCombo) or "General"
+        self.draft.archetypeID = comboData(self.archetypeCombo) or "general"
         self.draft.authoringClears = self.draft.authoringClears or {}
         readStyle(self.hairCombo, survivor, "hairModel", self.draft.authoringClears)
         readStyle(self.beardCombo, survivor, "beardModel", self.draft.authoringClears)
@@ -133,7 +133,7 @@ function Window:pullForm()
         and previousNickname ~= nil
     local gender = comboData(self.genderCombo)
     self.draft.isFemale = gender == true
-    self.draft.archetypeID = comboData(self.archetypeCombo) or "General"
+    self.draft.archetypeID = comboData(self.archetypeCombo) or "general"
     self.draft.factionID = fieldText(self.factionEntry):trim()
     self.draft.factionID = self.draft.factionID ~= "" and self.draft.factionID or nil
     self.draft.authoringClears = self.draft.authoringClears or {}
@@ -159,7 +159,7 @@ function Window:syncControls()
         and self.draft.identity.nickname or "")
     PNC.NPCAuthoringFields.SyncText(self, self.surnameEntry, last)
     selectCombo(self.genderCombo, self.draft.isFemale == true)
-    selectCombo(self.archetypeCombo, self.draft.archetypeID or "General")
+    selectCombo(self.archetypeCombo, self.draft.archetypeID or "general")
     PNC.NPCAuthoringFields.SyncText(self, self.factionEntry, self.draft.factionID)
     PNC.NPCAuthoringFields.Options(self, self.hairCombo, appearanceOptions(self.draft.isFemale == true), survivor.hairModel)
     PNC.NPCAuthoringFields.Options(self, self.beardCombo, beardOptions(self.draft.isFemale == true), survivor.beardModel)

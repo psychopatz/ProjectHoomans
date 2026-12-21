@@ -132,7 +132,7 @@ function H.NPCArchetype(faction)
         if configured then return configured end
     end
     return faction.archetypeID == "looter"
-        and "Scavenger" or "General"
+        and "scavenger" or "general"
 end
 
 function H.MobileOrder(faction, mobile, site)

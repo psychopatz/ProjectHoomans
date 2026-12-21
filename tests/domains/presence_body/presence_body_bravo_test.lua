@@ -1721,30 +1721,30 @@ T.suite("presence_body.presence_body_bravo", function()
         T.load("ProjectHoomans", "shared",
             "PNC/Core/Archetypes/Registry/PNC_ArchetypeLoader.lua")
 
-        for _, id in ipairs({ "General", "Farmer", "Mechanic", "Doctor", "Foreman", "Scavenger" }) do
+        for _, id in ipairs({ "general", "provisioner", "mechanic", "medic", "builder", "scavenger" }) do
             T.truthy(Actors.Archetypes:Get(id),
-                "default authored archetype bridged: " .. id)
+                "default authored archetype loaded: " .. id)
         end
 
-        local definition = Actors.Archetypes:Get("Doctor")
-        T.truthy(definition, "Core adapter registration")
-        T.equal(definition.id, "projecthoomans.doctor",
-            "Core canonical Hoomans archetype ID")
+        local definition = Actors.Archetypes:Get("medic")
+        T.truthy(definition, "Core archetype lookup")
+        T.equal(definition.id, "medic",
+            "Core canonical archetype ID")
         local bandage
         for _, item in ipairs(definition.inventory.items) do
             if item.fullType == "Base.Bandage" then bandage = item end
         end
         T.truthy(bandage, "Core item contract full type")
         T.equal(bandage.quantity, 4, "Core item contract quantity")
-        T.equal(definition.extensions["projecthoomans.archetype"].allowedJobs.MedicalCare,
-            true, "Hoomans extension preserved")
+        T.equal(definition.extensions["pnc.role"].allowedJobs.MedicalCare,
+            true, "Hoomans pnc.role extension preserved")
 
-        local plan, planReason = Actors.Archetypes:ResolvePlan("Doctor", {
+        local plan, planReason = Actors.Archetypes:ResolvePlan("medic", {
             seed = "doctor-core-plan",
         })
         T.truthy(plan, planReason)
-        T.equal(plan.archetypeID, "projecthoomans.doctor",
-            "Core plan uses the canonical Hoomans ID")
+        T.equal(plan.archetypeID, "medic",
+            "Core plan uses the canonical archetype ID")
         T.truthy(plan.bagType, "Core plan selects the authored bag choices")
         T.equal(plan.appearanceItems[1].type, plan.appearanceItems[1].fullType,
             "Core plan exposes canonical appearance item specs")
@@ -1754,7 +1754,7 @@ T.suite("presence_body.presence_body_bravo", function()
         local actorRegistry = Actors.NewRegistry()
         local actor, actorReason = actorRegistry:Create({
             actorId = "pnc:doctor:portrait",
-            archetypeID = "Doctor",
+            archetypeID = "medic",
             identitySeed = "doctor-portrait",
         })
         T.truthy(actor, actorReason)

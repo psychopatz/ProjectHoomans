@@ -146,7 +146,7 @@ function H.BuildIdentity(player, npcID, spec, isFemale, seed)
         id = npcID,
         isFemale = isFemale,
         identitySeed = seed,
-        archetypeID = "General",
+        archetypeID = "general",
         surname = surname,
     })
     H.ApplySharedAppearanceToIdentity(identity, appearance, isFemale == true)
@@ -193,7 +193,7 @@ function H.ResolveAuthoringDefinition(
                 and Identity.GetCharacterAppearance(player) or nil),
         orientation = H.ResolveOrientation(character.uuid),
         socialOrientation = H.ResolveOrientation(character.uuid),
-        archetypeID = "General",
+        archetypeID = "general",
         generationSeed = seed,
         seed = seed,
         identitySeed = seed,
@@ -215,7 +215,7 @@ function H.ResolveAuthoringDefinition(
         displayName = definition.displayName,
         isFemale = resolvedFemale == true,
         identity = definition.identity,
-        archetypeID = definition.archetypeID or "General",
+        archetypeID = definition.archetypeID or "general",
         identitySeed = appearanceSeed,
     })
     if not identity then return nil, "identity_generation_failed" end
@@ -227,7 +227,7 @@ function H.ResolveAuthoringDefinition(
     definition.displayName = identity.displayName
     definition.name = identity.displayName
     definition.isFemale = identity.isFemale == true
-    definition.archetypeID = definition.archetypeID or "General"
+    definition.archetypeID = definition.archetypeID or "general"
     definition.resolutionTrace = plan.trace
     definition.blueprintFingerprint = plan.blueprintFingerprint
     return definition, plan

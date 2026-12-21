@@ -32,7 +32,7 @@ Profile.STRENGTH = {
 
 function Profile.New(identitySeed, archetypeID, overrides)
     local Identity = PNC.Identity
-    local archetype = tostring(archetypeID or "General")
+    local archetype = tostring(archetypeID or "general")
     if #archetype > 64 then archetype = string.sub(archetype, 1, 64) end
     local seed
     if Identity and type(Identity.NormalizeSeed) == "function" then

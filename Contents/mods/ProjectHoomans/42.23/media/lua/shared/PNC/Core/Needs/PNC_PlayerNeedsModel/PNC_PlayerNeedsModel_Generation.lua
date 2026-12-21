@@ -41,7 +41,7 @@ function Model.GenerateTraits(identitySeed, archetypeID)
         or math.max(1, math.floor(tonumber(identitySeed) or 1))
     local prefix = "npc_vanilla_traits:v"
         .. tostring(Model.GENERATION_VERSION) .. ":"
-        .. tostring(archetypeID or "General") .. ":"
+        .. tostring(archetypeID or "general") .. ":"
     local output = {}
     local index
     for index = 1, #Model.GENERATION_GROUPS do

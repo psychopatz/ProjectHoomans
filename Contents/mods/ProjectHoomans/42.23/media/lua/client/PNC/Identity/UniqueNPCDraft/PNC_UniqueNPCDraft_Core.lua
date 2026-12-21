@@ -270,7 +270,7 @@ function Model.New(options)
                 voice = { mode = "random" },
             },
         authoredFields = {},
-        archetypeID = "General",
+        archetypeID = "general",
         equipmentSpawnMode = "none",
         startingItems = {},
         identityIDLocked = false,
@@ -289,7 +289,7 @@ function Model.BuildPreviewDraft(draft, previous)
     if output.isFemale ~= true and output.isFemale ~= false then
         output.isFemale = false
     end
-    output.archetypeID = text(output.archetypeID) or "General"
+    output.archetypeID = text(output.archetypeID) or "general"
     local outfit = output.appearance and output.appearance.outfit
     if Appearance and outfit and outfit.mode == "item" and outfit.id
         and not Appearance.HasExplicitSlots(output.appearance)

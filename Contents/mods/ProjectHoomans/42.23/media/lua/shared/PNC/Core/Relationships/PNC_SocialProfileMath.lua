@@ -150,7 +150,7 @@ function Math.ModifySocialEvent(
     local profile = Types.NormalizeNPCPersonality(
         observerProfile,
         1,
-        "General"
+        "general"
     )
     local eventType = tostring(
         type(eventSpec) == "table" and eventSpec.type

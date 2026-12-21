@@ -94,9 +94,9 @@ end
 
 function H.NPCArchetype(factionArchetypeID)
     if factionArchetypeID == "looter" then
-        return "Scavenger"
+        return "scavenger"
     end
-    return "General"
+    return "general"
 end
 
 function H.FindActiveCommunity(factionID)

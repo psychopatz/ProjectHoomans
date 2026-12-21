@@ -112,7 +112,7 @@ function H.EnsureOne(player, character, state, spec, index, at, options)
         end
         spawnDefinition = resolvedDefinition or {}
         spawnDefinition.id = npcID
-        spawnDefinition.archetypeID = spawnDefinition.archetypeID or "General"
+        spawnDefinition.archetypeID = spawnDefinition.archetypeID or "general"
         spawnDefinition.tacticalClass = spawnDefinition.tacticalClass
             or PNC.Const.TACTICAL_CLASS_NEUTRAL
         spawnDefinition.isFemale = isFemale

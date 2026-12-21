@@ -63,7 +63,7 @@ end
 
 function Window:refreshArchetypeOptions()
     if PNC.LoadArchetypes then PNC.LoadArchetypes() end
-    local current = self.draft and self.draft.archetypeID or "General"
+    local current = self.draft and self.draft.archetypeID or "general"
     addOptions(self.archetypeCombo, archetypeOptions())
     selectCombo(self.archetypeCombo, current)
 end

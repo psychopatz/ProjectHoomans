@@ -127,7 +127,7 @@ local function resolveNPCProfile(record)
         return PNC.SocialProfileTypes.NormalizeNPCPersonality(
             nil,
             record and (record.identitySeed or record.id) or 1,
-            record and record.archetypeID or "General"
+            record and record.archetypeID or "general"
         )
     end
     return nil

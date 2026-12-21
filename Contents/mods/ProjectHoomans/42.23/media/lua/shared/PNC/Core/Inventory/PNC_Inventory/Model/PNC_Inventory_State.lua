@@ -164,7 +164,7 @@ function Internal.createBaseInventory(record, options)
             root = { maxWeight = maxWeight, items = {} },
         },
         template = {
-            archetypeID = record and record.archetypeID or "General",
+            archetypeID = record and record.archetypeID or "general",
             seed = record and record.identitySeed or 1,
             generatorVersion = PNC.Const and PNC.Const.GENERATOR_VERSION or 1,
             createdAtHours = tonumber(options.createdAtHours)

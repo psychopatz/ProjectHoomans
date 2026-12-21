@@ -39,7 +39,7 @@ local DEFINITIONS = {
                 "leader", "trader", "guard", "medic", "farmer",
                 "builder", "scavenger", "cook", "mechanic",
             },
-            npcArchetype = "General",
+            npcArchetype = "general",
             hostile = false,
         },
     },
@@ -72,7 +72,7 @@ local DEFINITIONS = {
                 "leader", "raider", "enforcer", "scavenger",
                 "guard", "medic",
             },
-            npcArchetype = "Scavenger",
+            npcArchetype = "scavenger",
             hostile = true,
         },
     },
@@ -104,7 +104,7 @@ local DEFINITIONS = {
                 "leader", "trader", "guard", "medic",
                 "caregiver", "scavenger",
             },
-            npcArchetype = "General",
+            npcArchetype = "general",
             hostile = false,
         },
     },
@@ -147,7 +147,7 @@ local function normalizeMobile(value, allowedRoles, defaultRole)
         roleOrder = roleOrder,
         npcArchetype = type(value.npcArchetype) == "string"
             and value.npcArchetype ~= "" and value.npcArchetype
-            or "General",
+            or "general",
         hostile = value.hostile == true,
     }
 end

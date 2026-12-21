@@ -19,8 +19,8 @@ local function archetypeOptions()
             seen[id] = true
         end
     end
-    if not seen.General then
-        output[#output + 1] = { id = "General", label = "General" }
+    if not seen.general then
+        output[#output + 1] = { id = "general", label = "General" }
     end
     table.sort(output, function(left, right)
         return string.lower(left.label) < string.lower(right.label)

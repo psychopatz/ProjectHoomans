@@ -921,8 +921,9 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         } } })
         T.equal(#wardrobe, 3, 'hood-down layers correctly with the beanie')
         T.equal(wardrobe[2].itemState.visualTextureChoice, 6, 'compatibility projection preserves exact authored visuals')
-        T.load('ProjectHoomans', 'common_lua', 'PNC/ArchetypeDefinitions/General/PNC_General.lua')
-        local variant = PNC.PendingArchetypeBundles.General.appearance.variants.male[2]
+        require 'PsychopatzCore/Definitions/Archetypes/LoadBuiltins'
+        local Actors = require 'PsychopatzCore/Actors/PsychopatzActors'
+        local variant = Actors.Archetypes:Get('general').appearance.variants.male[2]
         T.equal(variant[2], 'Base.HoodieDOWN_WhiteTINT', 'the reported starter outfit no longer pairs a beanie with hood-up clothing')
     end)
 

@@ -130,7 +130,7 @@ function Stats.GenerateTraits(identitySeed, archetypeID)
         local group = groups[index]
         local selected = choice(seed, "npc_dynamic_traits:v"
             .. tostring(Stats.TRAIT_GENERATION_VERSION) .. ":"
-            .. tostring(archetypeID or "General") .. ":" .. group.salt,
+            .. tostring(archetypeID or "general") .. ":" .. group.salt,
             group.choices)
         if selected then output[selected] = true end
     end

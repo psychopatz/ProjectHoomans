@@ -126,7 +126,7 @@ function Identity.ResolveArchetypeID(source)
     seed = Identity.NormalizeSeed(source and source.identitySeed or nil, tostring(source and source.tacticalClass or "colonist"))
     tacticalClass = PNC.Types and PNC.Types.NormalizeTacticalClass and PNC.Types.NormalizeTacticalClass(source and source.tacticalClass) or tostring(source and source.tacticalClass or "colonist")
     options = tacticalClass == "hostile" and Archetypes.GetHostileDefaults() or Archetypes.GetColonistDefaults()
-    return tostring(choose(options, seed, "archetype:" .. tacticalClass) or "General")
+    return tostring(choose(options, seed, "archetype:" .. tacticalClass) or "general")
 end
 
 function Identity.ResolveIsFemale(source, seed)

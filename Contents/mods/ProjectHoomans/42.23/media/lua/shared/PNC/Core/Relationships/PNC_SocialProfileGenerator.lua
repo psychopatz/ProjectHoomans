@@ -102,7 +102,7 @@ end
 
 function Generator.Generate(identitySeed, archetypeID, overrides, traitSource)
     local seed = Identity.NormalizeSeed(identitySeed, archetypeID)
-    local archetype = tostring(archetypeID or "General")
+    local archetype = tostring(archetypeID or "general")
     local version = Constants.NPC_GENERATION_VERSION
     local saltPrefix = "social_profile:v" .. tostring(version) .. ":"
     local modifiers = Constants.ARCHETYPE_MODIFIERS[archetype] or {}

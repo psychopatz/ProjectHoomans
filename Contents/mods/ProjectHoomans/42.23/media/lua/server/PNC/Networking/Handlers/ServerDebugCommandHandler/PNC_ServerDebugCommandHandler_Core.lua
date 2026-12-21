@@ -105,7 +105,7 @@ function Handler.Spawn(player, args)
         archetypeID = H.ResolveDebugArchetype(
             args,
             tacticalClass,
-            hostile and "Scavenger" or "General"
+            hostile and "scavenger" or "general"
         ),
         x = x,
         y = y,

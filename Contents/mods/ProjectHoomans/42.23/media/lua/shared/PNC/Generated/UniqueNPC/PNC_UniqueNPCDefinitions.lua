@@ -21,7 +21,7 @@ local sourceDefinition = {
             ["type"] = 0
         }
     },
-    ["archetypeID"] = "General",
+    ["archetypeID"] = "general",
     ["chanceWeight"] = 1,
     ["displayName"] = "Robert Furhrer",
     ["dynamicTraits"] = {
