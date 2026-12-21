@@ -8,10 +8,10 @@ PNC.Conversation.Time = Time
 Time.bands = {
     { id = "twilight", from = 21.0, to = 24.0 },
     { id = "twilight", from = 0.0, to = 5.0 },
-    { id = "dawn", from = 5.0, to = 6.5 },
-    { id = "sunrise", from = 6.5, to = 12.0 },
-    { id = "sunset", from = 12.0, to = 18.0 },
-    { id = "dusk", from = 18.0, to = 21.0 },
+    { id = "dawn", from = 5.0, to = 7.0 },
+    { id = "sunrise", from = 7.0, to = 16.0 },
+    { id = "sunset", from = 16.0, to = 19.0 },
+    { id = "dusk", from = 19.0, to = 21.0 },
 }
 
 function Time.GetHour()

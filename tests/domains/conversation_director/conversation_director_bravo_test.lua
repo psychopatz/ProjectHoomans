@@ -1901,9 +1901,10 @@ T.suite("conversation_director.conversation_director_bravo", function()
         local Time = PNC.Conversation.Time
         T.equal(Time.Resolve(4.9), "twilight", "twilight band")
         T.equal(Time.Resolve(5), "dawn", "dawn band")
-        T.equal(Time.Resolve(6.5), "sunrise", "sunrise band")
-        T.equal(Time.Resolve(12), "sunset", "sunset band")
-        T.equal(Time.Resolve(18), "dusk", "dusk band")
+        T.equal(Time.Resolve(7), "sunrise", "sunrise band")
+        T.equal(Time.Resolve(12), "sunrise", "noon sunrise band")
+        T.equal(Time.Resolve(16), "sunset", "sunset band")
+        T.equal(Time.Resolve(19), "dusk", "dusk band")
         T.equal(Time.Resolve(21), "twilight", "night band")
 
         local selectionContext = {
