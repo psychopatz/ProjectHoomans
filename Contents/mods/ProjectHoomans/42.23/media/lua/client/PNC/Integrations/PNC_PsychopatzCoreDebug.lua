@@ -20,6 +20,7 @@ local function translateHubText(key, fallback)
 end
 
 require "PNC/Integrations/PNC_ConvoInspectorProvider"
+require "PNC/Integrations/PNC_CoreActorUIBridge"
 
 PsychopatzCore.DebugHub.RegisterTool({
     id = "pnc.socialDirectorAudit",
