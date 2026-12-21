@@ -299,6 +299,10 @@ function Traits.Register(definition, options)
         end
     end
     Traits.Revision = Traits.Revision + 1
+    local coreTraits = PsychopatzCore and PsychopatzCore.ActorTraits or nil
+    if coreTraits and type(coreTraits.Register) == "function" then
+        pcall(coreTraits.Register, spec, { override = options.override == true })
+    end
     return true, id
 end
 

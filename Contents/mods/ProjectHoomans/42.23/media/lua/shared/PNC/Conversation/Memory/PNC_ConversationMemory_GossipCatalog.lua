@@ -116,6 +116,23 @@ function Memory.RegisterGossipTemplate(definition)
     end
     eventEntries[#eventEntries + 1] = entry
     Memory.RegisterTextKey(textSource, textKey)
+    local coreGossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+    if coreGossip and type(coreGossip.RegisterTemplate) == "function" then
+        pcall(coreGossip.RegisterTemplate, {
+            id = entry.id,
+            code = entry.code,
+            event = entry.event,
+            topic = entry.event,
+            mod = "ProjectHoomans",
+            sentiment = entry.sentiment,
+            tone = entry.tone,
+            speakerClasses = entry.speakerClasses,
+            arguments = entry.arguments,
+            textSource = entry.textSource,
+            textKey = entry.textKey,
+            weight = entry.weight,
+        }, { override = true })
+    end
     return true, entry
 end
 
