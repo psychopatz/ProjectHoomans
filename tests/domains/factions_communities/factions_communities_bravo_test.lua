@@ -53,9 +53,9 @@ T.suite("factions_communities.factions_communities_bravo", function()
         end
 
         PNC = {}
-        T.load(ROOT .. "Factions/PNC_FactionEmblems.lua")
+        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
 
-        local Emblems = PNC.FactionEmblems
+        local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
         local first = Emblems.Generate("looter", "faction_alpha")
         local second = Emblems.Generate("looter", "faction_alpha")
         trueValue(deepEqual(first, second), "generator deterministic")
@@ -359,7 +359,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionBalance.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        T.load(SHARED .. "Factions/PNC_FactionEmblems.lua")
+        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionIntent.lua")
@@ -1184,7 +1184,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionBalance.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        T.load(SHARED .. "Factions/PNC_FactionEmblems.lua")
+        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionIntent.lua")
@@ -2141,7 +2141,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Relationships/PNC_EntityRef.lua")
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        T.load(SHARED .. "Factions/PNC_FactionEmblems.lua")
+        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionTypes.lua")
@@ -3445,7 +3445,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
         T.load(SHARED .. "Factions/PNC_FactionNameGenerator.lua")
-        T.load(SHARED .. "Factions/PNC_FactionEmblems.lua")
+        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Communities/PNC_CommunityConstants.lua")

@@ -3,8 +3,7 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Plan = PNC.ConvoEngine.ResponsePlan or {}
 PNC.ConvoEngine.ResponsePlan = Plan
-local BranchOffers = PNC.ConvoEngine.DialogueBranchOffers
-    or require "PNC/ConvoEngine/Dialogue/BranchOffers"
+local BranchOffers = require "PsychopatzCore/ConvoEngine/Offer"
 
 Plan.VERSION = 1
 Plan.MAX_TURNS = 4

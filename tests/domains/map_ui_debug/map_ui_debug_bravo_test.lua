@@ -2683,7 +2683,7 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
             "valid sitting objects use the dedicated overlay color")
         T.near(sittingColor.g, 1.00, 0.001,
             "sitting overlay color is visibly green")
-        local OverlayPrimitives = PNC.PerceptionDebug.OverlayPrimitives
+        local OverlayPrimitives = require "PsychopatzCore/Preview/PC_PreviewPrimitives"
         T.equal(OverlayPrimitives.ZoneLabel({
             kind = "room", label = "living room", roomType = "LIVING_ROOM",
         }), "living room", "room overlays expose their friendly zone label")

@@ -3,7 +3,7 @@ PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Catalog = require "PNC/ConvoEngine/Interaction/Catalog"
-local Predicate = require "PNC/ConvoEngine/PNC_SemanticPredicate"
+local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
 local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 
 local Arbitration = PNC.ConvoEngine.InteractionArbitration or {}

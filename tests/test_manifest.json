@@ -1040,9 +1040,6 @@
     "PNC_FactionDiplomacyMath": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
-    "PNC_FactionEmblems": [
-      "tests/domains/presence_body/presence_body_juliet_test.lua"
-    ],
     "PNC_FactionEvents": [
       "tests/domains/factions_communities/factions_communities_bravo_test.lua"
     ],
@@ -1555,9 +1552,6 @@
     ],
     "PNC_SemanticPragmaticResolver": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
-    ],
-    "PNC_SemanticPredicate": [
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
     "PNC_SemanticSocialContext": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
@@ -2416,9 +2410,6 @@
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
     "Stimulus": [
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
-    ],
-    "SuggestionPredicates": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
     "Suggestions": [

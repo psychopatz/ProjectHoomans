@@ -1779,18 +1779,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
 
         PNC.Identity = {}
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_Identity.lua")
-        PNC.ConvoEngine.SuggestionPredicates = {}
-        T.load(
-            "ProjectHoomans",
-            "shared",
-            "PNC/ConvoEngine/Dialogue/SuggestionPredicates.lua"
-        )
-        PNC.ConvoEngine.DialogueBranchOffers = {}
-        T.load(
-            "ProjectHoomans",
-            "shared",
-            "PNC/ConvoEngine/Dialogue/BranchOffers.lua"
-        )
+        PNC.ConvoEngine.SuggestionPredicates = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
+        PNC.ConvoEngine.DialogueBranchOffers = require "PsychopatzCore/ConvoEngine/Offer"
         PNC.ConvoEngine.ActorConversationContext = {}
         T.load(
             "ProjectHoomans",

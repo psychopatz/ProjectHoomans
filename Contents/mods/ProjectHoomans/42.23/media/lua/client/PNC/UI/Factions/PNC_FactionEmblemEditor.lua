@@ -4,7 +4,7 @@
 
 require "PsychopatzCore/UI/PsychopatzUI"
 require "ISUI/ISComboBox"
-require "PNC/Core/Factions/PNC_FactionEmblems"
+local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
 local Renderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
 
 PNC = PNC or {}
@@ -13,7 +13,6 @@ PNC.FactionEmblemEditor = PNC.FactionEmblemEditor or {}
 local Editor = PNC.FactionEmblemEditor
 local UI = PsychopatzCore.UI
 local Layout = UI.Layout
-local Emblems = PNC.FactionEmblems
 
 local floor, max, min = math.floor, math.max, math.min
 

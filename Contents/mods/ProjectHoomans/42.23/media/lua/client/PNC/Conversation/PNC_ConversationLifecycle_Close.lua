@@ -15,10 +15,6 @@ local function conversationTopicMask(view)
     if not events or type(events.GetConversationTopicMask) ~= "function" then
         require "PNC/Conversation/Memory/PNC_ConversationMemory"
     end
-    -- Close can happen before any semantic or provider request loads the
-    -- definitions. Require this lightweight catalog here so visible session
-    -- messages are still classified and transferred to today's memory.
-    require "PNC/Conversation/Definitions/Memory/ConversationTopics/00_PNC_ConversationMemoryTopics"
     events = PNC.Conversation and PNC.Conversation.Memory
         and PNC.Conversation.Memory.Events or nil
     if events and type(events.GetConversationTopicMask) == "function" then

@@ -6,7 +6,7 @@ local Types = PNC.FactionTypes
 local Internal = Types.Internal
 local Constants = PNC.FactionConstants
 local Archetypes = PNC.FactionArchetypes
-local Emblems = PNC.FactionEmblems
+local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
 
 function Types.NormalizeFaction(value, factionID)
     local source = type(value) == "table" and value or {}

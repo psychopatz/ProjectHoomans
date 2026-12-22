@@ -2,6 +2,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
 local Factions = PNC.Factions
 local Internal = Factions.Internal
 local Core = PNC.Core
@@ -62,7 +63,7 @@ function Factions.SetEmblem(factionID, value)
     if type(value) ~= "table" then
         return false, "invalid_emblem"
     end
-    normalized = PNC.FactionEmblems.Normalize(
+    normalized = Emblems.Normalize(
         value,
         faction.archetypeID,
         faction.id .. ":" .. faction.name

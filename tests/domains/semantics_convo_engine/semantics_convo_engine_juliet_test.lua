@@ -1032,9 +1032,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
         PNC = { ConvoEngine = {} }
 
         local Predicates = T.load(
-            "ProjectHoomans",
+            "PsychopatzCore",
             "shared",
-            "PNC/ConvoEngine/Dialogue/SuggestionPredicates.lua"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate.lua"
         )
         local Provider = T.load(
             "ProjectHoomans",

@@ -1673,9 +1673,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
 
         PNC = {}
 
-        local Predicate = require "PNC/ConvoEngine/PNC_SemanticPredicate"
+        local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
         local SuggestionPredicates = require
-            "PNC/ConvoEngine/Dialogue/SuggestionPredicates"
+            "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
         local Stimulus = require "PNC/ConvoEngine/Interaction/Stimulus"
         local Providers = require "PNC/ConvoEngine/Interaction/Providers"
 

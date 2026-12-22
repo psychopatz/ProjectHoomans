@@ -144,7 +144,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local Offers = require "PNC/ConvoEngine/Dialogue/BranchOffers"
+        local Offers = require "PsychopatzCore/ConvoEngine/Offer"
         local ResponsePlan = require "PNC/ConvoEngine/Dialogue/ResponsePlan"
         local TextBinding = require "PsychopatzCore/ConvoEngine/TextBinding"
 

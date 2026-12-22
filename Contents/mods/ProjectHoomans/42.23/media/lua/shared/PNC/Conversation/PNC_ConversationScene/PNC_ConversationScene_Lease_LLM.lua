@@ -180,8 +180,6 @@ local function recordConversationTopics(record, player, topicMask)
     ok, uuid = pcall(playerCharacters.GetCharacterUUID, player)
     if not ok or not uuid then return false, "player_identity_unavailable" end
     pcall(require, "PNC/Conversation/Memory/PNC_ConversationMemory")
-    pcall(require,
-        "PNC/Conversation/Definitions/Memory/ConversationTopics/00_PNC_ConversationMemoryTopics")
     memory = PNC.Conversation and PNC.Conversation.Memory or nil
     events = memory and memory.Events or nil
     if not events or type(events.RecordConversationTopics) ~= "function" then

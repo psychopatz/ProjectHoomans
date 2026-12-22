@@ -9,7 +9,7 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local ConversationRegistry = require
     "PNC/ConvoEngine/Registry"
-local Predicate = require "PNC/ConvoEngine/PNC_SemanticPredicate"
+local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
 
 local Catalog = PNC.ConvoEngine.InteractionCatalog or {}
 PNC.ConvoEngine.InteractionCatalog = Catalog

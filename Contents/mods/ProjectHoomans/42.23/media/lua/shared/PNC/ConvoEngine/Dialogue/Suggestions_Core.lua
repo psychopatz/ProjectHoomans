@@ -11,12 +11,10 @@ local DialogueRuntime = PNC.ConvoEngine.SemanticDialogueRuntime
 
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions or {}
 PNC.ConvoEngine.DialogueSuggestions = Suggestions
-local Predicates = PNC.ConvoEngine.SuggestionPredicates
-    or require "PNC/ConvoEngine/Dialogue/SuggestionPredicates"
+local Predicates = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
 local IR = PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IR
     or require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIR"
-local BranchOffers = PNC.ConvoEngine.DialogueBranchOffers
-    or require "PNC/ConvoEngine/Dialogue/BranchOffers"
+local BranchOffers = require "PsychopatzCore/ConvoEngine/Offer"
 local ActorConversationContext = PNC.ConvoEngine.ActorConversationContext
     or require "PNC/ConvoEngine/PNC_ActorConversationContext"
 local ChoiceRanking = PNC.ConvoEngine.DialogueChoiceRanking

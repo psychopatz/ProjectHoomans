@@ -10,8 +10,7 @@ local Namespace = PNC.PerceptionDebug
 local Provider = Namespace.CoreProvider
     or require "PNC/UI/PerceptionDebug/PNC_PerceptionDebug_CoreProvider"
 local Preview = require "PsychopatzCore/Preview/PC_Preview"
-local Primitives = Namespace.OverlayPrimitives
-    or require "PNC/UI/PerceptionDebug/PNC_PerceptionDebug_OverlayPrimitives"
+local Primitives = require "PsychopatzCore/Preview/PC_PreviewPrimitives"
 local Perception = PNC.Perception and PNC.Perception.WorldObjects
     or require "PNC/Perception/WorldObjectPerception/PNC_ClientWorldObjectPerception"
 
