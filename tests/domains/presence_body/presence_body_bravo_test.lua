@@ -314,6 +314,22 @@ T.suite("presence_body.presence_body_bravo", function()
         T.equal(traversalStarts, 1,
             "commercial mobility reuses abstract Hoomans traversal")
 
+        local posStarted, posReason = Service.StartPositionTravel(
+            registry.faction_caravan,
+            { x = 10420, y = 9810, z = 0 },
+            at + 0.25,
+            { kind = "RENDEZVOUS", journeyID = "rendezvous:test:1" }
+        )
+        T.truthy(posStarted, posReason)
+        T.equal(traversalStarts, 2,
+            "StartPositionTravel reuses abstract Hoomans traversal")
+        T.equal(registry.faction_caravan.mobile.destinationKind, "RENDEZVOUS",
+            "StartPositionTravel persists rendezvous destinationKind")
+        T.equal(registry.faction_caravan.mobile.destination.x, 10420,
+            "StartPositionTravel persists rendezvous X")
+        T.equal(registry.faction_caravan.mobile.destination.y, 9810,
+            "StartPositionTravel persists rendezvous Y")
+
         registry.faction_caravan.mobile.travel = nil
         registry.faction_caravan.mobile.activity =
             Constants.MOBILE_ACTIVITY_STREET_ROAMING

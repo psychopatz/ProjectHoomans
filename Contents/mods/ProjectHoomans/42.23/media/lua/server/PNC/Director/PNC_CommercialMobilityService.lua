@@ -339,6 +339,126 @@ function Service.StartCommercialTravel(factionOrID, target, at, options)
     )
 end
 
+function Service.StartPositionTravel(factionOrID, position, at, options)
+    if not H or not H.Authority or not H.Authority() then
+        return false, "not_authority"
+    end
+    local faction = type(factionOrID) == "table" and factionOrID
+        or Factions and Factions.Get and Factions.Get(factionOrID)
+    if not faction then return false, "faction_not_found" end
+    if Factions and type(Factions.IsMobileGroup) == "function"
+        and not Factions.IsMobileGroup(faction)
+    then
+        return false, "not_mobile_group"
+    end
+    local px = type(position) == "table" and tonumber(position.x) or nil
+    local py = type(position) == "table" and tonumber(position.y) or nil
+    local pz = type(position) == "table" and tonumber(position.z) or 0
+    if not px or not py then
+        return false, "destination_position_required"
+    end
+    options = type(options) == "table" and options or {}
+    at = worldAge(at)
+
+    local kind = tostring(options.kind or "RENDEZVOUS")
+    local journeyID = tostring(options.journeyID
+        or ("rendezvous:" .. tostring(faction.id) .. ":" .. tostring(math.floor(at * 100))))
+    local target = {
+        id = "rendezvous:" .. journeyID,
+        type = "rendezvous",
+        name = tostring(options.label or "Player Rendezvous"),
+        x = px,
+        y = py,
+        z = pz,
+    }
+
+    local groups = PNC.AbstractGroups
+    local traversal = PNC.AbstractTraversal
+    local group = groups and type(groups.FindByFactionID) == "function"
+        and groups.FindByFactionID(faction.id) or nil
+    if not group then
+        return false, "abstract_group_not_found"
+    end
+    if not traversal or type(traversal.Begin) ~= "function" then
+        return false, "traversal_unavailable"
+    end
+
+    -- Mirror MobileGroupDirector.StartSettlementTravel: abstract live members
+    -- so the whole caravan moves together via the unified traversal engine.
+    local hadLiveMembers = groups.HasLiveMembers and groups.HasLiveMembers(group) == true
+    local live = hadLiveMembers
+    group.mobileAmbient = false
+    group.ambientObjective = nil
+    if live and PNC.Presence and type(PNC.Presence.Abstract) == "function" then
+        for _, npcID in ipairs(group.memberIds or {}) do
+            local record = PNC.Registry and type(PNC.Registry.Get) == "function"
+                and PNC.Registry.Get(npcID) or nil
+            if record and record.alive ~= false then
+                PNC.Presence.Abstract(record, "dt_rendezvous_route")
+            end
+        end
+        live = groups.HasLiveMembers and groups.HasLiveMembers(group) == true
+        if not live and type(groups.RefreshLOD) == "function" then
+            groups.RefreshLOD(group, at)
+        end
+    end
+    if live then
+        return false, "live_group_abstraction_pending"
+    end
+
+    if type(groups.SyncLocationFromMembers) == "function" then
+        groups.SyncLocationFromMembers(group)
+    end
+    if group.state == "TRAVELING" then
+        local okBridge, CoreGroupTravel = pcall(
+            require, "PNC/Core/Director/PNC_CoreGroupTraversalBridge"
+        )
+        if okBridge and CoreGroupTravel and type(CoreGroupTravel.Cancel) == "function" then
+            CoreGroupTravel.Cancel(group, "rerouted_rendezvous")
+        end
+        group.targetLocation = nil
+        if type(groups.SetState) == "function" then
+            groups.SetState(group, "IDLE", at, at)
+        else
+            group.state = "IDLE"
+        end
+    end
+
+    if Factions and type(Factions.UpdateMobileGroup) == "function" then
+        local revision = math.max(
+            tonumber(faction.mobile and faction.mobile.lastTravelRevision) or 0,
+            faction.mobile and faction.mobile.travel
+                and tonumber(faction.mobile.travel.revision) or 0
+        ) + 1
+        Factions.UpdateMobileGroup(
+            faction.id,
+            {
+                activity = Constants and Constants.MOBILE_ACTIVITY_TRAVELING_TO_SETTLEMENT or "traveling",
+                destination = { x = px, y = py, z = pz },
+                destinationKind = kind,
+                journeyID = journeyID,
+                travel = {
+                    kind = "rendezvous",
+                    purpose = kind,
+                    destination = target,
+                    startedAt = at,
+                    revision = revision,
+                },
+                lastTravelRevision = revision,
+                ambient = nil,
+                lastDepartureAt = at,
+            },
+            "dt_rendezvous_route"
+        )
+    end
+
+    local started, startReason = traversal.Begin(group, target, at)
+    if not started then
+        return false, startReason or "rendezvous_travel_failed"
+    end
+    return true, startReason or "travel_started"
+end
+
 function Service.Pump(at, budget)
     local factionIDs = {}
     local moved = 0
