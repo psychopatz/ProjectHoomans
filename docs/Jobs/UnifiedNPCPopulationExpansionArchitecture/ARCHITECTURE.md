@@ -177,7 +177,7 @@ Required behavior:
 | Hoomans `MaterializeCoreGroup` | Physical integration already has a seam | Stabilize it as the only expansion-to-body boundary |
 | Hoomans fixed faction/mobile archetype gates | New expansion types would require edits or bypasses | Core-owned profile registry now supplies the shared role contract; Hoomans retains materialization extensions |
 | DT trader generation façade and `TraderWorld` cadence | Trader domain still owns generic-looking generation flow | Register DT source with Core; retain trader policy locally |
-| DTAbstract/DTHoomans providers | Useful representation split | Keep both as projections of the same Core result |
+| DTAbstract/DTLive providers | Useful representation split | Keep both as projections of the same Core result |
 | map marker/hover before hydration | Incomplete projection can leak as `UNKNOWN` | Core now reads canonical `presenceState`; finish the canonical actor hydration gate before P3 |
 
 The planned APIs should be thin public registration/facade seams. Do not make

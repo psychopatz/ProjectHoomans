@@ -30,4 +30,4 @@ CodeBuilder sources, the executable Semantic Harness, launcher, UI,
 inspection, generic testing, and mod manager live only in Core under
 `tools/semantic_harness`. Launch the shared harness from Core with `--preset
 pnc --repository <ProjectHoomans>` or compose it with Dynamic Trading using
-`--preset pnc-with-dthoomans`.
+`--preset pnc-with-dtlive`.

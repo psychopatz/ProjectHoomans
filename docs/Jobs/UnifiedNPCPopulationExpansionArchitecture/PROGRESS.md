@@ -16,7 +16,7 @@
   Core adapter and `MaterializeCoreGroup` boundary.
 - Dynamic Trading now consumes the Core canonical generation/profile contract:
   DTCommon owns the `DT.trader` profile, `DT.*` capability/action IDs, and
-  common trader presets; DTHoomans owns physical settlement staffing.
+  common trader presets; DTLive owns physical settlement staffing.
 
 ### `STATIC_ONLY` — remaining architectural split
 
@@ -47,7 +47,7 @@
 
 The preceding authority work recorded focused Core, Hoomans, and Dynamic
 Trading tests, including Core group commits, Hoomans adoption/materialization,
-and DTAbstract/DTHoomans handoff checks. Those results support the starting
+and DTAbstract/DTLive handoff checks. Those results support the starting
 seams; they do not satisfy this new source-registration or native fresh-save
 acceptance goal.
 
@@ -106,7 +106,7 @@ Core participant commit: `cff123f` (`phase(P2): normalize Core actor presence pr
 **P3 — Dynamic Trading adapter migration slice.** The Core profile and
 faction mutation contracts are verified; Hoomans NPC membership commands
 delegate generic member/add, remove, transfer, and leader changes to Core;
-DTCommon/DTHoomans now own the trader-specific profile/presence pieces while
+DTCommon/DTLive now own the trader-specific profile/presence pieces while
 Core remains the canonical actor/group authority.
 
 ## Next Chunk

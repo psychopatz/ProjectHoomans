@@ -25,7 +25,7 @@ The authority-repair slice and the shared presence-debug slice are implemented
 and locally verified. Core is the canonical owner for generated
 factions/communities/groups/actors plus the persisted presence-debug gate,
 provider selection, debug session rollback, and canonical provider lease.
-Project Hoomans and DTHoomans register only physical lifecycle adapters. The
+Project Hoomans and DTLive register only physical lifecycle adapters. The
 Hoomans startup path reconciles Core actors after PNC registries load, and
 Dynamic Trading retains its existing transactional trader handoff.
 
@@ -39,7 +39,7 @@ Run the user-owned live validation on a fresh save and a restart:
    monitor, map hover, and physical body share its actor ID;
 3. release the debug body and verify the original provider lease is restored;
 4. verify a generated settlement/group commits once in Core;
-5. verify the live `DTAbstract` to `DTHoomans` hotswap leases the existing
+5. verify the live `DTAbstract` to `DTLive` hotswap leases the existing
    actor and materializes it without a second PNC/Core record.
 
 No native Project Zomboid session was launched by this developer-side phase.

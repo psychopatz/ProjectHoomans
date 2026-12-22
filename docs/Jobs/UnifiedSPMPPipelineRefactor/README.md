@@ -6,13 +6,13 @@ Unify Singleplayer, Listen-Host, and Dedicated Multiplayer execution across `psy
 ## Participating Repositories (Strict Dependency Order)
 1. **Participant — Reusable Runtime Infrastructure:** `/home/psychopatz/Zomboid/Workshop/psychopatzCore` (`Contents/mods/PsychopatzCore/{common,42.23}`)
 2. **Primary — NPC / World / ConvoEngine Policy & Job Coordination:** `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` (`Contents/mods/ProjectHoomans/{common,42.23}`)
-3. **Participant — Standalone Trading & Optional Hoomans Expansion:** `/home/psychopatz/Zomboid/Workshop/DynamicTrading` (`Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}`)
+3. **Participant — Standalone Trading & Optional Hoomans Expansion:** `/home/psychopatz/Zomboid/Workshop/DynamicTrading` (`Contents/mods/{DTCommon,DTAbstract,DTLive}/{common,42.23}`)
 
 ## Standing Policies for This Job
 - **Clean New Save / Zero Shims:** Target is a fresh new save. Do **not** build backward save-migration bridges, legacy fallback registries, or compatibility wrappers for superseded SP/MP branches. Delete replaced split paths in the same phase their callers migrate.
 - **Zero Split Systems:** SP, Listen-Host, and Dedicated MP must execute the exact same authoritative server logic, readiness barriers, and client presentation handlers.
 - **Reuse & Extend Core First:** Extend existing `psychopatzCore` foundations (`PC_RuntimeRole`, `PC_Util`, `PC_TickBus`, `PsychopatzStoreManager`, `PsychopatzWorldAnchor`) rather than creating parallel utility/bus layers.
-- **Dual-Mode `DynamicTrading` Parity:** `DynamicTrading` must pass full SP and Dedicated MP verification both **standalone** (`psychopatzCore` + `DTCommon` + `DTAbstract`, with `ProjectHoomans` absent) and **expanded** (`psychopatzCore` + `ProjectHoomans` + `DTCommon` + `DTHoomans`).
+- **Dual-Mode `DynamicTrading` Parity:** `DynamicTrading` must pass full SP and Dedicated MP verification both **standalone** (`psychopatzCore` + `DTCommon` + `DTAbstract`, with `ProjectHoomans` absent) and **expanded** (`psychopatzCore` + `ProjectHoomans` + `DTCommon` + `DTLive`).
 - **Kahlua2-Native Safety:** Enforce non-recursive `PC_Util.sort` (zero bare `table.sort`), zero hot-path closures/table allocations, explicit numeric loops in deterministic paths, safe Java interop (`HasMethod` / `typeof` / `getClassSimpleName` over fragile `instanceof`), flat network/ModData schemas, `WorldAgeHours` simulation clocks, and boundary fault containment.
 - **Git & Native Runtime Safety:** Stay on existing `main` in all 3 repositories (never create branches, push, force-push, rebase, or launch native Project Zomboid unless explicitly authorized).
 

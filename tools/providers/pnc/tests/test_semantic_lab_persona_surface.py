@@ -172,7 +172,7 @@ class SemanticLabPersonaSurfaceTests(WarmWorkerTestMixin, unittest.TestCase):
             "persona.authority.companion": False,
             "persona.authority.owned": False,
             "persona.authority.eligible": False,
-            "runtime.DTHoomans": True,
+            "runtime.DTLive": True,
             "npc.inventory": json.dumps(DEFAULT_SCENARIO["npc"]["inventory"]),
             "conversation.topic": "greeting",
             "conversation.token": "settings-contract-persona",
@@ -188,7 +188,7 @@ class SemanticLabPersonaSurfaceTests(WarmWorkerTestMixin, unittest.TestCase):
         self.assertEqual(updated["npc"]["personality"]["socialStyle"], "friendly")
         self.assertEqual(updated["npc"]["personality"]["compassion"], 0.9)
         self.assertEqual(updated["npc"]["actorAuthority"]["eligible"], False)
-        self.assertEqual(updated["runtime"]["availableMods"]["DTHoomans"], True)
+        self.assertEqual(updated["runtime"]["availableMods"]["DTLive"], True)
 
 
 if __name__ == "__main__":

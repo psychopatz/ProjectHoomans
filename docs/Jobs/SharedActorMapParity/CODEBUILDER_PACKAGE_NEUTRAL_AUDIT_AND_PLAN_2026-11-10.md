@@ -347,9 +347,9 @@ write, and a Hoomans edit does not write Core/DTCommon artifacts.
    existing DTCommon runtime adapter.
 3. Register generated DTCommon data through Core's semantic pack/registry
    contract; do not introduce a DTCommon parser or conversation service.
-4. Keep DTHoomans and DTAbstract presence/access behavior unchanged.
+4. Keep DTLive and DTAbstract presence/access behavior unchanged.
 
-Gate: DTAbstract-only, DTHoomans-only, Project-Hoomans-only, and combined
+Gate: DTAbstract-only, DTLive-only, Project-Hoomans-only, and combined
 loads all either register their available packs or degrade cleanly without
 missing-module errors.
 

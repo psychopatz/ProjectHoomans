@@ -12,7 +12,7 @@ Verified directly against live persisted world shards (`~/Zomboid/mod_storage/ps
 | **`core/survivor_world_static`** | `15,475 B` — 14 factions (`POP_FACTION_0000001..5`), 48 sites/communities (`POP_COMMUNITY_0000001..5`), 10 groups, 32 NPCs | `20,343 B` — populated AI factions, communities, groups, NPCs | `6,920 B` — **0 AI factions**, **0 AI settlements**, only building site stubs (`aloc_community_site_building_*`) | Absent | Site discovery ran in MP, but zero AI factions/settlements committed |
 | **`core/survivor_world_dynamic`** | `4,921 B` (`POP_GROUP_0001001..4`, `agroup_*`, 18 dynamic entries) | `8,557 B` (13 factions, 12 communities, 10 groups, 24 NPCs) | **`97 B`** (empty: `{ entries = {}, revision, schemaVersion }`) | Absent | Zero dynamic AI groups exist in MP |
 | **`core/actors_{hot,cold}_b00..b15`** | **32 bucket files** (AI + companion actors) | **32 bucket files** | **0 files** | Absent | Zero Core population actors persisted in MP |
-| **`trading/traders_*`** | **5 files** (`caravan_faction_*`, `dt.trader.caravan`) | **5 files** | **0 files** | Absent | Zero DynamicTrading caravans persisted in MP (note: `DTCommon`/`DTHoomans` were also inactive on that specific MP save, but MP anchor/readiness gaps affect both standalone and expanded DT) |
+| **`trading/traders_*`** | **5 files** (`caravan_faction_*`, `dt.trader.caravan`) | **5 files** | **0 files** | Absent | Zero DynamicTrading caravans persisted in MP (note: `DTCommon`/`DTLive` were also inactive on that specific MP save, but MP anchor/readiness gaps affect both standalone and expanded DT) |
 | **`hoomans/interaction_lifecycle`** | `29,968 B` (active threads & beats) | `38,371 B` | `32,429 B` (active threads & beats) | Absent | Server-side ConvoEngine creates beats in both SP and MP; SP silence stems from stimulus, provenance, budget, and delivery divergence |
 
 ---
@@ -59,11 +59,11 @@ Even though `hoomans/interaction_lifecycle` is populated in SP, five verified SP
    - `PNC_Server_SubsystemPumps.lua:311` gates `server_finish.dialogue_beats` behind `canRunBackgroundStage("server_finish.dialogue_beats")` (8ms shared budget). In SP, server ticks share the JVM/frame with client rendering and UI, causing frequent beat-pump deferrals that never occur on a dedicated MP server.
    - `PNC_SemanticSpeechTransport_Resolve.lua:80-89` drops beats silently on strict 12-tile / same-Z / `CanSeeWorldObject` LOS checks without unified SP/MP audit visibility unless `BeatsAudit` is manually enabled.
 
-### Root Cause C — `DynamicTrading` Standalone & `DTHoomans` Expansion Fragmentation
-- `DTCommon_Server.lua:38-53`, `DTAbstract_Server.lua:50-65`, and `DTHoomans_Server.lua:110-126` each copy-paste separate `isLocalPlayer` + `triggerEvent("OnServerCommand")` + `sendServerCommand` helpers.
+### Root Cause C — `DynamicTrading` Standalone & `DTLive` Expansion Fragmentation
+- `DTCommon_Server.lua:38-53`, `DTAbstract_Server.lua:50-65`, and `DTLive_Server.lua:110-126` each copy-paste separate `isLocalPlayer` + `triggerEvent("OnServerCommand")` + `sendServerCommand` helpers.
 - `DTCommon_StorageSync.lua:27-35, 117-155` hand-rolls `isDedicatedOrListenServer()` / `isPureClient()` and binds raw `Events.OnTick` and `Events.OnCreatePlayer` (with `(_, player)`).
 - `DTAbstract_SurvivorWorldRuntime.lua:101-130` duplicates player-anchor resolution (`firstOnlinePlayer`) and `SurvivorWorld.Bootstrap.EnsureRuntime` calls directly instead of subscribing to a single Core readiness barrier.
-- `DTHoomans` caravan/settlement materialization depends on `ProjectHoomans` factions/settlements existing; when MP `PopulationDirector` fails with `CORE_GENERATION_REQUIRED`, `DTHoomans` caravans cannot spawn in MP either.
+- `DTLive` caravan/settlement materialization depends on `ProjectHoomans` factions/settlements existing; when MP `PopulationDirector` fails with `CORE_GENERATION_REQUIRED`, `DTLive` caravans cannot spawn in MP either.
 
 ---
 
@@ -85,7 +85,7 @@ Measured directly across `Contents/mods/` Lua trees on `2026-12-03`:
 
 **Monolithic Hotspots Targeted for Modular Decomposition:**
 - `ProjectHoomans`: `PNC_Persistence_CoreProvider.lua` (2,534 LOC), `PNC_CommunityExcursionService.lua` (1,548 LOC), `PNC_SemanticBeats_CompanionNeeds.lua` (1,379 LOC), `PNC_SocialEventHooks_CombatAdapter_Awareness.lua` (1,102 LOC), `SceneAdopters.lua` (1,007 LOC), `PNC_SemanticDialogueBeats_Environment.lua` (970 LOC), `PNC_SemanticBeats_GroupItemShare.lua` (929 LOC), `PNC_SemanticBeats_StrangerEncounters.lua` (890 LOC).
-- `DynamicTrading`: `DTHoomans_CaravanService.lua` (38.8 KB), `DTHoomans_Server.lua` (28.1 KB), `DTCommon_StorageSync.lua` + `DTCommon_Server.lua` transport duplication.
+- `DynamicTrading`: `DTLive_CaravanService.lua` (38.8 KB), `DTLive_Server.lua` (28.1 KB), `DTCommon_StorageSync.lua` + `DTCommon_Server.lua` transport duplication.
 
 ---
 
@@ -111,7 +111,7 @@ Measured directly across `Contents/mods/` Lua trees on `2026-12-03`:
 ### 5.2 Frozen Line-Level Inspection of Monolithic Targets
 - `SceneAdopters.lua` (1,007 LOC): Spatial/audience utilities (L60–204), combat/knowledge/excursion context builders (L205–374), provider registration (L375–534), social submit/resume delivery (L535–660), event triggers `OnHordeTransition`/`OnWorldKnowledgeFact`/`OnTaskEvent`/`OnExcursionChanged` (L700–1007). **R4 split:** `SceneAdopters_Context.lua`, `SceneAdopters_Providers.lua`, `SceneAdopters_Triggers.lua`, thin `SceneAdopters.lua` coordinator.
 - `PNC_SocialEventHooks_CombatAdapter_Awareness.lua` (1,102 LOC): Encounter intent & audit/relationship helpers (L58–282), horde banding & spatial fact builders (L283–484), emission pipeline (L503–865), public triggers `ObserveZombieHorde`/`RecordZombieStaminaRetreat` (L866–1102). **R4 split:** `PNC_SocialEventHooks_CombatAdapter_Awareness_Facts.lua`, `PNC_SocialEventHooks_CombatAdapter_Awareness_Emit.lua`, thin `PNC_SocialEventHooks_CombatAdapter_Awareness.lua` facade.
-- `DTHoomans_CaravanService.lua` (1,001 LOC): Capacity/role/lookup helpers (L55–290), faction creation/cleanup & native spec construction (L291–540), member config & finalization (L541–888), public `FindPriorityShortageSettlement`/`GetPendingDebug`/`Spawn` (L889–1001). **R5 split:** `DTHoomans_CaravanService_Spec.lua`, `DTHoomans_CaravanService_Finalize.lua`, thin `DTHoomans_CaravanService.lua` coordinator.
+- `DTLive_CaravanService.lua` (1,001 LOC): Capacity/role/lookup helpers (L55–290), faction creation/cleanup & native spec construction (L291–540), member config & finalization (L541–888), public `FindPriorityShortageSettlement`/`GetPendingDebug`/`Spawn` (L889–1001). **R5 split:** `DTLive_CaravanService_Spec.lua`, `DTLive_CaravanService_Finalize.lua`, thin `DTLive_CaravanService.lua` coordinator.
 - `CanCommitGeneratedPlans` / `ActivateCutover` callers (8 files): `PNC_CoreSurvivorWorldAdapter.lua`, `PNC_SurvivorWorldExtensions_Cutover.lua`, `PNC_GroupGenerator_Commit.lua`, `PNC_SettlementGenerator_Commit.lua`, `PNC_FactionService_WorldView.lua`, `PNC_CommunityService_WorldView.lua`, `PNC_ServerDebugCommandHandler_Core.lua`, `PNC_CoreWorldDiscoveryAdapter.lua`.
 
 ### 5.3 Frozen Per-Phase Edit & Deletion Manifest
@@ -131,8 +131,8 @@ Measured directly across `Contents/mods/` Lua trees on `2026-12-03`:
   - Decompose: `SceneAdopters.lua`, `PNC_SocialEventHooks_CombatAdapter_Awareness.lua`.
   - Delete: SP-excluding `isServer()` gate in `ensureNPCSpeechInteraction`, missing SP loopback branches, scattered `triggerEvent("OnServerCommand")` transport helpers in migrated modules, raw `OnAmbientSound`/`OnWorldSound` split watchers.
 - **R5 (`DynamicTrading`):**
-  - Edit: `DTCommon_Server.lua`, `DTCommon_Storage.lua`, `DTCommon_StorageSync.lua`, `DTCommon_ActorLifecycle.lua`, `DTCommon_TraderRepresentationRuntime.lua`, `DTAbstract_Server.lua`, `DTAbstract_SurvivorWorldRuntime.lua`, `DTHoomans_Server.lua`, `DTHoomans_ProviderRuntime.lua`, `DTHoomans_WorldEventProjection.lua`.
-  - Decompose: `DTHoomans_CaravanService.lua`.
+  - Edit: `DTCommon_Server.lua`, `DTCommon_Storage.lua`, `DTCommon_StorageSync.lua`, `DTCommon_ActorLifecycle.lua`, `DTCommon_TraderRepresentationRuntime.lua`, `DTAbstract_Server.lua`, `DTAbstract_SurvivorWorldRuntime.lua`, `DTLive_Server.lua`, `DTLive_ProviderRuntime.lua`, `DTLive_WorldEventProjection.lua`.
+  - Decompose: `DTLive_CaravanService.lua`.
   - Add: Dual-profile (Standalone `PNC == nil` + Expanded `ProjectHoomans`) SP + Delayed-Connect Dedicated MP smoke tests.
-  - Delete: Duplicated `send()`/`isLocalPlayer()`/`triggerEvent("OnServerCommand")` helpers in `DTCommon_Server`, `DTAbstract_Server`, `DTHoomans_Server`, duplicated `firstOnlinePlayer()` polling in `DTAbstract_SurvivorWorldRuntime`, ad-hoc `isDedicatedOrListenServer()`/`isPureClient()` in `DTCommon_StorageSync`.
+  - Delete: Duplicated `send()`/`isLocalPlayer()`/`triggerEvent("OnServerCommand")` helpers in `DTCommon_Server`, `DTAbstract_Server`, `DTLive_Server`, duplicated `firstOnlinePlayer()` polling in `DTAbstract_SurvivorWorldRuntime`, ad-hoc `isDedicatedOrListenServer()`/`isPureClient()` in `DTCommon_StorageSync`.
 - **R6 (All 3 Repos):** Static audit, full 3-repo regression + benchmark non-regression checks, `docs/01_SYSTEM_MAP.md` & job doc closure.

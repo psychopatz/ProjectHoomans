@@ -1,7 +1,7 @@
 # Actor identity and conversation audit
 
 Date: 2026-11-09  
-Scope: Project Hoomans, DTHoomans, standalone DTAbstract, PsychopatzCore, and shared Dynamic Trading conversation flow.
+Scope: Project Hoomans, DTLive, standalone DTAbstract, PsychopatzCore, and shared Dynamic Trading conversation flow.
 
 ## Executive result
 
@@ -27,7 +27,7 @@ Rows such as `dt:dynamic_trading:...:member:N` and `npcJefferypatz_...` are
 stable opaque IDs created by different producers. They are not, by themselves,
 evidence of incompatible NPC engines:
 
-- DTHoomans passes its planned member actor ID into the Hoomans spawn
+- DTLive passes its planned member actor ID into the Hoomans spawn
   definition; the runtime log confirms a `dt:` actor can have a materialized
   Hoomans body.
 - Existing Hoomans companions and colonists retain their `npc...` IDs.
@@ -41,10 +41,10 @@ stable and be resolved through one Core-owned identity contract.
 
 1. **Projection eligibility is too narrow.** Core's survivor-world projection
    builder currently includes actors only when they have Core group,
-   community, or faction context. A DTHoomans actor can exist in the Core actor
+   community, or faction context. A DTLive actor can exist in the Core actor
    registry and Hoomans mobile group while being omitted from the client
    projection.
-2. **Projection publication is dirty-driven.** DTHoomans creation,
+2. **Projection publication is dirty-driven.** DTLive creation,
    materialization, body-lease transitions, dematerialization/rebase, and
    restore paths must mark the Core projection dirty. Otherwise the client can
    retain a stale snapshot even after the actor becomes eligible.
@@ -77,7 +77,7 @@ The Core identity record should expose:
 
 The only intended provider distinction is presence:
 
-- **DTHoomans:** nearby actors may receive a Hoomans body and `bodyID`; remote
+- **DTLive:** nearby actors may receive a Hoomans body and `bodyID`; remote
   actors remain abstract. The canonical actor and Core journey do not change.
 - **DTAbstract:** actors remain on the same Core actor and journey contract but
   never receive a physical body.
@@ -101,7 +101,7 @@ The only intended provider distinction is presence:
 - Mark Core projection dirty on actor creation, materialization,
   dematerialization/rebase, lease changes, restore, and group updates.
 
-**Gate:** every Hoomans, DTHoomans, and DTAbstract person has one resolvable
+**Gate:** every Hoomans, DTLive, and DTAbstract person has one resolvable
 Core actor entry, regardless of provider or group membership.
 
 ### Phase B — Shared conversation migration
@@ -110,14 +110,14 @@ Core actor entry, regardless of provider or group membership.
   before `CoreClient.GetActor`.
 - Carry `canonicalActorID`, `sourceRef`, and `bodyID` separately through client
   request, server authorization, and conversation spec.
-- Have DTHoomans validate resolved live body/distance; have DTAbstract use the
+- Have DTLive validate resolved live body/distance; have DTAbstract use the
   same canonical actor without requiring a body.
 - Add one bounded projection refresh/retry for a spawn/projection race.
 - Return precise reasons: `actor_identity_unresolved`,
   `actor_projection_pending`, `actor_not_materialized`, or
   `conversation_capability_missing`.
 
-**Gate:** a nearby DTHoomans actor and a remote DTAbstract actor open the same
+**Gate:** a nearby DTLive actor and a remote DTAbstract actor open the same
 conversation contract; only presence/authorization differs.
 
 ### Phase C — Trading as an actor capability
@@ -128,7 +128,7 @@ conversation contract; only presence/authorization differs.
   colonist or player-owned companion, through capability checks.
 - Keep stock, budgets, quotes, and trade authority in DynamicTrading. Keep
   actor identity and presence in Core/Hoomans.
-- Remove exact-ID assumptions from DTCommon, DTHoomans, DTAbstract, map
+- Remove exact-ID assumptions from DTCommon, DTLive, DTAbstract, map
   presentation, and server access validation.
 
 **Gate:** any eligible Core actor can become tradable without provider-specific
@@ -144,7 +144,7 @@ Add focused tests for:
 
 - canonical, legacy `npc...`, DT member, and trader-reference resolution;
 - Hoomans actor adoption into Core projection;
-- DTHoomans materialize/dematerialize while retaining the same actor and
+- DTLive materialize/dematerialize while retaining the same actor and
   journey;
 - DTAbstract conversation with Hoomans absent;
 - Hoomans colonist/companion with trading capability;
@@ -157,7 +157,7 @@ provider profiles.
 
 ## Audit conclusion
 
-The requested architecture is aligned: DTHoomans and DTAbstract should share
+The requested architecture is aligned: DTLive and DTAbstract should share
 one Core actor, travel, projection, and conversation contract. Materialization
 is the only provider behavior that differs. The immediate blocker is the
 missing universal Core projection/reference-resolution seam, not the visible

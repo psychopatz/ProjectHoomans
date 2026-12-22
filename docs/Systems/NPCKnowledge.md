@@ -26,7 +26,7 @@ Limits are deterministic: 64 evidence entries per NPC, 16 per descriptor, 64 jou
 
 ## Unified Cross-Mod Core Integration
 
-Shared cross-mod actor knowledge and identity exchange live in `PsychopatzCore` (`PsychopatzActorKnowledge`, `PsychopatzActorIdentityExchange`, `PsychopatzActorKnowledgeServer`, `PsychopatzActorKnowledgeClient`) and are shared across `ProjectHoomans`, `DTAbstract`, and `DTHoomans`:
+Shared cross-mod actor knowledge and identity exchange live in `PsychopatzCore` (`PsychopatzActorKnowledge`, `PsychopatzActorIdentityExchange`, `PsychopatzActorKnowledgeServer`, `PsychopatzActorKnowledgeClient`) and are shared across `ProjectHoomans`, `DTAbstract`, and `DTLive`:
 
 - **Bidirectional sync**: Core snapshots mirror into `ProjectHoomans` (`PNC_MapCoreActorKnowledge`), and committed `ProjectHoomans` disclosures write back into Core via `PsychopatzCore.ActorKnowledgeServer.SyncDisclosedFacts`.
 - **Unified familiarity thresholds** (`PsychopatzActorIdentityExchange.FAMILIARITY_THRESHOLDS`):

@@ -2793,7 +2793,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             {
                 actorID = "core_actor",
                 label = "Core Actor",
-                provider = "DTHoomans",
+                provider = "DTLive",
                 providerState = "materialized",
                 position = { x = 10, y = 20, z = 0 },
             },

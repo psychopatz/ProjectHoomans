@@ -2,13 +2,13 @@
 
 Date: 2026-11-10
 
-Scope: Project Hoomans, PsychopatzCore, DTCommon, DTHoomans, and standalone
+Scope: Project Hoomans, PsychopatzCore, DTCommon, DTLive, and standalone
 DTAbstract.
 
 ## Finding
 
 The failed Talk action is a client-side asynchronous projection handoff, not a
-failed DTHoomans access check.
+failed DTLive access check.
 
 The native console records:
 
@@ -22,7 +22,7 @@ The current flow is:
 
 1. Project Hoomans delegates the context-menu Talk action to the shared
    `DT.trader` opener.
-2. DTHoomans sends `ConversationAccessRequest` for the clicked member.
+2. DTLive sends `ConversationAccessRequest` for the clicked member.
 3. The server accepts the selected member and returns its actor ID.
 4. The shared conversation builder cannot resolve that actor in the current
    client Core projection store, requests `SurvivorWorld` actors, and returns
@@ -44,9 +44,9 @@ NPC variety.
 - `trader:world:1` is the commercial group/stock identity.
 - `record.m` is the member roster; `record.ca` is the canonical actor/commercial
   policy reference.
-- DTHoomans `traderActorFor()` checks the selected ID against the leader,
+- DTLive `traderActorFor()` checks the selected ID against the leader,
   physical actor, and `record.m`, then returns that selected member.
-- DTHoomans access validation checks the selected live body, faction, and
+- DTLive access validation checks the selected live body, faction, and
   distance. The observed `access_requested` result places the failure after
   this boundary.
 
@@ -61,7 +61,7 @@ Core owns one person/actor identity and one projection contract. DynamicTrading
 owns commercial group, stock, quote, and trade policy. Providers only implement
 presence and access transport:
 
-- DTHoomans may materialize a nearby actor into a Project Hoomans body.
+- DTLive may materialize a nearby actor into a Project Hoomans body.
 - DTAbstract keeps the same Core actor and conversation contract without a
   physical body.
 - A Hoomans colonist or player-owned companion can become tradable through a
@@ -91,7 +91,7 @@ This distinguishes “snapshot never arrived”, “actor omitted”, “alias m
 
 ### Phase 2 — shared pending-open coordinator
 
-Put the retry state in the shared DTCommon/Core boundary, not in DTHoomans or
+Put the retry state in the shared DTCommon/Core boundary, not in DTLive or
 DTAbstract:
 
 - queue an open keyed by trader ID plus source actor reference when Core returns
@@ -115,7 +115,7 @@ Normalize the shared roster contract and test every member:
 - one commercial trader record may contain many canonical actor IDs;
 - each member opens the same shared conversation content with its own actor
   identity and portrait;
-- selected-member authorization uses the selected physical body for DTHoomans;
+- selected-member authorization uses the selected physical body for DTLive;
 - DTAbstract uses the same selected actor without body validation;
 - “next person” rotates through canonical roster IDs, resolving aliases at the
   point of use;
@@ -138,7 +138,7 @@ Add focused tests for:
 - pending projection followed by snapshot arrival opens once;
 - timeout and omitted actor produce visible terminal reasons;
 - members 1/2/3 all map to one trader record and distinct actors;
-- DTHoomans nearby body access and selected-member distance validation;
+- DTLive nearby body access and selected-member distance validation;
 - DTAbstract conversation with no Project Hoomans loaded;
 - aliases and save/reload stability;
 - colonist/companion capability binding;

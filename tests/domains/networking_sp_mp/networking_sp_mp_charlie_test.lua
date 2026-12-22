@@ -2446,7 +2446,7 @@ T.suite("networking_sp_mp.networking_sp_mp_charlie", function()
             -- Verify WorldSeedCommitted fired exactly once and replays to late subscribers
             T.equal(#seedEvents, 1, mode .. ": WorldSeedCommitted fired exactly once")
             local lateReplay = nil
-            PNC.WorldPopulation.Events.WorldSeedCommitted.Subscribe("test.late_dthoomans", function(summary)
+            PNC.WorldPopulation.Events.WorldSeedCommitted.Subscribe("test.late_dtlive", function(summary)
                 lateReplay = summary
             end, 50)
             T.truthy(lateReplay ~= nil and lateReplay.communityCount == 1,

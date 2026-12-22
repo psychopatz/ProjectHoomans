@@ -176,7 +176,7 @@ local function install(ScenarioSession)
             local loaded, reason = context.ProductionModules.loadOptional(context)
             local dynamicTradingSelected = false
             for _, providerID in ipairs(context.activeProviders or {}) do
-                if tostring(providerID) == "DTHoomans" then
+                if tostring(providerID) == "DTLive" then
                     dynamicTradingSelected = true
                     break
                 end

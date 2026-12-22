@@ -344,9 +344,9 @@
       "path": "tests/pnc_trader_conversation_ownership_smoke.lua",
       "classification": "KEEP_BOUNDARY_SPECIFIC",
       "productionSubject": "current conversation category ownership plus retired projecthoomans:trade absence",
-      "authorityBoundary": "semantic category registry/provider ownership and current DTHoomans/DTCommon integration",
+      "authorityBoundary": "semantic category registry/provider ownership and current DTLive/DTCommon integration",
       "overlapReview": "not redundant with the deleted Python module: this imperative Lua test proves the current production registry does not reintroduce the removed category",
-      "legacyMigrationReview": "8f4ca4a4 removed the Hoomans trade graph; current production search has no projecthoomans:trade owner, while DTHoomans/DTCommon paths remain supported",
+      "legacyMigrationReview": "8f4ca4a4 removed the Hoomans trade graph; current production search has no projecthoomans:trade owner, while DTLive/DTCommon paths remain supported",
       "history": [
         "8f4ca4a4 Route trader Talk through shared opener"
       ],
@@ -469,7 +469,7 @@
       },
       "evidence": [
         "ProjectHoomans commit 8f4ca4a4 removed the Hoomans trade graph and routed trader Talk through the shared opener.",
-        "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained DTHoomans caravan referral content.",
+        "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained DTLive caravan referral content.",
         "Current production search has no projecthoomans:trade owner; replacement ownership/parity focused modules passed 5/5."
       ]
     }

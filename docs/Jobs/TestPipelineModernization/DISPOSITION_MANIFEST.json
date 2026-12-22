@@ -3087,7 +3087,7 @@
         "DELETE_SUPERSEDED": 1
       },
       "counts_by_target_domain": {
-        "dt_hoomans_bridge": 9,
+        "dt_live_bridge": 9,
         "dt_abstract_standalone": 9,
         "settlement_logistics": 15,
         "caravans_excursions": 6,
@@ -3106,7 +3106,7 @@
           "path": "tests/dt_abstract_core_conversation_bridge_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 137,
           "lua51_failure": null
@@ -3187,7 +3187,7 @@
           "path": "tests/dt_actor_lifecycle_gc_adoption_smoke.lua",
           "kind": "lua",
           "disposition": "FIX_AND_MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 605,
           "lua51_failure": "missing_hoomans_package_path"
@@ -3196,7 +3196,7 @@
           "path": "tests/dt_actor_lifecycle_gc_scale_soak_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 246,
           "lua51_failure": null
@@ -3355,16 +3355,16 @@
           "lua51_failure": null
         },
         {
-          "path": "tests/dt_hoomans_bridge_harness.lua",
+          "path": "tests/dt_live_bridge_harness.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 562,
           "lua51_failure": null
         },
         {
-          "path": "tests/dt_hoomans_canonical_settlement_routing_smoke.lua",
+          "path": "tests/dt_live_canonical_settlement_routing_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
           "target_domain": "settlement_logistics",
@@ -3373,37 +3373,37 @@
           "lua51_failure": null
         },
         {
-          "path": "tests/dt_hoomans_conversation_parity_smoke.lua",
+          "path": "tests/dt_live_conversation_parity_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 97,
           "lua51_failure": null
         },
         {
-          "path": "tests/dt_hoomans_player_colonist_isolation_smoke.lua",
+          "path": "tests/dt_live_player_colonist_isolation_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 128,
           "lua51_failure": null
         },
         {
-          "path": "tests/dt_hoomans_shared_conversation_bridge_smoke.lua",
+          "path": "tests/dt_live_shared_conversation_bridge_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 100,
           "lua51_failure": null
         },
         {
-          "path": "tests/dt_hoomans_spawn_notification_policy_smoke.lua",
+          "path": "tests/dt_live_spawn_notification_policy_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 92,
           "lua51_failure": null
@@ -3610,7 +3610,7 @@
           "path": "tests/dt_portable_social_trader_adoption_smoke.lua",
           "kind": "lua",
           "disposition": "MERGE_INTO_DOMAIN",
-          "target_domain": "dt_hoomans_bridge",
+          "target_domain": "dt_live_bridge",
           "target_tier": 2,
           "loc": 215,
           "lua51_failure": null

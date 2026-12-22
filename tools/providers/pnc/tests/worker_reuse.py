@@ -71,7 +71,7 @@ class WarmWorkerTestMixin:
     ) -> Iterator[LuaSemanticWorker]:
         target = scenario if scenario is not None else DEFAULT_SCENARIO
         mods = (target.get("runtime") or {}).get("availableMods") or {}
-        key = (bool(mods.get("DTHoomans")),)
+        key = (bool(mods.get("DTLive")),)
         if cls._warm_worker is not None and cls._warm_worker_key != key:
             cls._warm_worker = None
             cls._warm_worker_key = None

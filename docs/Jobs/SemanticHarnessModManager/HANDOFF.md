@@ -23,5 +23,5 @@ architecture-audit and review changes.
 ## Acceptance
 
 The harness is usable from Core in Core-only, PNC-only, DTAbstract-only,
-DTHoomans-only, and PNC+DTHoomans selections; future expansion providers can
+DTLive-only, and PNC+DTLive selections; future expansion providers can
 add v2 manifests and capability routes without Core code changes.

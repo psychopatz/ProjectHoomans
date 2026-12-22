@@ -20,7 +20,7 @@ and runtime-locale contracts.
   required by any participating mod.
 - Bundle recipes are indexed, sharded, owner-validated, and rendered only to
   the package that owns them.
-- PNC-only, PNC + Dynamic Trading, DTAbstract, DTHoomans, and future provider
+- PNC-only, PNC + Dynamic Trading, DTAbstract, DTLive, and future provider
   compositions can be resolved without a second semantic implementation.
 
 ## Phases
@@ -53,7 +53,7 @@ artifacts and provider-owned external shards.
 
 ### P5 — Composition acceptance
 
-Validate PNC-only, all-enabled, DTAbstract, DTHoomans, and future-provider
+Validate PNC-only, all-enabled, DTAbstract, DTLive, and future-provider
 manifest compositions with focused tests and real compiler builds.
 
 ## Current status

@@ -26,7 +26,7 @@ retrieval_tier: "verify"
 - Core is infrastructure injected into every product composition; it is not a
   standalone preset or custom selection.
 - The live manifest path resolves and loads the real shared-runtime entrypoints
-  for PNC, DTAbstract, and PNC with DTHoomans.
+  for PNC, DTAbstract, and PNC with DTLive.
 - Project Hoomans and Dynamic Trading no longer carry the deleted semantic
   harness registry/profile/adopter-registration shims.
 
@@ -53,14 +53,14 @@ Exact next action:
 - `TEST_VERIFIED`: Core semantic harness 55 tests; PNC runtime configuration 4
   tests; changed Lua syntax checks.
 - `RUNTIME_VERIFIED`: `run_harness.sh` loaded the live bootstrap entries for
-  `pnc`, `dtabstract`, and `pnc-with-dthoomans`.
+  `pnc`, `dtabstract`, and `pnc-with-dtlive`.
 - `UNVERIFIED`: native Project Zomboid SP/MP behavior.
 
 ## Expensive discoveries worth preserving
 
 - Runtime bootstrap paths must be resolved from the selected repository roots;
   scenario `availableMods` is not an activation source.
-- The PNC + DTHoomans composition loads DTCommon before DTHoomans and lets Core
+- The PNC + DTLive composition loads DTCommon before DTLive and lets Core
   own both the dependency order and live shared entrypoint execution.
 
 ## Blockers / open decisions

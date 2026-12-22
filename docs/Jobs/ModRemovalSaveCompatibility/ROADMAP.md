@@ -13,7 +13,7 @@
 ## P1 — Complete mutation/ownership trace
 
 - Trace player stat/trait/weight/debug state and item/container mutations from creation, save, load, mod integrations and removal.
-- Trace player vs NPC inventory code and Core actor/player-identity ownership; inspect PNC, psychopatzCore, DynamicTrading/DTCommon/DTHoomans/MarketSense only as implicated.
+- Trace player vs NPC inventory code and Core actor/player-identity ownership; inspect PNC, psychopatzCore, DynamicTrading/DTCommon/DTLive/MarketSense only as implicated.
 - Distinguish player ModData, global ModData and physical item persistence. Instrument APIs to identify writers without polling per frame.
 - Review mod unload expectations and historical save schema changes only when implicated by evidence.
 - Gate: assign cause to a concrete file/function/schema/event or explicitly prove an external/vanilla-only cause with contrasting experiments.

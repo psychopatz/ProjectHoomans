@@ -1,5 +1,5 @@
 -- Public replayable WorldPopulation events for downstream expansions
--- (e.g. DTHoomans faction caravan materialization).
+-- (e.g. DTLive faction caravan materialization).
 -- Kahlua2-safe Lua 5.1.
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole

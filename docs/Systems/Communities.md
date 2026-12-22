@@ -266,7 +266,7 @@ looter camps receive raiders and enforcers with no trader. Members past the end
 of the role order fall back to the archetype default role, which is `civilian` -
 a member with no specific job - for every Hoomans settlement archetype.
 
-Dynamic Trading owns the optional settlement-trader provider. When DTHoomans is
+Dynamic Trading owns the optional settlement-trader provider. When DTLive is
 active, `PNC.SettlementTraderStaffing.Reconcile()` runs once per world start and
 promotes one member of an already-generated settler/refugee settlement to
 `trader` when the settlement has at least
@@ -275,7 +275,7 @@ a member whose role is an unassigned `civilian`. It never creates NPCs,
 never promotes in a looter camp or a mobile group, and is bounded by
 `MAX_PROMOTIONS_PER_PASS`. `PNC.SettlementTraderStaffing.TraderMember(factionID)`
 is the query a companion system should use instead of predicting role positions.
-If DTHoomans is inactive, Hoomans keeps its Core-backed factions and members but
+If DTLive is inactive, Hoomans keeps its Core-backed factions and members but
 does not run this provider-owned staffing pass.
 
 Normal roster and detailed snapshots expose only a bounded faction

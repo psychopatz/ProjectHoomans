@@ -7,7 +7,7 @@ four intended modes:
 
 - Core-only: `PsychopatzCore`, materialization `none`;
 - Project Hoomans with optional Dynamic Trading disabled;
-- Project Hoomans with optional `DTCommon`/`DTHoomans`, materialization
+- Project Hoomans with optional `DTCommon`/`DTLive`, materialization
   `physical`; and
 - Dynamic Trading `DTAbstract`, materialization `abstract`.
 
@@ -31,7 +31,7 @@ The remaining acceptance must be performed in native SP and MP saves:
 1. restart persistence for player-owned companions and Core actor/faction
    adoption;
 2. enable/disable Project Hoomans and Dynamic Trading independently;
-3. nearby DTHoomans trader materialization and traversal;
+3. nearby DTLive trader materialization and traversal;
 4. DTAbstract abstract traversal without physical NPC creation; and
 5. shared conversation/trade interaction across guards, traders, colonists,
    companions, and hostile NPCs.

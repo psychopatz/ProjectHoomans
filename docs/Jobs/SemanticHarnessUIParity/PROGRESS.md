@@ -47,7 +47,7 @@ reference scan was clean.
 - Core compileall: pass.
 - Core harness tests: 56 pass.
 - Migrated PNC CodeBuilder/UI boundary tests: 14 pass, 3 intentional skips.
-- `core`, `dtabstract`, `dthoomans`, `pnc`, and `pnc-with-dthoomans` selection
+- `core`, `dtabstract`, `dtlive`, `pnc`, and `pnc-with-dtlive` selection
   and headless ping checks: pass.
 - PNC semantic input `what is your name`: accepted as identity question,
   produced semantic suggestions, and preserved the unknown identity state.

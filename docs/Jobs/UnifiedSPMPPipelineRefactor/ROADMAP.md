@@ -13,7 +13,7 @@ Always implement, verify, and locally commit in strict dependency order:
 - **Status:** `DONE` (`TEST_VERIFIED` baseline + `STATIC_ONLY` ownership freeze recorded in `AUDIT.md`)
 - **Scope (All 3 Repos — Read-Only):**
   1. Confirm live `git status`, `HEAD`, and clean baseline test runs in `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading` (including `pz-verify` / `pz-kahlua-lint` if present, Python unittests, and Lua smoke runners).
-  2. Inspect exact remaining caller sites of `CanCommitGeneratedPlans`, `ActivateCutover`, `PNC_SemanticSpeechPresentation_*`, `SceneAdopters.lua`, `PNC_SocialEventHooks_CombatAdapter_Awareness.lua`, `DTHoomans_CaravanService.lua`, and `DTCommon_StorageSync.lua`.
+  2. Inspect exact remaining caller sites of `CanCommitGeneratedPlans`, `ActivateCutover`, `PNC_SemanticSpeechPresentation_*`, `SceneAdopters.lua`, `PNC_SocialEventHooks_CombatAdapter_Awareness.lua`, `DTLive_CaravanService.lua`, and `DTCommon_StorageSync.lua`.
   3. Confirm exact reason `pnc_population_director_smoke.lua` currently fails (if still failing) and whether it shares the `CORE_GENERATION_REQUIRED` root cause.
   4. Freeze the per-phase file ownership & deletion manifest in `AUDIT.md` and update `PROGRESS.md`.
 - **Acceptance Gate (`STATIC_ONLY` + `TEST_VERIFIED` baseline):**
@@ -99,20 +99,20 @@ Always implement, verify, and locally commit in strict dependency order:
 
 ---
 
-## Phase R5 — `DynamicTrading` Standalone & `DTHoomans` Expansion Unification
+## Phase R5 — `DynamicTrading` Standalone & `DTLive` Expansion Unification
 - **Status:** `DONE` (`TEST_VERIFIED` — `DynamicTrading` commits `9d21d6ec` + `b2a1fab2`)
 - **Repository:** `DynamicTrading`
 - **Deliverables:**
   1. Migrate `DTCommon` (`DTCommon_Server.lua`, `DTCommon_Storage.lua`, `DTCommon_StorageSync.lua`, `DTCommon_ActorLifecycle.lua`, `DTCommon_TraderRepresentationRuntime.lua`) onto `PsychopatzCore.RuntimeRole`, `PsychopatzCore.WorldReadiness`, `PsychopatzCore.TickBus`, `PsychopatzCore.Transport`, and `PsychopatzCore.Util.sort` — deleting all duplicated `isLocalPlayer`/`triggerEvent("OnServerCommand")`/`isServer()`/`isClient()` code.
   2. Migrate `DTAbstract` (`DTAbstract_Server.lua`, `DTAbstract_SurvivorWorldRuntime.lua`) onto `PsychopatzCore.WorldReadiness` and `PsychopatzCore.Transport`, deleting duplicated `firstOnlinePlayer()` anchor polling and local loopback wrappers.
-  3. Refactor `DTHoomans` (`DTHoomans_Server.lua`, `DTHoomans_CaravanService.lua`, `DTHoomans_ProviderRuntime.lua`, `DTHoomans_WorldEventProjection.lua`):
+  3. Refactor `DTLive` (`DTLive_Server.lua`, `DTLive_CaravanService.lua`, `DTLive_ProviderRuntime.lua`, `DTLive_WorldEventProjection.lua`):
      - Cleanly isolate optional `ProjectHoomans` integration behind `PC_Util.safeBoundary`.
      - Subscribe caravan & settlement-trader materialization to `PNC.WorldPopulation.Events.WorldSeedCommitted` (and `Core.WorldReadiness.OnSimulationReady`) so `caravan_faction_*` and `dt.trader.caravan` spawn and persist into `trading/traders_*` identically in SP and Dedicated MP.
-     - Route `DTHoomans_Server.lua` commands through `PsychopatzCore.Transport` and trader speech through unified `SpeechTransport`.
-     - Modularize oversized `DTHoomans_CaravanService.lua` (38.8 KB) into focused planning/commit/runtime slices.
+     - Route `DTLive_Server.lua` commands through `PsychopatzCore.Transport` and trader speech through unified `SpeechTransport`.
+     - Modularize oversized `DTLive_CaravanService.lua` (38.8 KB) into focused planning/commit/runtime slices.
 - **Acceptance Gate (`TEST_VERIFIED` — Dual Profile Mandatory):**
   - **Profile A (Standalone `DynamicTrading` — `PNC == nil`):** SP + Dedicated MP delayed-anchor tests pass bootstrap, radio/abstract trading, `DTCommon.MarketEvents`, storage sync, and trader persistence with 0 `ProjectHoomans` errors.
-  - **Profile B (Expanded `DynamicTrading` + `ProjectHoomans`):** SP + Dedicated MP delayed-anchor tests prove `POP_FACTION_*`/`POP_COMMUNITY_*` -> `WorldSeedCommitted` -> `DTHoomans` caravan materialization -> persisted `trading/traders_*` shards, `MarketEvents` world-event projection, and trader ConvoEngine speech parity.
+  - **Profile B (Expanded `DynamicTrading` + `ProjectHoomans`):** SP + Dedicated MP delayed-anchor tests prove `POP_FACTION_*`/`POP_COMMUNITY_*` -> `WorldSeedCommitted` -> `DTLive` caravan materialization -> persisted `trading/traders_*` shards, `MarketEvents` world-event projection, and trader ConvoEngine speech parity.
   - Full `DynamicTrading` suite passes; Kahlua lint 0 errors. Local commit in `DynamicTrading`.
 
 ---

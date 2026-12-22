@@ -996,10 +996,10 @@ T.suite("presence_body.presence_body_foxtrot", function()
         local dtRepository = os.getenv("PZ_TEST_DT_REPOSITORY")
             or "../DynamicTrading"
 
-        DTHoomans = {}
+        DTLive = {}
         local DTProvider = dofile(dtRepository
-            .. "/Contents/mods/DTHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTHoomans/"
-            .. "DTHoomans_CoreProvider.lua")
+            .. "/Contents/mods/DTLive/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTLive/"
+            .. "DTLive_CoreProvider.lua")
         DTAbstract = {}
         local AbstractProvider = dofile(dtRepository
             .. "/Contents/mods/DTAbstract/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTAbstract/"
@@ -1132,7 +1132,7 @@ T.suite("presence_body.presence_body_foxtrot", function()
         })
         truthy(pricing.relationshipModifier > 0,
             "combined relationship pricing reads Core social")
-        equal(record.ca.provider, "DTHoomans", "DT records provider lease")
+        equal(record.ca.provider, "DTLive", "DT records provider lease")
 
         local dematerialized, dematerializeReason = DTProvider.Dematerialize(
             actor, PsychopatzCore, {

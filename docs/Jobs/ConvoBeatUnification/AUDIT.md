@@ -3,7 +3,7 @@
 Verified against live workspace repositories on `main`:
 - `psychopatzCore` @ `ba08652c` (`Contents/mods/PsychopatzCore/{common,42.23}`)
 - `ProjectHoomans` @ `b9b162b22` (`Contents/mods/ProjectHoomans/{common,42.23}`)
-- `DynamicTrading` @ `ff9abeee` (`Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}`)
+- `DynamicTrading` @ `ff9abeee` (`Contents/mods/{DTCommon,DTAbstract,DTLive}/{common,42.23}`)
 - `pz-java-baseline` (Build 42 decompiled Java source for `LuaEventManager.java`, `WeatherPeriod.java`, `AmbientStreamManager.java`, `AmbientSoundManager.java`, `IsoGenerator.java`, `IsoWorld.java`)
 
 ---

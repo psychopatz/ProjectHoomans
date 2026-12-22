@@ -18,7 +18,7 @@ bridge.
 - PNC owns PNC gameplay policy, adapters, fixtures, authored conversation
   content, and the optional DTCommon materialization target used by its
   provider-aware generator.
-- DT owns DTCommon/DTAbstract/DTHoomans adapters and DT conversation content.
+- DT owns DTCommon/DTAbstract/DTLive adapters and DT conversation content.
   DTAbstract resolves with Core and DT alone; it does not load PNC.
 
 ## Acceptance phases

@@ -45,7 +45,7 @@ The remaining split is at the ownership boundaries:
    resolves canonical trader groups; it no longer owns a competing actor,
    group, or persistence pipeline. The canonical `DT.trader` profile and
    trader presets live in DTCommon's `common` layer, while physical settlement
-   staffing lives in DTHoomans. A future Core-scheduled source registration
+   staffing lives in DTLive. A future Core-scheduled source registration
    can still move cadence policy behind the existing generic source seam.
 2. Hoomans still has a large generation/materialization path and local
    compatibility membership state. Core now owns the public generic faction
@@ -138,7 +138,7 @@ canonical `presenceState`, and the Hoomans supplemental directory repairs
 missing legacy state to `abstract` (or hides `corpse`). The remaining P2 gate
 is canonical actor adoption/hydration. The NPC monitor uses the same
 normalization. Dynamic Trading now consumes the same Core profile/generation
-result through its optional DTAbstract/DTHoomans adapters.
+result through its optional DTAbstract/DTLive adapters.
 
 ### P2A — Core-owned faction profile contract (implemented)
 
@@ -201,18 +201,18 @@ Make Dynamic Trading a source/profile provider on the Core contract. Keep
 trader presets, commercial lifecycle, caravan behavior, and trader-specific
 cadence values in Dynamic Trading as domain policy. Remove or reduce the
 generic generation responsibility from the DT façade to a compatibility
-adapter, and make `DTAbstract` and `DTHoomans` consume the same canonical
+adapter, and make `DTAbstract` and `DTLive` consume the same canonical
 actor/group result.
 
 **Gate:** enabling Dynamic Trading enables only its registered trader source;
-DTAbstract and DTHoomans switch representation without a second actor,
+DTAbstract and DTLive switch representation without a second actor,
 group, PNC record, or body identity; disabling the mod does not erase Core
 state.
 
 **Implemented slice:** DTCommon registers the `DT.trader` Core faction
 profile and owns the shared `DT.*` capability/action namespace and common
 trader presets. DTAbstract requests Core's provider-neutral primary trader
-bootstrap, while DTHoomans owns the physical settlement staffing adapter.
+bootstrap, while DTLive owns the physical settlement staffing adapter.
 Project Hoomans filters unavailable optional-provider projections and keeps
 Core records canonical when either provider is disabled. The full Dynamic
 Trading suite and the cross-adopter hotplug matrix pass; native fresh-save

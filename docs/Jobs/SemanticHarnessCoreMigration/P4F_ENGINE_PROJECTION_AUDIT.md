@@ -38,6 +38,6 @@ deleted merely because they live under a `runtime` directory.
 ## Next
 
 Run the cross-repository import/load matrix for Core-only, Hoomans,
-DTAbstract, and DTHoomans; then complete the user-owned native acceptance
+DTAbstract, and DTLive; then complete the user-owned native acceptance
 matrix. Any further deletion must be driven by caller/test proof, not by the
 directory name alone.

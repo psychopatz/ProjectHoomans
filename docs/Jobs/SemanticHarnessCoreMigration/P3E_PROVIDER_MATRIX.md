@@ -2,18 +2,18 @@
 
 ## Result
 
-Project Hoomans now advertises `DTCommon` and `DTHoomans` only when the
+Project Hoomans now advertises `DTCommon` and `DTLive` only when the
 optional DynamicTrading runtime is discovered. With DynamicTrading absent,
 the Hoomans profile remains Core + ProjectHoomans and still launches with
 physical materialization.
 
-DynamicTrading's `dtabstract` and `dthoomans` profile selections are both fed
+DynamicTrading's `dtabstract` and `dtlive` profile selections are both fed
 through Core's `WorkerLaunchSpec.from_profile_selection()`. Their neutral
 environment is required to equal the Core selection metadata, while their
 materialization modes remain respectively `abstract` and `physical`.
 
 No provider-specific worker or merchant policy moved into Core. DTCommon,
-DTAbstract, and DTHoomans remain optional adopters of the same Core contract.
+DTAbstract, and DTLive remain optional adopters of the same Core contract.
 
 ## Gates
 

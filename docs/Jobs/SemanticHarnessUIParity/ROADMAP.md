@@ -45,7 +45,7 @@ verified after the migration.
 ### P3 — Provider composition
 
 Complete for the harness layer. Presets and manifests resolve Core-only,
-Project Hoomans, DTAbstract, DTHoomans, and combined PNC+DTHoomans selections.
+Project Hoomans, DTAbstract, DTLive, and combined PNC+DTLive selections.
 The PNC manifest now points at Core’s canonical Conversation manifest.
 
 ### P4 — Acceptance and handoff

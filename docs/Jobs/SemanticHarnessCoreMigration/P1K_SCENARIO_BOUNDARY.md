@@ -15,7 +15,7 @@ The code that remains local is provider/domain policy:
 - save/import normalization at the Hoomans worker boundary.
 
 Moving those pieces into Core would make Core own Project Hoomans policy and
-would prevent DTAbstract and DTHoomans from supplying their own document
+would prevent DTAbstract and DTLive from supplying their own document
 defaults. No further P1-K source extraction is safe.
 
 ## Next boundary

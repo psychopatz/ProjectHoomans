@@ -69,7 +69,7 @@ def build() -> dict[str, object]:
                 "tools/providers/pnc/runtime",
             ),
             "currentTradeOwnersPresent": run(
-                "rg", "-l", "DTHoomans|DTCommon",
+                "rg", "-l", "DTLive|DTCommon",
                 "Contents/mods/ProjectHoomans", "tools/providers/pnc/lua",
                 "tools/providers/pnc/runtime",
             )[:40],
@@ -86,9 +86,9 @@ def build() -> dict[str, object]:
                 "tests/pnc_trader_conversation_ownership_smoke.lua",
                 "KEEP_BOUNDARY_SPECIFIC",
                 "current conversation category ownership plus retired projecthoomans:trade absence",
-                "semantic category registry/provider ownership and current DTHoomans/DTCommon integration",
+                "semantic category registry/provider ownership and current DTLive/DTCommon integration",
                 "not redundant with the deleted Python module: this imperative Lua test proves the current production registry does not reintroduce the removed category",
-                "8f4ca4a4 removed the Hoomans trade graph; current production search has no projecthoomans:trade owner, while DTHoomans/DTCommon paths remain supported",
+                "8f4ca4a4 removed the Hoomans trade graph; current production search has no projecthoomans:trade owner, while DTLive/DTCommon paths remain supported",
                 "retain as a removal-regression and authority-boundary test",
             ),
             case(
@@ -167,7 +167,7 @@ def build() -> dict[str, object]:
                 },
                 "evidence": [
                     "ProjectHoomans commit 8f4ca4a4 removed the Hoomans trade graph and routed trader Talk through the shared opener.",
-                    "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained DTHoomans caravan referral content.",
+                    "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained DTLive caravan referral content.",
                     "Current production search has no projecthoomans:trade owner; replacement ownership/parity focused modules passed 5/5.",
                 ],
             },

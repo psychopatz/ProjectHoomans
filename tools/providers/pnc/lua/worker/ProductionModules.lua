@@ -294,7 +294,7 @@ function ProductionModules.loadOptional(context)
 
     local selected = false
     for _, providerID in ipairs(context.activeProviders or {}) do
-        if tostring(providerID) == "DTHoomans" then
+        if tostring(providerID) == "DTLive" then
             selected = true
             break
         end
@@ -310,7 +310,7 @@ function ProductionModules.loadOptional(context)
         and Runtime.loadedRuntimeBootstraps.entries or {}
     local bootstrapLoaded = false
     for _, entry in ipairs(runtimeEntries) do
-        if tostring(entry.providerID or "") == "DTHoomans" then
+        if tostring(entry.providerID or "") == "DTLive" then
             bootstrapLoaded = true
             break
         end
@@ -319,15 +319,15 @@ function ProductionModules.loadOptional(context)
         return false, "runtime_bootstrap_not_loaded"
     end
 
-    -- The Core activation plan already loaded DTCommon and DTHoomans from
+    -- The Core activation plan already loaded DTCommon and DTLive from
     -- their live shared entrypoints. Re-run the existing catalog owner so the
     -- newly loaded Dynamic Trading action is discoverable through the normal
     -- provider lane; do not synthesize a worker-side candidate.
-    if DTHoomans
-        and DTHoomans.Conversation
-        and type(DTHoomans.Conversation.Register) == "function"
+    if DTLive
+        and DTLive.Conversation
+        and type(DTLive.Conversation.Register) == "function"
     then
-        DTHoomans.Conversation.Register()
+        DTLive.Conversation.Register()
     end
     local capabilityCatalog = PNC and PNC.Semantics
         and PNC.Semantics.CapabilityCatalog or nil

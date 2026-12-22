@@ -13,7 +13,7 @@
 - **Phase T2 — `psychopatzCore` Suite Migration & Consolidation:**
   - Switched `psychopatzCore/tests/run_tests.py` to `unified_runner.py`; fixed both Lua 5.1 failures (`77` bare `table.sort` + F64 `-0.0` codec bug); adopted all 7 orphaned `tests/radio_os/*` tests; consolidated 240 flat Lua tests into 20 domain suites; fixed `steam_uploader_gui` Python imports; routed `asset_harness` to Tier 3; deleted legacy `tests/support/test.lua`.
 - **Phase T3 — `DynamicTrading` Dual-Profile Migration & Consolidation:**
-  - Switched `DynamicTrading/tests/run_tests.py` to `unified_runner.py`; fixed 11 bare `table.sort` and all 3 baseline failures; consolidated 102 Lua files into 10 domain suites enforcing `DT_STANDALONE` (`PNC == nil`) and `DT_EXPANDED` (`DTHoomans`); deleted legacy `tests/support/test.lua` and `tests/test_config.lua`.
+  - Switched `DynamicTrading/tests/run_tests.py` to `unified_runner.py`; fixed 11 bare `table.sort` and all 3 baseline failures; consolidated 102 Lua files into 10 domain suites enforcing `DT_STANDALONE` (`PNC == nil`) and `DT_EXPANDED` (`DTLive`); deleted legacy `tests/support/test.lua` and `tests/test_config.lua`.
 - **Phase T4 — `ProjectHoomans` Aggressive Consolidation & De-Mocking:**
   - Extracted `tests/support/npc_foundation_fixture.lua` and `tests/support/seed_delta_fixture.lua`.
   - Collapsed all 107 `*_presence_boundary_smoke.lua` files into Tier 0 `tests/contracts/api_boundaries.lua`.

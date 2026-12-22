@@ -10,7 +10,7 @@
     "Five GUI-related modules timed out; their unreported test counts are not included.",
     "Failure IDs/messages are bounded summaries of 12KB failure tails, not exhaustive assertion transcripts.",
     "Fact-transport markers are classification hints, not permission to weaken gameplay assertions.",
-    "Sibling Core was clean; DynamicTrading had pre-existing DTHoomans_Conversation.lua edits and was only read, never changed by this assignment."
+    "Sibling Core was clean; DynamicTrading had pre-existing DTLive_Conversation.lua edits and was only read, never changed by this assignment."
   ],
   "in_process_attempt": "Aborted with Tk async-handler wrong-thread cleanup, exit 134, before production edits.",
   "modules": [

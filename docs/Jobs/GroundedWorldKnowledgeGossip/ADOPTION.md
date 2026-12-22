@@ -88,4 +88,4 @@ PBrainZ receives only the existing `npcGossip` projection with same-fact metadat
 
 The native Project Hoomans client now registers a dedicated `pnc.worldKnowledge` tool in the existing PsychopatzCore Debug Hub. It uses the existing Core/Hoomans debug authorization and the canonical server diagnostic request path. The window is intentionally read-only: it traverses the bounded authoritative ledger projection, selected actor references, `Explain` provenance/ranking, final `npcGossip` realization and propagation trace without publishing facts or directly mutating knowledge.
 
-The implementation is Hoomans-owned and optional for DynamicTrading. DTAbstract/DTHoomans can continue to consume shared Core actor knowledge and provider facts without depending on this Hoomans UI or duplicating trader state.
+The implementation is Hoomans-owned and optional for DynamicTrading. DTAbstract/DTLive can continue to consume shared Core actor knowledge and provider facts without depending on this Hoomans UI or duplicating trader state.

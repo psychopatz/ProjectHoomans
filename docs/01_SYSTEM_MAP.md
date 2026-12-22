@@ -178,7 +178,7 @@
 
 ## Server
 - `PNC_Server` and `PNC_Server_Lifecycle`: authority tick, bounded SP fairness guard for `server_finish.dialogue_beats`, full sync, debug commands, and deterministic 4-stage startup wired to `PsychopatzCore.WorldReadiness` (`OnPersistenceLoaded` -> `OnWorldAnchored` -> `OnSimulationReady`)
-- `PopulationDirector` (`Public/PNC_PopulationDirector_{API,Diagnostics}`, `Internal/PNC_PopulationDirector_{ReadinessGate,QueueProcessing}`, `Internal/PNC_PopulationSort`, `PNC_WorldPopulationEvents`): reversible `WAITING_WORLD_ANCHOR` readiness barrier, Kahlua2-safe deterministic settlement/group generation across SP and delayed-connect Dedicated MP, and replayable `PNC.WorldPopulation.Events.WorldSeedCommitted` signal (consumed by `DTHoomans` caravan materialization)
+- `PopulationDirector` (`Public/PNC_PopulationDirector_{API,Diagnostics}`, `Internal/PNC_PopulationDirector_{ReadinessGate,QueueProcessing}`, `Internal/PNC_PopulationSort`, `PNC_WorldPopulationEvents`): reversible `WAITING_WORLD_ANCHOR` readiness barrier, Kahlua2-safe deterministic settlement/group generation across SP and delayed-connect Dedicated MP, and replayable `PNC.WorldPopulation.Events.WorldSeedCommitted` signal (consumed by `DTLive` caravan materialization)
 - `PNC_PlayerCharacterService`: authoritative UUID registry, claim validation,
   entity-key resolution, death state, and runtime bindings
 - `PNC_PlayerCharacterLifecycle`: guarded Build 42 callbacks plus a throttled

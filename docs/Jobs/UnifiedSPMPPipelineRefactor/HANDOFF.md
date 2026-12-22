@@ -10,7 +10,7 @@
 | Repository | Path | Branch | Verified `HEAD` | Active Runtime Tree | Evidence Tier |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `psychopatzCore` | `/home/psychopatz/Zomboid/Workshop/psychopatzCore` | `main` | `6da931a53c2db29c74e5fc6c01d07f54d44ce2eedf1` | `Contents/mods/PsychopatzCore/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
-| `DynamicTrading` | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `3cf36c9287c9c3f88d71634dfe1ddac1e138006d` | `Contents/mods/{DTCommon,DTAbstract,DTHoomans}/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
+| `DynamicTrading` | `/home/psychopatz/Zomboid/Workshop/DynamicTrading` | `main` | `3cf36c9287c9c3f88d71634dfe1ddac1e138006d` | `Contents/mods/{DTCommon,DTAbstract,DTLive}/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
 | `Zomboid-devSkills` | `/home/psychopatz/Desktop/Projects/Zomboid-devSkills` | `main` | `bff4f9b83c53cdb87d0d029f454f9718fe7273cd` | `skills/pz-sp-mp-architecture/` + `.agents/skills/` | `STATIC_ONLY` |
 | `ProjectHoomans` | `/home/psychopatz/Zomboid/Workshop/ProjectHoomans` | `main` | `phase_commit: self` | `Contents/mods/ProjectHoomans/{common,42.23}` | `TEST_VERIFIED` + `STATIC_ONLY` |
 
@@ -25,7 +25,7 @@
 ## Summary of Delivered Changes (`R0–R6`)
 1. **`psychopatzCore` (`R1–R2`):** Unified `PC_RuntimeRole` capabilities (`HasServerAuthority`, `HasLocalClient`, `HasRemoteClients`, `IsLocalPlayer`, `GetMode`), fixed SP `PC_CapabilityResolver` server-role admission, added `PC_Players`, 4-stage `PC_WorldReadiness`, `PC_EngineSignals`, `PC_Transport` (bounded non-reentrant `TickBus` loopback + flat-payload validation + `safeBoundary`), Kahlua2-safe `PC_Util` extensions, and `PC_TickBus` buses; migrated Core bootstrap and projection servers.
 2. **`ProjectHoomans` (`R3–R4`, `R6`):** Wired `PNC_Server_Lifecycle` & `SurvivorWorldExtensions` onto `PC_WorldReadiness`, modularized `PopulationDirector`, removed permanent `CORE_GENERATION_REQUIRED` suppression latching, emitted replayable `PNC.WorldPopulation.Events.WorldSeedCommitted`, restored SP `InteractionLifecyclePersistence` provenance & emote/greeting/encounter `PC_Transport` loopback, migrated environmental/alarm dialogue beats onto `PC_EngineSignals`, protected SP `dialogue_beats` with a bounded fairness ceiling, fixed Listen-Host NPC voice silencing (`HasLocalClient()`), decomposed `SceneAdopters.lua` (4 slices) and `PNC_SocialEventHooks_CombatAdapter_Awareness.lua` (3 slices), and enhanced `BeatsAudit` drop/delivery telemetry.
-3. **`DynamicTrading` (`R5–R6`):** Migrated `DTCommon`, `DTAbstract`, and `DTHoomans` onto `PC_RuntimeRole`, `PC_WorldReadiness`, `PC_TickBus`, `PC_Transport`, `PC_Players`, `PC_EngineSignals`, and `PC_Util.sort`/`safeBoundary`; subscribed `DTHoomans` caravan materialization to `PNC.WorldPopulation.Events.WorldSeedCommitted`; decomposed `DTHoomans_CaravanService.lua` (3 slices); verified both Profile A (Standalone `PNC == nil`) and Profile B (Expanded `ProjectHoomans`) across SP and Delayed-Connect Dedicated MP.
+3. **`DynamicTrading` (`R5–R6`):** Migrated `DTCommon`, `DTAbstract`, and `DTLive` onto `PC_RuntimeRole`, `PC_WorldReadiness`, `PC_TickBus`, `PC_Transport`, `PC_Players`, `PC_EngineSignals`, and `PC_Util.sort`/`safeBoundary`; subscribed `DTLive` caravan materialization to `PNC.WorldPopulation.Events.WorldSeedCommitted`; decomposed `DTLive_CaravanService.lua` (3 slices); verified both Profile A (Standalone `PNC == nil`) and Profile B (Expanded `ProjectHoomans`) across SP and Delayed-Connect Dedicated MP.
 
 ---
 
@@ -34,10 +34,10 @@
 Use **fresh clean saves** (zero legacy save migration bridges exist by design) on Project Zomboid Build `42.23`:
 
 ### 1. Dedicated MP — Clean New Save (0-Player Startup -> Delayed Join)
-- [ ] Start a fresh Dedicated Server with `PsychopatzCore` + `ProjectHoomans` + `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTHoomans`) enabled and let it idle for ~30–60 seconds with **0 players connected**.
+- [ ] Start a fresh Dedicated Server with `PsychopatzCore` + `ProjectHoomans` + `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTLive`) enabled and let it idle for ~30–60 seconds with **0 players connected**.
   - **Expect:** No `CORE_GENERATION_REQUIRED` failures or `SurvivorWorld` bootstrap stack traces in server `console.txt`; `PopulationDirector` holds cleanly in `WAITING_WORLD_ANCHOR`.
 - [ ] Connect the first player and play ~1–2 in-game hours.
-  - **Expect:** `PC_WorldReadiness` transitions cleanly `PERSISTENCE_LOADED -> WORLD_ANCHORED -> SIMULATION_ACTIVE`; starter AI factions (`POP_FACTION_*`), settlements (`POP_COMMUNITY_*`), mobile groups (`POP_GROUP_*`), and `DTHoomans` caravans (`caravan_faction_*` / `dt.trader.caravan.*`) generate and persist cleanly into `trading/traders_*` and `PsychopatzCore` actor buckets.
+  - **Expect:** `PC_WorldReadiness` transitions cleanly `PERSISTENCE_LOADED -> WORLD_ANCHORED -> SIMULATION_ACTIVE`; starter AI factions (`POP_FACTION_*`), settlements (`POP_COMMUNITY_*`), mobile groups (`POP_GROUP_*`), and `DTLive` caravans (`caravan_faction_*` / `dt.trader.caravan.*`) generate and persist cleanly into `trading/traders_*` and `PsychopatzCore` actor buckets.
 - [ ] Trigger a house alarm or gunshots/ambient sounds near calm NPCs and initiate player emotes/greetings/trader referral.
   - **Expect:** Clients receive exactly-once speech bubbles, overhead flavor, and NPC voice triggers with no `sendServerCommand` serialization errors.
 
@@ -52,7 +52,7 @@ Use **fresh clean saves** (zero legacy save migration bridges exist by design) o
   - **Expect:** Host local player hears NPC voices and receives speech/trade UI updates **once** via loopback (no voice silencing and no double delivery); remote player receives updates once via `sendServerCommand`.
 
 ### 4. Standalone `DynamicTrading` (`ProjectHoomans` Disabled) — SP & Dedicated MP
-- [ ] Launch a fresh SP save and a fresh Dedicated MP save with `PsychopatzCore` + `DTCommon` + `DTAbstract` only (`ProjectHoomans` and `DTHoomans` OFF).
+- [ ] Launch a fresh SP save and a fresh Dedicated MP save with `PsychopatzCore` + `DTCommon` + `DTAbstract` only (`ProjectHoomans` and `DTLive` OFF).
   - **Expect:** Bootstrap completes cleanly with zero missing-`PNC` errors; radio/abstract trading, `DTCommon.MarketEvents`, and storage sync work identically in SP and MP.
 
 ## Blockers

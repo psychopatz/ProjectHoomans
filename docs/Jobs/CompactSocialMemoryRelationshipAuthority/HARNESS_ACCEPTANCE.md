@@ -178,6 +178,6 @@ Before final user live-test status:
 - assert PNC-owned morale, conduct, bond and journal extension state survives independently;
 - reload and reconstruct the normal PNC runtime view from Core plus PNC extension;
 - verify a supported pre-cleanup PNC save migrates generic state into Core exactly once and the next save uses the new single-authority shape;
-- rerun semantic evidence, SocialEvent, relationship, conduct and combined DTAbstract or DTHoomans continuity tests.
+- rerun semantic evidence, SocialEvent, relationship, conduct and combined DTAbstract or DTLive continuity tests.
 
 **Verified under H7/H8 (P10-P12):** Passed via `pnc_portable_social_convergence_smoke` (Section 5), `psychopatz_social_single_persistence_authority_smoke`, `26/26` H8 scoped suite, `core_lua` `66/66`, `dynamic_trading` `90/90`, and `1,065/1,070` full Hoomans Lua sweep.

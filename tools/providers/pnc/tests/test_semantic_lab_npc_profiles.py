@@ -13,7 +13,7 @@ from tools.providers.pnc.tests.worker_reuse import WarmWorkerTestMixin
 class SemanticLabNpcProfileTests(WarmWorkerTestMixin, unittest.TestCase):
     def test_presets_replace_capability_specific_state_without_losing_inventory(self) -> None:
         trader = apply_npc_profile(DEFAULT_SCENARIO, "trader")
-        self.assertEqual(trader["runtime"]["availableMods"], {"DTHoomans": True})
+        self.assertEqual(trader["runtime"]["availableMods"], {"DTLive": True})
         self.assertEqual(trader["npc"]["role"], "trader")
         self.assertEqual(
             trader["npc"]["inventory"], DEFAULT_SCENARIO["npc"]["inventory"]
@@ -56,7 +56,7 @@ class SemanticLabNpcProfileTests(WarmWorkerTestMixin, unittest.TestCase):
                 self.assertEqual(dynamic_load["requested"], profile == "trader")
                 self.assertNotIn("projecthoomans:trade", category_ids)
                 self.assertEqual(
-                    "dthoomans:caravan_referral" in category_ids,
+                    "dtlive:caravan_referral" in category_ids,
                     profile == "trader",
                 )
 

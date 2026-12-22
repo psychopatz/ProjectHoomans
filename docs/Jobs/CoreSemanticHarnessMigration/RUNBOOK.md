@@ -26,7 +26,7 @@ Run and record at each relevant gate:
 1. Core-only harness.
 2. PNC with Core and without DT.
 3. DTAbstract with Core and without PNC.
-4. DTHoomans with explicit PNC and DT providers.
+4. DTLive with explicit PNC and DT providers.
 5. Combined semantic suggestions, identity disclosure, and radio/world-discovery flow.
 
 Run focused tests first, then the repository suites and deterministic CodeBuilder regeneration. Native Project Zomboid validation remains a user-owned handoff unless explicitly requested.

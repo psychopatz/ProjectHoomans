@@ -5,7 +5,7 @@
 Native diagnostics showed Hoomans records whose `coreActorID` could not be
 resolved by Core, followed by Core group commits that referenced Hoomans
 factions missing from the canonical SurvivorWorld registry. These are partial
-migration failures, not a reason for DTAbstract or DTHoomans to maintain a
+migration failures, not a reason for DTAbstract or DTLive to maintain a
 second harness.
 
 ## Contract
@@ -17,7 +17,7 @@ second harness.
   an already-canonical Core record during repair.
 - Repair order is factions, locations, communities, then groups so Core's
   dependency checks are satisfied.
-- DTAbstract and DTHoomans continue to consume the same Core actor/world
+- DTAbstract and DTLive continue to consume the same Core actor/world
   contracts; no DT-specific or Hoomans import is added to Core.
 
 ## Evidence and gate

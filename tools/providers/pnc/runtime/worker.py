@@ -55,9 +55,9 @@ class LuaSemanticWorker(SemanticWorker):
             config is None
             and preset is None
             and isinstance(scenario, dict)
-            and bool(((scenario.get("runtime") or {}).get("availableMods") or {}).get("DTHoomans"))
+            and bool(((scenario.get("runtime") or {}).get("availableMods") or {}).get("DTLive"))
         ):
-            preset = "pnc-with-dthoomans"
+            preset = "pnc-with-dtlive"
         self.config = config or HarnessConfig.discover(
             repository=repository or REPOSITORY,
             core_repository=core_repository or CORE_REPOSITORY,

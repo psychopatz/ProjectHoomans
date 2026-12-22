@@ -149,7 +149,7 @@ Audit first:
 - GroupNeeds, IndividualNeeds and starvation/health consequences;
 - abstract scavenging, faction/mobile-group behavior and encounter systems;
 - WorldKnowledge fact/provenance;
-- Dynamic Trading MarketEvents/MarketEventProducer/SettlementMarket and DTHoomans adapters.
+- Dynamic Trading MarketEvents/MarketEventProducer/SettlementMarket and DTLive adapters.
 
 Implement only the smallest reusable shared mechanism required by evidence.
 

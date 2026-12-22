@@ -41,13 +41,13 @@ class RuntimeConfigTests(unittest.TestCase):
     def test_dynamic_trading_uses_newest_shared_module_runtime(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for module in ("DTCommon", "DTHoomans"):
+            for module in ("DTCommon", "DTLive"):
                 module_root = root / "Contents/mods" / module
                 (module_root / "42.20").mkdir(parents=True)
             (root / "Contents/mods/DTCommon/42.21").mkdir()
 
             self.assertEqual(
-                discover_shared_runtime(root, ("DTCommon", "DTHoomans")),
+                discover_shared_runtime(root, ("DTCommon", "DTLive")),
                 "42.20",
             )
 
@@ -62,7 +62,7 @@ class RuntimeConfigTests(unittest.TestCase):
         self.assertIn("PsychopatzCore", spec.provider_ids)
         self.assertIn("ProjectHoomans", spec.provider_ids)
         self.assertNotIn("DTCommon", config.provider_ids)
-        self.assertNotIn("DTHoomans", config.provider_ids)
+        self.assertNotIn("DTLive", config.provider_ids)
         self.assertEqual(spec.materialization_mode, "physical")
         self.assertEqual(
             spec.neutral_environment()["SEMANTIC_HARNESS_MATERIALIZATION_MODE"],

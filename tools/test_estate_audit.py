@@ -148,7 +148,7 @@ SUPERSEDED_ENTRIES = {
     "tools/providers/pnc/tests/test_contextual_dynamic_trading.py": {
         "evidence": [
             "ProjectHoomans commit 8f4ca4a4 removed the Hoomans trade graph and routes trader Talk through the shared opener",
-            "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained only DTHoomans caravan referral content",
+            "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained only DTLive caravan referral content",
             "replacement ownership and parity families passed 5/5 focused modules",
         ],
         "overlap": "all four cases required the retired projecthoomans:trade provider/category; replacement tests cover the current DTCommon owner and Hoomans referral boundary",

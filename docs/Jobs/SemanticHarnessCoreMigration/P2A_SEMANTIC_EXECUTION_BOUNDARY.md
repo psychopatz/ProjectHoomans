@@ -28,7 +28,7 @@ fixtures; it is an adopter adapter, not Core engine code.
    and materialization metadata.
 2. Implement the contract in Hoomans through explicit callbacks over its
    existing PNC services.
-3. Add a DTCommon adapter that can operate abstractly and a DTHoomans adapter
+3. Add a DTCommon adapter that can operate abstractly and a DTLive adapter
    that can request physical materialization, without duplicating the worker.
 4. Move only generic turn/result and interaction-envelope orchestration after
    both adapters pass the contract tests.

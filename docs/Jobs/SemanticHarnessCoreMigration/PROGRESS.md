@@ -17,7 +17,7 @@ The supported compositions are:
 
 - `pnc`: Core + Project Hoomans.
 - `dtabstract`: Core + DTCommon + DTAbstract.
-- `pnc-with-dthoomans`: Core + Project Hoomans + DTCommon + DTHoomans.
+- `pnc-with-dtlive`: Core + Project Hoomans + DTCommon + DTLive.
 
 Runtime bootstrap entrypoints are loaded from the live Core, Project Hoomans,
 and Dynamic Trading repositories. No fixture copy or legacy provider shim is
@@ -31,20 +31,20 @@ used for activation.
 - Made `ActivationPlan` carry ordered live bootstrap entries.
 - Added headless Lua bootstrap loading and activation-mod projection.
 - Removed the old provider registry/profile-loader modules and their tests.
-- Removed Core and standalone DTHoomans from the public preset catalog.
+- Removed Core and standalone DTLive from the public preset catalog.
 - Kept future expansion selection data-driven through manifests and custom provider IDs.
 
 ### Project Hoomans
 
 - Removed the PNC adapter-registration shim.
-- Uses the shared Core activation plan for PNC and DTHoomans loading.
+- Uses the shared Core activation plan for PNC and DTLive loading.
 - Dynamic Trading selection is derived from active providers, not scenario fixture flags.
 - Preserved PNC production policy and its actual live runtime files.
 
 ### Dynamic Trading
 
-- Declares DTCommon, DTAbstract, and DTHoomans through one provider manifest.
-- Declares direct Core dependencies in the DTAbstract and DTHoomans mod metadata.
+- Declares DTCommon, DTAbstract, and DTLive through one provider manifest.
+- Declares direct Core dependencies in the DTAbstract and DTLive mod metadata.
 - Removed the standalone Dynamic Trading adapter-registration shim and tests.
 
 ## Developer-side evidence
@@ -52,13 +52,13 @@ used for activation.
 - Core semantic harness suite: 55 tests passed.
 - PNC runtime configuration slice: 4 tests passed.
 - Live `run_harness.sh` smoke checks passed for `pnc`, `dtabstract`, and
-  `pnc-with-dthoomans`, including real bootstrap entrypoints and provider IDs.
+  `pnc-with-dtlive`, including real bootstrap entrypoints and provider IDs.
 - `luac -p` passed for the changed Core and PNC worker modules.
 - No Workshop publication or native Project Zomboid process was performed.
 
 ## Remaining user-owned gate
 
 Run the native SP/MP matrix against real saves: composition toggles, restart
-persistence, DTAbstract abstract interaction, DTHoomans physical materialization,
+persistence, DTAbstract abstract interaction, DTLive physical materialization,
 and shared conversation/trade behavior. This is outside the developer-side
 filesystem/runtime harness gate.

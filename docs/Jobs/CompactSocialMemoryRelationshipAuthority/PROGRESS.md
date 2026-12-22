@@ -16,7 +16,7 @@
   - Scoped Hoomans social/conduct/semantic-evidence/convergence suite: `26/26` PASS (1.30s).
   - Full Hoomans Lua suite: `1,065/1,070` PASS — 0 portable-social/relationship/conduct/semantic regressions (failures are only the 4 pre-existing unrelated baselines `pnc_animation_scene_debug_routes_smoke`, `pnc_context_debug_smoke`, `pnc_population_director_smoke`, `pz_custom_translation_manager_smoke` plus 1 unrelated concurrent dirty test `pnc_starting_companion_ui_interaction_smoke`).
   - Kahlua verification: `0` errors on all 9 modified Hoomans production Lua files.
-  - Parent Core `core_lua`: `66/66` PASS (including `psychopatz_social_single_persistence_authority_smoke` exercising DTAbstract -> DTHoomans -> DTAbstract + Hoomans extensions + SemanticEvidence + Conduct + SocialEvents); `reconcile.py --check` clean; DynamicTrading `DT6`: `90/90` PASS.
+  - Parent Core `core_lua`: `66/66` PASS (including `psychopatz_social_single_persistence_authority_smoke` exercising DTAbstract -> DTLive -> DTAbstract + Hoomans extensions + SemanticEvidence + Conduct + SocialEvents); `reconcile.py --check` clean; DynamicTrading `DT6`: `90/90` PASS.
 
 ## Immediate Next Chunk
 

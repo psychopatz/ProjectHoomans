@@ -1084,7 +1084,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             actorId = "dt:legacy:member:1",
             identitySeed = "dt-legacy-member-seed",
             providerLease = {
-                provider = "DTHoomans",
+                provider = "DTLive",
                 owner = "DynamicTrading",
                 state = "abstract",
             },
@@ -1125,7 +1125,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             and updated.extensions["PsychopatzCore.SurvivorWorld"] or nil
         T.truthy(identity and identity.project == true,
             "reconcile did not add the Core projection hint")
-        T.truthy(identity and identity.providerID == "DTHoomans",
+        T.truthy(identity and identity.providerID == "DTLive",
             "reconcile did not preserve the provider identity")
         T.truthy(affiliation and affiliation.factionID == "faction:legacy:trader",
             "reconcile did not carry Hoomans faction affiliation to Core")
@@ -1152,7 +1152,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
 
         actor.providerLease = {
             leaseID = "lease:abstract",
-            provider = "DTHoomans",
+            provider = "DTLive",
             state = "abstract",
         }
 
@@ -1209,7 +1209,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             end
             nextActor.providerLease = {
                 leaseID = "lease:materialized",
-                provider = "DTHoomans",
+                provider = "DTLive",
                 state = "materialized",
                 bodyID = body.bodyID,
             }
@@ -1359,7 +1359,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         })
         T.truthy(leased, leaseReason)
         T.equal(leased.providerLease.provider, "ProjectHoomans",
-            "Hoomans provider remains standalone when DTHoomans is absent")
+            "Hoomans provider remains standalone when DTLive is absent")
 
         local body = { bodyID = "body:p8:hoomans" }
         local stamped = false
@@ -2417,7 +2417,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             actorId = "actor:hotplug:colonist_elena",
             identitySeed = "seed-hotplug-elena",
             archetypeID = "colonist.scout",
-            providerLease = { leaseID = "lease:elena:1", provider = "DTHoomans", owner = "ProjectHoomans" },
+            providerLease = { leaseID = "lease:elena:1", provider = "DTLive", owner = "ProjectHoomans" },
         })
         T.truthy(colonistActor, createErr2)
 
@@ -2648,16 +2648,16 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             return simulatedDTStorage.t and simulatedDTStorage.t[id] or nil
         end
 
-        DTHoomans = DTHoomans or {}
-        DTHoomans.Settlement = DTHoomans.Settlement or {}
-        DTHoomans.Settlement.TraderIDForFaction = function(factionID)
+        DTLive = DTLive or {}
+        DTLive.Settlement = DTLive.Settlement or {}
+        DTLive.Settlement.TraderIDForFaction = function(factionID)
             return factionID == "faction_test_resident"
                 and "trader:hotplug:test" or nil
         end
-        DTHoomans.Settlement.MarkTraderVisit = function()
+        DTLive.Settlement.MarkTraderVisit = function()
             return true
         end
-        DTHoomans.Settlement.ActiveCommunityForFaction = function(factionID)
+        DTLive.Settlement.ActiveCommunityForFaction = function(factionID)
             if factionID == "faction_test_resident" then
                 return { id = "community_home_123", status = "active" }
             end
@@ -2665,8 +2665,8 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         end
 
         T.load(
-            "../DynamicTrading/Contents/mods/DTHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/"
-                .. "DTHoomans/DTHoomans_ResidentExcursion.lua"
+            "../DynamicTrading/Contents/mods/DTLive/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/"
+                .. "DTLive/DTLive_ResidentExcursion.lua"
         )
 
         DTCommon.PlacePresentation.RegisterResolver(
@@ -2698,7 +2698,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
 
         -- 4B: PREPARING projects canonical destination/origin/current state.
         do
-            local ok, reason = DTHoomans.ResidentExcursion.OnExcursion({
+            local ok, reason = DTLive.ResidentExcursion.OnExcursion({
                 id = "run_prepare_1",
                 state = "PREPARING",
                 purpose = "commercial_run",
@@ -2724,7 +2724,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
 
         -- 4C: OUTBOUND -> VISITING preserves one canonical travel state.
         do
-            local ok, reason = DTHoomans.ResidentExcursion.OnExcursion({
+            local ok, reason = DTLive.ResidentExcursion.OnExcursion({
                 id = "run_outbound_1",
                 state = "OUTBOUND",
                 stateAt = 110,
@@ -2741,7 +2741,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             T.equal(testTraderRecord.ca.journeyState, "outbound",
                 "Outbound journey state")
 
-            ok, reason = DTHoomans.ResidentExcursion.OnExcursion({
+            ok, reason = DTLive.ResidentExcursion.OnExcursion({
                 id = "run_visiting_1",
                 state = "VISITING",
                 stateAt = 111,
@@ -2759,7 +2759,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
 
         -- 4D: RETURNING_HOME -> AT_HOME clears stale destination.
         do
-            local ok, reason = DTHoomans.ResidentExcursion.OnExcursion({
+            local ok, reason = DTLive.ResidentExcursion.OnExcursion({
                 id = "run_return_1",
                 state = "RETURNING_HOME",
                 stateAt = 112,
@@ -2774,7 +2774,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             T.equal(testTraderRecord.ca.destinationSettlementID,
                 "community_home_123", "Return destination is home")
 
-            ok, reason = DTHoomans.ResidentExcursion.OnExcursion({
+            ok, reason = DTLive.ResidentExcursion.OnExcursion({
                 id = "run_home_1",
                 state = "AT_HOME",
                 stateAt = 113,
@@ -3000,7 +3000,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
                 actorId = "actor:hotplug:idempotence",
                 identitySeed = "seed-idempotence",
                 archetypeID = "colonist.scout",
-                providerLease = { leaseID = "lease:idem:1", provider = "DTHoomans", owner = "ProjectHoomans" },
+                providerLease = { leaseID = "lease:idem:1", provider = "DTLive", owner = "ProjectHoomans" },
             })
             local testRecord = {
                 id = "npc:idem:1",

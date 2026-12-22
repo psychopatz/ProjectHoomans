@@ -9,10 +9,10 @@ local function packagedRoot(context, modID)
     if tostring(modID) == "PsychopatzCore" then
         return context.coreRepository .. "/Contents/mods/PsychopatzCore/common"
     end
-    if tostring(modID) == "DTHoomans" then
+    if tostring(modID) == "DTLive" then
         if not context.dynamicTradingRuntime then return nil end
         return context.dynamicTradingRepository
-            .. "/Contents/mods/DTHoomans/" .. context.dynamicTradingRuntime
+            .. "/Contents/mods/DTLive/" .. context.dynamicTradingRuntime
     end
     if tostring(modID) == "DTCommon" then
         return context.dynamicTradingRepository

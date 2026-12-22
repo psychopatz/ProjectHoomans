@@ -16,7 +16,7 @@ after this handoff is recorded.
 - PNC and DT retain only provider adapters/content outside the harness
   namespace. The DT conversation pack is sourced from DynamicTrading and is
   optional when compiling PNC-only output.
-- Profiles are explicit: `core`, `pnc`, `dtabstract`, `dthoomans`, and
+- Profiles are explicit: `core`, `pnc`, `dtabstract`, `dtlive`, and
   `combined`; DTAbstract does not require PNC.
 
 ## Verification evidence

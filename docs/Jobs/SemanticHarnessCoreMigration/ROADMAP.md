@@ -12,7 +12,7 @@ live repositories, and expose the same contract to the GUI, CLI, and workers.
   plans, runtime bootstrap loading, transport, worker lifecycle, and generic
   UI/CLI selection.
 - Project Hoomans owns PNC semantic/world policy and its provider manifest.
-- Dynamic Trading owns DTCommon, DTAbstract, DTHoomans policy and its provider
+- Dynamic Trading owns DTCommon, DTAbstract, DTLive policy and its provider
   manifest.
 - Future expansions add manifests and data presets; Core does not gain product
   branches.
@@ -27,7 +27,7 @@ live repositories, and expose the same contract to the GUI, CLI, and workers.
    `runtimeBootstraps` reports actual existing files and provider adapters load.
 3. **Adopter convergence.** PNC and Dynamic Trading consume the same plan;
    fixture flags and old adapter-registration shims do not control activation.
-   Gate: PNC, DTAbstract, and DTHoomans live smoke checks pass.
+   Gate: PNC, DTAbstract, and DTLive live smoke checks pass.
 4. **Surface and regression coverage.** GUI/CLI expose only canonical product
    compositions and tests cover future manifest-based providers. Gate: Core
    suite, focused PNC configuration tests, syntax checks, and `run_harness.sh`

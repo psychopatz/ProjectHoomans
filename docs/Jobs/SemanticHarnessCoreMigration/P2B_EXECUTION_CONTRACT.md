@@ -27,6 +27,6 @@ materialization mode is `physical`.
 ## Next provider gates
 
 DTCommon/DTAbstract must register the same callback surface with
-`materializationMode = abstract`; DTHoomans may register `physical`. The next
+`materializationMode = abstract`; DTLive may register `physical`. The next
 chunk must add those provider descriptors/adapters and contract tests before
 moving any mixed Hoomans conversation module.

@@ -2513,8 +2513,8 @@ T.suite("social_relationships.social_relationships_alpha", function()
         )
         T.truthy(Adapter and providers.ProjectHoomans,
             "Project Hoomans did not register the Core knowledge adapter")
-        T.truthy(providers.DTHoomans,
-            "DTHoomans did not reuse the Project Hoomans knowledge adapter")
+        T.truthy(providers.DTLive,
+            "DTLive did not reuse the Project Hoomans knowledge adapter")
         T.truthy(providers["hover:ProjectHoomans"],
             "Project Hoomans did not register the shared Core hover adapter")
 

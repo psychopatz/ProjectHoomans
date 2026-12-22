@@ -8,7 +8,7 @@ The executable Semantic Harness, launcher, UI, inspection, generic testing,
 mod manager, and Core contracts are owned by PsychopatzCore under
 `tools/semantic_harness`. Launch the shared harness from Core with
 `--preset pnc --repository <ProjectHoomans>` or compose it with Dynamic
-Trading using `--preset pnc-with-dthoomans`. This provider package must not
+Trading using `--preset pnc-with-dtlive`. This provider package must not
 grow a second launcher or harness implementation.
 
 The provider manifest declares Project Hoomans' semantic, identity,

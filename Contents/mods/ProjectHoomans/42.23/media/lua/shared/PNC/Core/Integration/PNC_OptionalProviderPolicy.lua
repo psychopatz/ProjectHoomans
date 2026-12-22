@@ -18,7 +18,7 @@ local CORE_PROVIDER_IDS = {
     ProjectHoomans = true,
 }
 local REQUIRED_OPTIONAL_PROVIDERS = {
-    DTHoomans = true,
+    DTLive = true,
     DTAbstract = true,
 }
 
@@ -91,7 +91,7 @@ function Policy.ShouldProject(actor, entry)
     end
     local archetypeID = text(entry and entry.factionArchetypeID)
     if optionalArchetype(archetypeID) then
-        return Policy.IsAvailable("DTHoomans")
+        return Policy.IsAvailable("DTLive")
     end
     return true
 end

@@ -60,7 +60,7 @@ function TalkParity.StartProjection(context, value, view)
     local npc = scenario.npc or {}
     local dynamicTradingLoad = Runtime.dynamicTradingLoad or {
         requested = runtime.availableMods
-            and runtime.availableMods.DTHoomans == true or false,
+            and runtime.availableMods.DTLive == true or false,
         loaded = false,
         reason = "disabled",
     }

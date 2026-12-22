@@ -87,7 +87,7 @@ Requirements:
 
 ## H8 — Final Hoomans regression under parent P12 — ACCEPTED
 
-After Core P11 and player-identity cleanup, rerun Hoomans social, conduct, semantic evidence, reconnect alias, combined DTAbstract to DTHoomans continuity and persistence-footprint tests.
+After Core P11 and player-identity cleanup, rerun Hoomans social, conduct, semantic evidence, reconnect alias, combined DTAbstract to DTLive continuity and persistence-footprint tests.
 
 **Gate:** all Hoomans portable-social tests pass with no duplicate generic persistence and the known unrelated full-suite baseline is unchanged or improved.
 

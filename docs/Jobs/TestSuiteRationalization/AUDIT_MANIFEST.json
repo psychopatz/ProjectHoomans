@@ -21908,7 +21908,7 @@
       "assertionCalls": 1,
       "subjects": [
         "tests/pnc_npc_foundation_parity_baseline_smoke.lua",
-        "media/lua/shared/DTHoomans/",
+        "media/lua/shared/DTLive/",
         "media/lua/shared/DTAbstract/",
         "media/lua/shared/DTCommon/"
       ],
@@ -27969,7 +27969,7 @@
         "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_SemanticPack.lua",
         "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_WorldKnowledge.lua",
         "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_PlacePresentation.lua",
-        "../DynamicTrading/Contents/mods/DTHoomans/42.20/media/lua/server/",
+        "../DynamicTrading/Contents/mods/DTLive/42.20/media/lua/server/",
         "media/lua/shared/",
         "media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua",
         "media/lua/shared/DTCommon/DTCommon_TraderService.lua",
@@ -45869,7 +45869,7 @@
       ],
       "reviewEvidence": [
         "ProjectHoomans commit 8f4ca4a4 removed the Hoomans trade graph and routes trader Talk through the shared opener",
-        "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained only DTHoomans caravan referral content",
+        "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained only DTLive caravan referral content",
         "replacement ownership and parity families passed 5/5 focused modules"
       ],
       "reviewState": "REVIEWED",
@@ -50100,7 +50100,7 @@
       ],
       "reviewEvidence": [
         "Inspected tools/semantic_harness/tests/test_runtime_config.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/runtime_config.",
-        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_runtime_config.py', 'Runtime-version discovery tests shared by the harness and Lua smoke runner.', 'DTCommon', 'DTHoomans', 'Contents/mods/DTCommon/42.21']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_runtime_config.py', 'Runtime-version discovery tests shared by the harness and Lua smoke runner.', 'DTCommon', 'DTLive', 'Contents/mods/DTCommon/42.21']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
         "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
         "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_discover_newest_runtime_uses_numeric_order', 'test_discover_newest_runtime_rejects_missing_numeric_directory', 'test_dynamic_trading_uses_newest_shared_module_runtime'], 'imports': ['__future__', 'pathlib', 'tempfile', 'tools.semantic_harness.runtime.config', 'unittest']}.",
         "Cost observed in manifest: {'testMethods': 3, 'testClasses': 0, 'assertionCalls': 3}; history tip: 0e2d5a23 feat: Add dynamic trading repository and runtime discovery to harness configuration.",
@@ -50849,7 +50849,7 @@
       ],
       "reviewEvidence": [
         "Inspected tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/semantic_lab_npc_profiles.",
-        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'Semantic Lab profile presets exercise the production worker seam.', 'runtime', 'DTHoomans', 'inventory', 'semantic_hub', 'semantic_hub.whats_up', 'projecthoomans:trade', 'dthoomans:caravan_referral']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'Semantic Lab profile presets exercise the production worker seam.', 'runtime', 'DTLive', 'inventory', 'semantic_hub', 'semantic_hub.whats_up', 'projecthoomans:trade', 'dtlive:caravan_referral']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
         "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
         "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_presets_replace_capability_specific_state_without_losing_inventory', 'test_profiles_change_real_suggestions_and_trade_preflight'], 'imports': ['__future__', 'copy', 'tools.semantic_harness.runtime.npc_profiles', 'tools.semantic_harness.runtime.scenario', 'tools.semantic_harness.runtime.worker', 'unittest']}.",
         "Cost observed in manifest: {'testMethods': 2, 'testClasses': 0, 'assertionCalls': 12}; history tip: c412d50c feat: enhance simulation workbench with NPC profile and language controls.",
@@ -50893,7 +50893,7 @@
       ],
       "reviewEvidence": [
         "Inspected tools/semantic_harness/tests/test_semantic_lab_persona_surface.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/semantic_lab_persona_surface.",
-        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_persona_surface.py', 'contracts for the production-backed Semantic Lab persona surface.', 'semantic.persona.catalog.v1', 'runtime', 'semanticLabMatrixLabel', 'pnc_friendly', 'relationship', 'pnc_reserved', 'semantic.persona.matrix.v1', 'actorConversationContext', 'runtime.mode', 'runtime.language', 'player.inventory', 'inventory', 'npc.relationshipState', 'relationship.approval', 'relationship.respect', 'relationship.familiarity', 'relationship.revision', 'relationship.identityTrust', 'runtime.DTHoomans', 'npc.inventory', 'runtime.commandResponses', 'runtime.nativeTranslations']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_persona_surface.py', 'contracts for the production-backed Semantic Lab persona surface.', 'semantic.persona.catalog.v1', 'runtime', 'semanticLabMatrixLabel', 'pnc_friendly', 'relationship', 'pnc_reserved', 'semantic.persona.matrix.v1', 'actorConversationContext', 'runtime.mode', 'runtime.language', 'player.inventory', 'inventory', 'npc.relationshipState', 'relationship.approval', 'relationship.respect', 'relationship.familiarity', 'relationship.revision', 'relationship.identityTrust', 'runtime.DTLive', 'npc.inventory', 'runtime.commandResponses', 'runtime.nativeTranslations']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
         "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
         "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_catalog_reads_registered_traits_and_social_profile_dimensions', 'test_matrix_changes_production_style_and_restores_original_scenario', 'test_inspector_exposes_choice_realization_and_replay_trace', 'test_settings_collector_writes_lab_controls_into_existing_scenario'], 'imports': ['__future__', 'copy', 'json', 'tools.semantic_harness.inspection.conversation_inspector', 'tools.semantic_harness.runtime.scenario', 'tools.semantic_harness.runtime.worker', 'tools.semantic_harness.ui.dialogs.settings', 'unittest']}.",
         "Cost observed in manifest: {'testMethods': 4, 'testClasses': 0, 'assertionCalls': 32}; history tip: 9ed916e9 refactor(semantics): remove milestone and legacy naming.",
@@ -55728,7 +55728,7 @@
         "Authority/runtime boundary: ['inventory', 'live', 'mp', 'npc', 'relationship', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['.fixture_provider', '.state', '__future__', 'copy', 'pathlib', 'profiler_cli', 'profiler_config', 'sys', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: 3e0de10c feat: add read-only live profiler provider.",
         "Inspected tools/semantic_harness/runtime/npc_profiles.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/runtime.",
-        "Production/test subjects inspected: ['tools/semantic_harness/runtime/npc_profiles.py', 'Apply one Semantic Lab preset through the canonical scenario fields.', 'actorAuthority', 'DTHoomans']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/runtime/npc_profiles.py', 'Apply one Semantic Lab preset through the canonical scenario fields.', 'actorAuthority', 'DTLive']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/tests/test_contextual_semantic_hub.py', 'tools/semantic_harness/tests/test_contextual_talk_parity.py', 'tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'tools/semantic_harness/ui/dialogs/settings.py', 'tools/semantic_harness/ui/simulation_controls_builder.py', 'tools/semantic_harness/ui/workbench_scenario.py']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['authority', 'identity', 'mp', 'npc', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['__future__', 'copy', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: 73e1ac5d fix semantic dialogue runtime parity and workbench refresh.",
@@ -55774,7 +55774,7 @@
         "Authority/runtime boundary: ['inventory', 'live', 'mp', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['__future__', 'copy', 'dataclasses', 'enum', 'types', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: e633020f feat: import saved actors into isolated semantic runtime.",
         "Inspected tools/semantic_harness/runtime/state_providers.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/runtime.",
-        "Production/test subjects inspected: ['tools/semantic_harness/runtime/state_providers.py', 'Adopter-owned projections over the shared Core save reader.', 'Return a bounded semantic projection owned by this adopter.', 'SAVE', 'projecthoomans', 'ProjectHoomans', 'PNC_', 'PNC_PlayerCharacters', 'actors', 'PNC_Factions', 'PNC_Communities', 'DTHoomans_', 'knownActors', 'Collect adopter projections over one raw, validated save.', 'could not build semantic state catalog: {error}', 'semantic.state_catalog.v1', 'ProjectHoomansStateProvider', 'SaveStateProvider', 'SemanticStateCatalog']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/runtime/state_providers.py', 'Adopter-owned projections over the shared Core save reader.', 'Return a bounded semantic projection owned by this adopter.', 'SAVE', 'projecthoomans', 'ProjectHoomans', 'PNC_', 'PNC_PlayerCharacters', 'actors', 'PNC_Factions', 'PNC_Communities', 'DTLive_', 'knownActors', 'Collect adopter projections over one raw, validated save.', 'could not build semantic state catalog: {error}', 'semantic.state_catalog.v1', 'ProjectHoomansStateProvider', 'SaveStateProvider', 'SemanticStateCatalog']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/runtime/save_browser.py', 'tools/semantic_harness/tests/test_save_browser.py']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['identity', 'mp', 'npc', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['.save_catalog', '.save_import', '__future__', 'copy', 'dataclasses', 'pathlib', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: ff3ef50b feat: add saved faction context workbench.",
@@ -56668,7 +56668,7 @@
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: c412d50c feat: enhance simulation workbench with NPC profile and language controls.",
         "Source contains the explicit markers ['removed']; reviewed as a current compatibility, migration, removal, or historical-regression assertion and retained unless a supported production path is disproven.",
         "Inspected tools/semantic_harness/ui/dialogs/settings.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/ui/dialogs.",
-        "Production/test subjects inspected: ['tools/semantic_harness/ui/dialogs/settings.py', 'Runtime scenario settings form and its side-effect-free draft parser.', 'runtime', 'relationshipState', 'relationship', 'runtime.{key}', 'startingRelationship', 'relationship.{key}', 'relationship.identityTrust', 'actorAuthority', 'player.inventory', 'player.inventory must be a JSON object', 'npc.inventory', 'npc.inventory must be a JSON object', 'inventory', 'runtime.commandResponses', 'runtime.commandResponses must be a JSON object', 'runtime.nativeTranslations', 'runtime.nativeTranslations must be a JSON object', 'nativeTranslations', 'runtime.DTHoomans', 'DTHoomans', 'npc.startingRelationship', 'Runtime']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/ui/dialogs/settings.py', 'Runtime scenario settings form and its side-effect-free draft parser.', 'runtime', 'relationshipState', 'relationship', 'runtime.{key}', 'startingRelationship', 'relationship.{key}', 'relationship.identityTrust', 'actorAuthority', 'player.inventory', 'player.inventory must be a JSON object', 'npc.inventory', 'npc.inventory must be a JSON object', 'inventory', 'runtime.commandResponses', 'runtime.commandResponses must be a JSON object', 'runtime.nativeTranslations', 'runtime.nativeTranslations must be a JSON object', 'nativeTranslations', 'runtime.DTLive', 'DTLive', 'npc.startingRelationship', 'Runtime']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tests/pnc_base_facilities_search_split_smoke.lua', 'tests/pnc_build_audit_smoke.lua', 'tests/pnc_colony_management_sections_smoke.lua', 'tests/pnc_combat_overlay_toggle_smoke.lua', 'tests/pnc_command_hub_child_controller_smoke.lua', 'tests/pnc_command_hub_registry_smoke.lua', 'tests/pnc_community_debug_model_smoke.lua', 'tests/pnc_debug_hub_settings_location_smoke.lua', 'tests/pnc_facility_capacity_smoke.lua', 'tests/pnc_husk_reaper_smoke.lua', 'tests/pnc_ingame_settings_location_smoke.lua', 'tests/pnc_inventory_ui_smoke.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Lab UI state/rendering and worker/session boundary']; assertions/methods: {'testMethods': [], 'imports': ['...inspection.rendering', '...runtime.npc_profiles', '...runtime.scenario', '.catalog_control', '__future__', 'copy', 'json', 'math', 'pathlib', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: 93ee0fe7 refactor: keep settings behind workbench ownership.",
@@ -57124,7 +57124,7 @@
       ],
       "reviewEvidence": [
         "Inspected tools/semantic_harness/lua/worker/CommandRouter_Persona.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/CommandRouter_Persona.",
-        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Persona.lua', 'pnc.relationship.kind.catalog.v1', 'PNC/Semantics/PNC_SpeechRealization', 'pnc.speech.realization.catalog.v1', 'PNC/Core/Factions/PNC_FactionConstants', 'semantic.persona.catalog.v1', 'DTHoomans', 'semantic.persona.preview.v1']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Persona.lua', 'pnc.relationship.kind.catalog.v1', 'PNC/Semantics/PNC_SpeechRealization', 'pnc.speech.realization.catalog.v1', 'PNC/Core/Factions/PNC_FactionConstants', 'semantic.persona.catalog.v1', 'DTLive', 'semantic.persona.preview.v1']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/CommandRouter.lua', 'tools/semantic_harness/lua/worker/CommandRouter_Session.lua', 'tools/semantic_harness/lua/worker/CommandRouter_Simulation.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
         "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: c5972ce8 refactor(arch): complete P5-P8 domain context architecture refactor.",
@@ -57569,7 +57569,7 @@
       ],
       "reviewEvidence": [
         "Inspected tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/CommandRouter_Simulation_RuntimeControls.",
-        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua', 'runtime.mode', 'Runtime', 'semantic_lab.harness', 'runtime.language', 'runtime.llmEnabled', 'runtime.providerAvailable', 'runtime.semanticDialogueEnabled', 'Semantic dialogue enabled', 'runtime.DTHoomans', 'runtime.availableMods.DTHoomans', 'Legacy world fallback for older scenarios; edit the owning actor field instead.', 'Actors']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua', 'runtime.mode', 'Runtime', 'semantic_lab.harness', 'runtime.language', 'runtime.llmEnabled', 'runtime.providerAvailable', 'runtime.semanticDialogueEnabled', 'Semantic dialogue enabled', 'runtime.DTLive', 'runtime.availableMods.DTLive', 'Legacy world fallback for older scenarios; edit the owning actor field instead.', 'Actors']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
         "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: 979497c0 refactor semantic harness worker operations for authoring, conversation, knowledge, matrix, and source management.",
@@ -59834,7 +59834,7 @@
       ],
       "reviewEvidence": [
         "Inspected tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/RuntimeEnvironment_ModFiles.",
-        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua', 'ProjectHoomans', '/Contents/mods/ProjectHoomans/common', 'DTHoomans', '/Contents/mods/DTHoomans/', 'DTCommon', '/Contents/mods/DTCommon/common']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua', 'ProjectHoomans', '/Contents/mods/ProjectHoomans/common', 'DTLive', '/Contents/mods/DTLive/', 'DTCommon', '/Contents/mods/DTCommon/common']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
         "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: ff2f68ce feat: adopt semantic evidence for gratitude replies and player affordances.",
@@ -125520,7 +125520,7 @@
       "reviewState": "REVIEWED",
       "subjects": [
         "tests/pnc_npc_foundation_parity_baseline_smoke.lua",
-        "media/lua/shared/DTHoomans/",
+        "media/lua/shared/DTLive/",
         "media/lua/shared/DTAbstract/",
         "media/lua/shared/DTCommon/"
       ],
@@ -142447,7 +142447,7 @@
         "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_SemanticPack.lua",
         "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_WorldKnowledge.lua",
         "../DynamicTrading/Contents/mods/DTCommon/42.20/media/lua/shared/DTCommon/DTCommon_PlacePresentation.lua",
-        "../DynamicTrading/Contents/mods/DTHoomans/42.20/media/lua/server/",
+        "../DynamicTrading/Contents/mods/DTLive/42.20/media/lua/server/",
         "media/lua/shared/",
         "media/lua/shared/DTCommon/DTCommon_CoreActorPolicy.lua",
         "media/lua/shared/DTCommon/DTCommon_TraderService.lua",
@@ -203236,7 +203236,7 @@
       "finalDisposition": "retained_runner_boundary_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/lua/worker/CommandRouter_Persona.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/CommandRouter_Persona.",
-        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Persona.lua', 'pnc.relationship.kind.catalog.v1', 'PNC/Semantics/PNC_SpeechRealization', 'pnc.speech.realization.catalog.v1', 'PNC/Core/Factions/PNC_FactionConstants', 'semantic.persona.catalog.v1', 'DTHoomans', 'semantic.persona.preview.v1']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Persona.lua', 'pnc.relationship.kind.catalog.v1', 'PNC/Semantics/PNC_SpeechRealization', 'pnc.speech.realization.catalog.v1', 'PNC/Core/Factions/PNC_FactionConstants', 'semantic.persona.catalog.v1', 'DTLive', 'semantic.persona.preview.v1']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/CommandRouter.lua', 'tools/semantic_harness/lua/worker/CommandRouter_Session.lua', 'tools/semantic_harness/lua/worker/CommandRouter_Simulation.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
         "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: c5972ce8 refactor(arch): complete P5-P8 domain context architecture refactor.",
@@ -203259,7 +203259,7 @@
           "pnc.speech.realization.catalog.v1",
           "PNC/Core/Factions/PNC_FactionConstants",
           "semantic.persona.catalog.v1",
-          "DTHoomans",
+          "DTLive",
           "semantic.persona.preview.v1"
         ],
         "callersInspected": [
@@ -203290,7 +203290,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/lua/worker/CommandRouter_Persona.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/CommandRouter_Persona.",
-          "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Persona.lua', 'pnc.relationship.kind.catalog.v1', 'PNC/Semantics/PNC_SpeechRealization', 'pnc.speech.realization.catalog.v1', 'PNC/Core/Factions/PNC_FactionConstants', 'semantic.persona.catalog.v1', 'DTHoomans', 'semantic.persona.preview.v1']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+          "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Persona.lua', 'pnc.relationship.kind.catalog.v1', 'PNC/Semantics/PNC_SpeechRealization', 'pnc.speech.realization.catalog.v1', 'PNC/Core/Factions/PNC_FactionConstants', 'semantic.persona.catalog.v1', 'DTLive', 'semantic.persona.preview.v1']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
           "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/CommandRouter.lua', 'tools/semantic_harness/lua/worker/CommandRouter_Session.lua', 'tools/semantic_harness/lua/worker/CommandRouter_Simulation.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
           "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
           "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: c5972ce8 refactor(arch): complete P5-P8 domain context architecture refactor.",
@@ -204254,7 +204254,7 @@
       "finalDisposition": "retained_runner_boundary_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/CommandRouter_Simulation_RuntimeControls.",
-        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua', 'runtime.mode', 'Runtime', 'semantic_lab.harness', 'runtime.language', 'runtime.llmEnabled', 'runtime.providerAvailable', 'runtime.semanticDialogueEnabled', 'Semantic dialogue enabled', 'runtime.DTHoomans', 'runtime.availableMods.DTHoomans', 'Legacy world fallback for older scenarios; edit the owning actor field instead.', 'Actors']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua', 'runtime.mode', 'Runtime', 'semantic_lab.harness', 'runtime.language', 'runtime.llmEnabled', 'runtime.providerAvailable', 'runtime.semanticDialogueEnabled', 'Semantic dialogue enabled', 'runtime.DTLive', 'runtime.availableMods.DTLive', 'Legacy world fallback for older scenarios; edit the owning actor field instead.', 'Actors']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
         "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: 979497c0 refactor semantic harness worker operations for authoring, conversation, knowledge, matrix, and source management.",
@@ -204280,8 +204280,8 @@
           "runtime.providerAvailable",
           "runtime.semanticDialogueEnabled",
           "Semantic dialogue enabled",
-          "runtime.DTHoomans",
-          "runtime.availableMods.DTHoomans",
+          "runtime.DTLive",
+          "runtime.availableMods.DTLive",
           "Legacy world fallback for older scenarios; edit the owning actor field instead.",
           "Actors"
         ],
@@ -204319,7 +204319,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/CommandRouter_Simulation_RuntimeControls.",
-          "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua', 'runtime.mode', 'Runtime', 'semantic_lab.harness', 'runtime.language', 'runtime.llmEnabled', 'runtime.providerAvailable', 'runtime.semanticDialogueEnabled', 'Semantic dialogue enabled', 'runtime.DTHoomans', 'runtime.availableMods.DTHoomans', 'Legacy world fallback for older scenarios; edit the owning actor field instead.', 'Actors']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+          "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation_RuntimeControls.lua', 'runtime.mode', 'Runtime', 'semantic_lab.harness', 'runtime.language', 'runtime.llmEnabled', 'runtime.providerAvailable', 'runtime.semanticDialogueEnabled', 'Semantic dialogue enabled', 'runtime.DTLive', 'runtime.availableMods.DTLive', 'Legacy world fallback for older scenarios; edit the owning actor field instead.', 'Actors']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
           "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/CommandRouter_Simulation.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
           "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
           "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: 979497c0 refactor semantic harness worker operations for authoring, conversation, knowledge, matrix, and source management.",
@@ -209105,7 +209105,7 @@
       "finalDisposition": "retained_runner_boundary_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/RuntimeEnvironment_ModFiles.",
-        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua', 'ProjectHoomans', '/Contents/mods/ProjectHoomans/common', 'DTHoomans', '/Contents/mods/DTHoomans/', 'DTCommon', '/Contents/mods/DTCommon/common']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua', 'ProjectHoomans', '/Contents/mods/ProjectHoomans/common', 'DTLive', '/Contents/mods/DTLive/', 'DTCommon', '/Contents/mods/DTCommon/common']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
         "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: ff2f68ce feat: adopt semantic evidence for gratitude replies and player affordances.",
@@ -209125,8 +209125,8 @@
           "tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua",
           "ProjectHoomans",
           "/Contents/mods/ProjectHoomans/common",
-          "DTHoomans",
-          "/Contents/mods/DTHoomans/",
+          "DTLive",
+          "/Contents/mods/DTLive/",
           "DTCommon",
           "/Contents/mods/DTCommon/common"
         ],
@@ -209158,7 +209158,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua directly; role=semantic Lua worker, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/worker/RuntimeEnvironment_ModFiles.",
-          "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua', 'ProjectHoomans', '/Contents/mods/ProjectHoomans/common', 'DTHoomans', '/Contents/mods/DTHoomans/', 'DTCommon', '/Contents/mods/DTCommon/common']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+          "Production/test subjects inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment_ModFiles.lua', 'ProjectHoomans', '/Contents/mods/ProjectHoomans/common', 'DTLive', '/Contents/mods/DTLive/', 'DTCommon', '/Contents/mods/DTCommon/common']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
           "Callers/entry points inspected: ['tools/semantic_harness/lua/worker/RuntimeEnvironment.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
           "Authority/runtime boundary: ['Semantic Harness worker process and production-Lua module loading boundary']; assertions/methods: {'testMethods': [], 'imports': []}.",
           "Cost observed in manifest: {'assertionCalls': 0, 'testMethods': 0, 'testClasses': 0}; history tip: ff2f68ce feat: adopt semantic evidence for gratitude replies and player affordances.",
@@ -213003,7 +213003,7 @@
       "finalDisposition": "retained_support_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/runtime/npc_profiles.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/runtime.",
-        "Production/test subjects inspected: ['tools/semantic_harness/runtime/npc_profiles.py', 'Apply one Semantic Lab preset through the canonical scenario fields.', 'actorAuthority', 'DTHoomans']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/runtime/npc_profiles.py', 'Apply one Semantic Lab preset through the canonical scenario fields.', 'actorAuthority', 'DTLive']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/tests/test_contextual_semantic_hub.py', 'tools/semantic_harness/tests/test_contextual_talk_parity.py', 'tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'tools/semantic_harness/ui/dialogs/settings.py', 'tools/semantic_harness/ui/simulation_controls_builder.py', 'tools/semantic_harness/ui/workbench_scenario.py']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['authority', 'identity', 'mp', 'npc', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['__future__', 'copy', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: 73e1ac5d fix semantic dialogue runtime parity and workbench refresh.",
@@ -213023,7 +213023,7 @@
           "tools/semantic_harness/runtime/npc_profiles.py",
           "Apply one Semantic Lab preset through the canonical scenario fields.",
           "actorAuthority",
-          "DTHoomans"
+          "DTLive"
         ],
         "callersInspected": [
           "tools/semantic_harness/tests/test_contextual_semantic_hub.py",
@@ -213067,7 +213067,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/runtime/npc_profiles.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/runtime.",
-          "Production/test subjects inspected: ['tools/semantic_harness/runtime/npc_profiles.py', 'Apply one Semantic Lab preset through the canonical scenario fields.', 'actorAuthority', 'DTHoomans']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+          "Production/test subjects inspected: ['tools/semantic_harness/runtime/npc_profiles.py', 'Apply one Semantic Lab preset through the canonical scenario fields.', 'actorAuthority', 'DTLive']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
           "Callers/entry points inspected: ['tools/semantic_harness/tests/test_contextual_semantic_hub.py', 'tools/semantic_harness/tests/test_contextual_talk_parity.py', 'tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'tools/semantic_harness/ui/dialogs/settings.py', 'tools/semantic_harness/ui/simulation_controls_builder.py', 'tools/semantic_harness/ui/workbench_scenario.py']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
           "Authority/runtime boundary: ['authority', 'identity', 'mp', 'npc', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['__future__', 'copy', 'typing']}.",
           "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: 73e1ac5d fix semantic dialogue runtime parity and workbench refresh.",
@@ -214064,7 +214064,7 @@
       "finalDisposition": "retained_support_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/runtime/state_providers.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/runtime.",
-        "Production/test subjects inspected: ['tools/semantic_harness/runtime/state_providers.py', 'Adopter-owned projections over the shared Core save reader.', 'Return a bounded semantic projection owned by this adopter.', 'SAVE', 'projecthoomans', 'ProjectHoomans', 'PNC_', 'PNC_PlayerCharacters', 'actors', 'PNC_Factions', 'PNC_Communities', 'DTHoomans_', 'knownActors', 'Collect adopter projections over one raw, validated save.', 'could not build semantic state catalog: {error}', 'semantic.state_catalog.v1', 'ProjectHoomansStateProvider', 'SaveStateProvider', 'SemanticStateCatalog']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/runtime/state_providers.py', 'Adopter-owned projections over the shared Core save reader.', 'Return a bounded semantic projection owned by this adopter.', 'SAVE', 'projecthoomans', 'ProjectHoomans', 'PNC_', 'PNC_PlayerCharacters', 'actors', 'PNC_Factions', 'PNC_Communities', 'DTLive_', 'knownActors', 'Collect adopter projections over one raw, validated save.', 'could not build semantic state catalog: {error}', 'semantic.state_catalog.v1', 'ProjectHoomansStateProvider', 'SaveStateProvider', 'SemanticStateCatalog']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tools/semantic_harness/runtime/save_browser.py', 'tools/semantic_harness/tests/test_save_browser.py']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['identity', 'mp', 'npc', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['.save_catalog', '.save_import', '__future__', 'copy', 'dataclasses', 'pathlib', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: ff3ef50b feat: add saved faction context workbench.",
@@ -214092,7 +214092,7 @@
           "actors",
           "PNC_Factions",
           "PNC_Communities",
-          "DTHoomans_",
+          "DTLive_",
           "knownActors",
           "Collect adopter projections over one raw, validated save.",
           "could not build semantic state catalog: {error}",
@@ -214140,7 +214140,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/runtime/state_providers.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/runtime.",
-          "Production/test subjects inspected: ['tools/semantic_harness/runtime/state_providers.py', 'Adopter-owned projections over the shared Core save reader.', 'Return a bounded semantic projection owned by this adopter.', 'SAVE', 'projecthoomans', 'ProjectHoomans', 'PNC_', 'PNC_PlayerCharacters', 'actors', 'PNC_Factions', 'PNC_Communities', 'DTHoomans_', 'knownActors', 'Collect adopter projections over one raw, validated save.', 'could not build semantic state catalog: {error}', 'semantic.state_catalog.v1', 'ProjectHoomansStateProvider', 'SaveStateProvider', 'SemanticStateCatalog']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+          "Production/test subjects inspected: ['tools/semantic_harness/runtime/state_providers.py', 'Adopter-owned projections over the shared Core save reader.', 'Return a bounded semantic projection owned by this adopter.', 'SAVE', 'projecthoomans', 'ProjectHoomans', 'PNC_', 'PNC_PlayerCharacters', 'actors', 'PNC_Factions', 'PNC_Communities', 'DTLive_', 'knownActors', 'Collect adopter projections over one raw, validated save.', 'could not build semantic state catalog: {error}', 'semantic.state_catalog.v1', 'ProjectHoomansStateProvider', 'SaveStateProvider', 'SemanticStateCatalog']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
           "Callers/entry points inspected: ['tools/semantic_harness/runtime/save_browser.py', 'tools/semantic_harness/tests/test_save_browser.py']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
           "Authority/runtime boundary: ['identity', 'mp', 'npc', 'semantic', 'sp']; assertions/methods: {'testMethods': [], 'imports': ['.save_catalog', '.save_import', '__future__', 'copy', 'dataclasses', 'pathlib', 'typing']}.",
           "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: ff3ef50b feat: add saved faction context workbench.",
@@ -222764,7 +222764,7 @@
       "finalDisposition": "deleted_superseded",
       "evidence": [
         "ProjectHoomans commit 8f4ca4a4 removed the Hoomans trade graph and routes trader Talk through the shared opener",
-        "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained only DTHoomans caravan referral content",
+        "DynamicTrading commit 246df5b5 moved shared trader ownership to DTCommon and retained only DTLive caravan referral content",
         "replacement ownership and parity families passed 5/5 focused modules"
       ],
       "metrics": {
@@ -233571,7 +233571,7 @@
       "finalDisposition": "retained_test_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/tests/test_runtime_config.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/runtime_config.",
-        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_runtime_config.py', 'Runtime-version discovery tests shared by the harness and Lua smoke runner.', 'DTCommon', 'DTHoomans', 'Contents/mods/DTCommon/42.21']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_runtime_config.py', 'Runtime-version discovery tests shared by the harness and Lua smoke runner.', 'DTCommon', 'DTLive', 'Contents/mods/DTCommon/42.21']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
         "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
         "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_discover_newest_runtime_uses_numeric_order', 'test_discover_newest_runtime_rejects_missing_numeric_directory', 'test_dynamic_trading_uses_newest_shared_module_runtime'], 'imports': ['__future__', 'pathlib', 'tempfile', 'tools.semantic_harness.runtime.config', 'unittest']}.",
         "Cost observed in manifest: {'testMethods': 3, 'testClasses': 0, 'assertionCalls': 3}; history tip: 0e2d5a23 feat: Add dynamic trading repository and runtime discovery to harness configuration.",
@@ -233591,7 +233591,7 @@
           "tools/semantic_harness/tests/test_runtime_config.py",
           "Runtime-version discovery tests shared by the harness and Lua smoke runner.",
           "DTCommon",
-          "DTHoomans",
+          "DTLive",
           "Contents/mods/DTCommon/42.21"
         ],
         "callersInspected": [
@@ -233637,7 +233637,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/tests/test_runtime_config.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/runtime_config.",
-          "Production/test subjects inspected: ['tools/semantic_harness/tests/test_runtime_config.py', 'Runtime-version discovery tests shared by the harness and Lua smoke runner.', 'DTCommon', 'DTHoomans', 'Contents/mods/DTCommon/42.21']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+          "Production/test subjects inspected: ['tools/semantic_harness/tests/test_runtime_config.py', 'Runtime-version discovery tests shared by the harness and Lua smoke runner.', 'DTCommon', 'DTLive', 'Contents/mods/DTCommon/42.21']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
           "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
           "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_discover_newest_runtime_uses_numeric_order', 'test_discover_newest_runtime_rejects_missing_numeric_directory', 'test_dynamic_trading_uses_newest_shared_module_runtime'], 'imports': ['__future__', 'pathlib', 'tempfile', 'tools.semantic_harness.runtime.config', 'unittest']}.",
           "Cost observed in manifest: {'testMethods': 3, 'testClasses': 0, 'assertionCalls': 3}; history tip: 0e2d5a23 feat: Add dynamic trading repository and runtime discovery to harness configuration.",
@@ -235593,7 +235593,7 @@
       "finalDisposition": "retained_test_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/semantic_lab_npc_profiles.",
-        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'Semantic Lab profile presets exercise the production worker seam.', 'runtime', 'DTHoomans', 'inventory', 'semantic_hub', 'semantic_hub.whats_up', 'projecthoomans:trade', 'dthoomans:caravan_referral']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'Semantic Lab profile presets exercise the production worker seam.', 'runtime', 'DTLive', 'inventory', 'semantic_hub', 'semantic_hub.whats_up', 'projecthoomans:trade', 'dtlive:caravan_referral']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
         "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
         "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_presets_replace_capability_specific_state_without_losing_inventory', 'test_profiles_change_real_suggestions_and_trade_preflight'], 'imports': ['__future__', 'copy', 'tools.semantic_harness.runtime.npc_profiles', 'tools.semantic_harness.runtime.scenario', 'tools.semantic_harness.runtime.worker', 'unittest']}.",
         "Cost observed in manifest: {'testMethods': 2, 'testClasses': 0, 'assertionCalls': 12}; history tip: c412d50c feat: enhance simulation workbench with NPC profile and language controls.",
@@ -235613,12 +235613,12 @@
           "tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py",
           "Semantic Lab profile presets exercise the production worker seam.",
           "runtime",
-          "DTHoomans",
+          "DTLive",
           "inventory",
           "semantic_hub",
           "semantic_hub.whats_up",
           "projecthoomans:trade",
-          "dthoomans:caravan_referral"
+          "dtlive:caravan_referral"
         ],
         "callersInspected": [
           "tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test"
@@ -235663,7 +235663,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/semantic_lab_npc_profiles.",
-          "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'Semantic Lab profile presets exercise the production worker seam.', 'runtime', 'DTHoomans', 'inventory', 'semantic_hub', 'semantic_hub.whats_up', 'projecthoomans:trade', 'dthoomans:caravan_referral']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+          "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_npc_profiles.py', 'Semantic Lab profile presets exercise the production worker seam.', 'runtime', 'DTLive', 'inventory', 'semantic_hub', 'semantic_hub.whats_up', 'projecthoomans:trade', 'dtlive:caravan_referral']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
           "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
           "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_presets_replace_capability_specific_state_without_losing_inventory', 'test_profiles_change_real_suggestions_and_trade_preflight'], 'imports': ['__future__', 'copy', 'tools.semantic_harness.runtime.npc_profiles', 'tools.semantic_harness.runtime.scenario', 'tools.semantic_harness.runtime.worker', 'unittest']}.",
           "Cost observed in manifest: {'testMethods': 2, 'testClasses': 0, 'assertionCalls': 12}; history tip: c412d50c feat: enhance simulation workbench with NPC profile and language controls.",
@@ -235702,7 +235702,7 @@
       "finalDisposition": "retained_test_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/tests/test_semantic_lab_persona_surface.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/semantic_lab_persona_surface.",
-        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_persona_surface.py', 'contracts for the production-backed Semantic Lab persona surface.', 'semantic.persona.catalog.v1', 'runtime', 'semanticLabMatrixLabel', 'pnc_friendly', 'relationship', 'pnc_reserved', 'semantic.persona.matrix.v1', 'actorConversationContext', 'runtime.mode', 'runtime.language', 'player.inventory', 'inventory', 'npc.relationshipState', 'relationship.approval', 'relationship.respect', 'relationship.familiarity', 'relationship.revision', 'relationship.identityTrust', 'runtime.DTHoomans', 'npc.inventory', 'runtime.commandResponses', 'runtime.nativeTranslations']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+        "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_persona_surface.py', 'contracts for the production-backed Semantic Lab persona surface.', 'semantic.persona.catalog.v1', 'runtime', 'semanticLabMatrixLabel', 'pnc_friendly', 'relationship', 'pnc_reserved', 'semantic.persona.matrix.v1', 'actorConversationContext', 'runtime.mode', 'runtime.language', 'player.inventory', 'inventory', 'npc.relationshipState', 'relationship.approval', 'relationship.respect', 'relationship.familiarity', 'relationship.revision', 'relationship.identityTrust', 'runtime.DTLive', 'npc.inventory', 'runtime.commandResponses', 'runtime.nativeTranslations']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
         "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
         "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_catalog_reads_registered_traits_and_social_profile_dimensions', 'test_matrix_changes_production_style_and_restores_original_scenario', 'test_inspector_exposes_choice_realization_and_replay_trace', 'test_settings_collector_writes_lab_controls_into_existing_scenario'], 'imports': ['__future__', 'copy', 'json', 'tools.semantic_harness.inspection.conversation_inspector', 'tools.semantic_harness.runtime.scenario', 'tools.semantic_harness.runtime.worker', 'tools.semantic_harness.ui.dialogs.settings', 'unittest']}.",
         "Cost observed in manifest: {'testMethods': 4, 'testClasses': 0, 'assertionCalls': 32}; history tip: 9ed916e9 refactor(semantics): remove milestone and legacy naming.",
@@ -235739,7 +235739,7 @@
           "relationship.familiarity",
           "relationship.revision",
           "relationship.identityTrust",
-          "runtime.DTHoomans",
+          "runtime.DTLive",
           "npc.inventory",
           "runtime.commandResponses",
           "runtime.nativeTranslations"
@@ -235791,7 +235791,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/tests/test_semantic_lab_persona_surface.py directly; role=semantic Python acceptance test, tier=ACCEPTANCE, domain=semantic_python:semantic, family=semantic/python/semantic_lab_persona_surface.",
-          "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_persona_surface.py', 'contracts for the production-backed Semantic Lab persona surface.', 'semantic.persona.catalog.v1', 'runtime', 'semanticLabMatrixLabel', 'pnc_friendly', 'relationship', 'pnc_reserved', 'semantic.persona.matrix.v1', 'actorConversationContext', 'runtime.mode', 'runtime.language', 'player.inventory', 'inventory', 'npc.relationshipState', 'relationship.approval', 'relationship.respect', 'relationship.familiarity', 'relationship.revision', 'relationship.identityTrust', 'runtime.DTHoomans', 'npc.inventory', 'runtime.commandResponses', 'runtime.nativeTranslations']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
+          "Production/test subjects inspected: ['tools/semantic_harness/tests/test_semantic_lab_persona_surface.py', 'contracts for the production-backed Semantic Lab persona surface.', 'semantic.persona.catalog.v1', 'runtime', 'semanticLabMatrixLabel', 'pnc_friendly', 'relationship', 'pnc_reserved', 'semantic.persona.matrix.v1', 'actorConversationContext', 'runtime.mode', 'runtime.language', 'player.inventory', 'inventory', 'npc.relationshipState', 'relationship.approval', 'relationship.respect', 'relationship.familiarity', 'relationship.revision', 'relationship.identityTrust', 'runtime.DTLive', 'npc.inventory', 'runtime.commandResponses', 'runtime.nativeTranslations']; ownership: tools/semantic_harness/tests and runtime/UI modules owning Semantic Lab, contextual parity, acceptance, and evidence contracts.",
           "Callers/entry points inspected: ['tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test']; runner boundary: tools/semantic_harness/testing/python_runner.py plus the imported runtime, fixture, GUI, or worker subject named by each test.",
           "Authority/runtime boundary: ['Semantic Python acceptance, fixture/runtime parity, and worker isolation boundary']; assertions/methods: {'testMethods': ['test_catalog_reads_registered_traits_and_social_profile_dimensions', 'test_matrix_changes_production_style_and_restores_original_scenario', 'test_inspector_exposes_choice_realization_and_replay_trace', 'test_settings_collector_writes_lab_controls_into_existing_scenario'], 'imports': ['__future__', 'copy', 'json', 'tools.semantic_harness.inspection.conversation_inspector', 'tools.semantic_harness.runtime.scenario', 'tools.semantic_harness.runtime.worker', 'tools.semantic_harness.ui.dialogs.settings', 'unittest']}.",
           "Cost observed in manifest: {'testMethods': 4, 'testClasses': 0, 'assertionCalls': 32}; history tip: 9ed916e9 refactor(semantics): remove milestone and legacy naming.",
@@ -242184,7 +242184,7 @@
       "finalDisposition": "retained_support_reviewed",
       "evidence": [
         "Inspected tools/semantic_harness/ui/dialogs/settings.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/ui/dialogs.",
-        "Production/test subjects inspected: ['tools/semantic_harness/ui/dialogs/settings.py', 'Runtime scenario settings form and its side-effect-free draft parser.', 'runtime', 'relationshipState', 'relationship', 'runtime.{key}', 'startingRelationship', 'relationship.{key}', 'relationship.identityTrust', 'actorAuthority', 'player.inventory', 'player.inventory must be a JSON object', 'npc.inventory', 'npc.inventory must be a JSON object', 'inventory', 'runtime.commandResponses', 'runtime.commandResponses must be a JSON object', 'runtime.nativeTranslations', 'runtime.nativeTranslations must be a JSON object', 'nativeTranslations', 'runtime.DTHoomans', 'DTHoomans', 'npc.startingRelationship', 'Runtime']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+        "Production/test subjects inspected: ['tools/semantic_harness/ui/dialogs/settings.py', 'Runtime scenario settings form and its side-effect-free draft parser.', 'runtime', 'relationshipState', 'relationship', 'runtime.{key}', 'startingRelationship', 'relationship.{key}', 'relationship.identityTrust', 'actorAuthority', 'player.inventory', 'player.inventory must be a JSON object', 'npc.inventory', 'npc.inventory must be a JSON object', 'inventory', 'runtime.commandResponses', 'runtime.commandResponses must be a JSON object', 'runtime.nativeTranslations', 'runtime.nativeTranslations must be a JSON object', 'nativeTranslations', 'runtime.DTLive', 'DTLive', 'npc.startingRelationship', 'Runtime']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
         "Callers/entry points inspected: ['tests/pnc_base_facilities_search_split_smoke.lua', 'tests/pnc_build_audit_smoke.lua', 'tests/pnc_colony_management_sections_smoke.lua', 'tests/pnc_combat_overlay_toggle_smoke.lua', 'tests/pnc_command_hub_child_controller_smoke.lua', 'tests/pnc_command_hub_registry_smoke.lua', 'tests/pnc_community_debug_model_smoke.lua', 'tests/pnc_debug_hub_settings_location_smoke.lua', 'tests/pnc_facility_capacity_smoke.lua', 'tests/pnc_husk_reaper_smoke.lua', 'tests/pnc_ingame_settings_location_smoke.lua', 'tests/pnc_inventory_ui_smoke.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
         "Authority/runtime boundary: ['Semantic Lab UI state/rendering and worker/session boundary']; assertions/methods: {'testMethods': [], 'imports': ['...inspection.rendering', '...runtime.npc_profiles', '...runtime.scenario', '.catalog_control', '__future__', 'copy', 'json', 'math', 'pathlib', 'typing']}.",
         "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: 93ee0fe7 refactor: keep settings behind workbench ownership.",
@@ -242221,8 +242221,8 @@
           "runtime.nativeTranslations",
           "runtime.nativeTranslations must be a JSON object",
           "nativeTranslations",
-          "runtime.DTHoomans",
-          "DTHoomans",
+          "runtime.DTLive",
+          "DTLive",
           "npc.startingRelationship",
           "Runtime"
         ],
@@ -242276,7 +242276,7 @@
         },
         "evidence": [
           "Inspected tools/semantic_harness/ui/dialogs/settings.py directly; role=semantic harness support, tier=ACCEPTANCE, domain=semantic_harness:semantic, family=semantic/support/ui/dialogs.",
-          "Production/test subjects inspected: ['tools/semantic_harness/ui/dialogs/settings.py', 'Runtime scenario settings form and its side-effect-free draft parser.', 'runtime', 'relationshipState', 'relationship', 'runtime.{key}', 'startingRelationship', 'relationship.{key}', 'relationship.identityTrust', 'actorAuthority', 'player.inventory', 'player.inventory must be a JSON object', 'npc.inventory', 'npc.inventory must be a JSON object', 'inventory', 'runtime.commandResponses', 'runtime.commandResponses must be a JSON object', 'runtime.nativeTranslations', 'runtime.nativeTranslations must be a JSON object', 'nativeTranslations', 'runtime.DTHoomans', 'DTHoomans', 'npc.startingRelationship', 'Runtime']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
+          "Production/test subjects inspected: ['tools/semantic_harness/ui/dialogs/settings.py', 'Runtime scenario settings form and its side-effect-free draft parser.', 'runtime', 'relationshipState', 'relationship', 'runtime.{key}', 'startingRelationship', 'relationship.{key}', 'relationship.identityTrust', 'actorAuthority', 'player.inventory', 'player.inventory must be a JSON object', 'npc.inventory', 'npc.inventory must be a JSON object', 'inventory', 'runtime.commandResponses', 'runtime.commandResponses must be a JSON object', 'runtime.nativeTranslations', 'runtime.nativeTranslations must be a JSON object', 'nativeTranslations', 'runtime.DTLive', 'DTLive', 'npc.startingRelationship', 'Runtime']; ownership: tools/semantic_harness worker, runner, fixture, UI, codebuilder, and declarative catalog layers.",
           "Callers/entry points inspected: ['tests/pnc_base_facilities_search_split_smoke.lua', 'tests/pnc_build_audit_smoke.lua', 'tests/pnc_colony_management_sections_smoke.lua', 'tests/pnc_combat_overlay_toggle_smoke.lua', 'tests/pnc_command_hub_child_controller_smoke.lua', 'tests/pnc_command_hub_registry_smoke.lua', 'tests/pnc_community_debug_model_smoke.lua', 'tests/pnc_debug_hub_settings_location_smoke.lua', 'tests/pnc_facility_capacity_smoke.lua', 'tests/pnc_husk_reaper_smoke.lua', 'tests/pnc_ingame_settings_location_smoke.lua', 'tests/pnc_inventory_ui_smoke.lua']; runner boundary: existing worker.lua/python_runner.py/CLI entry points and the semantic Python tests or Lua worker modules that import the path.",
           "Authority/runtime boundary: ['Semantic Lab UI state/rendering and worker/session boundary']; assertions/methods: {'testMethods': [], 'imports': ['...inspection.rendering', '...runtime.npc_profiles', '...runtime.scenario', '.catalog_control', '__future__', 'copy', 'json', 'math', 'pathlib', 'typing']}.",
           "Cost observed in manifest: {'testMethods': 0, 'testClasses': 0, 'assertionCalls': 0}; history tip: 93ee0fe7 refactor: keep settings behind workbench ownership.",

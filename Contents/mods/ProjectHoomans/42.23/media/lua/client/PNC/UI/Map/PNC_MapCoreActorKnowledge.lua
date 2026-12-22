@@ -173,9 +173,9 @@ if SurvivorWorldClient
 then
     SurvivorWorldClient.RegisterActorKnowledgeProvider(
         "ProjectHoomans", Adapter)
-    -- DTHoomans and DTAbstract project the same PNC knowledge under their provider IDs.
+    -- DTLive and DTAbstract project the same PNC knowledge under their provider IDs.
     SurvivorWorldClient.RegisterActorKnowledgeProvider(
-        "DTHoomans", Adapter)
+        "DTLive", Adapter)
     SurvivorWorldClient.RegisterActorKnowledgeProvider(
         "DTAbstract", Adapter)
 end

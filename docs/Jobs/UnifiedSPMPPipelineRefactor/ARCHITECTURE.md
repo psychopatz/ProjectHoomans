@@ -4,7 +4,7 @@
 1. **Single Authority, Zero Split Systems:** Every gameplay-mutating and presentation-driving workflow executes one authoritative path (`Request -> Authority Validate -> Authority Mutate -> Unified Transport -> Client Receive`) across Singleplayer, Listen-Host, and Dedicated Multiplayer.
 2. **Mechanisms in `psychopatzCore`, Policy in Adopters:** `psychopatzCore` owns reusable PZ runtime mechanisms and never imports gameplay policy or symbols from `ProjectHoomans` or `DynamicTrading`.
 3. **Reuse First:** Extend existing Core modules (`PC_RuntimeRole`, `PC_Util`, `PC_TickBus`, `PsychopatzStoreManager`) rather than creating parallel buses, utilities, or networking frameworks.
-4. **Dual-Mode `DynamicTrading` Independence:** `DynamicTrading` (`DTCommon` + `DTAbstract`) must operate cleanly with `psychopatzCore` alone (zero hard dependency on `ProjectHoomans`), while `DTHoomans` attaches cleanly as a bounded optional expansion when `ProjectHoomans` is loaded.
+4. **Dual-Mode `DynamicTrading` Independence:** `DynamicTrading` (`DTCommon` + `DTAbstract`) must operate cleanly with `psychopatzCore` alone (zero hard dependency on `ProjectHoomans`), while `DTLive` attaches cleanly as a bounded optional expansion when `ProjectHoomans` is loaded.
 5. **Coarse Public APIs, Fine Internal Slices:** Refactored domains expose compact `Public` entry points (`Commands`, `Queries`, `Events`, `Diagnostics`) and organize internal mechanics into small, single-responsibility modules (aiming for <= 350 LOC per refactored slice) so any behavior can be audited or modified by inspecting 2–4 files.
 6. **Clean-Slate Cutover (No Shims):** Target is a clean new save. When a subsystem migrates onto the unified pipeline, delete its old `isServer()`/`isClient()` guesses, duplicate transport helpers, and pre-anchor suppression latches in the same phase.
 7. **Boundary Fault Containment:** Do not use `pcall` for control flow or input validation. Guard true integration boundaries (bus dispatch, transport receive, persistence flush, optional cross-mod callbacks) with `PC_Util.safeBoundary` so a fault in one subsystem degrades cleanly with one diagnostic record while keeping the rest of the world alive.
@@ -121,7 +121,7 @@ Extend `common/media/lua/shared/PsychopatzCore/Collections/PC_Util.lua`:
 - **No Permanent `CORE_GENERATION_REQUIRED` Latch:**
   - `CoreSurvivorWorldAdapter.CanCommitGeneratedPlans()` never silently swallows `ActivateCutover()` errors via bare `pcall`; it returns explicit `(ok, reason)` diagnostics and activates cleanly at `WORLD_ANCHORED`.
   - If a generation request arrives before `SIMULATION_ACTIVE`, `ReadinessGate` holds it in `WAITING_WORLD_ANCHOR` (not failed/suppressed) and automatically drains it when `OnSimulationReady` fires.
-- **Public Expansion Event:** Emit `PNC.WorldPopulation.Events.WorldSeedCommitted` (replayable to late subscribers) once initial AI factions, settlements, and groups are committed so `DTHoomans` can materialize faction caravans deterministically in both SP and MP.
+- **Public Expansion Event:** Emit `PNC.WorldPopulation.Events.WorldSeedCommitted` (replayable to late subscribers) once initial AI factions, settlements, and groups are committed so `DTLive` can materialize faction caravans deterministically in both SP and MP.
 
 ### 3.2 `ConvoEngine` Unified Pipeline (Stimulus → Director → SpeechTransport → Presentation/Voice)
 - **Preserve Two Strict Runtime Lanes:**
@@ -140,7 +140,7 @@ Extend `common/media/lua/shared/PsychopatzCore/Collections/PC_Util.lua`:
 
 ---
 
-## 4. Layer 3 — `DynamicTrading` Standalone & `DTHoomans` Expansion Architecture
+## 4. Layer 3 — `DynamicTrading` Standalone & `DTLive` Expansion Architecture
 
 ### 4.1 Standalone Mode (`psychopatzCore` + `DTCommon` + `DTAbstract`)
 - **Zero `ProjectHoomans` Dependency:** Must load and pass full SP + Dedicated MP suites with `PNC == nil`.
@@ -150,11 +150,11 @@ Extend `common/media/lua/shared/PsychopatzCore/Collections/PC_Util.lua`:
   - Migrate `DTCommon_StorageSync.lua` onto `PsychopatzCore.RuntimeRole`, `PsychopatzCore.TickBus`, and `PsychopatzCore.Transport`.
   - Keep merchant stock/budgets strictly owned by `DynamicTrading` (never merged into Core `ActorInventory`).
 
-### 4.2 Expansion Mode (`psychopatzCore` + `ProjectHoomans` + `DTCommon` + `DTHoomans`)
-- **Bounded Optional Adapter:** `DTHoomans` activates cleanly only when `ProjectHoomans` public contracts exist, wrapped behind `PC_Util.safeBoundary`.
+### 4.2 Expansion Mode (`psychopatzCore` + `ProjectHoomans` + `DTCommon` + `DTLive`)
+- **Bounded Optional Adapter:** `DTLive` activates cleanly only when `ProjectHoomans` public contracts exist, wrapped behind `PC_Util.safeBoundary`.
 - **Anchored Caravan & Settlement Materialization:** Subscribes to `PNC.WorldPopulation.Events.WorldSeedCommitted` (and `Core.WorldReadiness.OnSimulationReady`) so faction caravans (`caravan_faction_*`, `dt.trader.caravan`) and settlement traders materialize and persist into `trading/traders_*` identically in SP and Dedicated MP.
-- **Directional World-Event Projection:** `ProjectHoomans` scoped world events -> `DTHoomans` bounded adapter -> `DTCommon.MarketEvents` (no recursive feedback loops).
-- **Unified Trader Transport & Dialogue:** Replace duplicated `send()` / `isLocalPlayer()` in `DTHoomans_Server.lua` with `PsychopatzCore.Transport`, and route trader speech/gossip through `ProjectHoomans` unified `SpeechTransport`.
+- **Directional World-Event Projection:** `ProjectHoomans` scoped world events -> `DTLive` bounded adapter -> `DTCommon.MarketEvents` (no recursive feedback loops).
+- **Unified Trader Transport & Dialogue:** Replace duplicated `send()` / `isLocalPlayer()` in `DTLive_Server.lua` with `PsychopatzCore.Transport`, and route trader speech/gossip through `ProjectHoomans` unified `SpeechTransport`.
 
 ---
 

@@ -5,7 +5,7 @@
 Make the map and survivor-world behavior provider-agnostic for these supported
 profiles:
 
-1. Project Hoomans + DTHoomans, where nearby traders materialize as Hoomans
+1. Project Hoomans + DTLive, where nearby traders materialize as Hoomans
    NPCs and remote traders remain abstract.
 2. Standalone DTAbstract, where traders never materialize and remain abstract.
 
@@ -16,9 +16,9 @@ discovery, map, hover, selection, tracking, and save/reload contracts.
 
 PsychopatzCore is the sole authority for canonical actor identity, group
 membership, settlement identity, journey state, route projection, and the actor
-map renderer. DTHoomans and DTAbstract differ only in world presence:
+map renderer. DTLive and DTAbstract differ only in world presence:
 
-- DTHoomans materializes the existing Core actor when nearby and eligible for
+- DTLive materializes the existing Core actor when nearby and eligible for
   live simulation, then dematerializes it when remote.
 - DTAbstract never creates a physical body and always uses the Core abstract
   projection.
@@ -31,7 +31,7 @@ The full stable contract is recorded in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 - Project Hoomans' `AbstractGroups` layer uses a yellow `SCAVENGER` color and
   draws persistent abstract survivor groups. A yellow square is not evidence of
-  a DTHoomans trader or a physical NPC.
+  a DTLive trader or a physical NPC.
 - Project Hoomans' `WorldDiscovery` layer draws unresolved settlement and mobile
   group signals. `Located` is a discovery phase, not physical presence.
 - DTAbstract's discovery overlay also renders settlement/group/signal knowledge,
@@ -41,11 +41,11 @@ The full stable contract is recorded in [ARCHITECTURE.md](ARCHITECTURE.md).
   discovered settlement signal and an actual settlement site can currently be
   visible through different data paths.
 
-### DTHoomans path
+### DTLive path
 
 The intended chain is:
 
-`DTCommon trader -> DTHoomans provider -> Hoomans faction/mobile group -> Core
+`DTCommon trader -> DTLive provider -> Hoomans faction/mobile group -> Core
 journey -> Hoomans physical body when nearby -> Core actor projection`
 
 Hoomans' abstract traversal bridge already imports Core journey primitives. The
@@ -108,7 +108,7 @@ state before, during, and after handoff.
 
 ### Phase 3 — provider parity
 
-- DTHoomans: validate nearby materialization, remote dematerialization, body
+- DTLive: validate nearby materialization, remote dematerialization, body
   lease recovery, physical position authority, and one-time arrival forwarding.
 - DTAbstract: validate no-Hoomans loading, permanent abstract projection, route
   interpolation, waits, pause, arrival, and save/reload.
@@ -144,8 +144,8 @@ actor markers or unbounded refreshes.
 
 - Core only.
 - Project Hoomans only.
-- Project Hoomans + DTHoomans, nearby materialized trader.
-- Project Hoomans + DTHoomans, remote abstract trader.
+- Project Hoomans + DTLive, nearby materialized trader.
+- Project Hoomans + DTLive, remote abstract trader.
 - Core + standalone DTAbstract with Hoomans disabled.
 - Both provider packages present but only one owns a trader record.
 - Save/reload during travel.
@@ -159,9 +159,9 @@ actor markers or unbounded refreshes.
   provider-neutral travel primitives.
 - `CODE_VERIFIED`: Hoomans abstract traversal and DTAbstract use Core travel
   primitives.
-- `CODE_VERIFIED`: DTHoomans is registered as a physical provider and routes
+- `CODE_VERIFIED`: DTLive is registered as a physical provider and routes
   commercial movement through Hoomans mobile-group services.
-- `STATIC_ONLY`: physical DTHoomans materialization parity and native map
+- `STATIC_ONLY`: physical DTLive materialization parity and native map
   performance have not been verified in a live Project Zomboid session.
 - `RECORDED_NOT_RERUN`: existing focused and full harness results recorded in
   `PROGRESS.md`.
@@ -203,10 +203,10 @@ Graph and source verification established:
 - DTCommon joins trader records to Core actor projections and carries journey,
   route, provider state, and body ID into the trader view. A trader without a
   Core actor projection cannot receive the canonical trader marker.
-- DTHoomans reads the live Hoomans body position while materialized; otherwise
+- DTLive reads the live Hoomans body position while materialized; otherwise
   it uses the Core abstract world projection. Dematerialization captures the
   body position and rebases the remaining Core journey before provider release.
-- DTHoomans starts commercial movement through Hoomans mobile-group services;
+- DTLive starts commercial movement through Hoomans mobile-group services;
   Hoomans' traversal bridge commits the resulting group journey through Core.
   DTAbstract starts and advances its abstract journey directly through Core.
 

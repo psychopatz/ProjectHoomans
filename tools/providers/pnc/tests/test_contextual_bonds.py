@@ -147,7 +147,7 @@ class ContextualBondsTests(WarmWorkerTestMixin, unittest.TestCase):
             "persona.authority.companion": True,
             "persona.authority.owned": True,
             "persona.authority.eligible": True,
-            "runtime.DTHoomans": False,
+            "runtime.DTLive": False,
             "npc.inventory": "{}",
             "conversation.topic": "greeting",
             "conversation.token": "bond-settings",

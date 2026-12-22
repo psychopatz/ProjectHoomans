@@ -34,7 +34,7 @@
 
 - **P3 (Hermetic State Reset & Warm-Worker Reuse + Parallelism for Declarative Fixtures):**
   - Fixed all state-reset leaks across `import_source`/`reset`: cleared `runtime.playerConduct` and `runtime.socialEvents` in `RuntimeState.resetContainers`, added `ResetSelections()` to `SpeechRealization.lua` and `ToolResultRealization.lua` and called them alongside `ResponseCatalog.ResetSelections()` in `ScenarioSession.reset`, and cleared `PNC.Network.ClientState.semanticHubPresentation` when `replaceProductionDurableState == true`.
-  - Added warm-worker reuse (`execute_case(..., worker=...)`, `execute_cases`, `execute_cases_batch`) with `warm_worker_imported` ordering guard, `DTHoomans` preset keying, and catalog-mutation/error recycling, plus `--jobs N` (`execute_cases_parallel`) in `cli.py`.
+  - Added warm-worker reuse (`execute_case(..., worker=...)`, `execute_cases`, `execute_cases_batch`) with `warm_worker_imported` ordering guard, `DTLive` preset keying, and catalog-mutation/error recycling, plus `--jobs N` (`execute_cases_parallel`) in `cli.py`.
   - Added `HermeticWarmWorkerReuseTests` in `test_worker_session.py`.
   - Verified: 228/228 declarative semantic fixtures PASS in `39.77 s` serial and `18.31 s` with `--jobs 4` (remaining compiler-case time `~11 s` to be cached in `P4`), `test_fixture_operations` + `test_acceptance_runner` (`17 tests OK`), `test_worker_session` (`2 tests OK`), `pz-verify` 0 errors, `0` leftover Lua workers.
 

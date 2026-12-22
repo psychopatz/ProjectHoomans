@@ -12,7 +12,7 @@ Reverified before this documentation reconciliation:
 - `DynamicTrading`: `main @ 89cfe191`, aligned with `origin/main`, clean.
 - `ProjectHoomans`: `main @ b71e90eb`, 2 commits ahead of `origin/main`, clean.
 
-Historical Git correction: the former uncommitted `DTHoomans_Conversation.lua` semantic-hub edit was incorporated into Dynamic Trading commit `be9e8e10`; it is not an outstanding working-tree modification.
+Historical Git correction: the former uncommitted `DTLive_Conversation.lua` semantic-hub edit was incorporated into Dynamic Trading commit `be9e8e10`; it is not an outstanding working-tree modification.
 
 ## Final developer acceptance
 

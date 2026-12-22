@@ -214,7 +214,7 @@ local function personaCatalog(context, payload, options)
             }),
         },
         roles = catalogValues(factionConstants.ROLES, {}),
-        integrations = { "DTHoomans" },
+        integrations = { "DTLive" },
         relationshipKinds = relationshipKinds.kinds,
         relationshipKindRegistration = relationshipKinds.registration,
         speechRealization = speechRealization,

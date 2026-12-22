@@ -49,7 +49,7 @@ class SimulationWorkbenchTests(WarmWorkerTestMixin, SemanticLabGuiTestCase):
         rows = {row["id"]: row for row in catalog.get("controls", [])}
         for control_id in (
             "runtime.language",
-            "runtime.DTHoomans",
+            "runtime.DTLive",
             "npc.role",
             "npc.health.state",
             "npc.activeBehavior",

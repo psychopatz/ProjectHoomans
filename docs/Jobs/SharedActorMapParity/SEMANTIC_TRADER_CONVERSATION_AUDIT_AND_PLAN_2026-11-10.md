@@ -1,19 +1,19 @@
 # Semantic trader and guard conversation audit and plan
 
 Date: 2026-11-10  
-Scope: PsychopatzCore, Project Hoomans, DTCommon, DTHoomans, standalone
+Scope: PsychopatzCore, Project Hoomans, DTCommon, DTLive, standalone
 DTAbstract, and the semantic harness CodeBuilder.
 
 ## Decision
 
 Move the conversation mechanism to PsychopatzCore and make DTCommon the single
 owner of Dynamic Trading conversation content, landing configuration, and
-trade-specific effects. DTHoomans and DTAbstract will consume the same DTCommon
+trade-specific effects. DTLive and DTAbstract will consume the same DTCommon
 conversation entry point.
 
 The physical/abstract distinction remains a provider presence detail:
 
-- DTHoomans materializes the canonical actor when the player is close enough.
+- DTLive materializes the canonical actor when the player is close enough.
 - DTAbstract keeps the same actor and conversation contract without a live body.
 - Neither provider owns a semantic parser, response policy, landing page, or
   duplicated dialogue tree.
@@ -37,7 +37,7 @@ already working and two remaining split points.
 2. DTCommon already registers a Dynamic Trading pack into the Core semantic
    registry and already uses `PsychopatzActorConversationService` and
    `PsychopatzActorConversationInput`.
-3. DTHoomans and DTAbstract both reach DTCommon for the conversation content.
+3. DTLive and DTAbstract both reach DTCommon for the conversation content.
    Their remaining provider-specific work is authorization, transport, and
    presence/projection acquisition.
 
@@ -113,7 +113,7 @@ conversation open once.
   action providers, and relationship-aware blocks in Core.
 - `DTCommon_TraderConversation.lua` still owns the duplicated manual landing,
   policy, text, and action dispatch.
-- `DTHoomans_Client.lua` and `DTAbstract_CoreConversation.lua` are provider
+- `DTLive_Client.lua` and `DTAbstract_CoreConversation.lua` are provider
   entrypoints. They can share the new DTCommon landing without sharing the
   physical/abstract presence implementation.
 - Existing conversation tests assert manual `root` array ordering. Those tests
@@ -169,9 +169,9 @@ The generated artifact may be backed by a small DTCommon runtime adapter for
 effects that must call live trade services. That adapter is not a second
 conversation engine and must not duplicate generated phrases or choice policy.
 
-### DTHoomans owns presence only
+### DTLive owns presence only
 
-DTHoomans remains responsible for:
+DTLive remains responsible for:
 
 - physical actor materialization and proximity rules;
 - native body lookup and physical access authorization;
@@ -190,7 +190,7 @@ DTAbstract remains responsible for:
 
 It must not call Core's conversation UI through a private builder. Its bridge
 may remain as a transport file, but its successful result must terminate in the
-same DTCommon `BuildSpec`/open path as DTHoomans.
+same DTCommon `BuildSpec`/open path as DTLive.
 
 ### Project Hoomans remains optional
 
@@ -276,7 +276,7 @@ only the PNC-specific shard compiler, record-ID extraction, and owner resolver.
 
 The next bounded slice is to connect the Core radio delivery contract to a
 shared knowledge-acquisition policy while preserving one Core knowledge ledger
-and one radio delivery path for DTAbstract, DTHoomans, and Project Hoomans.
+and one radio delivery path for DTAbstract, DTLive, and Project Hoomans.
 
 ### Phase 1 implementation slice — Core radio/discovery convergence
 
@@ -338,7 +338,7 @@ Extend the existing builder rather than creating a DT-specific generator.
    contain no live provider calls; DTCommon binds effect identifiers to its
    runtime callbacks.
 7. Generate DTCommon translations from the same source records. Remove the
-   duplicate DTHoomans caravan-referral conversation bundle once the shared
+   duplicate DTLive caravan-referral conversation bundle once the shared
    source is active.
 
 ### Phase 2 — Add the generic Core landing builder
@@ -384,7 +384,7 @@ state rather than silently doing nothing.
 
 ### Phase 4 — Collapse provider entrypoints onto DTCommon
 
-1. Keep DTHoomans and DTAbstract access requests and provider-specific server
+1. Keep DTLive and DTAbstract access requests and provider-specific server
    checks.
 2. Normalize their accepted results into the shared projection contract.
 3. Route both through one DTCommon pending-open coordinator.
@@ -401,10 +401,10 @@ After parity tests pass:
 - remove the handwritten DTCommon root choice list;
 - remove duplicated DTCommon response branches that are replaced by generated
   dialogue/policy data;
-- remove DTHoomans-only shared conversation content;
+- remove DTLive-only shared conversation content;
 - reduce `DTCommon_SemanticPack.lua` to generated-pack bootstrap plus live effect
   bindings, or replace it with the generated registration module;
-- leave only provider access/presence bridges in DTHoomans and DTAbstract;
+- leave only provider access/presence bridges in DTLive and DTAbstract;
 - update the tests and documentation so no test treats array order or a private
   provider builder as the contract.
 
@@ -433,9 +433,9 @@ After parity tests pass:
 
 ### Provider parity
 
-- DTHoomans physical actor and DTAbstract abstract actor produce equivalent
+- DTLive physical actor and DTAbstract abstract actor produce equivalent
   landing choice IDs for equivalent role/capability context;
-- DTHoomans materializes only inside its configured nearby radius;
+- DTLive materializes only inside its configured nearby radius;
 - DTAbstract never requires a live zombie body;
 - both providers use the same canonical actor identity and roster member IDs;
 - accepted access followed by delayed projection opens exactly once;

@@ -14,7 +14,7 @@ updated_at: "2026-11-09T10:45:00Z"
 ## Checkpoint
 
 The agreed architecture is one Core actor/travel/map system with two provider
-profiles. DTHoomans materializes the canonical actor only when nearby and
+profiles. DTLive materializes the canonical actor only when nearby and
 eligible for live Hoomans simulation; DTAbstract never materializes. Presence
 transitions must not change actor ID, group ID, journey ID, route, settlement,
 or arrival history.
@@ -23,7 +23,7 @@ or arrival history.
 
 - Core owns the actor-map renderer and provider-neutral group-journey seam.
 - Hoomans abstract traversal reaches Core travel through its traversal bridge.
-- DTHoomans is the Hoomans physical provider and routes commercial movement
+- DTLive is the Hoomans physical provider and routes commercial movement
   through Hoomans mobile-group services.
 - DTAbstract directly uses Core abstract travel and must remain Hoomans-free.
 - Yellow Hoomans squares are abstract-group diagnostics; cyan/purple diamonds
@@ -43,7 +43,7 @@ or arrival history.
 
 ## Known gaps
 
-- The complete Hoomans physical controller and DTHoomans materialization
+- The complete Hoomans physical controller and DTLive materialization
   handoff have not yet been proven against the Core journey lifecycle.
 - Native restart, nearby materialization, remote dematerialization, and dense
   map performance remain user-owned acceptance.
@@ -58,7 +58,7 @@ or arrival history.
   map **5/5**, and DTAbstract map/host **4/4**. DynamicTrading full suite is
   **84/84**. Whole-Hoomans remains affected by the two recorded boundary
   failures and one unrelated dirty-tree translation expectation.
-- Direct source verification confirms the DTHoomans live-body position path,
+- Direct source verification confirms the DTLive live-body position path,
   dematerialization rebase, Hoomans Core traversal bridge, DTAbstract Core
   abstract movement, and Core actor-map deduplication.
 - Static-only limitation: native materialization/performance and restart
@@ -66,7 +66,7 @@ or arrival history.
 
 ## Next action
 
-Use the marker inspector to validate the DTHoomans chain in a live nearby and
+Use the marker inspector to validate the DTLive chain in a live nearby and
 remote case, then change the physical travel controller only after the Core
 journey identity/rebase/arrival gates are covered.
 
@@ -88,13 +88,13 @@ The shared conversation mechanism now has a Core-owned landing builder at
 provider-neutral and consumes only Core semantic pack APIs plus injected
 domain callbacks. DTCommon's trader conversation uses it for the single
 landing node and filters/handles Dynamic Trading actions; the same path is
-reached after both DTHoomans and DTAbstract access decisions.
+reached after both DTLive and DTAbstract access decisions.
 
 Verification: DT conversation **9/9**, DT trader suite **19/19**, full DT
 suite **86/86**, and Core landing smoke **PASS**. The old root-node
 array-order assertions were replaced with semantic-ID assertions. A bounded
 DTCommon pending-open queue now retries after Core publishes the actor
-projection, so DTHoomans and DTAbstract do not permanently fail on a snapshot
+projection, so DTLive and DTAbstract do not permanently fail on a snapshot
 race. The next implementation chunk is to make the semantic harness CodeBuilder
 package-neutral for Core, Project Hoomans, and DTCommon, then bind generated
 DTCommon pack/landing data without introducing a second loader.

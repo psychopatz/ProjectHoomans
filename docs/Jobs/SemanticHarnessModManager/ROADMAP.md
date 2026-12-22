@@ -21,7 +21,7 @@ Workshop publication.
 | --- | --- |
 | P0 — Baseline and contracts | Current trees, dirty-work boundaries, existing providers, launch commands, and focused test baselines are recorded. Provider/selection/route schemas are written before implementation. |
 | P1 — Manifest discovery and resolution | Core discovers provider manifests without product-specific branches, validates schema, resolves dependencies/conflicts/load order, and emits a deterministic activation plan. |
-| P2 — Selection manager CLI | Users can list providers/presets, select providers, enable/disable/switch selections, run doctor diagnostics, and launch Core-only, Project Hoomans-only, DTAbstract-only, and Project Hoomans+DTHoomans configurations. |
+| P2 — Selection manager CLI | Users can list providers/presets, select providers, enable/disable/switch selections, run doctor diagnostics, and launch Core-only, Project Hoomans-only, DTAbstract-only, and Project Hoomans+DTLive configurations. |
 | P3 — Capability routing and runtime activation | Python and Lua workers consume the same activation plan; multi-provider selections route semantic and trading capabilities independently; optional providers degrade safely. |
 | P4 — Provider cleanup and packaging | Generic harness mechanisms remain Core-owned, provider policy/content remains adopter-owned, duplicate launcher/config paths are removed or reduced to provider adapters, and wheel/installed execution works. |
 | P5 — Regression and expansion proof | Existing Core/PNC/DT tests pass, selection negative cases pass, a synthetic future expansion manifest can be discovered and composed, and stale references/packaging gaps are addressed. |

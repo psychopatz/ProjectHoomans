@@ -26,7 +26,7 @@ The old fully featured Semantic Lab is restored under Core and launches from
 the Core `run_harness.sh`. Project Hoomans no longer contains the duplicate
 `tools/providers/pnc/lab` or `tools/providers/pnc/codebuilder` harness trees.
 Provider selection remains manifest/preset driven and supports Core-only,
-Project Hoomans, DTAbstract, DTHoomans, and combined PNC+DTHoomans modes.
+Project Hoomans, DTAbstract, DTLive, and combined PNC+DTLive modes.
 
 The accepted P5 source migration is also complete: shared conversation UI and
 debugger text are Core common translations; old `system/categories` recipes

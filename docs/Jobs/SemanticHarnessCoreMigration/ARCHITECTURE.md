@@ -10,7 +10,7 @@ PsychopatzCore
   generic conversation, traversal, identity, and interaction seams
   provider-neutral tests
 
-ProjectHoomans     DTCommon / DTAbstract / DTHoomans
+ProjectHoomans     DTCommon / DTAbstract / DTLive
   provider adapters, policy, data, and acceptance tests
   physical materialization where supported
   abstract simulation where supported

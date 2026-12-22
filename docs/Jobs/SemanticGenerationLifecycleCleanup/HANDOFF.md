@@ -14,7 +14,7 @@ participant_commits:
 residual_work:
   DynamicTrading:
     - ".architecture-refactor/output/architecture-audit.md"
-    - "Contents/mods/DTHoomans/42.20/media/lua/shared/DTHoomans/DTHoomans_Conversation.lua"
+    - "Contents/mods/DTLive/42.20/media/lua/shared/DTLive/DTLive_Conversation.lua"
     - "tools/providers/dt/__pycache__/"
 ---
 

@@ -19,18 +19,18 @@ The manager emits one deterministic plan consumed by Python and Lua:
 ```json
 {
   "schema": "semantic.harness.activation.v1",
-  "enabled": ["PsychopatzCore", "ProjectHoomans", "DTCommon", "DTHoomans"],
-  "loadOrder": ["PsychopatzCore", "ProjectHoomans", "DTCommon", "DTHoomans"],
+  "enabled": ["PsychopatzCore", "ProjectHoomans", "DTCommon", "DTLive"],
+  "loadOrder": ["PsychopatzCore", "ProjectHoomans", "DTCommon", "DTLive"],
   "runtimeBootstraps": [
     {"providerID": "PsychopatzCore", "id": "PsychopatzCore.shared"},
     {"providerID": "DTCommon", "id": "DTCommon.shared"},
-    {"providerID": "DTHoomans", "id": "DTHoomans.shared"}
+    {"providerID": "DTLive", "id": "DTLive.shared"}
   ],
   "routes": {
     "semantic.conversation": "ProjectHoomans",
     "semantic.identity": "ProjectHoomans",
     "world.discovery": "ProjectHoomans",
-    "trading.interaction": "DTHoomans"
+    "trading.interaction": "DTLive"
   }
 }
 ```
@@ -44,7 +44,7 @@ checkouts and rejects missing required files before worker startup.
 
 - Project Hoomans: Core + `ProjectHoomans`.
 - DTAbstract: Core + `DTCommon` + `DTAbstract`.
-- Project Hoomans with DTHoomans: Core + `ProjectHoomans` + `DTCommon` + `DTHoomans`.
+- Project Hoomans with DTLive: Core + `ProjectHoomans` + `DTCommon` + `DTLive`.
 - Future combinations: manifest-compatible custom selections.
 
 PsychopatzCore is infrastructure, not a standalone harness profile. The old

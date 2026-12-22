@@ -35,7 +35,7 @@ Modernize, unify, de-mock, and aggressively consolidate the test pipelines of `p
 - **Acceptance:** 100% PASS Tier 0–2 under `lua5.1` + fast Python; 0 orphans; `tests/test_manifest.json` generated; `--affected` verified.
 
 ### Phase T3 — `DynamicTrading` Dual-Profile Migration & Consolidation
-- **Purpose:** Switch `DynamicTrading/tests/run_tests.py` to `unified_runner.py` (parallel); fix all 3 baseline failures (`dt_actor_lifecycle_gc_adoption_smoke`, `dt_m9b_recovery_runtime_smoke`, `dt_trader_roster_conversation_smoke`); fold `dt_m9*`/`dt_m10*` and 102 Lua files into `tests/domains/<domain>/` (~10–14 suites) enforcing both `DT_STANDALONE` (`PNC == nil`) and `DT_EXPANDED` (`DTHoomans`) across SP/MP; delete legacy `tests/support/test.lua` and `tests/test_config.lua`.
+- **Purpose:** Switch `DynamicTrading/tests/run_tests.py` to `unified_runner.py` (parallel); fix all 3 baseline failures (`dt_actor_lifecycle_gc_adoption_smoke`, `dt_m9b_recovery_runtime_smoke`, `dt_trader_roster_conversation_smoke`); fold `dt_m9*`/`dt_m10*` and 102 Lua files into `tests/domains/<domain>/` (~10–14 suites) enforcing both `DT_STANDALONE` (`PNC == nil`) and `DT_EXPANDED` (`DTLive`) across SP/MP; delete legacy `tests/support/test.lua` and `tests/test_config.lua`.
 - **Acceptance:** 100% PASS Tier 0–2 across both DT profiles under `lua5.1`; 0 orphans; 0 baseline failures.
 
 ### Phase T4 — `ProjectHoomans` Aggressive Consolidation & De-Mocking

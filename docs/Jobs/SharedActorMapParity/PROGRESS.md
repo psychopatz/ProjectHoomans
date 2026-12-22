@@ -13,7 +13,7 @@ performance acceptance remain.
 - Core owns the provider-neutral group-journey contract and its lifecycle
   events. DTAbstract uses it directly. Hoomans abstract traversal reaches it
   through the Core group-traversal bridge.
-- DTHoomans is the physical provider: it owns Hoomans body/materialization
+- DTLive is the physical provider: it owns Hoomans body/materialization
   hooks and commercial mobile-group execution, but must preserve the same Core
   actor and journey while nearby bodies materialize or remote bodies disappear.
 - DTAbstract is permanently abstract and must remain usable without Project
@@ -55,7 +55,7 @@ performance acceptance remain.
   count boundaries plus an unrelated dirty-tree translation fallback assertion
   (`RAW HOOMANS OVERLAYS` versus the current translation key). The focused map
   suite is the relevant gate for this slice and remains **5/5**.
-- Native DTHoomans nearby materialization, remote dematerialization, restart
+- Native DTLive nearby materialization, remote dematerialization, restart
   faction persistence, and dense-map FPS remain **STATIC_ONLY**.
 
 ## Next Chunk
@@ -68,7 +68,7 @@ projection mutations also expose a dirty signal for provider-neutral publish
 integration. Focused identity, save/reload, projection, transport, map, and
 journey tests pass.
 
-Next: wire Project Hoomans and DTHoomans records into the Core identity
+Next: wire Project Hoomans and DTLive records into the Core identity
 extension at adoption/load, then migrate the shared Dynamic Trading
 conversation path to resolve aliases before exact projection lookup. Keep the
 DTAbstract path on the same resolver with no Hoomans dependency.
@@ -85,7 +85,7 @@ The first provider-neutral identity/adoption slice is now implemented and
 developer-verified. PsychopatzCore exposes resolver-backed `AttachIdentity` and
 `AttachExtension` seams; DTCommon trader presets carry the shared actor identity
 extension, conversation capability, and projection hint; DTAbstract's Core
-bootstrap and DTHoomans' canonical-actor path preserve that metadata. DTHoomans
+bootstrap and DTLive' canonical-actor path preserve that metadata. DTLive
 also carries the shared SurvivorWorld faction affiliation onto the Core actor,
 so its projection does not depend on a provider-specific `dt...` marker lookup.
 DynamicTrading conversation now resolves aliases before projection lookup and
@@ -112,7 +112,7 @@ Core and Dynamic Trading repositories. PsychopatzCore owns the new generic
 `ActorLanding` builder: it selects a registered semantic greeting, collects
 capability-gated actions, and composes one stable `start`/`nodes` landing
 definition without naming a provider. DTCommon now consumes that builder for
-both trader and guard conversations; DTHoomans and DTAbstract remain access
+both trader and guard conversations; DTLive and DTAbstract remain access
 and presence adapters and still converge on the same DTCommon opener.
 
 The DT semantic pack no longer gates the entire pack behind trade capability.

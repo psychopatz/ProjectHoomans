@@ -2,7 +2,7 @@
 
 **Status:** PLANNED. Documentation and read-only reference-save audit only; runtime defect is not yet diagnosed.
 **Primary repository:** ProjectHoomans.
-**Participants, conditional on evidence:** psychopatzCore and DynamicTrading (including enabled DTCommon, MarketSense and DTHoomans integrations); verify actual ownership before editing them.
+**Participants, conditional on evidence:** psychopatzCore and DynamicTrading (including enabled DTCommon, MarketSense and DTLive integrations); verify actual ownership before editing them.
 **Reference:** Apocalypse save 2026-11-20_07-12-33, world version 251, under ~/Zomboid/Saves/Apocalypse/. Never check save binaries into Git.
 
 ## Parent objective

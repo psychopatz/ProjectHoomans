@@ -10,7 +10,7 @@ below are recorded for every applicable matrix row.
 - PsychopatzCore is the provider-neutral owner of actor identity, persistence,
   group/community state, traversal contracts, discovery/projection state,
   semantic execution, conversation landing-page contracts, and worker loading.
-- Project Hoomans and DTHoomans are physical adopters. A nearby actor may
+- Project Hoomans and DTLive are physical adopters. A nearby actor may
   materialize into a real survivor, use the shared identity/conversation path,
   and dematerialize when it leaves the materialization range.
 - DTAbstract is an abstract adopter. It must retain actor/group/trader state,
@@ -44,7 +44,7 @@ below are recorded for every applicable matrix row.
    ID and route state before and after traversal.
 4. Open the shared conversation landing page for an abstract trader and perform
    a trade or other supported semantic interaction.
-5. Confirm that no Project Hoomans/DTHoomans physical survivor is created.
+5. Confirm that no Project Hoomans/DTLive physical survivor is created.
 6. Save, quit, reload, and repeat identity, discovery, traversal, conversation,
    and trade checks.
 
@@ -66,13 +66,13 @@ and zero physical NPC creation or Hoomans dependency.
 Pass requires one physical representation while nearby, no duplicate actor, and
 stable Core-owned identity/affiliation across materialization and restart.
 
-### N3 — Core + Project Hoomans + DTCommon + DTHoomans
+### N3 — Core + Project Hoomans + DTCommon + DTLive
 
 1. Start a combined save and locate an abstract trader signal before entering
    materialization range.
 2. Record the trader's Core actor ID, DT provider identity, group/community,
    route, stock/budget state, and abstract state.
-3. Enter range and confirm exactly one DTHoomans survivor materializes with the
+3. Enter range and confirm exactly one DTLive survivor materializes with the
    same actor/trader identity. Do not accept a new provider-specific actor ID as
    a successful handoff.
 4. Open the same conversation landing page used by Hoomans actors and complete
@@ -92,7 +92,7 @@ engine.
 
 1. Start a server with Core plus the selected adopter combination and connect
    two clients.
-2. Observe the same abstract actor/trader from both clients. For DTHoomans,
+2. Observe the same abstract actor/trader from both clients. For DTLive,
    bring one client into materialization range and confirm the server owns one
    physical representation rather than creating one per client.
 3. Have one client perform conversation/trade and verify the other client sees
@@ -115,7 +115,7 @@ Repeat the applicable portions of N1–N3 with these configurations:
 | Core only | Loads with no adopter import or missing-module error. |
 | Core + Hoomans | Hoomans physical behavior works with DynamicTrading absent. |
 | Core + DTAbstract | Abstract trading/traversal works with Hoomans absent. |
-| Core + Hoomans + DTHoomans | Nearby traders materialize through the shared path. |
+| Core + Hoomans + DTLive | Nearby traders materialize through the shared path. |
 | Disable Hoomans after a DTAbstract run | No stale Hoomans import or nil callback. |
 | Disable DynamicTrading after a Hoomans run | Hoomans identity/conversation remains loadable. |
 

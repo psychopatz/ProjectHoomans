@@ -14,7 +14,7 @@ At the final audit:
 - `DynamicTrading`: `main @ 89cfe191`, ahead 13, clean.
 - `ProjectHoomans`: `main @ 29be4cfb`, ahead 26, clean.
 
-The former Dynamic Trading `DTHoomans_Conversation.lua` working-tree edit is historical: it was incorporated into commit `be9e8e10` and is no longer an outstanding local modification.
+The former Dynamic Trading `DTLive_Conversation.lua` working-tree edit is historical: it was incorporated into commit `be9e8e10` and is no longer an outstanding local modification.
 
 ### Independently verified final behavior
 

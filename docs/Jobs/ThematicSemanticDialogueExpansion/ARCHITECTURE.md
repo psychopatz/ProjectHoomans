@@ -224,7 +224,7 @@ Dynamic Trading already owns a generic bounded MarketEvent registry with global/
 The cross-mod direction should be:
 
     scoped world event / authoritative simulation fact
-        -> bounded DTHoomans/DTCommon adapter
+        -> bounded DTLive/DTCommon adapter
         -> Dynamic Trading MarketEvent projection
         -> settlement market pressure / trader opportunity / pricing
 

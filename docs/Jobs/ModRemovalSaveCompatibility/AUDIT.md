@@ -8,7 +8,7 @@
 - Save mods.txt: VERSION = 1 with empty mods {} and maps {}.
 - Save players.db: SQLite with localPlayers and networkPlayers tables; localPlayers has two entries (ids 1 and 2), both non-dead, with the same displayed character name. Their data BLOBs are 4,371 and 4,321 bytes respectively. The active record, meaning of both rows and their capacity/strength values are NOT yet established.
 - Save global_mod_data.bin: 669,819 bytes; raw byte searches find recurring PNC, ProjectHoomans and Psychopatz strings. This proves residue, NOT that these bytes have a running effect or that they are stale or invalid.
-- Related saves 2026-11-20_07-50-51 and 2026-11-20_08-34-57 list PsychopatzCore, MarketSense, DTCommon, ProjectHoomans and DTHoomans in mods.txt. These are NOT controlled before/after snapshots of the same character; do not present them as baseline equivalence.
+- Related saves 2026-11-20_07-50-51 and 2026-11-20_08-34-57 list PsychopatzCore, MarketSense, DTCommon, ProjectHoomans and DTLive in mods.txt. These are NOT controlled before/after snapshots of the same character; do not present them as baseline equivalence.
 - The 8 weight maximum is reported by the user; it has NOT been independently decoded from the binary player BLOB or reproduced with native Project Zomboid.
 
 ## Source investigation already performed

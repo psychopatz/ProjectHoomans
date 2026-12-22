@@ -22,7 +22,7 @@ The presence of `tools/semantic_harness/runtime/` in Project Hoomans is no
 longer evidence of a duplicate generic engine. Those modules are intentionally
 Hoomans-owned provider policy and source adapters. The generic lifecycle code
 removed from `runtime/worker.py` is now tested in Core. No DTCommon, DTAbstract,
-or DTHoomans import is introduced into Core.
+or DTLive import is introduced into Core.
 
 ## Validation
 
@@ -37,5 +37,5 @@ The next developer-side slice is an import/ownership audit of the remaining
 Hoomans runtime and test package. Move only additional provider-neutral
 contracts/tests into Core, keep save and gameplay policy with the adopter, and
 delete a Hoomans file only after its callers and focused tests are migrated.
-The final gate remains the shared Core/Hoomans/DTAbstract/DTHoomans matrix plus
+The final gate remains the shared Core/Hoomans/DTAbstract/DTLive matrix plus
 user-owned native SP/MP acceptance.

@@ -189,11 +189,11 @@ class SaveBackedConversationTests(WarmWorkerTestMixin, unittest.TestCase):
         )
 
     def _worker(self, *, preset: str | None = None):
-        if preset == "pnc-with-dthoomans":
+        if preset == "pnc-with-dtlive":
             return self.warm_worker(
                 merge(
                     DEFAULT_SCENARIO,
-                    {"runtime": {"availableMods": {"DTHoomans": True}}},
+                    {"runtime": {"availableMods": {"DTLive": True}}},
                 )
             )
         if preset is None:
@@ -308,7 +308,7 @@ class SaveBackedConversationTests(WarmWorkerTestMixin, unittest.TestCase):
             )
             self.assertTrue(worker.snapshot()["scenario"]["npc"]["recruited"])
 
-        with self._worker(preset="pnc-with-dthoomans") as worker:
+        with self._worker(preset="pnc-with-dtlive") as worker:
             worker.import_saved_selection(
                 self.save_path,
                 player_uuid="char_saved",

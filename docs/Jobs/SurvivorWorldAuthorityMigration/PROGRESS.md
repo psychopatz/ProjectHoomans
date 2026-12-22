@@ -14,7 +14,7 @@
 - Preserved Dynamic Trading source behavior; its existing Core group commit
   path now receives the same Core population bookkeeping.
 - Added a Dynamic Trading handoff regression proving that a pre-hydrated
-  Hoomans record survives `DTAbstract` to `DTHoomans` materialization and
+  Hoomans record survives `DTAbstract` to `DTLive` materialization and
   dematerialization without replacement or temporary-projection metadata.
 - Moved SurvivorWorld presence-debug ownership into PsychopatzCore: the
   persisted debug gate, provider registry, session-only original-lease
@@ -22,7 +22,7 @@
   one shared implementation.
 - Added one gated Core map-debug action that force-materializes the selected
   or tracked actor and releases only a body created by that debug session.
-- Added Project Hoomans and DTHoomans provider adapters without duplicating
+- Added Project Hoomans and DTLive provider adapters without duplicating
   the Core debug state; both use their existing physical lifecycle mechanics.
 - Repaired startup reconciliation timing and generated-plan faction
   preflight so Core actors are hydrated after PNC registries load and stale
@@ -66,6 +66,6 @@ The earlier "hydrate Core actors into abstract PNC records" implementation was t
   confirm NPC monitor, map hover, and the spawned body share one actor ID.
 - Release the debug body and confirm the exact original provider lease is
   restored without touching a normal non-debug body.
-- Confirm `DTAbstract` to `DTHoomans` hotswap still materializes the same
+- Confirm `DTAbstract` to `DTLive` hotswap still materializes the same
   actor without duplicate generation.
 - After live evidence, narrow/remove the legacy PNC generation fallback.

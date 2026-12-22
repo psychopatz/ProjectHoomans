@@ -48,7 +48,7 @@ invalid projection result, not a third runtime mode.
 
 Register the trader source through Core. Retain trader presets, commercial
 state, caravan lifecycle, and trader behavior in Dynamic Trading. Keep
-`DTAbstract` as the abstract representation and `DTHoomans` as the Hoomans
+`DTAbstract` as the abstract representation and `DTLive` as the Hoomans
 materializer adapter. Prove both paths retain the exact Core actor IDs.
 
 ### P4/P5 — Extension proof and acceptance
@@ -72,7 +72,7 @@ For cross-repository changes, verify at least:
 - Core-only loading without adopters;
 - Hoomans materialization of a Core-created group;
 - Dynamic Trading source activation and repeated-generation behavior;
-- DTAbstract → DTHoomans handoff with no replacement actor;
+- DTAbstract → DTLive handoff with no replacement actor;
 - map/monitor hover never exposing `UNKNOWN` as a valid state;
 - save/reload preserving canonical IDs and provenance.
 

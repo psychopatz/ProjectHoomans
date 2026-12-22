@@ -22,7 +22,7 @@ function RuntimeControls.append(add, context)
         workbench = true, workbenchPanel = "World", workbenchTab = "Overview",
         workbenchSection = "Context",
     })
-    add("runtime.DTHoomans", "runtime.availableMods.DTHoomans", "Runtime", "Integrations", "Dynamic Trading adapter enabled", "boolean", "boolean", {
+    add("runtime.DTLive", "runtime.availableMods.DTLive", "Runtime", "Integrations", "Dynamic Trading adapter enabled", "boolean", "boolean", {
         workbench = true, workbenchPanel = "World", workbenchTab = "Overview",
         workbenchSection = "Context",
     })

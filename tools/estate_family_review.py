@@ -162,7 +162,7 @@ def strings_for_subjects(source: str, path: str) -> list[str]:
         lowered = value.casefold()
         if any(token in lowered for token in (
             "pnc", "projecthoomans", "semantic", "fixture", "moddata",
-            "native", "actor", "inventory", "relationship", "dthoomans",
+            "native", "actor", "inventory", "relationship", "dtlive",
             "dtcommon", "save", "migration", "runtime",
         )):
             if value not in values:

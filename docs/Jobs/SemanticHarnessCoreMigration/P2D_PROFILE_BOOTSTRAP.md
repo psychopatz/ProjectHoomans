@@ -9,7 +9,7 @@ The canonical product compositions are:
 | --- | --- | --- |
 | `pnc` | `PsychopatzCore`, `ProjectHoomans` | Core |
 | `dtabstract` | `PsychopatzCore`, `DTCommon`, `DTAbstract` | Core, DTCommon, DTAbstract |
-| `pnc-with-dthoomans` | `PsychopatzCore`, `ProjectHoomans`, `DTCommon`, `DTHoomans` | Core, DTCommon, DTHoomans |
+| `pnc-with-dtlive` | `PsychopatzCore`, `ProjectHoomans`, `DTCommon`, `DTLive` | Core, DTCommon, DTLive |
 
 Provider manifests declare the real shared-runtime entrypoints. Core resolves
 those paths against the live repository checkouts, validates required files,
