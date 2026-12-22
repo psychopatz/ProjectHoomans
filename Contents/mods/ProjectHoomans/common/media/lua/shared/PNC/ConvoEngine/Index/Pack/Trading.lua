@@ -1,4 +1,4 @@
--- Generated Conversation discovery index; do not edit by hand.
+-- Generated Conversation discovery index; updated for TopicRegistry vertical slices.
 return {
     ["pack.DT.trader_story"] = {
         ["dependents"] = {
@@ -6,10 +6,10 @@ return {
         },
         ["domain"] = "trading",
         ["generated"] = {
-            "DTCommon/ConvoEngine/Packs/Dialogue/Trading",
+            "DTCommon/Conversation/Pack",
         },
         ["id"] = "pack.DT.trader_story",
         ["kind"] = "pack",
-        ["source"] = "dialogue/trading/suggestions_recognition.json",
+        ["source"] = "DTCommon/Conversation/Pack.lua",
     },
 }
