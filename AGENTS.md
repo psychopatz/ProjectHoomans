@@ -23,6 +23,7 @@ Keep `AGENTS.md` small and durable. Never put active goals, phases, Next Chunks,
 
 ## Semantic Speech: Scene vs. Beat & Canonical Tokens
 - **Scene vs. Beat (`PsychopatzCore.ConvoEngine.SceneLock` via `PNC_SemanticSpeechTransport.lua`):** 1-shot barks use `lane = "beat"` (never lock). Sustained/interactive events (Hold-Up, Surrender, Helicopter, Knox intervention, Trader haggle, Checkpoints) use `lane = "scene"` with `SpeechTransport.AcquireSceneLock(sceneKey, npcIds, { ownerFamily, ownerTopic, minPriority, ttlMs })` (or `lane = "scene", sceneLockMs = ...` via `Beats.BuildWorldThread`) and call `ReleaseSceneLock(sceneKey)` on exit.
+- **`.convo` vs. Lua data tables (zero split prose systems):** Author **all** player-facing spoken dialogue/clauses in `media/translation/<LANG>/ConvoBlocks/**/*.convo` (`ConvoDSL` runs natively in `PsychopatzCore`, supporting `EN`/`TL`, predicates, Convo Inspector, and voice cues). Use Lua tables only for non-prose data (name/word lists, coordinates, motifs, weights) and orchestration.
 - **Canonical tokens (`PsychopatzCore.ConvoEngine.Pronouns` / `TextFilters` — zero legacy shims):**
   - Prefixes: `speaker.*`, `listener.*`, `target.*` only (never `addressee.*`, `victim.*`, `thief.*`, `lost.*`, `delegate.*`).
   - Pronouns: `.name`, `.he_she`, `.him_her`, `.his_her`, `.his_hers`, `.himself_herself`, `.is_are`, `.was_were` (+ `|cap`; never `.sub`/`.obj`/`.pos`/`.poss`/`.ref`/`.subj`/`*_pronoun`).

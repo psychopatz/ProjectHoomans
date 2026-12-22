@@ -1,42 +1,28 @@
--- Registers Project Hoomans (PNC) faction name definition modules into
--- PsychopatzCore's shared generation registry and PNC.FactionNameGenerator.
--- Expansion packs can register additional faction types the same way without
--- touching core logic or existing faction definitions.
+-- Delegates base faction name definitions (settler, looter, refugee) to
+-- PsychopatzCore. Expansion mods may place PNC-only faction definitions
+-- alongside this file and register them into PsychopatzCore.FactionNames.
 
-local FACTION_DEFINITIONS = {
-    require "PNC/Definitions/Factions/Settler",
-    require "PNC/Definitions/Factions/Looter",
-    require "PNC/Definitions/Factions/Refugee",
-}
+local CoreRegister = require "PsychopatzCore/Actors/Definitions/Factions/Register"
+local CoreNames = require "PsychopatzCore/Actors/PsychopatzFactionNames"
 
 local Register = {}
 
-function Register.Apply(coreProfiles, pncGenerator)
-    if not coreProfiles then
-        local ok, loaded = pcall(
-            require,
-            "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzSurvivorWorldGenerationProfiles"
-        )
-        if ok and type(loaded) == "table" then
-            coreProfiles = loaded
-        end
-    end
+function Register.Apply(coreTarget, pncGenerator)
+    local target = coreTarget or CoreNames
     local count = 0
-    for _, pool in ipairs(FACTION_DEFINITIONS) do
-        if type(pool) == "table" and pool.id then
-            if coreProfiles and type(coreProfiles.RegisterNamePool) == "function" then
-                coreProfiles.RegisterNamePool(pool.id, pool)
-            end
-            if pncGenerator and type(pncGenerator.RegisterPool) == "function" then
+    if CoreRegister and type(CoreRegister.Apply) == "function" then
+        count = CoreRegister.Apply(target)
+    end
+    if pncGenerator and pncGenerator ~= target and type(pncGenerator.RegisterPool) == "function" then
+        for _, pool in ipairs(CoreRegister.Definitions or {}) do
+            if type(pool) == "table" and pool.id then
                 pncGenerator.RegisterPool(pool.id, pool)
             end
-            count = count + 1
         end
     end
     return count
 end
 
-Register.Definitions = FACTION_DEFINITIONS
-Register.Apply(nil, PNC and PNC.FactionNameGenerator or nil)
+Register.Definitions = CoreRegister.Definitions or {}
 
 return Register

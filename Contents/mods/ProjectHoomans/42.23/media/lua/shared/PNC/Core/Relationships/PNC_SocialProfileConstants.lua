@@ -92,6 +92,7 @@ Constants.TRAIT_IDS = {
     UNPOSSESSIVE = "PNC_Unpossessive",
     FRIENDLY = "PNC_Friendly",
     WITHDRAWN = "PNC_Withdrawn",
+    FORTHCOMING = "PNC_Forthcoming",
 }
 
 local T = Constants.TRAIT_IDS
@@ -180,6 +181,15 @@ Constants.TRAIT_DEFINITIONS = {
         uiName = "UI_PNC_Trait_Withdrawn",
         uiDescription = "UI_PNC_Trait_Withdrawn_Description",
         excludes = T.FRIENDLY,
+    },
+    {
+        id = T.FORTHCOMING,
+        resource = "pnc:pnc_forthcoming",
+        -- Build 42 displays a positive Cost as points spent.
+        cost = 2,
+        uiName = "UI_PNC_Trait_Forthcoming",
+        uiDescription = "UI_PNC_Trait_Forthcoming_Description",
+        excludes = T.WITHDRAWN,
     },
 }
 

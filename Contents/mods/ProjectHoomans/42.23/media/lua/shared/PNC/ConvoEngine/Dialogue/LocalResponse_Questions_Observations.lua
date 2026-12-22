@@ -340,6 +340,23 @@ local function resolveIdentityFacetQuestion(facet, ir, state, context)
         fallback = value
             and "I'm with " .. value .. "."
             or "I don't share who I'm with yet."
+        if value then
+            local okIntro, FactionIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzFactionIntro")
+            if okIntro and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
+                local npc = context and context.dialogueSituation and context.dialogueSituation.npc or {}
+                local composed = FactionIntro.Compose({
+                    actorID = npc.id or (context and context.npcID) or nil,
+                    factionName = value,
+                    archetypeID = npc.factionArchetypeID,
+                    roleID = npc.roleID or npc.role,
+                    socialStyle = npc.socialStyle,
+                    familiarity = AboutYou.Familiarity(context),
+                })
+                if composed and type(composed.reply) == "string" and composed.reply ~= "" then
+                    fallback = composed.reply
+                end
+            end
+        end
         unknown = "IDENTITY_FACTION"
     end
     return {

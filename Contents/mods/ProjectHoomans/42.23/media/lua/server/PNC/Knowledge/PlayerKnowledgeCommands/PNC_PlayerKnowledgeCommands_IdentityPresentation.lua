@@ -268,6 +268,17 @@ function Presentation.ResolveEvasion(player, request)
         ) or 1
     end
     local selected = variants[index] or variants[1]
+    local okAI, ActorIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzActorIntro")
+    if okAI and type(ActorIntro) == "table" and type(ActorIntro.Compose) == "function" then
+        local composed = ActorIntro.Compose({
+            actorID = tostring(request and request.npcID or ""),
+            kind = "identity_evasion",
+            socialStyle = request and request.context and request.context.socialStyle or nil,
+        })
+        if composed and type(composed.reply) == "string" and composed.reply ~= "" then
+            return composed.reply, selected.key, nil
+        end
+    end
     return localized(selected.key, selected.fallback), selected.key, nil
 end
 

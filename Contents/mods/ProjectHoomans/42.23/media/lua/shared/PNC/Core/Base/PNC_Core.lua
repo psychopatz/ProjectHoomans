@@ -12,6 +12,12 @@ if not RuntimeRole then
     if loaded and type(value) == "table" then RuntimeRole = value end
 end
 
+local CoreDistance = PsychopatzCore and PsychopatzCore.Distance or nil
+if not CoreDistance then
+    local loadedDist, distValue = pcall(require, "PsychopatzCore/Spatial/PC_Distance")
+    if loadedDist and type(distValue) == "table" then CoreDistance = distValue end
+end
+
 local function nowMillis()
     if getTimeInMillis then
         return getTimeInMillis()
@@ -155,12 +161,18 @@ function Core.Round(value)
 end
 
 function Core.DistanceSq(x1, y1, x2, y2)
+    if CoreDistance and type(CoreDistance.DistanceSq) == "function" then
+        return CoreDistance.DistanceSq(x1, y1, x2, y2)
+    end
     local dx = x2 - x1
     local dy = y2 - y1
     return (dx * dx) + (dy * dy)
 end
 
 function Core.Distance(x1, y1, x2, y2)
+    if CoreDistance and type(CoreDistance.Distance) == "function" then
+        return CoreDistance.Distance(x1, y1, x2, y2)
+    end
     return math.sqrt(Core.DistanceSq(x1, y1, x2, y2))
 end
 

@@ -78,10 +78,25 @@ function H.FactionDisclosureText(disclosure)
     local snapshot = type(disclosure) == "table" and disclosure.snapshot or nil
     local fact = snapshot and H.FactFromSnapshot
         and H.FactFromSnapshot(snapshot, "faction.identity") or nil
+    local id = snapshot and type(snapshot.identity) == "table" and snapshot.identity or {}
     local name = fact and tostring(fact.value or "")
-        or (snapshot and snapshot.identity
-            and tostring(snapshot.identity.factionName or ""))
-        or ""
+        or tostring(id.factionName or "")
+    local okIntro, FactionIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzFactionIntro")
+    if okIntro and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function" then
+        local composed = FactionIntro.Compose({
+            actorID = snapshot and snapshot.npcID or nil,
+            factionID = id.factionID,
+            factionName = name,
+            archetypeID = id.factionArchetypeID,
+            roleID = id.roleID,
+            socialStyle = disclosure and disclosure.socialStyle or nil,
+            familiarity = disclosure and disclosure.familiarity or nil,
+            trust = disclosure and disclosure.trust or nil,
+        })
+        if composed and type(composed.reply) == "string" and composed.reply ~= "" then
+            return composed.reply
+        end
+    end
     if name ~= "" then
         return "I'm with " .. name .. "."
     end
@@ -89,6 +104,19 @@ function H.FactionDisclosureText(disclosure)
 end
 
 function H.FactionRefusalText(reason)
+    local okIntro, FactionIntro = pcall(require, "PsychopatzCore/Actors/PsychopatzFactionIntro")
+    if okIntro and type(FactionIntro) == "table" and type(FactionIntro.Compose) == "function"
+        and (reason == "insufficient_familiarity" or reason == "not_disclosable")
+    then
+        local composed = FactionIntro.Compose({
+            refused = true,
+            reason = reason,
+            archetypeID = "settler",
+        })
+        if composed and type(composed.reply) == "string" and composed.reply ~= "" then
+            return composed.reply
+        end
+    end
     if reason == "insufficient_familiarity" then
         return "We haven't known each other long enough for me to get into who I'm with."
     end
