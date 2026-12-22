@@ -5,7 +5,7 @@ PNC.PlayerSettlementMapPresentation =
     PNC.PlayerSettlementMapPresentation or {}
 
 local Presentation = PNC.PlayerSettlementMapPresentation
-local EmblemRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
+local BannerRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
 
 local function text(key, fallback)
     local value = getText and PNC.Translation.GetKey(key) or nil
@@ -74,12 +74,12 @@ function Presentation.DrawHover(map, snapshot, settlement, mouseX, mouseY, color
     for index = 1, #sourceLines do
         if sourceLines[index] then lines[#lines + 1] = sourceLines[index] end
     end
-    local emblem = snapshot and snapshot.faction
-        and snapshot.faction.emblem or nil
+    local banner = snapshot and snapshot.faction
+        and snapshot.faction.banner or nil
     local manager = getTextManager and getTextManager() or nil
     local lineHeight = manager and manager.getFontHeight
         and manager:getFontHeight(UIFont.Small) or 14
-    local padding, emblemSize = 9, 52
+    local padding, bannerSize = 9, 52
     local infoWidth = 170
     for index = 1, #lines do
         local measured = manager and manager.MeasureStringX
@@ -87,25 +87,25 @@ function Presentation.DrawHover(map, snapshot, settlement, mouseX, mouseY, color
             or #lines[index] * 7
         infoWidth = math.max(infoWidth, measured + padding * 2)
     end
-    local height = math.max(lineHeight * #lines + 14, emblemSize + 12)
-    local width = emblemSize + 12 + infoWidth
+    local height = math.max(lineHeight * #lines + 14, bannerSize + 12)
+    local width = bannerSize + 12 + infoWidth
     local x = math.min((map.width or 0) - width - 5, mouseX + 12)
     local y = math.min((map.height or 0) - height - 5, mouseY + 12)
     x, y = math.max(5, x), math.max(5, y)
     map:drawRect(x, y, width, height, 0.94, 0.04, 0.04, 0.04)
     map:drawRectBorder(x, y, width, height, 1,
         color.r, color.g, color.b)
-    map:drawRect(x + emblemSize + 12, y + 1, 1, height - 2,
+    map:drawRect(x + bannerSize + 12, y + 1, 1, height - 2,
         0.72, color.r, color.g, color.b)
-    if emblem and EmblemRenderer and EmblemRenderer.DrawBanner then
+    if banner and BannerRenderer and BannerRenderer.DrawBanner then
         local bannerW = 36
         local bannerH = 48
-        EmblemRenderer.DrawBanner(map, emblem, x + 6 + math.floor((emblemSize - bannerW) / 2),
+        BannerRenderer.DrawBanner(map, banner, x + 6 + math.floor((bannerSize - bannerW) / 2),
             y + math.floor((height - bannerH) / 2), bannerW, bannerH, {
-                useEmblemBackground = true,
+                useBannerBackground = true,
             })
     end
-    local infoX = x + emblemSize + 12 + padding
+    local infoX = x + bannerSize + 12 + padding
     for index = 1, #lines do
         local shade = index == 1 and 1 or 0.82
         map:drawText(lines[index], infoX,

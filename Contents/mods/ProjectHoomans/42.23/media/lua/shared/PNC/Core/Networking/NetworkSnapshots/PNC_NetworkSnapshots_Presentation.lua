@@ -241,8 +241,8 @@ function Parts.BuildOrganizationalFactionSummary(record)
             or tostring(factionID),
         archetypeID = faction
             and faction.archetypeID or nil,
-        emblem = faction
-            and Core.DeepCopy(faction.emblem) or nil,
+        banner = faction
+            and Core.DeepCopy(faction.banner) or nil,
         membershipStatus =
             affiliation.membershipStatus,
         role = affiliation.role,

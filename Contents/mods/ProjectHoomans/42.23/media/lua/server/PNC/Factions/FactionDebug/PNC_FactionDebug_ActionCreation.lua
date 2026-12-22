@@ -81,7 +81,7 @@ function Internal.handleCreationAction(player, args, action, context)
             archetypeID = "settler",
             createdAt = context.at,
             tags = { debugCreated = true },
-            emblem = args and args.emblem,
+            banner = args and args.banner,
         })
         if ok and context.value then
             context.factionID = context.value.id
@@ -90,9 +90,9 @@ function Internal.handleCreationAction(player, args, action, context)
                     context.factionID,
                     groupSpec(player, args, context.at))
         end
-    elseif action == "set_emblem" then
-        ok, reason, context.value = Factions.SetPlayerFactionEmblem(
-            player, args and args.emblem)
+    elseif action == "set_banner" then
+        ok, reason, context.value = Factions.SetPlayerFactionBanner(
+            player, args and args.banner)
         if ok and context.value then
             context.factionID = context.value.id
         end

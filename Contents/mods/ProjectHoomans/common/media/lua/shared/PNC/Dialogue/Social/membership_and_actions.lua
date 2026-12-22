@@ -132,6 +132,30 @@ Dialogue.Define({
 
         ["social.departure.rejected"] = {
             {
+                id = "ph_dep_rej_kin",
+                when = { bondClass = { "family", "lover" }, isEstranged = false },
+                lines = {
+                    "You can't just wave me off like a hired hand, {listener.vocative}. I'm not going anywhere right now.",
+                    "Stop talking like that - I'm staying right here where I belong.",
+                },
+            },
+            {
+                id = "ph_dep_rej_warm",
+                when = { stance = "positive" },
+                lines = {
+                    "Easy now - you don't even have the call to dismiss me right now.",
+                    "Relax, I'm not going anywhere on that say-so.",
+                },
+            },
+            {
+                id = "ph_dep_rej_neg",
+                when = { stance = "negative" },
+                lines = {
+                    "Who put you in charge of me? Save your breath.",
+                    "You don't run this outfit and you don't get to send me packing.",
+                },
+            },
+            {
                 id = "ph_dep_rej_default",
                 tier = "fallback",
                 lines = {

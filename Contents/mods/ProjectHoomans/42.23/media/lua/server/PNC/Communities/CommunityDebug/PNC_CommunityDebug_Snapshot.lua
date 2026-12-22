@@ -83,7 +83,7 @@ function Debug.BuildSnapshot(
             allied = relation
                 and relation.allied == true or false,
             factionStatus = faction.status,
-            emblem = H.Copy(faction.emblem),
+            banner = H.Copy(faction.banner),
             leaderID = leader and leader.id or nil,
             leaderName = leader and leader.alive ~= false
                 and tostring(leader.name or leader.id) or nil,

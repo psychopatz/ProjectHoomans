@@ -3,7 +3,7 @@
 require "PsychopatzCore/UI/PsychopatzUI"
 require "PNC/UI/Factions/FactionDebugModel/PNC_FactionDebugModel"
 require "PNC/UI/Factions/FactionDebugOverlay/PNC_FactionDebugOverlay"
-require "PNC/UI/Factions/PNC_FactionEmblemEditor"
+require "PNC/UI/Factions/PNC_FactionBannerEditor"
 require "PNC/UI/Factions/PNC_FactionMemberWindow"
 
 PNC = PNC or {}

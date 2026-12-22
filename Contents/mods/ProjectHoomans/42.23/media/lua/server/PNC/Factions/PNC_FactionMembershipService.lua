@@ -190,7 +190,7 @@ function Membership.BuildSnapshot(player, actionResult)
             name = faction.name,
             archetypeID = faction.archetypeID,
             ownerPlayerKey = faction.ownerPlayerKey,
-            emblem = copy(faction.emblem),
+            banner = copy(faction.banner),
             revision = faction.revision,
         },
         playerMembers = playerMembers,

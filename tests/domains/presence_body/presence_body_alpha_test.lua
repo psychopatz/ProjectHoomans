@@ -2950,7 +2950,7 @@ T.suite("presence_body.presence_body_alpha", function()
             "RequestSemanticTask", "RequestSemanticInventoryQuery",
             "RequestColonyManagement", "RequestColonyJournal", "RequestColonyAction",
             "RequestBaseBootstrap", "RequestCreateBase", "TransferPlayerStorage",
-            "DepositPlayerItemsToColony", "RenameColony", "SetFactionEmblem",
+            "DepositPlayerItemsToColony", "RenameColony", "SetFactionBanner",
             "RequestCharacterPayload",
             "CanUseDebug", "RequestDebugRoster", "RequestRelationshipDebug",
             "RequestConversationRelationship", "RequestKnowledgeDebug",

@@ -105,7 +105,7 @@ function Internal.promoteProvisionalFaction(
             [playerKey] = true,
         },
         policy = spec.policy,
-        emblem = spec.emblem,
+        banner = spec.banner,
         tags = spec.tags,
     })
     if not candidate then return false, "invalid_name" end
@@ -136,7 +136,7 @@ function Internal.promoteProvisionalFaction(
         [playerKey] = true,
     }
     faction.policy = candidate.policy
-    faction.emblem = candidate.emblem
+    faction.banner = candidate.banner
     faction.tags = Types.NormalizeTags(spec.tags)
     faction.tags.promotedFromProvisional = true
     Factions.Registry.byPlayerKey[playerKey] = faction.id
@@ -181,7 +181,7 @@ function Factions.CreatePlayerFaction(player, spec)
         archetypeID = spec.archetypeID or "settler",
         createdAt = spec.createdAt,
         tags = spec.tags,
-        emblem = spec.emblem,
+        banner = spec.banner,
         ownerPlayerKey = playerKey,
         playerMemberKeys = {
             [playerKey] = true,

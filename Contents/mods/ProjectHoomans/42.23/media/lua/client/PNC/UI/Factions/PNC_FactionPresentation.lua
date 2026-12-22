@@ -63,12 +63,12 @@ function FactionPresentation.Resolve(targetOrEntry)
         factionObj = Identity.GetFaction(entry)
     end
     if not factionObj and context and context.factionKnown ~= false then
-        if type(context.factionEmblem) == "table" or sanitizeString(context.factionName) then
+        if type(context.factionBanner) == "table" or sanitizeString(context.factionName) then
             factionObj = {
                 name = context.factionName,
                 role = context.factionRole,
                 id = context.factionID,
-                emblem = context.factionEmblem,
+                banner = context.factionBanner,
             }
         end
     end
@@ -81,13 +81,13 @@ function FactionPresentation.Resolve(targetOrEntry)
             factionName = nil,
             factionRole = nil,
             subtitle = nil,
-            emblem = nil,
+            banner = nil,
         }
     end
 
     local factionName = sanitizeString(factionObj.name or factionObj.factionName)
     local factionRole = sanitizeString(factionObj.role or factionObj.rank or factionObj.factionRole)
-    local emblem = type(factionObj.emblem) == "table" and factionObj.emblem or nil
+    local banner = type(factionObj.banner) == "table" and factionObj.banner or nil
     local factionID = sanitizeString(factionObj.id or factionObj.factionID)
 
     local subtitle = nil
@@ -99,14 +99,14 @@ function FactionPresentation.Resolve(targetOrEntry)
     end
 
     return {
-        isKnown = isNameKnown and (factionName ~= nil or emblem ~= nil),
+        isKnown = isNameKnown and (factionName ~= nil or banner ~= nil),
         isNameKnown = isNameKnown,
         npcName = name or "STRANGER",
         factionID = factionID,
         factionName = factionName,
         factionRole = factionRole,
         subtitle = subtitle,
-        emblem = emblem,
+        banner = banner,
     }
 end
 

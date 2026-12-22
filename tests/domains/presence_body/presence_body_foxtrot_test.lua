@@ -1588,7 +1588,7 @@ T.suite("presence_body.presence_body_foxtrot", function()
         T.load(SHARED_ROOT .. "Conduct/PNC_ConductMath.lua")
         T.load(SHARED_ROOT .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED_ROOT .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED_ROOT .. "Factions/PNC_FactionTypes.lua")
         T.load(SHARED_ROOT .. "Relationships/PNC_RelationshipConstants.lua")
         T.load(SHARED_ROOT .. "Relationships/PNC_RelationshipStates.lua")

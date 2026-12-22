@@ -2781,7 +2781,7 @@ T.suite("hoomans.api_boundaries", function()
         PNC = {
             FactionConstants = {}, FactionArchetypes = {}, EntityRef = {},
             FactionDiplomacyMath = {}, FactionIncidentDefinitions = {},
-            FactionBalance = {}, FactionEmblems = {},
+            FactionBalance = {}, FactionBanners = {},
         }
         T.load("ProjectHoomans", "shared", "PNC/Core/Factions/PNC_FactionTypes.lua")
 

@@ -1,16 +1,16 @@
 -- Unified player-facing layered faction banner creator.
--- Operates 100% on the canonical PsychopatzCore.FactionEmblems schema and
--- PsychopatzCore.FactionEmblemRenderer banner pipeline. Kahlua2-safe Lua 5.1.
+-- Operates 100% on the canonical PsychopatzCore.FactionBanners schema and
+-- PsychopatzCore.FactionBannerRenderer banner pipeline. Kahlua2-safe Lua 5.1.
 
 require "PsychopatzCore/UI/PsychopatzUI"
 require "ISUI/ISComboBox"
-local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
-local Renderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
+local Banners = require "PsychopatzCore/Actors/PsychopatzFactionBanners"
+local Renderer = require "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
 
 PNC = PNC or {}
-PNC.FactionEmblemEditor = PNC.FactionEmblemEditor or {}
+PNC.FactionBannerEditor = PNC.FactionBannerEditor or {}
 
-local Editor = PNC.FactionEmblemEditor
+local Editor = PNC.FactionBannerEditor
 local UI = PsychopatzCore.UI
 local Layout = UI.Layout
 
@@ -65,7 +65,7 @@ local function formatOffset(x, y)
     return string.format("%.2f, %.2f", tonumber(x) or 0, tonumber(y) or 0)
 end
 
-ISPNCFactionEmblemEditor = PsychopatzWindow:derive("ISPNCFactionEmblemEditor")
+ISPNCFactionBannerEditor = PsychopatzWindow:derive("ISPNCFactionBannerEditor")
 
 local function addCombo(owner, callback)
     local combo = ISComboBox:new(0, 0, 120, 26, owner, callback)
@@ -77,7 +77,7 @@ end
 
 local function populate(combo, values, includeNone)
     if includeNone then
-        combo:addOptionWithData(tr("UI_PNC_Emblem_None", "(none)"), false)
+        combo:addOptionWithData(tr("UI_PNC_Banner_None", "(none)"), false)
     end
     for index = 1, #values do
         combo:addOptionWithData(values[index], values[index])
@@ -93,12 +93,12 @@ local function makeButton(owner, id, title, variant)
         id = id,
         title = title,
         target = owner,
-        onclick = ISPNCFactionEmblemEditor.onButton,
+        onclick = ISPNCFactionBannerEditor.onButton,
         variant = variant or "quiet",
     })
 end
 
-function ISPNCFactionEmblemEditor:initialise()
+function ISPNCFactionBannerEditor:initialise()
     PsychopatzWindow.initialise(self)
     self.layerOffsets = {
         { x = 0, y = 0 },
@@ -110,7 +110,7 @@ function ISPNCFactionEmblemEditor:initialise()
     self.randomCount = 0
 end
 
-function ISPNCFactionEmblemEditor:createChildren()
+function ISPNCFactionBannerEditor:createChildren()
     PsychopatzWindow.createChildren(self)
 
     -- Archetype starter preset pills.
@@ -121,17 +121,17 @@ function ISPNCFactionEmblemEditor:createChildren()
     end
 
     -- Background field controls.
-    self.backgroundCombo = addCombo(self, ISPNCFactionEmblemEditor.onChanged)
-    populate(self.backgroundCombo, Emblems.COLOR_IDS, false)
-    self.swapButton = makeButton(self, "swap_colors", tr("UI_PNC_Emblem_SwapColors", "Swap BG/FG"), "quiet")
+    self.backgroundCombo = addCombo(self, ISPNCFactionBannerEditor.onChanged)
+    populate(self.backgroundCombo, Banners.COLOR_IDS, false)
+    self.swapButton = makeButton(self, "swap_colors", tr("UI_PNC_Banner_SwapColors", "Swap BG/FG"), "quiet")
 
     -- Layer 1..MAX_LAYERS controls with offset nudges, clear, and z-order swap.
     self.layerControls = {}
-    for index = 1, Emblems.MAX_LAYERS do
+    for index = 1, Banners.MAX_LAYERS do
         local row = {
-            symbol = addCombo(self, ISPNCFactionEmblemEditor.onChanged),
-            color = addCombo(self, ISPNCFactionEmblemEditor.onChanged),
-            scale = addCombo(self, ISPNCFactionEmblemEditor.onChanged),
+            symbol = addCombo(self, ISPNCFactionBannerEditor.onChanged),
+            color = addCombo(self, ISPNCFactionBannerEditor.onChanged),
+            scale = addCombo(self, ISPNCFactionBannerEditor.onChanged),
             clearBtn = makeButton(self, "clear_" .. tostring(index), "X", "danger"),
             leftBtn = makeButton(self, "nudge_l_" .. tostring(index), "<", "quiet"),
             rightBtn = makeButton(self, "nudge_r_" .. tostring(index), ">", "quiet"),
@@ -142,8 +142,8 @@ function ISPNCFactionEmblemEditor:createChildren()
                 and makeButton(self, "raise_" .. tostring(index), "Up", "quiet")
                 or nil,
         }
-        populate(row.symbol, Emblems.SYMBOL_IDS, true)
-        populate(row.color, Emblems.COLOR_IDS, false)
+        populate(row.symbol, Banners.SYMBOL_IDS, true)
+        populate(row.color, Banners.COLOR_IDS, false)
         for s = 1, #SCALE_OPTIONS do
             row.scale:addOptionWithData(SCALE_OPTIONS[s].label, SCALE_OPTIONS[s].value)
         end
@@ -155,21 +155,21 @@ function ISPNCFactionEmblemEditor:createChildren()
     self.windButton = makeButton(self, "toggle_wind", "Wind: Calm", "quiet")
 
     -- Footer action buttons.
-    self.randomButton = makeButton(self, "randomize", tr("UI_PNC_Emblem_Randomize", "Randomize"), "quiet")
-    self.contrastButton = makeButton(self, "fix_contrast", tr("UI_PNC_Emblem_FixContrast", "Fix Contrast"), "quiet")
-    self.saveButton = makeButton(self, "save", tr("UI_PNC_Emblem_Save", "Save Banner"), "success")
+    self.randomButton = makeButton(self, "randomize", tr("UI_PNC_Banner_Randomize", "Randomize"), "quiet")
+    self.contrastButton = makeButton(self, "fix_contrast", tr("UI_PNC_Banner_FixContrast", "Fix Contrast"), "quiet")
+    self.saveButton = makeButton(self, "save", tr("UI_PNC_Banner_Save", "Save Banner"), "success")
     self.cancelButton = makeButton(self, "cancel", tr("UI_PNC_Cancel", "Cancel"), "danger")
 
-    self:setEmblem(self.initialEmblem)
+    self:setBanner(self.initialBanner)
     self:requestResponsiveLayout(true)
 end
 
-function ISPNCFactionEmblemEditor:setEmblem(value)
-    self.emblem = Emblems.Normalize(value, self.archetypeID, self.seed)
-    selectData(self.backgroundCombo, self.emblem.backgroundColorID)
+function ISPNCFactionBannerEditor:setBanner(value)
+    self.banner = Banners.Normalize(value, self.archetypeID, self.seed)
+    selectData(self.backgroundCombo, self.banner.backgroundColorID)
     self.layerOffsets = self.layerOffsets or {}
-    for index = 1, Emblems.MAX_LAYERS do
-        local layer = self.emblem.layers[index]
+    for index = 1, Banners.MAX_LAYERS do
+        local layer = self.banner.layers[index]
         local row = self.layerControls[index]
         selectData(row.symbol, layer and layer.symbolID or false)
         selectData(row.color, layer and layer.colorID or "white")
@@ -185,9 +185,9 @@ function ISPNCFactionEmblemEditor:setEmblem(value)
     end
 end
 
-function ISPNCFactionEmblemEditor:buildEmblem()
+function ISPNCFactionBannerEditor:buildBanner()
     local layers = {}
-    for index = 1, Emblems.MAX_LAYERS do
+    for index = 1, Banners.MAX_LAYERS do
         local row = self.layerControls[index]
         local symbolID = row.symbol:getSelectedData()
         if symbolID then
@@ -201,14 +201,14 @@ function ISPNCFactionEmblemEditor:buildEmblem()
             }
         end
     end
-    return Emblems.Normalize({
+    return Banners.Normalize({
         backgroundColorID = self.backgroundCombo:getSelectedData(),
         layers = layers,
-        revision = self.emblem and self.emblem.revision or 0,
+        revision = self.banner and self.banner.revision or 0,
     }, self.archetypeID, self.seed)
 end
 
-function ISPNCFactionEmblemEditor:syncToggleLabels()
+function ISPNCFactionBannerEditor:syncToggleLabels()
     if self.clothButton then
         self.clothButton.title = self.useFieldCloth and "Cloth: Field" or "Cloth: Auto"
         if self.clothButton.setTitle then self.clothButton:setTitle(self.clothButton.title) end
@@ -219,32 +219,32 @@ function ISPNCFactionEmblemEditor:syncToggleLabels()
     end
 end
 
-function ISPNCFactionEmblemEditor:onChanged()
-    self.emblem = self:buildEmblem()
+function ISPNCFactionBannerEditor:onChanged()
+    self.banner = self:buildBanner()
 end
 
-function ISPNCFactionEmblemEditor:applyPreset(archetypeID)
+function ISPNCFactionBannerEditor:applyPreset(archetypeID)
     self.archetypeID = archetypeID or self.archetypeID or "settler"
     self.randomCount = (self.randomCount or 0) + 1
     local seed = tostring(self.seed or "banner") .. ":" .. tostring(archetypeID) .. ":" .. tostring(self.randomCount)
-    local generated = Emblems.Generate(self.archetypeID, seed)
-    if type(Emblems.EnsureReadableContrast) == "function" then
-        generated = Emblems.EnsureReadableContrast(generated)
+    local generated = Banners.Generate(self.archetypeID, seed)
+    if type(Banners.EnsureReadableContrast) == "function" then
+        generated = Banners.EnsureReadableContrast(generated)
     end
-    generated.revision = self.emblem and self.emblem.revision or 0
-    self:setEmblem(generated)
+    generated.revision = self.banner and self.banner.revision or 0
+    self:setBanner(generated)
 end
 
-function ISPNCFactionEmblemEditor:swapPrimaryColors()
-    local cur = self:buildEmblem()
+function ISPNCFactionBannerEditor:swapPrimaryColors()
+    local cur = self:buildBanner()
     if not cur.layers or not cur.layers[1] then return end
     local bg = cur.backgroundColorID
     cur.backgroundColorID = cur.layers[1].colorID
     cur.layers[1].colorID = bg
-    self:setEmblem(cur)
+    self:setBanner(cur)
 end
 
-function ISPNCFactionEmblemEditor:swapLayerSlots(idxA, idxB)
+function ISPNCFactionBannerEditor:swapLayerSlots(idxA, idxB)
     local rowA = self.layerControls[idxA]
     local rowB = self.layerControls[idxB]
     if not rowA or not rowB then return end
@@ -260,10 +260,10 @@ function ISPNCFactionEmblemEditor:swapLayerSlots(idxA, idxB)
     local offB = self.layerOffsets[idxB] or { x = 0, y = 0 }
     self.layerOffsets[idxA] = { x = offB.x, y = offB.y }
     self.layerOffsets[idxB] = { x = offA.x, y = offA.y }
-    self.emblem = self:buildEmblem()
+    self.banner = self:buildBanner()
 end
 
-function ISPNCFactionEmblemEditor:onButton(button)
+function ISPNCFactionBannerEditor:onButton(button)
     local id = button and button.internal or ""
     if string.sub(id, 1, 7) == "preset_" then
         self:applyPreset(string.sub(id, 8))
@@ -288,7 +288,7 @@ function ISPNCFactionEmblemEditor:onButton(button)
         if idx and self.layerControls[idx] then
             selectData(self.layerControls[idx].symbol, false)
             self.layerOffsets[idx] = { x = 0, y = 0 }
-            self.emblem = self:buildEmblem()
+            self.banner = self:buildBanner()
         end
         return
     end
@@ -304,7 +304,7 @@ function ISPNCFactionEmblemEditor:onButton(button)
             elseif dir == "u" then off.y = clampOffset(off.y - OFFSET_STEP)
             elseif dir == "d" then off.y = clampOffset(off.y + OFFSET_STEP)
             end
-            self.emblem = self:buildEmblem()
+            self.banner = self:buildBanner()
         end
         return
     end
@@ -312,7 +312,7 @@ function ISPNCFactionEmblemEditor:onButton(button)
         local idx = tonumber(string.sub(id, 8))
         if idx and self.layerOffsets[idx] then
             self.layerOffsets[idx] = { x = 0, y = 0 }
-            self.emblem = self:buildEmblem()
+            self.banner = self:buildBanner()
         end
         return
     end
@@ -329,27 +329,27 @@ function ISPNCFactionEmblemEditor:onButton(button)
                 or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
         ) .. ":" .. tostring(self.randomCount or 0)
         self.randomCount = (self.randomCount or 0) + 1
-        local generated = Emblems.Generate(self.archetypeID, self.seed)
-        if type(Emblems.EnsureReadableContrast) == "function" then
-            generated = Emblems.EnsureReadableContrast(generated)
+        local generated = Banners.Generate(self.archetypeID, self.seed)
+        if type(Banners.EnsureReadableContrast) == "function" then
+            generated = Banners.EnsureReadableContrast(generated)
         end
-        generated.revision = self.emblem and self.emblem.revision or 0
-        self:setEmblem(generated)
+        generated.revision = self.banner and self.banner.revision or 0
+        self:setBanner(generated)
         return
     end
     if id == "fix_contrast" then
-        if type(Emblems.EnsureReadableContrast) == "function" then
-            self:setEmblem(Emblems.EnsureReadableContrast(self:buildEmblem()))
+        if type(Banners.EnsureReadableContrast) == "function" then
+            self:setBanner(Banners.EnsureReadableContrast(self:buildBanner()))
         end
         return
     end
     if id == "save" and self.onSave then
-        self.onSave(self:buildEmblem(), self.callbackContext)
+        self.onSave(self:buildBanner(), self.callbackContext)
     end
     self:close()
 end
 
-function ISPNCFactionEmblemEditor:onResponsiveLayout()
+function ISPNCFactionBannerEditor:onResponsiveLayout()
     local rect = self:getContentRect({ top = 28, bottom = 12 })
     local scale = self.uiScale or 1
     local padding = Layout.Pixels(10, scale)
@@ -401,7 +401,7 @@ function ISPNCFactionEmblemEditor:onResponsiveLayout()
     local layersTop = fieldY + comboH + Layout.Pixels(14, scale)
     local rowH = Layout.Pixels(58, scale)
     local rowCoords = {}
-    for index = 1, Emblems.MAX_LAYERS do
+    for index = 1, Banners.MAX_LAYERS do
         local row = self.layerControls[index]
         local ry = layersTop + (index - 1) * rowH
         local sx = ctrlX
@@ -455,7 +455,7 @@ function ISPNCFactionEmblemEditor:onResponsiveLayout()
     Layout.SetBounds(self.cancelButton, rect.x + rect.width - cancelW - padding, buttonY, cancelW, btnH)
     Layout.SetBounds(self.saveButton, rect.x + rect.width - cancelW - saveW - padding - gap, buttonY, saveW, btnH)
 
-    self.emblemLayout = {
+    self.bannerLayout = {
         left = left,
         top = top,
         fieldY = fieldY,
@@ -477,28 +477,28 @@ function ISPNCFactionEmblemEditor:onResponsiveLayout()
     }
 end
 
-function ISPNCFactionEmblemEditor:render()
+function ISPNCFactionBannerEditor:render()
     PsychopatzWindow.render(self)
-    local layout = self.emblemLayout
+    local layout = self.bannerLayout
     if not layout then return end
     local scale = layout.scale or 1
     local fontSmall = UIFont.Small
     local fontTiny = UIFont.Tiny or UIFont.Small
-    local emblem = self:buildEmblem()
-    local primaryColor = Emblems.ResolvePrimaryColor(emblem)
-    local bgColor = Emblems.GetColor(emblem.backgroundColorID)
+    local banner = self:buildBanner()
+    local primaryColor = Banners.ResolvePrimaryColor(banner)
+    local bgColor = Banners.GetColor(banner.backgroundColorID)
 
     -- Top bar labels.
     self:drawText("PRESETS", layout.left, layout.top + 4, 0.68, 0.74, 0.78, 0.95, fontTiny)
     self:drawTextRight(
-        "REV #" .. tostring(emblem.revision or 0),
+        "REV #" .. tostring(banner.revision or 0),
         layout.previewX + layout.previewWidth,
         layout.top + 4,
         0.58, 0.66, 0.72, 0.90, fontTiny
     )
 
     -- Background field row label + color swatch.
-    self:drawText(tr("UI_PNC_Emblem_Background", "FIELD"), layout.left, layout.fieldY + 6, 0.84, 0.88, 0.90, 1, fontTiny)
+    self:drawText(tr("UI_PNC_Banner_Background", "FIELD"), layout.left, layout.fieldY + 6, 0.84, 0.88, 0.90, 1, fontTiny)
     self:drawRect(layout.bgSwatchX, layout.fieldY + 2, layout.swatchW, layout.comboH - 4, 1, bgColor.r, bgColor.g, bgColor.b)
     self:drawRectBorder(layout.bgSwatchX, layout.fieldY + 2, layout.swatchW, layout.comboH - 4, 0.85, 0.75, 0.78, 0.82)
 
@@ -506,12 +506,12 @@ function ISPNCFactionEmblemEditor:render()
     self:drawRect(layout.left, layout.layersTop - 8, layout.formW, 1, 0.25, 0.55, 0.65, 0.72)
 
     -- Layer 1..3 rows with live thumbnails, color swatches, and offset readouts.
-    for index = 1, Emblems.MAX_LAYERS do
+    for index = 1, Banners.MAX_LAYERS do
         local rc = layout.rowCoords[index]
         local row = self.layerControls[index]
         local symID = row.symbol:getSelectedData()
         local colID = row.color:getSelectedData()
-        local col = Emblems.GetColor(colID)
+        local col = Banners.GetColor(colID)
         local off = self.layerOffsets and self.layerOffsets[index] or { x = 0, y = 0 }
         local active = (symID ~= false and symID ~= nil)
 
@@ -539,7 +539,7 @@ function ISPNCFactionEmblemEditor:render()
         self:drawText(formatOffset(off.x, off.y), rc.readoutX, rc.subY + 4,
             active and 0.78 or 0.38, active and 0.84 or 0.42, active and 0.88 or 0.46, 1, fontTiny)
 
-        if index < Emblems.MAX_LAYERS then
+        if index < Banners.MAX_LAYERS then
             self:drawRect(layout.left, rc.y + layout.rowH - 4, layout.formW, 1, 0.14, 0.55, 0.65, 0.72)
         end
     end
@@ -551,7 +551,7 @@ function ISPNCFactionEmblemEditor:render()
     self:drawRectBorder(px, py, pw, ph, 0.62, 0.30, 0.42, 0.48)
 
     self:drawTextCentre(
-        tr("UI_PNC_Emblem_Description", "LIVE BANNER PREVIEW"),
+        tr("UI_PNC_Banner_Description", "LIVE BANNER PREVIEW"),
         px + floor(pw * 0.5), py + 9, 0.82, 0.88, 0.92, 0.96, fontTiny
     )
 
@@ -565,22 +565,22 @@ function ISPNCFactionEmblemEditor:render()
     local nowMs = (getTimestampMs and tonumber(getTimestampMs())) or 0
 
     if type(Renderer.DrawBanner) == "function" then
-        Renderer.DrawBanner(self, emblem, bannerX, bannerY, bannerW, bannerH, {
+        Renderer.DrawBanner(self, banner, bannerX, bannerY, bannerW, bannerH, {
             alpha = 1.0,
             dropProgress = 1.0,
             wind = wind,
             nowMs = nowMs,
-            useEmblemBackground = self.useFieldCloth,
+            useBannerBackground = self.useFieldCloth,
         })
     end
     self:drawTextCentre("BANNER", bannerX + floor(bannerW * 0.5), bannerY + bannerH + 6, 0.66, 0.72, 0.78, 0.92, fontTiny)
 
     -- Numeric WCAG-style contrast status bar inside stage.
-    if type(Emblems.HasReadableContrast) == "function" then
-        local readable = Emblems.HasReadableContrast(emblem)
+    if type(Banners.HasReadableContrast) == "function" then
+        local readable = Banners.HasReadableContrast(banner)
         local ratio = 0
-        if type(Emblems.ContrastRatio) == "function" then
-            ratio = Emblems.ContrastRatio(emblem)
+        if type(Banners.ContrastRatio) == "function" then
+            ratio = Banners.ContrastRatio(banner)
         end
         local statusY = bannerY + bannerH + Layout.Pixels(28, scale)
         local statusLabel = readable
@@ -591,19 +591,19 @@ function ISPNCFactionEmblemEditor:render()
         self:drawRect(px + 12, statusY - 3, pw - 24, 20, 0.42, sr * 0.14, sg * 0.18, sb * 0.16)
         self:drawRectBorder(px + 12, statusY - 3, pw - 24, 20, 0.78, sr, sg, sb)
         self:drawTextCentre(
-            tr(readable and "UI_PNC_Emblem_ContrastOk" or "UI_PNC_Emblem_LowContrast", statusLabel),
+            tr(readable and "UI_PNC_Banner_ContrastOk" or "UI_PNC_Banner_LowContrast", statusLabel),
             px + floor(pw * 0.5), statusY, sr, sg, sb, 1, fontTiny
         )
     end
 end
 
-function ISPNCFactionEmblemEditor:close()
+function ISPNCFactionBannerEditor:close()
     self:setVisible(false)
     self:removeFromUIManager()
     if Editor.instance == self then Editor.instance = nil end
 end
 
-function ISPNCFactionEmblemEditor:new(x, y, width, height, options)
+function ISPNCFactionBannerEditor:new(x, y, width, height, options)
     local object = PsychopatzWindow:new(x, y, width, height, options)
     setmetatable(object, self)
     self.__index = self
@@ -613,8 +613,8 @@ end
 function Editor.Open(options)
     options = type(options) == "table" and options or {}
     if Editor.instance then Editor.instance:close() end
-    local window = UI.NewWindow(ISPNCFactionEmblemEditor, {
-        title = tr("UI_PNC_Emblem_Title", "Faction Banner Creator"),
+    local window = UI.NewWindow(ISPNCFactionBannerEditor, {
+        title = tr("UI_PNC_Banner_Title", "Faction Banner Creator"),
         resizable = true,
         responsiveSpec = {
             width = 900,
@@ -628,8 +628,8 @@ function Editor.Open(options)
     })
     window.archetypeID = options.archetypeID or "settler"
     window.seed = options.seed or "player_faction"
-    window.initialEmblem = options.emblem
-        or Emblems.Generate(window.archetypeID, window.seed)
+    window.initialBanner = options.banner
+        or Banners.Generate(window.archetypeID, window.seed)
     window.onSave = options.onSave
     window.callbackContext = options.context
     window:initialise()

@@ -536,7 +536,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
         T.load(SHARED .. "Relationships/PNC_EntityRef.lua")
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Communities/PNC_CommunityConstants.lua")
@@ -1427,7 +1427,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
         T.load(SHARED .. "Factions/PNC_FactionNameGenerator.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Communities/PNC_CommunityConstants.lua")
@@ -2352,13 +2352,13 @@ T.suite("factions_communities.factions_communities_alpha", function()
             function() return ISContextMenu end
         package.preload["PNC/Presentation/PNC_NPCTypePalette"] =
             function() return true end
-        package.preload["PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"] =
-            function() return PsychopatzCore.FactionEmblemRenderer end
+        package.preload["PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"] =
+            function() return PsychopatzCore.FactionBannerRenderer end
 
         local registered
         local sent
         local markerBlocksBase = false
-        local emblemDraw
+        local bannerDraw
         package.preload[
             "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
         ] = function()
@@ -2369,11 +2369,11 @@ T.suite("factions_communities.factions_communities_alpha", function()
             }
         end
         PsychopatzCore = PsychopatzCore or {}
-        PsychopatzCore.FactionEmblemRenderer = {
-            DrawBanner = function(target, emblem, x, y, width, height, options)
-                emblemDraw = {
+        PsychopatzCore.FactionBannerRenderer = {
+            DrawBanner = function(target, banner, x, y, width, height, options)
+                bannerDraw = {
                     target = target,
-                    emblem = emblem,
+                    banner = banner,
                     x = x,
                     y = y,
                     width = width,
@@ -2551,7 +2551,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
                 state = "war",
                 atWar = true,
                 allied = false,
-                emblem = {
+                banner = {
                     backgroundColorID = "red",
                     layers = {},
                 },
@@ -2568,13 +2568,13 @@ T.suite("factions_communities.factions_communities_alpha", function()
             "base hover identifies the faction leader")
         T.equal(popupLines[4], "At war with your faction",
             "base edge hover reports faction war status")
-        T.truthy(emblemDraw ~= nil,
+        T.truthy(bannerDraw ~= nil,
             "base hover renders the faction banner")
-        T.equal(emblemDraw.target, map,
+        T.equal(bannerDraw.target, map,
             "hover banner renders on the map")
-        T.equal(emblemDraw.width, 36,
+        T.equal(bannerDraw.width, 36,
             "hover banner uses canonical width")
-        T.equal(emblemDraw.height, 48,
+        T.equal(bannerDraw.height, 48,
             "hover banner uses canonical height")
 
         -- NPC marker hit-testing always wins over the base-outline hover card.
@@ -4170,7 +4170,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionBalance.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionIntent.lua")
@@ -4768,7 +4768,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
         T.equal(Types.NormalizeExcursion, Types.Internal.NormalizeExcursion)
     end)
 
-    T.test("faction_emblem_renderer", function()
+    T.test("faction_banner_renderer", function()
         -- uses shared kernel T
         local SHARED =
             T.path("ProjectHoomans", "shared", "PNC/Core/")
@@ -4777,7 +4777,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
 
         T.addPackagePaths()
         PNC = {}
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
 
         local textureLoads = 0
         function getTexture(path)
@@ -4787,7 +4787,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
 
         T.load(
             T.path("PsychopatzCore", "runtime_client", "")
-                .. "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer.lua"
+                .. "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer.lua"
         )
 
         local rectangles = 0
@@ -4824,7 +4824,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
             }
         end
 
-        local emblem = (require "PsychopatzCore/Actors/PsychopatzFactionEmblems").Normalize({
+        local banner = (require "PsychopatzCore/Actors/PsychopatzFactionBanners").Normalize({
             backgroundColorID = "blue",
             layers = {
                 {
@@ -4842,22 +4842,22 @@ T.suite("factions_communities.factions_communities_alpha", function()
             },
         }, "settler", "renderer")
 
-        local BannerRenderer = PsychopatzCore.FactionEmblemRenderer
+        local BannerRenderer = PsychopatzCore.FactionBannerRenderer
         T.equal(BannerRenderer.Draw, nil,
-            "legacy square emblem Draw API must be retired")
+            "legacy square banner Draw API must be retired")
         T.truthy(BannerRenderer.DrawBanner(
             target,
-            emblem,
+            banner,
             10,
             20,
             40,
             56,
             { nowMs = 0 }
-        ), "banner renderer rejected valid emblem")
+        ), "banner renderer rejected valid banner")
         T.truthy(rectangles > 0,
             "banner renderer did not draw banner cloth")
         T.truthy(#layers == 2,
-            "banner renderer did not composite all emblem layers onto cloth")
+            "banner renderer did not composite all banner layers onto cloth")
         T.truthy(layers[1].texture
             == "media/ui/LootableMaps/map_house.png",
             "banner renderer did not resolve vanilla symbol texture")
@@ -4865,7 +4865,7 @@ T.suite("factions_communities.factions_communities_alpha", function()
         -- Compact map-marker banner size (18x26) also renders cleanly and reuses cached textures.
         T.truthy(BannerRenderer.DrawBanner(
             target,
-            emblem,
+            banner,
             10,
             20,
             18,

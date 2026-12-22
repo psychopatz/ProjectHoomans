@@ -6,7 +6,7 @@ local Types = PNC.FactionTypes
 local Internal = Types.Internal
 local Constants = PNC.FactionConstants
 local Archetypes = PNC.FactionArchetypes
-local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+local Banners = require "PsychopatzCore/Actors/PsychopatzFactionBanners"
 
 function Types.NormalizeFaction(value, factionID)
     local source = type(value) == "table" and value or {}
@@ -45,8 +45,8 @@ function Types.NormalizeFaction(value, factionID)
         ),
         provision = PNC.ProvisionPolicy and PNC.ProvisionPolicy.Normalize
             and PNC.ProvisionPolicy.Normalize(source.provision) or nil,
-        emblem = Emblems.Normalize(
-            source.emblem,
+        banner = Banners.Normalize(
+            source.banner,
             archetypeID,
             tostring(id) .. ":" .. tostring(name)
         ),

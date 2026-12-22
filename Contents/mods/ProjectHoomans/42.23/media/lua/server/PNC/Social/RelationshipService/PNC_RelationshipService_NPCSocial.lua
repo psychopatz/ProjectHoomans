@@ -245,7 +245,7 @@ local function applyLoverOutcome(record, targetKey, at, accepted, style)
         rel.bond = {
             schemaVersion = Constants.DURABLE_BOND_SCHEMA_VERSION,
             class = "lover",
-            kind = nil,
+            kind = "lover",
             establishedAt = at,
             source = "npc_organic_romance",
         }
@@ -345,6 +345,9 @@ function Relationships.EvaluateNPCRomancePromotion(npcAID, npcBID, at)
     if accA.accepted and accB.accepted then
         applyLoverOutcome(recA, keyB, now, true, profA.romanceStyle)
         applyLoverOutcome(recB, keyA, now, true, profB.romanceStyle)
+        if type(Internal.EmitOverheardMilestoneScene) == "function" then
+            pcall(Internal.EmitOverheardMilestoneScene, recA, recB, "lover_promoted")
+        end
         return true, "lover_promoted", {
             attractionWeight = attractionWeight,
             probabilityA = accA.probability,

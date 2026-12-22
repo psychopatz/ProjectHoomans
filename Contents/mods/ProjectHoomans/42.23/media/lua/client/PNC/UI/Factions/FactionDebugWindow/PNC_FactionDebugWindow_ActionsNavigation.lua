@@ -47,15 +47,15 @@ function Internal.HandleWindowAction(
         return true
     end
     if internal == "create_player_faction"
-        or internal == "edit_emblem"
+        or internal == "edit_banner"
     then
         local snapshot = ClientState.factionDebug or {}
         local selected = faction and faction.faction or nil
-        PNC.FactionEmblemEditor.Open({
+        PNC.FactionBannerEditor.Open({
             archetypeID = selected
                 and selected.archetypeID or "settler",
-            emblem = internal == "edit_emblem"
-                and selected and selected.emblem or nil,
+            banner = internal == "edit_banner"
+                and selected and selected.banner or nil,
             seed = selected and selected.id
                 or snapshot.currentPlayerKey
                 or "player_faction",
@@ -68,16 +68,16 @@ function Internal.HandleWindowAction(
                 ) or 4,
                 presenceMode = self.presenceMode,
             },
-            onSave = function(emblem, context)
+            onSave = function(banner, context)
                 PNC.Client.SendDebug(
                     "faction_debug_action",
                     {
                         factionAction =
-                            context.action == "edit_emblem"
-                                and "set_emblem"
+                            context.action == "edit_banner"
+                                and "set_banner"
                                 or "create_player_faction",
                         factionID = selected and selected.id,
-                        emblem = emblem,
+                        banner = banner,
                         groupSize = math.max(
                             1,
                             math.min(

@@ -106,7 +106,7 @@ local function factionSummary(faction)
         archivedAt = faction.archivedAt,
         tags = copy(faction.tags),
         policy = copy(faction.policy),
-        emblem = copy(faction.emblem),
+        banner = copy(faction.banner),
         mobile = mobileView,
         revision = faction.revision,
         communityCount = #communities,

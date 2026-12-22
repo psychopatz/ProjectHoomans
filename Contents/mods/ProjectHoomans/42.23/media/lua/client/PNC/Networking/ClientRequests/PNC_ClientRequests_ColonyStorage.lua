@@ -87,9 +87,9 @@ function Client.RenameFaction(name)
     })
 end
 
-function Client.SetFactionEmblem(emblem)
-    return Client.RequestColonyAction("faction_emblem", {
-        emblem = type(emblem) == "table" and Core.DeepCopy(emblem) or emblem,
+function Client.SetFactionBanner(banner)
+    return Client.RequestColonyAction("faction_banner", {
+        banner = type(banner) == "table" and Core.DeepCopy(banner) or banner,
     })
 end
 

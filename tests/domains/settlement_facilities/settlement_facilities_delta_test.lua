@@ -1085,7 +1085,7 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
         local label
         local markerBlocksSettlement = false
         local basesVisible = true
-        local emblemDraw
+        local bannerDraw
 
         package.preload[
             "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
@@ -1132,9 +1132,9 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
                     return true
                 end,
             },
-            FactionEmblemRenderer = {
-                Draw = function(target, emblem, x, y, size)
-                    emblemDraw = { target = target, emblem = emblem, size = size }
+            FactionBannerRenderer = {
+                Draw = function(target, banner, x, y, size)
+                    bannerDraw = { target = target, banner = banner, size = size }
                 end,
             },
             ColonyManagementClient = {
@@ -1201,7 +1201,7 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
         }
         PNC.Network.ClientState.colonyManagement = {
             colony = { name = "Hearthwatch", currentPopulation = 3 },
-            faction = { name = "Hearthwatchers", emblem = { layers = {} } },
+            faction = { name = "Hearthwatchers", banner = { layers = {} } },
             people = { {}, {}, {} },
             settlement = settlement,
         }
@@ -1220,8 +1220,8 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
             "hover reports settlement coverage")
         T.contains(table.concat(popupLines, "|"), "COORDINATES: 100, 200 - 102, 202",
             "hover reports settlement coordinates")
-        T.truthy(emblemDraw and emblemDraw.target == map,
-            "hover renders the faction emblem")
+        T.truthy(bannerDraw and bannerDraw.target == map,
+            "hover renders the faction banner")
         T.truthy(PNC.PlayerSettlementMapLayer.FindAt(map, 101, 201),
             "settlement hit testing uses the canonical region")
         T.falsy(PNC.PlayerSettlementMapLayer.FindAt(map, 105, 201),

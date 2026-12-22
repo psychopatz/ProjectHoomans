@@ -429,7 +429,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
         T.load(SHARED_ROOT .. "Conduct/PNC_ConductMath.lua")
         T.load(SHARED_ROOT .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED_ROOT .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED_ROOT .. "Factions/PNC_FactionTypes.lua")
         T.load(SHARED_ROOT .. "Relationships/PNC_RelationshipConstants.lua")
         T.load(SHARED_ROOT .. "Relationships/PNC_RelationshipStates.lua")
@@ -3137,7 +3137,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
         T.load(ROOT .. "Conduct/PNC_ConductDefinitions.lua")
         T.load(ROOT .. "Factions/PNC_FactionConstants.lua")
         T.load(ROOT .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(ROOT .. "Factions/PNC_FactionTypes.lua")
         T.load(ROOT .. "Identity/PNC_PlayerCharacterTypes.lua")
         T.load(ROOT .. "Relationships/PNC_RelationshipConstants.lua")

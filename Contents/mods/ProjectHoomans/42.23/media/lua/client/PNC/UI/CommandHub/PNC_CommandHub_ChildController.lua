@@ -45,9 +45,9 @@ local function colonyNamePromptWindow()
         and PNC.ColonyNamePrompt.instance or nil
 end
 
-local function colonyEmblemEditorWindow()
-    return PNC.FactionEmblemEditor
-        and PNC.FactionEmblemEditor.instance or nil
+local function colonyBannerEditorWindow()
+    return PNC.FactionBannerEditor
+        and PNC.FactionBannerEditor.instance or nil
 end
 
 local function colonyActionsOpen()
@@ -253,7 +253,7 @@ function Controller.ApplyOpacity(opacity)
     Options.ApplyWindowOpacity(base and base.instance or nil, value)
     Options.ApplyWindowOpacity(provisionWindow(), value)
     Options.ApplyWindowOpacity(colonyNamePromptWindow(), value)
-    Options.ApplyWindowOpacity(colonyEmblemEditorWindow(), value)
+    Options.ApplyWindowOpacity(colonyBannerEditorWindow(), value)
     return value
 end
 
@@ -338,7 +338,7 @@ Controller.Internal.IsVisible = isVisible
 Controller.Internal.ModuleIsVisible = moduleIsVisible
 Controller.Internal.ProvisionWindow = provisionWindow
 Controller.Internal.ColonyNamePromptWindow = colonyNamePromptWindow
-Controller.Internal.ColonyEmblemEditorWindow = colonyEmblemEditorWindow
+Controller.Internal.ColonyBannerEditorWindow = colonyBannerEditorWindow
 Controller.Internal.ColonyActionsOpen = colonyActionsOpen
 Controller.Internal.ModuleIsDetached = moduleIsDetached
 Controller.Internal.FocusModule = focusModule

@@ -41,6 +41,61 @@ local function meetsFriendGate(relationship)
         and state ~= Constants.STATE_ENEMY
 end
 
+---Player-bubble-gated overheard milestone scene (zero cost for off-screen NPCs).
+function Internal.EmitOverheardMilestoneScene(recA, recB, milestoneKind)
+    if type(recA) ~= "table" or type(recB) ~= "table"
+        or recA.alive == false or recB.alive == false
+    then
+        return false, "participants_unavailable"
+    end
+    local ax, ay = tonumber(recA.x), tonumber(recA.y)
+    if not ax or not ay then return false, "position_missing" end
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
+    if beats and type(beats.IsNearAnyPlayer) == "function"
+        and not beats.IsNearAnyPlayer(ax, ay, 22)
+    then
+        return false, "not_near_player"
+    end
+    local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if not sessionSvc or type(sessionSvc.StartCircle) ~= "function" then
+        return false, "session_service_unavailable"
+    end
+    local stories = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    local storyID = "core.social.bond_checkin"
+    if not stories or type(stories.Get) ~= "function" or not stories.Get(storyID) then
+        return false, "milestone_story_unavailable"
+    end
+    local rel = nil
+    if type(Relationships.Get) == "function" then
+        rel = Relationships.Get(recA.id, "npc:" .. tostring(recB.id))
+    end
+    local ctx, tokens = nil, nil
+    if SocialBonds and type(SocialBonds.BuildDialogueContext) == "function" then
+        ctx, tokens = SocialBonds.BuildDialogueContext({
+            actorID = recA.id,
+            actor = recA,
+            listener = recB,
+            relationship = rel,
+            bond = rel and rel.bond or nil,
+            channel = "in_person",
+        })
+    end
+    local ok, sid = pcall(sessionSvc.StartCircle, {
+        id = "milestone:" .. tostring(milestoneKind or "bond") .. ":" .. tostring(recA.id) .. ":" .. tostring(recB.id),
+        storyID = storyID,
+        topic = tostring(milestoneKind or "bond_milestone"),
+        subject = "WELLBEING",
+        urgent = true,
+        maxTurns = 2,
+        participants = { recA, recB },
+        context = ctx,
+        tokens = tokens,
+        now = Core and Core.Now and Core.Now() or 0,
+    })
+    return ok and sid ~= false, sid
+end
+
 function Internal.EvaluateDurableBond(record, targetKey, worldAgeHours)
     local relationship
     local social
@@ -97,7 +152,7 @@ function Internal.EvaluateDurableBond(record, targetKey, worldAgeHours)
     relationship.bond = {
         schemaVersion = Constants.DURABLE_BOND_SCHEMA_VERSION,
         class = "friend",
-        kind = nil,
+        kind = "friend",
         establishedAt = at,
         source = "relationship_milestone",
     }
@@ -116,6 +171,13 @@ function Internal.EvaluateDurableBond(record, targetKey, worldAgeHours)
         at,
         { kind = "friendship_established", eventID = eventID, memoryID = eventID }
     )
+    if EntityRef and type(EntityRef.IsNPC) == "function" and EntityRef.IsNPC(targetKey) then
+        local otherID = string.match(tostring(targetKey), "^npc:(.+)$")
+        local otherRec = otherID and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(otherID) or nil
+        if otherRec then
+            pcall(Internal.EmitOverheardMilestoneScene, record, otherRec, "friendship_established")
+        end
+    end
     return true, "friendship_established", Types.NormalizeRelationship(
         record.social.relationships[targetKey], targetKey
     )

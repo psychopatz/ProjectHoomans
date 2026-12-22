@@ -31,6 +31,8 @@ Service.CrossFactionCooldownUntil = tonumber(Service.CrossFactionCooldownUntil) 
 Service.LastDiagnostics = Service.LastDiagnostics or {}
 
 local STORY_GOSSIP_ROTATION = {
+    { storyID = "core.social.bond_checkin", topic = "bond_checkin", motive = "CHECK", intent = "SOCIAL_CHECKIN", speechAct = "ASK", subject = "WELLBEING" },
+    { storyID = "core.social.road_news_exchange", topic = "road_news", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "WORLD_GOSSIP" },
     { storyID = "convo.camp_rest_break", topic = "camp_rest", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "CAMP_REST" },
     { storyID = "wellbeing.needs.checkin", topic = "wellbeing_checkin", motive = "CHECK", intent = "SOCIAL_CHECKIN", speechAct = "ASK", subject = "WELLBEING" },
     { storyID = "convo.weather_context", topic = "weather", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "WEATHER" },
@@ -111,11 +113,44 @@ local function buildParticipantsAndAudience(record, peerRecords, roleMap, radius
     return participants, audience
 end
 
+local function resolvePairDialogueContext(speaker, partner, locLabel)
+    local SocialBonds = PsychopatzCore
+        and (PsychopatzCore.SocialBonds
+            or (PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds))
+        or nil
+    if not SocialBonds or type(SocialBonds.BuildDialogueContext) ~= "function" then
+        return nil, nil, nil
+    end
+    local rel = nil
+    if type(speaker) == "table" and type(partner) == "table" and speaker.id and partner.id then
+        local partnerKey = "npc:" .. tostring(partner.id)
+        if PNC.Relationships and type(PNC.Relationships.Get) == "function" then
+            rel = PNC.Relationships.Get(speaker.id, partnerKey)
+        end
+        if type(rel) ~= "table" and type(speaker.social) == "table"
+            and type(speaker.social.relationships) == "table"
+        then
+            rel = speaker.social.relationships[partnerKey] or speaker.social.relationships[tostring(partner.id)]
+        end
+    end
+    local ctx, tokens = SocialBonds.BuildDialogueContext({
+        actorID = speaker and speaker.id,
+        actor = speaker,
+        listener = partner,
+        relationship = type(rel) == "table" and rel or nil,
+        bond = type(rel) == "table" and rel.bond or nil,
+        channel = "in_person",
+        sceneLocation = locLabel,
+    })
+    return ctx, tokens, rel
+end
+
 -- Topic priority (locked):
 -- 1. World-grounded (recent StoryMoments / WorldKnowledge)
--- 2. Compiled Dialogue story gossip (story_gossip_world/radio/media/thematic_social)
--- 3. General social check-in via GeneratedAffordanceProvider
-local function selectAmbientTopicSeed(record, sitId, now)
+-- 2. Bond-driven stories (estranged/rival conflict, family/lover check-in/downtime)
+-- 3. Compiled Dialogue story gossip (story_gossip_world/radio/media/thematic_social)
+-- 4. General social check-in via GeneratedAffordanceProvider
+local function selectAmbientTopicSeed(record, sitId, now, partner, pairCtx)
     local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     if Dir and type(Dir.GetRecentStoryMoment) == "function" then
         local factionID = record.affiliation and record.affiliation.factionID or nil
@@ -142,6 +177,39 @@ local function selectAmbientTopicSeed(record, sitId, now)
                     situationId = sitId,
                 },
             }
+        end
+    end
+
+    local stories = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    if type(pairCtx) == "table" and stories and type(stories.Get) == "function" then
+        local bClass = tostring(pairCtx.bondClass or "none")
+        local bKind = tostring(pairCtx.bondKind or "")
+        local isTense = pairCtx.isEstranged == true or bClass == "enmity" or bKind == "ex_lover"
+        if isTense and stories.Get("core.social.conflict_argument") then
+            return {
+                motive = "DISPUTE",
+                intent = "INSULT",
+                speechAct = "HOSTILE_REMARK",
+                subject = "CONFLICT",
+                topic = "pair_conflict",
+                storyID = "core.social.conflict_argument",
+                modifiers = { storyID = "core.social.conflict_argument", situationId = sitId, bondDriven = true },
+            }
+        elseif (bClass == "family" or bClass == "lover") and not isTense then
+            storyRotationSeq = (storyRotationSeq % 2) + 1
+            local pickID = (storyRotationSeq == 1 and stories.Get("core.social.bond_checkin"))
+                and "core.social.bond_checkin" or "convo.quiet_moment.downtime"
+            if stories.Get(pickID) then
+                return {
+                    motive = "CHECK",
+                    intent = "SOCIAL_CHECKIN",
+                    speechAct = "ASK",
+                    subject = "WELLBEING",
+                    topic = pickID == "core.social.bond_checkin" and "bond_checkin" or "quiet_moment",
+                    storyID = pickID,
+                    modifiers = { storyID = pickID, situationId = sitId, bondDriven = true },
+                }
+            end
         end
     end
 
@@ -752,10 +820,13 @@ function Service.TryTriggerAmbientBubble(at, opts)
     end
     local pKey = pairKey("ambient", { tostring(bestA.id), tostring(bestB.id) })
     local participants, audience = buildParticipantsAndAudience(bestA, bestExtras, nil, bubbleRadius)
-    local seed = selectAmbientTopicSeed(bestA, "ambient_bubble", current)
+    local locLabel = bestA.roomName or bestA.zoneName or "nearby"
+    local pairCtx, pairTokens = resolvePairDialogueContext(bestA, bestB, locLabel)
+    local seed = selectAmbientTopicSeed(bestA, "ambient_bubble", current, bestB, pairCtx)
 
     local sessionSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
-    local isGrounded = type(seed.modifiers) == "table" and seed.modifiers.storyMomentKind ~= nil
+    local isGrounded = type(seed.modifiers) == "table"
+        and (seed.modifiers.storyMomentKind ~= nil or seed.modifiers.bondDriven == true)
     if not forceProbe and not isGrounded then
         local idleUntil = tonumber(Service.IdleFallbackCooldownUntil) or 0
         if current < idleUntil then
@@ -772,7 +843,10 @@ function Service.TryTriggerAmbientBubble(at, opts)
         end
         local circleRecords = { bestA }
         for i = 1, #bestExtras do circleRecords[#circleRecords + 1] = bestExtras[i] end
-        local locLabel = bestA.roomName or bestA.zoneName or "nearby"
+        local circleTokens = { ["scene.location"] = locLabel }
+        for tk, tv in pairs(type(pairTokens) == "table" and pairTokens or {}) do
+            circleTokens[tk] = tv
+        end
         local started, sessionID = sessionSvc.StartCircle({
             id = "ambient:" .. pKey .. ":" .. tostring(math.floor(current / 1000)),
             storyID = seed.storyID,
@@ -781,9 +855,8 @@ function Service.TryTriggerAmbientBubble(at, opts)
             maxTurns = 4,
             participants = circleRecords,
             location = locLabel,
-            tokens = {
-                ["scene.location"] = locLabel,
-            },
+            context = pairCtx,
+            tokens = circleTokens,
             now = current,
         })
         if started == true then

@@ -191,7 +191,7 @@ function Management.BuildSnapshot(player, options)
         id = playerFaction.id,
         name = playerFaction.name,
         archetypeID = playerFaction.archetypeID,
-        emblem = PNC.Core.DeepCopy(playerFaction.emblem),
+        banner = PNC.Core.DeepCopy(playerFaction.banner),
         revision = playerFaction.revision,
         renamePending = playerFaction.tags
             and playerFaction.tags.factionNamePending == true or false,

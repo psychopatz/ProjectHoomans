@@ -82,7 +82,7 @@ T.load(SHARED .. "Conduct/PNC_ConductTypes.lua")
 T.load(SHARED .. "Conduct/PNC_ConductMath.lua")
 T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
 T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+require "PsychopatzCore/Actors/PsychopatzFactionBanners"
 T.load(SHARED .. "Factions/PNC_FactionTypes.lua")
 T.load(SHARED .. "Relationships/PNC_RelationshipConstants.lua")
 T.load(SHARED .. "Relationships/PNC_RelationshipStates.lua")

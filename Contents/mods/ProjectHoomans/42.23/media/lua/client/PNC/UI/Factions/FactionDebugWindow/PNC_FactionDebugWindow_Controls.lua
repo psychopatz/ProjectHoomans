@@ -28,7 +28,7 @@ local CONTROLS = {
     { id = "mobile_filter_ai", titleKey = "UI_PNC_FactionMobileFilterAI", variant = "quiet", views = views("mobile") },
     { id = "mobile_filter_street", titleKey = "UI_PNC_FactionMobileFilterStreet", variant = "quiet", views = views("mobile") },
     { id = "create_player_faction", titleKey = "UI_PNC_FactionCreatePlayer", variant = "success", views = views("overview") },
-    { id = "edit_emblem", titleKey = "UI_PNC_FactionEditEmblem", variant = "default", views = views("overview") },
+    { id = "edit_banner", titleKey = "UI_PNC_FactionEditBanner", variant = "default", views = views("overview") },
     { id = "create_settler", titleKey = "UI_PNC_FactionCreateSettler", variant = "success", views = views("overview") },
     { id = "create_looter", titleKey = "UI_PNC_FactionCreateLooter", variant = "danger", views = views("overview") },
     { id = "create_looter_group", titleKey = "UI_PNC_FactionCreateLooterGroup", variant = "danger", views = views("overview") },

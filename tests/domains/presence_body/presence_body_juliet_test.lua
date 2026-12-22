@@ -88,7 +88,7 @@ T.suite("presence_body.presence_body_juliet", function()
         require "PNC/Core/Persistence/PNC_Storage"
         require "PNC/Core/Factions/PNC_FactionConstants"
         require "PNC/Core/Factions/PNC_FactionArchetypes"
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         require "PNC/Core/Factions/PNC_FactionDiplomacyMath"
         require "PNC/Core/Factions/PNC_FactionIncidentDefinitions"
         require "PNC/Core/Factions/PNC_FactionTypes"
@@ -236,7 +236,7 @@ T.suite("presence_body.presence_body_juliet", function()
         require "PNC/Core/Persistence/PNC_Storage"
         require "PNC/Core/Factions/PNC_FactionConstants"
         require "PNC/Core/Factions/PNC_FactionArchetypes"
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         require "PNC/Core/Factions/PNC_FactionDiplomacyMath"
         require "PNC/Core/Factions/PNC_FactionIncidentDefinitions"
         require "PNC/Core/Factions/PNC_FactionTypes"
@@ -356,7 +356,7 @@ T.suite("presence_body.presence_body_juliet", function()
                             aggression = 0.2,
                             outsiderPolicy = "commercial",
                         },
-                        emblem = {
+                        banner = {
                             symbol = "trade",
                         },
                         relations = {

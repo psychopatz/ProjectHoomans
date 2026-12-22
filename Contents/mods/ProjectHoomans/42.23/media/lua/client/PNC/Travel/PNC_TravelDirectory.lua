@@ -92,7 +92,7 @@ local function resolveOrganizationalFaction(snapshot)
         id = factionID,
         name = faction and faction.name or factionID,
         archetypeID = faction and faction.archetypeID or nil,
-        emblem = faction and faction.emblem or nil,
+        banner = faction and faction.banner or nil,
         membershipStatus = affiliation.membershipStatus,
         role = affiliation.role,
         rank = affiliation.rank,

@@ -1732,7 +1732,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
                 id = "faction_idle",
                 name = "Idle Survivors",
                 archetypeID = "settler",
-                emblem = {
+                banner = {
                     schemaVersion = 1,
                     backgroundColorID = "green",
                     layers = {
@@ -1754,9 +1754,9 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         T.truthy(idle.portrait and idle.portrait.appearance.hairModel == "Short",
             "map projection dropped compact portrait metadata")
         T.truthy(idle.organizationalFaction
-            and idle.organizationalFaction.emblem
-            and idle.organizationalFaction.emblem.revision == 2,
-            "map projection dropped layered faction emblem")
+            and idle.organizationalFaction.banner
+            and idle.organizationalFaction.banner.revision == 2,
+            "map projection dropped layered faction banner")
 
         PNC.Network.ClientState.snapshots["dead:neutral"] = {
             id = "dead:neutral",

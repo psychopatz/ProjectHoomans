@@ -3279,14 +3279,14 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.equal(opened.player, player, "external opener lost the player")
     end)
 
-    T.test("conversation_faction_emblem", function()
+    T.test("conversation_faction_banner", function()
         -- uses shared kernel T
         local ROOT =
             T.path("ProjectHoomans", "client", "")
         local CORE_CLIENT_ROOT =
             T.path("PsychopatzCore", "runtime_client", "")
 
-        local emblemDraw
+        local bannerDraw
         local originalRenderCount = 0
         local drawnRects = {}
 
@@ -3294,21 +3294,21 @@ T.suite("conversation_director.conversation_director_alpha", function()
         local bannerCalls = 0
         PNC = {}
         PsychopatzCore = {
-            FactionEmblemRenderer = {
+            FactionBannerRenderer = {
                 ResolveBanner = function(input)
                     if not input or input.factionKnown ~= true then return nil end
                     return {
                         name = tostring(input.factionName or ""),
-                        emblem = input.factionEmblem or { backgroundColorID = "black", layers = {} },
+                        banner = input.factionBanner or { backgroundColorID = "black", layers = {} },
                         glyph = "T",
                         accentColor = { r = 1, g = 0.25, b = 0.18 },
                     }
                 end,
-                DrawBanner = function(target, emblem, x, y, w, h, options)
+                DrawBanner = function(target, banner, x, y, w, h, options)
                     bannerCalls = bannerCalls + 1
                     bannerDraw = {
                         target = target,
-                        emblem = emblem,
+                        banner = banner,
                         x = x,
                         y = y,
                         w = w,
@@ -3339,10 +3339,10 @@ T.suite("conversation_director.conversation_director_alpha", function()
             end,
         }
 
-        package.loaded["PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"] = nil
-        package.preload["PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"] =
+        package.loaded["PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"] = nil
+        package.preload["PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"] =
             function()
-                return PsychopatzCore.FactionEmblemRenderer
+                return PsychopatzCore.FactionBannerRenderer
             end
 
         package.loaded["PNC/UI/Factions/PNC_FactionPresentation"] = nil
@@ -3373,7 +3373,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                         npcName = "Darrel Driscoll",
                         factionName = "The Cold Crows",
                         factionRole = "Scavenger",
-                        factionEmblem = {
+                        factionBanner = {
                             backgroundColorID = "black",
                             layers = {},
                         },
@@ -3419,7 +3419,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         )
 
         -- Legacy ProjectHoomans portrait monkey-patch and RenderPortraitPlate are deleted.
-        T.equal(PNC.ConversationFactionEmblem, nil, "retired shim module removed")
+        T.equal(PNC.ConversationFactionBanner, nil, "retired shim module removed")
         T.equal(PNC.FactionPresentation.RenderPortraitPlate, nil,
             "RenderPortraitPlate removed from PNC_FactionPresentation")
 
@@ -3429,7 +3429,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         bannerDraw = nil
         bannerCalls = 0
         PsychopatzConversationPortrait.Internal.render(portrait)
-        T.equal(emblemDraw, nil, "legacy square badge is retired from portrait plate")
+        T.equal(bannerDraw, nil, "legacy square badge is retired from portrait plate")
         T.equal(bannerCalls, 1, "Core renders hanging banner when factionKnown is true")
         T.equal(bannerDraw.alpha, 1, "banner uses content alpha")
         T.equal(#drawnTexts, 2, "two text elements drawn (name and faction subtitle)")

@@ -2,7 +2,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
-local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+local Banners = require "PsychopatzCore/Actors/PsychopatzFactionBanners"
 local Factions = PNC.Factions
 local Internal = Factions.Internal
 local Core = PNC.Core
@@ -53,7 +53,7 @@ local function refreshFactionDogTags(faction)
     end
 end
 
-function Factions.SetEmblem(factionID, value)
+function Factions.SetBanner(factionID, value)
     local faction
     local normalized
     if not Internal.authority() then return false, "not_authority" end
@@ -61,41 +61,41 @@ function Factions.SetEmblem(factionID, value)
     faction = Internal.registryRecord(factionID)
     if not faction then return false, "faction_not_found" end
     if type(value) ~= "table" then
-        return false, "invalid_emblem"
+        return false, "invalid_banner"
     end
-    normalized = Emblems.Normalize(
+    normalized = Banners.Normalize(
         value,
         faction.archetypeID,
         faction.id .. ":" .. faction.name
     )
     normalized.revision = math.max(
-        tonumber(faction.emblem and faction.emblem.revision) or 0,
+        tonumber(faction.banner and faction.banner.revision) or 0,
         tonumber(normalized.revision) or 0
     )
-    if Types.AreEqual(faction.emblem, normalized) then
+    if Types.AreEqual(faction.banner, normalized) then
         return true, "unchanged", Internal.copy(faction)
     end
     normalized.revision = normalized.revision + 1
-    faction.emblem = normalized
+    faction.banner = normalized
     Internal.touchFaction(faction)
     Internal.touchRegistry()
     for npcID, present in pairs(faction.memberIDs or {}) do
         local member = present == true and PNC.Registry.Get(npcID) or nil
         if member and PNC.Registry.MarkDirty then
-            PNC.Registry.MarkDirty(member, "faction_emblem")
+            PNC.Registry.MarkDirty(member, "faction_banner")
         end
     end
     return true, "updated", Internal.copy(faction)
 end
 
-function Factions.SetPlayerFactionEmblem(player, value)
+function Factions.SetPlayerFactionBanner(player, value)
     local playerKey
     local reason
     local faction
     if not Internal.authority() then return false, "not_authority" end
     playerKey, reason = Internal.playerKeyFor(
         player,
-        "set_player_faction_emblem",
+        "set_player_faction_banner",
         true
     )
     if not playerKey then return false, reason end
@@ -104,7 +104,7 @@ function Factions.SetPlayerFactionEmblem(player, value)
     if faction.ownerPlayerKey ~= playerKey then
         return false, "not_faction_owner"
     end
-    return Factions.SetEmblem(faction.id, value)
+    return Factions.SetBanner(faction.id, value)
 end
 
 function Factions.EnsurePlayerFaction(player, options)

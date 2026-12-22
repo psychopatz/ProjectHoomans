@@ -1990,7 +1990,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
                 organizationalFaction = {
                     id = "crossroads", name = "Crossroads Exchange",
                     role = "lead_scavenger",
-                    emblem = { backgroundColorID = "black", layers = {} },
+                    banner = { backgroundColorID = "black", layers = {} },
                 },
             },
         }

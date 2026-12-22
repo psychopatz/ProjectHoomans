@@ -252,7 +252,7 @@ local function factionPresentation(entry)
         name = name,
         role = role,
         id = faction.id,
-        emblem = faction.emblem,
+        banner = faction.banner,
     }
 end
 

@@ -13,7 +13,7 @@ local EntityRef = PNC.EntityRef
 local DiplomacyMath = PNC.FactionDiplomacyMath
 local IncidentDefinitions = PNC.FactionIncidentDefinitions
 local Balance = PNC.FactionBalance
-local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+local Banners = require "PsychopatzCore/Actors/PsychopatzFactionBanners"
 
 function Internal.Tuning(name, fallback)
     local value = Balance and Balance.Get and Balance.Get(name)

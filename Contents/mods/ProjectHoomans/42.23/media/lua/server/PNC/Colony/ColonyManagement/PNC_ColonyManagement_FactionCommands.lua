@@ -10,19 +10,19 @@ local Internal = Management.Internal
 local Definitions = PNC.NeedsDefinitions
 
 
-function Management.SetFactionEmblemForPlayer(player, args)
+function Management.SetFactionBannerForPlayer(player, args)
     args = type(args) == "table" and args or {}
-    if not PNC.Factions or not PNC.Factions.SetPlayerFactionEmblem then
+    if not PNC.Factions or not PNC.Factions.SetPlayerFactionBanner then
         return Management.BuildSnapshot(player), {
-            ok = false, reason = "faction_emblem_unavailable",
+            ok = false, reason = "faction_banner_unavailable",
         }
     end
-    local ok, reason, faction = PNC.Factions.SetPlayerFactionEmblem(
-        player, args.emblem)
+    local ok, reason, faction = PNC.Factions.SetPlayerFactionBanner(
+        player, args.banner)
     if ok == true and PNC.Factions.Commit then PNC.Factions.Commit() end
     return Management.BuildSnapshot(player), {
         ok = ok == true, reason = reason,
-        action = "faction_emblem",
+        action = "faction_banner",
         factionID = faction and faction.id or nil,
     }
 end

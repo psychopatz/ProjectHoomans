@@ -43,8 +43,8 @@ function Management.HandleAction(player, args)
     if action == "faction_rename" then
         return Management.RenameFactionForPlayer(player, args)
     end
-    if action == "faction_emblem" then
-        return Management.SetFactionEmblemForPlayer(player, args)
+    if action == "faction_banner" then
+        return Management.SetFactionBannerForPlayer(player, args)
     end
     local outcome = Internal.handleSettlementAction(player, args, action)
         or Internal.handleStorageColonistAction(player, args, action)

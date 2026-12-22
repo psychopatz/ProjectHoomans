@@ -2,7 +2,7 @@
 require "PNC/UI/Map/PNC_MapLayerRegistry"
 require "PNC/UI/Map/PNC_MapHoomansMenu"
 require "PNC/UI/Map/PNC_MapDisplaySettings"
-require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
+require "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
 require "PNC/UI/Factions/PNC_FactionPresentation"
 require "PNC/UI/Mobile/PNC_MobileGroupDebugModel"
 require "PNC/UI/Map/PNC_MapCoreActorKnowledge"

@@ -52,7 +52,7 @@ function Factions.GetPresentation(factionID)
         name = faction.name,
         archetypeID = faction.archetypeID,
         status = faction.status,
-        emblem = Internal.copy(faction.emblem),
+        banner = Internal.copy(faction.banner),
     }
 end
 

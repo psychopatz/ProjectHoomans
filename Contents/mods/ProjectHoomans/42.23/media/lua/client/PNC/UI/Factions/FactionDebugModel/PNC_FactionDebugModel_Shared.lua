@@ -38,16 +38,16 @@ function Internal.EnabledKeys(values)
     return #keys > 0 and table.concat(keys, ", ") or "(none)"
 end
 
-function Internal.EmblemText(emblem)
-    if type(emblem) ~= "table" then return "(generated on load)" end
+function Internal.BannerText(banner)
+    if type(banner) ~= "table" then return "(generated on load)" end
     local layers = {}
     local index
-    for index = 1, #(emblem.layers or {}) do
-        local layer = emblem.layers[index]
+    for index = 1, #(banner.layers or {}) do
+        local layer = banner.layers[index]
         layers[#layers + 1] = tostring(layer.symbolID)
             .. "/" .. tostring(layer.colorID)
     end
-    return tostring(emblem.backgroundColorID or "unknown")
+    return tostring(banner.backgroundColorID or "unknown")
         .. " | " .. (
             #layers > 0 and table.concat(layers, " + ")
                 or "(no layers)"

@@ -35,8 +35,8 @@ local function appendFactionIdentityRows(rows, faction)
     )
     rows[#rows + 1] = Internal.Row("Revision", faction.revision)
     rows[#rows + 1] = Internal.Row(
-        "Emblem",
-        Internal.EmblemText(faction.emblem)
+        "Banner",
+        Internal.BannerText(faction.banner)
     )
     rows[#rows + 1] = Internal.Row(
         "Created", tostring(faction.createdAt) .. " h"

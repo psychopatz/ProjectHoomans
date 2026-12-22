@@ -3,7 +3,7 @@
 require "ISUI/Maps/ISWorldMap"
 require "ISUI/ISContextMenu"
 require "PNC/Presentation/PNC_NPCTypePalette"
-local EmblemRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
+local BannerRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
 local MarkerDiagnostics = require
     "PsychopatzCore/UI/Map/PsychopatzMapMarkerDiagnostics"
 

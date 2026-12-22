@@ -64,8 +64,18 @@ Dialogue.Define({
         }),
 
         -- Corpse, Leader Loss, Identity & Farewell
-        ["corpse.reaction.default"] = single("sd_crd", "Someone died here. We should remember that."),
-        ["corpse.reaction.revenge"] = single("sd_crr", "Someone's going to answer for this."),
+        ["corpse.reaction.default"] = {
+            { id = "sd_crd_kin", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "God... stay close to me, {listener.vocative}. Nobody should end up like this.", "Don't look too long, {listener.vocative}. Let's keep moving." } },
+            { id = "sd_crd_warm", when = { stance = "positive" }, lines = { "Poor soul... someone died here and we shouldn't forget that.", "Hate seeing another survivor go down out here. Rest easy." } },
+            { id = "sd_crd_neg", when = { stance = "negative" }, lines = { "Another body on the road. Check their pack and keep eyes up.", "Dead don't care about prayers. Stay sharp and move." } },
+            { id = "sd_crd", tier = "fallback", lines = { "Someone died here. We should remember that.", "Rough way to end up. Watch our corners." } },
+        },
+        ["corpse.reaction.revenge"] = {
+            { id = "sd_crr_kin", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Whoever did this to one of ours isn't walking away alive.", "I swear on my life, whoever caused this is going to pay." } },
+            { id = "sd_crr_warm", when = { stance = "positive" }, lines = { "We don't let something like this go unanswered. Remember their face.", "They didn't deserve this - we'll make sure it gets answered." } },
+            { id = "sd_crr_neg", when = { stance = "negative" }, lines = { "Blood buys blood out here. Whoever did this is already dead.", "Mark who pulled this - next time we shoot first." } },
+            { id = "sd_crr", tier = "fallback", lines = { "Someone's going to answer for this.", "This won't go unanswered." } },
+        },
         ["leader_loss.close"] = single("sd_llc", "We lost someone close to us. We need to stay together."),
         ["leader_loss.colonist"] = single("sd_llco", "Our leader's gone. We keep the group together."),
         ["leader_loss.default"] = single("sd_lld", "We lost our leader. We need to decide what comes next."),

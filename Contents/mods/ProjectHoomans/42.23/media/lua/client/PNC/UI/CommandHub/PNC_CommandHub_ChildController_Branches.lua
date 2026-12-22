@@ -16,7 +16,7 @@ local isVisible = Internal.IsVisible
 local moduleIsVisible = Internal.ModuleIsVisible
 local provisionWindow = Internal.ProvisionWindow
 local colonyNamePromptWindow = Internal.ColonyNamePromptWindow
-local colonyEmblemEditorWindow = Internal.ColonyEmblemEditorWindow
+local colonyBannerEditorWindow = Internal.ColonyBannerEditorWindow
 local colonyActionsOpen = Internal.ColonyActionsOpen
 local moduleIsDetached = Internal.ModuleIsDetached
 local focusModule = Internal.FocusModule
@@ -43,7 +43,7 @@ Controller.Register("colony", {
             Actions.Close()
         end
         closeModule(PNC.ColonyNamePrompt)
-        closeModule(PNC.FactionEmblemEditor)
+        closeModule(PNC.FactionBannerEditor)
         local provision = PNC.ProvisionSettingsUI
         if reason == "switch" and moduleIsDetached(provision) then
             return
@@ -54,7 +54,7 @@ Controller.Register("colony", {
         return colonyActionsOpen()
             or moduleIsVisible(PNC.ProvisionSettingsUI)
             or isVisible(colonyNamePromptWindow())
-            or isVisible(colonyEmblemEditorWindow())
+            or isVisible(colonyBannerEditorWindow())
     end,
     sync = function(owner)
         if colonyActionsOpen() and Actions and Actions.SyncPosition then

@@ -89,7 +89,7 @@ function Factions.Create(spec)
         ownerPlayerKey = spec.ownerPlayerKey,
         playerMemberKeys = spec.playerMemberKeys,
         policy = spec.policy,
-        emblem = spec.emblem,
+        banner = spec.banner,
         revision = 1,
     })
     if not faction then return false, "invalid_name" end

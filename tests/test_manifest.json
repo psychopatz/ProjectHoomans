@@ -4705,7 +4705,7 @@
         "end": 3288
       }
     ],
-    "conversation_faction_emblem": [
+    "conversation_faction_banner": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
         "start": 3290,
@@ -5489,14 +5489,14 @@
         "end": 4765
       }
     ],
-    "faction_emblem_renderer": [
+    "faction_banner_renderer": [
       {
         "file": "tests/domains/factions_communities/factions_communities_alpha_test.lua",
         "start": 4767,
         "end": 4864
       }
     ],
-    "faction_emblems": [
+    "faction_banners": [
       {
         "file": "tests/domains/factions_communities/factions_communities_bravo_test.lua",
         "start": 6,

@@ -726,7 +726,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
         local inventoryWindow = fakeWindow(0, 0, 760, 520)
         local provisionWindow = fakeWindow(0, 0, 680, 680)
         local namePromptWindow = fakeWindow(0, 0, 430, 170)
-        local emblemEditorWindow = fakeWindow(0, 0, 720, 360)
+        local bannerEditorWindow = fakeWindow(0, 0, 720, 360)
         workWindow.psychopatzWidgetEnabled = true
         workshopWindow.psychopatzWidgetEnabled = true
         settingsWindow.psychopatzWidgetEnabled = true
@@ -813,8 +813,8 @@ T.suite("companion_orders.companion_orders_alpha", function()
         local namePromptUI = { instance = namePromptWindow }
         function namePromptUI.Close() namePromptWindow.visible = false end
 
-        local emblemEditorUI = { instance = emblemEditorWindow }
-        function emblemEditorUI.Close() emblemEditorWindow.visible = false end
+        local bannerEditorUI = { instance = bannerEditorWindow }
+        function bannerEditorUI.Close() bannerEditorWindow.visible = false end
 
         PNC = {
             CommandHub = {
@@ -831,7 +831,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
             InventoryWindow = { instance = inventoryWindow },
             ProvisionSettingsUI = provisionUI,
             ColonyNamePrompt = namePromptUI,
-            FactionEmblemEditor = emblemEditorUI,
+            FactionBannerEditor = bannerEditorUI,
             WorkshopUI = workshopUI,
         }
 
@@ -890,7 +890,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "colony branch opened the wrong action panel")
         T.truthy(provisionUI.Open(hub), "provision settings fixture did not open")
         namePromptWindow.visible = true
-        emblemEditorWindow.visible = true
+        bannerEditorWindow.visible = true
         T.truthy(Controller.IsOpen("colony"),
             "colony branch does not include identity editors")
         provisionWindow.psychopatzWidgetDetached = true
@@ -900,8 +900,8 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "colony action panel survived the work switch")
         T.falsy(namePromptWindow.visible,
             "rename modal survived the colony branch switch")
-        T.falsy(emblemEditorWindow.visible,
-            "emblem editor survived the colony branch switch")
+        T.falsy(bannerEditorWindow.visible,
+            "banner editor survived the colony branch switch")
         T.truthy(provisionWindow.visible,
             "detached provision settings was closed by a sibling switch")
 
@@ -967,8 +967,8 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "provision opacity was not propagated")
         T.equal(namePromptWindow.opacity, 0.4,
             "rename modal opacity was not propagated")
-        T.equal(emblemEditorWindow.opacity, 0.4,
-            "emblem editor opacity was not propagated")
+        T.equal(bannerEditorWindow.opacity, 0.4,
+            "banner editor opacity was not propagated")
         Controller.CloseAll()
         T.truthy(hub.visible, "closing children closed the parent hub")
         T.falsy(settingsWindow.visible, "settings child was not closed")
@@ -1071,8 +1071,8 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "provision settings is not the first colony action")
         T.equal(colony.actions[2].id, "change_name",
             "change name is not the second colony action")
-        T.equal(colony.actions[3].id, "change_emblem",
-            "change emblem is not the third colony action")
+        T.equal(colony.actions[3].id, "change_banner",
+            "change banner is not the third colony action")
         T.truthy(Colony.Register, "colony provider does not expose action registration")
         local workshop = Registry.Get("workshop")
         T.truthy(workshop, "workshop category was not registered")
@@ -1112,8 +1112,8 @@ T.suite("companion_orders.companion_orders_alpha", function()
         T.equal(disabledTooltip.key, "UI_PNC_CommandHub_Disabled_ColonyName",
             "missing faction reason is not exposed for change name")
         disabledTooltip = colony.actions[3].disabledTooltip(colony.actions[3])
-        T.equal(disabledTooltip.key, "UI_PNC_CommandHub_Disabled_ColonyEmblem",
-            "missing faction reason is not exposed for change emblem")
+        T.equal(disabledTooltip.key, "UI_PNC_CommandHub_Disabled_ColonyBanner",
+            "missing faction reason is not exposed for change banner")
         local gateStatus = PNC.CommandHub.Gates.GetBaseAndStockpileStatus()
         T.falsy(gateStatus.hasBase, "empty snapshot incorrectly reports a base")
         T.falsy(gateStatus.hasStockpile,
@@ -1189,9 +1189,9 @@ T.suite("companion_orders.companion_orders_alpha", function()
         local provisionOwner
         local openedChangeName = false
         local changeNameOptions
-        local openedChangeEmblem = false
-        local emblemOptions
-        local savedEmblem
+        local openedChangeBanner = false
+        local bannerOptions
+        local savedBanner
         local openedEvents = false
         local openedColonist = false
         local openedStorage = false
@@ -1257,16 +1257,16 @@ T.suite("companion_orders.companion_orders_alpha", function()
                 return true
             end,
         }
-        PNC.FactionEmblemEditor = {
+        PNC.FactionBannerEditor = {
             Open = function(options)
-                openedChangeEmblem = true
-                emblemOptions = options
+                openedChangeBanner = true
+                bannerOptions = options
                 return true
             end,
         }
         PNC.Client = {
-            SetFactionEmblem = function(emblem)
-                savedEmblem = emblem
+            SetFactionBanner = function(banner)
+                savedBanner = banner
                 return true
             end,
         }
@@ -1327,7 +1327,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
             return { snapshot = {
                 faction = {
                     id = "faction-player", name = "Morgan Clan",
-                    archetypeID = "settler", emblem = { backgroundColorID = "blue" },
+                    archetypeID = "settler", banner = { backgroundColorID = "blue" },
                 },
             } }
         end
@@ -1340,16 +1340,16 @@ T.suite("companion_orders.companion_orders_alpha", function()
         T.equal(changeNameOptions.snapshot.faction.name, "Morgan Clan",
             "change name action did not pass the current faction snapshot")
         Registry.Get("colony").actions[3].onClick(nil, {})
-        T.truthy(openedChangeEmblem, "change emblem action is not wired")
-        T.equal(emblemOptions.archetypeID, "settler",
-            "change emblem action did not pass the faction archetype")
-        T.equal(emblemOptions.seed, "faction-player",
-            "change emblem action did not pass the faction seed")
-        T.equal(emblemOptions.emblem.backgroundColorID, "blue",
-            "change emblem action did not pass the current emblem")
-        emblemOptions.onSave({ backgroundColorID = "red" })
-        T.equal(savedEmblem.backgroundColorID, "red",
-            "change emblem action did not preserve the authoritative save callback")
+        T.truthy(openedChangeBanner, "change banner action is not wired")
+        T.equal(bannerOptions.archetypeID, "settler",
+            "change banner action did not pass the faction archetype")
+        T.equal(bannerOptions.seed, "faction-player",
+            "change banner action did not pass the faction seed")
+        T.equal(bannerOptions.banner.backgroundColorID, "blue",
+            "change banner action did not pass the current banner")
+        bannerOptions.onSave({ backgroundColorID = "red" })
+        T.equal(savedBanner.backgroundColorID, "red",
+            "change banner action did not preserve the authoritative save callback")
         T.truthy(Registry.IsEnabled(Registry.Get("events")),
             "events category is disabled without a radio")
         Registry.Get("events").onClick()
@@ -1593,12 +1593,12 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "change name does not use the shared colony name prompt")
         T.contains(colonySource, 'mode = "rename"',
             "change name does not open the prompt in rename mode")
-        T.contains(colonySource, 'id = "change_emblem"',
-            "colony command provider does not register change emblem")
-        T.contains(colonySource, "PNC_FactionEmblemEditor",
-            "change emblem does not use the shared faction emblem editor")
-        T.contains(colonySource, "SetFactionEmblem",
-            "change emblem does not preserve the authoritative save request")
+        T.contains(colonySource, 'id = "change_banner"',
+            "colony command provider does not register change banner")
+        T.contains(colonySource, "PNC_FactionBannerEditor",
+            "change banner does not use the shared faction banner editor")
+        T.contains(colonySource, "SetFactionBanner",
+            "change banner does not preserve the authoritative save request")
         T.contains(colonySource, "function Colony.Register",
             "colony command provider has no extension point for future settings")
         local childControllerSource = T.read("ProjectHoomans", "client",

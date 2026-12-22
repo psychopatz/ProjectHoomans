@@ -63,8 +63,8 @@ local function changeNameDisabledTooltip()
     return factionRequiredTooltip("UI_PNC_CommandHub_Disabled_ColonyName")
 end
 
-local function changeEmblemDisabledTooltip()
-    return factionRequiredTooltip("UI_PNC_CommandHub_Disabled_ColonyEmblem")
+local function changeBannerDisabledTooltip()
+    return factionRequiredTooltip("UI_PNC_CommandHub_Disabled_ColonyBanner")
 end
 
 local function openChangeName()
@@ -80,24 +80,24 @@ local function openChangeName()
     return false
 end
 
-local function openChangeEmblem()
+local function openChangeBanner()
     local snapshot = colonySnapshot()
     local faction = snapshot.faction
     if type(faction) ~= "table" then return false end
-    local editor = PNC.FactionEmblemEditor
+    local editor = PNC.FactionBannerEditor
     if not editor then
-        editor = require "PNC/UI/Factions/PNC_FactionEmblemEditor"
+        editor = require "PNC/UI/Factions/PNC_FactionBannerEditor"
     end
     if not editor or not editor.Open then return false end
     return editor.Open({
         archetypeID = faction.archetypeID or "settler",
-        emblem = faction.emblem,
+        banner = faction.banner,
         seed = faction.id or "player_faction",
-        onSave = function(emblem)
-            if PNC.Client and PNC.Client.SetFactionEmblem then
-                return PNC.Client.SetFactionEmblem(emblem)
+        onSave = function(banner)
+            if PNC.Client and PNC.Client.SetFactionBanner then
+                return PNC.Client.SetFactionBanner(banner)
             end
-            return false, "faction_emblem_unavailable"
+            return false, "faction_banner_unavailable"
         end,
     })
 end
@@ -154,16 +154,16 @@ Colony.Register({
 })
 
 Colony.Register({
-    id = "change_emblem",
+    id = "change_banner",
     source = "ProjectHoomans",
     order = 30,
-    titleKey = "UI_PNC_CommandHub_Colony_ChangeEmblem",
-    titleFallback = "Change Emblem",
-    tooltipKey = "UI_PNC_CommandHub_Colony_ChangeEmblemHelp",
-    tooltipFallback = "Edit your faction emblem",
+    titleKey = "UI_PNC_CommandHub_Colony_ChangeBanner",
+    titleFallback = "Change Banner",
+    tooltipKey = "UI_PNC_CommandHub_Colony_ChangeBannerHelp",
+    tooltipFallback = "Edit your faction banner",
     enabled = hasFaction,
-    disabledTooltip = changeEmblemDisabledTooltip,
-    onClick = openChangeEmblem,
+    disabledTooltip = changeBannerDisabledTooltip,
+    onClick = openChangeBanner,
     closePanel = true,
 })
 

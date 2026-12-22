@@ -51,7 +51,7 @@ local function enabledForControl(internal, self, context)
     end
     if internal == "create_player_faction" then
         enabled = context.playerFactionID == nil
-    elseif internal == "edit_emblem" then
+    elseif internal == "edit_banner" then
         enabled = faction ~= nil
             and context.playerFactionID == faction.id
             and faction.faction.ownerPlayerKey ~= nil

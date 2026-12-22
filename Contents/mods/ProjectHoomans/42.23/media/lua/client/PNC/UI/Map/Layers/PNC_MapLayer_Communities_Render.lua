@@ -9,7 +9,7 @@ local ClientState = PNC.Network.ClientState
 local Palette = PNC.NPCTypePalette
 local ActorMap = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
-local EmblemRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
+local BannerRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
 local text = Internal.Text
 local isVisible = Internal.IsVisible
 local communitiesBySite = Internal.CommunitiesBySite
@@ -71,10 +71,10 @@ local function drawHoverCard(
     color
 )
     local relation = relationFor(snapshot, community)
-    local emblem = relation and relation.emblem
+    local banner = relation and relation.banner
     local leaderName = relation and relation.leaderName
-    local emblemSize = 52
-    local emblemPanelWidth = emblemSize + 12
+    local bannerSize = 52
+    local bannerPanelWidth = bannerSize + 12
     local cardPadding = 9
     local name = community and community.name
         or text(
@@ -114,9 +114,9 @@ local function drawHoverCard(
         and manager:getFontHeight(UIFont.Small) or 14
     local height = math.max(
         lineHeight * #lines + 14,
-        emblemSize + 12
+        bannerSize + 12
     )
-    local width = emblemPanelWidth + infoWidth
+    local width = bannerPanelWidth + infoWidth
     local x = math.min(
         map.width - width - 5,
         mouseX + 12
@@ -139,7 +139,7 @@ local function drawHoverCard(
         color.b
     )
     map:drawRect(
-        x + emblemPanelWidth,
+        x + bannerPanelWidth,
         y + 1,
         1,
         height - 2,
@@ -148,24 +148,24 @@ local function drawHoverCard(
         color.g,
         color.b
     )
-    if emblem and EmblemRenderer and EmblemRenderer.DrawBanner then
+    if banner and BannerRenderer and BannerRenderer.DrawBanner then
         local bannerW = 36
         local bannerH = 48
-        EmblemRenderer.DrawBanner(
+        BannerRenderer.DrawBanner(
             map,
-            emblem,
-            x + 6 + math.floor((emblemSize - bannerW) / 2),
+            banner,
+            x + 6 + math.floor((bannerSize - bannerW) / 2),
             y + math.floor((height - bannerH) / 2),
             bannerW,
             bannerH,
-            { useEmblemBackground = true }
+            { useBannerBackground = true }
         )
     end
     for index = 1, #lines do
         local shade = index == 1 and 1 or 0.78
         map:drawText(
             lines[index],
-            x + emblemPanelWidth + cardPadding,
+            x + bannerPanelWidth + cardPadding,
             y + 5 + (index - 1) * lineHeight,
             shade,
             shade,
@@ -247,18 +247,18 @@ function CommunityLayer.Render(map)
                 color.b
             )
             local relation = relationFor(snapshot, community)
-            local emblem = relation and relation.emblem
-            if emblem and EmblemRenderer
-                and EmblemRenderer.DrawBanner
+            local banner = relation and relation.banner
+            if banner and BannerRenderer
+                and BannerRenderer.DrawBanner
             then
-                EmblemRenderer.DrawBanner(
+                BannerRenderer.DrawBanner(
                     map,
-                    emblem,
+                    banner,
                     sx - 9,
                     sy - 26,
                     18,
                     26,
-                    { useEmblemBackground = true }
+                    { useBannerBackground = true }
                 )
             end
             local labelColor = darkTextColor(color)

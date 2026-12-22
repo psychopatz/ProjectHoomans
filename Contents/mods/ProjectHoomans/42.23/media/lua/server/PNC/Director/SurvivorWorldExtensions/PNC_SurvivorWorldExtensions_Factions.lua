@@ -58,7 +58,7 @@ local function factionExtension(faction)
         playerMemberKeys = I.Copy(faction.playerMemberKeys or {}),
         policy = I.Copy(faction.policy),
         provision = I.Copy(faction.provision),
-        emblem = I.Copy(faction.emblem),
+        banner = I.Copy(faction.banner),
         playerPacifications = I.Copy(
             faction.playerPacifications or {}
         ),

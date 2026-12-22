@@ -3,7 +3,7 @@
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 
 T.suite("factions_communities.factions_communities_bravo", function()
-    T.test("faction_emblems", function()
+    T.test("faction_banners", function()
         -- uses shared kernel T
         local ROOT =
             T.path("ProjectHoomans", "shared", "PNC/Core/")
@@ -53,18 +53,18 @@ T.suite("factions_communities.factions_communities_bravo", function()
         end
 
         PNC = {}
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
 
-        local Emblems = require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
-        local first = Emblems.Generate("looter", "faction_alpha")
-        local second = Emblems.Generate("looter", "faction_alpha")
+        local Banners = require "PsychopatzCore/Actors/PsychopatzFactionBanners"
+        local first = Banners.Generate("looter", "faction_alpha")
+        local second = Banners.Generate("looter", "faction_alpha")
         trueValue(deepEqual(first, second), "generator deterministic")
-        T.equal(first.schemaVersion, 1, "emblem schema")
+        T.equal(first.schemaVersion, 1, "banner schema")
         trueValue(#first.layers >= 1 and #first.layers <= 3,
             "generated layer bounds")
-        trueValue(saveSafe(first), "generated emblem save safe")
+        trueValue(saveSafe(first), "generated banner save safe")
 
-        local normalized = Emblems.Normalize({
+        local normalized = Banners.Normalize({
             backgroundColorID = "invalid",
             layers = {
                 {
@@ -82,7 +82,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         }, "looter", "faction_test")
 
         T.equal(normalized.backgroundColorID,
-            Emblems.Generate("looter", "faction_test").backgroundColorID,
+            Banners.Generate("looter", "faction_test").backgroundColorID,
             "invalid background repaired")
         T.equal(#normalized.layers, 2, "invalid and overflow layers removed")
         T.equal(normalized.layers[1].scale, 1, "scale clamped")
@@ -92,7 +92,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         trueValue(
             deepEqual(
                 normalized,
-                Emblems.Normalize(
+                Banners.Normalize(
                     normalized,
                     "looter",
                     "faction_test"
@@ -101,13 +101,13 @@ T.suite("factions_communities.factions_communities_bravo", function()
             "normalization idempotent"
         )
 
-        local fallback = Emblems.Normalize(
+        local fallback = Banners.Normalize(
             { layers = { { symbolID = "invalid" } } },
             "trader",
             "faction_fallback"
         )
-        trueValue(#fallback.layers > 0, "empty emblem gets failsafe")
-        trueValue(saveSafe(fallback), "normalized emblem save safe")
+        trueValue(#fallback.layers > 0, "empty banner gets failsafe")
+        trueValue(saveSafe(fallback), "normalized banner save safe")
     end)
 
     T.test("faction_member_ui", function()
@@ -151,7 +151,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
             },
         }
         PsychopatzCore = {
-            FactionEmblemRenderer = {
+            FactionBannerRenderer = {
                 DrawBanner = function() return true end,
             },
             UI = {
@@ -178,8 +178,8 @@ T.suite("factions_communities.factions_communities_bravo", function()
         package.preload["PsychopatzCore/UI/PsychopatzUI"] =
             function() return PsychopatzCore.UI end
         package.preload[
-            "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
-        ] = function() return PsychopatzCore.FactionEmblemRenderer end
+            "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
+        ] = function() return PsychopatzCore.FactionBannerRenderer end
         package.preload[
             "PNC/UI/Factions/PNC_FactionMemberModal"
         ] = function() return PNC.FactionMemberModal end
@@ -359,7 +359,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionBalance.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionIntent.lua")
@@ -1184,7 +1184,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionBalance.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionIntent.lua")
@@ -2141,7 +2141,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Relationships/PNC_EntityRef.lua")
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Factions/PNC_FactionTypes.lua")
@@ -2318,10 +2318,10 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.equal(Factions.Registry.revision, readRevision,
             "pure faction reads")
 
-        -- Persistent emblem edits are normalized and revision-aware.
-        local emblemFactionBefore = Factions.Get(settlementID)
-        local emblemRegistryBefore = Factions.Registry.revision
-        ok, reason = Factions.SetEmblem(settlementID, {
+        -- Persistent banner edits are normalized and revision-aware.
+        local bannerFactionBefore = Factions.Get(settlementID)
+        local bannerRegistryBefore = Factions.Registry.revision
+        ok, reason = Factions.SetBanner(settlementID, {
             backgroundColorID = "red",
             layers = {
                 {
@@ -2331,27 +2331,27 @@ T.suite("factions_communities.factions_communities_bravo", function()
                 },
             },
         })
-        T.truthy(ok, "emblem mutation")
-        local emblemFactionAfter = Factions.Get(settlementID)
-        T.equal(emblemFactionAfter.emblem.backgroundColorID,
-            "red", "emblem persisted")
-        T.equal(emblemFactionAfter.revision,
-            emblemFactionBefore.revision + 1,
-            "emblem touches faction")
+        T.truthy(ok, "banner mutation")
+        local bannerFactionAfter = Factions.Get(settlementID)
+        T.equal(bannerFactionAfter.banner.backgroundColorID,
+            "red", "banner persisted")
+        T.equal(bannerFactionAfter.revision,
+            bannerFactionBefore.revision + 1,
+            "banner touches faction")
         T.equal(Factions.Registry.revision,
-            emblemRegistryBefore + 1,
-            "emblem touches registry")
+            bannerRegistryBefore + 1,
+            "banner touches registry")
         local unchangedRegistry = Factions.Registry.revision
-        ok, reason = Factions.SetEmblem(
+        ok, reason = Factions.SetBanner(
             settlementID,
-            emblemFactionAfter.emblem
+            bannerFactionAfter.banner
         )
-        T.truthy(ok, "identical emblem accepted")
+        T.truthy(ok, "identical banner accepted")
         T.equal(reason, "unchanged",
-            "identical emblem is revision-neutral")
+            "identical banner is revision-neutral")
         T.equal(Factions.Registry.revision,
             unchangedRegistry,
-            "identical emblem does not touch registry")
+            "identical banner does not touch registry")
 
         -- 13-18. Membership is separate from every tactical behavior field.
         local alice = newNPC("npc_alice", "hostile")
@@ -3445,7 +3445,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.load(SHARED .. "Factions/PNC_FactionConstants.lua")
         T.load(SHARED .. "Factions/PNC_FactionArchetypes.lua")
         T.load(SHARED .. "Factions/PNC_FactionNameGenerator.lua")
-        require "PsychopatzCore/Actors/PsychopatzFactionEmblems"
+        require "PsychopatzCore/Actors/PsychopatzFactionBanners"
         T.load(SHARED .. "Factions/PNC_FactionDiplomacyMath.lua")
         T.load(SHARED .. "Factions/PNC_FactionIncidentDefinitions.lua")
         T.load(SHARED .. "Communities/PNC_CommunityConstants.lua")
