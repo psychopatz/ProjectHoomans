@@ -95,6 +95,7 @@ local function appendRecruitedChoices(choices, context)
     if context.pendingDepartureWarning == true then
         choices[#choices + 1] = {
             id = "disband_confirm",
+            variant = "danger",
             semantic = {
                 route = "conversation_root_choice",
                 actionID = "disband_confirm",

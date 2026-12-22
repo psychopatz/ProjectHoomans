@@ -78,6 +78,60 @@ local function npcIdentity(entry, projection, displayedName)
     )
 end
 
+local function resolvePlayerSelfLabel(player, playerContext)
+    playerContext = type(playerContext) == "table" and playerContext or {}
+    local full = cleanName(playerContext.fullName or playerContext.displayName)
+    if full then return full end
+    local fn = cleanName(playerContext.firstName or playerContext.forename)
+    local ln = cleanName(playerContext.lastName or playerContext.surname)
+    if fn then return ln and (fn .. " " .. ln) or fn end
+    if player then
+        if type(player.getDescriptor) == "function" then
+            local okD, desc = pcall(player.getDescriptor, player)
+            if okD and desc then
+                local dfn = type(desc.getForename) == "function" and cleanName(desc:getForename()) or nil
+                local dln = type(desc.getSurname) == "function" and cleanName(desc:getSurname()) or nil
+                if dfn then return dln and (dfn .. " " .. dln) or dfn end
+            end
+        end
+        if type(player.getFullName) == "function" then
+            local okN, val = pcall(player.getFullName, player)
+            if okN and cleanName(val) then return cleanName(val) end
+        end
+        if type(player.getDisplayName) == "function" then
+            local okN, val = pcall(player.getDisplayName, player)
+            if okN and cleanName(val) then return cleanName(val) end
+        end
+        if type(player.getUsername) == "function" then
+            local okN, val = pcall(player.getUsername, player)
+            if okN and cleanName(val) then return cleanName(val) end
+        end
+    end
+    return nil
+end
+
+local function isColonistOrBonded(entry, npcID, clientState)
+    local snap = entry and type(entry.snapshot) == "table" and entry.snapshot or {}
+    local rec = entry and type(entry.record) == "table" and entry.record or {}
+    if entry and (entry.recruited == true or entry.colonist == true or entry.colonyOwned == true or entry.ownedByPlayer == true) then
+        return true
+    end
+    if snap.recruited == true or snap.colonist == true or snap.colonyOwned == true or snap.ownerUsername ~= nil then
+        return true
+    end
+    if rec.recruited == true or rec.colonist == true or rec.colonyOwned == true or rec.ownerUsername ~= nil then
+        return true
+    end
+    local rel = clientState and clientState.conversationRelationships
+        and clientState.conversationRelationships[tostring(npcID or "")] or nil
+    if type(rel) == "table" and type(rel.bond) == "table"
+        and tostring(rel.bond.class or "none") ~= "none"
+    then
+        return true
+    end
+    return false
+end
+
 local function visibleIdentityArguments(
     entry,
     player,
@@ -89,12 +143,15 @@ local function visibleIdentityArguments(
 )
     local stranger = systemText("UI_PsychopatzConversation_Identity_Stranger")
     local playerContext = clientState and clientState.playerContext or {}
+    local playerSelfLabel = resolvePlayerSelfLabel(player, playerContext)
+    local knownByRelation = isColonistOrBonded(entry, npcID, clientState)
     local playerAddress = Addressing.ResolveForNPC({
         npcID = npcID,
         npcIdentitySeed = Addressing.ResolveNPCSeed(entry, npcID),
         player = player,
         playerContext = playerContext,
         playerUUID = playerContext.characterUUID or playerContext.playerUUID,
+        playerNameKnown = knownByRelation and true or nil,
         relationshipKind = entry and (
             entry.relationshipKind or entry.relationshipCategory
                 or entry.relationshipState or entry.socialRole
@@ -142,6 +199,7 @@ local function visibleIdentityArguments(
         npcDisplay = stranger
     end
     return {
+        playerSelfLabel = playerSelfLabel,
         playerName = playerAddress.addressName,
         playerAddressName = playerAddress.addressName,
         playerFullName = playerAddress.fullName or stranger,

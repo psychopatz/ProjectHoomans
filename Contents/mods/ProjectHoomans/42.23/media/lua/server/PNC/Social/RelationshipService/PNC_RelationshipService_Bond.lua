@@ -13,6 +13,12 @@ local Internal = Relationships.Internal
 local Types = PNC.RelationshipTypes
 local Constants = PNC.RelationshipConstants
 local Core = PNC.Core
+local EntityRef = PNC.EntityRef
+local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
+if not SocialBonds then
+    local okB, modB = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialBonds")
+    if okB and type(modB) == "table" then SocialBonds = modB end
+end
 
 local function now(worldAgeHours)
     return math.max(0, tonumber(worldAgeHours)
@@ -138,11 +144,19 @@ function Relationships.SetDurableBond(
         or Types.NewRelationship(targetKey)
     if not relationship then return false, "relationship_unavailable" end
     if relationship.bond.class ~= "none" then
-        return false, "bond_already_established"
+        if SocialBonds and type(SocialBonds.CanTransition) == "function" then
+            local canMove, transitionReason = SocialBonds.CanTransition(relationship.bond, desired)
+            if not canMove then
+                return false, transitionReason or "bond_already_established"
+            end
+        else
+            return false, "bond_already_established"
+        end
     end
     desired.establishedAt = now(worldAgeHours)
     desired.source = source or desired.source or "authored_relationship"
     relationship.bond = desired
+    relationship.knowsName = true
     social.relationships[targetKey] = relationship
     Internal.commit(
         record,
@@ -162,6 +176,107 @@ function Relationships.GetDurableBond(observerNPCID, targetKey)
     local relationship, reason = Relationships.Get(observerNPCID, targetKey)
     if not relationship then return nil, reason end
     return Types.NormalizeBond(relationship.bond)
+end
+
+local function isFemaleRecord(rec)
+    if type(rec) ~= "table" then return false end
+    if type(rec.isFemale) == "boolean" then return rec.isFemale end
+    if type(rec.identity) == "table" then
+        if type(rec.identity.isFemale) == "boolean" then return rec.identity.isFemale end
+        if string.lower(tostring(rec.identity.gender or "")) == "female" then return true end
+    end
+    return false
+end
+
+local function defaultStandingForBond(bondSpec)
+    local cls = bondSpec and bondSpec.class or "none"
+    local kind = bondSpec and bondSpec.kind or nil
+    if cls == "family" then
+        return { approval = 80, respect = 68, familiarity = 100 }
+    elseif cls == "lover" then
+        if kind == "ex_lover" then
+            return { approval = -20, respect = 10, familiarity = 85 }
+        end
+        return { approval = 88, respect = 74, familiarity = 100 }
+    elseif cls == "friend" then
+        return { approval = 68, respect = 58, familiarity = 80 }
+    elseif cls == "enmity" then
+        if kind == "nemesis" then
+            return { approval = -85, respect = -25, familiarity = 60 }
+        end
+        return { approval = -40, respect = 35, familiarity = 50 }
+    end
+    return { approval = 0, respect = 0, familiarity = 10 }
+end
+
+---Seeds a directional reciprocal bond between two NPC records (A -> B gets
+---kindAtoB, B -> A automatically receives its gender-aware reciprocal).
+function Relationships.SeedReciprocalBond(npcAID, npcBID, kindAtoB, options)
+    if not Internal.isAuthority() then return false, "not_authority" end
+    if not SocialBonds then return false, "social_bonds_unavailable" end
+    local recA, reasonA = Internal.resolveObserver(npcAID)
+    if not recA then return false, reasonA or "observer_a_not_found" end
+    local recB, reasonB = Internal.resolveObserver(npcBID)
+    if not recB then return false, reasonB or "observer_b_not_found" end
+    if tostring(recA.id) == tostring(recB.id) then
+        return false, "same_actor_forbidden"
+    end
+    options = type(options) == "table" and options or {}
+    local at = now(options.worldAgeHours)
+    local source = tostring(options.source or "world_group_seed")
+    local specAB = SocialBonds.MakeBondSpec(kindAtoB, at, source)
+    if not specAB or specAB.class == "none" then
+        return false, "invalid_bond_kind"
+    end
+    local kindBtoA = options.reciprocalKind
+        or SocialBonds.ResolveReciprocal(SocialBonds.EffectiveKind(specAB), isFemaleRecord(recA))
+    if not kindBtoA then
+        return false, "reciprocal_kind_unavailable"
+    end
+    local specBA = SocialBonds.MakeBondSpec(kindBtoA, at, source)
+    if not specBA or specBA.class == "none" then
+        return false, "invalid_reciprocal_bond"
+    end
+    if options.skipAgeCheck ~= true and specAB.class == "family" then
+        local ageOk, ageReason = SocialBonds.ValidateAgeGap(
+            specAB.kind,
+            recA.age or (recA.identity and recA.identity.age),
+            recB.age or (recB.identity and recB.identity.age)
+        )
+        if not ageOk then return false, ageReason end
+    end
+    if specAB.class == "family" then
+        local fid = options.familyId
+            or recA.familyId or (recA.identity and recA.identity.familyId)
+            or recB.familyId or (recB.identity and recB.identity.familyId)
+            or ("fam:" .. tostring(recA.id) .. ":" .. tostring(recB.id))
+        recA.familyId = fid
+        recB.familyId = fid
+        if type(recA.identity) == "table" then recA.identity.familyId = fid end
+        if type(recB.identity) == "table" then recB.identity.familyId = fid end
+    end
+    local keyA = EntityRef and EntityRef.ForNPC and EntityRef.ForNPC(recA.id)
+        or ("npc:" .. tostring(recA.id))
+    local keyB = EntityRef and EntityRef.ForNPC and EntityRef.ForNPC(recB.id)
+        or ("npc:" .. tostring(recB.id))
+    if options.setBaselines ~= false and type(Relationships.SetInitialBaseline) == "function" then
+        local standingAB = type(options.standingAB) == "table"
+            and options.standingAB or defaultStandingForBond(specAB)
+        local standingBA = type(options.standingBA) == "table"
+            and options.standingBA or defaultStandingForBond(specBA)
+        Relationships.SetInitialBaseline(recA.id, keyB, standingAB, at)
+        Relationships.SetInitialBaseline(recB.id, keyA, standingBA, at)
+    end
+    local okAB, resAB, relAB = Relationships.SetDurableBond(recA.id, keyB, specAB, at, source)
+    if not okAB then return false, resAB end
+    local okBA, resBA, relBA = Relationships.SetDurableBond(recB.id, keyA, specBA, at, source)
+    if not okBA then return false, resBA end
+    return true, "reciprocal_bond_seeded", {
+        ab = relAB,
+        ba = relBA,
+        kindAB = specAB.kind or specAB.class,
+        kindBA = specBA.kind or specBA.class,
+    }
 end
 
 return Relationships

@@ -38,7 +38,16 @@ local function copyExtensions(val)
     return res
 end
 
+local CoreSocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
+if not CoreSocialBonds then
+    local okBonds, modBonds = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialBonds")
+    if okBonds and type(modBonds) == "table" then CoreSocialBonds = modBonds end
+end
+
 local function normalizeBond(value)
+    if CoreSocialBonds and type(CoreSocialBonds.Normalize) == "function" then
+        return CoreSocialBonds.Normalize(value)
+    end
     local source = type(value) == "table" and value or {}
     local class = tostring(source.class or "none")
     local kind = type(source.kind) == "string" and source.kind or nil
@@ -49,6 +58,18 @@ local function normalizeBond(value)
         if not kind or not Constants.VALID_FAMILY_BOND_KINDS[kind] then
             class = "none"
             kind = nil
+        end
+    elseif class == "lover" then
+        if kind and not (Constants.VALID_LOVER_BOND_KINDS and Constants.VALID_LOVER_BOND_KINDS[kind]) then
+            kind = nil
+        end
+    elseif class == "friend" then
+        if kind and not (Constants.VALID_FRIEND_BOND_KINDS and Constants.VALID_FRIEND_BOND_KINDS[kind]) then
+            kind = nil
+        end
+    elseif class == "enmity" then
+        if not kind or not (Constants.VALID_ENMITY_BOND_KINDS and Constants.VALID_ENMITY_BOND_KINDS[kind]) then
+            kind = "rival"
         end
     else
         kind = nil

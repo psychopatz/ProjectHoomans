@@ -3,22 +3,6 @@ local Composer = Conversation.Composer
 Composer.Internal = Composer.Internal or {}
 local Internal = Composer.Internal
 
--- The needs block normally supplies the gift text source. Keep a neutral
--- fallback so an inventory result can never become a silent transaction when
--- a stale/reloaded conversation view no longer has its active block attached.
-local NEEDS_FALLBACK_SOURCE = {
-    modID = "ProjectHoomans",
-    pathPattern = "media/translation/{language}/Conversation/Text/convo/needs/neutral/support.json",
-    domain = "pnc.convo.needs.neutral.support",
-}
-
-local GIFT_OFFER_KEYS = {
-    "gift.offer.single",
-    "gift.offer.single.alt",
-    "gift.offer.multiple",
-    "gift.offer.multiple.alt",
-}
-
 local function friendlyGiftName(itemType)
     local value = tostring(itemType or "")
     local short = string.match(value, "([^%.]+)$") or value
@@ -89,8 +73,6 @@ local function giftOfferKey(offer, itemTypes, context)
 end
 
 
-Internal.NEEDS_FALLBACK_SOURCE = NEEDS_FALLBACK_SOURCE
-Internal.GIFT_OFFER_KEYS = GIFT_OFFER_KEYS
 Internal.FormatGiftOffer = formatGiftOffer
 Internal.GiftOfferKey = giftOfferKey
 

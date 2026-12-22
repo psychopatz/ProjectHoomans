@@ -214,8 +214,18 @@ local function itemMatchesBand(profile, band)
 end
 
 local function refreshLiveVisuals(record, zombie)
-    if PNC.Visuals and type(PNC.Visuals.ApplyResolvedAppearance) == "function" then
-        pcall(PNC.Visuals.ApplyResolvedAppearance, zombie, record)
+    local visuals = PNC.Visuals
+    local hasOverlay = record and record.runtime and record.runtime.weatherOverlay ~= nil
+    if visuals and type(visuals.ApplyHumanVisuals) == "function" then
+        pcall(visuals.ApplyHumanVisuals, zombie, record)
+    elseif visuals and type(visuals.ApplyResolvedAppearance) == "function" then
+        local appearance = record and record.runtime and record.runtime.appearanceCache
+            or (record and record.appearance)
+        pcall(visuals.ApplyResolvedAppearance, zombie, appearance,
+            record and record.isFemale == true, record)
+    end
+    if not hasOverlay and PNC.Equipment and type(PNC.Equipment.Apply) == "function" then
+        pcall(PNC.Equipment.Apply, zombie, record)
     end
 end
 

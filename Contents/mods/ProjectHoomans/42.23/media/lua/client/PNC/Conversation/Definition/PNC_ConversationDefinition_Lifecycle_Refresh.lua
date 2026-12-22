@@ -37,11 +37,21 @@ local function refreshForNPC(npcID)
         "conversationLifecycleState",
         "pendingConversationRequest",
         "pendingConversationAutoChoice",
+        "pendingDepartureWarning",
         "activeConversationBlockID",
         "lastConversationError",
         "semanticSuggestionGroupID",
     }) do
         if context[key] ~= nil then updatedContext[key] = context[key] end
+    end
+    if context.pendingDepartureWarning == true
+        and type(updatedContext.conversationBlockContext) == "table"
+    then
+        updatedContext.conversationBlockContext.pendingDepartureWarning = true
+        updated.nodes.menu = Composer.BuildMenuNode(
+            updatedContext.conversationBlockContext,
+            updatedContext.conversationBlockContext.conversationMenuOptions
+        )
     end
     updated.context = updatedContext
     updated.lifecycle = spec.lifecycle or updated.lifecycle

@@ -1,5 +1,6 @@
 require "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"
 local DialogueSession = require "PNC/ConvoEngine/Dialogue/Session"
+pcall(require, "PNC/Dialogue/Social/membership_and_actions")
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -18,21 +19,93 @@ local Diary = Conversation.Diary
 Composer.requestSerial = tonumber(Composer.requestSerial) or 0
 Composer.localRequests = Composer.localRequests or {}
 
-local RECRUITMENT_SOURCE = {
-    modID = "PsychopatzCore",
-    pathPattern = "media/translation/{language}/Conversation/Text/social/recruitment/response.json",
-    domain = "pnc.social.recruitment.response",
-}
-local DEPARTURE_SOURCE = {
-    modID = "PsychopatzCore",
-    pathPattern = "media/translation/{language}/Conversation/Text/social/departure/response.json",
-    domain = "pnc.social.departure.response",
-}
-local IDENTITY_SOURCE = {
-    modID = "PsychopatzCore",
-    pathPattern = "media/translation/{language}/Conversation/Text/social/identity/response.json",
-    domain = "pnc.social.identity.response",
-}
+local function buildComposerDialogueContext(context, extra)
+    local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
+    if not SocialBonds then
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialBonds")
+        if ok and type(loaded) == "table" then SocialBonds = loaded end
+    end
+    context = type(context) == "table" and context or {}
+    extra = type(extra) == "table" and extra or {}
+    local rel = type(context.relationship) == "table" and context.relationship or {}
+    local entry = type(context.entry) == "table" and context.entry or {}
+    local record = type(context.npcRecord) == "table" and context.npcRecord or {}
+    local authority = type(context.actorAuthority) == "table" and context.actorAuthority or {}
+    local isColonist = authority.eligible == true or record.recruited == true or entry.recruited == true
+        or (type(context.audiences) == "table" and context.audiences.member == true)
+    local isCompanion = authority.companion == true or isColonist
+    local role = extra.role
+        or (context.talkStartProjection and context.talkStartProjection.targetType)
+        or context.npcType
+        or (context.audiences and context.audiences.hostile and "bandit")
+        or (isColonist and "colonist")
+        or record.role or record.archetypeID
+    local spec = {
+        actorID = context.npcID or entry.id or "npc",
+        actor = {
+            id = context.npcID or entry.id,
+            name = context.npcName or entry.displayName or record.name,
+            role = role,
+            traits = context.npcTraits,
+            colonist = isColonist,
+            isCompanion = isCompanion,
+            socialStyle = context.npcPersonality and context.npcPersonality.socialStyle,
+        },
+        listener = {
+            name = context.playerAddressName or context.playerFirstName or context.playerName,
+            firstName = context.playerFirstName,
+            isFemale = context.playerIsFemale,
+        },
+        relationship = rel,
+        relationshipState = context.relationshipState or rel.state,
+        bond = extra.bond or rel.bond,
+        role = role,
+        isColonist = isColonist,
+        isCompanion = isCompanion,
+        sameFaction = isColonist,
+        hostile = context.playerHostile == true or (context.audiences and context.audiences.hostile == true),
+        traits = context.npcTraits,
+        liveState = context.npcState,
+        channel = extra.channel or "in_person",
+        timeOfDay = context.conversationTimeID or context.timeID,
+        hour = context.hour,
+        factionName = context.factionName,
+        tokens = extra.tokens,
+    }
+    local dCtx, tokens
+    if SocialBonds and type(SocialBonds.BuildDialogueContext) == "function" then
+        dCtx, tokens = SocialBonds.BuildDialogueContext(spec)
+    else
+        dCtx, tokens = spec, extra.tokens or {}
+    end
+    for k, v in pairs(extra) do
+        if k ~= "tokens" and k ~= "bond" and k ~= "role" and k ~= "channel" then
+            dCtx[k] = v
+            if type(v) == "string" or type(v) == "number" then
+                tokens[k] = v
+            end
+        end
+    end
+    return dCtx, tokens
+end
+
+local function resolveDialogueLine(poolID, context, extra, salt, fallbackText)
+    local Dialogue = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.Dialogue or nil
+    if not Dialogue then
+        local ok, loaded = pcall(require, "PsychopatzCore/ConvoEngine/Dialogue")
+        if ok and type(loaded) == "table" then Dialogue = loaded end
+    end
+    local dCtx, tokens = buildComposerDialogueContext(context, extra)
+    local line = nil
+    if Dialogue and type(Dialogue.Select) == "function" and Dialogue.HasPool(poolID) then
+        line = Dialogue.Select(poolID, dCtx, tokens, salt or (tostring(dCtx.actorID) .. ":" .. tostring(poolID)))
+    end
+    if type(line) ~= "string" or line == "" then
+        line = tostring(fallbackText or "")
+    end
+    return { text = line, fallback = line }
+end
 local function activeView(npcID)
     local semantic = DialogueSession.GetActiveView()
     if semantic and tostring(semantic.spec and semantic.spec.npcID or "")
@@ -254,9 +327,8 @@ local function rememberCategoryUse(context, categoryID, outcomeID)
 end
 
 
-Internal.RecruitmentSource = RECRUITMENT_SOURCE
-Internal.DepartureSource = DEPARTURE_SOURCE
-Internal.IdentitySource = IDENTITY_SOURCE
+Internal.BuildComposerDialogueContext = buildComposerDialogueContext
+Internal.ResolveDialogueLine = resolveDialogueLine
 Internal.ActiveView = activeView
 Internal.Payload = payload
 Internal.DialoguePayload = dialoguePayload

@@ -4,30 +4,29 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local Conversation = PNC.Conversation
 local Internal = Conversation.DefinitionLifecycleInternal
-local Loader = PsychopatzCore.Conversation.TextCatalog
-local GIFT_SOURCE = {
-    modID = "PsychopatzCore",
-    pathPattern = "media/translation/{language}/Conversation/Text/needs/gifts/preference.json",
-    domain = "pnc.needs.gifts.preference",
+pcall(require, "PNC/Dialogue/Social/membership_and_actions")
+
+local GIFT_PREFERENCE_FALLBACKS = {
+    like = "I like that.",
+    dislike = "I don't like that.",
+    neutral = "I don't have a strong preference.",
+    unknown = "I'm not sure which item you mean.",
 }
-local GIFT_PREFERENCE_RESPONSES = {
-    like = {
-        key = "gift.preference.like",
-        text = "I like that.",
-    },
-    dislike = {
-        key = "gift.preference.dislike",
-        text = "I don't like that.",
-    },
-    neutral = {
-        key = "gift.preference.neutral",
-        text = "I don't have a strong preference.",
-    },
-    unknown = {
-        key = "gift.preference.unknown",
-        text = "I'm not sure which item you mean.",
-    },
-}
+
+local function resolveGiftPreferencePayload(npcID, disposition)
+    local disp = tostring(disposition or "unknown")
+    local fallback = GIFT_PREFERENCE_FALLBACKS[disp] or GIFT_PREFERENCE_FALLBACKS.unknown
+    local Dialogue = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.Dialogue or nil
+    local line = Dialogue and type(Dialogue.Select) == "function"
+        and Dialogue.Select("social.gift.preference", {
+            actorID = tostring(npcID or "npc"),
+            giftDisposition = disp,
+        }, nil, tostring(npcID or "npc") .. ":gpref:" .. disp)
+        or fallback
+    if type(line) ~= "string" or line == "" then line = fallback end
+    return { text = line, fallback = line }
+end
 
 local function localizedBackstoryContent(result, kind)
     local registry = PNC.Registry
@@ -127,11 +126,9 @@ function Conversation.ReceiveDisclosureResult(result)
         and conv.GetActiveHost(result.npcID))
         or (conv and conv.instance or nil)
     local preference = result and result.giftPreference or nil
-    local reaction = preference and GIFT_PREFERENCE_RESPONSES[
-        tostring(preference.disposition or "")
-    ] or nil
-    if reaction then
-        Loader.EnsureSource(GIFT_SOURCE, { reaction.key })
+    local preferenceDisposition = preference and tostring(preference.disposition or "") or nil
+    if preferenceDisposition and not GIFT_PREFERENCE_FALLBACKS[preferenceDisposition] then
+        preferenceDisposition = nil
     end
     local function recordBackstoryResponse(text)
         local topicID = tostring(result and result.topicID or "")
@@ -186,15 +183,10 @@ function Conversation.ReceiveDisclosureResult(result)
         local responseText = tostring(result.responseText)
         deliverNpcPayload({ text = responseText, fallback = responseText })
         recordBackstoryResponse(responseText)
-    elseif result.success == true and reaction
+    elseif result.success == true and preferenceDisposition
         and view.session and (view.session.queueMessage or view.session.append)
     then
-        deliverNpcPayload({
-            key = reaction.key,
-            domain = GIFT_SOURCE.domain,
-            text = reaction.text,
-            fallback = reaction.text,
-        })
+        deliverNpcPayload(resolveGiftPreferencePayload(result.npcID, preferenceDisposition))
     elseif result.success ~= true
         and tostring(result.topicID or "") == "gift_preferences"
         and (result.reason == "preference_item_required"
@@ -203,13 +195,7 @@ function Conversation.ReceiveDisclosureResult(result)
             or result.reason == "marketsense_unavailable")
         and view.session and (view.session.queueMessage or view.session.append)
     then
-        local unknown = GIFT_PREFERENCE_RESPONSES.unknown
-        deliverNpcPayload({
-            key = unknown.key,
-            domain = GIFT_SOURCE.domain,
-            text = unknown.text,
-            fallback = unknown.text,
-        })
+        deliverNpcPayload(resolveGiftPreferencePayload(result.npcID, "unknown"))
     end
     return Internal.RefreshForNPC(result.npcID)
 end

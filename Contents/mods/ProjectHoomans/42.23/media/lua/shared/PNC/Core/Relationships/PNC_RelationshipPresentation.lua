@@ -54,6 +54,31 @@ function Presentation.Summarize(relationship, exists)
             break
         end
     end
+    local bond = nil
+    if type(relationship.bond) == "table"
+        and tostring(relationship.bond.class or "none") ~= "none"
+    then
+        bond = {
+            schemaVersion = tonumber(relationship.bond.schemaVersion) or 2,
+            class = tostring(relationship.bond.class),
+            kind = relationship.bond.kind,
+            establishedAt = number(relationship.bond.establishedAt),
+            source = relationship.bond.source,
+        }
+    end
+    local topAnchorType, topAnchorTarget, topAnchorSalience = nil, nil, -1
+    if type(relationship.memories) == "table" then
+        for _, mem in ipairs(relationship.memories) do
+            if type(mem) == "table" and (mem.permanent == true or mem.retentionClass == "ANCHOR") then
+                local sal = tonumber(mem.salience) or 100
+                if sal > topAnchorSalience then
+                    topAnchorSalience = sal
+                    topAnchorType = mem.type
+                    topAnchorTarget = mem.subjectKey or mem.aboutKey
+                end
+            end
+        end
+    end
     local summary = {
         exists = exists == true,
         approval = number(relationship.approval),
@@ -61,6 +86,9 @@ function Presentation.Summarize(relationship, exists)
         familiarity = number(relationship.familiarity),
         state = tostring(relationship.state or "unknown"),
         previousState = tostring(relationship.previousState or "unknown"),
+        bond = bond,
+        topAnchorType = topAnchorType or relationship.topAnchorType,
+        topAnchorTarget = topAnchorTarget or relationship.topAnchorTarget,
         revision = math.max(0, math.floor(number(relationship.revision))),
         identityTrust = identityTrust,
     }

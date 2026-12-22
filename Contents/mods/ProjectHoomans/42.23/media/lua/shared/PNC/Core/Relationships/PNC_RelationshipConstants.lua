@@ -6,7 +6,7 @@ PNC.RelationshipConstants = PNC.RelationshipConstants or {}
 local Constants = PNC.RelationshipConstants
 
 Constants.SOCIAL_SCHEMA_VERSION = 4
-Constants.DURABLE_BOND_SCHEMA_VERSION = 1
+Constants.DURABLE_BOND_SCHEMA_VERSION = 2
 Constants.MEMORY_LIMIT = 20
 Constants.RECENT_EVENT_ID_LIMIT = 64
 -- The interaction diary is presentation history attached to the same
@@ -88,12 +88,37 @@ Constants.VALID_BOND_CLASSES = {
     friend = true,
     lover = true,
     family = true,
+    enmity = true,
 }
 Constants.VALID_FAMILY_BOND_KINDS = {
     mother = true,
     father = true,
+    son = true,
+    daughter = true,
     sister = true,
     brother = true,
+    grandmother = true,
+    grandfather = true,
+    grandson = true,
+    granddaughter = true,
+    aunt = true,
+    uncle = true,
+    niece = true,
+    nephew = true,
+    cousin = true,
+}
+Constants.VALID_LOVER_BOND_KINDS = {
+    lover = true,
+    spouse = true,
+    ex_lover = true,
+}
+Constants.VALID_FRIEND_BOND_KINDS = {
+    friend = true,
+    close_friend = true,
+}
+Constants.VALID_ENMITY_BOND_KINDS = {
+    rival = true,
+    nemesis = true,
 }
 
 return Constants

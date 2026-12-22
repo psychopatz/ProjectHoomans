@@ -68,14 +68,16 @@ function ISPNCFactionMemberWindow:render()
         )
     if faction and faction.emblem
         and PNC.FactionEmblemRenderer
+        and type(PNC.FactionEmblemRenderer.DrawBanner) == "function"
     then
-        PNC.FactionEmblemRenderer.Draw(
+        PNC.FactionEmblemRenderer.DrawBanner(
             self,
             faction.emblem,
             18,
-            42,
+            38,
             24,
-            { alpha = 0.96 }
+            32,
+            { alpha = 0.96, useEmblemBackground = true }
         )
     end
     self:drawText(

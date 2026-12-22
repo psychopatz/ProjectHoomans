@@ -221,32 +221,55 @@ local function resolveActorIdentityAxes(speaker, rel)
     elseif speaker.isCompanion == true or speaker.isPlayerCompanion == true or rawRole == "companion" then role = "companion"
     elseif rawRole ~= "" then role = rawRole end
 
-    local rawBond = string.lower(tostring(rel.bond or rel.familyRole or rel.kinRole or rel.state or ""))
+    local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
     local bond = "stranger"
+    local bondClass = "none"
+    local bondKind = nil
     local kinTitle = nil
-    if rawBond == "lover" or rawBond == "partner" or rawBond == "romantic" then
-        bond = "lover"
-    elseif rawBond == "spouse" or rawBond == "wife" or rawBond == "husband" then
-        bond = "spouse"
-    elseif rawBond == "father" or rawBond == "dad" then
-        bond = "parent"
-        kinTitle = "Dad"
-    elseif rawBond == "mother" or rawBond == "mom" then
-        bond = "parent"
-        kinTitle = "Mom"
-    elseif rawBond == "parent" then
-        bond = "parent"
-        kinTitle = (speaker.isFemale == true or speaker.female == true) and "Mom" or "Dad"
-    elseif rawBond == "son" or rawBond == "daughter" or rawBond == "child" then
-        bond = "child"
-    elseif rawBond == "brother" or rawBond == "sister" or rawBond == "sibling" then
-        bond = "sibling"
-    elseif rawBond == "family" or rawBond == "relative" then
-        bond = "family"
-    elseif rawBond == "hostile" or rawBond == "enemy" or rawBond == "rival" then
-        bond = "rival"
-    elseif rawBond == "ally" or rawBond == "trusted" or rawBond == "friendly" or rawBond == "friend" or rawBond == "member" then
-        bond = "friend"
+    local isEstranged = false
+    if type(rel.bond) == "table" and SocialBonds and type(SocialBonds.Describe) == "function" then
+        local desc = SocialBonds.Describe(rel.bond, nil, rel)
+        bondClass = desc.bondClass or "none"
+        bondKind = desc.bondKind
+        isEstranged = desc.isEstranged == true
+        kinTitle = desc.kinTitle
+        if desc.relBond then bond = desc.relBond end
+    end
+    if bond == "stranger" then
+        local rawBondStr = type(rel.bond) == "string" and rel.bond
+            or (type(rel.bond) == "table" and (rel.bond.kind or rel.bond.class))
+            or rel.familyRole or rel.kinRole or rel.state or ""
+        local rawBond = string.lower(tostring(rawBondStr))
+        if rawBond == "lover" or rawBond == "partner" or rawBond == "romantic" then
+            bond = "lover"
+        elseif rawBond == "spouse" or rawBond == "wife" or rawBond == "husband" then
+            bond = "spouse"
+        elseif rawBond == "ex_lover" then
+            bond = "ex_lover"
+        elseif rawBond == "father" or rawBond == "dad" then
+            bond = "parent"
+            kinTitle = "Dad"
+        elseif rawBond == "mother" or rawBond == "mom" then
+            bond = "parent"
+            kinTitle = "Mom"
+        elseif rawBond == "parent" then
+            bond = "parent"
+            kinTitle = (speaker.isFemale == true or speaker.female == true) and "Mom" or "Dad"
+        elseif rawBond == "son" or rawBond == "daughter" or rawBond == "child" then
+            bond = "child"
+        elseif rawBond == "brother" or rawBond == "sister" or rawBond == "sibling" then
+            bond = "sibling"
+        elseif rawBond == "family" or rawBond == "relative" then
+            bond = "family"
+        elseif rawBond == "nemesis" then
+            bond = "nemesis"
+        elseif rawBond == "hostile" or rawBond == "enemy" or rawBond == "rival" then
+            bond = "rival"
+        elseif rawBond == "member" then
+            bond = "member"
+        elseif rawBond == "ally" or rawBond == "trusted" or rawBond == "friendly" or rawBond == "friend" then
+            bond = "friend"
+        end
     end
 
     local age = tonumber(speaker.age)
@@ -261,7 +284,15 @@ local function resolveActorIdentityAxes(speaker, rel)
         end
     end
 
-    return { role = role, bond = bond, kinTitle = kinTitle, ageBand = ageBand }
+    return {
+        role = role,
+        bond = bond,
+        bondClass = bondClass,
+        bondKind = bondKind,
+        isEstranged = isEstranged,
+        kinTitle = kinTitle,
+        ageBand = ageBand,
+    }
 end
 
 BC.ResolveActorIdentityAxes = resolveActorIdentityAxes
@@ -362,6 +393,9 @@ function BC.FlattenForSpeech(ctx)
     local ax = type(ctx and ctx.identityAxes) == "table" and ctx.identityAxes or {}
     flat.actorRole = ax.role or "survivor"
     flat.relBond = ax.bond or "stranger"
+    flat.bondClass = ax.bondClass or "none"
+    flat.bondKind = ax.bondKind
+    flat.isEstranged = ax.isEstranged == true
     flat.actorAgeBand = ax.ageBand or "adult"
     return flat
 end

@@ -5,50 +5,12 @@ local Selector = Conversation.Selector
 local Loader = PsychopatzCore.Conversation.TextCatalog
 local Internal = Composer.Internal
 
-local RECRUITMENT_SOURCE = Internal.RecruitmentSource
 local conversationDebugEnabled = Internal.ConversationDebugEnabled
 local dialoguePayload = Internal.DialoguePayload
 local ensureBlockText = Internal.EnsureBlockText
 local payload = Internal.Payload
 local selectedTextKey = Internal.SelectedTextKey
-
-local RECRUIT_RESPONSE_KEYS = {
-    "recruitment.admire.1",
-    "recruitment.admire.2",
-    "recruitment.admire.3",
-    "recruitment.fear.1",
-    "recruitment.fear.2",
-    "recruitment.fear.3",
-    "recruitment.reject.relationship.1",
-    "recruitment.reject.relationship.2",
-    "recruitment.reject.relationship.3",
-    "recruitment.reject.relationship.4",
-    "recruitment.reject.relationship.5",
-    "recruitment.reject.relationship.6",
-    "recruitment.reject.relationship.7",
-    "recruitment.reject.relationship.8",
-    "recruitment.reject.relationship.9",
-    "recruitment.reject.relationship.10",
-    "recruitment.reject.leader.1",
-    "recruitment.reject.leader.2",
-    "recruitment.reject.cooldown.1",
-    "recruitment.reject.cooldown.2",
-    "recruitment.reject.member.1",
-    "recruitment.reject.member.2",
-    "recruitment.reject.hostile.1",
-    "recruitment.reject.hostile.2",
-    "recruitment.reject.unavailable.1",
-    "recruitment.reject.unavailable.2",
-    "recruitment.reject.general.1",
-    "recruitment.reject.general.2",
-    "recruitment.reject.general.3",
-}
-
-local GOODBYE_SOURCE = {
-    modID = "PsychopatzCore",
-    pathPattern = "media/translation/{language}/Conversation/Text/social/goodbye/closing.json",
-    domain = "pnc.social.goodbye.closing",
-}
+local buildComposerDialogueContext = Internal.BuildComposerDialogueContext
 
 local function evaluateCategory(context, category)
     local categoryEligible, categoryReason = Selector.IsCategoryEligible(
@@ -173,22 +135,17 @@ function Composer.BuildGreeting(context)
             name = context and context.npcName,
             npcType = context and context.npcType,
         }
-        local resolvedTimeBand = context and (context.time or context.conversationTimeID or context.timeID) or nil
-        if not resolvedTimeBand and context and tonumber(context.hour) ~= nil then
-            local h = tonumber(context.hour) % 24
-            if h >= 5 and h < 8 then resolvedTimeBand = "dawn"
-            elseif h >= 8 and h < 17 then resolvedTimeBand = "day"
-            elseif h >= 17 and h < 20 then resolvedTimeBand = "dusk"
-            else resolvedTimeBand = "night" end
-        end
-        local baseCtx = {
-            actorRole = context and (context.npcType or (context.audiences and context.audiences.hostile and "bandit")) or nil,
-            relationshipState = context and (context.relationshipID or context.conversationRelationshipID or context.relationship) or nil,
-            timeBand = resolvedTimeBand,
+        local baseCtx, tokens = buildComposerDialogueContext(context, { channel = "in_person" })
+        baseCtx.tokens = tokens
+        local partner = {
+            id = context and context.characterUUID,
+            name = context and (context.playerAddressName or context.playerFirstName or context.playerName),
+            firstName = context and context.playerFirstName,
+            isFemale = context and context.playerIsFemale,
         }
         local salt = tostring(context and (context.phraseSalt or context.npcID) or "greet")
-            .. ":" .. tostring(context and (context.timeID or "") or "")
-        local dynamicLine = switchCtrl.ResolveOpeningLine(nil, actor, nil, baseCtx, salt)
+            .. ":" .. tostring(baseCtx.timeOfDay or context and context.hour or "")
+        local dynamicLine = switchCtrl.ResolveOpeningLine(nil, actor, partner, baseCtx, salt)
         if type(dynamicLine) == "string" and dynamicLine ~= "" then
             return { fallback = dynamicLine, text = dynamicLine }, block
         end
@@ -207,9 +164,6 @@ end
 Internal.MenuConversationDebugEnabled = conversationDebugEnabled
 Internal.MenuDialoguePayload = dialoguePayload
 Internal.MenuPayload = payload
-Internal.MenuRecruitmentSource = RECRUITMENT_SOURCE
-Internal.MenuRecruitResponseKeys = RECRUIT_RESPONSE_KEYS
-Internal.MenuGoodbyeSource = GOODBYE_SOURCE
 
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Menu_Root_Choices_Companion"
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Menu_Root_Choices"

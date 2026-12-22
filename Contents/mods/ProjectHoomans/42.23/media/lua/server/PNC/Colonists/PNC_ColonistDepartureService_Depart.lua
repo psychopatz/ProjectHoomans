@@ -191,10 +191,89 @@ function Service.Depart(record, cause, options)
     if PNC.Network and PNC.Network.BroadcastRecord then
         PNC.Network.BroadcastRecord(record, "colonist_departure")
     end
+    local linkedDepartures = {}
+    if cause == "manual" and options._linkedDeparture ~= true
+        and PNC.Registry and type(PNC.Registry.Data) == "table"
+        and PNC.Relationships and type(PNC.Relationships.Get) == "function"
+    then
+        local expelledKey = "npc:" .. tostring(record.id)
+        for _, other in pairs(PNC.Registry.Data) do
+            if type(other) == "table" and other.alive ~= false
+                and tostring(other.id) ~= tostring(record.id)
+                and other.recruited == true
+            then
+                local otherSource = sourceFaction(other)
+                if otherSource and tostring(otherSource.id) == tostring(source.id) then
+                    local relToExpelled = PNC.Relationships.Get(other.id, expelledKey)
+                    local bond = relToExpelled and type(relToExpelled.bond) == "table" and relToExpelled.bond or nil
+                    local cls = bond and tostring(bond.class or "none") or "none"
+                    local isCloseBond = (cls == "family" and (tonumber(relToExpelled.approval) or 0) > -25)
+                        or (cls == "lover" and tostring(bond.kind or "") ~= "ex_lover")
+                    if isCloseBond then
+                        local grievanceOk = false
+                        if ownerKey and type(PNC.Relationships.ApplyEventMutation) == "function" then
+                            grievanceOk = pcall(PNC.Relationships.ApplyEventMutation, other.id, ownerKey, {
+                                eventID = "colonist_kin_expelled:" .. tostring(record.id) .. ":" .. tostring(other.id),
+                                sourceSystem = "colonist_departure",
+                                interactionType = "kin_expelled",
+                                worldAgeHours = at,
+                                familiarityDelta = 1,
+                                moraleDelta = -12,
+                                memory = {
+                                    id = "memory:kin_expelled:" .. tostring(record.id) .. ":" .. tostring(other.id),
+                                    type = "harmed_bonded_kin",
+                                    aboutKey = ownerKey,
+                                    subjectKey = expelledKey,
+                                    createdAt = at,
+                                    lastEvaluatedAt = at,
+                                    approvalEffect = -28,
+                                    respectEffect = -10,
+                                    strength = 1,
+                                    decayPerDay = 0.03,
+                                    permanent = false,
+                                    retentionClass = "LONG",
+                                    shareable = true,
+                                    knowledgeSource = "experienced",
+                                    tags = { kin_expelled = true },
+                                },
+                            })
+                        end
+                        local ownerRel = ownerKey and relationshipFor(other, ownerKey) or nil
+                        local ownerApproval = tonumber(ownerRel and ownerRel.approval) or 0
+                        if ownerApproval < 15 then
+                            local transferred = Factions.TransferNPC(other.id, mobileFaction.id, {
+                                role = "member",
+                                rank = "member",
+                                membershipStatus = "member",
+                                worldAgeHours = at,
+                                leaveReason = "kin_loyalty_defection",
+                            })
+                            if transferred then
+                                other.recruited = false
+                                other.tacticalClass = Const.TACTICAL_CLASS_NEUTRAL or "neutral"
+                                other.ownerUsername = nil
+                                other.ownerOnlineID = nil
+                                other.ownerCharacterUUID = nil
+                                other.activeJob = nil
+                                other.activeBehavior = nil
+                                markDirty(other, "colonist_kin_loyalty_defection")
+                                if PNC.Network and PNC.Network.BroadcastRecord then
+                                    PNC.Network.BroadcastRecord(other, "colonist_departure")
+                                end
+                                linkedDepartures[#linkedDepartures + 1] = tostring(other.id)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     log("departed npc=" .. tostring(record.id)
         .. " source=" .. tostring(source.id)
         .. " destination=" .. tostring(mobileFaction.id)
-        .. " cause=" .. cause)
+        .. " cause=" .. cause
+        .. (#linkedDepartures > 0 and (" linked=" .. tostring(#linkedDepartures)) or ""))
     return true, "colonist_departed", {
         npcID = record.id,
         factionID = mobileFaction.id,
@@ -204,6 +283,7 @@ function Service.Depart(record, cause, options)
         mobile = current and current.mobile or nil,
         roadTarget = roadTarget,
         penalty = penalty,
+        linkedDepartures = linkedDepartures,
     }
 end
 

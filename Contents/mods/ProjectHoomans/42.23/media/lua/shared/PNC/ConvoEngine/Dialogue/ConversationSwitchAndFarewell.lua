@@ -14,6 +14,11 @@ Controller.SWITCH_DELAY_MS = 2000
 local Catalog = PNC.ConvoEngine.ResponseCatalog or require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
 local Lex = PNC.ConvoEngine.Lexicon or require "PNC/ConvoEngine/Lexicon"
 local Patience = PNC.ConvoEngine.PatienceTracker or require "PNC/ConvoEngine/PatienceTracker"
+local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
+if not SocialBonds then
+    local okB, modB = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialBonds")
+    if okB and type(modB) == "table" then SocialBonds = modB end
+end
 
 local pendingSwitches = {}
 local tickRegistered = false
@@ -89,20 +94,74 @@ end
 function Controller.BuildContext(actor, partner, baseContext)
     actor = type(actor) == "table" and actor or {}
     partner = type(partner) == "table" and partner or {}
-    local ctx = {}
-    if type(baseContext) == "table" then
-        for k, v in pairs(baseContext) do ctx[k] = v end
-    end
-    local role, bond, kinTitle, ageBand = resolveIdentityAxes(actor, ctx)
+    local raw = type(baseContext) == "table" and baseContext or {}
     local pat = type(Patience) == "table" and Patience.Inspect
-        and Patience.Inspect(actor.id, partner.id or ctx.characterUUID or "player", ctx.now)
+        and Patience.Inspect(actor.id, partner.id or raw.characterUUID or "player", raw.now)
         or { level = "calm", annoyed = false, fedUp = false }
     local md = type(Patience) == "table" and Patience.ResolveMood
         and Patience.ResolveMood(actor, pat) or { primary = "calm" }
 
-    ctx.actorRole = role
-    ctx.relBond = bond
-    ctx.actorAgeBand = ageBand
+    local ctx, tokens
+    if SocialBonds and type(SocialBonds.BuildDialogueContext) == "function" then
+        local bondInput = raw.bond
+        if not bondInput and type(raw.relationship) == "table" and type(raw.relationship.bond) == "table" then
+            bondInput = raw.relationship.bond
+        end
+        if not bondInput and (raw.familyRole or actor.familyRole) then
+            bondInput = SocialBonds.MakeBondSpec(raw.familyRole or actor.familyRole)
+        end
+        local built, builtTokens = SocialBonds.BuildDialogueContext({
+            actorID = raw.actorID or actor.id,
+            actor = actor,
+            listener = partner,
+            relationship = type(raw.relationship) == "table" and raw.relationship or nil,
+            relationshipState = type(raw.relationshipState) == "string" and raw.relationshipState or nil,
+            bond = bondInput,
+            role = raw.role or raw.roleID or raw.actorRole,
+            isColonist = raw.isColonist,
+            isCompanion = raw.isCompanion,
+            sameFaction = raw.sameFaction,
+            hostile = raw.hostile,
+            traits = raw.traits or actor.traits,
+            liveState = raw.liveState or raw.npcState,
+            channel = raw.channel or raw.channelMedium or "in_person",
+            timeOfDay = raw.timeOfDay or raw.timeBand,
+            hour = raw.hour,
+            stance = raw.stance,
+            mood = raw.mood,
+            moodPanicked = raw.moodPanicked == true or md.panicked == true,
+            moodInPain = raw.moodInPain == true or md.inPain == true,
+            moodStressed = raw.moodStressed == true or md.stressed == true,
+            moodTired = raw.moodTired == true or md.tired == true,
+            moodHungry = raw.moodHungry == true or md.hungry == true,
+            moodCheerful = raw.moodCheerful == true or md.cheerful == true,
+            factionName = raw.factionName,
+            tokens = raw.tokens,
+        })
+        ctx = built
+        tokens = builtTokens
+        -- Preserve explicit caller overrides without clobbering normalized axes.
+        for k, v in pairs(raw) do
+            if ctx[k] == nil then ctx[k] = v end
+        end
+        -- Respect explicit relBond passed directly in unit tests/sandboxes when no structured bond was given.
+        if not bondInput and type(raw.relBond) == "string" and raw.relBond ~= "" then
+            ctx.relBond = raw.relBond
+        end
+    else
+        ctx = {}
+        for k, v in pairs(raw) do ctx[k] = v end
+        local role, bond, kinTitle, ageBand = resolveIdentityAxes(actor, ctx)
+        ctx.actorRole = role
+        ctx.role = role
+        ctx.relBond = bond
+        ctx.actorAgeBand = ageBand
+        tokens = type(ctx.tokens) == "table" and ctx.tokens or {}
+        if kinTitle then tokens["rel.kin_title"] = kinTitle end
+    end
+
+    local _, _, _, ageBand = resolveIdentityAxes(actor, ctx)
+    ctx.actorAgeBand = ctx.actorAgeBand or ageBand
     ctx.npcAnnoyance = ctx.npcAnnoyance or pat.level
     ctx.npcAnnoyed = ctx.npcAnnoyed == true or pat.annoyed == true
     ctx.npcFedUp = ctx.npcFedUp == true or pat.fedUp == true
@@ -116,15 +175,15 @@ function Controller.BuildContext(actor, partner, baseContext)
     ctx.moodHungry = ctx.moodHungry == true or md.hungry == true
     ctx.moodCheerful = ctx.moodCheerful == true or md.cheerful == true
 
-    local tokens = type(ctx.tokens) == "table" and ctx.tokens or {}
     if partner.name and not tokens["listener.name"] then
         tokens["listener.name"] = tostring(partner.name)
-    elseif actor.name and not tokens["speaker.name"] then
+    end
+    if actor.name and not tokens["speaker.name"] then
         tokens["speaker.name"] = tostring(actor.name)
     end
-    if kinTitle then tokens["rel.kin_title"] = kinTitle end
     if ctx["state.job"] then tokens["state.job"] = ctx["state.job"] end
     if ctx["scene.location"] then tokens["scene.location"] = ctx["scene.location"] end
+    ctx.tokens = tokens
     return ctx, tokens
 end
 
@@ -157,8 +216,14 @@ end
 
 function Controller.ResolveFarewell(actor, partner, baseContext, salt)
     local ctx, tokens = Controller.BuildContext(actor, partner, baseContext)
-    local playerLine = realizePool("semantic.conversation.farewell.player", ctx, tokens, (salt or "bye") .. ":p")
-    local npcReply = realizePool("semantic.conversation.farewell.reply", ctx, tokens, (salt or "bye") .. ":r")
+    local playerLine = realizePool("actor.farewell.player", ctx, tokens, (salt or "bye") .. ":p")
+    if playerLine == "" then
+        playerLine = realizePool("semantic.conversation.farewell.player", ctx, tokens, (salt or "bye") .. ":p")
+    end
+    local npcReply = realizePool("actor.farewell.npc", ctx, tokens, (salt or "bye") .. ":r")
+    if npcReply == "" then
+        npcReply = realizePool("semantic.conversation.farewell.reply", ctx, tokens, (salt or "bye") .. ":r")
+    end
     return {
         playerLine = playerLine,
         npcReply = npcReply,

@@ -29,13 +29,21 @@ local function relationshipSnapshot(value)
 end
 
 local function appendInteraction(relationship, existing, worldAgeHours,
-    changeSpec)
+    changeSpec, targetKey)
     local specification = type(changeSpec) == "table"
         and changeSpec.interaction or nil
     local eventID
     local entry
     local index
     local delta
+    -- Only persist the 80-entry interaction diary for player targets;
+    -- NPC-to-NPC edges use bounded memories + bonds to avoid O(N^2) bloat.
+    local isNPCTarget = (type(relationship) == "table" and relationship.targetKind == "npc")
+        or (targetKey ~= nil and EntityRef and type(EntityRef.IsNPC) == "function"
+            and EntityRef.IsNPC(targetKey))
+    if isNPCTarget then
+        return false
+    end
     if type(specification) ~= "table" then return false end
     eventID = tostring(specification.eventID
         or changeSpec.eventID or "")
@@ -190,7 +198,7 @@ local function commit(record, social, targetKey, relationship,
             tonumber(worldAgeHours) or social.lastEvaluatedAt or 0
         )
     end
-    appendInteraction(relationship, existing, worldAgeHours, changeSpec)
+    appendInteraction(relationship, existing, worldAgeHours, changeSpec, targetKey)
     social.revision = math.max(
         tonumber(record.social and record.social.revision) or 0,
         tonumber(social.revision) or 0

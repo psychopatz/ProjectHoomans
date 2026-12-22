@@ -138,7 +138,11 @@ function Profile.ResolveBond(speaker, addressee)
         }
     end
     local rels = PNC.Relationships
-    local key = "npc:" .. tostring(addressee.id)
+    local rawTargetKey = addressee.targetKey or addressee.entityKey
+    local key = rawTargetKey or (
+        addressee.isPlayer == true and ("player:" .. tostring(addressee.id))
+        or ("npc:" .. tostring(addressee.id))
+    )
     local row = nil
     if rels and type(rels.Get) == "function" then
         row = rels.Get(speaker.id, key) or rels.Get(speaker.id, tostring(addressee.id))
@@ -149,9 +153,12 @@ function Profile.ResolveBond(speaker, addressee)
         row = speaker.social.relationships[key] or speaker.social.relationships[tostring(addressee.id)]
     end
 
+    local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
     local bond = type(row) == "table" and type(row.bond) == "table" and row.bond or nil
-    local bondClass = bond and string.lower(tostring(bond.class or "none")) or "none"
-    local bondKind = bond and string.lower(tostring(bond.kind or "")) or ""
+    local desc = (SocialBonds and type(SocialBonds.Describe) == "function")
+        and SocialBonds.Describe(bond, addressee, row) or nil
+    local bondClass = (desc and desc.bondClass) or (bond and string.lower(tostring(bond.class or "none"))) or "none"
+    local bondKind = (desc and desc.bondKind) or (bond and string.lower(tostring(bond.kind or ""))) or ""
     local relState = type(row) == "table" and string.lower(tostring(row.state or row.category or "")) or ""
     local approval = type(row) == "table" and (tonumber(row.approval) or 0) or 0
     local trust = type(row) == "table" and (tonumber(row.trust) or 0) or 0
@@ -167,6 +174,8 @@ function Profile.ResolveBond(speaker, addressee)
         tier, score = "family", 100
     elseif bondClass == "lover" then
         tier, score = "lover", 95
+    elseif bondClass == "enmity" then
+        tier, score = "enmity", 85
     elseif bondClass == "friend" or approval >= 35 then
         tier, score = "friend", 75
     else
@@ -179,22 +188,27 @@ function Profile.ResolveBond(speaker, addressee)
         end
     end
 
-    local vocative, noun = fallbackName, fallbackName
-    local kin = KINSHIP_TERMS[bondKind]
-    if kin then
-        vocative = kin.vocative or fallbackName
-        noun = kin.noun or fallbackName
-    elseif bondClass == "lover" then
-        vocative = fallbackName
-        noun = "the one I love"
-    elseif bondClass == "friend" then
-        vocative = fallbackName
-        noun = "my friend"
+    local vocative = (desc and desc.vocative) or fallbackName
+    local noun = (desc and desc.kinNoun) or fallbackName
+    if not desc then
+        local kin = KINSHIP_TERMS[bondKind]
+        if kin then
+            vocative = kin.vocative or fallbackName
+            noun = kin.noun or fallbackName
+        elseif bondClass == "lover" then
+            vocative = fallbackName
+            noun = "the one I love"
+        elseif bondClass == "friend" then
+            vocative = fallbackName
+            noun = "my friend"
+        end
     end
 
     return {
         bondClass = bondClass,
         bondKind = bondKind,
+        relBond = desc and desc.relBond or nil,
+        isEstranged = desc and desc.isEstranged == true or false,
         bondTier = tier,
         bondScore = score,
         bondVocative = vocative,

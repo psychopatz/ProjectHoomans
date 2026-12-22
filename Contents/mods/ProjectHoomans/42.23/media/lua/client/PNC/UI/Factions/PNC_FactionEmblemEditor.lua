@@ -557,20 +557,17 @@ function ISPNCFactionEmblemEditor:render()
         px + floor(pw * 0.5), py + 9, 0.82, 0.88, 0.92, 0.96, fontTiny
     )
 
-    -- Hero animated hanging Banner + compact Map Badge side by side, balanced in stage.
-    local bannerW = min(84, max(62, floor(pw * 0.34)))
-    local bannerH = min(116, max(88, floor(bannerW * 1.40)))
-    local badgeSz = min(58, max(44, floor(pw * 0.24)))
-    local pairGap = Layout.Pixels(16, scale)
-    local pairW = bannerW + pairGap + badgeSz
-    local pairX = px + floor((pw - pairW) * 0.5)
+    -- Single centered animated hanging Banner (legacy square badge retired).
+    local bannerW = min(104, max(72, floor(pw * 0.44)))
+    local bannerH = min(144, max(100, floor(bannerW * 1.38)))
+    local bannerX = px + floor((pw - bannerW) * 0.5)
     local availH = max(bannerH + 44, (layout.toggleY - py) - 24)
-    local pairY = py + 20 + max(8, floor((availH - (bannerH + 46)) * 0.5))
+    local bannerY = py + 20 + max(8, floor((availH - (bannerH + 46)) * 0.5))
     local wind = (self.windMode == "breeze") and 0.78 or 0.22
     local nowMs = (getTimestampMs and tonumber(getTimestampMs())) or 0
 
     if type(Renderer.DrawBanner) == "function" then
-        Renderer.DrawBanner(self, emblem, pairX, pairY, bannerW, bannerH, {
+        Renderer.DrawBanner(self, emblem, bannerX, bannerY, bannerW, bannerH, {
             alpha = 1.0,
             dropProgress = 1.0,
             wind = wind,
@@ -578,12 +575,7 @@ function ISPNCFactionEmblemEditor:render()
             useEmblemBackground = self.useFieldCloth,
         })
     end
-    self:drawTextCentre("BANNER", pairX + floor(bannerW * 0.5), pairY + bannerH + 6, 0.66, 0.72, 0.78, 0.92, fontTiny)
-
-    local badgeX = pairX + bannerW + pairGap
-    local badgeY = pairY + floor((bannerH - badgeSz) * 0.5) - 6
-    Renderer.Draw(self, emblem, badgeX, badgeY, badgeSz)
-    self:drawTextCentre("BADGE", badgeX + floor(badgeSz * 0.5), badgeY + badgeSz + 6, 0.66, 0.72, 0.78, 0.92, fontTiny)
+    self:drawTextCentre("BANNER", bannerX + floor(bannerW * 0.5), bannerY + bannerH + 6, 0.66, 0.72, 0.78, 0.92, fontTiny)
 
     -- Numeric WCAG-style contrast status bar inside stage.
     if type(Emblems.HasReadableContrast) == "function" then
@@ -592,7 +584,7 @@ function ISPNCFactionEmblemEditor:render()
         if type(Emblems.ContrastRatio) == "function" then
             ratio = Emblems.ContrastRatio(emblem)
         end
-        local statusY = pairY + bannerH + Layout.Pixels(28, scale)
+        local statusY = bannerY + bannerH + Layout.Pixels(28, scale)
         local statusLabel = readable
             and string.format("Contrast %.1f:1  OK", ratio)
             or string.format("Contrast %.1f:1  LOW", ratio)

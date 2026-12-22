@@ -41,15 +41,17 @@ function States.ResolveState(relationship)
     then
         return Constants.STATE_FRIEND
     end
+    -- Protective / empathetic care (high approval even with modest respect)
+    if approval >= 55 and respect >= -30 then
+        return Constants.STATE_FRIEND
+    end
+    if approval <= Constants.ENEMY_APPROVAL_ENTER then
+        return Constants.STATE_ENEMY
+    end
     if approval <= Constants.RIVAL_APPROVAL_ENTER
         and respect >= Constants.RIVAL_RESPECT_ENTER
     then
         return Constants.STATE_RIVAL
-    end
-    if approval <= Constants.ENEMY_APPROVAL_ENTER
-        and respect < Constants.ENEMY_RESPECT_MAX_ENTER
-    then
-        return Constants.STATE_ENEMY
     end
     return Constants.STATE_NEUTRAL
 end

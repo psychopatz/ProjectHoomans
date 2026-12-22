@@ -148,14 +148,17 @@ local function drawHoverCard(
         color.g,
         color.b
     )
-    if emblem and EmblemRenderer and EmblemRenderer.Draw then
-        EmblemRenderer.Draw(
+    if emblem and EmblemRenderer and EmblemRenderer.DrawBanner then
+        local bannerW = 36
+        local bannerH = 48
+        EmblemRenderer.DrawBanner(
             map,
             emblem,
-            x + 6,
-            y + (height - emblemSize) / 2,
-            emblemSize,
-            { border = true }
+            x + 6 + math.floor((emblemSize - bannerW) / 2),
+            y + math.floor((height - bannerH) / 2),
+            bannerW,
+            bannerH,
+            { useEmblemBackground = true }
         )
     end
     for index = 1, #lines do
@@ -246,14 +249,16 @@ function CommunityLayer.Render(map)
             local relation = relationFor(snapshot, community)
             local emblem = relation and relation.emblem
             if emblem and EmblemRenderer
-                and EmblemRenderer.Draw
+                and EmblemRenderer.DrawBanner
             then
-                EmblemRenderer.Draw(
+                EmblemRenderer.DrawBanner(
                     map,
                     emblem,
-                    sx - 8,
-                    sy - 8,
-                    16
+                    sx - 9,
+                    sy - 26,
+                    18,
+                    26,
+                    { useEmblemBackground = true }
                 )
             end
             local labelColor = darkTextColor(color)

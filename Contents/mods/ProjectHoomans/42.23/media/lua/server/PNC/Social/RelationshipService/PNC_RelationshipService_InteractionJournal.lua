@@ -86,7 +86,8 @@ function Relationships.RecordInteraction(observerNPCID, targetKey, entry)
         relationship,
         rawRelationship,
         at,
-        { interaction = specification, eventID = specification.eventID }
+        { interaction = specification, eventID = specification.eventID },
+        targetKey
     )
     if not appended then return false, "duplicate_interaction" end
     if Math and Math.RecalculateRelationship then

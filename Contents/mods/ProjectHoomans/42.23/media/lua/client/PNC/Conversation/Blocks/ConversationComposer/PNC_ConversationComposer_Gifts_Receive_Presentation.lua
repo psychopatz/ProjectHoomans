@@ -8,46 +8,42 @@ local Loader = CoreConversation and CoreConversation.TextCatalog or nil
 local Internal = Composer.Internal
 local Presentation = {}
 
-local NEEDS_FALLBACK_SOURCE = Internal.NEEDS_FALLBACK_SOURCE
-local GIFT_OFFER_KEYS = Internal.GIFT_OFFER_KEYS
 local appendDiary = Internal.AppendDiary
 local dialoguePayload = Internal.DialoguePayload
 local formatGiftOffer = Internal.FormatGiftOffer
 local giftOfferKey = Internal.GiftOfferKey
 local receiveRelationshipAfter = Internal.ReceiveRelationshipAfter
+local resolveDialogueLine = Internal.ResolveDialogueLine
 local resolvedDialogue = Internal.ResolvedDialogue
 
-local PREFERENCE_REACTIONS = {
-    favorite = {
-        key = "semantic.gift.reaction.favorite",
-        fallback = "You remembered exactly what I like. Thank you.",
-    },
-    liked = {
-        key = "semantic.gift.reaction.liked",
-        fallback = "This is a good one. Thank you.",
-    },
-    disliked = {
-        key = "semantic.gift.reaction.disliked",
-        fallback = "I appreciate the thought, but this isn't really my thing.",
-    },
-    hated = {
-        key = "semantic.gift.reaction.hated",
-        fallback = "Is this a joke? Why would you give me this?",
-    },
-}
+local function giftOfferPayload(offer, context, offerArgs)
+    return resolveDialogueLine(
+        "social.gift.offer",
+        context,
+        {
+            giftVariant = offer and offer.variant or "single",
+            giftItemName = offerArgs and offerArgs.giftItemName or "this",
+            giftItemSummary = offerArgs and offerArgs.giftItemSummary or "item",
+        },
+        tostring(context and context.npcID or "npc") .. ":gift_offer:" .. tostring(offerArgs and offerArgs.giftItemSummary or ""),
+        "Here, I brought " .. tostring(offerArgs and offerArgs.giftItemName or "this") .. " for you."
+    )
+end
 
-local function giftReplyPayload(giftEffect, source, key, context, args)
-    local disposition = giftEffect and tostring(giftEffect.disposition or "")
-    local reaction = PREFERENCE_REACTIONS[disposition]
-    if reaction then
-        return {
-            key = reaction.key,
-            domain = "pnc.needs.gifts",
-            fallback = reaction.fallback,
-            args = args,
-        }
-    end
-    return dialoguePayload(source, key, context, args)
+local function giftReplyPayload(giftEffect, context, offerArgs)
+    local disposition = giftEffect and tostring(giftEffect.disposition or "") or ""
+    if disposition == "" then disposition = "general" end
+    return resolveDialogueLine(
+        "social.gift.reaction",
+        context,
+        {
+            giftDisposition = disposition,
+            giftItemName = offerArgs and offerArgs.giftItemName,
+            giftItemSummary = offerArgs and offerArgs.giftItemSummary,
+        },
+        tostring(context and context.npcID or "npc") .. ":gift_reply:" .. disposition,
+        "Thanks. I can put this to good use."
+    )
 end
 
 local function giftFailurePayload(reason)
@@ -107,20 +103,13 @@ function Presentation.BuildSuccess(state)
     }
     local offerKey = giftOfferKey(
         offer, args.itemTypes, state.context)
-    local activeBlock = state.context
-        and state.context.activeConversationBlockID
-        and Registry.GetBlock(state.context.activeConversationBlockID) or nil
-    local giftSource = activeBlock and activeBlock.textSource
-        or NEEDS_FALLBACK_SOURCE
-    local giftReplyKey = args.giftReplyKey
-        or "gift.received." .. tostring(args.giftEffect
-            and args.giftEffect.kind or "general")
     return {
         offer = offer,
         offerArgs = offerArgs,
         offerKey = offerKey,
-        giftSource = giftSource,
-        giftReplyKey = giftReplyKey,
+        giftReplyKey = args.giftReplyKey
+            or "gift.received." .. tostring(args.giftEffect
+                and args.giftEffect.kind or "general"),
     }
 end
 
@@ -155,29 +144,18 @@ function Presentation.AppendSuccess(state, result)
     local args = state.args
     local responseSession = state.responseSession
     if responseSession and responseSession.append then
-        local requiredKeys = {}
-        for _, key in ipairs(GIFT_OFFER_KEYS) do
-            requiredKeys[#requiredKeys + 1] = key
-        end
-        requiredKeys[#requiredKeys + 1] = result.giftReplyKey
-        if Loader and type(Loader.EnsureSource) == "function" then
-            Loader.EnsureSource(result.giftSource, requiredKeys)
-        end
         -- A selector gift has a separate spoken item-selection line. An
         -- explicit semantic gift already has its original line in the log;
         -- appending the synthetic selector line would duplicate it.
         if not state.semanticAuto then
-            responseSession:append("player", dialoguePayload(
-                result.giftSource,
-                result.offerKey,
+            responseSession:append("player", giftOfferPayload(
+                result.offer,
                 state.context,
                 result.offerArgs
             ))
         end
         responseSession:append("npc", giftReplyPayload(
             args.giftEffect,
-            result.giftSource,
-            result.giftReplyKey,
             state.context,
             result.offerArgs
         ))
@@ -190,16 +168,13 @@ function Presentation.RecordDiary(state, result)
         kind = "gift",
         blockID = state.context and state.context.activeConversationBlockID,
         choiceID = "gift",
-        playerText = resolvedDialogue(dialoguePayload(
-            result.giftSource,
-            result.offerKey,
+        playerText = resolvedDialogue(giftOfferPayload(
+            result.offer,
             state.context,
             result.offerArgs
         )),
         npcText = resolvedDialogue(giftReplyPayload(
             args.giftEffect,
-            result.giftSource,
-            result.giftReplyKey,
             state.context,
             result.offerArgs
         )),

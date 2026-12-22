@@ -182,6 +182,9 @@ local function buildConversationContext(
         conversationTimeID = timeID,
         conversationRelationshipID = relationshipID,
         conversationTopic = "greeting",
+        factionKnown = identityState == "known"
+            and faction ~= nil
+            and (faction.name ~= nil or faction.emblem ~= nil),
         factionID = faction and faction.id or nil,
         factionName = faction and faction.name or nil,
         factionRole = faction and faction.role or nil,

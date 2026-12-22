@@ -44,18 +44,16 @@ end
 function Conversation.HandleCeasefireResult(args)
     args = type(args) == "table" and args or {}
     Conversation.lastCeasefireResult = args
-    local source = {
-        modID = "ProjectHoomans",
-        pathPattern = "media/translation/{language}/Conversation/Text/convo/social/greetings/hostile/parley.json",
-        domain = "pnc.convo.social.greetings.hostile.parley",
-    }
-    PsychopatzCore.Conversation.TextCatalog.EnsureSource(source, {
-        "result.accepted", "result.rejected",
-    })
-    local value = PsychopatzCore.Conversation.Text.Resolve({
-        key = args.ok == true and "result.accepted" or "result.rejected",
-        domain = source.domain,
-    })
+    pcall(require, "PNC/Dialogue/Social/membership_and_actions")
+    local Dialogue = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.Dialogue or nil
+    local poolID = args.ok == true
+        and "social.ceasefire.accepted" or "social.ceasefire.rejected"
+    local value = Dialogue and type(Dialogue.Select) == "function"
+        and Dialogue.Select(poolID, { actorID = tostring(args.npcID or "npc") }, nil, tostring(args.npcID or "ceasefire"))
+        or (args.ok == true
+            and "Alright - weapons down. Don't make me regret holding fire."
+            or "Too late for talking. Back off!")
     local player = getSpecificPlayer and getSpecificPlayer(0)
         or getPlayer and getPlayer() or nil
     if player and HaloTextHelper and HaloTextHelper.addText then

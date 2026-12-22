@@ -5,28 +5,45 @@ local Composer = Conversation.Composer
 local Internal = Composer.Internal
 local Presentation = {}
 
-local RECRUITMENT_SOURCE = Internal.RecruitmentSource
 local appendDiary = Internal.AppendDiary
 local dialoguePayload = Internal.DialoguePayload
 local notifyFailure = Internal.NotifyFailure
 local portraitAnimationForReaction = Internal.PortraitAnimationForReaction
+local resolveDialogueLine = Internal.ResolveDialogueLine
 local resolvedDialogue = Internal.ResolvedDialogue
 
+local function rejectReasonFromKey(responseKey, fallbackReason)
+    local key = string.lower(tostring(responseKey or ""))
+    local matched = string.match(key, "^recruitment%.reject%.([%w_]+)")
+    if matched and matched ~= "" then return matched end
+    return string.lower(tostring(fallbackReason or "general"))
+end
+
 local function rejectedReplyPayload(args, context)
-    return dialoguePayload(
-        RECRUITMENT_SOURCE,
-        args.responseKey,
+    local rejectReason = rejectReasonFromKey(args.responseKey, args.reason)
+    return resolveDialogueLine(
+        "social.recruitment.rejected",
         context,
-        { route = args.route or "none" }
+        {
+            route = args.route or "none",
+            rejectReason = rejectReason,
+            hasBondedGroupKin = type(args.bondedGroupKin) == "table",
+        },
+        tostring(args.npcID or "npc") .. ":recruit:rej:" .. tostring(args.requestID or ""),
+        "No thanks. I'm better off sticking to my own path for now."
     )
 end
 
 local function acceptedReplyPayload(args, context)
-    return dialoguePayload(
-        RECRUITMENT_SOURCE,
-        args.responseKey or "recruitment.admire.1",
+    return resolveDialogueLine(
+        "social.recruitment.accepted",
         context,
-        { route = args.route or "admire" }
+        {
+            route = args.route or "admire",
+            hasBondedGroupKin = type(args.bondedGroupKin) == "table",
+        },
+        tostring(args.npcID or "npc") .. ":recruit:acc:" .. tostring(args.requestID or ""),
+        "Alright, I'll join you. Better odds together than out here alone."
     )
 end
 

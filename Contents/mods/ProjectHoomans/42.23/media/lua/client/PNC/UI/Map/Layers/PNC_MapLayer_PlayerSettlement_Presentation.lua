@@ -97,9 +97,13 @@ function Presentation.DrawHover(map, snapshot, settlement, mouseX, mouseY, color
         color.r, color.g, color.b)
     map:drawRect(x + emblemSize + 12, y + 1, 1, height - 2,
         0.72, color.r, color.g, color.b)
-    if emblem and EmblemRenderer and EmblemRenderer.Draw then
-        EmblemRenderer.Draw(map, emblem, x + 6,
-            y + (height - emblemSize) / 2, emblemSize, { border = true })
+    if emblem and EmblemRenderer and EmblemRenderer.DrawBanner then
+        local bannerW = 36
+        local bannerH = 48
+        EmblemRenderer.DrawBanner(map, emblem, x + 6 + math.floor((emblemSize - bannerW) / 2),
+            y + math.floor((height - bannerH) / 2), bannerW, bannerH, {
+                useEmblemBackground = true,
+            })
     end
     local infoX = x + emblemSize + 12 + padding
     for index = 1, #lines do

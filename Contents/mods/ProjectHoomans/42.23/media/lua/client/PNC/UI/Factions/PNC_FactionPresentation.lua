@@ -113,29 +113,15 @@ function FactionPresentation.Resolve(targetOrEntry)
     }
 end
 
-function FactionPresentation.DrawBadge(targetUI, emblem, x, y, size, options)
-    if not targetUI then return false end
-    options = type(options) == "table" and options or {}
-    size = math.max(8, tonumber(size) or 24)
-
-    if type(emblem) == "table" and EmblemRenderer and EmblemRenderer.Draw then
-        return EmblemRenderer.Draw(targetUI, emblem, x, y, size, options)
-    end
-
-    if targetUI.drawRect then
-        targetUI:drawRect(x, y, size, size, options.alpha or 0.8, 0.1, 0.1, 0.1)
-    end
-    return false
-end
-
 function FactionPresentation.RenderPortraitPlate(portraitUI, rawContext)
     if not portraitUI or (portraitUI.reveal or 0) <= 0.18 then return end
 
     local presentation = FactionPresentation.Resolve(rawContext or portraitUI)
     if not presentation then return end
 
-    -- Only render the emblem and faction plate when identity and faction are
-    -- known. Debug companions are explicitly disclosed after they spawn.
+    -- Only overdraw the faction plate when identity and faction are known.
+    -- The hanging faction banner itself is rendered solely by PsychopatzCore's
+    -- unified ConversationPortrait banner pipeline (no legacy square badge).
     if not presentation.isNameKnown
         or not presentation.isKnown
         or not presentation.emblem
@@ -154,11 +140,7 @@ function FactionPresentation.RenderPortraitPlate(portraitUI, rawContext)
 
     local plateHeight = math.max(48, math.min(62, portraitUI.height * 0.18))
     local plateY = portraitUI.height - plateHeight - 3
-
-    local iconSize = math.max(28, math.min(36, math.floor(plateHeight * 0.65)))
-    local iconX = 10
-    local iconY = plateY + math.floor((plateHeight - iconSize) / 2)
-    local textX = iconX + iconSize + 10
+    local textX = 13
 
     -- Overdraw the core plate with the same CONTENT alpha so the extension
     -- cannot leave a solid rectangle when the portrait content is hidden.
@@ -172,11 +154,6 @@ function FactionPresentation.RenderPortraitPlate(portraitUI, rawContext)
         0.030,
         0.025
     )
-
-    -- Draw Emblem Icon
-    FactionPresentation.DrawBadge(portraitUI, presentation.emblem, iconX, iconY, iconSize, {
-        alpha = alpha * 0.96,
-    })
 
     -- Select bold/medium font for the NPC Name to establish clear visual hierarchy
     local nameFont = UIFont.MediumBold or UIFont.SmallBold or UIFont.Medium or UIFont.Small

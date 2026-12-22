@@ -260,6 +260,80 @@ local function desiredContainer(entry)
     return "root"
 end
 
+local BAG_WORN_SLOTS = {
+    Back = true,
+    FannyPackFront = true,
+    FannyPackBack = true,
+}
+
+local function hasSeededOrWornClothing(inv)
+    if type(inv) ~= "table" then return false end
+    for slot, itemID in pairs(inv.worn or {}) do
+        if itemID ~= nil and not BAG_WORN_SLOTS[tostring(slot)] then
+            return true
+        end
+    end
+    for _, item in pairs(inv.items or {}) do
+        local tk = item and item.templateKey and tostring(item.templateKey) or ""
+        if string.sub(tk, 1, 10) == "tmpl:look:" then
+            return true
+        end
+    end
+    return false
+end
+
+local function seedMissingAppearanceClothing(record, actor, inv)
+    if hasSeededOrWornClothing(inv) then return 0 end
+    local identity = PNC.Identity
+    local appearance = record.appearance or actor.appearance
+    if not appearance and identity and type(identity.RollAppearance) == "function" then
+        appearance = identity.RollAppearance(record)
+    elseif type(appearance) == "table" and type(appearance.resolved) == "table" then
+        appearance = appearance.resolved
+    end
+    if type(appearance) ~= "table" then return 0 end
+    local hasItems = (type(appearance.outfitItems) == "table" and #appearance.outfitItems > 0)
+        or (type(appearance.outfitItemSpecs) == "table" and #appearance.outfitItemSpecs > 0)
+    if not hasItems and identity and type(identity.RollAppearance) == "function" then
+        local rolled = identity.RollAppearance(record)
+        if type(rolled) == "table" then appearance = rolled end
+    end
+    local ok, AppearanceItems = pcall(require,
+        "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_AppearanceItems")
+    if not ok or type(AppearanceItems) ~= "table"
+        or type(AppearanceItems.Build) ~= "function"
+    then
+        return 0
+    end
+    local built = AppearanceItems.Build({ appearance = appearance })
+    if type(built) ~= "table" or #built <= 0 then return 0 end
+    local lookCounts = {}
+    local added = 0
+    for i = 1, #built do
+        local spec = built[i]
+        local fullType = spec and spec.type
+        if fullType then
+            local key = tostring(fullType)
+            lookCounts[key] = (lookCounts[key] or 0) + 1
+            local item = Internal.createItem(record, inv, {
+                type = fullType,
+                container = "root",
+                templateKey = "tmpl:look:" .. key .. ":" .. tostring(lookCounts[key]),
+                legacyTemplateKey = "tmpl:look:" .. tostring(spec.legacyIndex or i),
+                itemState = type(spec.itemState) == "table" and spec.itemState or nil,
+                wornSlot = spec.wornSlot,
+            })
+            if item then
+                if item.wornSlot and not inv.worn[item.wornSlot] then
+                    inv.worn[item.wornSlot] = item.id
+                end
+                added = added + 1
+            end
+        end
+    end
+    return added
+end
+
 function Bridge.HydrateRecord(record, actor)
     if type(record) ~= "table" or type(actor) ~= "table" then
         return nil, "actor_inventory_hydration_input_required"
@@ -299,6 +373,12 @@ function Bridge.HydrateRecord(record, actor)
             end
         end
     end
+
+    -- Core archetype actors store clothing inside appearance.resolved while
+    -- starterItems only contain tools/weapons/bags. Seed those garments into
+    -- logical worn slots once so world bodies and portraits share one source
+    -- of truth instead of Equipment.Apply clearing the body naked.
+    seedMissingAppearanceClothing(record, actor, inv)
 
     inv.revision = math.max(
         tonumber(inv.revision) or 0,

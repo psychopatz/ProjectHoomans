@@ -3394,18 +3394,16 @@ T.suite("conversation_director.conversation_director_alpha", function()
         portrait:render()
         T.equal(originalRenderCount, 1, "core portrait render preserved")
         T.equal(drawnRects[1].alpha, 1, "faction plate uses content alpha")
-        T.equal(emblemDraw.target, portrait, "emblem target")
-        T.equal(emblemDraw.size, 36, "conversation emblem size is larger (36)")
-        T.equal(emblemDraw.x, 10, "emblem x position on far left")
+        T.equal(emblemDraw, nil, "legacy square badge is retired from portrait plate")
         T.equal(#drawnTexts, 2, "two text elements drawn (name and faction)")
         T.equal(drawnTexts[1].text, "DARREL DRISCOLL", "npc name rendered")
-        T.equal(drawnTexts[1].x, 56, "npc name offset to right of emblem")
+        T.equal(drawnTexts[1].x, 13, "npc name aligned cleanly without badge hole")
         T.equal(
             drawnTexts[2].text,
             "THE COLD CROWS  /  SCAVENGER",
             "faction subtitle rendered"
         )
-        T.equal(drawnTexts[2].x, 56, "faction subtitle aligned under name")
+        T.equal(drawnTexts[2].x, 13, "faction subtitle aligned under name")
 
         PNC.ConversationFactionEmblem.Install()
         portrait:render()
@@ -3421,6 +3419,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         portrait.owner.spec.context.identityState = "unknown"
         portrait:render()
         T.equal(emblemDraw, nil, "unknown name suppresses emblem rendering")
+        T.equal(#drawnTexts, 0, "unknown name suppresses faction plate text")
 
         emblemDraw = nil
         drawnTexts = {}
@@ -3429,6 +3428,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         portrait.owner.spec.context.factionEmblem = nil
         portrait:render()
         T.equal(emblemDraw, nil, "missing emblem suppresses faction rendering")
+        T.equal(#drawnTexts, 0, "missing emblem suppresses faction plate text")
 
         emblemDraw = nil
         drawnTexts = {}

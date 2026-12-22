@@ -293,6 +293,11 @@ function Relationships.EvaluateNPCRomancePromotion(npcAID, npcBID, at)
     relBA = Types.NormalizeRelationship(relBA, keyA)
     local bondAB = Types.NormalizeBond(relAB.bond)
     local bondBA = Types.NormalizeBond(relBA.bond)
+    local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
+    if SocialBonds and type(SocialBonds.AreBloodRelated) == "function" then
+        local related = SocialBonds.AreBloodRelated(recA, recB, bondAB, bondBA)
+        if related then return false, "family_excluded" end
+    end
     local now = worldAgeHours(at)
     local profA = resolveNPCProfile(recA)
     local profB = resolveNPCProfile(recB)

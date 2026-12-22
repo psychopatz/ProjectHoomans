@@ -2,16 +2,12 @@ local Conversation = PNC.Conversation
 local Composer = Conversation.Composer
 local Internal = Composer.Internal
 
-local VISIT_SOURCE = {
-    modID = "ProjectHoomans",
-    pathPattern = "media/translation/{language}/Conversation/Text/social/greetings/ambient_visit/arrival.json",
-    domain = "pnc.greetings.ambient_visit.arrival",
-}
 local activeView = Internal.ActiveView
 local appendDiary = Internal.AppendDiary
 local dialoguePayload = Internal.DialoguePayload
 local notifyFailure = Internal.NotifyFailure
 local portraitAnimationForReaction = Internal.PortraitAnimationForReaction
+local resolveDialogueLine = Internal.ResolveDialogueLine
 local resolvedDialogue = Internal.ResolvedDialogue
 
 function Composer.ReceiveAmbientVisitOutcome(args)
@@ -30,6 +26,13 @@ function Composer.ReceiveAmbientVisitOutcome(args)
         return false, args.reason
     end
     local context = view.spec.context.conversationBlockContext
+    local acceptedLine = resolveDialogueLine(
+        "social.ambient_visit.accepted",
+        context,
+        nil,
+        tostring(args.npcID or "npc") .. ":ambient_visit:" .. tostring(args.requestID or ""),
+        "I could use a safe spot for a while. Thanks for letting me stay."
+    )
     appendDiary(args.npcID, {
         kind = "ambient_visit",
         choiceID = "ambient_visit",
@@ -38,22 +41,14 @@ function Composer.ReceiveAmbientVisitOutcome(args)
             "UI_PsychopatzConversation_Choice_AmbientVisit",
             context
         )),
-        npcText = resolvedDialogue(dialoguePayload(
-            VISIT_SOURCE,
-            args.responseKey or "response.ambient_visit.accepted.1",
-            context
-        )),
+        npcText = resolvedDialogue(acceptedLine),
         visit = args.visit,
         reason = args.reason,
         at = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0,
     })
     local session = view.session
     if session then
-        session:queueMessage("npc", dialoguePayload(
-            VISIT_SOURCE,
-            args.responseKey or "response.ambient_visit.accepted.1",
-            context
-        ), {
+        session:queueMessage("npc", acceptedLine, {
             portraitAnimation = portraitAnimationForReaction(
                 args.npcReaction
             ),

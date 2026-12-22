@@ -31,6 +31,7 @@ function RecruitmentResponse.Reject(state, rejection, details)
         success = false,
         reason = rejection,
         npcID = tostring(args.npcID or ""),
+        bondedGroupKin = state.bondedGroupKin,
     }
     for key, value in pairs(type(details) == "table" and details or {}) do
         payload[key] = value
@@ -68,6 +69,7 @@ function RecruitmentResponse.Send(state)
             state.requestID or (args and args.requestID) or (context and context.phraseSalt)
         ),
         relationship = result and result.relationship,
+        bondedGroupKin = state.bondedGroupKin or (result and result.bondedGroupKin),
         registryFingerprint = Registry.GetFingerprint(),
         close = true,
         closeReason = "recruited",

@@ -2,12 +2,13 @@
 local Appearance = require 'PNC/Core/Identity/PNC_Identity_Appearance'
 local Prepared = {}
 function Prepared.Build(template)
-    local appearance = template.appearance or {}
+    local raw = template and template.appearance or {}
+    local appearance = type(raw.resolved) == 'table' and raw.resolved or raw
     local types, specs = appearance.outfitItems or {}, appearance.outfitItemSpecs or {}
     local output = {}
     for index = 1, math.max(#types, #specs) do
         local source = type(specs[index]) == 'table' and specs[index] or {}
-        local fullType = source.type or types[index]
+        local fullType = source.type or source.fullType or (type(types[index]) == 'table' and (types[index].type or types[index].fullType) or types[index])
         if not fullType then break end
         local location = source.wornSlot
         if PNC.Equipment and PNC.Equipment.CreateItem then

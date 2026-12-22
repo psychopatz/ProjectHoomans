@@ -167,12 +167,21 @@ function Adapter.ToCoreSocial(recordSocial, core)
             if type(targetKey) == "string" and type(rel) == "table" then
                 local relExt = type(rel.extensions) == "table"
                     and clone(rel.extensions) or {}
-                relExt.ProjectHoomans = {
-                    bond = clone(rel.bond),
-                    interactionRevision = tonumber(rel.interactionRevision) or 0,
-                    interactionJournal = recordSocial.runtimeView == true
-                        and clone(rel.interactionJournal) or nil,
-                }
+                local hasActiveBond = type(rel.bond) == "table"
+                    and tostring(rel.bond.class or "none") ~= "none"
+                local bondPayload = hasActiveBond and clone(rel.bond) or nil
+                local hasJournal = recordSocial.runtimeView == true
+                    and type(rel.interactionJournal) == "table"
+                    and #rel.interactionJournal > 0
+                local intRev = tonumber(rel.interactionRevision) or 0
+                if hasActiveBond or hasJournal or intRev > 0 then
+                    relExt.ProjectHoomans = {
+                        bond = bondPayload,
+                        interactionRevision = intRev,
+                        interactionJournal = hasJournal
+                            and clone(rel.interactionJournal) or nil,
+                    }
+                end
                 relationships[targetKey] = {
                     targetKey = targetKey,
                     approval = tonumber(rel.approval) or 0,
@@ -182,6 +191,9 @@ function Adapter.ToCoreSocial(recordSocial, core)
                     baselineRespect = tonumber(rel.baselineRespect) or 0,
                     state = rel.state,
                     previousState = rel.previousState,
+                    bond = bondPayload,
+                    knowsName = rel.knowsName == true and true or nil,
+                    firstMetAt = tonumber(rel.firstMetAt),
                     cooldowns = clone(rel.cooldowns),
                     saturation = clone(rel.saturation),
                     revision = tonumber(rel.revision) or 0,
@@ -300,12 +312,15 @@ function Adapter.FromCoreSocial(coreSocial, fallbackSocial)
                     end
                 end
 
+                local coreNativeBond = type(coreRel.bond) == "table"
+                    and tostring(coreRel.bond.class or "none") ~= "none"
+                    and coreRel.bond or nil
                 local fallbackBond = fallbackRel.bond
                 local fallbackHasBond = type(fallbackBond) == "table"
                     and (tostring(fallbackBond.class or "none") ~= "none"
                         or isCoreEnvelope)
-                local bondValue = fallbackHasBond and fallbackBond
-                    or (relExt.bond or fallbackBond)
+                local bondValue = coreNativeBond
+                    or (fallbackHasBond and fallbackBond or (relExt.bond or fallbackBond))
 
                 local fallbackJournal = fallbackRel.interactionJournal
                 local fallbackHasJournal = type(fallbackJournal) == "table"

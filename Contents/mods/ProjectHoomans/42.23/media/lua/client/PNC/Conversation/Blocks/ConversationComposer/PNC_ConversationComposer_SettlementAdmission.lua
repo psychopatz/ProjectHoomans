@@ -2,16 +2,12 @@ local Conversation = PNC.Conversation
 local Composer = Conversation.Composer
 local Internal = Composer.Internal
 
-local ADMISSION_SOURCE = {
-    modID = "ProjectHoomans",
-    pathPattern = "media/translation/{language}/Conversation/Text/convo/social/greetings/settlement_admission/arrival.json",
-    domain = "pnc.convo.social.greetings.settlement_admission.arrival",
-}
 local activeView = Internal.ActiveView
 local appendDiary = Internal.AppendDiary
 local dialoguePayload = Internal.DialoguePayload
 local notifyFailure = Internal.NotifyFailure
 local portraitAnimationForReaction = Internal.PortraitAnimationForReaction
+local resolveDialogueLine = Internal.ResolveDialogueLine
 local resolvedDialogue = Internal.ResolvedDialogue
 
 function Composer.PumpSettlementVisitExpiry()
@@ -62,6 +58,13 @@ function Composer.ReceiveSettlementAdmissionOutcome(args)
         return false, args.reason
     end
     local context = view.spec.context.conversationBlockContext
+    local acceptedLine = resolveDialogueLine(
+        "social.settlement_admission.accepted",
+        context,
+        nil,
+        tostring(args.npcID or "npc") .. ":settlement_admission:" .. tostring(args.requestID or ""),
+        "I'll take that place. I'll pull my weight and keep my side of camp in order."
+    )
     appendDiary(args.npcID, {
         kind = "settlement_admission",
         choiceID = "settlement_admission",
@@ -70,22 +73,14 @@ function Composer.ReceiveSettlementAdmissionOutcome(args)
             "UI_PsychopatzConversation_Choice_SettlementAdmission",
             context
         )),
-        npcText = resolvedDialogue(dialoguePayload(
-            ADMISSION_SOURCE,
-            args.responseKey or "response.settlement_admission.accepted.1",
-            context
-        )),
+        npcText = resolvedDialogue(acceptedLine),
         admission = args.admission,
         reason = args.reason,
         at = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0,
     })
     local session = view.session
     if session then
-        session:queueMessage("npc", dialoguePayload(
-            ADMISSION_SOURCE,
-            args.responseKey or "response.settlement_admission.accepted.1",
-            context
-        ), {
+        session:queueMessage("npc", acceptedLine, {
             portraitAnimation = portraitAnimationForReaction(
                 args.npcReaction
             ),

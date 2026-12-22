@@ -11,6 +11,15 @@ function Snapshot.Copy(summary)
         familiarity = tonumber(summary.familiarity) or 0,
         state = summary.state,
         previousState = summary.previousState,
+        bond = type(summary.bond) == "table" and {
+            schemaVersion = summary.bond.schemaVersion,
+            class = summary.bond.class,
+            kind = summary.bond.kind,
+            establishedAt = summary.bond.establishedAt,
+            source = summary.bond.source,
+        } or nil,
+        topAnchorType = summary.topAnchorType,
+        topAnchorTarget = summary.topAnchorTarget,
         revision = tonumber(summary.revision) or 0,
         interactionRevision = tonumber(summary.interactionRevision) or 0,
         socialRevision = tonumber(summary.socialRevision) or 0,
@@ -48,6 +57,10 @@ function Snapshot.Same(left, right)
         and tostring(left.state or "") == tostring(right.state or "")
         and tostring(left.previousState or "")
             == tostring(right.previousState or "")
+        and tostring(type(left.bond) == "table" and left.bond.class or "")
+            == tostring(type(right.bond) == "table" and right.bond.class or "")
+        and tostring(type(left.bond) == "table" and left.bond.kind or "")
+            == tostring(type(right.bond) == "table" and right.bond.kind or "")
         and (tonumber(left.interactionRevision) or 0)
             == (tonumber(right.interactionRevision) or 0)
         and (tonumber(left.socialRevision) or 0)

@@ -11,9 +11,7 @@ local CompanionChoices = Internal.MenuRootCompanionChoices
 local conversationDebugEnabled = Internal.MenuConversationDebugEnabled
 local dialoguePayload = Internal.MenuDialoguePayload
 local payload = Internal.MenuPayload
-local RECRUIT_RESPONSE_KEYS = Internal.MenuRecruitResponseKeys or {}
-local RECRUITMENT_SOURCE = Internal.MenuRecruitmentSource
-local GOODBYE_SOURCE = Internal.MenuGoodbyeSource
+local buildComposerDialogueContext = Internal.BuildComposerDialogueContext
 
 local function categoryChoices(context)
     local choices = {}
@@ -132,7 +130,6 @@ function Choices.Build(context, options, greetingBlock)
         end
     end
 
-    Loader.EnsureSource(RECRUITMENT_SOURCE, RECRUIT_RESPONSE_KEYS)
     local okFw, fwCtrl = pcall(require, "PNC/ConvoEngine/Dialogue/ConversationSwitchAndFarewell")
     local farewellCtrl = (okFw and type(fwCtrl) == "table" and fwCtrl)
         or (PNC.ConvoEngine and PNC.ConvoEngine.ConversationSwitchAndFarewell)
@@ -144,53 +141,40 @@ function Choices.Build(context, options, greetingBlock)
             name = context and context.npcName,
             npcType = context and context.npcType,
         }
+        local fwCtx, fwTokens = buildComposerDialogueContext(context, { channel = "in_person" })
+        fwCtx.tokens = fwTokens
+        local partner = {
+            id = context and context.characterUUID,
+            name = context and (context.playerAddressName or context.playerFirstName or context.playerName),
+            firstName = context and context.playerFirstName,
+            isFemale = context and context.playerIsFemale,
+        }
         local fwSalt = tostring(context and (context.phraseSalt or context.npcID) or "bye")
-        local okRes, res = pcall(farewellCtrl.ResolveFarewell, actor, nil, {
-            actorRole = context and context.npcType or nil,
-            relationshipState = context and (context.relationshipID or context.conversationRelationshipID) or nil,
-        }, fwSalt)
+        local okRes, res = pcall(farewellCtrl.ResolveFarewell, actor, partner, fwCtx, fwSalt)
         if okRes and type(res) == "table" and tostring(res.playerLine or "") ~= "" then
             dynamicFw = res
         end
     end
-    local goodbyeValid = Loader.EnsureSource(GOODBYE_SOURCE, {
-        "choice.goodbye", "response.goodbye",
-    })
-    if dynamicFw or goodbyeValid then
-        local goodbyeText = dynamicFw and { fallback = dynamicFw.playerLine, text = dynamicFw.playerLine }
-            or dialoguePayload(GOODBYE_SOURCE, "choice.goodbye", context)
-        local goodbyeResp
-        if dynamicFw and tostring(dynamicFw.npcReply or "") ~= "" then
-            goodbyeResp = { fallback = dynamicFw.npcReply, text = dynamicFw.npcReply }
-        else
-            local goodbyeKey = "response.goodbye"
-            local salt = context and (context.phraseSalt or context.caseID or context.utterancePlanSalt)
-            if salt then
-                local saltHash = 0
-                local saltStr = tostring(salt)
-                for i = 1, #saltStr do
-                    saltHash = (saltHash * 31 + string.byte(saltStr, i)) % 2147483647
-                end
-                goodbyeKey = "response.goodbye." .. tostring((saltHash % 10) + 1)
-            end
-            goodbyeResp = dialoguePayload(GOODBYE_SOURCE, goodbyeKey, context)
-        end
-        choices[#choices + 1] = {
-            id = "goodbye",
-            semanticRole = "farewell",
-            isFarewell = true,
-            variant = "danger",
-            text = goodbyeText,
-            semantic = {
-                route = "conversation_root_choice",
-                actionID = "goodbye",
-                groupID = "conversation_utilities",
-            },
-            response = goodbyeResp,
-            close = true,
-            closeReason = "goodbye",
-        }
-    end
+    local goodbyeText = dynamicFw and { fallback = dynamicFw.playerLine, text = dynamicFw.playerLine }
+        or { fallback = "Stay safe.", text = "Stay safe." }
+    local goodbyeResp = (dynamicFw and tostring(dynamicFw.npcReply or "") ~= "")
+        and { fallback = dynamicFw.npcReply, text = dynamicFw.npcReply }
+        or { fallback = "Stay safe.", text = "Stay safe." }
+    choices[#choices + 1] = {
+        id = "goodbye",
+        semanticRole = "farewell",
+        isFarewell = true,
+        variant = "danger",
+        text = goodbyeText,
+        semantic = {
+            route = "conversation_root_choice",
+            actionID = "goodbye",
+            groupID = "conversation_utilities",
+        },
+        response = goodbyeResp,
+        close = true,
+        closeReason = "goodbye",
+    }
     addDebugChoice(choices, context)
     return choices
 end
