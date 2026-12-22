@@ -22,6 +22,7 @@ local conflictOrder = {}
 local sparedFreelyByPair = {}
 local executedByPlayer = {}
 local dropSurrendererGear
+local emitSurrenderBeat
 
 function Ceasefire.WasSparedFreely(playerKey, factionID)
     if not playerKey or not factionID then return false end
@@ -292,7 +293,7 @@ local function pickSurrenderDemand(npcRecord)
     return nil, nil, cash
 end
 
-local function emitSurrenderBeat(speaker, responder, role, now, extraTokens)
+emitSurrenderBeat = function(speaker, responder, role, now, extraTokens)
     local Beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     local mappedRole = mapSurrenderRole(speaker, role)
     if Beats and type(Beats.Emit) == "function" then

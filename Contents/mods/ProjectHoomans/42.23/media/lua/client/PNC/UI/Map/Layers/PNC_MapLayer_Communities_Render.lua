@@ -9,7 +9,7 @@ local ClientState = PNC.Network.ClientState
 local Palette = PNC.NPCTypePalette
 local ActorMap = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldActorMap"
-local EmblemRenderer = PNC.FactionEmblemRenderer
+local EmblemRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
 local text = Internal.Text
 local isVisible = Internal.IsVisible
 local communitiesBySite = Internal.CommunitiesBySite

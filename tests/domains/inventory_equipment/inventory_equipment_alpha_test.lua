@@ -60,8 +60,10 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
             "Core inventory hydration marker")
         T.equal(PNC.Inventory.Internal.countMapEntries(record.inventory.items), 3,
             "deterministic Core baseline hydrated into Hoomans inventory")
-        T.equal(record.equipment.worn.Torso_Upper, "Base.Tshirt_DefaultTEXTURE_TINT",
-            "untouched generated NPC retains its starter shirt")
+        T.equal(record.equipment.worn.Tshirt, "Base.Tshirt_DefaultTEXTURE_TINT",
+            "untouched generated NPC retains its starter shirt on canonical Tshirt slot")
+        T.equal(record.equipment.worn.Torso_Upper, nil,
+            "legacy Torso_Upper slot is no longer emitted by Core")
 
         local unchanged, unchangedMode, unchangedReason =
             Bridge.CaptureRecord(record, actor)
@@ -3021,6 +3023,7 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         -- uses shared kernel T
         T.addPackagePaths({
             { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "client" },
         })
 

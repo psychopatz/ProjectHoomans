@@ -3,7 +3,7 @@
 require "ISUI/Maps/ISWorldMap"
 require "ISUI/ISContextMenu"
 require "PNC/Presentation/PNC_NPCTypePalette"
-require "PNC/UI/Factions/PNC_FactionEmblemRenderer"
+local EmblemRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
 local MarkerDiagnostics = require
     "PsychopatzCore/UI/Map/PsychopatzMapMarkerDiagnostics"
 
@@ -14,7 +14,6 @@ local CommunityLayer = PNC.CommunityMapLayer
 local Layers = PNC.MapLayers
 local ClientState = PNC.Network.ClientState
 local Palette = PNC.NPCTypePalette
-local EmblemRenderer = PNC.FactionEmblemRenderer
 
 local function text(key, fallback)
     return getText and PNC.Translation.GetKey(key) or fallback or key

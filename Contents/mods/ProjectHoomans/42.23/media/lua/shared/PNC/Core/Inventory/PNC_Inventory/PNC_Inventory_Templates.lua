@@ -202,19 +202,6 @@ function Internal.buildTemplateSnapshot(record, options)
     local base = Internal.createBaseInventory(record, options)
     if record and record.inventoryAuthority == "canonical" then
         addCanonicalItems(record, base)
-        local hasClothing = false
-        for slot, itemID in pairs(base.worn or {}) do
-            if itemID ~= nil and slot ~= "Back"
-                and slot ~= "FannyPackFront" and slot ~= "FannyPackBack"
-            then
-                hasClothing = true
-                break
-            end
-        end
-        if not hasClothing and Archetypes and type(Archetypes.Get) == "function" then
-            local template = buildIdentityTemplate(record)
-            addAppearanceItems(record, base, template)
-        end
         base.template.equipmentPoolID = record.equipmentPoolID
             or "DynamicTrading"
         base.template.weaponMode = record.weaponMode or "melee"

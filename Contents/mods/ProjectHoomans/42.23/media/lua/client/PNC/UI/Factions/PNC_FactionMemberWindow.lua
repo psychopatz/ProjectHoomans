@@ -1,5 +1,5 @@
 require "PsychopatzCore/UI/PsychopatzUI"
-require "PNC/UI/Factions/PNC_FactionEmblemRenderer"
+require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
 require "PNC/UI/Factions/PNC_FactionMemberModal"
 require "PNC/Knowledge/PNC_NPCIdentityPresentation"
 

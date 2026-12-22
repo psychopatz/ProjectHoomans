@@ -274,6 +274,11 @@ function Unique.Register(definition, options)
     if not existing then Unique.Ordered[#Unique.Ordered + 1] = normalized.id end
     Unique.Definitions[normalized.id] = normalized
     Unique.Errors[normalized.id] = nil
+    local coreUnique = PsychopatzCore and PsychopatzCore.Actors
+        and PsychopatzCore.Actors.UniqueNPCs or nil
+    if coreUnique and type(coreUnique.Register) == "function" then
+        coreUnique.Register(normalized, { override = true })
+    end
     return true, normalized.id
 end
 
@@ -288,6 +293,11 @@ function Unique.Unregister(id)
     Unique.Definitions[id], Unique.Errors[id] = nil, nil
     for index = #Unique.Ordered, 1, -1 do
         if Unique.Ordered[index] == id then table.remove(Unique.Ordered, index) end
+    end
+    local coreUnique = PsychopatzCore and PsychopatzCore.Actors
+        and PsychopatzCore.Actors.UniqueNPCs or nil
+    if coreUnique and type(coreUnique.Unregister) == "function" then
+        coreUnique.Unregister(id)
     end
     return true
 end

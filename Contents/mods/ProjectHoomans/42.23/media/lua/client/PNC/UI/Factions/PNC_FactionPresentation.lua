@@ -1,13 +1,10 @@
--- Build 42.20 unified presentation gateway and renderer for faction emblems & identities.
--- Shared between Map Hover Cards, Map Layers, and Conversation UI.
-
-require "PNC/UI/Factions/PNC_FactionEmblemRenderer"
+-- Build 42.23 unified presentation gateway for faction identities.
+-- Shared between Map Hover Cards and Map Layers.
 
 PNC = PNC or {}
 PNC.FactionPresentation = PNC.FactionPresentation or {}
 
 local FactionPresentation = PNC.FactionPresentation
-local EmblemRenderer = PNC.FactionEmblemRenderer
 
 local function sanitizeString(val)
     if val == nil then return nil end
@@ -111,79 +108,6 @@ function FactionPresentation.Resolve(targetOrEntry)
         subtitle = subtitle,
         emblem = emblem,
     }
-end
-
-function FactionPresentation.RenderPortraitPlate(portraitUI, rawContext)
-    if not portraitUI or (portraitUI.reveal or 0) <= 0.18 then return end
-
-    local presentation = FactionPresentation.Resolve(rawContext or portraitUI)
-    if not presentation then return end
-
-    -- Only overdraw the faction plate when identity and faction are known.
-    -- The hanging faction banner itself is rendered solely by PsychopatzCore's
-    -- unified ConversationPortrait banner pipeline (no legacy square badge).
-    if not presentation.isNameKnown
-        or not presentation.isKnown
-        or not presentation.emblem
-    then
-        return
-    end
-
-    local alpha = portraitUI:getContentOpacity()
-    if alpha <= 0.001 then return end
-    local accent = portraitUI:getAccentColor()
-    local bright = PsychopatzCore
-        and PsychopatzCore.Conversation
-        and PsychopatzCore.Conversation.Theme
-        and PsychopatzCore.Conversation.Theme.Brighten(accent, 0.34)
-        or accent
-
-    local plateHeight = math.max(48, math.min(62, portraitUI.height * 0.18))
-    local plateY = portraitUI.height - plateHeight - 3
-    local textX = 13
-
-    -- Overdraw the core plate with the same CONTENT alpha so the extension
-    -- cannot leave a solid rectangle when the portrait content is hidden.
-    portraitUI:drawRect(
-        3,
-        plateY + 2,
-        portraitUI.width - 7,
-        plateHeight - 2,
-        alpha,
-        0.012,
-        0.030,
-        0.025
-    )
-
-    -- Select bold/medium font for the NPC Name to establish clear visual hierarchy
-    local nameFont = UIFont.MediumBold or UIFont.SmallBold or UIFont.Medium or UIFont.Small
-    local subtitleFont = UIFont.Small
-
-    -- Draw NPC Name (Bold/Medium Header)
-    portraitUI:drawText(
-        string.upper(tostring(presentation.npcName or "")),
-        textX,
-        plateY + 5,
-        bright.r or 1,
-        bright.g or 1,
-        bright.b or 1,
-        alpha,
-        nameFont
-    )
-
-    -- Draw Faction Subtitle (Small Secondary Label)
-    if presentation.subtitle then
-        portraitUI:drawText(
-            string.upper(tostring(presentation.subtitle)),
-            textX,
-            plateY + 28,
-            (bright.r or 1) * 0.88,
-            (bright.g or 1) * 0.88,
-            (bright.b or 1) * 0.88,
-            alpha * 0.85,
-            subtitleFont
-        )
-    end
 end
 
 return FactionPresentation

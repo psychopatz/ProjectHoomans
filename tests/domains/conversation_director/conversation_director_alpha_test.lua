@@ -3283,27 +3283,41 @@ T.suite("conversation_director.conversation_director_alpha", function()
         -- uses shared kernel T
         local ROOT =
             T.path("ProjectHoomans", "client", "")
+        local CORE_CLIENT_ROOT =
+            T.path("PsychopatzCore", "runtime_client", "")
 
         local emblemDraw
         local originalRenderCount = 0
         local drawnRects = {}
 
-        PNC = {
+        local bannerDraw = nil
+        local bannerCalls = 0
+        PNC = {}
+        PsychopatzCore = {
             FactionEmblemRenderer = {
-                Draw = function(target, emblem, x, y, size, options)
-                    emblemDraw = {
+                ResolveBanner = function(input)
+                    if not input or input.factionKnown ~= true then return nil end
+                    return {
+                        name = tostring(input.factionName or ""),
+                        emblem = input.factionEmblem or { backgroundColorID = "black", layers = {} },
+                        glyph = "T",
+                        accentColor = { r = 1, g = 0.25, b = 0.18 },
+                    }
+                end,
+                DrawBanner = function(target, emblem, x, y, w, h, options)
+                    bannerCalls = bannerCalls + 1
+                    bannerDraw = {
                         target = target,
                         emblem = emblem,
                         x = x,
                         y = y,
-                        size = size,
+                        w = w,
+                        h = h,
                         alpha = options and options.alpha,
                     }
                     return true
                 end,
             },
-        }
-        PsychopatzCore = {
             Conversation = {
                 Theme = {
                     Brighten = function(color)
@@ -3314,17 +3328,21 @@ T.suite("conversation_director.conversation_director_alpha", function()
         }
         UIFont = {
             Small = "small",
+            Medium = "medium",
         }
         PsychopatzConversationPortrait = {
+            Internal = {
+                Conversation = PsychopatzCore.Conversation,
+            },
             render = function()
                 originalRenderCount = originalRenderCount + 1
             end,
         }
 
-        package.loaded["PNC/UI/Factions/PNC_FactionEmblemRenderer"] = nil
-        package.preload["PNC/UI/Factions/PNC_FactionEmblemRenderer"] =
+        package.loaded["PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"] = nil
+        package.preload["PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"] =
             function()
-                return PNC.FactionEmblemRenderer
+                return PsychopatzCore.FactionEmblemRenderer
             end
 
         package.loaded["PNC/UI/Factions/PNC_FactionPresentation"] = nil
@@ -3338,8 +3356,8 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 .. "PNC/UI/Factions/PNC_FactionPresentation.lua"
         )
         T.load(
-            ROOT
-                .. "PNC/Conversation/PNC_ConversationFactionEmblem.lua"
+            CORE_CLIENT_ROOT
+                .. "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationPortrait_Renderer.lua"
         )
 
         local drawnTexts = {}
@@ -3351,6 +3369,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 spec = {
                     context = {
                         identityState = "known",
+                        factionKnown = true,
                         npcName = "Darrel Driscoll",
                         factionName = "The Cold Crows",
                         factionRole = "Scavenger",
@@ -3364,9 +3383,16 @@ T.suite("conversation_director.conversation_director_alpha", function()
             getContentOpacity = function()
                 return 1
             end,
+            getBackgroundOpacity = function()
+                return 1
+            end,
             getAccentColor = function()
                 return { r = 1, g = 0.25, b = 0.18 }
             end,
+            getScreenVariant = function()
+                return "none"
+            end,
+            clearStencilRect = function() end,
             drawRect = function(_, x, y, width, height, alpha)
                 table.insert(drawnRects, {
                     x = x,
@@ -3376,6 +3402,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                     alpha = alpha,
                 })
             end,
+            drawRectBorder = function() end,
             drawText = function(_, text, x, y)
                 table.insert(drawnTexts, {
                     text = text,
@@ -3391,11 +3418,21 @@ T.suite("conversation_director.conversation_director_alpha", function()
             }
         )
 
-        portrait:render()
-        T.equal(originalRenderCount, 1, "core portrait render preserved")
-        T.equal(drawnRects[1].alpha, 1, "faction plate uses content alpha")
+        -- Legacy ProjectHoomans portrait monkey-patch and RenderPortraitPlate are deleted.
+        T.equal(PNC.ConversationFactionEmblem, nil, "retired shim module removed")
+        T.equal(PNC.FactionPresentation.RenderPortraitPlate, nil,
+            "RenderPortraitPlate removed from PNC_FactionPresentation")
+
+        -- Core's unified ConversationPortrait renderer owns both banner and bold nameplate.
+        drawnRects = {}
+        drawnTexts = {}
+        bannerDraw = nil
+        bannerCalls = 0
+        PsychopatzConversationPortrait.Internal.render(portrait)
         T.equal(emblemDraw, nil, "legacy square badge is retired from portrait plate")
-        T.equal(#drawnTexts, 2, "two text elements drawn (name and faction)")
+        T.equal(bannerCalls, 1, "Core renders hanging banner when factionKnown is true")
+        T.equal(bannerDraw.alpha, 1, "banner uses content alpha")
+        T.equal(#drawnTexts, 2, "two text elements drawn (name and faction subtitle)")
         T.equal(drawnTexts[1].text, "DARREL DRISCOLL", "npc name rendered")
         T.equal(drawnTexts[1].x, 13, "npc name aligned cleanly without badge hole")
         T.equal(
@@ -3405,42 +3442,25 @@ T.suite("conversation_director.conversation_director_alpha", function()
         )
         T.equal(drawnTexts[2].x, 13, "faction subtitle aligned under name")
 
-        PNC.ConversationFactionEmblem.Install()
-        portrait:render()
-        T.equal(
-            originalRenderCount,
-            2,
-            "idempotent install does not wrap portrait twice"
-        )
-
-        emblemDraw = nil
+        -- Unknown faction suppresses banner.
+        bannerDraw = nil
+        bannerCalls = 0
         drawnTexts = {}
         drawnRects = {}
-        portrait.owner.spec.context.identityState = "unknown"
-        portrait:render()
-        T.equal(emblemDraw, nil, "unknown name suppresses emblem rendering")
-        T.equal(#drawnTexts, 0, "unknown name suppresses faction plate text")
+        portrait.owner.spec.context.factionKnown = false
+        PsychopatzConversationPortrait.Internal.render(portrait)
+        T.equal(bannerCalls, 0, "unknown faction suppresses banner rendering")
 
-        emblemDraw = nil
+        -- Zero content alpha suppresses banner and nameplate.
+        bannerDraw = nil
+        bannerCalls = 0
         drawnTexts = {}
         drawnRects = {}
-        portrait.owner.spec.context.identityState = "known"
-        portrait.owner.spec.context.factionEmblem = nil
-        portrait:render()
-        T.equal(emblemDraw, nil, "missing emblem suppresses faction rendering")
-        T.equal(#drawnTexts, 0, "missing emblem suppresses faction plate text")
-
-        emblemDraw = nil
-        drawnTexts = {}
-        drawnRects = {}
-        portrait.owner.spec.context.factionEmblem = {
-            backgroundColorID = "black",
-            layers = {},
-        }
+        portrait.owner.spec.context.factionKnown = true
         portrait.getContentOpacity = function() return 0 end
-        portrait:render()
-        T.equal(emblemDraw, nil, "zero content suppresses faction emblem rendering")
-        T.equal(#drawnRects, 0, "zero content suppresses faction plate overdraw")
+        PsychopatzConversationPortrait.Internal.render(portrait)
+        T.equal(bannerCalls, 0, "zero content suppresses banner rendering")
+        T.equal(#drawnRects, 0, "zero content suppresses nameplate rendering")
     end)
 
     T.test("conversation_farewell", function()

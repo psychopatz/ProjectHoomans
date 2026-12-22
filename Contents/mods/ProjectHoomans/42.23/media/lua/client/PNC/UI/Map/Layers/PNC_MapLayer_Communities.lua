@@ -4,7 +4,7 @@
 require "ISUI/Maps/ISWorldMap"
 require "ISUI/ISContextMenu"
 require "PNC/Presentation/PNC_NPCTypePalette"
-require "PNC/UI/Factions/PNC_FactionEmblemRenderer"
+require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
 
 PNC = PNC or {}
 PNC.CommunityMapLayer = PNC.CommunityMapLayer or {}

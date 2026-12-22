@@ -2352,8 +2352,8 @@ T.suite("factions_communities.factions_communities_alpha", function()
             function() return ISContextMenu end
         package.preload["PNC/Presentation/PNC_NPCTypePalette"] =
             function() return true end
-        package.preload["PNC/UI/Factions/PNC_FactionEmblemRenderer"] =
-            function() return true end
+        package.preload["PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"] =
+            function() return PsychopatzCore.FactionEmblemRenderer end
 
         local registered
         local sent
@@ -2368,21 +2368,23 @@ T.suite("factions_communities.factions_communities_alpha", function()
                 end,
             }
         end
+        PsychopatzCore = PsychopatzCore or {}
+        PsychopatzCore.FactionEmblemRenderer = {
+            DrawBanner = function(target, emblem, x, y, width, height, options)
+                emblemDraw = {
+                    target = target,
+                    emblem = emblem,
+                    x = x,
+                    y = y,
+                    width = width,
+                    height = height,
+                    options = options,
+                }
+                return true
+            end,
+        }
         PNC = {
             MapRawEntityDebug = { ShowRawEntities = true },
-            FactionEmblemRenderer = {
-                Draw = function(target, emblem, x, y, size, options)
-                    emblemDraw = {
-                        target = target,
-                        emblem = emblem,
-                        x = x,
-                        y = y,
-                        size = size,
-                        options = options,
-                    }
-                    return true
-                end,
-            },
             NPCTypePalette = {
                 Get = function(typeID)
                     local colors = {
@@ -2567,11 +2569,13 @@ T.suite("factions_communities.factions_communities_alpha", function()
         T.equal(popupLines[4], "At war with your faction",
             "base edge hover reports faction war status")
         T.truthy(emblemDraw ~= nil,
-            "base hover renders the faction emblem")
+            "base hover renders the faction banner")
         T.equal(emblemDraw.target, map,
-            "hover emblem renders on the map")
-        T.equal(emblemDraw.size, 52,
-            "hover emblem uses the enlarged left panel")
+            "hover banner renders on the map")
+        T.equal(emblemDraw.width, 36,
+            "hover banner uses canonical width")
+        T.equal(emblemDraw.height, 48,
+            "hover banner uses canonical height")
 
         -- NPC marker hit-testing always wins over the base-outline hover card.
         markerBlocksBase = true
@@ -4781,8 +4785,8 @@ T.suite("factions_communities.factions_communities_alpha", function()
         end
 
         T.load(
-            CLIENT
-                .. "UI/Factions/PNC_FactionEmblemRenderer.lua"
+            T.path("PsychopatzCore", "runtime_client", "")
+                .. "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer.lua"
         )
 
         local rectangles = 0
@@ -4837,28 +4841,36 @@ T.suite("factions_communities.factions_communities_alpha", function()
             },
         }, "settler", "renderer")
 
-        T.truthy(PNC.FactionEmblemRenderer.Draw(
+        local BannerRenderer = PsychopatzCore.FactionEmblemRenderer
+        T.equal(BannerRenderer.Draw, nil,
+            "legacy square emblem Draw API must be retired")
+        T.truthy(BannerRenderer.DrawBanner(
             target,
             emblem,
             10,
             20,
-            40
-        ), "renderer rejected valid emblem")
-        T.truthy(rectangles == 1 and borders == 1,
-            "renderer did not draw bounded background")
+            40,
+            56,
+            { nowMs = 0 }
+        ), "banner renderer rejected valid emblem")
+        T.truthy(rectangles > 0,
+            "banner renderer did not draw banner cloth")
         T.truthy(#layers == 2,
-            "renderer did not overlap all emblem layers")
+            "banner renderer did not composite all emblem layers onto cloth")
         T.truthy(layers[1].texture
             == "media/ui/LootableMaps/map_house.png",
-            "renderer did not resolve vanilla symbol texture")
+            "banner renderer did not resolve vanilla symbol texture")
 
-        PNC.FactionEmblemRenderer.Draw(
+        -- Compact map-marker banner size (18x26) also renders cleanly and reuses cached textures.
+        T.truthy(BannerRenderer.DrawBanner(
             target,
             emblem,
             10,
             20,
-            40
-        )
+            18,
+            26,
+            { nowMs = 250 }
+        ), "banner renderer rejected compact map size")
         T.truthy(textureLoads == 2,
             "symbol textures were not cached by stable ID")
     end)

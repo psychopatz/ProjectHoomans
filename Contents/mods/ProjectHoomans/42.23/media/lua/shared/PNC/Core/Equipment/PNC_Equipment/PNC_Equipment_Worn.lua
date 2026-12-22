@@ -7,6 +7,23 @@ local Internal = Equipment.Internal
 local Core = PNC.Core
 local Visuals = PNC.Visuals
 
+local function toTypedBodyLocation(value)
+    if value == nil then return nil end
+    if type(value) ~= "string" then return value end
+    if value == "" then return nil end
+    if ItemBodyLocation and ItemBodyLocation.get
+        and ResourceLocation and ResourceLocation.of
+    then
+        local okRes, resource = pcall(ResourceLocation.of, value)
+        if okRes and resource then
+            local okGet, resolved = pcall(ItemBodyLocation.get, resource)
+            if okGet and resolved then return resolved end
+        end
+        return nil
+    end
+    return value
+end
+
 local function resolveBodyLocation(item, fallback)
     local bodyLocation = item.getBodyLocation
         and item:getBodyLocation() or nil
@@ -16,9 +33,9 @@ local function resolveBodyLocation(item, fallback)
         bodyLocation = item:canBeEquipped()
     end
     if not bodyLocation or tostring(bodyLocation) == "" then
-        return fallback
+        bodyLocation = fallback
     end
-    return bodyLocation
+    return toTypedBodyLocation(bodyLocation)
 end
 
 local function loadStoredVisual(item, record, equipment, entry)

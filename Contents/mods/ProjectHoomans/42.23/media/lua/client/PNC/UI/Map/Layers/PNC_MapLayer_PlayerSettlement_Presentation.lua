@@ -5,7 +5,7 @@ PNC.PlayerSettlementMapPresentation =
     PNC.PlayerSettlementMapPresentation or {}
 
 local Presentation = PNC.PlayerSettlementMapPresentation
-local EmblemRenderer = PNC.FactionEmblemRenderer
+local EmblemRenderer = require "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
 
 local function text(key, fallback)
     local value = getText and PNC.Translation.GetKey(key) or nil

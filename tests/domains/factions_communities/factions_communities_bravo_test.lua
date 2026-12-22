@@ -143,9 +143,6 @@ T.suite("factions_communities.factions_communities_bravo", function()
             Core = {
                 Now = function() return 100 end,
             },
-            FactionEmblemRenderer = {
-                Draw = function() return true end,
-            },
             FactionMemberModal = {
                 Open = function(options)
                     modalOptions = options
@@ -154,6 +151,9 @@ T.suite("factions_communities.factions_communities_bravo", function()
             },
         }
         PsychopatzCore = {
+            FactionEmblemRenderer = {
+                DrawBanner = function() return true end,
+            },
             UI = {
                 Theme = {
                     colors = {
@@ -178,8 +178,8 @@ T.suite("factions_communities.factions_communities_bravo", function()
         package.preload["PsychopatzCore/UI/PsychopatzUI"] =
             function() return PsychopatzCore.UI end
         package.preload[
-            "PNC/UI/Factions/PNC_FactionEmblemRenderer"
-        ] = function() return PNC.FactionEmblemRenderer end
+            "PsychopatzCore/UI/Components/PsychopatzFactionEmblemRenderer"
+        ] = function() return PsychopatzCore.FactionEmblemRenderer end
         package.preload[
             "PNC/UI/Factions/PNC_FactionMemberModal"
         ] = function() return PNC.FactionMemberModal end

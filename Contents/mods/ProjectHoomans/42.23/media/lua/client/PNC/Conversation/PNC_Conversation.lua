@@ -1,6 +1,5 @@
 -- Build 42.20 conversation runtime composition root.
 require "PsychopatzCore/UI/Conversation/PsychopatzConversation"
-require "PNC/Conversation/PNC_ConversationFactionEmblem"
 require "PNC/Conversation/PNC_ConversationTime"
 require "PNC/Conversation/PNC_ConversationBackgrounds"
 require "PNC/Conversation/PNC_ConversationDiary"

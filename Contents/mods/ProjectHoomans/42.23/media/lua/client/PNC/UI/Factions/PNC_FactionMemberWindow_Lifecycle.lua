@@ -66,11 +66,12 @@ function ISPNCFactionMemberWindow:render()
             "UI_PNC_FactionMemberNoFaction",
             "No player faction"
         )
+    local bannerRenderer = PsychopatzCore and PsychopatzCore.FactionEmblemRenderer or nil
     if faction and faction.emblem
-        and PNC.FactionEmblemRenderer
-        and type(PNC.FactionEmblemRenderer.DrawBanner) == "function"
+        and bannerRenderer
+        and type(bannerRenderer.DrawBanner) == "function"
     then
-        PNC.FactionEmblemRenderer.DrawBanner(
+        bannerRenderer.DrawBanner(
             self,
             faction.emblem,
             18,
