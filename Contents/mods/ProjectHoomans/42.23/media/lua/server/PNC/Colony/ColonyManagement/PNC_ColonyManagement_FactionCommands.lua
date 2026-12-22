@@ -45,6 +45,21 @@ function Management.RenameFactionForPlayer(player, args)
     }
 end
 
+function Management.DismissFactionNamePromptForPlayer(player)
+    if not PNC.Factions or not PNC.Factions.DismissPlayerFactionNamePrompt then
+        return Management.BuildSnapshot(player), {
+            ok = false, reason = "faction_name_dismiss_unavailable",
+        }
+    end
+    local ok, reason, faction = PNC.Factions.DismissPlayerFactionNamePrompt(player)
+    if ok == true and PNC.Factions.Commit then PNC.Factions.Commit() end
+    return Management.BuildSnapshot(player), {
+        ok = ok == true,
+        reason = reason,
+        factionID = faction and faction.id or nil,
+    }
+end
+
 function Management.RenameForPlayer(player, args)
     args = type(args) == "table" and args or {}
     local faction = PNC.Factions and PNC.Factions.GetPlayerFaction

@@ -2675,6 +2675,47 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.equal(existingFaction.tags.factionNamePending, nil,
             "confirmed faction does not prompt again")
 
+        -- Dismissing the first-faction prompt persists without requiring rename.
+        local dismissPlayerKey = "player:Patrick:char_dismiss"
+        local dismissPlayer = {
+            getDisplayName = function() return "Taylor Reed" end,
+            getDescriptor = function()
+                return { getSurname = function() return "Reed" end }
+            end,
+        }
+        PNC.PlayerCharacters = {
+            GetEntityKey = function() return dismissPlayerKey, "resolved" end,
+        }
+        local dCreated, _, dFaction = Factions.EnsurePlayerFaction(
+            dismissPlayer, { worldAgeHours = worldHour }
+        )
+        T.truthy(dCreated, "dismiss test faction created")
+        T.equal(dFaction.tags.factionNamePending, true,
+            "dismiss test faction starts pending")
+        local dOK, dReason, dismissedFaction = Factions.DismissPlayerFactionNamePrompt(
+            dismissPlayer
+        )
+        T.truthy(dOK, "dismiss player faction name prompt succeeds")
+        T.equal(dReason, "dismissed", "dismiss reason")
+        T.equal(dismissedFaction.tags.factionNamePending, nil,
+            "dismiss clears factionNamePending")
+        T.equal(dismissedFaction.tags.factionNamePromptDismissed, true,
+            "dismiss records factionNamePromptDismissed")
+        local dAgainOK, _, dAgainFaction = Factions.EnsurePlayerFaction(
+            dismissPlayer, { worldAgeHours = worldHour }
+        )
+        T.truthy(dAgainOK, "dismissed faction remains available")
+        T.equal(dAgainFaction.tags.factionNamePending, nil,
+            "dismissed faction does not re-arm prompt")
+        local dRenameOK, _, dRenamed = Factions.SetPlayerFactionName(
+            dismissPlayer, "Reed Watch"
+        )
+        T.truthy(dRenameOK, "renaming a previously dismissed faction succeeds")
+        T.equal(dRenamed.tags.factionNameConfirmed, true,
+            "rename confirms dismissed faction")
+        T.equal(dRenamed.tags.factionNamePromptDismissed, nil,
+            "rename clears dismissed tag once confirmed")
+
         -- 56-60. Debug formatting/snapshots are primitive-only.
         local debugPlayerKey = "player:Patrick:char_debug"
         Factions.GetFactionForPlayerKey = function()

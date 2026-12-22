@@ -96,11 +96,30 @@ function ISPNCColonyNamePrompt:onSave()
         ok, reason = false, "faction_rename_unavailable"
     end
     if ok then
+        self._saved = true
+        if self.mode == "first" and self.factionID then
+            Prompt.shownRevisions[self.factionID] = true
+        end
         self:close()
     else
         self.errorText = tostring(reason or tr(
             "UI_PNC_ColonyNamePrompt_RenameError",
             "Unable to rename faction"))
+    end
+end
+
+local function dismissFirstPrompt(self)
+    if self.mode ~= "first" or self._saved or self._dismissed
+        or self._programmaticClose
+    then
+        return
+    end
+    self._dismissed = true
+    if self.factionID then
+        Prompt.shownRevisions[self.factionID] = true
+    end
+    if PNC.Client and PNC.Client.DismissFactionNamePrompt then
+        PNC.Client.DismissFactionNamePrompt()
     end
 end
 
@@ -148,6 +167,7 @@ function ISPNCColonyNamePrompt:close()
     self:setVisible(false)
     self:removeFromUIManager()
     Prompt.instance = nil
+    dismissFirstPrompt(self)
 end
 
 function ISPNCColonyNamePrompt:new(x, y, width, height, options)
@@ -160,6 +180,7 @@ end
 
 function Prompt.Close()
     if Prompt.instance then
+        Prompt.instance._programmaticClose = true
         Prompt.instance:close()
         return true
     end
@@ -196,6 +217,7 @@ function Prompt.Open(options)
     })
     window:initialise()
     window:instantiate()
+    window.factionID = faction.id
     window.nameEntry:setText(tostring(faction.name or tr(
         "UI_PNC_ColonyNamePrompt_DefaultName", "Survivor Group")))
     window:addToUIManager()
@@ -218,7 +240,7 @@ function Prompt.OpenIfNeeded(snapshot)
         return false
     end
     local revision = tonumber(faction.revision) or 0
-    if Prompt.shownRevisions[faction.id] == revision then return false end
+    if Prompt.shownRevisions[faction.id] ~= nil then return false end
     Prompt.shownRevisions[faction.id] = revision
     return Prompt.Open({ snapshot = snapshot, mode = "first" })
 end

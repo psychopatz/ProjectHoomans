@@ -731,7 +731,7 @@ T.suite("hoomans.api_boundaries", function()
             T.equal(type(PNC.ColonyManagement[name]), "function",
                 "entry point should preserve ColonyManagement." .. name)
         end
-        T.equal(publicCount, 6, "public function declaration count")
+        T.equal(publicCount, 7, "public function declaration count")
         T.equal(type(PNC.ColonyManagement.CanUseDebug), "function",
             "debug authorization entry")
 
@@ -2676,7 +2676,7 @@ T.suite("hoomans.api_boundaries", function()
             T.equal(type(PNC.Factions[functionName]), "function",
                 "entry point should preserve Factions." .. functionName)
         end
-        T.equal(publicCount, 93, "public function declaration count")
+        T.equal(publicCount, 94, "public function declaration count")
         T.equal(type(PNC.Factions.Peek), "function", "FactionService Peek helper preserved")
         T.equal(type(PNC.Factions.ForEachActiveMobileGroup), "function", "FactionService ForEachActiveMobileGroup helper preserved")
         T.equal(type(PNC.Factions.TouchMobileAmbientCheck), "function", "FactionService TouchMobileAmbientCheck helper preserved")

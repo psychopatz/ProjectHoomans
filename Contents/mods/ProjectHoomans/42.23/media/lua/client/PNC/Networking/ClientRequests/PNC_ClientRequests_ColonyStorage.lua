@@ -87,6 +87,10 @@ function Client.RenameFaction(name)
     })
 end
 
+function Client.DismissFactionNamePrompt()
+    return Client.RequestColonyAction("faction_name_dismiss", {})
+end
+
 function Client.SetFactionBanner(banner)
     return Client.RequestColonyAction("faction_banner", {
         banner = type(banner) == "table" and Core.DeepCopy(banner) or banner,

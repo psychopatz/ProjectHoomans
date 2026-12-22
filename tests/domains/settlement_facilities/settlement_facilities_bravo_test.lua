@@ -3545,8 +3545,16 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
                     if name == "" then return false, "invalid_name" end
                     faction.name = name
                     faction.tags.factionNamePending = nil
+                    faction.tags.factionNamePromptDismissed = nil
+                    faction.tags.factionNameConfirmed = true
                     faction.revision = faction.revision + 1
                     return true, "renamed", faction
+                end,
+                DismissPlayerFactionNamePrompt = function()
+                    faction.tags.factionNamePending = nil
+                    faction.tags.factionNamePromptDismissed = true
+                    faction.revision = faction.revision + 1
+                    return true, "dismissed", faction
                 end,
                 Commit = function() factionSaves = factionSaves + 1 end,
             },
@@ -3697,6 +3705,19 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         T.equal(factionSnapshot.faction.renamePending, false,
             "faction prompt clears after rename")
         T.equal(factionSaves, 1, "faction rename commits immediately")
+
+        faction.tags.factionNamePending = true
+        faction.tags.factionNameConfirmed = nil
+        local dismissSnapshot, dismissResult = Management.HandleAction(player, {
+            action = "faction_name_dismiss",
+        })
+        T.equal(dismissResult.ok, true, "owned faction name prompt dismiss succeeds")
+        T.equal(dismissResult.reason, "dismissed", "dismiss result reason")
+        T.equal(dismissSnapshot.faction.renamePending, false,
+            "faction prompt clears after dismiss")
+        T.equal(faction.tags.factionNamePromptDismissed, true,
+            "dismiss persists tag on faction")
+        T.equal(factionSaves, 2, "faction name dismiss commits immediately")
 
         local jobsSnapshot, jobsResult = Management.HandleAction(player, {
             action = "job_permission_set", npcID = companion.id,

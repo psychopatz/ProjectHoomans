@@ -365,11 +365,16 @@ T.suite("settlement_facilities.settlement_facilities_charlie", function()
         end
 
         local renamed
+        local dismissed = 0
         PNC = {
             Client = {
                 RenameFaction = function(name)
                     renamed = name
                     return true, "renamed"
+                end,
+                DismissFactionNamePrompt = function()
+                    dismissed = dismissed + 1
+                    return true, "dismissed"
                 end,
             },
         }
@@ -419,7 +424,35 @@ T.suite("settlement_facilities.settlement_facilities_charlie", function()
             "first-faction prompt did not capture input")
         T.falsy(Prompt.OpenIfNeeded(snapshot),
             "first-faction prompt ignored its revision de-duplication")
+        snapshot.faction.revision = snapshot.faction.revision + 1
+        T.falsy(Prompt.OpenIfNeeded(snapshot),
+            "first-faction prompt reopened after an unrelated revision bump")
         Prompt.Close()
+        T.equal(dismissed, 0,
+            "programmatic Prompt.Close did not persist dismissal")
+
+        local dismissSnapshot = {
+            faction = { id = "faction-dismiss", name = "Morgan Clan", revision = 2, renamePending = true },
+            people = { { id = "npc-one" } },
+        }
+        T.truthy(Prompt.OpenIfNeeded(dismissSnapshot),
+            "first-faction prompt did not open for a new faction")
+        local firstWindow = Prompt.instance
+        firstWindow:onCancel()
+        T.falsy(firstWindow.capture,
+            "dismissed faction name prompt kept input capture")
+        T.equal(dismissed, 1,
+            "Later button did not persist faction name prompt dismissal")
+
+        local closeSnapshot = {
+            faction = { id = "faction-close", name = "Morgan Clan", revision = 3, renamePending = true },
+            people = { { id = "npc-one" } },
+        }
+        T.truthy(Prompt.OpenIfNeeded(closeSnapshot),
+            "first-faction prompt did not open for close-button check")
+        Prompt.instance:close()
+        T.equal(dismissed, 2,
+            "title-bar close did not persist faction name prompt dismissal")
     end)
 
     T.test("colony_storage", function()

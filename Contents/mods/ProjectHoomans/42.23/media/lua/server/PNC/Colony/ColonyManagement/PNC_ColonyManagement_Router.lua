@@ -43,6 +43,9 @@ function Management.HandleAction(player, args)
     if action == "faction_rename" then
         return Management.RenameFactionForPlayer(player, args)
     end
+    if action == "faction_name_dismiss" then
+        return Management.DismissFactionNamePromptForPlayer(player, args)
+    end
     if action == "faction_banner" then
         return Management.SetFactionBannerForPlayer(player, args)
     end

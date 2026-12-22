@@ -121,6 +121,7 @@ function Factions.EnsurePlayerFaction(player, options)
             and (record.tags.automaticallyCreated == true
                 or generatedName)
             and record.tags.factionNameConfirmed ~= true
+            and record.tags.factionNamePromptDismissed ~= true
             and record.tags.factionNamePending ~= true
         then
             record.tags.factionNamePending = true
@@ -169,9 +170,11 @@ function Factions.SetPlayerFactionName(player, value)
     if record then
         record.tags = record.tags or {}
         if record.tags.factionNamePending ~= nil
+            or record.tags.factionNamePromptDismissed ~= nil
             or record.tags.factionNameConfirmed ~= true
         then
             record.tags.factionNamePending = nil
+            record.tags.factionNamePromptDismissed = nil
             record.tags.factionNameConfirmed = true
             Internal.touchFaction(record)
             Internal.touchRegistry()
@@ -179,6 +182,42 @@ function Factions.SetPlayerFactionName(player, value)
     end
     refreshFactionDogTags(faction)
     return true, changed and "renamed" or "name_confirmed", Internal.copy(record)
+end
+
+function Factions.DismissPlayerFactionNamePrompt(player)
+    local playerKey
+    local reason
+    local faction
+    if not Internal.authority() then return false, "not_authority" end
+    playerKey, reason = Internal.playerKeyFor(player, "dismiss_player_faction_name_prompt", true)
+    if not playerKey then return false, reason end
+    faction, reason = Factions.GetFactionForPlayerKey(playerKey)
+    if not faction then return false, reason end
+    if faction.ownerPlayerKey ~= playerKey then
+        return false, "not_faction_owner"
+    end
+    local record = Internal.registryRecord(faction.id)
+    if not record then return false, "faction_not_found" end
+    record.tags = record.tags or {}
+    if record.tags.factionNameConfirmed == true then
+        if record.tags.factionNamePending ~= nil then
+            record.tags.factionNamePending = nil
+            Internal.touchFaction(record)
+            Internal.touchRegistry()
+            return true, "already_confirmed", Internal.copy(record)
+        end
+        return true, "already_confirmed", Internal.copy(record)
+    end
+    if record.tags.factionNamePending == nil
+        and record.tags.factionNamePromptDismissed == true
+    then
+        return true, "already_dismissed", Internal.copy(record)
+    end
+    record.tags.factionNamePending = nil
+    record.tags.factionNamePromptDismissed = true
+    Internal.touchFaction(record)
+    Internal.touchRegistry()
+    return true, "dismissed", Internal.copy(record)
 end
 
 function Factions.IsPlayerFaction(factionID)
