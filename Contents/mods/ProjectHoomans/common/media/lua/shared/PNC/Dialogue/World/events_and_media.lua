@@ -177,7 +177,7 @@ Dialogue.Define({
             { id = "em_er_def", tier = "fallback", lines = { "Got it." } },
         },
 
-        -- Legacy non-semantic mirrors from world_dialogue.convo
+        -- Legacy non-semantic mirrors from world_dialogueDialogue
         ["chronology.milestone.react"] = topicMap("wd_cm", {
             first_week_steady = "Seven days since the world went sideways. Still breathing.",
             first_week_warm = "A whole week still standing. Glad I'm not alone.",

@@ -515,7 +515,7 @@ for _, definition in pairs(Definitions) do
     if metadata then metadata.retain = true end
 end
 
--- Synchronize portable retention/salience/decay/caps from CodeBuilder-compiled
+-- Synchronize portable retention/salience/decay/caps from compiled
 -- PNC/SocialPolicy/Registry when present while keeping Hoomans gameplay hooks.
 local socialPolicyRegistry = PNC and PNC.SocialPolicy and PNC.SocialPolicy.Registry
 if not socialPolicyRegistry and type(require) == "function" then

@@ -10,7 +10,7 @@ live under common.
 Each Lua module registers one fact with Memory.RegisterBackstory. Keep IDs and
 values stable, use a class of colonist, neutral, hostile, or shared, and add
 every text key to both Core's EN and TL authoring catalogs under
-`tools/semantic_harness/codebuilder/sources/conversation/translations/`.
+Translations live under `common/media/lua/shared/Translate/` and `common/media/translation/`.
 
 The profile is selected from record.identity.seed with a separate salt for
 each fact kind. The selected job, hometown, education, hobby, family

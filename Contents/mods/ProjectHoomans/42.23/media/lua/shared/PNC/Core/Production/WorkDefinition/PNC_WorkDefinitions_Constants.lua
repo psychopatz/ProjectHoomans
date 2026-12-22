@@ -171,7 +171,7 @@ function Definitions.RegisterWorkDefs(workDefs)
     return count
 end
 
--- Load compiled CodeBuilder WorkScenario Colony workDefs as the single
+-- Load WorkScenario Colony workDefs as the single
 -- metadata source when available on the shared Lua path.
 do
     -- Optional common/shared compiled definition boundary for isolated unit tests.

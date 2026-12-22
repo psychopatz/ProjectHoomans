@@ -113,7 +113,7 @@ end
 
 -- Topic priority (locked):
 -- 1. World-grounded (recent StoryMoments / WorldKnowledge)
--- 2. Compiled .convo story gossip (story_gossip_world/radio/media/thematic_social)
+-- 2. Compiled Dialogue story gossip (story_gossip_world/radio/media/thematic_social)
 -- 3. General social check-in via GeneratedAffordanceProvider
 local function selectAmbientTopicSeed(record, sitId, now)
     local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil

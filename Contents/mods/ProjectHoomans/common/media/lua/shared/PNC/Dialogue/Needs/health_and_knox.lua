@@ -143,7 +143,7 @@ Dialogue.Define({
             { id = "hk_smc_def", when = { combatReactionRole = "suicide_mourn_chime", requiresTokens = { "target.name" } }, lines = { "Rest easy, {target.name}." } },
         },
 
-        -- Canonical semantic.question.medical_bite.* (consolidates themes/medical_bite_check.convo)
+        -- Canonical semantic.question.medical_bite.*
         ["semantic.question.medical_bite.positive"] = {
             { id = "hk_smb_p_forth", when = { traits = { "Forthcoming" } }, lines = { "Yeah... I'm bitten. You deserve to know right now before it gets worse." } },
             { id = "hk_smb_p_with", when = { traits = { "Withdrawn" } }, lines = { "I said leave it alone. It's not your problem." } },
@@ -165,7 +165,7 @@ Dialogue.Define({
             { id = "hk_smb_u_def", tier = "fallback", lines = { "I can't confirm whether I've been bitten." } },
         },
 
-        -- Canonical semantic.medical.distress* & assisted care (consolidates themes/medical_distress*.convo)
+        -- Canonical semantic.medical.distress* & assisted care
         ["semantic.medical.distress"] = {
             { id = "hk_md_mercy", when = { downedNeed = "mercy" }, lines = { "Please. Help with this wound - don't let me die." } },
             { id = "hk_md_urg", tier = "override", when = { downedNeed = { "bleedout", "rescue" } }, lines = { "I'm hurt! Need help now!" } },

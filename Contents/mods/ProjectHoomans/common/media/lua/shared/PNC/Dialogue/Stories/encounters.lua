@@ -1,6 +1,6 @@
 -- Closed-end faction & combat encounter stories.
--- Replaces: story_looter_toll.convo, story_looter_ambush_bystander.convo,
--- story_surrender_mercy.convo.
+-- Self-registering Lua Dialogue pack.
+-- story_surrender_mercyDialogue.
 -- Exact story.id / choice.id preserved for ConvoSessionNLP & toll/ceasefire services.
 -- Pure ASCII, Forthcoming/Withdrawn gating, MarketSense token fallbacks.
 

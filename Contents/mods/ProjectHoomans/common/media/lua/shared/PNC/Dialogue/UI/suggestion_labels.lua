@@ -1,5 +1,5 @@
 -- ProjectHoomans UI suggestion button labels and availability tooltips.
--- Replaces: static_suggestion_text.convo. Kept separate from spoken NPC pools.
+-- Self-registering Lua Dialogue pack.
 -- Pure ASCII, self-registering.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"

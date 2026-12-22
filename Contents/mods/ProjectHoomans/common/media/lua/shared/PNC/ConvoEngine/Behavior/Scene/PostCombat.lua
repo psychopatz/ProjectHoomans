@@ -6,12 +6,9 @@ return {
         ["id"] = "behavior.scene_post_combat_clear",
         ["kind"] = "behavior",
         ["lineage"] = {
-            ["authoringSchema"] = "psychopatz.convo-engine.v1",
-            ["canonicalSchema"] = "psychopatz.convo-engine.v1",
             ["localId"] = "scene_post_combat_clear",
             ["sourceId"] = "behavior.scene_post_combat_clear",
             ["sourcePath"] = "behavior/scene/post_combat/scene_post_combat_clear.json",
-            ["sourceSchema"] = "psychopatz.convo-engine.v1",
         },
         ["module"] = "PNC/ConvoEngine/Behavior/Scene/PostCombat",
         ["namespace"] = "behavior",

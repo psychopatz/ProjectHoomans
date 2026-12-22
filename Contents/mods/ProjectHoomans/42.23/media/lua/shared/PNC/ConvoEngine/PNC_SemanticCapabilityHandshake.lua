@@ -16,24 +16,6 @@ local Handshake = PNC.ConvoEngine.SemanticCapabilityHandshake or {}
 PNC.ConvoEngine.SemanticCapabilityHandshake = Handshake
 
 Handshake.VERSION = 1
-Handshake.SOURCE_MARKER = "ProjectHoomans.Semantics.C0B.20261017"
-Handshake.SOURCE_BASE_REVISION =
-    "56288e50e6d782634df7f26ceaa0f0cb7c0922f9"
-Handshake.SOURCE_BUILD = "c0b-capability-handshake-working-tree"
-Handshake.SOURCE_FINGERPRINTS = {
-    dialogueInput =
-        "247ef46bf02760ad413cd15b5feb2cbea46d18a7300630caf1625c901c53592b",
-    dialogueInputTrace =
-        "7b9b3eb75e0e01c0bebb1483c3dbd3dac33ea694b96b62450b859f920a2ce3ab",
-    translationBootstrap =
-        "04355c037b67f6dbb46349d976eec948868b5a9af5251002658f7b8a836cc49d",
-    conversationManifest =
-        "054c3826ace4d826bbec4a539c3fe6f9b17657a43a0886843d8ca4a48c53fa85",
-    responseEnglish =
-        "997dc14ec9b5bafe95f12e5e9e12101ca6d1d7b095fbb96582c077ff37bf4859",
-    responseTagalog =
-        "ee613dc802a3ca5f4721e5bc70403f26d3b5287898679bb696352903e537640f",
-}
 Handshake.MANIFEST_PATH = "media/translation/manifests/Conversation.json"
 
 local function available(value, member)
@@ -153,10 +135,7 @@ function Handshake.Report()
         kind = "semantic_capability_handshake",
         ok = #failures == 0,
         failures = failures,
-        sourceMarker = Handshake.SOURCE_MARKER,
-        sourceBaseRevision = Handshake.SOURCE_BASE_REVISION,
-        sourceBuild = Handshake.SOURCE_BUILD,
-        sourceFingerprints = Handshake.SOURCE_FINGERPRINTS,
+        -- runtime contract version (dead static fingerprints removed)
         sourceIdentity = "loaded_module_marker",
         coreApiMarker = coreMarker,
         parserCandidates = parserCandidates,

@@ -1,4 +1,4 @@
--- Consolidated ProjectHoomans unique pools from social_dialogue.convo.
+-- Consolidated ProjectHoomans unique pools from social_dialogueDialogue.
 -- Covers mod integrations (Bandits, CompanionDogs, Necroa, ProjectALife),
 -- medical distress, parley, navigation, scene beats, emotes, disputes,
 -- and legacy non-semantic tool_reply/question/flow IDs used by callers.

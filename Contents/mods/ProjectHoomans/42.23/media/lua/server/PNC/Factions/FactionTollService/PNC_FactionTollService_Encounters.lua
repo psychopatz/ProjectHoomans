@@ -1,7 +1,7 @@
 -- Target-agnostic mobile & NPC-vs-NPC looter hold-up encounters.
 --
 -- Runs an O(active) staged conversation state machine driven directly by
--- `world_looter_toll.convo` (`dialogue semantic.world.toll.demand`):
+-- `world_looter_tollDialogue` (`dialogue semantic.world.toll.demand`):
 --   Stage 1 (DEMANDING):  Looter inspects target cash/items via MarketSense,
 --                         faces target, holds fire, and speaks the demand beat.
 --   Stage 2 (RESPONDING): ~2.8s later, neutral NPC/team evaluates traits +
@@ -253,7 +253,7 @@ function Tolls.ReleaseTollSceneLock(sceneKey)
     return transport.ReleaseSceneLock(sceneKey)
 end
 
----Emits an actor-agnostic overhead dialogue beat from `world_looter_toll.convo`
+---Emits an actor-agnostic overhead dialogue beat from `world_looter_tollDialogue`
 ---(`dialogue semantic.world.toll.demand`) with MarketSense slot tokens.
 function Tolls.EmitTollConvoBeat(speaker, partner, role, tributeOrDemand, now)
     local Beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
@@ -582,7 +582,7 @@ function Tolls.PumpActiveStandoffs(now, at)
     return stepped
 end
 
----Starts a staged `.convo` hold-up standoff between a looter squad and a
+---Starts a staged `Dialogue` hold-up standoff between a looter squad and a
 ---neutral NPC/team. Pass `opts.immediate = true` to step straight to outcome.
 function Tolls.ResolveNPCTollEncounter(looterRecord, looterFaction, victimRecord, opts)
     opts = type(opts) == "table" and opts or {}

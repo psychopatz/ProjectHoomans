@@ -11,8 +11,6 @@ PNC.ConvoEngine.AutomaticFlowGenerator = Generator
 
 Generator.VERSION = 1
 Generator.TEMPLATE_VERSION = 1
-Generator.TEMPLATE_FINGERPRINT =
-    "simple_command:v1:context_gate:typed_binding:one_dispatch:result_map"
 Generator.WORKFLOW_KIND = "simple_command"
 
 local BuildParts = require

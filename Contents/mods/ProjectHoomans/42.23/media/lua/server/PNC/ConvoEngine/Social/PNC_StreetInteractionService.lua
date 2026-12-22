@@ -270,7 +270,7 @@ function Service.HandleStreetAct(sourceOrId, targetNpcOrId, rawAct, opts)
         end
     end
 
-    -- 3b. Deliver real spoken .convo reply through unified SpeechTransport
+    -- 3b. Deliver real spoken Dialogue reply through unified SpeechTransport
     local deliveredCount = 0
     local utteranceText = scene and (scene.lastUtterance or scene.utteranceText) or nil
     local Transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil

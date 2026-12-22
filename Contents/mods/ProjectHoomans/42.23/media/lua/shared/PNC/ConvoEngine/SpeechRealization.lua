@@ -211,7 +211,7 @@ function Realization.PhraseCoverage()
     if type(phraseRegistry) ~= "table" then return {} end
     return copy({
         schema = phraseRegistry.SCHEMA,
-        fingerprint = phraseRegistry.CONTENT_FINGERPRINT,
+        version = phraseRegistry.VERSION,
         families = phraseRegistry.PHRASE_FAMILIES,
         playerChoices = phraseRegistry.PLAYER_CHOICES,
     })

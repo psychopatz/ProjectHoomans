@@ -206,7 +206,7 @@ Dialogue.Define({
             { id = "qa_wh_vis_eta", tier = "fallback", when = { requiresTokens = { "role", "destination", "direction", "eta" } }, lines = { "Our {role} is at {destination}, {direction} of here. They should be back {eta}." } },
         },
 
-        -- Consolidated unique trust/status pools from blocks/social_{check_in,ask_about,companion_topics}.convo
+        -- Consolidated unique trust/status pools from blocks/social_{check_in,ask_about,companion_topics}Dialogue
         ["social.wellbeing.trust"] = {
             { id = "qa_swt_blk", tier = "override", when = { stance = "negative" }, lines = { "Save it." } },
             { id = "qa_swt_acc", when = { stance = "positive" }, lines = { "Always. I appreciate you watching my back." } },

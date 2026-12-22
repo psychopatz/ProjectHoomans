@@ -101,7 +101,7 @@ local function buildFlow(row)
         owner = binding.owner or "ProjectHoomans",
         workflowKind = workflowKind,
         templateVersion = tonumber(row.templateVersion) or template.version,
-        templateFingerprint = template.fingerprint,
+        templateVersion = template.version,
         capabilityID = capabilityID,
         initial = "authorize",
         triggers = copyValue(row.triggerFrames) or genericTrigger(action),

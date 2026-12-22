@@ -432,7 +432,6 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         local ActionContract = require "PsychopatzCore/ConvoEngine/ActionContract"
 
         require "PNC/ConvoEngine/Registry"
-        require "PNC/ConvoEngine/Manifest"
         T.load("ProjectHoomans", "client", "PNC/Networking/PNC_ClientRequests.lua")
 
         local CampAction = T.load("ProjectHoomans", "shared",

@@ -322,7 +322,7 @@ function Suggestions.FrameToIR(frame, view)
     -- projection BEFORE raw branch-offer lookup. A provider candidate (such as
     -- StaticProvider_Identity's identity.choice.real_name) already carries
     -- grounded slots and realized player-name text; letting a same-ID raw
-    -- .convo branch offer intercept it first would drop slots and leak raw
+    -- Dialogue branch offer intercept it first would drop slots and leak raw
     -- template variables such as "{speaker.name}".
     local providerID = frame.providerID
     local extensions = type(frame.extensions) == "table"

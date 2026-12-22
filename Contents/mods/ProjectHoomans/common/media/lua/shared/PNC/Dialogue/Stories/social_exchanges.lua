@@ -1,5 +1,5 @@
 -- Consolidated thematic social, colony, conflict, travel & wellbeing stories.
--- Replaces: branches/thematic_social.convo (all 8 stories).
+-- Self-registering Lua Dialogue pack.
 -- Natural English choice labels (replaces raw snake_case IDs), Forthcoming/Withdrawn
 -- trait gates, pure ASCII, clamped effects & numeric aiBias.
 

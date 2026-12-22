@@ -8,7 +8,7 @@ local Generator = PNC.ConvoEngine.AutomaticFlowGenerator
 local TEMPLATES = {
     simple_command = {
         version = 1,
-        fingerprint = Generator.TEMPLATE_FINGERPRINT,
+        version = Generator.TEMPLATE_VERSION,
         outcomes = { "queued", "rejected", "failed" },
     },
     parameterized_task = {

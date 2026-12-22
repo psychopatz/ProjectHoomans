@@ -1,5 +1,5 @@
 -- Closed-end interactive gossip stories (Media, Radio, World).
--- Replaces: story_gossip_media.convo, story_gossip_radio.convo, story_gossip_world.convo.
+-- Self-registering Lua Dialogue pack.
 -- Uses diamond endings (`goto`), conditional `when`-gated choices, numeric `aiBias`,
 -- clamped effects including `trust`, and pure ASCII 1993 Knox Country voice.
 

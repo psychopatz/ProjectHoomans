@@ -128,7 +128,7 @@ local function build(capabilityCatalog)
     return {
         schema = "pnc.automatic_flow_generation.v1",
         templateVersion = Generator.TEMPLATE_VERSION,
-        templateFingerprint = Generator.TEMPLATE_FINGERPRINT,
+        templateVersion = Generator.TEMPLATE_VERSION,
         workflowKind = Generator.WORKFLOW_KIND,
         templates = copyValue(TEMPLATES),
         flows = definitions,

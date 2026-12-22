@@ -1,4 +1,4 @@
--- Hand-maintained ProjectHoomans ConvoEngine runtime registry.
+-- ProjectHoomans ConvoEngine runtime registry.
 -- Spoken dialogue pools live in PNC/Dialogue/**/*.lua (self-registering).
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -7,10 +7,7 @@ PNC.ConvoEngine.Registry = Registry
 Registry.OWNER = "ProjectHoomans"
 Registry.REGISTRY_NAMESPACE = "PNC.ConvoEngine.Registry"
 Registry.REGISTRY_MODULE = "PNC/ConvoEngine/Registry"
-Registry.SCHEMA = "pnc.conversation.model.v1"
 Registry.VERSION = 1
-Registry.CONTENT_FINGERPRINT = "0c0dd14df241eb4b742a95ede0729f2131a3ac66d66cb1497ea50aff9d9e9e39"
-Registry.WHOLE_MODEL_FINGERPRINT = "bb22b990a614888d5403a3113377d52bba82953f9222d69bfc491df6a6db09c2"
 Registry.PHRASE_FAMILIES = {}
 Registry.PLAYER_CHOICES = {}
 Registry.PATTERNS = {}
@@ -24,21 +21,9 @@ Registry.CONVO_PLANS = {}
 Registry.CONVO_RESPONSE_TEMPLATES = {}
 Registry.CONVO_REPLY_INDEX = {}
 Registry.UI = {}
-local function appendContent(loaded)
-    if type(loaded) ~= "table" then return end
-    for key, value in pairs(loaded) do Registry.PHRASE_FAMILIES[key] = value end
-end
-local function appendContentChoices(loaded)
-    if type(loaded) ~= "table" then return end
-    for key, value in pairs(loaded) do Registry.PLAYER_CHOICES[key] = value end
-end
 local function appendPatterns(loaded)
     if type(loaded) ~= "table" then return end
     for _, value in ipairs(loaded) do Registry.PATTERNS[#Registry.PATTERNS + 1] = value end
-end
-local function appendResponses(loaded)
-    if type(loaded) ~= "table" then return end
-    for _, value in ipairs(loaded) do Registry.RESPONSE_POOLS[#Registry.RESPONSE_POOLS + 1] = value end
 end
 local function appendFlows(loaded)
     if type(loaded) ~= "table" then return end
@@ -141,9 +126,6 @@ appendUI(require "PNC/ConvoEngine/UI/Dialogue/CompanionCheckIn")
 appendUI(require "PsychopatzCore/ConvoEngine/UI/Dialogue/CoreCheckIn")
 appendUI(require "PsychopatzCore/ConvoEngine/UI/Dialogue/CoreIdentity")
 Registry.DIRECTOR_INDEX = require "PNC/ConvoEngine/Index/Director"
-for key, family in pairs(Registry.PHRASE_FAMILIES) do
-    if type(family) == "table" and family.id then Registry.PHRASE_FAMILIES[key] = family end
-end
 function Registry.FamilyFor(templateID, style)
     local family = Registry.PHRASE_FAMILIES[tostring(templateID or "")]
     if type(family) ~= "table" then return nil end
@@ -158,26 +140,10 @@ end
 function Registry.PlayerChoice(contentID)
     return Registry.PLAYER_CHOICES[tostring(contentID or "")]
 end
-function Registry.EnsurePlansLoaded()
-    -- Self-registering Lua Dialogue packs load directly via PZ's shared loader.
-    return true
-end
 function Registry.ConvoPlan(planID)
-    local key = tostring(planID or "")
-    local found = Registry.CONVO_PLANS[key]
-    if found == nil then
-        Registry.EnsurePlansLoaded()
-        found = Registry.CONVO_PLANS[key]
-    end
-    return found
+    return Registry.CONVO_PLANS[tostring(planID or "")]
 end
 function Registry.ConvoOutcome(templateID)
-    local key = tostring(templateID or "")
-    local found = Registry.CONVO_REPLY_INDEX[key]
-    if found == nil then
-        Registry.EnsurePlansLoaded()
-        found = Registry.CONVO_REPLY_INDEX[key]
-    end
-    return found
+    return Registry.CONVO_REPLY_INDEX[tostring(templateID or "")]
 end
 return Registry

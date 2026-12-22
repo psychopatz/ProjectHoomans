@@ -1,7 +1,7 @@
 -- Consolidated ProjectHoomans group banter, post-event radio/world banter,
 -- mundane reminiscence, and shared-floor interjections.
--- Replaces 27 tiny .convo files (25 group_banter_*.convo, banter_mundane.convo,
--- group_floor_interjections.convo). Pure ASCII, auto-priority, Kahlua2-safe.
+-- Replaces 27 tiny Dialogue files (25 group_banter_*Dialogue, banter_mundaneDialogue,
+-- group_floor_interjectionsDialogue). Pure ASCII, auto-priority, Kahlua2-safe.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 

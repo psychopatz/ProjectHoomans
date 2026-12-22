@@ -1,6 +1,6 @@
 -- ProjectHoomans companion check-in, command lifecycle, and deposit_storage exchanges.
--- Replaces: companion_check_in.convo, companion_commands_lifecycle.convo,
--- deposit_storage.convo. Preserves reasonClass failure replies and courier commands.
+-- Self-registering Lua Dialogue pack.
+-- deposit_storageDialogue. Preserves reasonClass failure replies and courier commands.
 -- Pure ASCII, self-registering.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
