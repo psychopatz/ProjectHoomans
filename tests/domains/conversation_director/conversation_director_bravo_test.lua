@@ -1933,13 +1933,6 @@ T.suite("conversation_director.conversation_director_bravo", function()
             lastUsedWorldHour = 26,
         }, 48), "once-per-day resets at the next world day")
 
-        local convoAdapter = T.read(
-            "ProjectHoomans", "common_lua",
-            "PNC/ConvoEngine/DialogueBlocks.lua"
-        )
-        T.truthy(string.find(convoAdapter, "Generated.ConvoPlan", 1, true),
-            "PNC blocks are projected from Core-generated ConvoEngine plans")
-
         T.truthy(Rules.EvaluateGate({
             type = "pnc:skill", actor = "player", skill = "Aiming",
             operator = ">=", value = 3,

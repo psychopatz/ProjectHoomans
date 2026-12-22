@@ -1,8 +1,8 @@
 -- Shared adopter composition for the current PNC conversation surface.
--- ConvoEngine owns migrated social check-in blocks; remaining domains stay on their
--- existing authorities until their own parity/caller-zero migration gate.
+-- Spoken dialogue pools and branching stories self-register via PNC/Dialogue/.
 
-require "PNC/ConvoEngine/DialogueBlocks"
+require "PNC/Conversation/Definitions/01_PNC_ConversationDefinitionHelpers"
+require "PNC/Conversation/Definitions/10_PNC_ConversationCategories"
 require "PNC/Conversation/Definitions/Memory/00_PNC_ConversationMemoryDefinitions"
 
 return true
