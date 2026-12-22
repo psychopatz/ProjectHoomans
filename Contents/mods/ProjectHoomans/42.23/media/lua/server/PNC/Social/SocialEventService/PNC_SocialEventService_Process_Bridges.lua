@@ -97,10 +97,14 @@ local KIN_RIPPLE_EVENTS = {
 }
 
 local function rippleScaleForBond(bond, approval)
+    local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
+    if SocialBonds and type(SocialBonds.GetRippleScale) == "function" then
+        return SocialBonds.GetRippleScale(bond, approval)
+    end
     if type(bond) ~= "table" then return 0 end
     local cls = tostring(bond.class or "none")
     if cls == "family" then
-        if (tonumber(approval) or 0) <= -25 then return 0 end -- estranged family
+        if (tonumber(approval) or 0) <= -25 then return 0 end
         return 0.60
     elseif cls == "lover" then
         if tostring(bond.kind or "") == "ex_lover" then return 0 end

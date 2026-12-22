@@ -125,6 +125,48 @@ function Choices.Build(context, options, greetingBlock)
             table.insert(choices, 1, options.askNameChoice)
         end
         if options.dossierChoice then choices[#choices + 1] = options.dossierChoice end
+        local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.DialogueStories or nil
+        if Stories and type(Stories.OpenInSession) == "function" then
+            pcall(require, "PsychopatzCore/Dialogue/Stories/social_core_stories")
+            local function openCoreStory(storyID)
+                local view = Internal.ActiveView and Internal.ActiveView(context.npcID) or nil
+                local sess = view and view.session or nil
+                if not sess then return false end
+                local dCtx, tokens = buildComposerDialogueContext(context, { channel = "in_person" })
+                dCtx.tokens = tokens
+                return Stories.OpenInSession(sess, storyID, dCtx, {
+                    actorID = context.npcID,
+                    targetKey = "player:" .. tostring(context.characterUUID or "local"),
+                    returnNode = "menu",
+                    allowBackout = true,
+                })
+            end
+            choices[#choices + 1] = {
+                id = "story_bond_checkin",
+                semantic = {
+                    route = "conversation_root_choice",
+                    actionID = "story_bond_checkin",
+                    groupID = "conversation_social",
+                },
+                text = { fallback = "How are you holding up, really?", text = "How are you holding up, really?" },
+                log = false,
+                suppressNextPrompt = true,
+                action = function() openCoreStory("core.social.bond_checkin") end,
+            }
+            choices[#choices + 1] = {
+                id = "story_road_news",
+                semantic = {
+                    route = "conversation_root_choice",
+                    actionID = "story_road_news",
+                    groupID = "conversation_social",
+                },
+                text = { fallback = "Heard any word from the roads lately?", text = "Heard any word from the roads lately?" },
+                log = false,
+                suppressNextPrompt = true,
+                action = function() openCoreStory("core.social.road_news_exchange") end,
+            }
+        end
         if CompanionChoices then
             CompanionChoices.Append(choices, context)
         end

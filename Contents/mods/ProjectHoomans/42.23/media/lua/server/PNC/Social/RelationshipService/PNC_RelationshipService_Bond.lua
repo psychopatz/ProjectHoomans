@@ -189,22 +189,8 @@ local function isFemaleRecord(rec)
 end
 
 local function defaultStandingForBond(bondSpec)
-    local cls = bondSpec and bondSpec.class or "none"
-    local kind = bondSpec and bondSpec.kind or nil
-    if cls == "family" then
-        return { approval = 80, respect = 68, familiarity = 100 }
-    elseif cls == "lover" then
-        if kind == "ex_lover" then
-            return { approval = -20, respect = 10, familiarity = 85 }
-        end
-        return { approval = 88, respect = 74, familiarity = 100 }
-    elseif cls == "friend" then
-        return { approval = 68, respect = 58, familiarity = 80 }
-    elseif cls == "enmity" then
-        if kind == "nemesis" then
-            return { approval = -85, respect = -25, familiarity = 60 }
-        end
-        return { approval = -40, respect = 35, familiarity = 50 }
+    if SocialBonds and type(SocialBonds.GetDefaultStanding) == "function" then
+        return SocialBonds.GetDefaultStanding(bondSpec)
     end
     return { approval = 0, respect = 0, familiarity = 10 }
 end
