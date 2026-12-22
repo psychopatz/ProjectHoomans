@@ -247,12 +247,13 @@ local function factionPresentation(entry)
     if type(faction) ~= "table" then return nil end
     local name = tostring(faction.name or "")
     local role = roleLabel(faction.role or faction.rank)
-    if name == "" or role == "" then return nil end
+    if name == "" and type(faction.banner) ~= "table" then return nil end
     return {
-        name = name,
-        role = role,
+        name = name ~= "" and name or nil,
+        role = role ~= "" and role or nil,
         id = faction.id,
         banner = faction.banner,
+        color = faction.color,
     }
 end
 

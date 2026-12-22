@@ -3423,24 +3423,41 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.equal(PNC.FactionPresentation.RenderPortraitPlate, nil,
             "RenderPortraitPlate removed from PNC_FactionPresentation")
 
-        -- Core's unified ConversationPortrait renderer owns both banner and bold nameplate.
+        -- Core's unified ConversationPortrait renderer owns both banner (beside name) and bold nameplate.
         drawnRects = {}
         drawnTexts = {}
         bannerDraw = nil
         bannerCalls = 0
         PsychopatzConversationPortrait.Internal.render(portrait)
-        T.equal(bannerDraw, nil, "legacy square badge is retired from portrait plate")
         T.equal(bannerCalls, 1, "Core renders hanging banner when factionKnown is true")
         T.equal(bannerDraw.alpha, 1, "banner uses content alpha")
+        T.equal(bannerDraw.x, 12, "banner sits on left side of nameplate")
+        T.truthy(bannerDraw.y >= portrait.height - 65, "banner anchors beside name, not top sky")
+        T.truthy(bannerDraw.y + bannerDraw.h > portrait.height,
+            "banner swallowtail hangs outside portrait box bottom")
         T.equal(#drawnTexts, 2, "two text elements drawn (name and faction subtitle)")
         T.equal(drawnTexts[1].text, "DARREL DRISCOLL", "npc name rendered")
-        T.equal(drawnTexts[1].x, 13, "npc name aligned cleanly without badge hole")
+        T.equal(drawnTexts[1].x, 64, "npc name shifted right beside hanging banner")
         T.equal(
             drawnTexts[2].text,
             "THE COLD CROWS  /  SCAVENGER",
             "faction subtitle rendered"
         )
-        T.equal(drawnTexts[2].x, 13, "faction subtitle aligned under name")
+        T.equal(drawnTexts[2].x, 64, "faction subtitle aligned under name")
+
+        -- Second render reuses cached banner resolution without recomputing.
+        local firstCache = portrait._bannerCache
+        PsychopatzConversationPortrait.Internal.render(portrait)
+        T.equal(portrait._bannerCache, firstCache, "banner cache reused across identical frames")
+
+        -- Parent view overlay handoff skips direct draw on portrait so view draws unclipped.
+        bannerDraw = nil
+        bannerCalls = 0
+        portrait.owner.renderBannerOverlay = function() end
+        PsychopatzConversationPortrait.Internal.render(portrait)
+        T.equal(bannerCalls, 0, "defers banner draw to parent view overlay")
+        T.truthy(portrait._bannerOverlay ~= nil, "overlay payload populated for parent view")
+        portrait.owner.renderBannerOverlay = nil
 
         -- Unknown faction suppresses banner.
         bannerDraw = nil
@@ -3450,6 +3467,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         portrait.owner.spec.context.factionKnown = false
         PsychopatzConversationPortrait.Internal.render(portrait)
         T.equal(bannerCalls, 0, "unknown faction suppresses banner rendering")
+        T.equal(portrait._bannerOverlay, nil, "unknown faction clears overlay payload")
 
         -- Zero content alpha suppresses banner and nameplate.
         bannerDraw = nil
@@ -3460,6 +3478,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         portrait.getContentOpacity = function() return 0 end
         PsychopatzConversationPortrait.Internal.render(portrait)
         T.equal(bannerCalls, 0, "zero content suppresses banner rendering")
+        T.equal(portrait._bannerOverlay, nil, "zero content clears overlay payload")
         T.equal(#drawnRects, 0, "zero content suppresses nameplate rendering")
     end)
 

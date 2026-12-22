@@ -182,13 +182,14 @@ local function buildConversationContext(
         conversationTimeID = timeID,
         conversationRelationshipID = relationshipID,
         conversationTopic = "greeting",
-        factionKnown = identityState == "known"
-            and faction ~= nil
+        factionKnown = faction ~= nil
             and (faction.name ~= nil or faction.banner ~= nil),
         factionID = faction and faction.id or nil,
         factionName = faction and faction.name or nil,
         factionRole = faction and faction.role or nil,
         factionBanner = faction and faction.banner or nil,
+        factionPresentation = faction,
+        factionColor = faction and faction.color or nil,
         npcType = talkStartProjection
             and talkStartProjection.targetType
             or Palette.ResolveType(entry),
