@@ -223,11 +223,35 @@ Dialogue.Define({
 
         ["social.recruitment.rejected"] = {
             {
+                id = "ph_rec_rej_estranged",
+                when = { bondClass = "family", isEstranged = true },
+                lines = {
+                    "Don't ask me to follow you like nothing happened between us.",
+                    "We're blood, sure, but I'm not putting my neck in your hands right now.",
+                },
+            },
+            {
                 id = "ph_rec_rej_bonded_kin",
                 when = { rejectReason = "relationship", hasBondedGroupKin = true },
                 lines = {
                     "I'm not walking away from my family for someone I barely know.",
                     "I've got people depending on me right here. Earn my trust first.",
+                },
+            },
+            {
+                id = "ph_rec_rej_warm",
+                when = { stance = "positive" },
+                lines = {
+                    "I like you, truly, I'm just not ready to uproot everything today.",
+                    "Give me a little more time - ask again once things settle down.",
+                },
+            },
+            {
+                id = "ph_rec_rej_neg",
+                when = { stance = "negative" },
+                lines = {
+                    "Not a chance I'm taking orders from you. Drop it.",
+                    "Find somebody else to follow you into a mess.",
                 },
             },
             {

@@ -224,7 +224,7 @@ Dialogue.Define({
         },
         ["semantic.question.needs.proposal"] = {
             { id = "ns_qnp_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Alright, I'll keep that in mind - just tell me what and how much before we settle it." } },
-            { id = "ns_qnp_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Alright, I'll keep that in mind - just tell me what and how much before we settle it." } },
+            { id = "ns_qnp_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Alright, I'll keep that in mind - just tell me how much water before we settle it." } },
             { id = "ns_qnp_def", tier = "fallback", lines = { "Alright, I'll keep it open - just confirm the item and amount first." } },
         },
     },

@@ -335,6 +335,7 @@ Stories.Define({
     maxDepth = 3,
     trigger = { intent = "GOSSIP", subject = "WORLD_KNOWLEDGE" },
     opening = {
+        { id = "kg_open_kin", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Glad I caught you, {listener.vocative} - heard any solid word on which roads are clear?" } },
         { id = "kg_open_w", when = { socialStyle = WARM }, lines = { "Good catching you - heard anything useful about clear roads or supplies nearby?" } },
         { id = "kg_open_g", when = { socialStyle = GUARD }, lines = { "Lot of wild rumors flying around. Heard anything that actually checks out?" } },
         { id = "kg_open_c", when = { topic = "contextual" }, lines = { "Saw smoke rising east of the river earlier. Heard anything?" } },
@@ -389,7 +390,10 @@ Stories.Define({
             id = "blocked",
             when = { socialStyle = GUARD },
             label = "Shut down the rumor mill",
-            say = { "Save the chatter. Word gets around, and so does trouble." },
+            say = {
+                "Save the chatter. Word gets around, and so does trouble.",
+                "Not trading rumors out in the open - keep your eyes up.",
+            },
             aiBias = { hostile = 2, withdrawn = 2 },
             replies = {
                 { id = "kg_bl_d", tier = "fallback", lines = { "Fair enough. Keep your eyes on the street then." }, effects = { approval = -1 }, done = true },

@@ -106,7 +106,7 @@ Dialogue.Define({
             r("em_ch_an_w", nil, { "Another year under our belts - proud of how far we've come." }, { milestoneStage = "anniversary", socialStyle = WARM }),
             r("em_ch_an_g", nil, { "Another year gone. Stay sharp." }, { milestoneStage = "anniversary", socialStyle = GUARD }),
             r("em_ch_an_d", nil, { "Another year survived out here." }, { milestoneStage = "anniversary" }),
-            r("em_ch_ran", "chronology_anniversary", { "Another year survived out here." }),
+            r("em_ch_ran", "chronology_anniversary", { "Another year on the calendar, and we're still breathing." }),
             r("em_ch_rml", "chronology_milestone", { "Still standing after all this time." }),
             { id = "em_ch_def", tier = "fallback", lines = { "Hard to believe how long we've kept going." } },
         },

@@ -28,7 +28,7 @@ Dialogue.Define({
             { id = "st_defuse_warm", when = { combatReactionRole = "defuse_reply", stance = "positive" }, lines = { "Fair enough. Glad we kept our heads.", "Alright, we're cool. Stay safe out there." } },
             { id = "st_defuse", when = { combatReactionRole = "defuse_reply" }, lines = { "Alright, forget it. Just keep moving.", "Fine. Let's leave it there." } },
             { id = "st_warm", when = { stance = "positive" }, lines = { "Good running into someone decent out here.", "Roads look rough ahead - watch yourself." } },
-            { id = "st_neg", when = { stance = "negative" }, lines = { "Keep moving. Nothing for you here." } },
+            { id = "st_neg", when = { stance = "negative" }, lines = { "Don't linger around here. Keep walking." } },
             { id = "st_default", tier = "fallback", lines = { "Quiet block for once.", "Stay off the main strip if you can." } },
         },
 

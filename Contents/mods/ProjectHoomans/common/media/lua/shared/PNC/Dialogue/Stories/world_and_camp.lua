@@ -153,6 +153,7 @@ Stories.Define({
     maxDepth = 3,
     trigger = { intent = "INFORM", subject = "WORLD_DISCOVERY" },
     opening = {
+        { id = "wd_open_kin", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Hold up, {listener.vocative} - stay on my shoulder, something ugly went down right here." } },
         { id = "wd_open_sg", when = { topic = "building_siege" }, lines = { "Look at those busted planks and spent brass - folks fought to the last round in there." } },
         { id = "wd_open_sh", when = { topic = "building_safehouse" }, lines = { "Boarded tight from the inside... somebody built a real safehouse here. Could still have stashed gear." } },
         { id = "wd_open_br", when = { topic = "building_burnt" }, lines = { "Charred frame, smell of wet ash still hanging in the air. Nothing survived that fire." } },

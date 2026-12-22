@@ -57,7 +57,7 @@ Dialogue.Define({
         ["question.whats_up.weather"] = styled4("sd_qwuw", "The weather's the main thing on my mind right now.", "Watching the weather. Stay focused.", "Watching the weather.", "The weather's the main thing on my mind right now. How are you holding up?"),
         ["response_pool.question.identity"] = topicMap("sd_rpi", {
             question_identity_dataset_stranger_alt_1 = "I keep my name to myself until I know someone better. What should I call you?",
-            question_identity_dataset_stranger_alt_2 = "Let's get to know each other first. What do people call you?",
+            question_identity_dataset_stranger_alt_2 = "Tell me who you are first, then we can trade names.",
             question_identity_dataset_wary_alt_1 = "I don't trust you enough to share my name. Who are you, really?",
             question_identity_dataset_wary_alt_2 = "After that lie, I'm not telling you my name. Tell me the truth about yours.",
             default = "Let's get to know each other first. What do people call you?",
@@ -94,7 +94,7 @@ Dialogue.Define({
         ["navigation.default"] = styled4("sd_nd", "Alright. What would you like to discuss?", "Alright. What now?", "What is it?", "Sure. What would you like to discuss?"),
         ["navigation.orders"] = styled4("sd_no", "Alright. What do you need?", "Alright. What is it?", "What do you need?", "Sure. What do you need?"),
         ["navigation.subject_change"] = styled4("sd_nsc", "Alright. What did you want to talk about?", "Alright. What is it?", "What else?", "Sure. What did you want to talk about?"),
-        ["social.apology.default"] = styled4("sd_sad", "What are you apologizing for?", "What are you apologizing for?", "What are you apologizing for?", "What are you apologizing for?"),
+        ["social.apology.default"] = styled4("sd_sad", "What are you apologizing for?", "Why are you saying sorry now?", "For what?", "Hey, no need to apologize - what's this about?"),
         ["social.apology.friendly"] = styled4("sd_saf", "It's okay. We can put that behind us.", "I heard you. Leave it there.", "It's okay.", "It's okay. I appreciate you saying that."),
         ["social.apology.stressed"] = styled4("sd_sas", "I know things are tense. Let's keep it calm.", "Things are tense. Leave it there.", "Keep it calm.", "I know things are tense. Thanks for saying that."),
         ["social.apology.withdrawn"] = styled4("sd_saw", "Alright. Let's leave it there.", "Alright. Leave it there.", "Leave it.", "Alright. Let's leave it there for now."),
@@ -147,7 +147,7 @@ Dialogue.Define({
         ["social.acknowledged"] = topicMap("sd_sack", {
             bond_guarded = "%s, understood. We'll leave it there.",
             bond_neutral = "%s, alright.",
-            bond_terse = "%s, alright.",
+            bond_terse = "%s, got it.",
             bond_warm = "%s, alright. I hear you.",
             guarded = "Understood. We'll leave it there.",
             terse = "Alright.",

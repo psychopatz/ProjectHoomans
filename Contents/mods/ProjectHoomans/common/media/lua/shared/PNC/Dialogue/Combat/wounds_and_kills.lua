@@ -228,13 +228,13 @@ Dialogue.Define({
         ["combat.kill.blade"] = makeRoleOrTopicPool("cd_kb", "topic", {
             aggressive_blade_head = "Took its head clean off.", brave_blade_head = "Clean cut. Next.",
             cold_blade_head = "Head came apart. Moving on.", practical_blade = "Blade did its job. Keep moving.",
-            reserved_blade = "Cut down.", shaken_blade_head = "God... blood everywhere.",
+            reserved_blade = "Down cleanly.", shaken_blade_head = "God... blood everywhere.",
         }, "Cut down."),
         ["combat.kill.firearm"] = makeRoleOrTopicPool("cd_kf", "topic", {
             aggressive_firearm_high_named_say_1 = "This piece still shoots straight.", aggressive_firearm_high_named_say_2 = "Right where I wanted it. Down.",
             brave_firearm_high = "Dead center. Keep moving.", cold_firearm_high = "Clean shot.",
             practical_firearm_high = "Good shot placement. Check the lane.", practical_firearm_low = "Hit it. Don't count on luck twice.",
-            reserved_firearm = "Hit.", shaken_firearm_low = "I actually hit it.", supportive_firearm = "Got it. You good?",
+            reserved_firearm = "Target down.", shaken_firearm_low = "I actually hit it.", supportive_firearm = "Got it. You good?",
         }, "Hit."),
         ["combat.kill.heavy_melee"] = makeRoleOrTopicPool("cd_km", "topic", {
             aggressive_axe_head = "Split it wide open.", aggressive_blunt = "Felt that one crack.",

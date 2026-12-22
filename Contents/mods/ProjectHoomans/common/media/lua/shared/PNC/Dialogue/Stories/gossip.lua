@@ -140,6 +140,7 @@ Stories.Define({
         verify_close = { lines = { "Log the frequency and verify before we move." }, effects = { respect = 1 }, action = "share_gossip" },
     },
     opening = {
+        { id = "gr_open_kin", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Hey {listener.vocative}, come listen to this radio traffic - sounds like things are moving out there." } },
         { id = "gr_open_aebs_t", when = { topic = "aebs_alert", combatStyle = { "tactical", "brave" } }, lines = { "AEBS just pushed an emergency alert. Worth adjusting our plan before it hits." } },
         { id = "gr_open_aebs", when = { topic = "aebs_alert" }, lines = { "AEBS pushed an emergency broadcast. Sounds like rough conditions heading our way." } },
         { id = "gr_open_mil_g", when = { topic = "military_radio", socialStyle = GUARD }, lines = { "Picked up a military frequency. Hard to tell if it's real orders or a dead loop." } },
@@ -210,7 +211,10 @@ Stories.Define({
             id = "tactical",
             when = { combatStyle = "tactical" },
             label = "Tactical response - lock down perimeter",
-            say = { "Treat it as live intel. Check sightlines and move only on our terms." },
+            say = {
+                "Treat it as live intel. Check sightlines and move only on our terms.",
+                "Lock down the sightlines and don't let anyone slip inside our line.",
+            },
             aiBias = { tactical = 3, bravery = 1, loyalty = 1 },
             replies = {
                 { id = "gr_tac_b", when = { combatStyle = { "tactical", "brave" } }, lines = { "Copy that. Securing the perimeter now." }, effects = { respect = 3, approval = 1 }, action = "guard_perimeter", done = true },
@@ -221,7 +225,10 @@ Stories.Define({
             id = "trader",
             when = { roleID = "trader" },
             label = "Trader angle - check supply value",
-            say = { "If routes are shifting, supplies will spike. Want to check stock and trade?" },
+            say = {
+                "If routes are shifting, supplies will spike. Want to check stock and trade?",
+                "Word like that shakes up barter values fast - want to look over our packs?",
+            },
             aiBias = { materialism = 3, sociability = 1 },
             replies = {
                 { id = "gr_trd_m", when = { personalityMaterialism = "high" }, lines = { "Now you're talking. Let's check stock before prices climb." }, effects = { approval = 2, respect = 2 }, action = "trade", done = true },
@@ -241,6 +248,7 @@ Stories.Define({
         stay_low = { lines = { "No rush to walk into trouble." }, effects = { familiarity = 1 }, action = "share_gossip" },
     },
     opening = {
+        { id = "gw_open_kin", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Stay sharp out there, {listener.vocative} - word's going around that things are stirring up nearby." } },
         { id = "gw_open_ch_s", when = { topic = "chopper", combatStyle = "shaken" }, lines = { "Hear those rotors? That chopper's dragging every deadhead in the county straight to us." } },
         { id = "gw_open_ch", when = { topic = "chopper" }, lines = { "Hear those rotors? Chopper's going to drag every walker for miles." } },
         { id = "gw_open_al", when = { topic = "alarm" }, lines = { "Someone tripped a building alarm. Whole street lit up with deadheads." } },
@@ -310,7 +318,10 @@ Stories.Define({
             id = "protective",
             when = { socialStyle = { "protective", "friendly", "warm" } },
             label = "Protective stance - take first watch",
-            say = { "Catch your breath - I'll take first watch." },
+            say = {
+                "Catch your breath - I'll take first watch.",
+                "Sit down a minute, I'll hold the doorway and listen out.",
+            },
             aiBias = { loyalty = 2, compassion = 2, warm = 1, family = 2, lover = 2 },
             replies = {
                 { id = "gw_pr_s", when = { combatStyle = { "shaken", "exhausted" } }, lines = { "Thank you. Seriously needed a minute." }, effects = { approval = 4, respect = 2, morale = 3 }, action = "guard_perimeter", done = true },

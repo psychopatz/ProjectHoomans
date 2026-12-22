@@ -42,7 +42,7 @@ end
 local function allyCalloutVariants(prefix, isHostile)
     local defLine = isHostile and "Hostile contact! Weapons ready!" or "Heads up - got movement! Watch yourself!"
     local tacLine = isHostile and "Hostile contact! Hold your sector!" or "Contact ahead - weapons up!"
-    local hosLine = isHostile and "Flush 'em out!" or "Drop 'em and keep moving!"
+    local hosLine = isHostile and "Flush 'em out!" or "Put 'em down fast!"
     return {
         { id = prefix .. "_crawl", tier = "override", when = { combatReactionRole = "crawler" }, lines = { "Crawler down low! Watch your feet!" } },
         { id = prefix .. "_blind_n", tier = "override", when = { combatReactionRole = "blindside", requiresTokens = { "listener.name" } }, lines = { "Look out, {listener.name}! Right behind you!" } },
@@ -234,7 +234,7 @@ Dialogue.Define({
             default = "Staying back!",
         }),
         ["combat.callout.reply_engage"] = topicList("cd_cre", {
-            engaging_neutral = "Moving in!",
+            engaging_neutral = "Closing in!",
             engaging_tactical = "Visual confirmed - engaging!",
             engaging_hostile = "In my sights - finishing this!",
             engaging_shaken = "Stay right by me!",
