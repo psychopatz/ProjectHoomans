@@ -11,10 +11,15 @@ Dialogue.Define({
     pools = {
         ["semantic.command.ack"] = {
             -- Movement & watch
+            { id = "co_ack_fol_kin", when = { combatReactionRole = "ack_follow", bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Right beside you, {listener.vocative}. Lead the way.", "I've got your back - moving when you move." } },
+            { id = "co_ack_fol_desp", when = { combatReactionRole = "ack_follow", relationQuadrant = "despise" }, lines = { "Fine. Keep walking and stop ordering me around." } },
+            { id = "co_ack_fol_fear", when = { combatReactionRole = "ack_follow", relationQuadrant = "fear" }, lines = { "Okay, okay - right behind you." } },
             { id = "co_ack_fol_w", when = { combatReactionRole = "ack_follow", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Right behind you. Lead the way." } },
             { id = "co_ack_fol_g", when = { combatReactionRole = "ack_follow", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Fine. Just keep moving." } },
             { id = "co_ack_fol", when = { combatReactionRole = "ack_follow" }, lines = { "On your tail." } },
 
+            { id = "co_ack_sty_kin", when = { combatReactionRole = "ack_stay", bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Holding right here, {listener.vocative}. Don't wander too far." } },
+            { id = "co_ack_sty_desp", when = { combatReactionRole = "ack_stay", relationQuadrant = "despise" }, lines = { "Gladly. Some peace and quiet." } },
             { id = "co_ack_sty_w", when = { combatReactionRole = "ack_stay", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Got it. I'll hold right here." } },
             { id = "co_ack_sty_g", when = { combatReactionRole = "ack_stay", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Alright. Staying put." } },
             { id = "co_ack_sty", when = { combatReactionRole = "ack_stay" }, lines = { "Understood. Holding position." } },
@@ -30,6 +35,7 @@ Dialogue.Define({
             { id = "co_ack_pat_w", when = { combatReactionRole = "ack_patrol", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Starting patrol rounds now." } },
             { id = "co_ack_pat", when = { combatReactionRole = "ack_patrol" }, lines = { "On patrol." } },
 
+            { id = "co_ack_cmp_kin", when = { combatReactionRole = "ack_camp", bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Heading back to camp - come home safe, {listener.vocative}." } },
             { id = "co_ack_cmp_w", when = { combatReactionRole = "ack_camp", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Heading back to camp. See you there." } },
             { id = "co_ack_cmp_g", when = { combatReactionRole = "ack_camp", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "About time. Heading back to base." } },
             { id = "co_ack_cmp", when = { combatReactionRole = "ack_camp" }, lines = { "Heading back to camp now." } },
@@ -57,6 +63,7 @@ Dialogue.Define({
             { id = "co_ack_crp_g", when = { combatReactionRole = "ack_corpse_haul", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Corpse duty again. Fine, I'll haul them." } },
             { id = "co_ack_crp", when = { combatReactionRole = "ack_corpse_haul" }, lines = { "Alright, I'll start clearing the corpses." } },
 
+            { id = "co_ack_inv_kin", when = { combatReactionRole = "ack_inventory", bondClass = { "family", "lover" }, isEstranged = false }, lines = { "What's mine is yours, {listener.vocative}. Take whatever you need." } },
             { id = "co_ack_inv_w", when = { combatReactionRole = "ack_inventory", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Sure thing, go ahead and check my pack." } },
             { id = "co_ack_inv_g", when = { combatReactionRole = "ack_inventory", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Make it quick. Don't mess up my gear." } },
             { id = "co_ack_inv", when = { combatReactionRole = "ack_inventory" }, lines = { "Here's what I'm carrying." } },
