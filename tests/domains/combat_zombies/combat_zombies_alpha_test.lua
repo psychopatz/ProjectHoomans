@@ -490,7 +490,7 @@ T.suite("combat_zombies.combat_zombies_alpha", function()
 
         -- Load ConvoEngine catalog, SpatialRelation, Compatibility API, Perception AllyThreat stack, and Callouts.
         T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-        T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Social/Reaction.lua")

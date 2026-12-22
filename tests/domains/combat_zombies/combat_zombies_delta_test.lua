@@ -455,7 +455,7 @@ T.suite("combat_zombies.combat_zombies_delta", function()
             NetworkSnapshots = {},
         }
 
-        T.load("ProjectHoomans", "common_lua", "PNC/ReactionPolicy/Registry.lua")
+        T.load("ProjectHoomans", "shared", "PNC/ReactionPolicy/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_PerceptionService.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception_Frame.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Perception/PNC_Perception/Visibility.lua")

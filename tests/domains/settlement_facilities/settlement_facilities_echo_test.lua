@@ -339,7 +339,7 @@ T.suite("settlement_facilities.settlement_facilities_echo", function()
 
         T.load("ProjectHoomans", "shared",
             "PNC/Core/Settlement/PNC_FacilityDefinitions/PNC_FacilityDefinitions_Core.lua")
-        T.load("ProjectHoomans", "shared",
+        T.load("ProjectHoomans", "common_lua",
             "PNC/Core/Settlement/PNC_FacilityDefinitions/PNC_FacilityDefinitions_Stockpile.lua")
         local Service = T.load("ProjectHoomans", "server",
             "PNC/Settlement/PNC_StockpileVisualService.lua")

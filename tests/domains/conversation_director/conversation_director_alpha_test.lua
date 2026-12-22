@@ -1425,7 +1425,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
         T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/S11PolicyEvaluator.lua")
         local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
-        T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")
+        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Social/Reaction.lua")

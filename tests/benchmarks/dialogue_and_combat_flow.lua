@@ -153,7 +153,7 @@ T.load("PsychopatzCore", "common", "PsychopatzCore/Conversation/PsychopatzConver
 T.load("PsychopatzCore", "common", "PsychopatzCore/Conversation/PsychopatzSocialFlavor.lua")
 local FlavorClient = T.load("PsychopatzCore", "common_client", "PsychopatzCore/Conversation/PsychopatzSocialFlavorClient.lua")
 
-T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")
+T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
 local Catalog = T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
 local SpeechRealization = T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
 T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Social/Reaction.lua")

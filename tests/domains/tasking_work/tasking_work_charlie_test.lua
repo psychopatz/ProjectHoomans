@@ -3213,7 +3213,7 @@ T.suite("tasking_work.tasking_work_charlie", function()
         end
 
         PNC = makePNCBase()
-        local AutonomyRegistry = T.load("ProjectHoomans", "common_lua", "PNC/AutonomyAd/Registry.lua")
+        local AutonomyRegistry = T.load("ProjectHoomans", "shared", "PNC/AutonomyAd/Registry.lua")
         T.truthy(AutonomyRegistry and AutonomyRegistry.GetAd("ad.rest_seat"),
             "compiled ad.rest_seat must load from AutonomyAd Registry")
         T.truthy(AutonomyRegistry.GetSituation("situation.camp_chat"),
@@ -3789,8 +3789,8 @@ T.suite("tasking_work.tasking_work_charlie", function()
         }
 
         -- Load compiled U2 registries directly from common layer
-        local ReactionRegistry = T.load("ProjectHoomans", "common_lua", "PNC/ReactionPolicy/Registry.lua")
-        local ScenarioRegistry = T.load("ProjectHoomans", "common_lua", "PNC/WorkScenario/Registry.lua")
+        local ReactionRegistry = T.load("ProjectHoomans", "shared", "PNC/ReactionPolicy/Registry.lua")
+        local ScenarioRegistry = T.load("ProjectHoomans", "shared", "PNC/WorkScenario/Registry.lua")
         T.truthy(ReactionRegistry.GetProfile("profile.colonist_default"),
             "compiled profile.colonist_default must exist")
         T.truthy(ReactionRegistry.GetReaction("reaction.explosion_flee"),
@@ -4331,10 +4331,10 @@ T.suite("tasking_work.tasking_work_charlie", function()
         }
 
         -- Load compiled common-layer IR catalogs (CodeBuilder U2 + U5a outputs)
-        local AutonomyRegistry = T.load("ProjectHoomans", "common_lua", "PNC/AutonomyAd/Registry.lua")
-        local ReactionRegistry = T.load("ProjectHoomans", "common_lua", "PNC/ReactionPolicy/Registry.lua")
-        local ScenarioRegistry = T.load("ProjectHoomans", "common_lua", "PNC/WorkScenario/Registry.lua")
-        local ConversationRegistry = T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")
+        local AutonomyRegistry = T.load("ProjectHoomans", "shared", "PNC/AutonomyAd/Registry.lua")
+        local ReactionRegistry = T.load("ProjectHoomans", "shared", "PNC/ReactionPolicy/Registry.lua")
+        local ScenarioRegistry = T.load("ProjectHoomans", "shared", "PNC/WorkScenario/Registry.lua")
+        local ConversationRegistry = T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
         T.truthy(AutonomyRegistry and AutonomyRegistry.GetAd("ad.rest_seat"), "AutonomyAd registry loaded")
         T.truthy(ReactionRegistry and ReactionRegistry.GetReaction("reaction.explosion_flee"), "ReactionPolicy registry loaded")
         T.truthy(ScenarioRegistry and ScenarioRegistry.GetScenario("scenario.evening_lounge"), "WorkScenario registry loaded")
