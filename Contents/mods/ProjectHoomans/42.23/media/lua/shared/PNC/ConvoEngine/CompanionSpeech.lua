@@ -277,7 +277,7 @@ end
 function Speech.ResolveGreeting(context)
     context = copied(context or {})
     context.eventType = context.eventType or "npc_proximity_greeting"
-    return resolve("semantic.flow.greeting.opening", {
+    return resolve("actor.opening.lead", {
         act = "GREET",
         topic = "greeting",
         realizationFamily = "greeting",

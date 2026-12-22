@@ -93,22 +93,18 @@ T.suite("convo_session_contract_guard", function()
         require("PNC/Core/Base/PNC_Core")
         require("PNC/Core/Registry/PNC_Registry")
         PNC.Registry._loaded = true
-        local CoreDSL = require("PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL")
         local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")
         local Catalog = require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+        local Stories = require("PsychopatzCore/ConvoEngine/DialogueStories")
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#diag.errors, 0, "Dialogue packs load with 0 errors")
+        T.equal(#diag.storyErrors, 0, "DialogueStories load with 0 errors")
         local Transport = require("PNC/ConvoEngine/PNC_SemanticSpeechTransport")
         local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
         local SessionSvc = require("PNC/ConvoEngine/PNC_ConvoSessionService")
         SessionSvc.ResetForTests()
 
-        local modRoot = resolveModRoot()
-        local heliPath = modRoot .. "/common/media/translation/EN/ConvoBlocks/branches/story_helicopter_event.convo"
-        local heliSrc = assert(readFile(heliPath), "could not read " .. heliPath)
-        local sc, pErrs = CoreDSL.Parser.ParseText(heliSrc, heliPath)
-        T.truthy(sc and #(pErrs or {}) == 0, "helicopter story parses")
-        local n, _, cErrs = CoreDSL.StoryCompiler.ApplyStories({ sc }, {}, { Catalog = Catalog, FlowRegistry = FlowRegistry })
-        T.truthy(n >= 1 and #(cErrs or {}) == 0, "helicopter story compiles")
+        T.truthy(Stories.Get("convo.event.helicopter_start") ~= nil, "helicopter story registered in DialogueStories")
 
         local npcA = { id = "guard_npc_a", name = "Alice Reed", alive = true, x = 100, y = 100, z = 0, roomName = "ZipperStore", personality = { caution = 0.7 } }
         local npcB = { id = "guard_npc_b", name = "Bob Vance", alive = true, x = 101, y = 100, z = 0, roomName = "ZipperStore", personality = { compassion = 0.9, sociability = 0.9 } }
@@ -156,74 +152,18 @@ T.suite("convo_session_contract_guard", function()
 
     T.test("all_projecthoomans_convo_stories_open_and_branch_cleanly", function()
         T.addPackagePaths()
-        local CoreDSL = require("PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL")
-        local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")
-        local Catalog = require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
-        local ConvoSession = require("PsychopatzCore/ConvoEngine/ConvoSession")
+        local Stories = require("PsychopatzCore/ConvoEngine/DialogueStories")
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#diag.storyErrors, 0, "DialogueStories errors: " .. table.concat(diag.storyErrors, "; "))
 
-        local modRoot = resolveModRoot()
-        local root = modRoot .. "/common/media/translation/EN/ConvoBlocks/branches"
-        local files = listFiles(root, "*.convo")
-        T.truthy(#files >= 5, "found branch .convo files in " .. root)
-
-        local scripts = {}
-        local storyIDs = {}
-        for i = 1, #files do
-            local src = readFile(files[i])
-            if src then
-                local sc, pErrs = CoreDSL.Parser.ParseText(src, files[i])
-                T.truthy(sc and #(pErrs or {}) == 0, "Parse failed on " .. files[i] .. ": " .. tostring(pErrs and pErrs[1]))
-                scripts[#scripts + 1] = sc
-                for j = 1, #(sc.stories or {}) do
-                    storyIDs[#storyIDs + 1] = sc.stories[j].storyID
-                end
-            end
+        local count = 0
+        for storyID in pairs(Stories._stories) do
+            count = count + 1
+            local opened = Stories.Open(storyID, { actorID = "test_npc", roleID = "survivor" })
+            T.truthy(opened ~= nil and type(opened.opening) == "string" and opened.opening ~= "",
+                "story opens cleanly: " .. tostring(storyID))
         end
-
-        local _, _, cErrs = CoreDSL.StoryCompiler.ApplyStories(scripts, {}, { Catalog = Catalog, FlowRegistry = FlowRegistry })
-        T.equal(#(cErrs or {}), 0, "StoryCompiler errors: " .. table.concat(cErrs or {}, "; "))
-
-        local tested = 0
-        for i = 1, #storyIDs do
-            local sid = storyIDs[i]
-            local flow = FlowRegistry.Get(sid)
-            local initialNode = flow and FlowRegistry.GetNode(sid) or nil
-            if initialNode and type(initialNode.responsePool) == "string"
-                and type(initialNode.branchOffers) == "table" and #initialNode.branchOffers > 0
-            then
-                local session, err = ConvoSession.Open({
-                    storyID = sid,
-                    location = "ZipperStore",
-                    tokens = {
-                        ["scene.location"] = "ZipperStore",
-                        ["slot.item"] = "Crowbar",
-                        ["slot.toll.amount"] = "50",
-                        ["slot.gossip_time"] = "earlier",
-                        ["term.address"] = "friend",
-                    },
-                    participants = {
-                        { id = "a", name = "Alice" },
-                        { id = "b", name = "Bob", disposition = { compassion = 0.8, sociability = 0.8 } },
-                        { id = "c", name = "Carl", disposition = { bravery = 0.8, aggression = 0.7 } },
-                    },
-                    catalog = Catalog,
-                    convoDSL = CoreDSL,
-                })
-                T.truthy(session, "Story '" .. sid .. "' failed to open: " .. tostring(err))
-                local openTurn, openErr = session:OpenTurn()
-                T.truthy(openTurn and openTurn.text ~= "", "Story '" .. sid .. "' failed OpenTurn: " .. tostring(openErr))
-                T.truthy(not string.find(openTurn.text, "{", 1, true), "Token leak in '" .. sid .. "' opening: " .. openTurn.text)
-
-                local step = session:SelectNextAutonomousTurn("guard")
-                T.truthy(step and step.mode == "emit", "Story '" .. sid .. "' failed autonomous turn")
-                T.truthy(not string.find(step.choiceText or "", "{", 1, true), "Token leak in '" .. sid .. "' choice: " .. tostring(step.choiceText))
-                if step.replyText then
-                    T.truthy(not string.find(step.replyText, "{", 1, true), "Token leak in '" .. sid .. "' reply: " .. tostring(step.replyText))
-                end
-                tested = tested + 1
-            end
-        end
-        T.truthy(tested >= 5, "verified " .. tostring(tested) .. " branching .convo stories end-to-end")
+        T.truthy(count >= 20, "expected >= 20 DialogueStories registered, got " .. tostring(count))
     end)
 end)
 

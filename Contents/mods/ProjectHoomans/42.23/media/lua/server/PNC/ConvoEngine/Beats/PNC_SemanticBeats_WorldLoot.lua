@@ -140,7 +140,7 @@ local function resolveMarketSenseFacts(fullType, item)
     }
 end
 
--- Resolves the best ConvoDSL role & rich tokens from MarketSense price, quality,
+-- Resolves the best Dialogue role & rich tokens from MarketSense price, quality,
 -- treat/comfort status, category, and container source.
 function Beats.DescribeLootContext(item, desc, target)
     local fullType = (desc and desc.fullType) or (target and target.fullType)

@@ -56,11 +56,10 @@ T.test("toll_decision_speaks_contextual_reply_and_closes_without_farewell", func
     local Session = require("PNC/Conversation/InlineChat/PNC_InlineChatSession")
     T.truthy(Session ~= nil, "InlineChatSession should load")
 
-    -- Set up an active toll demand and submit 'pay' with ConvoDSL story line loaded
-    local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
+    -- Set up an active toll demand and submit 'pay' with Dialogue packs loaded
+    T.addPackagePaths({ { "ProjectHoomans", "common" }, { "PsychopatzCore", "common" } })
     require("PsychopatzCore/ConvoEngine/ConvoSessionNLP")
-    ConvoDSL.EnsureActiveLanguage()
-    ConvoDSL.FlushStream()
+    require("tests.dialogue_test_loader").loadAll()
     TollConvo.ActiveDemand = { demandID = "toll_1", kind = "demand", amount = 50 }
     local ok = TollConvo.SubmitDecision("pay")
     T.truthy(ok, "SubmitDecision('pay') should succeed")

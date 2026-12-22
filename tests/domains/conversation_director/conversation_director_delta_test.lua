@@ -113,8 +113,7 @@ T.suite("conversation_director.conversation_director_delta", function()
         require "PNC/ConvoEngine/Registry"
 
         local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")
-        local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
-        ConvoDSL.Reload("EN", { deferStream = false })
+        require("tests.dialogue_test_loader").loadAll()
         local GeneratedAffordances = require("PNC/ConvoEngine/Suggestions/GeneratedAffordanceProvider")
         local UtterancePlan = require("PNC/ConvoEngine/UtterancePlan")
 

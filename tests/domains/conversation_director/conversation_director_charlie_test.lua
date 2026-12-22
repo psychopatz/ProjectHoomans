@@ -961,8 +961,8 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.load("ProjectHoomans", "common_lua", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
+        require("tests.dialogue_test_loader").loadAll()
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Social/Reaction.lua")
 
         -- Load damage, relationships & semantic assault stack
@@ -3589,23 +3589,10 @@ T.suite("conversation_director.conversation_director_charlie", function()
             }
         end
 
-        -- Load ConvoDSL + new weather/exposure .convo files directly
+        -- Load unified Lua Dialogue packs (weather/thunder/exposure pools)
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-        local convoFiles = {
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_weather_rain.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_weather_thunder.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_weather_conditions.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_exposure_suggest.convo",
-        }
-        for _, path in ipairs(convoFiles) do
-            local fh = assert(io.open(path, "r"), "convo file exists: " .. path)
-            local text = fh:read("*a")
-            fh:close()
-            local script, err = ConvoDSL.ParseText(text, path, "EN")
-            T.equal(err, nil, "parse clean: " .. path)
-            ConvoDSL.ApplyScripts({ script }, "EN")
-        end
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#(diag.errors or {}), 0, "Dialogue packs load with 0 errors")
 
         -- 1. Verify all new weather, thunder, and exposure pools resolve cleanly
         local checks = {

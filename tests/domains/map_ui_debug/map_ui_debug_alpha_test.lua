@@ -1739,17 +1739,16 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
         }
 
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
         T.load(T.path("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticSpeechPerformance_Cues.lua"))
         T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Behaviors/PNC_Behavior_Suicide.lua"))
 
         local Suicide = PNC.BehaviorSuicide
         local Cues = PNC.ConvoEngine.SpeechPerformance
 
-        -- 1. Load EN ConvoBlocks (including knox_virus.convo) with zero errors
-        local diag = ConvoDSL.Reload("EN")
+        -- 1. Load Dialogue packs (including Knox virus pools) with zero errors
+        local diag = require("tests.dialogue_test_loader").loadAll()
         T.equal(#(diag.errors or {}), 0,
-            "EN ConvoBlocks must load with zero errors: " .. table.concat(diag.errors or {}, "; "))
+            "Dialogue packs must load with zero errors: " .. table.concat(diag.errors or {}, "; "))
 
         local pool = Catalog.Get("semantic.companion.need_request")
         T.truthy(pool and type(pool.variants) == "table", "semantic.companion.need_request pool must exist")

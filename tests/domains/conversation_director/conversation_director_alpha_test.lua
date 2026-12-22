@@ -856,9 +856,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
             },
         }
 
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-        ConvoDSL.EnsureActiveLanguage()
-        ConvoDSL.FlushStream()
+        require("tests.dialogue_test_loader").loadAll()
         local Beats = require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
         local BC = PNC.ConvoEngine.BeatContext
         local IdentityBeat = PNC.ConvoEngine.CombatAssistIdentity
@@ -1668,9 +1666,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         -- 4. Interactive ConvoEngine flow + player branching + multi-NPC policy scoring on combat.injury.triage_exchange.
         do
             local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
-            local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-            ConvoDSL.EnsureActiveLanguage()
-            ConvoDSL.FlushStream()
+            require("tests.dialogue_test_loader").loadAll()
             local flow = FlowRegistry.Get("combat.injury.triage_exchange")
             T.truthy(flow and flow.id == "combat.injury.triage_exchange", "triage_exchange flow exported")
             local okVal, valRes = FlowRegistry.Validate(flow)
@@ -1814,8 +1810,8 @@ T.suite("conversation_director.conversation_director_alpha", function()
 
         local coreRepository = assert(os.getenv("PZ_TEST_CORE_REPOSITORY"),
             "PZ_TEST_CORE_REPOSITORY is required")
-        local convoBlocksRoot = coreRepository
-            .. "/Contents/mods/PsychopatzCore/common/media/translation/EN/ConvoBlocks"
+        local dialogueRoot = coreRepository
+            .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/PsychopatzCore/Dialogue"
         local legacyCodebuilderCheck = io.popen(
             "find '" .. (coreRepository .. "/tools/semantic_harness/codebuilder"):gsub("'", "'\\''")
                 .. "' -type f 2>/dev/null || true",
@@ -1825,16 +1821,16 @@ T.suite("conversation_director.conversation_director_alpha", function()
         if legacyCodebuilderCheck then legacyCodebuilderCheck:close() end
         T.equal(legacyCheck, "", "legacy Core codebuilder pipeline is retired")
         local contentFiles = {}
-        local quotedRoot = "'" .. convoBlocksRoot:gsub("'", "'\\''") .. "'"
+        local quotedRoot = "'" .. dialogueRoot:gsub("'", "'\\''") .. "'"
         local finder = assert(io.popen(
-            "find " .. quotedRoot .. " -type f -name '*.convo' -print | sort",
+            "find " .. quotedRoot .. " -type f -name '*.lua' -print | sort",
             "r"
         ))
         for fileName in finder:lines() do
             table.insert(contentFiles, fileName)
         end
         finder:close()
-        T.truthy(#contentFiles >= 1, "Core-owned ConvoDSL (.convo) packs are discoverable")
+        T.truthy(#contentFiles >= 1, "Core-owned Dialogue packs are discoverable")
         for _, fileName in ipairs(contentFiles) do
             local sourceHandle = assert(io.open(fileName, "rb"))
             local contentSource = sourceHandle:read("*a")

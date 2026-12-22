@@ -1,6 +1,6 @@
 -- Phase B2 real-runtime verification: turn-by-turn paced beat runner, bubble-scoped speech floors,
 -- combat abort -> StoryRecall interruption, non-fatal shock pause/resume, recent-realization LRU,
--- and StreetInteraction .convo delivery across SP loopback and Dedicated MP.
+-- and StreetInteraction  Dialogue delivery across SP loopback and Dedicated MP.
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 
 local function setupRealStack(topology)
@@ -263,22 +263,13 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
     end)
 
     T.test("street_interaction_emits_real_spoken_lines_in_sp_and_mp", function()
-        -- Load and parse real street_interactions.convo through ConvoDSL (0 parse errors)
-        local convoPath = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/street_interactions.convo"
-        local fh = assert(io.open(convoPath, "r"), "street_interactions.convo must exist")
-        local convoSource = fh:read("*a")
-        fh:close()
-
         for _, topology in ipairs({ "sp_loopback", "mp_server" }) do
             local env = setupRealStack(topology)
             local Street = env.Street
 
             require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
-            local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
-            local parsedScript, parseErrs = ConvoDSL.ParseText(convoSource, "social/street_interactions.convo")
-            assert(type(parsedScript) == "table" and (parseErrs == nil or #parseErrs == 0),
-                topology .. ": street_interactions.convo must parse with 0 errors")
-            ConvoDSL.ApplyScripts({ parsedScript })
+            local diag = require("tests.dialogue_test_loader").loadAll()
+            assert(#diag.errors == 0, topology .. ": Dialogue packs must load with 0 errors")
             assert(PNC.ConvoEngine.SocialReactions.PoolFor({ eventType = "street.greet" }) == "semantic.social.street",
                 topology .. ": street.* must map to semantic.social.street in Reaction_Pools")
 
@@ -310,7 +301,7 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                 local ok, res = Street.HandleStreetAct(player, target, act, { at = env.getClock() })
                 assert(ok == true and type(res) == "table", topology .. ": HandleStreetAct(" .. act .. ") failed")
                 assert(type(res.utteranceText) == "string" and res.utteranceText ~= "" and res.utteranceText ~= act,
-                    topology .. ": utteranceText must be real .convo spoken text, got '" .. tostring(res.utteranceText) .. "'")
+                    topology .. ": utteranceText must be real  Dialogue spoken text, got '" .. tostring(res.utteranceText) .. "'")
                 assert((tonumber(res.deliveredCount) or 0) >= 1,
                     topology .. ": HandleStreetAct(" .. act .. ") must deliver through SpeechTransport")
                 env.flushLoopback()
@@ -318,12 +309,14 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                 utterances[act] = res.utteranceText
             end
             assert(utterances.GREET ~= utterances.ANTAGONIZE,
-                topology .. ": GREET and ANTAGONIZE must produce distinct .convo utterances")
+                topology .. ": GREET and ANTAGONIZE must produce distinct  Dialogue utterances")
             assert(utterances.ANTAGONIZE ~= utterances.DEFUSE,
-                topology .. ": ANTAGONIZE and DEFUSE must produce distinct .convo utterances")
+                topology .. ": ANTAGONIZE and DEFUSE must produce distinct  Dialogue utterances")
 
-            -- Prove compiled Lua context keys fire conditional .convo variants (not *_default fallbacks)
+            -- Prove compiled Lua context keys fire conditional  Dialogue variants (not *_default fallbacks)
             local GREET_GUARDED = {
+                ["Keep moving. Nothing for you here."] = true,
+                ["State your business or move along."] = true,
                 ["Keep your hands where I can see 'em. What do you need?"] = true,
                 ["Hey. Don't get too close."] = true,
                 ["Yeah, hello. Make it quick."] = true,
@@ -347,6 +340,8 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             local isGreetWarm = warmLine:find("familiar face on this road", 1, true) ~= nil
                 or warmLine:find("Glad we crossed paths", 1, true) ~= nil
                 or warmLine:find("someone I actually trust", 1, true) ~= nil
+                or warmLine:find("Morning. Roads look quiet", 1, true) ~= nil
+                or warmLine:find("someone decent out here", 1, true) ~= nil
             assert(isGreetWarm,
                 topology .. ": trusted NPC on GREET must select greet_warm variant, got '" .. warmLine .. "'")
 
@@ -362,6 +357,8 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
                 ["Say that again and see how fast your day goes south."] = true,
                 ["You're barking up the wrong tree, pal. Back off!"] = true,
                 ["Keep running your mouth and we're gonna have a real problem."] = true,
+                ["You really want to start something right here? Back off!"] = true,
+                ["Keep running your mouth and see what happens."] = true,
             }
             assert(ANTAGONIZE_HOSTILE[tostring(resHost.utteranceText or "")] == true,
                 topology .. ": hostile NPC on ANTAGONIZE must select antagonize_hostile variant, got '" .. tostring(resHost.utteranceText) .. "'")

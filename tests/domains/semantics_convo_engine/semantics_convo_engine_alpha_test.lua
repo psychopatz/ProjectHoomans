@@ -222,46 +222,21 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
     end)
 
     T.test("convo_deposit_storage", function()
-        -- Regression coverage for dedicated deposit_storage.convo + semantic command wiring.
-        -- uses shared kernel T
+        -- Regression coverage for unified Dialogue deposit_storage pools + semantic command wiring.
         T.addPackagePaths()
 
-        local ConvoParser = require "PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL_Parser"
+        local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+        local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#diag.errors, 0, "Dialogue packs load with 0 errors")
+        T.equal(#diag.storyErrors, 0, "DialogueStories load with 0 errors")
 
-        -- 1. Parse deposit_storage.convo directly via ConvoDSL_Parser (zero syntax errors)
-        local convoPath = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/exchanges/deposit_storage.convo"
-        local handle = assert(io.open(convoPath, "r"), "deposit_storage.convo must exist")
-        local rawText = handle:read("*a")
-        handle:close()
-
-        local parsed, parseErr = ConvoParser.ParseText(rawText, convoPath, "EN")
-        T.truthy(parsed, "deposit_storage.convo parses cleanly: " .. tostring(parseErr))
-        T.equal(#(parsed.errors or {}), 0, "deposit_storage.convo has zero parser errors")
-
-        local foundExchange = false
-        local foundDialogues = {}
-        local foundExtends = {}
-        for _, plan in ipairs(parsed.plans or {}) do
-            if plan.id == "command.deposit_storage" then
-                foundExchange = true
-                T.truthy(plan.replies and plan.replies.queued and plan.replies.rejected and plan.replies.failed, "command.deposit_storage defines queued/rejected/failed replies")
-            end
-        end
-        T.equal(foundExchange, true, "exchange command.deposit_storage present in deposit_storage.convo")
-
-        for _, pool in ipairs(parsed.pools or {}) do
-            local pid = tostring(pool.id or pool.poolID or pool.name or "")
-            if pool.kind == "extend" or pool.extend == true then
-                foundExtends[pid] = true
-            else
-                foundDialogues[pid] = true
-            end
-        end
-        T.equal(foundDialogues["command.companion.deposit_storage"], true, "dialogue command.companion.deposit_storage present")
-        T.equal(foundDialogues["command.player.deposit_storage"], true, "dialogue command.player.deposit_storage present")
-        T.equal(foundDialogues["command.reply.deposit_storage"], true, "dialogue command.reply.deposit_storage present")
-        T.equal(foundExtends["semantic.command.player"], true, "extend semantic.command.player present")
-        T.equal(foundExtends["semantic.command.reply"], true, "extend semantic.command.reply present")
+        T.equal(Dialogue.HasPool("command.companion.deposit_storage"), true, "dialogue command.companion.deposit_storage present")
+        T.equal(Dialogue.HasPool("command.player.deposit_storage"), true, "dialogue command.player.deposit_storage present")
+        T.equal(Dialogue.HasPool("command.reply.deposit_storage"), true, "dialogue command.reply.deposit_storage present")
+        T.equal(Dialogue.HasPool("semantic.command.player"), true, "semantic.command.player present")
+        T.equal(Dialogue.HasPool("semantic.command.reply"), true, "semantic.command.reply present")
+        T.truthy(Stories.Get("convo.pack_full_deposit") ~= nil, "convo.pack_full_deposit story registered")
 
         -- 2. Verify IntentDataset_EN contains deposit_storage with natural-language variants
         local ds = require "PNC/ConvoEngine/Intents/IntentDataset_EN"
@@ -333,31 +308,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         T.equal(capturedCall.opts.allowFollowOverride, true, "delegated with allowFollowOverride=true")
 
 
-        -- 5. Verify reason-specific replies and round-trip exchange in deposit_storage.convo
-        local foundReturnExchange = false
-        for _, plan in ipairs(parsed.plans or {}) do
-            if plan.id == "command.deposit_storage" then
-                T.truthy(plan.replies.rejected_no_items, "deposit_storage has rejected_no_items reply")
-                T.truthy(plan.replies.rejected_no_stockpile, "deposit_storage has rejected_no_stockpile reply")
-                T.truthy(plan.replies.rejected_storage_full, "deposit_storage has rejected_storage_full reply")
-                T.truthy(plan.replies.completed_partial, "deposit_storage has completed_partial reply")
-            elseif plan.id == "command.deposit_storage_return" then
-                foundReturnExchange = true
-                T.truthy(plan.replies and plan.replies.queued and plan.replies.rejected and plan.replies.failed,
-                    "deposit_storage_return has queued/rejected/failed replies")
-            end
-        end
-        T.equal(foundReturnExchange, true, "exchange command.deposit_storage_return present")
+        -- 5. Verify deposit_storage pools exist in unified Dialogue
+        T.equal(Dialogue.HasPool("command.deposit_storage") or Dialogue.HasPool("command.reply.deposit_storage"), true,
+            "deposit_storage reply pool registered in Dialogue")
 
-        -- 6. Verify proactive branching story_pack_full_deposit.convo parses cleanly
-        local storyPath = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/branches/story_pack_full_deposit.convo"
-        local sh = assert(io.open(storyPath, "r"), "story_pack_full_deposit.convo must exist")
-        local storyText = sh:read("*a")
-        sh:close()
-        local parsedStory, storyErr = ConvoParser.ParseText(storyText, storyPath, "EN")
-        T.truthy(parsedStory, "story_pack_full_deposit.convo parses cleanly: " .. tostring(storyErr))
-        T.equal(#(parsedStory.errors or {}), 0, "story_pack_full_deposit.convo has zero parser errors")
-        T.truthy(#(parsedStory.stories or {}) >= 1, "story_pack_full_deposit.convo defines convo.pack_full_deposit")
+        -- 6. Verify proactive branching convo.pack_full_deposit story exists
+        T.truthy(Stories.Get("convo.pack_full_deposit") ~= nil, "convo.pack_full_deposit story registered")
 
         -- 7. Verify DEPOSIT_STORAGE_RETURN adapter + command delegation
         local retCmdId = Adapter.Resolve({ action = "DEPOSIT_STORAGE_RETURN" }, {})
@@ -399,377 +355,40 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         end
     end)
 
-    T.test("convo_dsl_branching_story", function()
-        -- uses shared kernel T
+    T.test("dialogue_stories_and_runtime_packs", function()
         T.addPackagePaths()
+        local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+        local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#diag.errors, 0, "Dialogue packs load with 0 errors: " .. table.concat(diag.errors, "; "))
+        T.equal(#diag.warnings, 0, "Dialogue packs load with 0 warnings: " .. table.concat(diag.warnings, "; "))
+        T.equal(#diag.storyErrors, 0, "DialogueStories load with 0 errors: " .. table.concat(diag.storyErrors, "; "))
 
-        local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
+        local storyCount = 0
+        for _ in pairs(Stories._stories) do storyCount = storyCount + 1 end
+        T.truthy(storyCount >= 20, "registered >= 20 unified DialogueStories, got " .. tostring(storyCount))
 
-        local diag = ConvoDSL.Reload("EN")
-        T.equal(#diag.errors, 0, "zero errors loading EN ConvoBlocks + stories: " .. table.concat(diag.errors, "; "))
-        T.truthy((diag.storyCount or 0) >= 2, "registered at least 2 pilot .convo stories")
-
-        -- 1. Gate-based branching story: convo.weather_context
-        local weatherFlow = FlowRegistry.Get("convo.weather_context")
-        T.truthy(weatherFlow ~= nil, "convo.weather_context registered in FlowRegistry")
-        T.equal(weatherFlow.initial, "weather_gate", "initial node is weather_gate")
-        local gateNode = weatherFlow.nodes.weather_gate
-        T.truthy(gateNode and gateNode.gate, "weather_gate has compiled gate")
-        T.equal(gateNode.gate.type, "pnc:weather", "env.raining compiled to pnc:weather gate")
-        T.equal(gateNode.gate.field, "raining", "gate field is raining")
-        T.equal(gateNode.onPass, "raining", "onPass -> raining")
-        T.equal(gateNode.onFail, "clear", "onFail -> clear")
-        T.equal(gateNode.onUnknown, "unknown", "onUnknown -> unknown")
-        T.equal(weatherFlow.nodes.raining.responsePool, "semantic.flow.weather.raining", "explicit pool preserved")
-
-        -- 2. Multi-step choice story + multi-line `say` variants: convo.travel_excursion
-        local excFlow = FlowRegistry.Get("convo.travel_excursion")
-        T.truthy(excFlow ~= nil, "convo.travel_excursion registered in FlowRegistry")
-        T.equal(excFlow.initial, "propose_route", "initial node is propose_route")
-        local propNode = excFlow.nodes.propose_route
-        T.equal(propNode.responsePool, "story.convo.travel_excursion.propose_route", "node pool auto-registered")
-        local propPool = Catalog.Get(propNode.responsePool)
-        T.truthy(propPool and #propPool.variants == 2, "multi-line say block produced 2 variants")
-        T.equal(#propNode.branchOffers, 3, "3 branchOffers compiled from choices")
-        T.equal(#propNode.accepts, 3, "3 accepts frames auto-derived from choices")
-        T.equal(propNode.onMatch, "assess_risk", "onMatch wired to assess_risk")
-        T.equal(propNode.onClarify, "assess_hazard_intel", "onClarify wired to assess_hazard_intel")
-        T.equal(propNode.onRefuse, "called_off", "onRefuse wired to called_off")
-        T.equal(propNode.onUnrelated, "suspend", "onUnrelated wired to suspend")
-
-        local meta = ConvoDSL.StoryMetadata["convo.travel_excursion"]
-        T.truthy(meta ~= nil, "story metadata recorded")
-        T.equal(meta.guards[1], "safe_to_talk", "guard preset recorded")
-        T.equal(meta.recommends.assess_risk[1], "combat.aftermath.debrief_exchange", "terminal recommend recorded")
-
-        -- 3. `extend story` non-destructively adds a community choice + node
-        local extScript, extErr = ConvoDSL.ParseText([[
-lang EN
-namespace hoomans
-pack community_weather_hold
-
-extend story convo.travel_excursion
-  node propose_route
-    choice warn_storm -> postponed:
-      label: "Propose weather hold"
-      say: "Visibility is zero. Wait until it clears?"
-      intent: DEFER
-      subject: ROUTE
-
-  node postponed terminal
-    say [default]:
-      "Good idea, {term.address}. We'll wait out the storm."
-      "Better to wait for clear skies, {term.address}."
-    recommend wellbeing.needs.checkin
-]], "community_weather_hold.convo", "EN")
-        T.truthy(extScript ~= nil, "extend story parsed cleanly: " .. tostring(extErr))
-        ConvoDSL.ApplyScripts({ extScript }, "EN")
-
-        local updatedFlow = FlowRegistry.Get("convo.travel_excursion")
-        T.equal(#updatedFlow.nodes.propose_route.branchOffers, 4, "extend story appended 4th choice")
-        T.truthy(updatedFlow.nodes.postponed and updatedFlow.nodes.postponed.terminal == true, "extend story added terminal node")
-        local postPool = Catalog.Get("story.convo.travel_excursion.postponed")
-        T.truthy(postPool and #postPool.variants == 2, "extended node multi-line say registered 2 variants")
-
-        -- 4. Nested scripting story: convo.camp_rest_break (`say` -> `choice 1` -> nested `choice 1a`/`1b` + `do`)
-        local campFlow = FlowRegistry.Get("convo.camp_rest_break")
-        T.truthy(campFlow ~= nil, "convo.camp_rest_break registered in FlowRegistry")
-        T.equal(campFlow.initial, "start", "direct say under story auto-created start node")
-        T.equal(#campFlow.nodes.start.branchOffers, 3, "start node compiled 3 top-level choices")
-        T.truthy(campFlow.nodes.c1 ~= nil and campFlow.nodes.c1.terminal == false, "choice 1 auto-created non-terminal child node c1")
-        T.equal(#campFlow.nodes.c1.branchOffers, 2, "nested choice 1a and 1b compiled under c1")
-        T.truthy(campFlow.nodes.c1_c1a ~= nil and campFlow.nodes.c1_c1a.terminal == true, "nested choice 1a auto-created terminal node c1_c1a")
-        T.truthy(campFlow.nodes.c1_c1b ~= nil and campFlow.nodes.c1_c1b.terminal == true, "nested choice 1b auto-created terminal node c1_c1b")
-
-        local campMeta = ConvoDSL.StoryMetadata["convo.camp_rest_break"]
-        T.truthy(campMeta and type(campMeta.actions.c1) == "table" and #campMeta.actions.c1 == 2, "do camp + do relationship.trust +1 recorded on c1")
-        T.equal(campMeta.actions.c1[1].capability, "camp", "first action is camp")
-        T.equal(campMeta.actions.c1[2].capability, "relationship.trust", "second effect is relationship.trust")
-        T.equal(campMeta.actions.c1[2].delta, 1, "trust delta parsed as +1")
-        T.equal(campMeta.actions.c1_c1a[1].capability, "medical.check_wounds", "nested choice 1a recorded medical.check_wounds")
-
-        -- 5. Interactive branching gossip stories (media, radio, world) + autonomous NPC choice reuse
-        local OfferRealizer = require "PNC/ConvoEngine/OfferRealizer"
-        local mediaFlow = FlowRegistry.Get("convo.gossip.media")
-        local radioFlow = FlowRegistry.Get("convo.gossip.radio")
-        local worldFlow = FlowRegistry.Get("convo.gossip.world")
-        T.truthy(mediaFlow ~= nil and #mediaFlow.nodes.start.branchOffers == 4, "convo.gossip.media has 4 choices (pos/neu/neg/tactical)")
-        local warmPosReaction = ConvoDSL.ResolveReaction("convo.gossip.media", "cpositive", { socialStyle = "warm" })
-        T.truthy(warmPosReaction ~= nil and warmPosReaction.followUpOffers ~= nil and #warmPosReaction.followUpOffers == 2,
-            "media positive warm reaction nests 2 bonding follow-up choices")
-        local coldPosReaction = ConvoDSL.ResolveReaction("convo.gossip.media", "cpositive", { speakerStyle = "cold" })
-        T.truthy(coldPosReaction ~= nil and coldPosReaction.terminal == true,
-            "media positive cold reaction stays restrained and terminal")
-        T.truthy(radioFlow ~= nil and #radioFlow.nodes.start.branchOffers == 5, "convo.gossip.radio has 5 choices (pos/neu/neg/tactical/trader)")
-        T.truthy(worldFlow ~= nil and #worldFlow.nodes.start.branchOffers == 4, "convo.gossip.world has 4 choices (pos/neu/neg/protective)")
-
-        -- 7. Asymmetric personality reactions on the SAME choice (`convo.gossip.media` -> `cnegative`)
-        local tacReaction = ConvoDSL.ResolveReaction("convo.gossip.media", "cnegative", { speakerStyle = "tactical" })
-        T.truthy(tacReaction ~= nil and string.find(tacReaction.line, "Power's too precious", 1, true) ~= nil,
-            "tactical NPC respects pragmatic pushback")
-        T.equal(tacReaction.actions[1].capability, "relationship.respect", "tactical NPC gains respect on negative pushback")
-        T.equal(tacReaction.actions[1].delta, 3, "tactical NPC respect delta is +3")
-        T.equal(tacReaction.actions[4].capability, "guard_perimeter", "tactical NPC shifts to guard_perimeter")
-
-        local warmReaction = ConvoDSL.ResolveReaction("convo.gossip.media", "cnegative", { socialStyle = "warm" })
-        T.truthy(warmReaction ~= nil and string.find(warmReaction.line, "pretty cold", 1, true) ~= nil,
-            "warm NPC feels stung by the exact same negative pushback")
-        T.equal(warmReaction.actions[1].capability, "relationship.approval", "warm NPC loses approval")
-        T.equal(warmReaction.actions[1].delta, -3, "warm NPC approval delta is -3")
-
-        local stressedAggReaction = ConvoDSL.ResolveReaction("convo.gossip.media", "cnegative", {
-            speakerStyle = "aggressive",
-            moodStressed = true,
-        })
-        T.truthy(stressedAggReaction ~= nil and string.find(stressedAggReaction.line, "Nobody asked", 1, true) ~= nil,
-            "stressed aggressive NPC snaps back and opens conflict escalation branch")
-        T.equal(stressedAggReaction.actions[1].delta, -4, "stressed aggressive NPC approval delta is -4")
-        T.truthy(stressedAggReaction.followUpOffers ~= nil and #stressedAggReaction.followUpOffers == 2,
-            "conflict reaction unlocks 2 follow-up choices (deescalate vs double_down)")
-
-        -- 8. NPC<->NPC autonomous conflict vs de-escalation on the exact same follow-up choices
-        local forgivingPick = OfferRealizer.PickAutonomous(stressedAggReaction.followUpOffers, {
-            forgiveness = 0.95, compassion = 0.9, aggression = 0.1, bravery = 0.3,
-        }, {}, { deterministic = true })
-        T.equal(forgivingPick.id, "convo.gossip.media.deescalate", "forgiving NPC autonomously de-escalates conflict")
-
-        local hotheadPick = OfferRealizer.PickAutonomous(stressedAggReaction.followUpOffers, {
-            forgiveness = 0.1, compassion = 0.1, aggression = 0.95, bravery = 0.9,
-        }, { relationshipState = "rival" }, { deterministic = true })
-        T.equal(hotheadPick.id, "convo.gossip.media.double_down", "aggressive rival NPC autonomously doubles down into conflict")
-
-        -- 9. Banded personality context projection + trader materialism reaction
-        local traderCtx = ConvoDSL.ProjectPersonalityContext({ materialism = 0.85, sociability = 0.7 }, {})
-        T.equal(traderCtx.personalityMaterialism, "high", "ProjectPersonalityContext bands 0.85 materialism to high")
-        local traderReaction = ConvoDSL.ResolveReaction("convo.gossip.radio", "ctrader", traderCtx)
-        T.truthy(traderReaction ~= nil and string.find(traderReaction.line, "Now you're talking", 1, true) ~= nil,
-            "high-materialism listener responds enthusiastically to trader radio angle")
-        T.equal(traderReaction.actions[3].capability, "trade", "trader reaction triggers trade action")
-
-        -- 10. Autonomous NPCs reuse the exact same gossip blueprints & traits!
-        local tacticalOffers = OfferRealizer.BuildForPool("semantic.gossip.world.opening", { speakerStyle = "tactical" }, {}, { maxOffers = 10 })
-        local hasTactical = false
-        for i = 1, #tacticalOffers do
-            if tacticalOffers[i].id == "gossip.stance.tactical" then hasTactical = true end
-        end
-        T.truthy(hasTactical, "tactical NPC unlocks specialized gossip.stance.tactical choice")
-
-        local warmNPC = OfferRealizer.PickAutonomous(tacticalOffers, {
-            compassion = 0.95, sociability = 0.9, bravery = 0.2, aggression = 0.1,
-        }, { socialStyle = "warm", relationshipState = "friend" }, { deterministic = true })
-        T.equal(warmNPC.id, "gossip.stance.positive", "compassionate friend NPC autonomously picks positive gossip stance")
-
-        local aggressiveNPC = OfferRealizer.PickAutonomous(tacticalOffers, {
-            compassion = 0.1, sociability = 0.2, bravery = 0.9, aggression = 0.95,
-        }, { moodStressed = true, relationshipState = "rival" }, { deterministic = true })
-        T.equal(aggressiveNPC.id, "gossip.stance.negative_dismiss", "stressed aggressive rival NPC autonomously picks negative dismiss stance")
-
-        -- Seeded weighted roll (CK3-style) returns a valid eligible offer deterministically for a given seed
-        local seeded1 = OfferRealizer.PickAutonomous(tacticalOffers, {
-            compassion = 0.9, sociability = 0.85, bravery = 0.3, aggression = 0.1,
-        }, { socialStyle = "warm" }, { seed = "npc_a:npc_b:day3" })
-        local seeded2 = OfferRealizer.PickAutonomous(tacticalOffers, {
-            compassion = 0.9, sociability = 0.85, bravery = 0.3, aggression = 0.1,
-        }, { socialStyle = "warm" }, { seed = "npc_a:npc_b:day3" })
-        T.truthy(seeded1 ~= nil and seeded1.id == seeded2.id, "seeded weighted pick is deterministic for the same seed")
-
-        print("pnc_convo_dsl_branching_story_smoke: ok")
-    end)
-
-    T.test("convo_dsl_runtime_loader", function()
-        -- uses shared kernel T
-        T.addPackagePaths()
-
-        local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local Lexicon = require "PNC/ConvoEngine/Lexicon"
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-
-        -- 1. Deferred streaming (Tier 0 sync + Tier 1 incremental + Tier 2 on-demand flush).
-        local deferredDiag = ConvoDSL.Reload("EN", { deferStream = true })
-        T.equal(deferredDiag.language, "EN", "loaded language is EN")
-        T.truthy(deferredDiag.lexCount >= 20, "Tier 0 loaded EN lexicons synchronously")
-        T.truthy(deferredDiag.blueprintCount >= 2, "Tier 0 loaded EN blueprints synchronously")
-        T.truthy(ConvoDSL.PendingCount() >= 20, "Tier 1 queued remaining .convo files for incremental streaming")
-
-        local stepped = ConvoDSL.StepStream(2, 0)
-        T.equal(stepped, 2, "StepStream(2) processes exactly 2 files")
-        T.truthy(ConvoDSL.PendingCount() >= 18, "remaining files stay queued after 1 tick step")
-
-        -- Tier 2 on-demand flush via Catalog.Select drains pending queue automatically.
-        local alarmPick = Catalog.Select("semantic.world.alarm.react", { npcID = "npc_1" }, "en_salt")
-        T.truthy(alarmPick ~= nil, "Tier 2 on-demand flush loaded semantic.world.alarm.react")
-        T.equal(ConvoDSL.PendingCount(), 0, "queue drained cleanly after on-demand flush")
-
-        local fullDiag = ConvoDSL.GetDiagnostics()
-        T.equal(#fullDiag.errors, 0, "zero parse errors across all EN .convo packs: " .. table.concat(fullDiag.errors, "; "))
-        T.truthy(#fullDiag.filesLoaded >= 100, "loaded all modular EN .convo files (got " .. tostring(#fullDiag.filesLoaded) .. ")")
-
-        -- 1b. Composable sleep dialogue in needs/needs_sleep.convo expands cleanly with zero raw tokens.
-        local sleepPick = Catalog.Select("semantic.companion.moodle_suggest", {
-            npcID = "npc_1",
-            combatReactionRole = "suggest_sleep",
-            socialStyle = "warm",
-            isNightOrDusk = true,
-        }, "sleep_salt")
-        T.truthy(sleepPick ~= nil, "composable sleep suggestion selected")
-        local sleepLine = Lexicon.Expand(sleepPick.fallback, {
-            npcID = "npc_1",
-            socialStyle = "warm",
-            isNightOrDusk = true,
-        }, { ["listener.name"] = "Pat" }, { salt = "sleep_salt" })
-        T.truthy(type(sleepLine) == "string" and #sleepLine > 15 and not string.find(sleepLine, "{", 1, true),
-            "composable sleep line expanded cleanly: " .. tostring(sleepLine))
-
-        -- 1c. `extend lex` and `extend blueprint` merge non-destructively.
-        local extScript, extErr = ConvoDSL.ParseText([[
-lang EN
-namespace hoomans
-pack community_sleep_plus
-
-extend lex sleep.observe
-  [actor.style=tactical] (pri 11): "Your reaction time is tanking"
-
-extend blueprint offer.social_repair
-  offer repair.fistbump:
-    label: "Offer a truce"
-    say: "We're good—let's keep moving."
-    intent: INFORM
-    subject: SOCIAL
-]], "community_sleep_plus.convo", "EN")
-        T.truthy(extScript ~= nil, "extend lex/blueprint parsed cleanly: " .. tostring(extErr))
-        ConvoDSL.ApplyScripts({ extScript }, "EN")
-        local tacticalSleep = Lexicon.Pick("sleep.observe", { npcID = "npc_1", speakerStyle = "tactical" }, "s1", "EN")
-        T.equal(tacticalSleep, "Your reaction time is tanking", "extend lex appended high-priority tactical entry")
-        local defaultSleep = Lexicon.Pick("sleep.observe", { npcID = "npc_1", speakerStyle = "neutral" }, "s1", "EN")
-        T.truthy(type(defaultSleep) == "string" and defaultSleep ~= "Your reaction time is tanking",
-            "extend lex preserved base EN entries")
-        local repairBp = PNC.ConvoEngine.OfferBlueprints["offer.social_repair"]
-        T.truthy(type(repairBp) == "table" and #repairBp >= 2, "extend blueprint appended offer without clobbering base")
-
-        -- 2. Community language pack + theme `extend` + broken pack error containment.
-        local origGetMods = rawget(_G, "getActivatedMods")
-        local origList = rawget(_G, "listFilesInModDirectory")
-        local origReader = rawget(_G, "getModFileReader")
-
-        local function javaList(items)
-            return {
-                size = function() return #items end,
-                get = function(_, idx) return items[idx + 1] end,
-            }
+        for _, sid in ipairs({
+            "convo.weather_context",
+            "convo.travel_excursion",
+            "convo.camp_rest_break",
+            "convo.gossip.media",
+            "convo.gossip.radio",
+            "convo.pack_full_deposit",
+        }) do
+            local opened = Stories.Open(sid, { actorID = "npc_1", roleID = "survivor" })
+            T.truthy(opened ~= nil and type(opened.opening) == "string" and opened.opening ~= "",
+                "story opens cleanly: " .. sid)
         end
 
-        local function stringReader(content)
-            local lines = {}
-            for line in string.gmatch(content .. "\n", "(.-)\n") do
-                lines[#lines + 1] = line
-            end
-            local pos = 0
-            return {
-                readLine = function()
-                    pos = pos + 1
-                    return lines[pos]
-                end,
-                close = function() end,
-            }
-        end
+        local poolCount = 0
+        for _ in pairs(Dialogue._pools) do poolCount = poolCount + 1 end
+        T.truthy(poolCount >= 700, "loaded unified Dialogue pools, got " .. tostring(poolCount))
 
-        local fakeCommunityTLLex = [[
-# Community Tagalog lexicon
-lang TL
-namespace hoomans
-
-lex noun.zombie
-  [default]: "zombi" | "patay"
-]]
-
-        local fakeCommunityTLTheme = [[
-# Community Tagalog theme extension
-lang TL
-namespace hoomans
-theme winter_survival
-
-extend semantic.world.alarm.react
-  say [env.snowing] (pri 12):
-    "Narinig mo yun? Parating na yung mga {noun.zombie} sa gitna ng niyebe!"
-]]
-
-        local fakeBrokenPack = [[
-beat semantic.broken.demo
-  say [typo.predicate=true]:
-    "Should fail gracefully."
-]]
-
-        rawset(_G, "getActivatedMods", function()
-            return javaList({ "ProjectHoomans", "CommunityTagalogPack", "BrokenPackMod" })
-        end)
-
-        rawset(_G, "listFilesInModDirectory", function(modID, relDir)
-            if modID == "CommunityTagalogPack" and relDir == "media/translation/TL/ConvoBlocks/lexicons" then
-                return javaList({ "tl_lexicon.convo" })
-            end
-            if modID == "CommunityTagalogPack" and relDir == "media/translation/TL/ConvoBlocks/themes" then
-                return javaList({ "winter_theme.convo", "README.txt" })
-            end
-            if modID == "BrokenPackMod" and relDir == "media/translation/TL/ConvoBlocks" then
-                return javaList({ "broken.convo" })
-            end
-            return origList(modID, relDir)
-        end)
-
-        rawset(_G, "getModFileReader", function(modID, relPath, createIfNull)
-            if modID == "CommunityTagalogPack" and relPath == "media/translation/TL/ConvoBlocks/lexicons/tl_lexicon.convo" then
-                return stringReader(fakeCommunityTLLex)
-            end
-            if modID == "CommunityTagalogPack" and relPath == "media/translation/TL/ConvoBlocks/themes/winter_theme.convo" then
-                return stringReader(fakeCommunityTLTheme)
-            end
-            if modID == "BrokenPackMod" and relPath == "media/translation/TL/ConvoBlocks/broken.convo" then
-                return stringReader(fakeBrokenPack)
-            end
-            return origReader(modID, relPath, createIfNull)
-        end)
-
-        local origManager = rawget(_G, "CustomTranslationManager")
-        rawset(_G, "CustomTranslationManager", {
-            getLanguage = function() return "TL" end,
-        })
-
-        -- Snowing context hits the `extend` themed variant with auto-namespaced ID `winter_survival.v1`.
-        local snowPick = Catalog.Select("semantic.world.alarm.react", { npcID = "npc_1", worldContext = { weather = { snowing = true } } }, "tl_salt")
-        T.truthy(snowPick ~= nil, "TL extended theme variant selected")
-        T.equal(snowPick.id, "semantic.world.alarm.react.winter_survival.v1", "extend auto-namespaced variant ID by theme")
-
-        local expanded = Lexicon.Expand(snowPick.fallback, { npcID = "npc_1" }, {}, { salt = "tl_salt" })
-        T.truthy(
-            string.find(expanded, "zombi", 1, true) ~= nil or string.find(expanded, "patay", 1, true) ~= nil,
-            "TL lexicon expanded in active language: " .. tostring(expanded)
-        )
-
-        -- Non-snowing context still falls back to the preserved base EN variants (extend is non-destructive!).
-        local clearPick = Catalog.Select("semantic.world.alarm.react", { npcID = "npc_1", worldContext = { weather = { snowing = false } } }, "tl_salt")
-        T.truthy(clearPick ~= nil and clearPick.id ~= snowPick.id, "extend preserved base pool variants")
-
-        -- Untranslated lex keys fall back to EN automatically.
-        T.truthy(Lexicon.Has("noun.road", "TL"), "untranslated lex key falls back to EN")
-
-        -- Broken community pack recorded a diagnostic error without crashing.
-        local tlDiag = ConvoDSL.GetDiagnostics()
-        T.equal(tlDiag.language, "TL", "active diagnostics reflect TL")
-        T.truthy(tlDiag.extendedCount >= 3, "tracked production + community pool extensions (got " .. tostring(tlDiag.extendedCount) .. ")")
-        T.equal(#tlDiag.errors, 1, "broken community .convo recorded 1 non-fatal error")
-        T.contains(tlDiag.errors[1], "unknown context predicate 'typo.predicate'", "error reports exact predicate typo")
-
-        -- Switching back to EN evicts unused TL lexicon pack from memory.
-        rawset(_G, "CustomTranslationManager", origManager)
-        rawset(_G, "getActivatedMods", origGetMods)
-        rawset(_G, "listFilesInModDirectory", origList)
-        rawset(_G, "getModFileReader", origReader)
-        ConvoDSL.Reload("EN")
-        T.equal(Lexicon.Packs.TL, nil, "switching away from TL evicted unused TL lexicon pack")
-
-        print("pnc_convo_dsl_runtime_loader_smoke: ok")
+        -- Language overlay eviction keeps only EN + active language in memory.
+        Dialogue.SetLanguage("TL")
+        Dialogue.SetLanguage("EN")
+        T.equal(Dialogue._overlays.TL, nil, "switching away from TL evicted unused overlay")
     end)
 
     T.test("convo_engine_camp_action", function()

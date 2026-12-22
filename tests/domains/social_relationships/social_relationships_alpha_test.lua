@@ -271,12 +271,10 @@ T.suite("social_relationships.social_relationships_alpha", function()
             "colonist mourning stranger must use 'stranger' + proper pronoun 'she', got: " .. tostring(mournLine))
 
         -- 6. Autonomous NPC-to-NPC cross-faction introduction via unified GroupBanter + ConversationDirector
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local diag = ConvoDSL.Reload("EN")
+        local diag = require("tests.dialogue_test_loader").loadAll()
         T.equal(#(diag.errors or {}), 0,
-            "EN ConvoBlocks (including social_identity_exchange.convo) must load cleanly: "
-                .. table.concat(diag.errors or {}, "; "))
+            "Dialogue packs must load cleanly: " .. table.concat(diag.errors or {}, "; "))
         local introPool = Catalog.Get("semantic.social.identity.ask_name_proactive")
         T.truthy(introPool and type(introPool.variants) == "table" and #introPool.variants >= 10,
             "semantic.social.identity.ask_name_proactive must contain stranger meeting variants")
@@ -2625,7 +2623,7 @@ T.suite("social_relationships.social_relationships_alpha", function()
         local BC = require "PNC/ConvoEngine/PNC_SemanticBeatContext"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         local Lexicon = require "PNC/ConvoEngine/Lexicon"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
 
         -- 1. Working farmer NPC in a settlement with food crisis, power out, and rescue memory
         local farmer = {

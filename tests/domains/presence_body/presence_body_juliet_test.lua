@@ -1316,11 +1316,11 @@ T.suite("presence_body.presence_body_juliet", function()
             return out
         end
 
-        local convoFiles = listFiles("Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks", "convo")
+        local convoFiles = listFiles("Contents/mods/ProjectHoomans/common/media/lua/shared/PNC/Dialogue", "lua")
         local hoomansJsonFiles = listFiles("Contents/mods/ProjectHoomans/common/media/translation/EN/Conversation", "json")
         local coreJsonFiles = listFiles("../psychopatzCore/Contents/mods/PsychopatzCore/common/media/translation/EN/Conversation", "json")
 
-        T.truthy(#convoFiles > 0, "dynamic scan found EN .convo files")
+        T.truthy(#convoFiles > 0, "dynamic scan found EN Dialogue .lua files")
         T.truthy(#hoomansJsonFiles > 0, "dynamic scan found ProjectHoomans EN Conversation JSON files")
         T.truthy(#coreJsonFiles > 0, "dynamic scan found PsychopatzCore EN Conversation JSON files")
 
@@ -1662,14 +1662,14 @@ T.suite("presence_body.presence_body_juliet", function()
             return n
         end
 
-        local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
-        ConvoDSL.Reload("EN", { deferStream = false })
+        require("tests.dialogue_test_loader").loadAll()
+        local Stories = require("PsychopatzCore/ConvoEngine/DialogueStories")
         local FlowById = setmetatable({}, {
             __index = function(_, k)
                 return FlowRegistry.Get(k)
                     or FlowRegistry.Get("convo." .. tostring(k))
-                    or ConvoDSL.GetStory(k)
-                    or ConvoDSL.GetStory("convo." .. tostring(k))
+                    or Stories.Get(k)
+                    or Stories.Get("convo." .. tostring(k))
             end,
         })
 

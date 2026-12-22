@@ -1,4 +1,4 @@
--- Domain test suite: Staged Actor-Agnostic .convo Looter Tolls (Player + Companion Hold-Fire
+-- Domain test suite: Staged Actor-Agnostic  Dialogue Looter Tolls (Player + Companion Hold-Fire
 -- + Neutral NPCs/Teams + MarketSense Tribute + Timeout & Flee Aggro Escalation).
 -- @allow-fault-injection: isolated faction toll harness stubs
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
@@ -322,7 +322,7 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         env1.setNow(130000)
         PNC.FactionTolls.Pump(130000)
         T.truthy(PNC.Factions.AreAtWar("fac_l1", "fac_player"), "2m timeout escalated to war")
-        T.equal(env1.beats[#env1.beats].role, "toll_timeout_open", "timeout spoke toll_timeout_open from .convo")
+        T.equal(env1.beats[#env1.beats].role, "toll_timeout_open", "timeout spoke toll_timeout_open from  Dialogue")
 
         -- 2. Flee escalation
         local env2 = bootstrapTollEnv()
@@ -336,7 +336,7 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         env2.setNow(9000)
         PNC.FactionTolls.Pump(9000)
         T.truthy(PNC.Factions.AreAtWar("fac_l2", "fac_player"), "fleeing escalated to war/aggro")
-        T.equal(env2.beats[#env2.beats].role, "toll_flee_chase_open", "flee spoke toll_flee_chase_open from .convo")
+        T.equal(env2.beats[#env2.beats].role, "toll_flee_chase_open", "flee spoke toll_flee_chase_open from  Dialogue")
     end)
 
     T.test("staged_convo_ai_vs_ai_marketsense_pay_flee_and_refuse", function()
@@ -376,7 +376,7 @@ T.suite("factions.looter_toll_mobile_and_ai", function()
         T.truthy(okStart, "staged standoff started")
         T.equal(state, "standoff_started", "does not fight instantly; starts visible standoff")
         T.truthy(PNC.FactionTolls.IsStandoffActive(looter, trader), "hold-fire standoff active")
-        T.equal(env.beats[1].poolID, "semantic.world.toll.demand", "used world_looter_toll.convo pool")
+        T.equal(env.beats[1].poolID, "semantic.world.toll.demand", "used world_looter_toll Dialogue pool")
         T.equal(env.beats[1].role, "toll_demand_item_cash_open", "MarketSense picked Leather Jacket + cash demand")
         T.equal(env.beats[1].tokens["slot.item"], "Leather Jacket", "MarketSense item name in slot token")
 

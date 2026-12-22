@@ -1,5 +1,5 @@
 -- Declarative animation & base-game voice cue mapping for all non-compat
--- ConvoDSL pools, beat roles, and speech acts (actor-agnostic: NPCs + Player).
+-- Dialogue pools, beat roles, and speech acts (actor-agnostic: NPCs + Player).
 -- Every emote & voice ID below is verified via pz-convo-assets against Build 42.
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
@@ -84,7 +84,7 @@ local ROLE_CUES = {
 
 -- Pool-level cues (second priority; excludes any `compat` pools automatically)
 local POOL_CUES = {
-    ["semantic.greeting"]                 = { anim = "wavehi",   animDurationMs = 2400, voice = "greet" },
+    ["actor.opening.lead"]                = { anim = "wavehi",   animDurationMs = 2400, voice = "greet" },
     ["semantic.farewell"]                 = { anim = "wavebye",  animDurationMs = 2400, voice = "farewell" },
     ["semantic.world.exposure.relief"]    = { anim = "thumbsup", animDurationMs = 2200, voice = "relief" },
     ["semantic.needs.relief"]             = { anim = "thumbsup", animDurationMs = 2200, voice = "relief" },

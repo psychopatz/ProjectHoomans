@@ -41,10 +41,33 @@ Profile.VERSION = 1
 Profile.Registry = CoreVPR
 
 local KINSHIP_TERMS = {
-    mother  = { vocative = "Mom",  noun = "my mom" },
-    father  = { vocative = "Dad",  noun = "my dad" },
-    sister  = { vocative = "sis",  noun = "my sister" },
-    brother = { vocative = "bro",  noun = "my brother" },
+    mother        = { vocative = "Mom",     noun = "my mom" },
+    mom           = { vocative = "Mom",     noun = "my mom" },
+    father        = { vocative = "Dad",     noun = "my dad" },
+    dad           = { vocative = "Dad",     noun = "my dad" },
+    sister        = { vocative = "sis",     noun = "my sister" },
+    brother       = { vocative = "bro",     noun = "my brother" },
+    son           = { vocative = "son",     noun = "my son" },
+    daughter      = { vocative = nil,       noun = "my daughter" },
+    husband       = { vocative = nil,       noun = "my husband" },
+    wife          = { vocative = nil,       noun = "my wife" },
+    spouse        = { vocative = nil,       noun = "my spouse" },
+    partner       = { vocative = nil,       noun = "my partner" },
+    lover         = { vocative = nil,       noun = "my love" },
+    grandmother   = { vocative = "Grandma", noun = "my grandma" },
+    grandma       = { vocative = "Grandma", noun = "my grandma" },
+    grandfather   = { vocative = "Grandpa", noun = "my grandpa" },
+    grandpa       = { vocative = "Grandpa", noun = "my grandpa" },
+    grandson      = { vocative = nil,       noun = "my grandson" },
+    granddaughter = { vocative = nil,       noun = "my granddaughter" },
+    uncle         = { vocative = nil,       noun = "my uncle" },
+    aunt          = { vocative = nil,       noun = "my aunt" },
+    cousin        = { vocative = "cuz",     noun = "my cousin" },
+    niece         = { vocative = nil,       noun = "my niece" },
+    nephew        = { vocative = nil,       noun = "my nephew" },
+    sibling       = { vocative = nil,       noun = "my sibling" },
+    parent        = { vocative = nil,       noun = "my parent" },
+    child         = { vocative = nil,       noun = "my kid" },
 }
 
 local function firstNameOf(rec)
@@ -157,9 +180,13 @@ function Profile.ResolveBond(speaker, addressee)
     end
 
     local vocative, noun = fallbackName, fallbackName
-    if KINSHIP_TERMS[bondKind] then
-        vocative = KINSHIP_TERMS[bondKind].vocative
-        noun = KINSHIP_TERMS[bondKind].noun
+    local kin = KINSHIP_TERMS[bondKind]
+    if kin then
+        vocative = kin.vocative or fallbackName
+        noun = kin.noun or fallbackName
+    elseif bondClass == "lover" then
+        vocative = fallbackName
+        noun = "the one I love"
     elseif bondClass == "friend" then
         vocative = fallbackName
         noun = "my friend"

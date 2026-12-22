@@ -2581,7 +2581,7 @@ T.suite("health_medical.health_medical_bravo", function()
         T.truthy(finishedBumps >= 1, "Animation.FinishBump called when patient moves away")
         T.equal(medicBody.vars.LootPosition, "", "LootPosition cleared when patient moves away")
         T.truthy(#spoken >= 1 and string.find(spoken[#spoken], "patient_moved_away|Rick", 1, true) ~= nil,
-            "medic tells player to stop moving via ConvoDSL")
+            "medic tells player to stop moving via Dialogue")
 
         -- Verify requeue retry backoff on combat_active and patient_moved_away
         local sawCombatBackoff, sawMoveBackoff = false, false

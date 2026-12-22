@@ -140,7 +140,7 @@ function Controller.ResolveOpeningLine(session, actor, partner, baseContext, sal
     local actorID = actor and actor.id and tostring(actor.id) or nil
     local paused = type(session) == "table" and type(session.pausedActors) == "table"
         and actorID ~= nil and session.pausedActors[actorID] == true
-    local poolID = paused and "semantic.conversation.resume" or "semantic.greeting"
+    local poolID = paused and "semantic.conversation.resume" or "actor.opening.lead"
     if paused and type(session.pausedActors) == "table" then
         session.pausedActors[actorID] = nil
     end

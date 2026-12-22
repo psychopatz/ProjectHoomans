@@ -322,21 +322,19 @@ end
 
 local function emitAmbushConvoBeat(speaker, partner, role, now)
     if type(speaker) ~= "table" or speaker.alive == false then return false end
-    local dsl = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
     local transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if not transport or type(transport.Deliver) ~= "function" then return false end
     local text = nil
-    if dsl and type(dsl.ResolveReaction) == "function" then
-        local ok, res = pcall(dsl.ResolveReaction, {
-            poolID = "semantic.combat.surrender",
-            role = role,
-            speaker = speaker,
-            listener = partner,
+    if dlg and type(dlg.HasPool) == "function" and dlg.HasPool("semantic.combat.surrender") then
+        local selected = dlg.Select("semantic.combat.surrender", {
+            actorID = speaker.id,
+            roleID = speaker.roleID,
+            combatReactionRole = role,
+            traits = speaker.traits,
         })
-        if ok and type(res) == "table" and type(res.text) == "string" and res.text ~= "" then
-            text = res.text
-        elseif ok and type(res) == "string" and res ~= "" then
-            text = res
+        if type(selected) == "string" and selected ~= "" then
+            text = selected
         end
     end
     if not text then return false end

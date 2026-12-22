@@ -113,14 +113,6 @@ end
 local loadedRevision = -1
 
 local function loadCatalog()
-    local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
-    if type(dsl) ~= "table" then
-        local okDsl, mod = pcall(require, "PNC/ConvoEngine/ConvoDSL/ConvoDSL")
-        if okDsl and type(mod) == "table" then dsl = mod end
-    end
-    if type(dsl) == "table" and type(dsl.EnsureActiveLanguage) == "function" then
-        dsl.EnsureActiveLanguage()
-    end
     local store = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.Realizations or nil
     local rev = type(store) == "table" and (tonumber(store.revision) or 0) or 0

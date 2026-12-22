@@ -2,15 +2,25 @@
 -- matching, scoring, hash and anti-repeat code path.
 return function(Catalog, Core)
     local function evaluate(id, context, salt, explain)
-        local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL
-        if type(dsl) == "table" then
-            if type(dsl.EnsureActiveLanguage) == "function" then
-                dsl.EnsureActiveLanguage()
-            end
-            if type(dsl.PendingCount) == "function" and dsl.PendingCount() > 0
-                and type(dsl.EnsurePoolLoaded) == "function"
-            then
-                dsl.EnsurePoolLoaded(id)
+        if not explain then
+            local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+            local dlg = ce and ce.Dialogue or nil
+            if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(id) then
+                local ctx = type(context) == "table" and context or {}
+                local text, vid = dlg.Select(id, ctx, ctx.tokens or ctx, salt)
+                if type(text) == "string" and text ~= "" then
+                    local owner = (string.find(id, "semantic.tool_reply.", 1, true) == 1)
+                        and "projecthoomans.dialogue_content.tool_replies"
+                        or "projecthoomans.dialogue_content"
+                    return {
+                        id = vid or (id .. ".default"),
+                        templateID = id,
+                        sourcePoolID = id,
+                        text = text,
+                        fallback = text,
+                        contentOwner = owner,
+                    }, 1
+                end
             end
         end
         local pool = Catalog.Get(id)

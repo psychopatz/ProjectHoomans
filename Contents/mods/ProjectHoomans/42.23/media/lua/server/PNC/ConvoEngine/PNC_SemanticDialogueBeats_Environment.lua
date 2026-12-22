@@ -1145,7 +1145,7 @@ end
 
 -- Event-driven world-event reaction (zero polling): nearby calm NPCs turn
 -- toward gunshots/screams/chopper/road stories, acquire the WorldKnowledge fact
--- so they remember it in dialogue, and emit one group-deduped ConvoDSL beat.
+-- so they remember it in dialogue, and emit one group-deduped Dialogue beat.
 function Beats.OnWorldEventNearNPCs(eventSpec, now)
     local audit = type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true
     if type(eventSpec) ~= "table" then return false end

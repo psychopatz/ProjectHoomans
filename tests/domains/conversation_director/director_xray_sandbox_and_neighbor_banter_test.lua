@@ -102,7 +102,6 @@ local function setupRealStack()
     require("PsychopatzCore/Runtime/PC_RuntimeRole")
     require("PsychopatzCore/Runtime/PC_Players")
     local SocialFlavorClient = require("PsychopatzCore/Conversation/PsychopatzSocialFlavorClient")
-    local ConvoDSL = require("PNC/ConvoEngine/ConvoDSL/ConvoDSL")
     require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
     require("PNC/ConvoEngine/Social/Reaction_Pools")
     require("PNC/ConvoEngine/Social/Reaction")
@@ -115,33 +114,9 @@ local function setupRealStack()
     local Staging = require("PNC/ConvoEngine/Interaction/SceneStaging")
     local DebugModel = require("PNC/UI/ConvoEngine/PNC_BeatDebugModel")
 
-    -- Load real .convo files needed for ambient beats
-    local convoFiles = {
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/group_banter.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/npc_introductions.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/stranger_encounters.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/street_interactions.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_weather.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_chopper.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_ambient_reactions.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/player_sight.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/social_generic_reactions.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/affordance_strategies.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/lexicons/lex_voice.convo",
-        "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/combat/combat_wound_callouts.convo",
-    }
-    local scripts = {}
-    for _, path in ipairs(convoFiles) do
-        local f = io.open(path, "r")
-        if f then
-            local src = f:read("*a")
-            f:close()
-            local script, errs = ConvoDSL.ParseText(src, path)
-            assert(script and (not errs or #errs == 0), "ConvoDSL parse error in " .. path .. ": " .. tostring(errs and errs[1]))
-            scripts[#scripts + 1] = script
-        end
-    end
-    ConvoDSL.ApplyScripts(scripts)
+    -- Load unified Lua Dialogue packs needed for ambient beats
+    local diag = require("tests.dialogue_test_loader").loadAll()
+    assert(#(diag.errors or {}) == 0, "Dialogue packs loaded with 0 errors")
 
     return {
         players = players,
@@ -584,10 +559,10 @@ T.suite("director_xray_sandbox_and_neighbor_banter", function()
 
             local roughWarn = Catalog.Select("semantic.combat.ally_warn.callout.zombie", { actorVoiceRegister = "rough" }, "w1")
             local mercWarn = Catalog.Select("semantic.combat.ally_warn.callout.zombie", { actorVoiceRegister = "mercantile" }, "w1")
-            local bondWarn = Catalog.Select("semantic.combat.ally_warn.callout.zombie", { relBond = "family" }, "w1")
+            local bondWarn = Catalog.Select("semantic.combat.ally_warn.callout.zombie", { relBond = "family", tokens = { ["slot.bond.vocative"] = "bro" } }, "w1")
             assert(roughWarn and mercWarn and bondWarn
                 and roughWarn.fallback ~= mercWarn.fallback
-                and string.find(bondWarn.fallback, "{slot.bond.vocative}", 1, true) ~= nil,
+                and string.find(bondWarn.fallback, "bro", 1, true) ~= nil,
                 "combat_ally_warn must differentiate rough, mercantile, and family bond callouts")
     end)
 end)

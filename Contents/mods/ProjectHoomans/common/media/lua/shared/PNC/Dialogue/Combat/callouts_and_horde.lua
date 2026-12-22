@@ -1,0 +1,307 @@
+-- Consolidated ProjectHoomans combat ally warnings, tactical callouts,
+-- post-combat assist gratitude, horde reactions, and combat_dialogue pools.
+-- Replaces: combat_ally_warn, combat_assist, combat_horde_reactions, combat_dialogue.
+-- Pure ASCII, clipped crisis overrides, no MMO slang, no {listener.name} spam.
+
+local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+
+local function r(id, role, style, lines, extra)
+    local when = {}
+    local hasWhen = false
+    if role then when.combatReactionRole = role; hasWhen = true end
+    if style then when.combatStyle = style; hasWhen = true end
+    if extra then
+        for k, v in pairs(extra) do
+            if k ~= "tier" then when[k] = v; hasWhen = true end
+        end
+    end
+    return {
+        id = id,
+        tier = (extra and extra.tier) or nil,
+        when = hasWhen and when or nil,
+        lines = lines,
+    }
+end
+
+local function topicList(prefix, entries)
+    local out = {}
+    for k, v in pairs(entries) do
+        if k == "default" then
+            out[#out + 1] = { id = prefix .. "_def", tier = "fallback", lines = { v } }
+        else
+            out[#out + 1] = { id = prefix .. "_" .. k, when = { topic = k }, lines = { v } }
+        end
+    end
+    return out
+end
+
+local function single(id, line, req)
+    return { { id = id, tier = "fallback", when = req and { requiresTokens = req } or nil, lines = { line } } }
+end
+
+local function allyCalloutVariants(prefix, isHostile)
+    local defLine = isHostile and "Hostile contact! Weapons ready!" or "Heads up - got movement! Watch yourself!"
+    local tacLine = isHostile and "Hostile contact! Hold your sector!" or "Contact ahead - weapons up!"
+    local hosLine = isHostile and "Flush 'em out!" or "Drop 'em and keep moving!"
+    return {
+        { id = prefix .. "_crawl", tier = "override", when = { combatReactionRole = "crawler" }, lines = { "Crawler down low! Watch your feet!" } },
+        { id = prefix .. "_blind_n", tier = "override", when = { combatReactionRole = "blindside", requiresTokens = { "listener.name" } }, lines = { "Look out, {listener.name}! Right behind you!" } },
+        { id = prefix .. "_blind", tier = "override", when = { combatReactionRole = "blindside" }, lines = { "Look out! Right behind you!" } },
+        { id = prefix .. "_bond_fam", when = { relBond = "family", requiresTokens = { "slot.bond.vocative" } }, lines = { "Watch yourself, {slot.bond.vocative}! Got movement!" } },
+        { id = prefix .. "_bond_fam_d", when = { relBond = "family" }, lines = { "Stay behind me! Got movement!" } },
+        { id = prefix .. "_vr_rough", when = { voiceRegister = "rough" }, lines = { "Deadheads incoming - smash 'em!" } },
+        { id = prefix .. "_vr_merc", when = { voiceRegister = "mercantile" }, lines = { "Trouble coming - protect the gear and stay sharp!" } },
+
+        r(prefix .. "_swov_shk", "swarm_overwhelmed", "shaken", { "Shit - they're all over me! Help!", "Can't hold 'em! Get 'em off me!" }, { tier = "override" }),
+        r(prefix .. "_swov_hos", "swarm_overwhelmed", "hostile", { "Get over here! I'm buried in these bastards!", "Pull 'em off me before they drag me down!" }, { tier = "override" }),
+        r(prefix .. "_swov_tac", "swarm_overwhelmed", "tactical", { "Position overrun - need backup now!", "Pinned down by a whole pack! Draw 'em off my back!" }, { tier = "override" }),
+        r(prefix .. "_swov_def", "swarm_overwhelmed", nil, { "Completely swarmed! Help me out!", "Too many on me! Get 'em off!" }, { tier = "override" }),
+
+        r(prefix .. "_swhl_shk", "swarm_help", "shaken", { "Pack on me! Give me a hand!", "Getting swarmed here! Help!" }, { tier = "override" }),
+        r(prefix .. "_swhl_hos", "swarm_help", "hostile", { "Quit standing there and help clear this pack!" }, { tier = "override" }),
+        r(prefix .. "_swhl_agg", "swarm_help", "aggressive", { "They're piling on me! Help thin 'em out!" }, { tier = "override" }),
+        r(prefix .. "_swhl_tac", "swarm_help", "tactical", { "Swarm on my position - need flank support!", "Getting boxed in - draw a few off me!" }, { tier = "override" }),
+        r(prefix .. "_swhl_def", "swarm_help", nil, { "I'm swarmed! Need a hand over here!", "Getting surrounded! Pull a few off me!" }, { tier = "override" }),
+
+        r(prefix .. "_swby_shk", "swarm_bystander_help", "shaken", { "Don't just stand there! Help us!" }),
+        r(prefix .. "_swby_hos", "swarm_bystander_help", "hostile", { "Grab a weapon and get in here!" }),
+        r(prefix .. "_swby_agg", "swarm_bystander_help", "aggressive", { "Quit watching and jump in!" }),
+        r(prefix .. "_swby_tac", "swarm_bystander_help", "tactical", { "We're engaged - cover our flank!" }),
+        r(prefix .. "_swby_def", "swarm_bystander_help", nil, { "Quit watching and help us out here!" }),
+
+        r(prefix .. "_swthx", "swarm_rescue_thanks", nil, { "Thanks - thought they had me for a second!", "Appreciate the save! Owe you one!" }),
+
+        r(prefix .. "_relp_shk", "reloading_panic", "shaken", { "Mag won't seat! Cover me!", "Reloading - keep 'em off me!" }, { tier = "override" }),
+        r(prefix .. "_relp_hos", "reloading_panic", "hostile", { "Ran dry! Keep 'em back while I reload!" }, { tier = "override" }),
+        r(prefix .. "_relp_agg", "reloading_panic", "aggressive", { "Reloading right in their faces - push 'em back!" }, { tier = "override" }),
+        r(prefix .. "_relp_tac", "reloading_panic", "tactical", { "Mag's dry under pressure - hold that lane!" }, { tier = "override" }),
+        r(prefix .. "_relp_def", "reloading_panic", nil, { "Dry right here! Reloading - cover me!" }, { tier = "override" }),
+
+        r(prefix .. "_relc_tac", "reloading_cover", "tactical", { "Reloading! Cover my sector!", "Mag out - watch my front!" }),
+        r(prefix .. "_relc_def", "reloading_cover", nil, { "Reloading! Cover me!", "Swapping mags - watch my back!" }),
+
+        r(prefix .. "_last", "last_one", nil, { "Last one left! Put it down!" }),
+        r(prefix .. "_bslf", "bandaging_self", nil, { "Cover me - bandaging up!" }),
+        r(prefix .. "_ball", "bandaging_ally", nil, { "Cover us - patching a teammate!" }),
+        r(prefix .. "_chki", "checkin_injured", nil, { "All clear! You okay?" }),
+        r(prefix .. "_chkc", "checkin_clear", nil, { "That's the last of them. Everybody good?" }),
+        r(prefix .. "_rain", "weather_rain_open", nil, { "Starting to pour. We'll want cover soon." }),
+        r(prefix .. "_stmw", "stamina_winded", nil, { "Give me a second to catch my breath." }),
+        r(prefix .. "_stme", "stamina_exhausted", nil, { "Completely gassed! Cover me a second!" }, { tier = "override" }),
+
+        r(prefix .. "_swpl_tac", "swarm_peel", "tactical", { "Boxed in - peeling back to open space!" }),
+        r(prefix .. "_swpl_shk", "swarm_peel", "shaken", { "Too close! Backing out!" }),
+        r(prefix .. "_swpl_hos", "swarm_peel", "hostile", { "Not getting cornered here! Shifting out!" }),
+        r(prefix .. "_swpl_def", "swarm_peel", nil, { "Too crowded - pulling back for room!" }),
+
+        r(prefix .. "_dmdg_tac", "damage_disengage", "tactical", { "Clipped me - creating distance!" }),
+        r(prefix .. "_dmdg_shk", "damage_disengage", "shaken", { "Hit! Need room!" }),
+        r(prefix .. "_dmdg_def", "damage_disengage", nil, { "Took a hit - backing off to reset!" }),
+
+        r(prefix .. "_rstf_tac", "ranged_strafe", "tactical", { "Taking fire - don't bunch up!" }),
+        r(prefix .. "_rstf_shk", "ranged_strafe", "shaken", { "Shooting right at me - moving!" }),
+        r(prefix .. "_rstf_hos", "ranged_strafe", "hostile", { "Nice try! Flanking wide!" }),
+        r(prefix .. "_rstf_def", "ranged_strafe", nil, { "Shifting angle - staying mobile!" }),
+
+        r(prefix .. "_rlhp_tac", "ranged_low_hp_fallback", "tactical", { "Hit bad - breaking line of sight! Cover my retreat!" }, { tier = "override" }),
+        r(prefix .. "_rlhp_shk", "ranged_low_hp_fallback", "shaken", { "Bleeding out here - getting behind cover!" }, { tier = "override" }),
+        r(prefix .. "_rlhp_def", "ranged_low_hp_fallback", nil, { "Hurting bad! Falling back for cover!" }, { tier = "override" }),
+
+        { id = prefix .. "_bond", when = { relBond = { "family", "parent", "child", "sibling", "lover", "spouse" } }, lines = { "Stay behind me! Watch out!" } },
+        { id = prefix .. "_rough", when = { voiceRegister = "rough" }, lines = { "Drop 'em and keep moving!" } },
+        { id = prefix .. "_merc", when = { voiceRegister = "mercantile" }, lines = { "Watch the goods - trouble ahead!" } },
+        { id = prefix .. "_tac", when = { combatStyle = "tactical" }, lines = { tacLine } },
+        { id = prefix .. "_hos", when = { combatStyle = "hostile" }, lines = { hosLine } },
+        { id = prefix .. "_def", tier = "fallback", lines = { defLine } },
+    }
+end
+
+Dialogue.Define({
+    owner = "ProjectHoomans",
+    pools = {
+        ["semantic.combat.ally_warn.callout.zombie"] = allyCalloutVariants("cw_awz", false),
+        ["semantic.combat.ally_warn.callout.hostile"] = allyCalloutVariants("cw_awh", true),
+
+        ["semantic.combat.ally_warn.reply.engaging"] = {
+            r("cw_re_wm_shk", "wingman", "shaken", { "More of 'em? Stay close!" }),
+            r("cw_re_wm_brv", "wingman", "brave", { "I'm ready. Let's finish them." }),
+            r("cw_re_wm_agg", "wingman", "aggressive", { "Save one for me!" }),
+            r("cw_re_wm_hos", "wingman", "hostile", { "Going around - save some for me!" }),
+            r("cw_re_wm_tac", "wingman", "tactical", { "Flanking wide - keep 'em pinned!" }),
+            r("cw_re_wm_def", "wingman", nil, { "Right behind you - taking the flank!" }),
+            r("cw_re_an_tac", "anchor", "tactical", { "Rear guard set - push forward!" }),
+            r("cw_re_an_def", "anchor", nil, { "Got the rear covered!" }),
+            r("cw_re_shk", nil, "shaken", { "Stay right by me!" }),
+            r("cw_re_hos", nil, "hostile", { "Got 'em in my sights - finishing this!" }),
+            r("cw_re_agg", nil, "aggressive", { "Let's drop 'em!" }),
+            r("cw_re_exh", nil, "exhausted", { "Beat as hell, but still watching your flank." }),
+            r("cw_re_brv", nil, "brave", { "Ready. Let's drop 'em." }),
+            r("cw_re_sup", nil, "supportive", { "Stay behind me if it gets ugly!" }),
+            r("cw_re_tac", nil, "tactical", { "Visual confirmed - engaging!" }),
+            { id = "cw_re_def", tier = "fallback", lines = { "Moving in!" } },
+        },
+
+        ["semantic.combat.ally_warn.reply.alerted"] = {
+            r("cw_ra_wm_shk", "wingman", "shaken", { "More of 'em? Stay close!" }),
+            r("cw_ra_wm_brv", "wingman", "brave", { "Ready. Let's finish them." }),
+            r("cw_ra_wm_agg", "wingman", "aggressive", { "Save one for me!" }),
+            r("cw_ra_wm_tac", "wingman", "tactical", { "Covering your six - scanning!" }),
+            r("cw_ra_wm_def", "wingman", nil, { "Moving up behind you!" }),
+            r("cw_ra_an_tac", "anchor", "tactical", { "Rear guard set - push forward!" }),
+            r("cw_ra_an_def", "anchor", nil, { "Got the rear covered!" }),
+            r("cw_ra_hos", nil, "hostile", { "Keep 'em busy - coming over now!" }),
+            r("cw_ra_tac", nil, "tactical", { "Copy contact - scanning now!" }),
+            { id = "cw_ra_def", tier = "fallback", lines = { "Heard you - eyes up!" } },
+        },
+
+        ["semantic.combat.ally_warn.reply.defensive"] = {
+            r("cw_rd_bld", "blindside_reply", nil, { "Good catch - I'm on it!" }),
+            r("cw_rd_swm", "swarm_help_reply", nil, { "Hang on - coming to pull 'em off!", "Hold tight - got your back!" }),
+            r("cw_rd_swb", "swarm_bystander_help_reply", nil, { "Moving in! Hold tight!" }),
+            r("cw_rd_rlc", "reloading_cover_reply", nil, { "Got you covered! Load it up!", "Covering you - hurry with that mag!" }),
+            r("cw_rd_lst", "last_one_reply", nil, { "Finish it off - got your back!" }),
+            r("cw_rd_cbn", "cover_bandage", nil, { "Got you covered! Take your time." }),
+            r("cw_rd_ihb", "injured_has_bandage", nil, { "Bleeding a bit - got bandages, patching up." }),
+            r("cw_rd_inb", "injured_no_bandage", nil, { "Bleeding and I'm out of bandages!" }, { tier = "override" }),
+            r("cw_rd_mhb", "medic_has_bandage", nil, { "Got a spare bandage! Hold still!" }),
+            r("cw_rd_mnb", "medic_no_bandage", nil, { "I'm out too! Keep pressure on it!" }),
+            r("cw_rd_cok", "checkin_ok", nil, { "All good here." }),
+            r("cw_rd_wrn", "weather_rain_reply", nil, { "Stay sharp - rain hides their footsteps." }),
+            r("cw_rd_cwd", "cover_winded", nil, { "Got you covered! Catch your breath!" }),
+            r("cw_rd_tcr", "tactical_cover_reply", nil, { "Move! Keeping 'em off your heels!", "Got your flank - reposition!" }),
+            r("cw_rd_tfr", "tactical_fallback_reply", nil, { "Get to cover! Holding this lane!", "Fall back - I'll cover!" }),
+            r("cw_rd_wm", "wingman", nil, { "You handle that one - staying clear!" }),
+            r("cw_rd_shk", nil, "shaken", { "Be careful - I'm staying back!" }),
+            { id = "cw_rd_def", tier = "fallback", lines = { "Keeping clear!" } },
+        },
+
+        -- Post-combat assist gratitude (standalone sentences, no brittle DSL macros)
+        ["semantic.combat.assist.gratitude"] = {
+            { id = "cw_ag_hrd_n", when = { combatReactionRole = "assist_gratitude_horde", isNightOrDusk = true }, lines = { "Phew - that was a nasty pack in the dark. Thanks for having my back." } },
+            { id = "cw_ag_hrd", when = { combatReactionRole = "assist_gratitude_horde" }, lines = { "Phew - that was a whole pack of deadheads. Thanks for stepping in." } },
+            { id = "cw_ag_ngt", when = { combatReactionRole = "assist_gratitude_night" }, lines = { "Cut it close out here in the dark. Appreciate the backup." } },
+            { id = "cw_ag_shk_i", when = { combatReactionRole = "assist_gratitude_shaken", injured = true }, lines = { "I barely kept standing. Thanks for pulling me out of that." } },
+            { id = "cw_ag_shk", when = { combatReactionRole = "assist_gratitude_shaken" }, lines = { "That got ugly fast. Thanks for the save." } },
+            { id = "cw_ag_war", when = { combatReactionRole = "assist_gratitude_wary" }, lines = { "Didn't expect you to help with those. Alright - I owe you one." } },
+            { id = "cw_ag_wrm", when = { combatReactionRole = "assist_gratitude_warm" }, lines = { "Knew I could count on you. Thanks for having my back." } },
+            { id = "cw_ag_ach_i", when = { combatReactionRole = "aftermath_checkin", injured = true }, lines = { "That looked like a bad hit - keep pressure on it while we clear out." } },
+            { id = "cw_ag_ach", when = { combatReactionRole = "aftermath_checkin" }, lines = { "You breathing okay? Let's make sure the street's clear." } },
+            { id = "cw_ag_def", tier = "fallback", lines = { "Those closed in fast. Thanks for the backup." } },
+        },
+        ["semantic.combat.assist.companion_exchange"] = {
+            { id = "cw_ace_hrd", when = { combatReactionRole = "companion_exchange_horde_open" }, lines = { "Your group really held the line against that pack. Didn't think folks out here still had people's backs." } },
+            { id = "cw_ace_on", when = { combatReactionRole = "companion_exchange_open", isNightOrDusk = true }, lines = { "Glad you came down this road in the dark. Thanks for stepping in." } },
+            { id = "cw_ace_ow", when = { combatReactionRole = "companion_exchange_open", relTier = "wary" }, lines = { "You fight tight. Thanks for pulling those off me, even if we're strangers." } },
+            { id = "cw_ace_od", when = { combatReactionRole = "companion_exchange_open" }, lines = { "Appreciate you stepping in on those. Nice to see people looking out for each other." } },
+            { id = "cw_ace_chk", when = { combatReactionRole = "companion_exchange_checkin" }, lines = { "Don't mention it - you patched up alright? Looked like you took a hit." } },
+            { id = "cw_ace_ngt", when = { combatReactionRole = "companion_exchange_night" }, lines = { "No problem. Stay sharp - dark makes everything twice as risky." } },
+            { id = "cw_ace_rs", when = { combatReactionRole = "companion_exchange_reply", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Anytime. Nobody's making it through this alone anyway." } },
+            { id = "cw_ace_def", tier = "fallback", lines = { "Just doing what needed doing. Stay sharp." } },
+        },
+
+        -- Horde prompt & reactions
+        ["semantic.combat.horde.prompt"] = {
+            r("cw_hp_eag", nil, { "aggressive", "brave" }, { "Hell of a crowd. We taking them?" }),
+            r("cw_hp_shk", nil, "shaken", { "That's a lot of them. Are we really fighting that?" }),
+            r("cw_hp_res", nil, { "reserved", "cold" }, { "Horde ahead. Engage or go around?" }),
+            { id = "cw_hp_def", tier = "fallback", lines = { "That's a lot of them. Fighting or going around?" } },
+        },
+        ["semantic.combat.horde"] = {
+            { id = "cw_h_esc", when = { hordePhase = "escalated" }, lines = { "More are piling in. Getting bad." } },
+            { id = "cw_h_dec", when = { hordePhase = "deescalated" }, lines = { "Thinning out. Don't relax yet." } },
+            { id = "cw_h_str", when = { hordePhase = "started" }, lines = { "That's a lot of them. Stay sharp." } },
+            { id = "cw_h_def", tier = "fallback", lines = { "Horde nearby. Keep your eyes up." } },
+        },
+        ["semantic.combat.reaction"] = {
+            { id = "cw_rx_ret", when = { eventType = "zombie_stamina_retreat" }, lines = { "Need a moment before I can swing again." } },
+            { id = "cw_rx_thr", when = { eventType = { "combat_awareness", "zombie_horde_detected" } }, lines = { "Threat's down. Stay alert." } },
+            { id = "cw_rx_def", tier = "fallback", lines = { "Good work. Keep watching the area." } },
+        },
+
+        -- Legacy non-semantic combat_dialogue pools preserved for direct callers
+        ["combat.callout.reply_alerted"] = topicList("cd_cra", {
+            alerted_neutral = "Heard you! Scanning now!",
+            alerted_tactical = "Copy contact - scanning!",
+            alerted_hostile = "Keep 'em busy - coming over!",
+            blindside_reply = "Good catch - on it!",
+            last_one_reply = "Finish it off - got your back!",
+            default = "Eyes up!",
+        }),
+        ["combat.callout.reply_defensive"] = topicList("cd_crd", {
+            defensive_neutral = "Keeping clear!",
+            defensive_shaken = "Be careful - staying back!",
+            wingman_defensive = "You handle that one - staying clear!",
+            default = "Staying back!",
+        }),
+        ["combat.callout.reply_engage"] = topicList("cd_cre", {
+            engaging_neutral = "Moving in!",
+            engaging_tactical = "Visual confirmed - engaging!",
+            engaging_hostile = "In my sights - finishing this!",
+            engaging_shaken = "Stay right by me!",
+            engaging_brave = "Ready. Let's drop 'em.",
+            engaging_aggressive = "Save one for me!",
+            engaging_supportive = "Stay behind me if it gets ugly!",
+            engaging_exhausted = "Beat as hell, still watching your flank.",
+            anchor_combat = "Got the rear covered!",
+            anchor_tactical = "Rear guard set - push forward!",
+            default = "Moving in!",
+        }),
+        ["combat.callout.reply_wingman"] = topicList("cd_crw", {
+            engaging_neutral = "Right behind you - taking the flank!",
+            engaging_tactical = "Flanking wide - keep 'em pinned!",
+            engaging_hostile = "Going around - save some for me!",
+            shaken = "More of 'em? Stay close!",
+            brave = "Ready. Let's finish them.",
+            aggressive = "Save one for me!",
+            alerted_neutral = "Moving up behind you!",
+            alerted_tactical = "Covering your six!",
+            default = "On your flank!",
+        }),
+        ["combat.callout.threat"] = topicList("cd_cth", {
+            zombie_neutral = "Heads up - got movement!",
+            zombie_tactical = "Contact - weapons up!",
+            zombie_hostile = "Drop 'em!",
+            hostile_neutral = "Watch out - hostile spotted!",
+            hostile_tactical = "Hostile contact - weapons ready!",
+            hostile_hostile = "Flush 'em out!",
+            crawler = "Crawler down low! Watch your feet!",
+            blindside = "Look out! Right behind you!",
+            last_one = "Last one left! Put it down!",
+            default = "Contact!",
+        }),
+        ["combat.checkin.reply"] = single("cd_ckr", "All good here."),
+        ["combat.checkin.warn"] = topicList("cd_ckw", { injured = "All clear! You okay?", clear = "Last of them. Everybody good?", default = "All clear?" }),
+        ["condition.stamina.reply"] = single("cd_csr", "Got you covered! Catch your breath!"),
+        ["condition.stamina.warn"] = topicList("cd_csw", { winded = "Give me a second to catch my breath.", exhausted = "Completely gassed! Cover me!", default = "Need a breath." }),
+        ["medical.bandage.cover_reply"] = single("cd_bcr", "Got you covered! Take your time."),
+        ["medical.bandage.cover_warn"] = topicList("cd_bcw", { self = "Cover me - bandaging up!", ally = "Cover us - patching a teammate!", default = "Bandaging!" }),
+        ["medical.injury.status_reply"] = topicList("cd_isr", {
+            injured_has_bandage = "Bleeding a bit - got bandages, patching up.",
+            injured_no_bandage = "Bleeding and I'm out of bandages!",
+            medic_has_bandage = "Got a spare bandage! Hold still!",
+            medic_no_bandage = "I'm out too! Keep pressure on it!",
+            default = "Still holding together.",
+        }),
+        ["world.weather.rain_reply"] = single("cd_wrr", "Keep your eyes peeled - rain hides their footsteps."),
+        ["world.weather.rain_warn"] = single("cd_wrw", "Starting to pour. We'll want cover soon."),
+        ["combat.horde.choice"] = topicList("cd_chc", { avoid = "Go around.", engage = "Take them.", hold = "Hold for now.", default = "Hold." }),
+        ["combat.horde.deescalated"] = single("cd_chd", "Thinning out. Don't relax yet."),
+        ["combat.horde.default"] = single("cd_ch0", "Horde nearby. Keep your eyes up."),
+        ["combat.horde.escalated"] = single("cd_che", "More are piling in. Getting bad."),
+        ["combat.horde.started"] = single("cd_chs", "That's a lot of them. Stay sharp."),
+        ["combat.reaction.default"] = single("cd_cr0", "Good work. Keep watching the area."),
+        ["combat.reaction.retreat"] = single("cd_crr", "Need a moment before I can swing again."),
+        ["combat.reaction.threat"] = single("cd_crt", "Threat's down. Stay alert."),
+        ["combat.tactical_spatial.hostile"] = {
+            { id = "cd_tsh_clk", when = { topic = "clock", requiresTokens = { "scene.clock" } }, lines = { "Hostiles at {scene.clock}!" } },
+            { id = "cd_tsh_crs", when = { topic = "coarse", requiresTokens = { "scene.relative" } }, lines = { "Hostiles {scene.relative}!" } },
+            { id = "cd_tsh_def", tier = "fallback", lines = { "Hostiles spotted!" } },
+        },
+        ["combat.tactical_spatial.zombie.clock"] = single("cd_tszc", "Zombies, {scene.clock}!", { "scene.clock" }),
+        ["combat.tactical_spatial.zombie.coarse"] = single("cd_tszr", "Zombies {scene.relative}!", { "scene.relative" }),
+        ["combat.assault.betrayal"] = topicList("cd_ab", {
+            shaken = "Why are you attacking me? Stay back!", brave = "Big mistake jumping someone minding their own!",
+            aggressive = "Thought I was an easy target? Big mistake!", default = "I wasn't looking for a fight - now you've got one!",
+        }),
+    },
+})

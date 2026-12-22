@@ -1370,7 +1370,6 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
             IsAuthority = function() return true end,
         }
 
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         T.load(T.path("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_ActorReference.lua"))
         T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Behaviors/PNC_Behavior_Suicide.lua"))
@@ -1389,10 +1388,10 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         local Ref = PNC.ActorReference
         local Suicide = PNC.BehaviorSuicide
 
-        -- 1. ConvoDSL loads stranger_encounters.convo cleanly with zero errors
-        local diag = ConvoDSL.Reload("EN")
+        -- 1. Dialogue packs load cleanly with zero errors
+        local diag = require("tests.dialogue_test_loader").loadAll()
         T.equal(#(diag.errors or {}), 0,
-            "EN ConvoBlocks must load with zero errors: " .. table.concat(diag.errors or {}, "; "))
+            "Dialogue packs must load with zero errors: " .. table.concat(diag.errors or {}, "; "))
         local encPool = Catalog.Get("semantic.social.stranger.encounter")
         T.truthy(encPool and type(encPool.variants) == "table" and #encPool.variants >= 16,
             "semantic.social.stranger.encounter pool must contain standoff, reunion, rumor, and grief lines")

@@ -291,14 +291,14 @@ T.suite("combat.combat_smart_kiting", function()
         T.equal(emittedCalls[2].semanticClass, "human_hostile", "human_hostile semanticClass")
         T.equal(queuedReplies[2].role, "tactical_fallback_reply", "squadmate fallback reply role")
 
-        -- 4. Verify ConvoBlocks script contains all new tactical roles & replies
-        local convoText = T.read("ProjectHoomans", "common", "translation/EN/ConvoBlocks/combat/combat_ally_warn.convo")
-        T.contains(convoText, "role=swarm_peel", "convo has swarm_peel")
-        T.contains(convoText, "role=damage_disengage", "convo has damage_disengage")
-        T.contains(convoText, "role=ranged_strafe", "convo has ranged_strafe")
-        T.contains(convoText, "role=ranged_low_hp_fallback", "convo has ranged_low_hp_fallback")
-        T.contains(convoText, "role=tactical_cover_reply", "convo has tactical_cover_reply")
-        T.contains(convoText, "role=tactical_fallback_reply", "convo has tactical_fallback_reply")
+        -- 4. Verify Dialogue callouts pack contains all new tactical roles & replies
+        local convoText = T.read("ProjectHoomans", "common", "lua/shared/PNC/Dialogue/Combat/callouts_and_horde.lua")
+        T.contains(convoText, "swarm_peel", "dialogue has swarm_peel")
+        T.contains(convoText, "damage_disengage", "dialogue has damage_disengage")
+        T.contains(convoText, "ranged_strafe", "dialogue has ranged_strafe")
+        T.contains(convoText, "ranged_low_hp_fallback", "dialogue has ranged_low_hp_fallback")
+        T.contains(convoText, "tactical_cover_reply", "dialogue has tactical_cover_reply")
+        T.contains(convoText, "tactical_fallback_reply", "dialogue has tactical_fallback_reply")
     end)
 
     T.test("anti_swarm_avoid_and_toggleable_dont_attack_mode", function()

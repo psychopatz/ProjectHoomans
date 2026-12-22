@@ -224,6 +224,70 @@ function Transport.ResolveLine(rec, opts)
     end
     if opts.inCombat ~= nil then context.inCombat = opts.inCombat == true end
 
+    local mergedTokens = copyShallow(opts.tokens)
+    if profile then
+        if mergedTokens["slot.bond.vocative"] == nil then mergedTokens["slot.bond.vocative"] = profile.bondVocative end
+        if mergedTokens["slot.bond.noun"] == nil then mergedTokens["slot.bond.noun"] = profile.bondNoun end
+    end
+    if mergedTokens["speaker.name"] == nil or cleanText(mergedTokens["speaker.name"]) == nil then
+        mergedTokens["speaker.name"] = TokenFormatter.FirstTokenName(
+            rec.name or rec.fullName or rec.displayName
+        )
+    end
+    local listenerActor = opts.listener or opts.addressee
+    if mergedTokens["listener.name"] == nil or cleanText(mergedTokens["listener.name"]) == nil then
+        local addr = type(listenerActor) == "table" and listenerActor or nil
+        local refMod = PNC.ActorReference or (PNC.ConvoEngine and PNC.ConvoEngine.ActorReference)
+        local addrAllowed = addr == nil
+            or (addr.identityKnown ~= false and addr.isUnknown ~= true
+                and (not refMod or type(refMod.KnowsName) ~= "function" or refMod.KnowsName(rec, addr) == true))
+        local rawListener = addrAllowed and addr
+            and (addr.name or addr.fullName or addr.displayName) or nil
+        if rawListener == nil then
+            if context.playerNameKnown == true then
+                rawListener = opts.listenerName or opts.addresseeName or context.listenerName
+                    or context.addresseeName or context.playerAddressName or context.playerName
+            elseif context.playerNameKnown == false then
+                rawListener = context.playerAddressName or context.player
+            else
+                rawListener = opts.listenerName or opts.addresseeName or context.targetName
+            end
+        end
+        if rawListener == nil and context.npcIdentityKnown == true then
+            rawListener = context.npcName
+        end
+        mergedTokens["listener.name"] = TokenFormatter.FirstTokenName(rawListener)
+    else
+        mergedTokens["listener.name"] = TokenFormatter.CleanName(mergedTokens["listener.name"])
+    end
+    if mergedTokens["scene.location"] == nil then
+        mergedTokens["scene.location"] = TokenFormatter.CleanLocation(
+            opts.sceneLocation or opts.locationLabel or context.sceneLocation
+            or context.locationLabel or context.locationName or context.zoneName
+            or context.settlementName or context.roomName or rec.zoneName
+            or rec.locationName or rec.settlementName or rec.roomName
+        )
+    elseif cleanText(mergedTokens["scene.location"]) == nil then
+        mergedTokens["scene.location"] = nil
+    end
+    if mergedTokens["scene.clock"] == nil or cleanText(mergedTokens["scene.clock"]) == nil then
+        mergedTokens["scene.clock"] = TokenFormatter.CleanName(
+            opts.sceneClock or context.sceneClock or context.timeOfDay
+        )
+    end
+    if type(TokenFormatter.AttachPronouns) == "function" then
+        TokenFormatter.AttachPronouns(mergedTokens, "speaker", rec)
+        if type(listenerActor) == "table" or listenerActor ~= nil then
+            TokenFormatter.AttachPronouns(mergedTokens, "listener", listenerActor)
+        end
+        if type(opts.target) == "table" or opts.target ~= nil then
+            TokenFormatter.AttachPronouns(mergedTokens, "target", opts.target)
+        end
+    end
+    if context.tokens == nil then
+        context.tokens = mergedTokens
+    end
+
     local dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
     local hasRecent = dir and type(dir.HasRecentRealization) == "function" and dir.HasRecentRealization or nil
     local speakerID = tostring(rec.id)
@@ -355,66 +419,6 @@ function Transport.ResolveLine(rec, opts)
                     })
                 end
             end
-        end
-    end
-    local mergedTokens = copyShallow(opts.tokens)
-    if profile then
-        if mergedTokens["slot.bond.vocative"] == nil then mergedTokens["slot.bond.vocative"] = profile.bondVocative end
-        if mergedTokens["slot.bond.noun"] == nil then mergedTokens["slot.bond.noun"] = profile.bondNoun end
-    end
-    if mergedTokens["speaker.name"] == nil or cleanText(mergedTokens["speaker.name"]) == nil then
-        mergedTokens["speaker.name"] = TokenFormatter.FirstTokenName(
-            rec.name or rec.fullName or rec.displayName
-        )
-    end
-    local listenerActor = opts.listener or opts.addressee
-    if mergedTokens["listener.name"] == nil or cleanText(mergedTokens["listener.name"]) == nil then
-        local addr = type(listenerActor) == "table" and listenerActor or nil
-        local ref = PNC.ActorReference or (PNC.ConvoEngine and PNC.ConvoEngine.ActorReference)
-        local addrAllowed = addr == nil
-            or (addr.identityKnown ~= false and addr.isUnknown ~= true
-                and (not ref or type(ref.KnowsName) ~= "function" or ref.KnowsName(rec, addr) == true))
-        local rawListener = addrAllowed and addr
-            and (addr.name or addr.fullName or addr.displayName) or nil
-        if rawListener == nil then
-            if context.playerNameKnown == true then
-                rawListener = opts.listenerName or opts.addresseeName or context.listenerName
-                    or context.addresseeName or context.playerAddressName or context.playerName
-            elseif context.playerNameKnown == false then
-                rawListener = context.playerAddressName or context.player
-            else
-                rawListener = opts.listenerName or opts.addresseeName or context.targetName
-            end
-        end
-        if rawListener == nil and context.npcIdentityKnown == true then
-            rawListener = context.npcName
-        end
-        mergedTokens["listener.name"] = TokenFormatter.FirstTokenName(rawListener)
-    else
-        mergedTokens["listener.name"] = TokenFormatter.CleanName(mergedTokens["listener.name"])
-    end
-    if mergedTokens["scene.location"] == nil then
-        mergedTokens["scene.location"] = TokenFormatter.CleanLocation(
-            opts.sceneLocation or opts.locationLabel or context.sceneLocation
-            or context.locationLabel or context.locationName or context.zoneName
-            or context.settlementName or context.roomName or rec.zoneName
-            or rec.locationName or rec.settlementName or rec.roomName
-        )
-    elseif cleanText(mergedTokens["scene.location"]) == nil then
-        mergedTokens["scene.location"] = nil
-    end
-    if mergedTokens["scene.clock"] == nil or cleanText(mergedTokens["scene.clock"]) == nil then
-        mergedTokens["scene.clock"] = TokenFormatter.CleanName(
-            opts.sceneClock or context.sceneClock or context.timeOfDay
-        )
-    end
-    if type(TokenFormatter.AttachPronouns) == "function" then
-        TokenFormatter.AttachPronouns(mergedTokens, "speaker", rec)
-        if type(listenerActor) == "table" or listenerActor ~= nil then
-            TokenFormatter.AttachPronouns(mergedTokens, "listener", listenerActor)
-        end
-        if type(opts.target) == "table" or opts.target ~= nil then
-            TokenFormatter.AttachPronouns(mergedTokens, "target", opts.target)
         end
     end
     if Lexicon and type(Lexicon.Expand) == "function" then

@@ -1,7 +1,7 @@
 -- Immersive branching for "Tell me about yourself", relationship-gated
 -- identity refusals, and repeat-ask annoyance when the player keeps asking
 -- for facts the NPC already disclosed.
--- All authored prose lives in repeat_ask_and_about_you.convo (ConvoDSL).
+-- All authored prose lives in PNC/Dialogue/ (self-registering).
 
 local RepeatAsk = {}
 

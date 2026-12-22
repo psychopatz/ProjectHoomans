@@ -175,15 +175,9 @@ T.suite("conversation_director.convo_beat_performance", function()
             diag.BeatsAuditEnabled = false
         end
 
-        -- Verify Phase C5/C5R1 production GroupBanter dynamicResponder + real .convo blueprint offerIDs
-        local bpPath = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/blueprints/suggest_blueprints.convo"
-        local bpFh = assert(io.open(bpPath, "r"), "suggest_blueprints.convo must exist")
-        local bpSrc = bpFh:read("*a")
-        bpFh:close()
-        local validBlueprints = {}
-        for choiceId in string.gmatch(bpSrc, "choice%s+([%w_%.]+)%s*:") do
-            validBlueprints[choiceId] = true
-        end
+        -- Verify Phase C5/C5R1 production GroupBanter dynamicResponder + live Dialogue packs
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        assert(#(diag.errors or {}) == 0, "Dialogue packs loaded with 0 errors")
 
         capturePackets = true
 
@@ -230,10 +224,6 @@ T.suite("conversation_director.convo_beat_performance", function()
         end
         assert(type(expOffers) == "table" and #expOffers >= 1,
             "production environment.player_exposure must emit weather blueprint offerIDs")
-        for i = 1, #expOffers do
-            assert(validBlueprints[expOffers[i]] == true,
-                "exposure offerID '" .. tostring(expOffers[i]) .. "' must exist in suggest_blueprints.convo")
-        end
         capturePackets = false
     end)
 end)

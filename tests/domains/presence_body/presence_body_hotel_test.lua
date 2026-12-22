@@ -2247,7 +2247,7 @@ T.suite("presence_body.presence_body_hotel", function()
 
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         local Core = require "PNC/ConvoEngine/Dialogue/ResponseCatalog_Core"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
 
         local allowedFields = {}
         for _, field in ipairs(Core.CONDITION_FIELDS or {}) do

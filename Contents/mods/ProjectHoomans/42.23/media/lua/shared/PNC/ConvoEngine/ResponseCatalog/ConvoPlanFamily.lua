@@ -372,28 +372,6 @@ local function installFromResponseCatalog(registry, planID, installAs, options, 
     end
     if type(catalog) ~= "table" then return nil end
 
-    local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
-    if type(dsl) ~= "table" and type(require) == "function" then
-        local okDsl, loadedDsl = pcall(require, "PNC/ConvoEngine/ConvoDSL/ConvoDSL")
-        if okDsl and type(loadedDsl) == "table" then
-            dsl = loadedDsl
-        end
-    end
-    if type(dsl) == "table" then
-        local loader = dsl.Loader
-        local inStep = type(loader) == "table" and loader._inStep == true
-        if not inStep then
-            if type(dsl.EnsureActiveLanguage) == "function" then
-                dsl.EnsureActiveLanguage()
-            end
-            if type(dsl.PendingCount) == "function" and dsl.PendingCount() > 0
-                and type(dsl.EnsurePoolLoaded) == "function"
-            then
-                dsl.EnsurePoolLoaded(planID)
-            end
-        end
-    end
-
     local pool, matchedPoolID, variantSuffix = lookupCatalogPool(catalog, planID)
     if type(pool) ~= "table" or type(pool.variants) ~= "table" or #pool.variants == 0 then
         return nil
@@ -433,8 +411,18 @@ local function installFromResponseCatalog(registry, planID, installAs, options, 
 
     for _, variant in ipairs(pool.variants) do
         if type(variant) == "table" and variantMatchesSuffix(variant, matchedPoolID, variantSuffix) then
-            local fallback = type(variant.fallback) == "string" and variant.fallback or ""
-            if fallback ~= "" then
+            local candidateLines = {}
+            if type(variant.lines) == "table" and #variant.lines > 0 then
+                for _, line in ipairs(variant.lines) do
+                    local text = (type(line) == "table" and line.text) or line
+                    if type(text) == "string" and text ~= "" then
+                        candidateLines[#candidateLines + 1] = text
+                    end
+                end
+            elseif type(variant.fallback) == "string" and variant.fallback ~= "" then
+                candidateLines[1] = variant.fallback
+            end
+            for _, fallback in ipairs(candidateLines) do
                 local when = type(variant.when) == "table" and variant.when or nil
                 local rawStyle = variantSuffix and "neutral"
                     or variant.personalityStyle

@@ -22,13 +22,8 @@ Core.install(Catalog)
 registerCatalog(Catalog, Core)
 installSelection(Catalog, Core)
 
--- Runtime .convo language packs in media/translation/ConvoBlocks/<LANG>/
--- are the single authored response authority (no offline codebuilder needed).
-local ConvoDSL = PNC.ConvoEngine.ConvoDSL
-    or require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-if type(ConvoDSL) == "table" and type(ConvoDSL.EnsureActiveLanguage) == "function" then
-    ConvoDSL.EnsureActiveLanguage()
-end
+-- Self-registering Lua Dialogue packs under PNC/Dialogue/ are the single
+-- authored response authority.
 
 registerConversationPools(
     Catalog,

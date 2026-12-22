@@ -1,5 +1,5 @@
--- Static & runtime guard: enforces the zero-shim ConvoDSL token & filter
--- standard across all .convo files and validates PsychopatzCore.ConvoEngine
+-- Static & runtime guard: enforces the zero-shim Dialogue token & filter
+-- standard across all  Dialogue files and validates PsychopatzCore.ConvoEngine
 -- TextFilters (|duration, |ordinal, |possessive) and SceneLock diagnostics.
 -- @allow-fault-injection: toggles BeatsAuditEnabled for unresolved token leak test
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
@@ -34,15 +34,15 @@ T.test("all_convo_files_conform_to_canonical_token_and_filter_standard", functio
     local TextFilters = require("PsychopatzCore/ConvoEngine/TextFilters")
     local allowedFilters = TextFilters.LangFilters.EN
 
-    local root = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks"
-    local pipe = io.popen('find "' .. root .. '" -type f -name "*.convo" | sort')
-    T.truthy(pipe ~= nil, "find command available for ConvoBlocks scan")
+    local root = "Contents/mods/ProjectHoomans/common/media/lua/shared/PNC/Dialogue"
+    local pipe = io.popen('find "' .. root .. '" -type f -name "*.lua" | sort')
+    T.truthy(pipe ~= nil, "find command available for Dialogue scan")
     local files = {}
     for line in pipe:lines() do
         if line ~= "" then files[#files + 1] = line end
     end
     pipe:close()
-    T.truthy(#files > 10, "expected to scan ConvoBlocks .convo files")
+    T.truthy(#files > 10, "expected to scan Dialogue .lua files")
 
     local violations = {}
     for i = 1, #files do
@@ -75,7 +75,7 @@ T.test("all_convo_files_conform_to_canonical_token_and_filter_standard", functio
             end
         end
     end
-    T.equal(#violations, 0, "ConvoDSL token/filter violations:\n" .. table.concat(violations, "\n"))
+    T.equal(#violations, 0, "Dialogue token/filter violations:\n" .. table.concat(violations, "\n"))
 end)
 
 T.test("core_text_filters_duration_ordinal_possessive_and_scenelock_diagnostics", function()

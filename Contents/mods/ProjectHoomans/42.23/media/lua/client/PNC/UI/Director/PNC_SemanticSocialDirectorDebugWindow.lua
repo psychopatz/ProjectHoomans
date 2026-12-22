@@ -166,10 +166,10 @@ function ISPNCSemanticSocialDirectorDebugWindow:createChildren()
         })
     end
 
-    -- Tab 1: CONVO DIALOGUES (all detected .convo pools + selected variants + live resolution trace)
+    -- Tab 1: CONVO DIALOGUES (all detected Dialogue pools + selected variants + live resolution trace)
     self.convoSearch = UI.CreateTextEntry(self, {
         x = 0, y = 0, width = 240, height = 24,
-        tooltip = "Filter detected .convo dialogue pools...",
+        tooltip = "Filter detected Dialogue pools...",
     })
     self.convoSearch.onTextChange = function() self:refreshConvoDialogues() end
     self.convoPoolsList = UI.CreateList(self, {
@@ -357,7 +357,7 @@ function ISPNCSemanticSocialDirectorDebugWindow:refreshConvoDialogues()
     self.convoTraceList:clear()
     if #traces == 0 then
         self.convoTraceList:addItem("none", {
-            label = "No live .convo resolution traces captured yet",
+            label = "No live Dialogue resolution traces captured yet",
             detail = "Click ENABLE AUDIT, then wait or click PROBE LOCAL BEAT to see hits/misses.",
         })
     else
@@ -377,7 +377,7 @@ function ISPNCSemanticSocialDirectorDebugWindow:refreshSelectedConvoPool()
     local item = selected(self.convoPoolsList)
     if not item or type(item.pool) ~= "table" then
         self.convoPoolDetails:addItem("none", {
-            label = "Select a detected .convo dialogue pool on the left",
+            label = "Select a detected Dialogue pool on the left",
             detail = "Total detected pools: " .. tostring(self.detectedPoolCount or 0),
         })
         return

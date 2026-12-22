@@ -124,9 +124,9 @@ local function resolveActiveLanguage(explicit)
     if explicit ~= nil and tostring(explicit) ~= "" then
         return string.upper(tostring(explicit))
     end
-    local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL
-    if type(dsl) == "table" and type(dsl.ActiveLanguage) == "function" then
-        return dsl.ActiveLanguage()
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    if type(dlg) == "table" and type(dlg.ActiveLanguage) == "function" then
+        return dlg.ActiveLanguage()
     end
     local manager = rawget(_G, "CustomTranslationManager")
         or (PsychopatzCore and PsychopatzCore.CustomTranslationManager)

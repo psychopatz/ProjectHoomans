@@ -1,7 +1,7 @@
 -- Singular Command-to-IR & Dialogue Bridge.
 -- Normalizes UI buttons (Colonist Activities, Task tab, Access Inventory),
 -- right-click context menu orders, and player emotes into canonical Semantic IR
--- and emits context-aware ConvoDSL acknowledgments through SpeechTransport.
+-- and emits context-aware Dialogue acknowledgments through SpeechTransport.
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}

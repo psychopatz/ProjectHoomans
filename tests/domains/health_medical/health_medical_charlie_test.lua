@@ -739,7 +739,7 @@ T.suite("health_medical.health_medical_charlie", function()
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require "PNC/ConvoEngine/SpeechRealization"
         require "PNC/ConvoEngine/Social/Reaction"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
         local Suggestions = require "PNC/ConvoEngine/Dialogue/Suggestions"
         require "PNC/ConvoEngine/Dialogue/FlowKernel"
         require "PNC/ConvoEngine/Dialogue/LocalResponse"

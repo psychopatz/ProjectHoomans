@@ -1,5 +1,5 @@
 -- Unified Conversation UI + Headless InputBox controller for Looter Tolls.
--- Replaces the legacy standalone ISPNCFactionTollWindow with ConvoDSL story
+-- Replaces the legacy standalone ISPNCFactionTollWindow with DialogueStories
 -- choices and free-text semantic input.
 PNC = PNC or {}
 PNC.FactionTollConversation = PNC.FactionTollConversation or {}
@@ -17,11 +17,33 @@ local function activeStoryID(demand)
 end
 
 local function resolveStoryOffers(demand)
+    local sid = activeStoryID(demand)
     local flowReg = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.FlowRegistry or nil
-    if not flowReg or type(flowReg.GetNode) ~= "function" then return nil end
-    local node = flowReg.GetNode(activeStoryID(demand))
-    return type(node) == "table" and type(node.branchOffers) == "table" and node.branchOffers or nil
+    if flowReg and type(flowReg.GetNode) == "function" then
+        local node = flowReg.GetNode(sid)
+        if type(node) == "table" and type(node.branchOffers) == "table" then
+            return node.branchOffers
+        end
+    end
+    local storiesMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    local story = storiesMod and type(storiesMod.Get) == "function" and storiesMod.Get(sid) or nil
+    if type(story) == "table" and type(story.choices) == "table" then
+        local out = {}
+        for i = 1, #story.choices do
+            local c = story.choices[i]
+            if type(c) == "table" then
+                out[#out + 1] = {
+                    id = c.id,
+                    labelFallback = c.label,
+                    utteranceFallback = (type(c.say) == "table" and c.say[1]) or c.say or c.label,
+                }
+            end
+        end
+        return out
+    end
+    return nil
 end
 
 local function resolvePlayerDecisionLine(choice, demand, opts)

@@ -413,7 +413,6 @@ function Service.StartSession(spec)
         participants = participants,
         hooks = spec.hooks,
         catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil,
-        convoDSL = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil,
         lexicon = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil,
         tokenFormatter = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil,
         nowHours = worldAgeHours(),

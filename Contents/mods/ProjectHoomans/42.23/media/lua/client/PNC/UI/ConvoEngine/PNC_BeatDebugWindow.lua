@@ -1,7 +1,7 @@
 -- Dedicated 2-tab ConvoEngine Beat Debug UI:
 --   Tab 1 (OVERVIEW): live beat engine telemetry, cached variables, and recent usage.
 --   Tab 2 (BEAT TESTER): select nearby NPCs + Player into the cast, pick any
---   registered .convo beat + optional context overrides, and execute it live in-game.
+--   registered Dialogue beat + optional context overrides, and execute it live in-game.
 
 require "PsychopatzCore/UI/PsychopatzUI"
 require "ISUI/ISComboBox"
@@ -105,7 +105,7 @@ function ISPNCBeatDebugWindow:createChildren()
     })
     self.recentList = UI.CreateList(self, { itemHeight = 38, doDrawItem = drawTwoLineRow })
 
-    -- Tab 2: Local X-Ray widgets (16-tile NPC inspector + .convo resolution trace)
+    -- Tab 2: Local X-Ray widgets (16-tile NPC inspector + Dialogue resolution trace)
     self.bubbleNPCList = UI.CreateList(self, { itemHeight = 38, doDrawItem = drawTwoLineRow })
     self.convoTraceList = UI.CreateList(self, { itemHeight = 38, doDrawItem = drawTwoLineRow })
 
@@ -315,9 +315,9 @@ function ISPNCBeatDebugWindow:refreshXRay()
     local convo = Model.CollectConvoTraces(32)
     clearList(self.convoTraceList)
     if #convo == 0 then
-        self.convoTraceList:addItem("No .convo traces yet", {
-            label = "No .convo resolution traces yet",
-            detail = "Enable ProjectHoomans.BeatsAudit in Debug Hub to record .convo traces.",
+        self.convoTraceList:addItem("No Dialogue traces yet", {
+            label = "No Dialogue resolution traces yet",
+            detail = "Enable ProjectHoomans.BeatsAudit in Debug Hub to record Dialogue traces.",
         })
     else
         for _, row in ipairs(convo) do

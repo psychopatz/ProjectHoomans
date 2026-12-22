@@ -2377,21 +2377,10 @@ T.suite("presence_body.presence_body_india", function()
             }
         end
 
-        -- 1. Load & verify both relief .convo packs
+        -- 1. Load & verify unified Lua Dialogue packs (relief pools)
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-        local convoFiles = {
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_exposure_relief.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/needs/needs_relief.convo",
-        }
-        for _, path in ipairs(convoFiles) do
-            local fh = assert(io.open(path, "r"), "convo file exists: " .. path)
-            local text = fh:read("*a")
-            fh:close()
-            local script, err = ConvoDSL.ParseText(text, path, "EN")
-            T.equal(err, nil, "parse clean: " .. path)
-            ConvoDSL.ApplyScripts({ script }, "EN")
-        end
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#diag.errors, 0, "Dialogue packs load with 0 errors")
 
         local reliefChecks = {
             { "semantic.world.exposure.relief", "out_of_rain_open" },

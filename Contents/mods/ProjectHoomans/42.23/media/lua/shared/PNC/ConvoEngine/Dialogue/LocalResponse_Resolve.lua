@@ -262,13 +262,13 @@ function Response.Resolve(ir, state, context, branch)
             return {
                 dialogueAct = "GREET_ACKNOWLEDGED",
                 selectionSource = "flow_pool",
-                responsePool = "semantic.flow.greeting.opening",
+                responsePool = "actor.opening.lead",
                 templateID = "flow.greeting.opening.default",
                 fallback = "State your business. Keep your distance.",
                 args = {},
             }
         end
-        return catalogResponse("semantic.greeting", ir, state, context, {
+        return catalogResponse("actor.opening.lead", ir, state, context, {
             topic = state and state.currentTopic,
         })
     end

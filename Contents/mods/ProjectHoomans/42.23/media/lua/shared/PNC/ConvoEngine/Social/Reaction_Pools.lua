@@ -27,16 +27,6 @@ local DIRECT_EVENT_POOLS = {
     world_event_food_crisis = "semantic.world.event.food_crisis",
     world_event_raider_surge = "semantic.world.event.raider_surge",
     world_event_surplus = "semantic.world.event.surplus",
-    bandit_attack = "semantic.compat.bandits.hooman_hurt",
-    necroa_mask_removed = "semantic.compat.necroa.mask_warning",
-    necroa_player_mask_removed = "semantic.compat.necroa.player_mask_removed",
-    projectalife_meta = "semantic.compat.projectalife.meta",
-    projectalife_meta_event = "semantic.compat.projectalife.meta",
-    projectalife_encounter = "semantic.compat.projectalife.encounter",
-    projectalife_faction_stance = "semantic.compat.projectalife.faction",
-    projectalife_faction_conflict = "semantic.compat.projectalife.faction",
-    companion_dog_greeting = "semantic.compat.companion_dogs.greeting",
-    companion_dog_feed = "semantic.compat.companion_dogs.feed",
     incapacitated_call = "semantic.medical.distress.call",
     ["social.incapacitated_call"] = "semantic.medical.distress.call",
     incapacitated_update = "semantic.medical.distress.update",
@@ -67,6 +57,14 @@ local KILL_STYLES = {
     aggressive = true, supportive = true, shaken = true,
     brave = true, reserved = true, cold = true, practical = true,
 }
+
+-- Plug-in registration for optional mod compat packs (Dialogue/Compat/*.lua).
+function Reactions.RegisterEventPool(eventType, poolID)
+    local key = string.lower(tostring(eventType or ""))
+    if key == "" or type(poolID) ~= "string" or poolID == "" then return false end
+    DIRECT_EVENT_POOLS[key] = poolID
+    return true
+end
 
 function Reactions.PoolFor(spec)
     if spec.poolID then return tostring(spec.poolID) end

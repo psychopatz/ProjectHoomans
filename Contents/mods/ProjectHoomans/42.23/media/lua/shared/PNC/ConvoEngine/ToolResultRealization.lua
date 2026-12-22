@@ -234,13 +234,17 @@ local function buildDetailed(result, context)
         salt = resultSalt(result, context),
     })
     if not semantic then return nil, "semantic_tool_reply_unavailable" end
+    local speechCtx = semanticContext(result, context)
+    if speechCtx.phraseSalt == nil then
+        speechCtx.phraseSalt = resultSalt(result, context)
+    end
     local rendered = SpeechRealization.Apply({
         selectionID = semantic.realizationID,
         templateID = semantic.templateID,
         fallback = semantic.fallback,
         args = args,
         plan = semantic.responsePlan,
-    }, semanticContext(result, context))
+    }, speechCtx)
     if type(rendered) == "table" then
         local renderedTurn = type(rendered.renderPlan) == "table"
             and rendered.renderPlan.turns

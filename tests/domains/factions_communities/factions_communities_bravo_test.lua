@@ -4053,7 +4053,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         require "PNC/ConvoEngine/TokenFormatter"
         require "PNC/ConvoEngine/Lexicon"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
         local GroupFloor = require "PNC/ConvoEngine/GroupFloor"
 
         local Catalog = PNC.ConvoEngine.ResponseCatalog

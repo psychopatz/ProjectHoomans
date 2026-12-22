@@ -109,7 +109,7 @@ return {
                 ["onMatch"] = "complete",
                 ["onRefuse"] = "cancel",
                 ["onUnrelated"] = "suspend",
-                ["responsePool"] = "semantic.flow.greeting.opening",
+                ["responsePool"] = "actor.opening.lead",
             },
             ["complete"] = {
                 ["responsePool"] = "semantic.flow.greeting.followup",

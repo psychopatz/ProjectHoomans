@@ -202,7 +202,7 @@ function Audience.FindNearbyAlliedPlayer(speaker, maxRadius, opts)
     return best
 end
 
--- Build normalized audience addressing tokens & ConvoDSL context flags.
+-- Build normalized audience addressing tokens & Dialogue context flags.
 -- `listeners` is an optional list of NPC/player listener tables.
 function Audience.Resolve(speaker, listeners, opts)
     opts = type(opts) == "table" and opts or {}

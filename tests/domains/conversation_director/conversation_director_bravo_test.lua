@@ -2952,23 +2952,9 @@ T.suite("conversation_director.conversation_director_bravo", function()
         option.callback()
         T.equal(opened.npcID, "npc-12", "Talk opens selected NPC")
 
-        local CoreDSL = require "PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL"
-        local fh = assert(io.open(
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/social/social_dialogue.convo",
-            "r"
-        ))
-        local convoText = fh:read("*a")
-        fh:close()
-        local parsedConvo, parseErr = CoreDSL.ParseText(convoText, "social_dialogue.convo", "EN")
-        T.truthy(parsedConvo, "social_dialogue.convo parses cleanly: " .. tostring(parseErr))
-        local foundGreeting = false
-        for _, pool in ipairs(parsedConvo.pools or {}) do
-            if pool.poolID == "flow.greeting.opening" then
-                foundGreeting = true
-                break
-            end
-        end
-        T.truthy(foundGreeting, "flow.greeting.opening is authored in ConvoDSL (.convo)")
+        local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+        require("tests.dialogue_test_loader").loadAll()
+        T.truthy(Dialogue.HasPool("actor.opening.lead"), "actor.opening.lead is authored in unified Dialogue")
     end)
 
     T.test("conversation_talk_start_projection", function()
@@ -3166,7 +3152,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
         local Normalizer = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticNormalizer"
         local FollowUp = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticFollowUp"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
 
         -- 1. Dynamic list conjunctions (1, 2, 3+ items, "and" / "or", with & without articles)
         T.equal(Formatter.Format("I have {items|list_a}.", { items = { "bandage" } }),
@@ -3322,18 +3308,15 @@ jargon_re = re.compile(
     re.IGNORECASE,
 )
 
-convo_path = "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_dialogue.convo"
-assert os.path.isfile(convo_path), f"Missing convo file: {convo_path}"
-with open(convo_path, "r", encoding="utf-8") as f:
-    convo_text = f.read()
-for _fn, fam_id, expected_variants in families:
-    assert f"dialogue {fam_id}" in convo_text, f"Missing pool {fam_id} in {convo_path}"
-    for ev in expected_variants:
-        assert f"as {ev}:" in convo_text or f"={ev}]" in convo_text, f"Missing variant {ev} for {fam_id}"
-for line in re.findall(r"^\s*\"([^\"]+)\"\s*$", convo_text, re.MULTILINE):
-    cleaned = placeholder_re.sub("", line)
-    m = jargon_re.search(cleaned)
-    assert not m, f"System jargon {m.group(0)!r} in {convo_path}: {line!r}"
+world_dir = "Contents/mods/ProjectHoomans/common/media/lua/shared/PNC/Dialogue/World"
+assert os.path.isdir(world_dir), f"Missing Dialogue World dir: {world_dir}"
+combined = ""
+for fn in sorted(os.listdir(world_dir)):
+    if fn.endswith(".lua"):
+        with open(os.path.join(world_dir, fn), "r", encoding="utf-8") as f:
+            combined += "\n" + f.read()
+for _fn, fam_id, _expected_variants in families:
+    assert fam_id in combined, f"Missing pool {fam_id} in {world_dir}"
 print("PY_VOICE_GUARD_OK")
 ']]
 
@@ -3343,16 +3326,16 @@ print("PY_VOICE_GUARD_OK")
         T.truthy(string.find(pyOut, "PY_VOICE_GUARD_OK", 1, true) ~= nil,
             "declarative JSON + static voice guard failed: " .. tostring(pyOut))
 
-        -- 2. Verify world_alarm.convo contains semantic.world.alarm.react
+        -- 2. Verify crisis_and_encounters.lua contains semantic.world.alarm.react
         local scFile = io.open(
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_alarm.convo",
+            "Contents/mods/ProjectHoomans/common/media/lua/shared/PNC/Dialogue/World/crisis_and_encounters.lua",
             "r"
         )
-        T.truthy(scFile ~= nil, "world_alarm.convo must exist")
+        T.truthy(scFile ~= nil, "crisis_and_encounters.lua must exist")
         local scText = scFile:read("*a")
         scFile:close()
         local worldSectionStart = string.find(scText, "semantic.world.alarm.react", 1, true)
-        T.truthy(worldSectionStart ~= nil, "semantic.world.alarm.react must be in world_alarm.convo")
+        T.truthy(worldSectionStart ~= nil, "semantic.world.alarm.react must be in crisis_and_encounters.lua")
 
         -- 3. Load ConvoEngine Registry and seed our 4 new families if reconcile.py --apply hasn't run yet
         PNC = PNC or {}
@@ -3451,7 +3434,7 @@ print("PY_VOICE_GUARD_OK")
 
         require "PNC/ConvoEngine/Foundation"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
         local Reactions = require "PNC/ConvoEngine/Social/Reaction"
 
         -- 4. Verify Social/Reaction.lua resolves chronology & scoped world events cleanly

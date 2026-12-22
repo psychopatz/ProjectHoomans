@@ -474,16 +474,14 @@ function Beats.LogAuditSnapshot(reason, at)
     if type(cat) == "table" then
         convoPools = tonumber(cat.POOL_COUNT) or 0
     end
-    local dsl = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
-    if type(dsl) == "table" then
-        if type(dsl.PendingCount) == "function" then
-            convoPending = tonumber(dsl.PendingCount()) or 0
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    if type(dlg) == "table" then
+        if type(dlg._pools) == "table" then
+            convoPools = 0
+            for _ in pairs(dlg._pools) do convoPools = convoPools + 1 end
         end
-        if type(dsl.GetDiagnostics) == "function" then
-            local diag = dsl.GetDiagnostics()
-            if type(diag) == "table" and type(diag.errors) == "table" then
-                convoErrors = #diag.errors
-            end
+        if type(dlg._diagnostics) == "table" and type(dlg._diagnostics.errors) == "table" then
+            convoErrors = #dlg._diagnostics.errors
         end
     end
 

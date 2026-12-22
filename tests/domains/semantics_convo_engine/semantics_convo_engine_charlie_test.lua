@@ -2868,13 +2868,13 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
             "routine kill reaction remains non-memory")
 
         local directives = io.open(
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/commands/companion_directives.convo",
+            "Contents/mods/ProjectHoomans/common/media/lua/shared/PNC/Dialogue/Commands/orders.lua",
             "r"
         )
         local dirText = directives and directives:read("*a") or ""
         if directives then directives:close() end
         local reactions = io.open(
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/combat/combat_horde_reactions.convo",
+            "Contents/mods/ProjectHoomans/common/media/lua/shared/PNC/Dialogue/Combat/callouts_and_horde.lua",
             "r"
         )
         local reactText = reactions and reactions:read("*a") or ""
@@ -2882,9 +2882,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
 
         T.contains(dirText, "camp_rejected",
             "combat-adjacent catalog includes offerless companion rejection")
-        T.contains(reactText, "default",
+        T.contains(reactText, "fallback",
             "catalog contains generic offerless/default families")
-        T.contains(reactText, "combat.style",
+        T.contains(reactText, "combatStyle",
             "style-aware combat variants are explicit catalog predicates")
     end)
 end)

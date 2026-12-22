@@ -1,5 +1,5 @@
 -- ProjectHoomans provider for PsychopatzCore.ConvoInspector.
--- Supplies all ProjectHoomans .convo pools, nearby NPCs with human faction names,
+-- Supplies all ProjectHoomans Dialogue pools & stories, nearby NPCs with human faction names,
 -- live Beats Brain / Director telemetry (SP + MP), and labeled live beat testing.
 
 require "PsychopatzCore/Conversation/PsychopatzConvoInspector"
@@ -49,8 +49,6 @@ local function getServerBrain()
 end
 
 local function listDialogues(needle)
-    local catalog = getCatalog()
-    local pools = catalog and (catalog.POOLS or catalog.Pools or catalog.pools or (catalog.GetPools and catalog.GetPools())) or {}
     local model = PNC.BeatDebugModel
     local hitCounts = model and model.hitCounts or {}
     local brain = getServerBrain()
@@ -60,9 +58,72 @@ local function listDialogues(needle)
         if pid ~= "" then traceHits[pid] = (traceHits[pid] or 0) + 1 end
     end
     local out = {}
+    local seen = {}
+
+    -- Unified DialogueStories
+    local storiesMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    local stories = (storiesMod and type(storiesMod._stories) == "table" and storiesMod._stories) or {}
+    for storyID, story in pairs(stories) do
+        local idStr = tostring(storyID)
+        if not seen[idStr] and (needle == "" or string.find(string.lower(idStr), needle, 1, true)) then
+            seen[idStr] = true
+            local preview = {}
+            local opening = type(story) == "table" and story.opening or nil
+            if type(opening) == "string" and opening ~= "" then
+                preview[#preview + 1] = { id = "opening", text = opening }
+            elseif type(opening) == "table" then
+                for i = 1, math.min(#opening, 5) do
+                    preview[#preview + 1] = { id = "opening#" .. tostring(i), text = tostring(opening[i]) }
+                end
+            end
+            out[#out + 1] = {
+                id = idStr,
+                provider = "ProjectHoomans",
+                providerLabel = "Project Hoomans",
+                variantCount = #preview,
+                hits = (hitCounts[idStr] or 0) + (traceHits[idStr] or 0),
+                variants = preview,
+            }
+        end
+    end
+
+    -- Unified Dialogue pools
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    local dlgPools = (dlg and type(dlg._pools) == "table" and dlg._pools) or {}
+    for poolID, pool in pairs(dlgPools) do
+        local idStr = tostring(poolID)
+        if not seen[idStr] and (needle == "" or string.find(string.lower(idStr), needle, 1, true)) then
+            seen[idStr] = true
+            local rawVariants = type(pool) == "table" and (pool.variants or {}) or {}
+            local preview = {}
+            for i = 1, math.min(#rawVariants, 30) do
+                local v = rawVariants[i]
+                local line = type(v) == "table" and type(v.lines) == "table" and v.lines[1]
+                    or (type(v) == "table" and (v.fallback or v.text))
+                    or v
+                preview[#preview + 1] = {
+                    id = type(v) == "table" and tostring(v.id or ("line_" .. tostring(i))) or ("line_" .. tostring(i)),
+                    text = tostring(line or ""),
+                }
+            end
+            out[#out + 1] = {
+                id = idStr,
+                provider = "ProjectHoomans",
+                providerLabel = "Project Hoomans",
+                variantCount = #rawVariants,
+                hits = (hitCounts[idStr] or 0) + (traceHits[idStr] or 0),
+                variants = preview,
+            }
+        end
+    end
+
+    -- Any remaining ResponseCatalog pools
+    local catalog = getCatalog()
+    local pools = catalog and (catalog.POOLS or catalog.Pools or catalog.pools or (catalog.GetPools and catalog.GetPools())) or {}
     for poolID, pool in pairs(pools) do
         local idStr = tostring(poolID)
-        if needle == "" or string.find(string.lower(idStr), needle, 1, true) then
+        if not seen[idStr] and (needle == "" or string.find(string.lower(idStr), needle, 1, true)) then
+            seen[idStr] = true
             local rawVariants = type(pool) == "table" and (pool.variants or pool) or {}
             local preview = {}
             local vCount = type(rawVariants) == "table" and #rawVariants or 0

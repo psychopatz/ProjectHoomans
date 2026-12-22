@@ -1,5 +1,5 @@
 -- Hand-maintained ProjectHoomans ConvoEngine runtime registry.
--- Spoken dialogue pools live in ConvoBlocks/**/*.convo (loaded by ConvoDSL).
+-- Spoken dialogue pools live in PNC/Dialogue/**/*.lua (self-registering).
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Registry = PNC.ConvoEngine.Registry or {}
@@ -159,25 +159,8 @@ function Registry.PlayerChoice(contentID)
     return Registry.PLAYER_CHOICES[tostring(contentID or "")]
 end
 function Registry.EnsurePlansLoaded()
-    local PlanCompiler = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConvoDSLPlanCompiler or nil
-    if type(PlanCompiler) ~= "table" then
-        local okPc, loaded = pcall(require, "PsychopatzCore/ConvoEngine/ConvoDSL/ConvoDSL_PlanCompiler")
-        if okPc and type(loaded) == "table" then PlanCompiler = loaded end
-    end
-    local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
-    if type(dsl) ~= "table" then
-        local okDsl, loaded = pcall(require, "PNC/ConvoEngine/ConvoDSL/ConvoDSL")
-        if okDsl and type(loaded) == "table" then dsl = loaded end
-    end
-    if type(dsl) == "table" and type(dsl.EnsureActiveLanguage) == "function" then
-        local loader = dsl.Loader
-        if not (type(loader) == "table" and loader._inStep == true) then
-            dsl.EnsureActiveLanguage()
-        end
-    end
-    if type(PlanCompiler) == "table" and type(PlanCompiler.SyncRegistry) == "function" then
-        PlanCompiler.SyncRegistry(Registry, nil)
-    end
+    -- Self-registering Lua Dialogue packs load directly via PZ's shared loader.
+    return true
 end
 function Registry.ConvoPlan(planID)
     local key = tostring(planID or "")

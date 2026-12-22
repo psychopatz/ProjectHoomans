@@ -165,8 +165,8 @@ local function selectAmbientTopicSeed(record, sitId, now)
         end
     end
 
-    local dsl = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
-    local hasStories = dsl and type(dsl.ResolveReaction) == "function"
+    local stories = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    local hasStories = stories and type(stories.Get) == "function" and stories.Get("convo.gossip.world") ~= nil
     if hasStories then
         storyRotationSeq = (storyRotationSeq % #STORY_GOSSIP_ROTATION) + 1
         local pick = STORY_GOSSIP_ROTATION[storyRotationSeq]
@@ -867,7 +867,7 @@ end
 
 -- Cooldown-gated player-proximity first-sight awareness (zero extra loop).
 -- Neutral/friendly calm NPCs react once when spotting a player (armed vs
--- unarmed vs known friend/lover reunion) via the compiled ConvoDSL beat.
+-- unarmed vs known friend/lover reunion) via the compiled Dialogue beat.
 Service.PLAYER_SIGHT_COOLDOWN_MS = 90000
 Service.PLAYER_SIGHT_RADIUS = 10.0
 

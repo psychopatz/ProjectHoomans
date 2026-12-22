@@ -231,24 +231,10 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
             }
         end
 
-        -- 1. Load & verify all 3 new ConvoDSL packs
+        -- 1. Load & verify unified Lua Dialogue packs
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-        local convoFiles = {
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_immersion_beats.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_building_rooms.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_territory_arrival.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_vehicle_banter.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/branches/story_quiet_moment.convo",
-        }
-        for _, path in ipairs(convoFiles) do
-            local fh = assert(io.open(path, "r"), "convo file exists: " .. path)
-            local text = fh:read("*a")
-            fh:close()
-            local script, err = ConvoDSL.ParseText(text, path, "EN")
-            T.equal(err, nil, "parse clean: " .. path)
-            ConvoDSL.ApplyScripts({ script }, "EN")
-        end
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#(diag.errors or {}), 0, "Dialogue packs load with 0 errors")
 
         local poolChecks = {
             { "semantic.world.room.notice", "room_pharmacy_open" },
@@ -284,8 +270,9 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
                 "resolved " .. c[1] .. " role=" .. c[2])
         end
 
-        local quietStory = ConvoDSL.GetStory("convo.quiet_moment.downtime")
-        T.truthy(quietStory ~= nil, "story convo.quiet_moment.downtime compiled into FlowRegistry")
+        local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
+        local quietStory = Stories.Get("convo.quiet_moment.downtime")
+        T.truthy(quietStory ~= nil, "story convo.quiet_moment.downtime registered in DialogueStories")
 
         -- 2. Verify Room-Entry + Darkness/Light + Night->Dawn watchers (actor-agnostic AI squad)
         local Beats = require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"

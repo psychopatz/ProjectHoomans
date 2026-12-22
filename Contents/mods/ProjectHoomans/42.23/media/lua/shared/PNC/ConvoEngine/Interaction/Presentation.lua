@@ -176,10 +176,6 @@ end
 
 local function realizeStoryNode(storyID, nodeID, dialogueAct, projection, actorID, options)
     if type(storyID) ~= "string" or storyID == "" then return nil end
-    local dsl = PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL or nil
-    if type(dsl) == "table" and type(dsl.EnsureActiveLanguage) == "function" then
-        pcall(dsl.EnsureActiveLanguage)
-    end
     local flowReg = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.FlowRegistry or nil
     if type(flowReg) ~= "table" or type(flowReg.GetNode) ~= "function" then

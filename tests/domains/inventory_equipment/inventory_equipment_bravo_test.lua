@@ -3761,12 +3761,11 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         T.equal(foldedFood, 2, "excess looted food descriptors fold into group provisions")
         T.equal(compGroup.resources.food, 2, "group.resources.food receives folded provision points")
 
-        -- 9. Safe-zone theft witness alert, pickup cue, ConvoDSL reload & ActorReference pronouns
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
+        -- 9. Safe-zone theft witness alert, pickup cue, Dialogue load & ActorReference pronouns
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local diag = ConvoDSL.Reload("EN")
+        local diag = require("tests.dialogue_test_loader").loadAll()
         T.equal(#(diag.errors or {}), 0,
-            "EN ConvoBlocks including world_loot.convo must load with zero errors: " .. table.concat(diag.errors or {}, "; "))
+            "Dialogue packs must load with zero errors: " .. table.concat(diag.errors or {}, "; "))
         local lootPool = Catalog.Get("semantic.social.world_loot")
         T.truthy(lootPool and type(lootPool.variants) == "table" and #lootPool.variants >= 16,
             "semantic.social.world_loot pool must contain pickup, pack_full, sustenance, and theft lines")

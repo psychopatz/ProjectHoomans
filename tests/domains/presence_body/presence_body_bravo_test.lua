@@ -858,7 +858,7 @@ T.suite("presence_body.presence_body_bravo", function()
         local Formatter = require "PNC/ConvoEngine/TokenFormatter"
         local Lexicon = require "PNC/ConvoEngine/Lexicon"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
 
         -- 1. Grammar filters: |a, |s, |plural:count, |cap, |verb, {?optional}
         T.equal(Formatter.Format("{adj|a} fight", { adj = "ugly" }), "an ugly fight", "an before vowel")

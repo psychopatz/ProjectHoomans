@@ -216,25 +216,54 @@ return function(Catalog, Core)
         return true, pool
     end
 
+    local function dialoguePoolView(key)
+        local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+        local dlg = ce and ce.Dialogue or nil
+        local pool = dlg and type(dlg._pools) == "table" and dlg._pools[key] or nil
+        if type(pool) ~= "table" or type(pool.variants) ~= "table" or #pool.variants == 0 then
+            return nil
+        end
+        local viewVariants = {}
+        local viewByID = {}
+        for i = 1, #pool.variants do
+            local v = pool.variants[i]
+            local unwrappedLines = nil
+            if type(v) == "table" and type(v.lines) == "table" then
+                unwrappedLines = {}
+                for li = 1, #v.lines do
+                    local rawLine = v.lines[li]
+                    unwrappedLines[li] = (type(rawLine) == "table" and rawLine.text) or rawLine
+                end
+            end
+            local firstLine = unwrappedLines and unwrappedLines[1] or nil
+            local entry = {
+                id = type(v) == "table" and v.id or ("v" .. tostring(i)),
+                text = firstLine,
+                fallback = firstLine,
+                lines = unwrappedLines,
+                when = type(v) == "table" and v.when or nil,
+                priority = type(v) == "table" and v.autoScore or 0,
+            }
+            viewVariants[i] = entry
+            if entry.id then viewByID[tostring(entry.id)] = entry end
+        end
+        return {
+            id = key,
+            variants = viewVariants,
+            byID = viewByID,
+        }
+    end
+
     function Catalog.GetRaw(id)
         local key = tostring(id or "")
         if key == "" then return nil end
-        return Catalog.POOLS[key]
+        return Catalog.POOLS[key] or dialoguePoolView(key)
     end
 
     function Catalog.Get(id)
         local key = tostring(id or "")
-        local pool = Catalog.POOLS[key]
-        if pool == nil and key ~= "" then
-            local dsl = PNC and PNC.ConvoEngine and PNC.ConvoEngine.ConvoDSL
-            if type(dsl) == "table" and type(dsl.PendingCount) == "function"
-                and dsl.PendingCount() > 0 and type(dsl.EnsurePoolLoaded) == "function"
-            then
-                dsl.EnsurePoolLoaded(key)
-                pool = Catalog.POOLS[key]
-            end
-        end
-        return pool
+        if key == "" then return nil end
+        return Catalog.POOLS[key] or dialoguePoolView(key)
     end
 
     -- Read the already selected variant without selecting again.  Lifecycle

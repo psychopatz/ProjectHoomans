@@ -1126,7 +1126,7 @@ T.suite("social_relationships.social_relationships_bravo", function()
         require "PNC/ConvoEngine/Lexicon"
         require "PNC/ConvoEngine/OfferRealizer"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
         require "PNC/ConvoEngine/PNC_SemanticBeatContext"
 
         local Patience = PNC.ConvoEngine.PatienceTracker

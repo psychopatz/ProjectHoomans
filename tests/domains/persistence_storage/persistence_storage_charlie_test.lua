@@ -433,27 +433,15 @@ T.suite("persistence_storage.persistence_storage_charlie", function()
 
         PNC = { Core = { Now = function() return 100000 end, NowWorldAgeHours = function() return 24 end } }
 
-        -- 1. Parse & verify all 5 new ConvoDSL packs + trait-conditioned replies
+        -- 1. Load unified Lua Dialogue packs & verify toll/surrender stories + trait-conditioned replies
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local ConvoDSL = require "PNC/ConvoEngine/ConvoDSL/ConvoDSL"
-        local files = {
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/branches/story_looter_toll.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_looter_toll.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_surrender_ceasefire.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/branches/story_surrender_mercy.convo",
-            "Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/world/world_combat_flee.convo",
-        }
-        for _, path in ipairs(files) do
-            local fh = assert(io.open(path, "r"), "convo file exists: " .. path)
-            local text = fh:read("*a")
-            fh:close()
-            local script, err = ConvoDSL.ParseText(text, path, "EN")
-            T.equal(err, nil, "parse clean: " .. path)
-            ConvoDSL.ApplyScripts({ script }, "EN")
-        end
+        local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
+        local diag = require("tests.dialogue_test_loader").loadAll()
+        T.equal(#diag.errors, 0, "Dialogue packs load with 0 errors")
+        T.equal(#diag.storyErrors, 0, "DialogueStories load with 0 errors")
 
-        T.truthy(ConvoDSL.GetStory("convo.faction.looter_toll") ~= nil, "story_looter_toll compiled")
-        T.truthy(ConvoDSL.GetStory("convo.combat.surrender_mercy") ~= nil, "story_surrender_mercy compiled")
+        T.truthy(Stories.Get("convo.faction.looter_toll") ~= nil, "story_looter_toll compiled")
+        T.truthy(Stories.Get("convo.combat.surrender_mercy") ~= nil, "story_surrender_mercy compiled")
 
         local braveReply = Catalog.Select("semantic.world.toll.demand",
             { npcID = "n1", combatReactionRole = "toll_refused_reply", speakerStyle = "brave" }, "s1")

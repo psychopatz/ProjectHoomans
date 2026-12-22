@@ -181,7 +181,7 @@ T.suite("health_medical.health_medical_alpha", function()
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require "PNC/ConvoEngine/SpeechRealization"
         require "PNC/ConvoEngine/Social/Reaction"
-        require("PNC/ConvoEngine/ConvoDSL/ConvoDSL").EnsureActiveLanguage()
+        require("tests.dialogue_test_loader").loadAll()
         require "PNC/ConvoEngine/PNC_SemanticSpeechTransport"
 
         local Wounds = require "PNC/Core/Health/PNC_NPCWounds"

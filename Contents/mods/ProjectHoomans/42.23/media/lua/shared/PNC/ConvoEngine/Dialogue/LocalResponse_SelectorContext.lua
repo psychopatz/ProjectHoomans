@@ -101,6 +101,8 @@ local function selectorContext(ir, state, context)
         identityTrust = context.identityTrust,
         pendingRequest = state and state.pendingRequest
             or context.pendingRequest,
+        hasPendingRequest = (state and state.pendingRequest ~= nil)
+            or (context.pendingRequest ~= nil),
         worldContext = world,
         timeBand = world.timeBand or time.band or context.timeBand,
         activity = activity.id,

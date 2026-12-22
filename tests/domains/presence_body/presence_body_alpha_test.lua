@@ -783,7 +783,7 @@ T.suite("presence_body.presence_body_alpha", function()
         T.equal(shelterSite.movementX, 10, "nudges away from doorway, fire, and corpse tiles (x)")
         T.equal(shelterSite.movementY, 11, "nudges onto clean indoor tile (y)")
 
-        -- 2. Event-driven world-event reaction (faceLocation + WorldKnowledge.Acquire + ConvoDSL beat)
+        -- 2. Event-driven world-event reaction (faceLocation + WorldKnowledge.Acquire + Dialogue beat)
         local emitted = {}
         local registeredHooks = {}
         PNC.ConvoEngine = {
@@ -849,7 +849,7 @@ T.suite("presence_body.presence_body_alpha", function()
         T.equal(#faced, 2, "both nearby neutrals physically face gunshot location")
         T.equal(faced[1].x, 35, "faces exact event x")
         T.equal(#acquired, 2, "both acquire the WorldKnowledge fact so they remember it in dialogue")
-        T.equal(emitted[1].eventType, "ambient.world_event.react", "emits compiled ConvoDSL world_event.react beat")
+        T.equal(emitted[1].eventType, "ambient.world_event.react", "emits compiled Dialogue world_event.react beat")
         T.equal(emitted[1].payload.topic, "meta_gunshot", "passes meta_gunshot topic")
 
         -- 3. Player-proximity first-sight awareness (armed vs reunion vs cooldown)
@@ -1681,7 +1681,7 @@ T.suite("presence_body.presence_body_alpha", function()
         T.truthy(Runner.IsActive(colonist, 10000), "behaviorScript is active on colonist.runtime")
         T.equal(#spokenLog, 1, "colonist speaks plan verification line")
         T.equal(spokenLog[1].context.beatRole, "ack_script_plan", "uses ack_script_plan beat role")
-        T.equal(spokenLog[1].text, "ack_script_plan:search the kitchen for supplies", "summary passed into ConvoDSL token")
+        T.equal(spokenLog[1].text, "ack_script_plan:search the kitchen for supplies", "summary passed into Dialogue token")
 
         -- 8c) Stop word ("okay that's enough") cancels active script cleanly and speaks ack_script_cancelled
         local pCancel = Compiler.CompileFromText("okay that's enough", colonist, playerInKitchen, { groupParticipants = participants })
