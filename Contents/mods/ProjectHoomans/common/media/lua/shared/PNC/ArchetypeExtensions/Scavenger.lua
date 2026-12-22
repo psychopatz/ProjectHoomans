@@ -1,6 +1,6 @@
 local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
 if not Actors.Archetypes:Get("scavenger") then
-    require "PsychopatzCore/Definitions/Archetypes/LoadBuiltins"
+    require "PsychopatzCore/Definitions/Archetypes/Scavenger"
 end
 
 Actors.Archetypes:Extend("scavenger", {

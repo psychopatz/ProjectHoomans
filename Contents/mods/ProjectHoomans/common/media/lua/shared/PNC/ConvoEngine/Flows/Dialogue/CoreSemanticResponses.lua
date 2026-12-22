@@ -1,5 +1,5 @@
--- Generated; do not edit by hand.
-return {
+local _Registry = require "PNC/ConvoEngine/Registry"
+return _Registry.RegisterFlows({
     {
         ["constraints"] = {
             ["all"] = {
@@ -125,4 +125,4 @@ return {
         },
         ["version"] = 1,
     },
-}
+})

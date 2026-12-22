@@ -622,6 +622,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
         T.truthy(Facts.GetProvider("npc_backstory"),
             "offline NPC backstory provider was not registered")
 
+        T.autoLoadDir(
+            "ProjectHoomans",
+            "common_shared",
+            "PNC/Conversation/Definitions/Memory/Backstories"
+        )
         local english = Facts.Resolve({
             subject = "NPC_BACKSTORY",
             slots = { kind = "former_job" },
@@ -1777,10 +1782,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
             "common_lua",
             "PNC/Conversation/Definitions/Memory/EventTypes/00_PNC_ConversationMemoryEventTypes.lua"
         )
-        T.load(
+        T.autoLoadDir(
             "ProjectHoomans",
-            "common_lua",
-            "PNC/Conversation/Definitions/Memory/GossipTemplates/00_PNC_ConversationGossipTemplates.lua"
+            "common_shared",
+            "PNC/Conversation/Definitions/Memory/GossipTemplates"
         )
         local accepted
         local reason
@@ -2546,10 +2551,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
             "common_lua",
             "PNC/Conversation/Definitions/Memory/EventTypes/00_PNC_ConversationMemoryEventTypes.lua"
         )
-        T.load(
+        T.autoLoadDir(
             "ProjectHoomans",
-            "common_lua",
-            "PNC/Conversation/Definitions/Memory/GossipTemplates/00_PNC_ConversationGossipTemplates.lua"
+            "common_shared",
+            "PNC/Conversation/Definitions/Memory/GossipTemplates"
         )
         local playerKey = "player:Alex:char_gossip"
         PNC.PlayerCharacters = {

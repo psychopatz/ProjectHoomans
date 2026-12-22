@@ -1874,10 +1874,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "common_lua",
             "PNC/Conversation/Definitions/Memory/EventTypes/00_PNC_ConversationMemoryEventTypes.lua"
         )
-        T.load(
+        T.autoLoadDir(
             "ProjectHoomans",
-            "common_lua",
-            "PNC/Conversation/Definitions/Memory/GossipTemplates/00_PNC_ConversationGossipTemplates.lua"
+            "common_shared",
+            "PNC/Conversation/Definitions/Memory/GossipTemplates"
         )
 
         local Semantic = T.load(

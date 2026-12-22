@@ -1,5 +1,5 @@
--- Generated; do not edit by hand.
-return {
+local _Registry = require "PNC/ConvoEngine/Registry"
+return _Registry.RegisterConvoPlans({
     {
         ["domain"] = "scene",
         ["domainPath"] = "scene/news",
@@ -238,4 +238,4 @@ return {
             ["value"] = "ASK_NEWS_FOLLOWUP",
         },
     },
-}
+})

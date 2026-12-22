@@ -491,7 +491,7 @@ print("\n=== 2B. CROSS-MOD HELLO + HEADLESS + SEMANTIC FAREWELL ===")
 PNC.Translation = PNC.Translation or { GetKey = function(_, fb) return fb end }
 package.loaded["PNC/ConvoEngine/Registry"] = nil
 package.preload["PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"] = function() return Semantic end
-DTCommon = { GeneratedSemanticRegistry = require "DTCommon/ConvoEngine/Registry" }
+DTCommon = DTCommon or {}
 require "DTCommon/DTCommon_SemanticPack"
 T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ContextState.lua")
 T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCatalog.lua")

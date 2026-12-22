@@ -21,22 +21,36 @@ Registry.CONVO_PLANS = {}
 Registry.CONVO_RESPONSE_TEMPLATES = {}
 Registry.CONVO_REPLY_INDEX = {}
 Registry.UI = {}
-local function appendPatterns(loaded)
-    if type(loaded) ~= "table" then return end
+local _seenMod = {}
+function Registry.RegisterPatterns(loaded)
+    if type(loaded) ~= "table" then return loaded end
+    if _seenMod[loaded] then return loaded end
+    _seenMod[loaded] = true
     for _, value in ipairs(loaded) do Registry.PATTERNS[#Registry.PATTERNS + 1] = value end
+    return loaded
 end
-local function appendFlows(loaded)
-    if type(loaded) ~= "table" then return end
+function Registry.RegisterFlows(loaded)
+    if type(loaded) ~= "table" then return loaded end
+    if _seenMod[loaded] then return loaded end
+    _seenMod[loaded] = true
     for _, value in ipairs(loaded) do Registry.FLOWS[#Registry.FLOWS + 1] = value end
+    return loaded
 end
-local function appendPacks(loaded)
-    if type(loaded) ~= "table" then return end
+function Registry.RegisterPacks(loaded)
+    if type(loaded) ~= "table" then return loaded end
+    if _seenMod[loaded] then return loaded end
+    _seenMod[loaded] = true
     for _, value in ipairs(loaded) do Registry.PACKS[#Registry.PACKS + 1] = value end
+    return loaded
 end
+local _seenPlanID = {}
 local function appendConvoPlans(loaded)
-    if type(loaded) ~= "table" then return end
+    if type(loaded) ~= "table" then return loaded end
+    if _seenMod[loaded] then return loaded end
+    _seenMod[loaded] = true
     for _, value in ipairs(loaded) do
-        if type(value) == "table" and value.id then
+        if type(value) == "table" and value.id and not _seenPlanID[tostring(value.id)] then
+            _seenPlanID[tostring(value.id)] = true
             Registry.CONVO_PLANS[tostring(value.id)] = value
             local payload = value.payload
             local metadata = type(payload) == "table" and payload.metadata or nil
@@ -92,39 +106,32 @@ local function appendConvoPlans(loaded)
             end
         end
     end
+    return loaded
 end
-local function appendUI(loaded)
-    if type(loaded) ~= "table" then return end
+Registry.RegisterConvoPlans = appendConvoPlans
+function Registry.RegisterUI(loaded)
+    if type(loaded) ~= "table" then return loaded end
+    if _seenMod[loaded] then return loaded end
+    _seenMod[loaded] = true
     for _, value in ipairs(loaded) do Registry.UI[#Registry.UI + 1] = value end
+    return loaded
 end
-appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/GreetingWhatsUp")
-appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/Identity")
-appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/IdentityFacets")
-appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/WeatherNeeds")
-appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/Common/WellbeingActivity")
-appendPatterns(require "PsychopatzCore/ConvoEngine/Patterns/GroundedPersonal")
-appendFlows(require "PNC/ConvoEngine/Flows/Dialogue/CoreSemanticResponses")
-appendFlows(require "PNC/ConvoEngine/Flows/Semantic/Identity")
-appendFlows(require "PNC/ConvoEngine/Flows/Semantic/Needs")
-appendFlows(require "PNC/ConvoEngine/Flows/Semantic/PncDialogueFollowFlow")
-appendFlows(require "PNC/ConvoEngine/Flows/Semantic/PncLabStayWithYouFlow")
-appendPacks(require "PNC/ConvoEngine/Packs/Dialogue/SocialReactionsHostileOfferThreat")
-appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/Excursion")
-appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/Horde")
-appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/News")
-appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/PostCombat")
-appendConvoPlans(require "PNC/ConvoEngine/Behavior/Scene/TaskWork")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Beat/Social/Conflict")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Beat/Social/FirstContact")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Beat/Social/Repair")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/Acknowledgement")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/Conflict")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/Context")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/Repair")
-appendConvoPlans(require "PsychopatzCore/ConvoEngine/Behavior/Social/WorldEvents")
-appendUI(require "PNC/ConvoEngine/UI/Dialogue/CompanionCheckIn")
-appendUI(require "PsychopatzCore/ConvoEngine/UI/Dialogue/CoreCheckIn")
-appendUI(require "PsychopatzCore/ConvoEngine/UI/Dialogue/CoreIdentity")
+-- Inherit Core FoundationRegistry entries (zero duplicate require lists).
+local function syncCoreFoundation()
+    local ok, coreReg = pcall(require, "PsychopatzCore/ConvoEngine/FoundationRegistry")
+    if not ok or type(coreReg) ~= "table" then return end
+    if type(coreReg.PATTERNS) == "table" and #coreReg.PATTERNS > 0 then
+        Registry.RegisterPatterns(coreReg.PATTERNS)
+    end
+    for _, plan in pairs(coreReg.CONVO_PLANS or {}) do
+        Registry.RegisterConvoPlans({ plan })
+    end
+    if type(coreReg.UI) == "table" and #coreReg.UI > 0 then
+        Registry.RegisterUI(coreReg.UI)
+    end
+end
+Registry.SyncCoreFoundation = syncCoreFoundation
+syncCoreFoundation()
 Registry.DIRECTOR_INDEX = require "PNC/ConvoEngine/Index/Director"
 function Registry.FamilyFor(templateID, style)
     local family = Registry.PHRASE_FAMILIES[tostring(templateID or "")]
@@ -141,9 +148,25 @@ function Registry.PlayerChoice(contentID)
     return Registry.PLAYER_CHOICES[tostring(contentID or "")]
 end
 function Registry.ConvoPlan(planID)
-    return Registry.CONVO_PLANS[tostring(planID or "")]
+    local key = tostring(planID or "")
+    local found = Registry.CONVO_PLANS[key]
+    if found == nil then
+        local ok, coreReg = pcall(require, "PsychopatzCore/ConvoEngine/FoundationRegistry")
+        if ok and type(coreReg) == "table" and type(coreReg.CONVO_PLANS) == "table" then
+            found = coreReg.CONVO_PLANS[key]
+        end
+    end
+    return found
 end
 function Registry.ConvoOutcome(templateID)
-    return Registry.CONVO_REPLY_INDEX[tostring(templateID or "")]
+    local key = tostring(templateID or "")
+    local found = Registry.CONVO_REPLY_INDEX[key]
+    if found == nil then
+        local ok, coreReg = pcall(require, "PsychopatzCore/ConvoEngine/FoundationRegistry")
+        if ok and type(coreReg) == "table" and type(coreReg.CONVO_REPLY_INDEX) == "table" then
+            found = coreReg.CONVO_REPLY_INDEX[key]
+        end
+    end
+    return found
 end
 return Registry

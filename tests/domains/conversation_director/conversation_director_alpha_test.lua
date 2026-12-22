@@ -3784,7 +3784,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 return 7
             end,
         } }
-        package.preload["PNC/Conversation/Definitions/Memory/ConversationTopics/00_PNC_ConversationMemoryTopics"] = function() return true end
+        -- ConversationTopics auto-load via PZ's shared/ loader.
         PsychopatzCore = { Conversation = { History = { Clear = function()
             closeOrder[#closeOrder + 1] = "clear"
         end } } }

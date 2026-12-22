@@ -1,5 +1,5 @@
--- Generated; do not edit by hand.
-return {
+local _Registry = require "PNC/ConvoEngine/Registry"
+return _Registry.RegisterFlows({
     {
         ["domain"] = "semantic",
         ["id"] = "pnc.dialogue.follow.flow",
@@ -27,4 +27,4 @@ return {
         },
         ["version"] = 1,
     },
-}
+})

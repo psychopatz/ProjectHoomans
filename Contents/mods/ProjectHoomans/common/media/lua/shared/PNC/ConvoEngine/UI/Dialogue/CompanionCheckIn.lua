@@ -1,5 +1,5 @@
--- Generated; do not edit by hand.
-return {
+local _Registry = require "PNC/ConvoEngine/Registry"
+return _Registry.RegisterUI({
     {
         ["dialogueFollowUp"] = "NEEDS_QUANTITY",
         ["domain"] = "needs",
@@ -73,4 +73,4 @@ return {
         ["utteranceFallback"] = "Any gossip?",
         ["utteranceKey"] = "UI_PNC_Conversation_Suggestion_Gossip_Utterance",
     },
-}
+})

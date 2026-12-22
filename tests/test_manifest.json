@@ -594,9 +594,6 @@
     "Load()\n        local loadedAlice = makePlayer(": [
       "tests/domains/presence_body/presence_body_golf_test.lua"
     ],
-    "LoadBuiltins": [
-      "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
-    ],
     "LoadFile(": [
       "tests/domains/presence_body/presence_body_kilo_test.lua"
     ],
