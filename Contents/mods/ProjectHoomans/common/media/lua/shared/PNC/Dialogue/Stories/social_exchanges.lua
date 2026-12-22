@@ -467,6 +467,8 @@ Stories.Define({
     maxDepth = 3,
     trigger = { intent = "SUGGEST", subject = "TRAVEL" },
     opening = {
+        { id = "tx_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Shelves are getting bare, {listener.vocative}. Stick with me on a quick run for canned goods and batteries?" } },
+        { id = "tx_open_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Low on batteries and shelf rations. Got a clean route mapped if you want to hit the side streets." } },
         { id = "tx_open_d", tier = "fallback", lines = { "Running low on canned goods and spare batteries. Think we can pull off a quick supply run?" } },
     },
     choices = {

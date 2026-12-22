@@ -316,9 +316,10 @@ Stories.Define({
 Stories.Define({
     id = "convo.pack_full_deposit",
     owner = "ProjectHoomans",
-    maxDepth = 2,
+    maxDepth = 3,
     trigger = { intent = "SUGGEST", subject = "STORAGE" },
     opening = {
+        { id = "pf_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Pack's stuffed to the zippers, {listener.vocative}. Want me to drop this haul at base so we move lighter?" } },
         { id = "pf_open_tired", when = { tired = true }, lines = { "Straps are digging straight into my shoulders - mind if I dump this haul at base?" } },
         { id = "pf_open_def", tier = "fallback", lines = { "My pack's bursting at the seams. Want me to run this haul back to base storage?", "Maxed out on carry weight - should I unload at the stockpile?" } },
     },
@@ -332,7 +333,13 @@ Stories.Define({
             },
             aiBias = { caution = 2, loyalty = 1, compassion = 2, family = 2 },
             replies = {
-                { id = "pf_1_warm", when = { stance = "positive" }, lines = { "Appreciate it. Dropping this in the bins and catching my breath." }, effects = { approval = 2, trust = 1 }, done = true },
+                {
+                    id = "pf_1_warm",
+                    when = { stance = "positive" },
+                    lines = { "Appreciate it. Dropping this in the bins - want to sort out what we do next?" },
+                    effects = { approval = 2, trust = 1 },
+                    choicesRef = "core.sub.squad_next_move",
+                },
                 { id = "pf_1_def", tier = "fallback", lines = { "Copy that. Heading back to unload into the stockpile." }, effects = { trust = 1 }, done = true },
             },
         },
@@ -530,7 +537,7 @@ Stories.Define({
 Stories.Define({
     id = "convo.weather_context",
     owner = "ProjectHoomans",
-    maxDepth = 2,
+    maxDepth = 3,
     trigger = { intent = "QUESTION", subject = "WEATHER" },
     endings = {
         weather_plan_locked = {
@@ -539,6 +546,7 @@ Stories.Define({
         },
     },
     opening = {
+        { id = "wc_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false, raining = true }, lines = { "Keep your jacket zipped, {listener.vocative} - rain like this chills straight to the bone." } },
         { id = "wc_open_snow", when = { snowing = true }, lines = { "Snow's coming down hard. Tracks show plain as day and your fingers go numb fast out here." } },
         { id = "wc_open_fog", when = { foggy = true }, lines = { "Pea-soup fog out there - you can't see ten paces past the curb. Easy way to walk into a pack." } },
         { id = "wc_open_r", when = { raining = true }, lines = { "Rain's steady right now. Masks our footsteps, sure, but soaked clothes and low visibility cut both ways." } },
@@ -558,7 +566,13 @@ Stories.Define({
             },
             aiBias = { caution = 3, compassion = 1, shaken = 1, family = 1 },
             replies = {
-                { id = "wc_wait_warm", when = { stance = "positive" }, lines = { "My kind of plan. Dry roof, check packs, move when the sky settles." }, effects = { approval = 2, morale = 1 }, action = "camp", done = true },
+                {
+                    id = "wc_wait_warm",
+                    when = { stance = "positive" },
+                    lines = { "My kind of plan. Dry roof, check packs - what's the call once it breaks?" },
+                    effects = { approval = 2, morale = 1 },
+                    choicesRef = "core.sub.squad_next_move",
+                },
                 { id = "wc_wait_d", tier = "fallback", lines = { "Smart call. We wait for a cleaner window." }, effects = { respect = 1 }, action = "camp", done = true },
             },
         },
