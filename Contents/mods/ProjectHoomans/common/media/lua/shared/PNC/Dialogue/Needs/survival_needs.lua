@@ -212,20 +212,20 @@ Dialogue.Define({
         },
 
         ["semantic.question.needs.offer"] = {
-            { id = "ns_qno_fatigue", when = { needType = "fatigue", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "A little rest would help, but this isn't something I can count." } },
-            { id = "ns_qno_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Food would help, but I don't have an exact amount yet." } },
-            { id = "ns_qno_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Water would help, but I don't have an exact amount yet." } },
-            { id = "ns_qno_def", tier = "fallback", lines = { "I don't know what I need right now." } },
+            { id = "ns_qno_fatigue", when = { needType = "fatigue", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Some shut-eye would help more than anything - nothing you can count out." } },
+            { id = "ns_qno_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Something to eat would help, though I haven't counted how much yet." } },
+            { id = "ns_qno_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Clean water would help, though I don't have an exact amount yet." } },
+            { id = "ns_qno_def", tier = "fallback", lines = { "Hard to say what I'm shortest on right now." } },
         },
         ["semantic.question.needs.quantity"] = {
-            { id = "ns_qnq_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "I know food is what I need, but I can't give you an exact amount yet." } },
-            { id = "ns_qnq_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "I know water is what I need, but I can't give you an exact amount yet." } },
-            { id = "ns_qnq_def", tier = "fallback", lines = { "I can't confirm an exact amount yet. Which item do you mean?" } },
+            { id = "ns_qnq_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Food's what I need, just can't give you an exact count yet." } },
+            { id = "ns_qnq_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Water's what I need, just can't give you an exact count yet." } },
+            { id = "ns_qnq_def", tier = "fallback", lines = { "Can't name a firm count yet. What did you have in mind?" } },
         },
         ["semantic.question.needs.proposal"] = {
-            { id = "ns_qnp_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "I can keep that as a proposal, but I still need the item and amount before I commit." } },
-            { id = "ns_qnp_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "I can keep that as a proposal, but I still need the item and amount before I commit." } },
-            { id = "ns_qnp_def", tier = "fallback", lines = { "I can keep that as a proposal, but I need to confirm the item and amount first." } },
+            { id = "ns_qnp_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Alright, I'll keep that in mind - just tell me what and how much before we settle it." } },
+            { id = "ns_qnp_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Alright, I'll keep that in mind - just tell me what and how much before we settle it." } },
+            { id = "ns_qnp_def", tier = "fallback", lines = { "Alright, I'll keep it open - just confirm the item and amount first." } },
         },
     },
 })

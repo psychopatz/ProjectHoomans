@@ -219,7 +219,7 @@ Stories.Define({
 Stories.Define({
     id = "wellbeing.needs.checkin",
     owner = "ProjectHoomans",
-    maxDepth = 2,
+    maxDepth = 3,
     trigger = { intent = "QUESTION", subject = "WELLBEING" },
     opening = {
         { id = "wn_open_forth", when = { traits = { "Forthcoming" } }, lines = { "Glad you're still on your feet. Need anything while it's quiet?" } },
@@ -246,6 +246,61 @@ Stories.Define({
         ch("dismissed", "Quit fussing - hands on your weapon", "wn_ds", { { tier = "fallback", lines = { "Quit fussing. Keep your hands on your weapon." } } }, { hostile = 1, aggression = 1 }, { approval = -1 }),
         ch("evasive", "Getting by well enough", "wn_ev", { { tier = "fallback", lines = { "Getting by. No sense complaining about it." } } }, { guarded = 2 }, nil),
         ch("holding_up", "Tired, sure, still ready to move", "wn_hu", { { tier = "fallback", lines = { "Tired to the bone, still standing and ready." } } }, { loyalty = 1, bravery = 1 }, { morale = 1 }),
+        {
+            id = "offer_supplies",
+            label = "Offer to spare some supplies",
+            say = "If you're short on anything, how much do you actually need?",
+            aiBias = { compassion = 2, forthcoming = 2, loyalty = 1 },
+            replies = {
+                {
+                    id = "wn_os_q",
+                    tier = "fallback",
+                    lines = { "Just enough to get through the next stretch - food or clean water mostly." },
+                    choices = {
+                        {
+                            id = "promise_share",
+                            label = "Promise to split what you have",
+                            say = "I'll see what I can spare next time we stop.",
+                            aiBias = { compassion = 2, loyalty = 1 },
+                            replies = {
+                                {
+                                    id = "wn_os_p",
+                                    tier = "fallback",
+                                    lines = { "Appreciate that. Count me in - deal?" },
+                                    choices = {
+                                        {
+                                            id = "confirm_share",
+                                            label = "Confirm the deal",
+                                            say = "Deal. We look out for each other.",
+                                            replies = {
+                                                { id = "wn_os_ac", tier = "fallback", lines = { "Thanks - won't forget it." }, effects = { trust = 2, approval = 2, morale = 1 }, done = true },
+                                            },
+                                        },
+                                        {
+                                            id = "cancel_share",
+                                            label = "Hold off for now",
+                                            say = "Actually, hold on - let me check my pack first.",
+                                            replies = {
+                                                { id = "wn_os_ca", tier = "fallback", lines = { "Fair enough. Let me know once you've counted." }, effects = { respect = 1 }, done = true },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            id = "cant_spare",
+                            label = "Can't spare any right now",
+                            say = "Sorry - my pack's running just as thin.",
+                            aiBias = { caution = 1, withdrawn = 1 },
+                            replies = {
+                                { id = "wn_os_no", tier = "fallback", lines = { "Understood. Tough stretch all around." }, done = true },
+                            },
+                        },
+                    },
+                },
+            },
+        },
         ch("refuse_treatment", "Save the roll for someone bleeding out", "wn_rt", { { tier = "fallback", lines = { "Keep your roll for someone bleeding out - I'll stitch myself later." } } }, { bravery = 1, withdrawn = 1 }, { respect = 1 }),
     },
 })
