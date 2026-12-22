@@ -24,7 +24,7 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
 
         T.load(CORE_ROOT .. "shared/PsychopatzCore/00_PsychopatzCore_Init.lua")
         T.load(ROOT .. "shared/PNC/Core/Discovery/PNC_WorldDiscoveryTypes.lua")
-        T.load(ROOT .. "shared/PNC/Core/Discovery/PNC_RadioDiscoveryChannel.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Discovery/PNC_RadioDiscoveryChannel.lua")
 
         local factions = {
             faction_looter = {

@@ -636,7 +636,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             "1-on-1 projected participant enables trailing-vocative GREET parsing")
 
         -- Generic vocatives, chat shorthand, and Tier-3 social intent paraphrases:
-        T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Intents/IntentDataset_EN.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/ConvoEngine/Intents/IntentDataset_EN.lua")
         local casualExpectations = {
             { text = "nice to see you buddy", intent = "GREET" },
             { text = "gm", intent = "GREET" },

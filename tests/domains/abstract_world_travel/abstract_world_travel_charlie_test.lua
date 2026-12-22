@@ -423,7 +423,7 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
             )
         end
         T.load(ROOT .. "shared/PNC/Core/Discovery/PNC_WorldDiscoveryTypes.lua")
-        T.load(ROOT .. "shared/PNC/Core/Discovery/PNC_RadioDiscoveryChannel.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Discovery/PNC_RadioDiscoveryChannel.lua")
 
         local communities = {
             settlement_one = {

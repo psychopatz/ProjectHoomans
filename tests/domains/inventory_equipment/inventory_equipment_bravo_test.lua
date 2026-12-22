@@ -2137,9 +2137,9 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         }
 
         T.load(ROOT .. "shared/PNC/Core/Provision/PNC_ProvisionRuleRegistry.lua")
-        T.load(ROOT .. "shared/PNC/Core/Provision/Rules/PNC_FoodProvisionRule.lua")
-        T.load(ROOT .. "shared/PNC/Core/Provision/Rules/PNC_HydrationProvisionRule.lua")
-        T.load(ROOT .. "shared/PNC/Core/Provision/Rules/PNC_BandageProvisionRule.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Provision/Rules/PNC_FoodProvisionRule.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Provision/Rules/PNC_HydrationProvisionRule.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Provision/Rules/PNC_BandageProvisionRule.lua")
         T.load(ROOT .. "shared/PNC/Core/Provision/PNC_ProvisionPolicy.lua")
         T.load(ROOT .. "server/PNC/Supply/PNC_SupplyMetrics.lua")
 
@@ -2711,9 +2711,9 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         PNC.ProvisionRuleRegistry = {
             Register = function(def) registeredRules[def.id] = def end,
         }
-        T.load(SHARED .. "Provision/Rules/PNC_WeaponProvisionRule.lua")
-        T.load(SHARED .. "Provision/Rules/PNC_ArmorProvisionRule.lua")
-        T.load(SHARED .. "Provision/Rules/PNC_BagProvisionRule.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Provision/Rules/PNC_WeaponProvisionRule.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Provision/Rules/PNC_ArmorProvisionRule.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Provision/Rules/PNC_BagProvisionRule.lua")
         T.truthy(registeredRules["weapon_upgrade"], "weapon_upgrade rule registered")
         T.truthy(registeredRules["armor_upgrade"], "armor_upgrade rule registered")
         T.truthy(registeredRules["bag_upgrade"], "bag_upgrade rule registered")
@@ -3222,7 +3222,7 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Treatment/PNC_Treatment_Policy.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Treatment/PNC_Treatment_Inventory.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Provision/PNC_ProvisionRuleRegistry.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Provision/Rules/PNC_BandageProvisionRule.lua")
+        T.load("ProjectHoomans", "common_shared", "PNC/Core/Provision/Rules/PNC_BandageProvisionRule.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Provision/PNC_ProvisionPolicy.lua")
 
         T.load("ProjectHoomans", "server", "PNC/WorldItems/PNC_WorldItemContext.lua")
