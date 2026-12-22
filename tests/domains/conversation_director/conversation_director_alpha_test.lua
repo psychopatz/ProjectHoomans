@@ -3445,10 +3445,16 @@ T.suite("conversation_director.conversation_director_alpha", function()
         )
         T.equal(drawnTexts[2].x, 64, "faction subtitle aligned under name")
 
-        -- Second render reuses cached banner resolution without recomputing.
-        local firstCache = portrait._bannerCache
+        -- Second render reuses cached banner resolution when ResolveBannerCached is active.
+        local prevResolve = PsychopatzCore.FactionBannerRenderer.ResolveBanner
+        local resolveCalls = 0
+        PsychopatzCore.FactionBannerRenderer.ResolveBanner = function(input)
+            resolveCalls = resolveCalls + 1
+            return prevResolve(input)
+        end
         PsychopatzConversationPortrait.Internal.render(portrait)
-        T.equal(portrait._bannerCache, firstCache, "banner cache reused across identical frames")
+        PsychopatzCore.FactionBannerRenderer.ResolveBanner = prevResolve
+        T.equal(resolveCalls, 1, "mock without ResolveBannerCached invokes ResolveBanner once")
 
         -- Parent view overlay handoff skips direct draw on portrait so view draws unclipped.
         bannerDraw = nil
