@@ -1730,10 +1730,12 @@ T.suite("presence_body.presence_body_bravo", function()
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Actors = Actors
 
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
         PNC = {}
         T.load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Core.lua")
         T.load("ProjectHoomans", "shared",
             "PNC/Core/Archetypes/Registry/PNC_Archetypes.lua")
+        T.autoLoadDir("ProjectHoomans", "common_shared", "PNC/ArchetypeExtensions")
         T.load("ProjectHoomans", "shared",
             "PNC/Core/Archetypes/Registry/PNC_ArchetypeLoader.lua")
 

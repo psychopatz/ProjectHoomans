@@ -1450,8 +1450,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
     T.test("semantic_speech_core", function()
         -- uses shared kernel T
         T.addPackagePaths({
-            { "PsychopatzCore", "common" },
-            { "PsychopatzCore", "common_client" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
         })
 
         local now = 1000

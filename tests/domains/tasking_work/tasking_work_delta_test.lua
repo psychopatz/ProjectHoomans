@@ -5195,8 +5195,7 @@ T.suite("tasking_work.tasking_work_delta", function()
         T.contains(npCorpse, "no approach point", "nameplate renders blocked reason")
 
         -- Verify UI growing.plot validation accepts unplowed arable soil via Farming/ISFarmingMenu
-        local RealGridRegion = T.load(
-            "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/42.23/media/lua/shared/PsychopatzCore/World/PC_GridRegion.lua")
+        local RealGridRegion = T.load("PsychopatzCore", "shared", "PsychopatzCore/World/PC_GridRegion.lua")
         package.preload["PsychopatzCore/World/PC_GridRegion"] = function()
             return RealGridRegion
         end
@@ -5259,13 +5258,11 @@ T.suite("tasking_work.tasking_work_delta", function()
             RuntimeRole = { AllowsServerCode = function() return true end },
         }
 
-        local GridRegion = T.load(
-            "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/42.23/media/lua/shared/PsychopatzCore/World/PC_GridRegion.lua")
+        local GridRegion = T.load("PsychopatzCore", "shared", "PsychopatzCore/World/PC_GridRegion.lua")
         package.preload["PsychopatzCore/World/PC_GridRegion"] = function()
             return GridRegion
         end
-        local CoreZones = T.load(
-            "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/42.23/media/lua/shared/PsychopatzCore/World/PC_ZoneRegistry.lua")
+        local CoreZones = T.load("PsychopatzCore", "shared", "PsychopatzCore/World/PC_ZoneRegistry.lua")
         package.preload["PsychopatzCore/World/PC_ZoneRegistry"] = function()
             return CoreZones
         end
