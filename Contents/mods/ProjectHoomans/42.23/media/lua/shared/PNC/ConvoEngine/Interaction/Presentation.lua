@@ -176,13 +176,17 @@ end
 
 local function realizeStoryNode(storyID, nodeID, dialogueAct, projection, actorID, options)
     if type(storyID) ~= "string" or storyID == "" then return nil end
-    local flowReg = PsychopatzCore and PsychopatzCore.ConvoEngine
-        and PsychopatzCore.ConvoEngine.FlowRegistry or nil
-    if type(flowReg) ~= "table" or type(flowReg.GetNode) ~= "function" then
-        return nil
+    local storiesMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    local story = storiesMod and type(storiesMod.Get) == "function" and storiesMod.Get(storyID) or nil
+    if type(story) ~= "table" then return nil end
+    local node = {
+        id = nodeID or "start",
+        responsePool = (nodeID == nil or nodeID == "start") and story.opening or nil,
+    }
+    if type(story.nodes) == "table" and story.nodes[nodeID or "start"] then
+        node = story.nodes[nodeID or "start"]
     end
-    local node = flowReg.GetNode(storyID, nodeID)
-    if type(node) ~= "table" then return nil end
     local selectCtx = {
         topic = type(options) == "table" and options.topic or nil,
         actor = type(projection) == "table" and projection.actor or nil,

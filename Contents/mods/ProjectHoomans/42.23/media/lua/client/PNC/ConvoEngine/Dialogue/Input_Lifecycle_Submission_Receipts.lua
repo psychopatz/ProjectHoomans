@@ -16,36 +16,10 @@ local submitLifecycleEnvelope = Internal.submitLifecycleEnvelope
 
 local function applyGeneratedFlowResult(view, result, actionResult)
     local flow = result and result.flow or nil
-    local policy = PNC.ConvoEngine and PNC.ConvoEngine.DialoguePolicy or nil
-    local kernel = policy and policy.Internal and policy.Internal.FlowKernel
-    local state = view and view.session
-        and view.session.semanticDialogueState or nil
-    if type(flow) ~= "table" or flow.generated ~= true
-        or type(actionResult) ~= "table"
-        or not kernel or type(kernel.ApplyActionResult) ~= "function"
-        or not state or type(Internal.ShallowContext) ~= "function"
-    then
+    if type(flow) ~= "table" or type(actionResult) ~= "table" then
         return false
     end
-    local updated, reason = kernel.ApplyActionResult(
-        flow,
-        actionResult,
-        state,
-        Internal.ShallowContext(view),
-        { maxFlowStack = 4 }
-    )
-    if type(updated) ~= "table" then
-        audit("semantic.generated_flow.result_unapplied", {
-            flowID = flow.flowId,
-            reason = reason,
-            status = actionResult.status,
-        })
-        return false
-    end
-    result.flow = updated
-    if type(result.decision) == "table" then
-        result.decision.flow = updated
-    end
+    flow.status = actionResult.status or flow.status
     return true
 end
 

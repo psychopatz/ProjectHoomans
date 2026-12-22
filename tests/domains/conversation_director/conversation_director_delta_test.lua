@@ -112,13 +112,13 @@ T.suite("conversation_director.conversation_director_delta", function()
         require "PNC/ConvoEngine/PNC_SemanticCatalog"
         require "PNC/ConvoEngine/Registry"
 
-        local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")
+        local Stories = require("PsychopatzCore/ConvoEngine/DialogueStories")
         require("tests.dialogue_test_loader").loadAll()
         local GeneratedAffordances = require("PNC/ConvoEngine/Suggestions/GeneratedAffordanceProvider")
         local UtterancePlan = require("PNC/ConvoEngine/UtterancePlan")
 
         local FlowByID = setmetatable({}, {
-            __index = function(_, k) return FlowRegistry.Get(k) end,
+            __index = function(_, k) return Stories.Get(k) end,
         })
 
         -- 1. Core vanilla world events + discoveries drive grounded epistemic dialogue facts without per-NPC duplicates.

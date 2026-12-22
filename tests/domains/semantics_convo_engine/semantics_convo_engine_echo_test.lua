@@ -369,8 +369,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
             "shared",
             "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
-        local Registry = require
-            "PsychopatzCore/ConvoEngine/FlowRegistry"
+        local Stories = require
+            "PsychopatzCore/ConvoEngine/DialogueStories"
         local Policy = T.load(
             "ProjectHoomans",
             "shared",
@@ -1577,11 +1577,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_echo", function()
         T.equal(status, "PASS", "bound rules delegate gate evaluation")
         T.equal(statusReason, "test_bound", "bound rules preserve the reason")
 
-        local Kernel = T.load(
-            "ProjectHoomans", "shared",
-            "PNC/ConvoEngine/Dialogue/FlowKernel.lua")
-        T.equal(Kernel.Internal.Rules, Provider,
-            "flow kernel consumes the semantic rule provider contract")
+        -- FlowKernel retired; RuleProvider contract stands on its own.
     end)
 
     T.test("semantic_dialogue", function()

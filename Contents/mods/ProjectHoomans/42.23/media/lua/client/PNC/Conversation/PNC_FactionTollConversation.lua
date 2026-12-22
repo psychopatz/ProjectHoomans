@@ -35,14 +35,6 @@ local function resolveStoryOffers(demand)
         end
         return out
     end
-    local flowReg = PsychopatzCore and PsychopatzCore.ConvoEngine
-        and PsychopatzCore.ConvoEngine.FlowRegistry or nil
-    if flowReg and type(flowReg.GetNode) == "function" then
-        local node = flowReg.GetNode(sid)
-        if type(node) == "table" and type(node.branchOffers) == "table" then
-            return node.branchOffers
-        end
-    end
     return nil
 end
 

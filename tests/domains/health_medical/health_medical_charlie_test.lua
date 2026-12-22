@@ -741,7 +741,7 @@ T.suite("health_medical.health_medical_charlie", function()
         require "PNC/ConvoEngine/Social/Reaction"
         require("tests.dialogue_test_loader").loadAll()
         local Suggestions = require "PNC/ConvoEngine/Dialogue/Suggestions"
-        require "PNC/ConvoEngine/Dialogue/FlowKernel"
+        -- FlowKernel retired; Policy uses DialogueStories.
         require "PNC/ConvoEngine/Dialogue/LocalResponse"
         local Policy = require "PNC/ConvoEngine/Dialogue/Policy"
         local Callouts = require "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts"

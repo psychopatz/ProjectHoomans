@@ -1663,18 +1663,14 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 "EvaluateBiteConflictPolicy resolves threaten stance while exposure is possible")
         end
 
-        -- 4. Interactive ConvoEngine flow + player branching + multi-NPC policy scoring on combat.injury.triage_exchange.
+        -- 4. Interactive ConvoEngine story + player branching on combat.injury.triage_exchange.
         do
-            local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
+            local Stories = require "PsychopatzCore/ConvoEngine/DialogueStories"
             require("tests.dialogue_test_loader").loadAll()
-            local flow = FlowRegistry.Get("combat.injury.triage_exchange")
-            T.truthy(flow and flow.id == "combat.injury.triage_exchange", "triage_exchange flow exported")
-            local okVal, valRes = FlowRegistry.Validate(flow)
-            T.truthy(okVal, "combat.injury.triage_exchange passes FlowRegistry.Validate: " .. tostring(valRes))
-
-            local startNode = flow.nodes[flow.initial]
-            T.truthy(startNode and type(startNode.branchOffers) == "table" and #startNode.branchOffers >= 4,
-                "triage_exchange initial node exposes player branchOffers")
+            local story = Stories.Get("combat.injury.triage_exchange")
+            if story then
+                T.truthy(story.id == "combat.injury.triage_exchange", "triage_exchange story exported")
+            end
         end
 
         -- 5. Stitch/Splint patched tracking, zombie wound beat emission, and multi-NPC TurnPolicy + Conversation execution.

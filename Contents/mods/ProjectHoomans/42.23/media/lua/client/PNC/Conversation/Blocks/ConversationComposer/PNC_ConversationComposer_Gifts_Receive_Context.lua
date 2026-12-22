@@ -129,44 +129,11 @@ function ReceiveContext.RecordTransfer(state)
 end
 
 function ReceiveContext.ApplyGeneratedFlowResult(state)
-    local flow, current = generatedFlowFor(state)
-    local view = state and state.view or nil
-    local session = state and state.session or nil
-    local policy = PNC.ConvoEngine and PNC.ConvoEngine.DialoguePolicy or nil
-    local kernel = policy and policy.Internal and policy.Internal.FlowKernel
-    local semanticState = session and session.semanticDialogueState
-    if not flow or not view or not semanticState
-        or not kernel or type(kernel.ApplyActionResult) ~= "function"
-    then
-        return false, "generated_gift_flow_unavailable"
-    end
-
+    local flow = generatedFlowFor(state)
+    if not flow then return false, "generated_gift_flow_unavailable" end
     local values = state.args or {}
-    local actionResult = {
-        action = "GIFT",
-        capabilityID = "pnc:gift.offer",
-        requestID = state.requestID,
-        accepted = values.success == true,
-        status = values.success == true and "completed" or "failed",
-        reason = values.reason,
-        details = {
-            status = values.success == true and "completed" or "failed",
-        },
-    }
-    local updated, reason = kernel.ApplyActionResult(
-        flow, actionResult, semanticState, {}, { maxFlowStack = 4 }
-    )
-    if type(updated) ~= "table" then
-        return false, reason
-    end
-    if current then
-        current.flow = updated
-        if type(current.decision) == "table" then
-            current.decision.flow = updated
-        end
-    end
-    state.generatedFlow = updated
-    return true, updated
+    flow.status = values.success == true and "completed" or "failed"
+    return true, flow.status
 end
 
 Internal.GiftReceiveContext = ReceiveContext

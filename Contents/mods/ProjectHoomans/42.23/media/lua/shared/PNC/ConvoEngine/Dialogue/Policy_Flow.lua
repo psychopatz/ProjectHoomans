@@ -27,7 +27,6 @@ local unresolvedWorldTargetRequest = Internal.UnresolvedWorldTargetRequest
 local isIdentityClaim = Internal.IsIdentityClaim
 local isEntityIndependentSocialAct =
     Internal.IsEntityIndependentSocialAct
-local flowKernel = Internal.FlowKernel
 local interactionDirector = Internal.InteractionDirector
 
 function Policy.Decide(ir, state, context, options)
@@ -55,8 +54,7 @@ function Policy.Decide(ir, state, context, options)
     -- semantic state that CommitFlow will later update. Standalone policy
     -- decisions remain the pure response path used by callers that do not
     -- own a conversation session.
-    local flowPreview = state and flowKernel
-        and flowKernel.Preview(ir, state, context, options) or nil
+    local flowPreview = nil
     local function finish(result)
         if flowPreview then
             result.flow = flowPreview

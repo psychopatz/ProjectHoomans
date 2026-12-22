@@ -484,21 +484,6 @@
     "FindHuskEntry(legacyBody),\n            ": [
       "tests/domains/presence_body/presence_body_charlie_test.lua"
     ],
-    "FlowGenerator": [
-      "tests/domains/presence_body/presence_body_charlie_test.lua"
-    ],
-    "FlowKernel": [
-      "tests/domains/health_medical/health_medical_charlie_test.lua"
-    ],
-    "FlowRegistry": [
-      "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-      "tests/domains/conversation_director/conversation_director_delta_test.lua",
-      "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
-      "tests/domains/presence_body/presence_body_charlie_test.lua",
-      "tests/domains/presence_body/presence_body_juliet_test.lua",
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
-    ],
     "Foundation": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
     ],

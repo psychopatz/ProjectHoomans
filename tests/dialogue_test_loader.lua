@@ -59,7 +59,6 @@ function M.loadAll(opts)
     }
     local phDataDirs = {
         "PNC/ConvoEngine/Behavior",
-        "PNC/ConvoEngine/Flows",
         "PNC/ConvoEngine/Packs",
         "PNC/ConvoEngine/UI/Dialogue",
     }

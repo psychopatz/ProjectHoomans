@@ -93,7 +93,6 @@ T.suite("convo_session_contract_guard", function()
         require("PNC/Core/Base/PNC_Core")
         require("PNC/Core/Registry/PNC_Registry")
         PNC.Registry._loaded = true
-        local FlowRegistry = require("PsychopatzCore/ConvoEngine/FlowRegistry")
         local Catalog = require("PNC/ConvoEngine/Dialogue/ResponseCatalog")
         local Stories = require("PsychopatzCore/ConvoEngine/DialogueStories")
         local diag = require("tests.dialogue_test_loader").loadAll()

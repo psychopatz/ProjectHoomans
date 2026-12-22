@@ -7,8 +7,7 @@ local CandidateEligibility = require
     "PNC/ConvoEngine/Dialogue/CandidateEligibility"
 local DiscourseResolver = require
     "PNC/ConvoEngine/PNC_SemanticDiscourseResolver"
-local FlowKernel = require
-    "PNC/ConvoEngine/Dialogue/FlowKernel"
+-- FlowKernel retired; semantic stories now live in PsychopatzCore.ConvoEngine.DialogueStories.
 local SemanticOffer = PNC.Gifts
     and PNC.Gifts.Foundation
     and PNC.Gifts.Foundation.SemanticOffer or nil
@@ -234,7 +233,7 @@ Internal.ItemRequestActions = ITEM_REQUEST_ACTIONS
 Internal.RegisterTextFallback = registerTextFallback
 Internal.CandidateEligibility = CandidateEligibility
 Internal.DiscourseResolver = DiscourseResolver
-Internal.FlowKernel = FlowKernel
+Internal.FlowKernel = nil
 
 function Policy.SelectCandidate(bundle, state, context, options, contextResolver)
     return DiscourseResolver.Select(
@@ -244,12 +243,13 @@ end
 
 function Policy.CommitFlow(decisionResult, ir, state, context, options)
     local committedFlow
-    local flowReason = "no_flow_preview"
+    local flowReason = "flow_engine_retired"
     local preview = decisionResult and decisionResult.flow or nil
-    if preview then
-        committedFlow, flowReason = FlowKernel.Commit(
-            preview, ir, state, context, options
-        )
+    if type(preview) == "table" and type(state) == "table" then
+        state.activeStoryID = preview.flowId or preview.storyID
+        state.activeStoryNodeID = preview.nodeId or preview.nodeID or "start"
+        committedFlow = preview
+        flowReason = "committed"
     end
     local directorPreview = decisionResult and decisionResult.director or nil
     if directorPreview

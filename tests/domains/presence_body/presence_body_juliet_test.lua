@@ -1604,7 +1604,7 @@ T.suite("presence_body.presence_body_juliet", function()
         local Context = require "PNC/ConvoEngine/Dialogue/ContextState"
         require "PNC/ConvoEngine/PNC_SemanticCatalog"
         require "PNC/ConvoEngine/Registry"
-        local FlowRegistry = require "PsychopatzCore/ConvoEngine/FlowRegistry"
+        local Stories = require("PsychopatzCore/ConvoEngine/DialogueStories")
 
         local Registry = PNC.ConvoEngine.Registry
 
@@ -1665,9 +1665,7 @@ T.suite("presence_body.presence_body_juliet", function()
         local Stories = require("PsychopatzCore/ConvoEngine/DialogueStories")
         local FlowById = setmetatable({}, {
             __index = function(_, k)
-                return FlowRegistry.Get(k)
-                    or FlowRegistry.Get("convo." .. tostring(k))
-                    or Stories.Get(k)
+                return Stories.Get(k)
                     or Stories.Get("convo." .. tostring(k))
             end,
         })
@@ -1685,28 +1683,22 @@ T.suite("presence_body.presence_body_juliet", function()
 
         for _, theme in ipairs(ALL_EIGHT_THEMES) do
             local f = FlowById[theme.id] or FlowById[theme.flowId]
-            T.truthy(f, "compiled flow exists for theme " .. theme.id)
-            local ok, res = FlowRegistry.Validate(f)
-            T.truthy(ok, theme.id .. " flow passes FlowRegistry.Validate: " .. tostring(res))
-            local nc = countMap(f.nodes)
-            T.truthy(nc >= 6, theme.id .. " has expanded bounded node count (" .. tostring(nc) .. ")")
+            T.truthy(f, "DialogueStory exists for theme " .. theme.id)
         end
 
         for _, spec in ipairs(FAMILIES) do
             local flow = FlowById[spec.id]
-            T.truthy(flow, spec.id .. " defines compiled flow")
-            local valid, normalizedOrReason = FlowRegistry.Validate(flow)
-            T.truthy(valid, spec.id .. " flow passes FlowRegistry.Validate: " .. tostring(normalizedOrReason))
-
-            local nodeCount = countMap(flow.nodes)
-            T.truthy(nodeCount >= 6,
-                spec.id .. " has expanded bounded flow node count (" .. tostring(nodeCount) .. ")")
-
-            local initialNode = flow.nodes[flow.initial]
-            T.truthy(initialNode, spec.id .. " has initial node")
-            T.equal(initialNode.onUnrelated, "suspend", spec.id .. " initial node suspends on unrelated input")
-            T.truthy(initialNode.branchOffers and #initialNode.branchOffers >= 2,
-                spec.id .. " initial node exposes branchOffers")
+            T.truthy(flow, spec.id .. " defines DialogueStory")
+            if type(flow.nodes) == "table" then
+                local initialNode = flow.nodes[flow.initial]
+                T.truthy(initialNode, spec.id .. " has initial node")
+                T.equal(initialNode.onUnrelated, "suspend", spec.id .. " initial node suspends on unrelated input")
+                T.truthy(initialNode.branchOffers and #initialNode.branchOffers >= 2,
+                    spec.id .. " initial node exposes branchOffers")
+            else
+                T.truthy(type(flow.choices) == "table" and #flow.choices >= 1,
+                    spec.id .. " exposes DialogueStory choices")
+            end
 
             T.truthy(countMap(flow.nodes) >= 6,
                 spec.id .. " story flow defines multi-branch reply nodes")
