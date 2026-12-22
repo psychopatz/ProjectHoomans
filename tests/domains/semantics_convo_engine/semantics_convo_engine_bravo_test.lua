@@ -1231,7 +1231,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
 
         T.load(
             "PsychopatzCore",
-            "common_client",
+            "client",
             "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput.lua"
         )
 
@@ -1465,7 +1465,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
             indexReady = true,
         }
 
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationMessage.lua")
         T.load("ProjectHoomans", "client",
             "PNC/Integrations/PBrainZ/PNC_PBrainZ_Memory.lua")
@@ -1853,7 +1853,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
         )
         T.load(
             "PsychopatzCore",
-            "common_client",
+            "client",
             "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput.lua"
         )
         UI.ImageResolver.Resolve = function(path) return path end
@@ -2885,7 +2885,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_bravo", function()
 
         T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         local Plan = T.load(

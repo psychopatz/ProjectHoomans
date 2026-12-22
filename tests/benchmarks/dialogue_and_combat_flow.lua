@@ -144,14 +144,14 @@ PNC.PerceptionService = {
 }
 
 -- Load Core + ProjectHoomans ConvoEngine & Combat stack
-T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-local Semantic = T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
-T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
-T.load("PsychopatzCore", "common", "PsychopatzCore/Events/PC_EventBus.lua")
-T.load("PsychopatzCore", "common", "PsychopatzCore/Conversation/PsychopatzConversationMessage.lua")
-T.load("PsychopatzCore", "common", "PsychopatzCore/Conversation/PsychopatzSocialFlavor.lua")
-local FlavorClient = T.load("PsychopatzCore", "common_client", "PsychopatzCore/Conversation/PsychopatzSocialFlavorClient.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
+local Semantic = T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/Events/PC_EventBus.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/Conversation/PsychopatzConversationMessage.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/Conversation/PsychopatzSocialFlavor.lua")
+local FlavorClient = T.load("PsychopatzCore", "client", "PsychopatzCore/Conversation/PsychopatzSocialFlavorClient.lua")
 
 T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
 local Catalog = T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")

@@ -1346,8 +1346,8 @@ T.suite("presence_body.presence_body_delta", function()
             T.truthy(recMsg.interaction ~= nil, "Addressed scene preserves interaction")
 
             -- VoiceGateway TTS routing with sceneID
-            T.load("PsychopatzCore", "common", "PsychopatzCore/Events/PC_EventBus.lua")
-            T.load("PsychopatzCore", "common", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
+            T.load("PsychopatzCore", "shared", "PsychopatzCore/Events/PC_EventBus.lua")
+            T.load("PsychopatzCore", "shared", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
             T.load("ProjectHoomans", "client", "PNC/Integrations/PNC_VoiceGateway.lua")
             local Message = PsychopatzCore.Conversation.Message
             Message.Publish(Message.New({

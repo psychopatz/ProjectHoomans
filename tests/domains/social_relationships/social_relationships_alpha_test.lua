@@ -13,7 +13,7 @@ T.suite("social_relationships.social_relationships_alpha", function()
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
         package.path = coreRepository
-            .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+            .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
         local AboutYou = require "PNC/ConvoEngine/Suggestions/AboutYouCatalog"

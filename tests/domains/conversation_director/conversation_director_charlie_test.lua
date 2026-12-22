@@ -954,10 +954,10 @@ T.suite("conversation_director.conversation_director_charlie", function()
         PNC.LiveBodyControl = { RecoverGroundedBody = function() end }
 
         -- Load Core + ProjectHoomans ConvoEngine stack
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
@@ -1244,8 +1244,8 @@ T.suite("conversation_director.conversation_director_charlie", function()
             end,
         }
 
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Events/PC_EventBus.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Events/PC_EventBus.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
         T.load("ProjectHoomans", "client", "PNC/Integrations/PNC_VoiceGateway.lua")
         T.load("ProjectHoomans", "client", "PNC/Audio/PNC_PlayerSpeech.lua")
         T.load("ProjectHoomans", "client", "PNC/Commands/PNC_CompanionCommandPresentation.lua")
@@ -1723,9 +1723,9 @@ T.suite("conversation_director.conversation_director_charlie", function()
             function() return PNC.NPCIdentityPresentation end
         getSpecificPlayer = function() return player end
 
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Events/PC_EventBus.lua")
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationMessage.lua")
         T.load(CLIENT .. "PNC/UI/Nameplates/PNC_NameplateSpeech.lua")
         T.load(SHARED .. "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
@@ -3390,8 +3390,8 @@ T.suite("conversation_director.conversation_director_charlie", function()
             return { getWorldAgeHours = function() return 72 end }
         end
 
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Events/PC_EventBus.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Events/PC_EventBus.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
         T.load("ProjectHoomans", "client", "PNC/Integrations/PNC_VoiceGateway.lua")
 
         local Message = PsychopatzCore.Conversation.Message
@@ -3838,10 +3838,10 @@ T.suite("conversation_director.conversation_director_charlie", function()
             QueryNPCs = function() return { npcA, npcB } end,
         }
 
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")

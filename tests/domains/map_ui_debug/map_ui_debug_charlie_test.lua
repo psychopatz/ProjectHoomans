@@ -1570,7 +1570,7 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
         })
 
         local Loader = T.load(
-            "PsychopatzCore", "common",
+            "PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog.lua")
         local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
 
@@ -2152,7 +2152,7 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
         end
 
         local Manager = T.load(
-            "PsychopatzCore", "common",
+            "PsychopatzCore", "shared",
             "PsychopatzCore/Translation/PsychopatzCustomTranslationManager.lua")
         local Translation = T.load(
             "ProjectHoomans", "shared",
@@ -2227,15 +2227,15 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
             "Pahintulutan ang mga kolonista para sa awtomatikong trabaho",
             "shared Core command-hub tooltip uses the owning provider")
 
-        local ConversationText = T.load("PsychopatzCore", "common_client",
+        local ConversationText = T.load("PsychopatzCore", "client",
             "PsychopatzCore/UI/Conversation/PsychopatzConversationText.lua")
         T.equal(ConversationText.Resolve({
             key = "UI_PsychopatzConversation_Goodbye",
         }), "Paalam.", "Core conversation text formats without a nil helper")
 
-        local DebugSettings = T.load("PsychopatzCore", "common",
+        local DebugSettings = T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Debug/PsychopatzDebugSettings.lua")
-        local TranslationDiagnostics = T.load("PsychopatzCore", "common",
+        local TranslationDiagnostics = T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Translation/PsychopatzCoreTranslationDiagnostics.lua")
         local auditDefinition = DebugSettings.GetDefinition(
             "PsychopatzCore.TranslationAudit")
@@ -2298,7 +2298,7 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
             "order tool reply uses the localized catalog")
 
         local Loader = T.load(
-            "PsychopatzCore", "common",
+            "PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog.lua")
         local Json = require "PsychopatzCore/Serialization/PsychopatzJson"
         local conversationManifest = Json.Decode(T.read(
@@ -2414,7 +2414,7 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
         T.falsy(Manager.Data.OtherMod and Manager.Data.OtherMod.NoLocale,
             "coverage scanning does not populate the normal lazy translation cache")
 
-        local ConversationText = T.load("PsychopatzCore", "common_client",
+        local ConversationText = T.load("PsychopatzCore", "client",
             "PsychopatzCore/UI/Conversation/PsychopatzConversationText.lua")
         ConversationText.RegisterTable("test.untranslated", "EN", {
             line = "This English conversation line was not translated",

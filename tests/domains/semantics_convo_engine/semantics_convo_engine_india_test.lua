@@ -178,11 +178,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load(
             "ProjectHoomans",
             "shared",
@@ -662,7 +662,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         end
 
         -- Multi-clause social + obligation compound turn with trailing vocative:
-        local DialogueTurn = T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueTurn.lua")
+        local DialogueTurn = T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueTurn.lua")
         local compoundTurn, compoundReason = DialogueTurn.Parse(
             "thanks jordan, nice to see you jordan",
             function(clause, opts) return PsychopatzCore.ConvoEngine.NLU.Parser.ParseCandidates(clause, opts) end,
@@ -1094,11 +1094,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load(
             "ProjectHoomans",
             "shared",

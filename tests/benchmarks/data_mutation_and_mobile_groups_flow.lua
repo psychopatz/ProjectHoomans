@@ -40,8 +40,8 @@ end
 -- 1. Kill detector non-player fast path with AuditEnabled = false
 PsychopatzCore = PsychopatzCore or {}
 PsychopatzCore.RuntimeRole = { AllowsServerCode = function() return true end }
-T.load("PsychopatzCore", "common", "PsychopatzCore/ZombieKillDetector/PsychopatzZombieKillDetector_Core.lua")
-T.load("PsychopatzCore", "common", "PsychopatzCore/ZombieKillDetector/PsychopatzZombieKillDetector_Events.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/ZombieKillDetector/PsychopatzZombieKillDetector_Core.lua")
+T.load("PsychopatzCore", "shared", "PsychopatzCore/ZombieKillDetector/PsychopatzZombieKillDetector_Events.lua")
 PsychopatzCore.ZombieKillDetector.AuditEnabled = false
 
 local npcKiller = { _class = "IsoZombie" }

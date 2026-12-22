@@ -7,7 +7,7 @@ T.suite("conversation_director.conversation_director_delta", function()
         -- uses shared kernel T
         T.addPackagePaths()
         package.path = "../psychopatzCore/Contents/mods/PsychopatzCore/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;"
-            .. "../psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+            .. "../psychopatzCore/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "../psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. package.path
 
         local mockHours = 120.0
@@ -305,7 +305,7 @@ T.suite("conversation_director.conversation_director_delta", function()
         end
         local Choices = T.load(
             "PsychopatzCore",
-            "common_client",
+            "client",
             "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationChoices.lua"
         )
         require = originalRequire
@@ -371,8 +371,8 @@ T.suite("conversation_director.conversation_director_delta", function()
             RegisterCommand = function() return true end,
         }
 
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Events/PC_EventBus.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Events/PC_EventBus.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
 
         local Message = PsychopatzCore.Conversation.Message
         local Gateway = PsychopatzCore.VoiceGateway

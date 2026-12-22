@@ -2392,7 +2392,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -2598,7 +2598,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         local Context = Semantic.Context
@@ -2663,7 +2663,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(

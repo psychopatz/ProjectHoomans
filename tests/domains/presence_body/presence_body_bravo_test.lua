@@ -1823,7 +1823,7 @@ T.suite("presence_body.presence_body_bravo", function()
     T.test("core_player_identity_adoption", function()
         -- uses shared kernel T
         -- Load PsychopatzCore PlayerIdentity
-        package.path = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
+        package.path = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
         local CoreIdentity = require "PsychopatzCore/Actors/PsychopatzPlayerIdentity"
 
         local SHARED_ROOT = T.path("ProjectHoomans", "shared", "PNC/Core/")

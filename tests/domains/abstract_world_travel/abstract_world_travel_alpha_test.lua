@@ -3533,7 +3533,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         local coreRoot = root .. "/../psychopatzCore"
         package.path = root .. "/Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;"
             .. root .. "/Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;"
-            .. coreRoot .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+            .. coreRoot .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. coreRoot .. "/Contents/mods/PsychopatzCore/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;"
             .. package.path
 

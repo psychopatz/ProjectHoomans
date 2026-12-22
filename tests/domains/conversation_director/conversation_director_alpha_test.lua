@@ -1422,8 +1422,8 @@ T.suite("conversation_director.conversation_director_alpha", function()
             },            ConvoEngine = {},
         }
 
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/S11PolicyEvaluator.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/S11PolicyEvaluator.lua")
         local Predicate = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
@@ -2118,7 +2118,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         }
 
         T.load(SHARED .. "PNC/Core/Base/PNC_Constants.lua")
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationRules.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
@@ -2526,7 +2526,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.addPackagePaths()
 
         PNC = {}
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationRules.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")

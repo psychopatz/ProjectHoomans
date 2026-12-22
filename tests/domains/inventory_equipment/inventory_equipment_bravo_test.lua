@@ -35,7 +35,7 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
             },
         }
         T.load(T.path(
-            "PsychopatzCore", "common",
+            "PsychopatzCore", "shared",
             "PsychopatzCore/Economy/PsychopatzCurrency.lua"
         ))
 

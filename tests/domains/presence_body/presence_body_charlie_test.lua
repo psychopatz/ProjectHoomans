@@ -811,7 +811,7 @@ T.suite("presence_body.presence_body_charlie", function()
         T.equal(skepTrusted.accepted, true, "skeptical non-colonist shares inventory once trust >= 25 approval is earned")
 
         -- 4) PsychopatzCore.TimeFormat: client 24h (army clock) vs 12h (AM/PM) setting
-        package.path = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
+        package.path = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
         local TimeFormat = require "PsychopatzCore/Text/PsychopatzTimeFormat"
         local clock24Setting = true
         _G.getCore = function()
@@ -844,7 +844,7 @@ T.suite("presence_body.presence_body_charlie", function()
         -- uses shared kernel T
         T.addPackagePaths({ { "PsychopatzCore", "common" } })
         PsychopatzCore = { Events = { _listeners = {} } }
-        local Events = T.load("PsychopatzCore", "common",
+        local Events = T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Events/PC_EventBus.lua")
         local owner = {}
         local calls, lateCalls = 0, 0

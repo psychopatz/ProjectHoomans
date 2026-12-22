@@ -599,7 +599,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -1306,7 +1306,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -1436,7 +1436,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         -- history and widgets excluded from this headless admission test.
         local nativeRequire = require
         require = function() end
-        local Session = T.load("PsychopatzCore", "common_client",
+        local Session = T.load("PsychopatzCore", "client",
             "PsychopatzCore/UI/Conversation/PsychopatzConversationSession.lua")
         require = nativeRequire
         local view = { spec = { context = {} }, semanticSuggestions = {
@@ -1479,7 +1479,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -1638,7 +1638,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
 
@@ -1984,11 +1984,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load(
             "ProjectHoomans",
             "shared",

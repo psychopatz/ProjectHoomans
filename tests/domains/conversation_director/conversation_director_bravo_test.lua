@@ -31,8 +31,8 @@ T.suite("conversation_director.conversation_director_bravo", function()
             end,
         }
 
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Events/PC_EventBus.lua")
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Events/PC_EventBus.lua")
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationMessage.lua")
         T.load("ProjectHoomans", "client",
             "PNC/Integrations/PBrainZ/PNC_PBrainZ_ConversationMemorySync.lua")
@@ -595,7 +595,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
         end
         local Choices = T.load(
             "PsychopatzCore",
-            "common_client",
+            "client",
             "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationChoices.lua"
         )
         require = originalRequire
@@ -1686,7 +1686,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
         local CLIENT = T.path("ProjectHoomans", "client", "")
         local COMMON_SHARED = T.path("ProjectHoomans", "common_lua", "")
         local COMMON_CLIENT = T.path("ProjectHoomans", "common_client", "")
-        local CORE_TEXT = T.path("PsychopatzCore", "common_client",
+        local CORE_TEXT = T.path("PsychopatzCore", "client",
             "PsychopatzCore/UI/Conversation/PsychopatzConversationText.lua")
 
         T.addPackagePaths()
@@ -1737,7 +1737,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
 
         T.load(SHARED .. "PNC/Translation/PNC_TranslationBootstrap.lua")
         T.load(CORE_TEXT)
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationRules.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
@@ -1747,7 +1747,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
         T.load(CLIENT .. "PNC/ConvoEngine/PNC_SemanticGiftContext.lua")
         T.load(COMMON_SHARED
             .. "PNC/Conversation/Composition/PNC_ConversationAdopterDefinitions.lua")
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog.lua")
         T.load(CLIENT .. "PNC/Knowledge/PNC_NPCIdentityPresentation.lua")
         T.load(CLIENT .. "PNC/Conversation/PNC_ConversationTime.lua")
@@ -3106,7 +3106,7 @@ T.suite("conversation_director.conversation_director_bravo", function()
         end
 
         local Loader = T.load(
-            "PsychopatzCore", "common",
+            "PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog.lua")
         local source = {
             modID = "ProjectHoomans",
@@ -5135,9 +5135,9 @@ print("PY_VOICE_GUARD_OK")
             }
         end
 
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Events/PC_EventBus.lua")
-        T.load("PsychopatzCore", "common",
+        T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/PsychopatzConversationMessage.lua")
         T.load("ProjectHoomans", "client",
             "PNC/UI/Nameplates/PNC_NameplateSpeech.lua")

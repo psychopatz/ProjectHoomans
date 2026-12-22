@@ -1704,7 +1704,7 @@ T.suite("hoomans.api_boundaries", function()
         -- uses shared kernel T
         local source = T.read(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry.lua"
         )
         local providers = {
@@ -1753,7 +1753,7 @@ T.suite("hoomans.api_boundaries", function()
         PNC = {}
         T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry.lua"
         )
         for i = 1, #publicFunctions do

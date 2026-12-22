@@ -409,7 +409,7 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
         T.equal(airedInfo and airedInfo.theme, "news_outbreak", "aired Triple-N classified as news_outbreak")
 
         -- Load PsychopatzCore.WorldKnowledge and verify procedural expansion -> closure
-        package.path = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
+        package.path = "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
         local WKG = require "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
         WKG.Reset()
         local topicsBefore = WKG.QueryConversationTopics("n1", { worldHour = 24.0 }, { limit = 3, includeBanter = false })

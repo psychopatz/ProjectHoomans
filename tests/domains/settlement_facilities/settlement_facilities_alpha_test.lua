@@ -1219,7 +1219,7 @@ T.suite("settlement_facilities.settlement_facilities_alpha", function()
                     return { getFacingDirection = function() return "W" end }
                 end,
             }
-            local RealSquareRules = T.load("PsychopatzCore", "common",
+            local RealSquareRules = T.load("PsychopatzCore", "shared",
                 "PsychopatzCore/World/PsychopatzSquareRules.lua")
             local props = {
                 get = function(_, k)

@@ -123,6 +123,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
             { "ProjectHoomans", "client" },
             { "ProjectHoomans", "shared" },
             { "ProjectHoomans", "common_lua" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "common_client" },
         })
@@ -343,6 +345,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
             { "ProjectHoomans", "client" },
             { "ProjectHoomans", "shared" },
             { "ProjectHoomans", "common_lua" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "client" },
             { "PsychopatzCore", "common" },
             { "PsychopatzCore", "common_client" },
         })
@@ -555,10 +559,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
             },
         }
 
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
@@ -787,7 +791,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
             RegisterCommand = function() return true end,
         }
         PsychopatzCore.Audio = { IsPlayerSpeechEnabled = function() return false end }
-        T.load("PsychopatzCore", "common", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/Voice/PsychopatzVoiceGateway.lua")
         T.load("ProjectHoomans", "client", "PNC/Integrations/PNC_VoiceGateway.lua")
 
         local publishedMsgs = {}
@@ -925,11 +929,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load(
             "ProjectHoomans",
             "shared",
@@ -1473,7 +1477,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         local Contract = T.load(
@@ -2171,11 +2175,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         local Topics = T.load(
             "ProjectHoomans",
             "shared",
@@ -2355,7 +2359,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -2618,11 +2622,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
         }
 
         local Semantic = T.load(
-            "PsychopatzCore", "common",
+            "PsychopatzCore", "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
-            "PsychopatzCore", "common",
+            "PsychopatzCore", "shared",
             "PsychopatzCore/Spatial/PsychopatzSpatialRelation.lua"
         )
         T.load(

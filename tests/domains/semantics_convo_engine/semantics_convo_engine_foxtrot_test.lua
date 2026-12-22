@@ -12,11 +12,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load(
             "ProjectHoomans",
             "shared",
@@ -108,11 +108,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         local Catalog = T.load(
             "ProjectHoomans",
             "shared",
@@ -366,7 +366,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -576,7 +576,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -865,7 +865,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         PNC = {}
 
         local Semantic = T.load(
-            "PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
+            "PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
             "ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
@@ -1543,7 +1543,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
         T.load(
@@ -1882,11 +1882,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         local Semantic = T.load(
             "PsychopatzCore",
-            "common",
+            "shared",
             "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua"
         )
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueState.lua")
-        T.load("PsychopatzCore", "common", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
+        T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load(
             "ProjectHoomans",
             "shared",
@@ -2315,7 +2315,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         -- uses shared kernel T
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
-        package.path = coreRepository .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
+        package.path = coreRepository .. "/Contents/mods/PsychopatzCore/" .. T.runtime("PsychopatzCore") .. "/media/lua/shared/?.lua;" .. "/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;"
             .. coreRepository .. "/tools/semantic_harness/lua/?.lua;"
             .. package.path
         package.path = "./tools/providers/pnc/lua/?.lua;"
