@@ -106,10 +106,17 @@ end
 
 local function offersForNode(node)
     if not nodes then
-        local reg = (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.FlowRegistry)
-            or require "PsychopatzCore/ConvoEngine/FlowRegistry"
-        local flow = type(reg) == "table" and type(reg.Get) == "function" and reg.Get(Offers.FLOW_ID) or nil
-        nodes = (type(flow) == "table" and flow.nodes) or {}
+        local storiesMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.DialogueStories or nil
+        local story = storiesMod and type(storiesMod.Get) == "function" and storiesMod.Get(Offers.FLOW_ID) or nil
+        if type(story) == "table" and type(story.nodes) == "table" then
+            nodes = story.nodes
+        else
+            local reg = (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.FlowRegistry)
+                or require "PsychopatzCore/ConvoEngine/FlowRegistry"
+            local flow = type(reg) == "table" and type(reg.Get) == "function" and reg.Get(Offers.FLOW_ID) or nil
+            nodes = (type(flow) == "table" and flow.nodes) or {}
+        end
     end
     local target = nodes[node]
     if target and type(target.branchOffers) == "table" and #target.branchOffers > 0 then
