@@ -15,6 +15,82 @@ local log = H.Log
 local InteractionPresentationRegistry = require
     "PNC/Conversation/PNC_SemanticInteractionPresentationRegistry"
 
+local function resolveSafeMirrorSpeakerName(npcID, item, message, host)
+    local ctx = host and host.spec and host.spec.context or nil
+    if type(ctx) == "table" and type(ctx.resolveSpeakerName) == "function" then
+        local ok, resolved = pcall(ctx.resolveSpeakerName, npcID)
+        if ok and type(resolved) == "string" and resolved ~= "" then
+            return resolved
+        end
+    end
+    local cs = PNC.Network and PNC.Network.ClientState or nil
+    local pres = cs and cs.npcPresentations and cs.npcPresentations[npcID] or nil
+    if type(pres) == "table" then
+        if (pres.state == "known" or pres.canAskName == false)
+            and type(pres.displayName) == "string" and pres.displayName ~= ""
+        then
+            return pres.displayName
+        end
+        return (type(pres.fallbackLabel) == "string" and pres.fallbackLabel ~= "")
+            and pres.fallbackLabel or "Stranger"
+    end
+    local akClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if akClient and type(akClient.Get) == "function" then
+        local know = akClient.Get(npcID)
+        if type(know) == "table" then
+            if know.nameKnown == true and type(know.knownName) == "string" and know.knownName ~= "" then
+                return know.knownName
+            end
+            if know.nicknameKnown == true and type(know.knownNickname) == "string" and know.knownNickname ~= "" then
+                return know.knownNickname
+            end
+            return "Stranger"
+        end
+    end
+    return tostring(
+        (type(message) == "table" and message.speakerName)
+        or (type(item) == "table" and item.speakerName)
+        or "Stranger"
+    )
+end
+
+local function mirrorDeliveredLineToActiveHost(npcID, item, message, resolvedUiText, source)
+    local conversation = PsychopatzCore and PsychopatzCore.Conversation or nil
+    if type(conversation) ~= "table" then return false end
+    local host = type(conversation.GetActiveHost) == "function"
+        and conversation.GetActiveHost(npcID) or nil
+    if not host then
+        local view = conversation.instance
+        if view and view.host and type(view.host.hasParticipant) == "function"
+            and view.host:hasParticipant(npcID)
+        then
+            host = view.host
+        elseif view and view.spec and tostring(view.spec.npcID or "") == npcID then
+            host = view.host or view
+        end
+    end
+    if not host then return false end
+    local safeName = resolveSafeMirrorSpeakerName(npcID, item, message, host)
+    if type(host.mirrorAmbientLine) == "function" then
+        local ok = host:mirrorAmbientLine(npcID, safeName, resolvedUiText, {
+            eventID = item and item.eventID or nil,
+            message = message,
+            source = source,
+            skipInlineOverhead = true,
+        })
+        return ok == true
+    end
+    if host.historyPart and type(host.historyPart.addMessage) == "function" then
+        local copy = {}
+        for k, v in pairs(message) do copy[k] = v end
+        copy.speakerID = npcID
+        copy.speakerName = safeName
+        host.historyPart:addMessage(copy)
+        return true
+    end
+    return false
+end
+
 local function onDelivered(payload)
     if type(payload) ~= "table" then return end
     local item = payload.item or {}
@@ -96,21 +172,10 @@ local function onDelivered(payload)
             end
         end
     end
-    if message.presentationState
-        and message.presentationState.conversationUI == true
-    then
-        local resolvedUiText = tostring(payload.text or message.text or "")
-        resolvedUiText = string.gsub(string.gsub(resolvedUiText, "^%s+", ""), "%s+$", "")
-        if resolvedUiText ~= "" then
-            local conversation = PsychopatzCore and PsychopatzCore.Conversation
-            local view = conversation and conversation.instance or nil
-            if view and view.spec
-                and tostring(view.spec.npcID or "") == npcID
-                and view.historyPart and view.historyPart.addMessage
-            then
-                view.historyPart:addMessage(message)
-            end
-        end
+    local resolvedUiText = tostring(payload.text or message.text or "")
+    resolvedUiText = string.gsub(string.gsub(resolvedUiText, "^%s+", ""), "%s+$", "")
+    if resolvedUiText ~= "" then
+        mirrorDeliveredLineToActiveHost(npcID, item, message, resolvedUiText, source)
     end
 end
 

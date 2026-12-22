@@ -22,6 +22,7 @@ local SEVERE_WEATHER = {
 -- 1. Out of the rain / storm (group-scoped, actor-agnostic)
 Beats.RegisterStateWatcher("exposure.rain_shelter", {
     scope = "group",
+    cadence = "fast",
     priority = 32,
     minActiveMs = 10000,
     remediateWindowMs = 600000,
@@ -341,9 +342,39 @@ local NOTABLE_ROOMS = {
     house = true,
 }
 
+local function resolveFollowedPlayer(ctx)
+    local exp = ctx and ctx.exposure or nil
+    if type(exp) == "table" and exp.followedPlayer ~= nil then
+        return exp.followedPlayer
+    end
+    local members = ctx and ctx.group and ctx.group.members or nil
+    if type(members) ~= "table" then return nil end
+    local common = PNC.BehaviorCommon
+    if not common or type(common.GetOwner) ~= "function" then return nil end
+    local followOrder = tostring(PNC.Const and PNC.Const.ORDER_FOLLOW or "follow")
+    for i = 1, #members do
+        local m = members[i]
+        local orderKind = tostring(m and m.orderSpec and m.orderSpec.kind or "")
+        local following = orderKind == followOrder
+            or (type(m and m.runtime) == "table" and m.runtime.followOrderActive == true)
+        if following then
+            local owner = common.GetOwner(m)
+            if owner then return owner end
+        end
+    end
+    return nil
+end
+
 local function sampleGroupRoom(ctx)
     local BC = PNC.ConvoEngine and PNC.ConvoEngine.BeatContext or nil
     if not BC or type(BC.GetActorRoomKind) ~= "function" then return "outside" end
+    local followed = resolveFollowedPlayer(ctx)
+    if followed ~= nil then
+        local playerRoom = BC.GetActorRoomKind(followed)
+        if NOTABLE_ROOMS[playerRoom] then
+            return playerRoom
+        end
+    end
     local members = ctx.group and ctx.group.members or nil
     if type(members) == "table" and members[1] then
         return BC.GetActorRoomKind(members[1])
@@ -354,6 +385,14 @@ end
 local function isGroupSquareLit(ctx)
     local util = ctx.util or {}
     if util.powerOn == true then return true end
+    local followed = resolveFollowedPlayer(ctx)
+    if followed ~= nil and type(followed.getCurrentSquare) == "function" then
+        local okSq, sq = pcall(followed.getCurrentSquare, followed)
+        if okSq and sq and type(sq.haveElectricity) == "function" then
+            local okEl, elec = pcall(sq.haveElectricity, sq)
+            if okEl and elec == true then return true end
+        end
+    end
     local members = ctx.group and ctx.group.members or nil
     local m = type(members) == "table" and members[1] or nil
     if type(m) == "table" and m.hasLight ~= nil then
@@ -375,6 +414,7 @@ end
 -- 11. Room-entry awareness (group-scoped, actor-agnostic)
 Beats.RegisterStateWatcher("environment.room_entered", {
     scope = "group",
+    cadence = "fast",
     priority = 27,
     minActiveMs = 0,
     onsetCooldownMs = 180000,
@@ -398,6 +438,7 @@ Beats.RegisterStateWatcher("environment.room_entered", {
 -- 12. Indoors in unpowered darkness -> light/power restored (group-scoped, actor-agnostic)
 Beats.RegisterStateWatcher("exposure.darkness_lit", {
     scope = "group",
+    cadence = "fast",
     priority = 30,
     minActiveMs = 10000,
     remediateWindowMs = 600000,

@@ -219,8 +219,8 @@ function Transport.ResolveLine(rec, opts)
     end
     local role = opts.role or opts.replyRole
     if role ~= nil then
-        if context.beatRole == nil then context.beatRole = role end
-        if context.combatReactionRole == nil then context.combatReactionRole = role end
+        context.beatRole = role
+        context.combatReactionRole = role
     end
     if opts.inCombat ~= nil then context.inCombat = opts.inCombat == true end
 

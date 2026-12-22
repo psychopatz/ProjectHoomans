@@ -113,25 +113,60 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
         coreAdapter.OnAmbientSound("burglar2", nx, ny)
     end
     local ok, result, groupCount = false, "no_calm_speaker", 0
-    if type(Beats.EmitForNearbyGroups) == "function" then
-        ok, result, groupCount = Beats.EmitForNearbyGroups("environment.house_alarm", {
-            x = nx,
-            y = ny,
-            z = tonumber(z) or 0,
-            usePlayerProximity = true,
-            allowAlerted = true,
-            allowInCombat = true,
-        }, now, 20, 3)
-    else
-        local anchor, partner = nil, nil
-        if type(Beats.FindCalmSpeakerNearPoint) == "function" then
-            anchor, partner = Beats.FindCalmSpeakerNearPoint(nx, ny, ALARM_HEAR_RADIUS, now)
+    local sessSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
+    if sessSvc and type(sessSvc.StartCircle) == "function"
+        and type(Beats.FindCalmGroupsNearPlayer) == "function"
+    then
+        local groups = Beats.FindCalmGroupsNearPlayer(now, 1, 20, true)
+        local g = type(groups) == "table" and groups[1] or nil
+        local members = type(g) == "table" and type(g.members) == "table" and g.members or nil
+        if members and #members >= 2 then
+            local parts = {}
+            for i = 1, math.min(3, #members) do
+                if type(members[i]) == "table" and members[i].alive ~= false then
+                    parts[#parts + 1] = members[i]
+                end
+            end
+            if #parts >= 2 then
+                local started = sessSvc.StartCircle({
+                    storyID = "convo.event.house_alarm",
+                    topic = "house_alarm",
+                    subject = "HOUSE_ALARM",
+                    urgent = true,
+                    maxTurns = 4,
+                    participants = parts,
+                    location = parts[1].roomName or parts[1].zoneName or "nearby",
+                    tokens = {
+                        ["scene.location"] = parts[1].roomName or parts[1].zoneName or "nearby",
+                    },
+                })
+                if started == true then
+                    ok, result, groupCount = true, "convo.event.house_alarm", 1
+                end
+            end
         end
-        if anchor then
-            ok, result = Beats.Emit("environment.house_alarm", {
-                x = nx, y = ny, z = tonumber(z) or 0, anchor = anchor, partner = partner,
-            }, now)
-            groupCount = ok and 1 or 0
+    end
+    if not ok then
+        if type(Beats.EmitForNearbyGroups) == "function" then
+            ok, result, groupCount = Beats.EmitForNearbyGroups("environment.house_alarm", {
+                x = nx,
+                y = ny,
+                z = tonumber(z) or 0,
+                usePlayerProximity = true,
+                allowAlerted = true,
+                allowInCombat = true,
+            }, now, 20, 3)
+        else
+            local anchor, partner = nil, nil
+            if type(Beats.FindCalmSpeakerNearPoint) == "function" then
+                anchor, partner = Beats.FindCalmSpeakerNearPoint(nx, ny, ALARM_HEAR_RADIUS, now)
+            end
+            if anchor then
+                ok, result = Beats.Emit("environment.house_alarm", {
+                    x = nx, y = ny, z = tonumber(z) or 0, anchor = anchor, partner = partner,
+                }, now)
+                groupCount = ok and 1 or 0
+            end
         end
     end
     if ok then

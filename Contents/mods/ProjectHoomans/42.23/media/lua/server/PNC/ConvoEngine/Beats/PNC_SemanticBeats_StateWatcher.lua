@@ -73,6 +73,7 @@ function Beats.RegisterStateWatcher(id, spec)
     watchers[id] = {
         id = id,
         scope = tostring(spec.scope or "group"), -- "world" | "group" | "actor"
+        cadence = tostring(spec.cadence or "slow"), -- "fast" (10s env) | "slow" (EveryTenMinutes)
         priority = tonumber(spec.priority) or 30,
         minActiveMs = tonumber(spec.minActiveMs) or DEFAULT_MIN_ACTIVE_MS,
         onsetDelayMs = tonumber(spec.onsetDelayMs) or 0,
@@ -372,9 +373,10 @@ local function evaluateOne(watcher, stateKey, scopeKey, sampleCtx, group, actor,
     return okRem
 end
 
-function Beats.CheckStateWatchers(now, frame)
+function Beats.CheckStateWatchers(now, frame, opts)
     if #watcherOrder == 0 then return false end
     now = nowMs(now)
+    local filterCadence = type(opts) == "table" and opts.cadence or nil
     local BC = PNC.ConvoEngine and PNC.ConvoEngine.BeatContext or nil
     local env = (type(frame) == "table" and type(frame.env) == "table") and frame.env
         or ((BC and type(BC.GetWorldWeather) == "function") and BC.GetWorldWeather(now) or {})
@@ -394,7 +396,7 @@ function Beats.CheckStateWatchers(now, frame)
 
     for i = 1, #watcherOrder do
         local watcher = watchers[watcherOrder[i]]
-        if watcher then
+        if watcher and (not filterCadence or watcher.cadence == filterCadence) then
             if watcher.scope == "world" then
                 local ctx = { env = env, util = util, now = now }
                 if evaluateOne(watcher, watcher.id, "world", ctx, nil, nil, now) then

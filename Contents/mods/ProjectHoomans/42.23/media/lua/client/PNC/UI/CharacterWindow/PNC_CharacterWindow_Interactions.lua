@@ -134,48 +134,24 @@ function Tabs.LayoutInteractions(view)
     end
 end
 
-local function renderEstablishedRelationship(view, y, pad, lineHeight, color, muted, established, current)
-    local SocialBonds = PsychopatzCore
-        and (PsychopatzCore.SocialBonds or (PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds))
-        or nil
-    local bond = type(current) == "table" and type(current.bond) == "table" and current.bond or nil
-    local badge, desc = nil, nil
-    if bond and SocialBonds and type(SocialBonds.FormatBadge) == "function" then
-        badge, desc = SocialBonds.FormatBadge(bond, current)
-    end
-    if not established and (not badge or badge == "") then return y end
+local function coreCharacterWindow()
+    local cw = PsychopatzCore and PsychopatzCore.CharacterWindow or nil
+    if cw and type(cw.RenderEstablishedBond) == "function" then return cw end
+    pcall(require, "PsychopatzCore/UI/CharacterWindow/PsychopatzCharacterWindow_CoreTabs")
+    return PsychopatzCore and PsychopatzCore.CharacterWindow or nil
+end
 
-    view:drawText(translated(
-        "UI_PNC_EstablishedRelationship",
-        "ESTABLISHED BOND"
-    ), pad, y, muted.r, muted.g, muted.b, muted.a, UIFont.Small)
-    y = y + lineHeight + 4
-    local label = (badge and badge ~= "") and relationshipLabel(string.lower(badge))
-        or relationshipLabel(established and established.kind or "bond")
-    local lr, lg, lb = color.r, color.g, color.b
-    if desc then
-        if desc.isEstranged or desc.bondClass == "enmity" then lr, lg, lb = 0.96, 0.38, 0.38
-        elseif desc.bondClass == "lover" then lr, lg, lb = 0.98, 0.56, 0.78
-        elseif desc.bondClass == "family" then lr, lg, lb = 0.42, 0.88, 0.96
-        elseif desc.bondClass == "friend" then lr, lg, lb = 0.42, 0.92, 0.56 end
+local function renderEstablishedRelationship(view, y, pad, lineHeight, color, muted, established, current)
+    local cw = coreCharacterWindow()
+    if cw and type(cw.RenderEstablishedBond) == "function" then
+        return cw.RenderEstablishedBond(view, y, pad, lineHeight, color, muted, established, current, {
+            indent = Layout.Pixels(10, view.uiScale),
+            gapAfter = Layout.Pixels(10, view.uiScale),
+            headerKey = "UI_PNC_EstablishedRelationship",
+            outbreakKey = "UI_PNC_KnownBeforeOutbreak",
+        })
     end
-    view:drawText(label, pad, y, lr, lg, lb, 1, UIFont.Small)
-    y = y + lineHeight
-    if established then
-        view:drawText(translated(
-            "UI_PNC_KnownBeforeOutbreak",
-            "Known since before the outbreak - Lifelong familiarity"
-        ), pad + Layout.Pixels(10, view.uiScale), y,
-            muted.r, muted.g, muted.b, muted.a, UIFont.Small)
-        y = y + lineHeight
-    elseif bond and bond.source then
-        local src = string.gsub(tostring(bond.source), "_", " ")
-        view:drawText("Origin: " .. relationshipLabel(src),
-            pad + Layout.Pixels(10, view.uiScale), y,
-            muted.r, muted.g, muted.b, muted.a, UIFont.Small)
-        y = y + lineHeight
-    end
-    return y + Layout.Pixels(10, view.uiScale)
+    return y
 end
 
 local function renderCurrentRelationship(view, y, pad, lineHeight, color, muted, current)
@@ -211,57 +187,27 @@ local function renderCurrentRelationship(view, y, pad, lineHeight, color, muted,
 end
 
 local function renderKeyMemories(view, y, pad, lineHeight, width, color, muted, current)
-    local memories = type(current) == "table" and type(current.memories) == "table" and current.memories or nil
-    if not memories or #memories == 0 then return y end
-    view:drawText(translated("UI_PNC_KeyMemories", "KEY MEMORIES"),
-        pad, y, muted.r, muted.g, muted.b, muted.a, UIFont.Small)
-    y = y + lineHeight + 4
-    local limit = math.min(8, #memories)
-    for i = 1, limit do
-        local m = memories[i]
-        local app = tonumber(m.approvalEffect) or 0
-        local resp = tonumber(m.respectEffect) or 0
-        local tag = m.permanent == true and "Anchor"
-            or relationshipLabel(tostring(m.sourceMode or "experienced"))
-        local impact = ""
-        if app ~= 0 or resp ~= 0 then
-            impact = " (" .. signed(app) .. " App / " .. signed(resp) .. " Resp)"
-        end
-        local line = tostring(m.label or m.type or "Memory") .. " [" .. tag .. "]" .. impact
-        local r, g, b = color.r, color.g, color.b
-        if app > 0 or resp > 0 then r, g, b = 0.42, 0.90, 0.60
-        elseif app < 0 or resp < 0 then r, g, b = 0.94, 0.44, 0.42 end
-        view:drawText(Layout.Ellipsize(line, UIFont.Small, width),
-            pad + Layout.Pixels(10, view.uiScale), y, r, g, b, 1, UIFont.Small)
-        y = y + lineHeight
+    local cw = coreCharacterWindow()
+    if cw and type(cw.RenderKeyMemories) == "function" then
+        return cw.RenderKeyMemories(view, y, pad, lineHeight, width, color, muted, current, {
+            indent = Layout.Pixels(10, view.uiScale),
+            gapAfter = Layout.Pixels(10, view.uiScale),
+            headerKey = "UI_PNC_KeyMemories",
+        })
     end
-    return y + Layout.Pixels(10, view.uiScale)
+    return y
 end
 
 local function renderSocialCircle(view, y, pad, lineHeight, width, color, muted, current)
-    local circle = type(current) == "table" and type(current.socialCircle) == "table" and current.socialCircle or nil
-    if not circle or #circle == 0 then return y end
-    view:drawText(translated("UI_PNC_SocialCircle", "SOCIAL CIRCLE"),
-        pad, y, muted.r, muted.g, muted.b, muted.a, UIFont.Small)
-    y = y + lineHeight + 4
-    local limit = math.min(8, #circle)
-    for i = 1, limit do
-        local row = circle[i]
-        local roleTag = (row.bondBadge and row.bondBadge ~= "") and relationshipLabel(string.lower(row.bondBadge))
-            or "Acquaintance"
-        local status = row.deceased == true and " (Deceased)" or (" - " .. relationshipLabel(row.attitude or "neutral"))
-        local line = tostring(row.name or row.targetID) .. " : " .. roleTag .. status
-        local r, g, b = color.r, color.g, color.b
-        local cls = type(row.bond) == "table" and tostring(row.bond.class or "") or ""
-        if cls == "family" then r, g, b = 0.42, 0.88, 0.96
-        elseif cls == "lover" then r, g, b = 0.98, 0.56, 0.78
-        elseif cls == "enmity" then r, g, b = 0.96, 0.38, 0.38
-        elseif cls == "friend" then r, g, b = 0.42, 0.92, 0.56 end
-        view:drawText(Layout.Ellipsize(line, UIFont.Small, width),
-            pad + Layout.Pixels(10, view.uiScale), y, r, g, b, 1, UIFont.Small)
-        y = y + lineHeight
+    local cw = coreCharacterWindow()
+    if cw and type(cw.RenderSocialCircle) == "function" then
+        return cw.RenderSocialCircle(view, y, pad, lineHeight, width, color, muted, current, {
+            indent = Layout.Pixels(10, view.uiScale),
+            gapAfter = Layout.Pixels(10, view.uiScale),
+            headerKey = "UI_PNC_SocialCircle",
+        })
     end
-    return y + Layout.Pixels(10, view.uiScale)
+    return y
 end
 
 local function renderEmptyInteractions(view, y, pad, lineHeight, color, muted)

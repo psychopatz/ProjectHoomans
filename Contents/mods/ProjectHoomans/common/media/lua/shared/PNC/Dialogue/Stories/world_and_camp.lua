@@ -12,6 +12,70 @@ local WARM = { "warm", "friendly", "protective" }
 -- 1. HELICOPTER OVERHEAD START (distinct high-stakes crisis branching)
 -- ============================================================================
 Stories.Define({
+    id = "convo.event.house_alarm",
+    owner = "ProjectHoomans",
+    maxDepth = 3,
+    trigger = { intent = "WARN", subject = "HOUSE_ALARM" },
+    opening = {
+        { id = "ha_open_fam", when = { bondClass = "family", isEstranged = false }, lines = { "House alarm just tripped, {listener.vocative}! Every walker on the block is heading straight for us!" } },
+        { id = "ha_open_lov", when = { relBond = { "lover", "spouse" } }, lines = { "Burglar alarm - grab my hand and move! That siren carries for blocks!" } },
+        { id = "ha_open_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Burglar alarm tripped! Dinner bell's ringing for the whole neighborhood - what's our call?" } },
+        { id = "ha_open_s", when = { combatStyle = "shaken" }, lines = { "Oh god, that alarm's deafening! They're going to swarm us from every side!" } },
+        { id = "ha_open_d", tier = "fallback", lines = { "House alarm! That siren's going to pull every deadhead on the street - move or hold?" } },
+    },
+    choices = {
+        {
+            id = "pull_out_fast",
+            label = "Bail out and break sightlines",
+            say = {
+                "Leave the loot - cut through the back yard and pull two blocks clear!",
+                "Move out now before they box the street in! Stay tight!",
+            },
+            aiBias = { caution = 3, tactical = 2, shaken = 2, family = 2, lover = 2 },
+            replies = {
+                {
+                    id = "ha_po_t",
+                    when = { combatStyle = { "tactical", "cold" } },
+                    lines = { "Smart move. Break line of sight through the treeline and let them pile into the empty house." },
+                    effects = { respect = 2, trust = 1 },
+                    choicesRef = "core.sub.squad_next_move",
+                },
+                { id = "ha_po_a", when = { combatStyle = { "aggressive", "hostile" } }, lines = { "Hate running from noise, but fine - keep moving and watch the alleys." }, effects = { approval = -1 }, action = "follow", done = true },
+                { id = "ha_po_d", tier = "fallback", lines = { "Right behind you - let's put a couple fences between us and that siren!" }, effects = { approval = 2, morale = 1 }, action = "follow", done = true },
+            },
+        },
+        {
+            id = "grab_and_go",
+            label = "Grab essentials and slip out the rear",
+            say = {
+                "Thirty seconds - grab what's right in front of us and hit the back door!",
+                "Quick sweep, no dawdling - weapons ready and out the rear exit!",
+            },
+            aiBias = { bravery = 2, tactical = 2, loyalty = 1 },
+            replies = {
+                { id = "ha_gg_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "On it - I'll watch the front windows while you clear the counter!" }, effects = { respect = 2, familiarity = 1 }, action = "guard_perimeter", done = true },
+                { id = "ha_gg_s", when = { combatStyle = "shaken" }, lines = { "Hurry, hurry - I can already hear them banging on the fence!" }, effects = { morale = -1 }, action = "follow", done = true },
+                { id = "ha_gg_d", tier = "fallback", lines = { "Got your six - shout the second we're moving out!" }, effects = { familiarity = 1, respect = 1 }, action = "follow", done = true },
+            },
+        },
+        {
+            id = "hold_chokepoint",
+            label = "Hold the doorway and thin the pack",
+            say = {
+                "Weapons up! Funnel them through the porch and drop what rushes us!",
+                "Stand tight on the chokepoint - cover each other's flanks!",
+            },
+            aiBias = { bravery = 3, aggression = 2, loyalty = 2, admire = 1 },
+            replies = {
+                { id = "ha_hc_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Right beside you - nothing's getting past me while that alarm runs!" }, effects = { approval = 2, respect = 2, morale = 2 }, action = "guard_perimeter", done = true },
+                { id = "ha_hc_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Copy that. Holding the door frame - call out if they flank the windows!" }, effects = { respect = 3, morale = 2 }, action = "guard_perimeter", done = true },
+                { id = "ha_hc_d", tier = "fallback", lines = { "Weapons ready. Don't let them push past the steps!" }, effects = { respect = 1, familiarity = 1 }, action = "guard_perimeter", done = true },
+            },
+        },
+    },
+})
+
+Stories.Define({
     id = "convo.event.helicopter_start",
     owner = "ProjectHoomans",
     maxDepth = 3,

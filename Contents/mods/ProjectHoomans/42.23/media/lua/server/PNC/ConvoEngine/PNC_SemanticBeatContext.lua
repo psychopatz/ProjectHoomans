@@ -423,6 +423,7 @@ function BC.GetGroupExposure(group, env, now)
     if player ~= nil then
         local pe = BC.GetPlayerExposure(player, now)
         pe.isPlayerLed = true
+        pe.followedPlayer = player
         return pe
     end
 

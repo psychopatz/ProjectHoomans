@@ -37,120 +37,41 @@ local function number(value)
     return value
 end
 
-local MEMORY_LABELS = {
-    saved_from_incapacitation = "Saved from incapacitation",
-    protected_from_attacker = "Protected in combat",
-    abandoned_in_combat = "Abandoned in combat",
-    reconciled_difference = "Reconciled after tension",
-    heated_argument = "Heated argument",
-    shared_road_news = "Swapped road news",
-    heartfelt_talk = "Heartfelt conversation",
-    combat_debrief = "Post-combat debrief",
-    camp_chitchat = "Camp conversation",
-    friendship_established = "Became friends",
-    romance_accepted = "Became partners",
-    romance_rejected = "Turned down romance",
-    harmed_bonded_kin = "Harmed a loved one",
-    slain_bonded_kin = "Killed a loved one",
-}
+local SocialProjections = PsychopatzCore
+    and (PsychopatzCore.SocialProjections
+        or (PsychopatzCore.Actors and PsychopatzCore.Actors.SocialProjections))
+    or require "PsychopatzCore/Actors/PsychopatzSocialProjections"
 
-local function humanizeMemoryType(memType)
-    local key = tostring(memType or "")
-    if MEMORY_LABELS[key] then return MEMORY_LABELS[key] end
-    local s = string.gsub(key, "[_%.]+", " ")
-    s = string.gsub(s, "^%s+", "")
-    if s == "" then return "Shared memory" end
-    return string.upper(string.sub(s, 1, 1)) .. string.sub(s, 2)
+local function resolveHoomansActorInfo(otherID)
+    local registry = PNC.Registry
+    local otherRec = registry and type(registry.Get) == "function" and registry.Get(otherID) or nil
+    if type(otherRec) ~= "table" then return nil end
+    local name = otherRec.name or otherRec.displayName
+        or (type(otherRec.identity) == "table" and otherRec.identity.displayName)
+        or nil
+    return {
+        name = name,
+        deceased = otherRec.alive == false,
+    }
 end
 
 local function projectMemories(rawMemories)
-    if type(rawMemories) ~= "table" or #rawMemories == 0 then return {} end
-    local out = {}
-    local startIdx = math.max(1, #rawMemories - 11)
-    for i = #rawMemories, startIdx, -1 do
-        local m = rawMemories[i]
-        if type(m) == "table" and tostring(m.type or "") ~= "" then
-            out[#out + 1] = {
-                id = tostring(m.id or ("mem:" .. tostring(i))),
-                type = tostring(m.type),
-                label = humanizeMemoryType(m.type),
-                approvalEffect = number(m.approvalEffect),
-                respectEffect = number(m.respectEffect),
-                createdAt = number(m.createdAt),
-                permanent = m.permanent == true or m.retentionClass == "ANCHOR",
-                sourceMode = tostring(m.sourceMode or m.knowledgeSource or "experienced"),
-            }
-        end
+    if SocialProjections and type(SocialProjections.ProjectMemories) == "function" then
+        return SocialProjections.ProjectMemories(rawMemories, { limit = 12 })
     end
-    return out
+    return {}
 end
 
 local function projectSocialCircle(record, excludeKey)
-    local rels = type(record) == "table" and type(record.social) == "table"
-        and record.social.relationships or nil
-    if type(rels) ~= "table" then return {} end
-    local SocialBonds = PsychopatzCore
-        and (PsychopatzCore.SocialBonds or (PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds))
-        or nil
-    local Graph = PNC.RelationshipGraph
-    local Registry = PNC.Registry
-    local rows = {}
-    for targetKey, rel in pairs(rels) do
-        local tKey = tostring(targetKey or "")
-        if tKey ~= "" and tKey ~= tostring(excludeKey or "") and type(rel) == "table" then
-            local otherID = string.match(tKey, "^npc:(.+)$")
-            if otherID then
-                local hasBond = type(rel.bond) == "table" and tostring(rel.bond.class or "none") ~= "none"
-                local fam = number(rel.familiarity)
-                if hasBond or fam >= 15 then
-                    local otherRec = Registry and type(Registry.Get) == "function" and Registry.Get(otherID) or nil
-                    local name = (otherRec and (otherRec.name or otherRec.displayName
-                        or (type(otherRec.identity) == "table" and otherRec.identity.displayName)))
-                        or (type(rel.historicalLabel) == "string" and rel.historicalLabel)
-                        or otherID
-                    local app = number(rel.approval)
-                    local resp = number(rel.respect)
-                    local badge = nil
-                    local bondCopy = nil
-                    if hasBond then
-                        bondCopy = {
-                            class = tostring(rel.bond.class),
-                            kind = rel.bond.kind,
-                        }
-                        if SocialBonds and type(SocialBonds.FormatBadge) == "function" then
-                            badge = SocialBonds.FormatBadge(rel.bond, { approval = app, respect = resp })
-                        else
-                            badge = string.upper(tostring(rel.bond.kind or rel.bond.class))
-                        end
-                    end
-                    local attitude = (Graph and type(Graph.ResolveAttitude) == "function")
-                        and Graph.ResolveAttitude(app, resp) or tostring(rel.state or "neutral")
-                    rows[#rows + 1] = {
-                        targetID = otherID,
-                        name = tostring(name),
-                        bond = bondCopy,
-                        bondBadge = badge,
-                        attitude = attitude,
-                        approval = app,
-                        respect = resp,
-                        familiarity = fam,
-                        deceased = otherRec ~= nil and otherRec.alive == false,
-                        _rank = (hasBond and 1000 or 0) + fam + math.abs(app),
-                    }
-                end
-            end
-        end
+    if SocialProjections and type(SocialProjections.ProjectSocialCircle) == "function" then
+        return SocialProjections.ProjectSocialCircle(record, excludeKey, {
+            limit = 8,
+            minFamiliarity = 15,
+            resolveActor = resolveHoomansActorInfo,
+            graph = PNC.RelationshipGraph,
+        })
     end
-    table.sort(rows, function(a, b)
-        if a._rank ~= b._rank then return a._rank > b._rank end
-        return tostring(a.name) < tostring(b.name)
-    end)
-    local out = {}
-    for i = 1, math.min(8, #rows) do
-        rows[i]._rank = nil
-        out[i] = rows[i]
-    end
-    return out
+    return {}
 end
 
 function Presentation.Summarize(relationship, exists)

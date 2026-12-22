@@ -15,6 +15,16 @@ local function nowMs(at)
     return PNC.Core and type(PNC.Core.Now) == "function" and tonumber(PNC.Core.Now()) or 0
 end
 
+local function isFollowingPlayer(rec)
+    if type(rec) ~= "table" then return false end
+    local followOrder = tostring(PNC.Const and PNC.Const.ORDER_FOLLOW or "follow")
+    local orderKind = type(rec.orderSpec) == "table" and tostring(rec.orderSpec.kind or "") or ""
+    if orderKind == followOrder then return true end
+    local rt = type(rec.runtime) == "table" and rec.runtime or nil
+    if rt and rt.followOrderActive == true then return true end
+    return false
+end
+
 local function calmRejectionReason(rec, teamKey, now)
     if type(rec) ~= "table" or rec.id == nil then return "invalid_record" end
     if rec.alive == false then return "not_alive" end
@@ -27,7 +37,8 @@ local function calmRejectionReason(rec, teamKey, now)
         if rec.runtime.attackAction ~= nil then return "has_attack_action" end
     end
     local perc = PNC.Perception
-    if teamKey and perc and type(perc.GetActiveSkirmish) == "function"
+    if teamKey and not isFollowingPlayer(rec)
+        and perc and type(perc.GetActiveSkirmish) == "function"
         and perc.GetActiveSkirmish(teamKey, now) ~= nil
     then
         return "active_skirmish"
@@ -395,13 +406,14 @@ end
 
 function Beats.BuildWorldThread(a, b, spec)
     if type(a) ~= "table" or a.alive == false or a.id == nil then return nil end
+    spec = type(spec) == "table" and spec or {}
+    local allowInCombat = spec.allowInCombat == true
     local art = type(a.runtime) == "table" and a.runtime or nil
-    if art and art.target ~= nil then return nil end
+    if not allowInCombat and art and art.target ~= nil then return nil end
     if type(b) == "table" then
         local brt = type(b.runtime) == "table" and b.runtime or nil
-        if b.alive == false or (brt and brt.target ~= nil) then b = nil end
+        if b.alive == false or (not allowInCombat and brt and brt.target ~= nil) then b = nil end
     end
-    spec = type(spec) == "table" and spec or {}
     local ref = tostring(spec.refPrefix or "world") .. ":" .. tostring(a.id)
     local cds = { familyMs = 3000, speakerMs = 3000, ambientMs = 800, mergeWindowMs = 0 }
     local pri = tonumber(spec.priority) or 35
@@ -461,7 +473,8 @@ function Beats.BuildWorldThread(a, b, spec)
             domain = spec.domain or "world",
             channel = spec.channel or spec.domain or "world",
             topic = spec.topic or "world_event",
-            inCombat = false,
+            inCombat = allowInCombat and art ~= nil and art.target ~= nil or false,
+            allowInCombat = allowInCombat,
             act = spec.openAct or "REACT",
             role = spec.openRole,
             family = spec.family,
@@ -499,6 +512,7 @@ function Beats.BuildWorldThread(a, b, spec)
             channel = spec.channel or spec.domain or "world",
             topic = spec.topic or "world_event",
             inCombat = false,
+            allowInCombat = allowInCombat,
             act = spec.replyAct or "REACT",
             role = spec.replyRole,
             family = spec.family,
@@ -517,7 +531,7 @@ function Beats.BuildWorldThread(a, b, spec)
         and c.id ~= a.id and (not b or c.id ~= b.id) and spec.chimeRole
     then
         local crt = type(c.runtime) == "table" and c.runtime or nil
-        if not (crt and crt.target ~= nil) then
+        if allowInCombat or not (crt and crt.target ~= nil) then
             plan.replies[#plan.replies + 1] = {
                 speaker = c,
                 addressee = b or a,
@@ -527,6 +541,7 @@ function Beats.BuildWorldThread(a, b, spec)
                 channel = spec.channel or spec.domain or "world",
                 topic = spec.topic or "world_event",
                 inCombat = false,
+                allowInCombat = allowInCombat,
                 act = spec.chimeAct or spec.replyAct or "REACT",
                 role = spec.chimeRole,
                 family = spec.family,
@@ -685,7 +700,7 @@ function Beats.OnEveryTenMinutes(now)
     end
     local watcherEmitted = false
     if type(Beats.CheckStateWatchers) == "function" then
-        watcherEmitted = Beats.CheckStateWatchers(now, frame) == true
+        watcherEmitted = Beats.CheckStateWatchers(now, frame, { cadence = "slow" }) == true
     end
     return wxEmitted or watcherEmitted
 end
@@ -724,8 +739,17 @@ function Beats.CheckEnvironment(now)
     if type(Beats.CheckLeaderMoodlesAndKnoxFX) == "function" then
         Beats.CheckLeaderMoodlesAndKnoxFX(now)
     end
+    ensureEnvFrameWeather()
+    local fastEmitted = false
+    if type(Beats.CheckWeatherAndExposure) == "function" then
+        fastEmitted = Beats.CheckWeatherAndExposure(now, frame, { weatherOnly = true }) == true
+    end
+    if type(Beats.CheckStateWatchers) == "function" then
+        if Beats.CheckStateWatchers(now, frame, { cadence = "fast" }) == true then
+            fastEmitted = true
+        end
+    end
     if PNC.CoPresenceService and type(PNC.CoPresenceService.TryTriggerAmbientBubble) == "function" then
-        ensureEnvFrameWeather()
         PNC.CoPresenceService.TryTriggerAmbientBubble(now)
     end
     if type(Beats.CheckNearbyWorldObjects) == "function" then
@@ -734,7 +758,7 @@ function Beats.CheckEnvironment(now)
     if type(Beats.MaybeLogPeriodicAuditSnapshot) == "function" then
         Beats.MaybeLogPeriodicAuditSnapshot("env_check", now)
     end
-    return false
+    return fastEmitted
 end
 
 Beats.RegisterHook("environment.weather_rain", {

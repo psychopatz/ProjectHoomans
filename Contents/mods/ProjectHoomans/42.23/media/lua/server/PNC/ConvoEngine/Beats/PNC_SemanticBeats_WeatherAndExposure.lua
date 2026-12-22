@@ -376,8 +376,9 @@ function Beats.OnThunderEvent(x, y, doStrike, doLightning, doRumble, at)
     return ok, reason
 end
 
-function Beats.CheckWeatherAndExposure(now, frame)
+function Beats.CheckWeatherAndExposure(now, frame, opts)
     now = nowMs(now)
+    local weatherOnly = type(opts) == "table" and opts.weatherOnly == true
     local BC = PNC.ConvoEngine and PNC.ConvoEngine.BeatContext or nil
     if not BC or type(BC.GetWorldWeather) ~= "function" then return false end
 
@@ -433,6 +434,7 @@ function Beats.CheckWeatherAndExposure(now, frame)
     end
 
     if emitted then return true end
+    if weatherOnly then return false end
     if type(BC.GetPlayerExposure) ~= "function" then return false end
 
     local exp = BC.GetPlayerExposure(nil, now)
