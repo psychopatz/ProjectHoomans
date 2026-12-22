@@ -132,8 +132,8 @@
     "UI_PNC_MapTrack_Marker": "Base",
     "UI_PNC_MapTrack_Title": "Track",
     "UI_PNC_MapWorldOff": "SETTLEMENTS & ZONES: OFF",
-    "UI_PNC_MapWorldOffHelp": "Show discovered settlement sigils, base radii, and survivor groups",
+    "UI_PNC_MapWorldOffHelp": "Show discovered settlement banners, base radii, and survivor groups",
     "UI_PNC_MapWorldOn": "SETTLEMENTS & ZONES: ON",
-    "UI_PNC_MapWorldOnHelp": "Hide discovered settlement sigils, base radii, and survivor groups",
+    "UI_PNC_MapWorldOnHelp": "Hide discovered settlement banners, base radii, and survivor groups",
     "UI_PNC_UnknownSignal": "Unknown signal"
 }

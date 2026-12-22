@@ -46,8 +46,8 @@ function Display.GetBasesTooltip()
         Display.BasesVisible and "UI_PNC_MapWorldOnHelp"
             or "UI_PNC_MapWorldOffHelp",
         Display.BasesVisible
-            and "Hide discovered settlement sigils, base radii, and survivor groups"
-            or "Show discovered settlement sigils, base radii, and survivor groups"
+            and "Hide discovered settlement banners, base radii, and survivor groups"
+            or "Show discovered settlement banners, base radii, and survivor groups"
     )
 end
 
