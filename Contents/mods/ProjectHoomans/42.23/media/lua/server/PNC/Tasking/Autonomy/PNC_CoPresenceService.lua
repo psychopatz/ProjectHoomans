@@ -18,12 +18,13 @@ if not ActorProfile and type(require) == "function" then
 end
 
 Service.MAX_NEIGHBORS = 16
-Service.DEFAULT_COOLDOWN_MS = 45000
-Service.AMBIENT_GLOBAL_COOLDOWN_MS = 18000
-Service.AMBIENT_PAIR_COOLDOWN_MS = 42000
+Service.DEFAULT_COOLDOWN_MS = 35000
+Service.AMBIENT_GLOBAL_COOLDOWN_MS = 14000
+Service.AMBIENT_PAIR_COOLDOWN_MS = 28000
 Service.AMBIENT_BUBBLE_RADIUS = 16
 Service.AMBIENT_PAIR_RADIUS = 10
 Service.CROSS_FACTION_COOLDOWN_MS = 90000
+Service.IDLE_FALLBACK_COOLDOWN_MS = 28000
 Service.CooldownUntil = Service.CooldownUntil or {}
 Service.PairCooldownUntil = Service.PairCooldownUntil or {}
 Service.AmbientGlobalCooldownUntil = tonumber(Service.AmbientGlobalCooldownUntil) or 0
@@ -181,6 +182,22 @@ local function selectAmbientTopicSeed(record, sitId, now, partner, pairCtx)
     end
 
     local stories = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    -- Recent post-combat debrief (within 25s after combat ends) takes priority over idle fallback.
+    local rtA = type(record) == "table" and type(record.runtime) == "table" and record.runtime or nil
+    local inCombatUntil = rtA and tonumber(rtA.inCombatUntil) or 0
+    if inCombatUntil > 0 and now >= inCombatUntil and (now - inCombatUntil) <= 25000
+        and stories and type(stories.Get) == "function" and stories.Get("combat.aftermath.debrief_exchange")
+    then
+        return {
+            motive = "DEBRIEF",
+            intent = "INFORM",
+            speechAct = "INFORM",
+            subject = "COMBAT",
+            topic = "combat_aftermath",
+            storyID = "combat.aftermath.debrief_exchange",
+            modifiers = { storyID = "combat.aftermath.debrief_exchange", situationId = sitId, bondDriven = true },
+        }
+    end
     if type(pairCtx) == "table" and stories and type(stories.Get) == "function" then
         local bClass = tostring(pairCtx.bondClass or "none")
         local bKind = tostring(pairCtx.bondKind or "")
@@ -863,7 +880,7 @@ function Service.TryTriggerAmbientBubble(at, opts)
             Service.AmbientGlobalCooldownUntil = current + math.floor(Service.AMBIENT_GLOBAL_COOLDOWN_MS * cdScale)
             Service.PairCooldownUntil[pKey] = current + math.floor(Service.AMBIENT_PAIR_COOLDOWN_MS * cdScale)
             if not isGrounded then
-                Service.IdleFallbackCooldownUntil = current + math.floor(75000 * cdScale)
+                Service.IdleFallbackCooldownUntil = current + math.floor((Service.IDLE_FALLBACK_COOLDOWN_MS or 28000) * cdScale)
             end
             setDiagnostic(tostring(bestA.id), {
                 at = current,

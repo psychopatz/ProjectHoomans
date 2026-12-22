@@ -99,6 +99,71 @@ local function knownStartingFamily(record, characterUUID)
     return { kind = kind, name = name, deceased = deceased == true }
 end
 
+local function collectKnownBonds(record, characterUUID)
+    local out = {}
+    local seen = {}
+    local SocialBonds = PsychopatzCore
+        and (PsychopatzCore.SocialBonds or (PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds))
+        or nil
+
+    local sf = knownStartingFamily(record, characterUUID)
+    if sf then
+        seen["player:" .. tostring(characterUUID)] = true
+        out[#out + 1] = {
+            kind = sf.kind,
+            badge = string.upper(tostring(sf.kind)),
+            name = sf.name,
+            deceased = sf.deceased == true,
+            bondClass = "family",
+        }
+    end
+
+    local rels = type(record) == "table" and type(record.social) == "table"
+        and record.social.relationships or nil
+    if type(rels) == "table" then
+        for targetKey, rel in pairs(rels) do
+            local tKey = tostring(targetKey or "")
+            if not seen[tKey] and type(rel) == "table"
+                and type(rel.bond) == "table"
+                and tostring(rel.bond.class or "none") ~= "none"
+            then
+                local otherID = string.match(tKey, "^npc:(.+)$")
+                if otherID then
+                    local otherRec = Registry and type(Registry.Get) == "function" and Registry.Get(otherID) or nil
+                    local name = (otherRec and (otherRec.name or otherRec.displayName
+                        or (type(otherRec.identity) == "table" and otherRec.identity.displayName)))
+                        or (type(rel.historicalLabel) == "string" and rel.historicalLabel)
+                        or nil
+                    if name and name ~= "" then
+                        local badge = (SocialBonds and type(SocialBonds.FormatBadge) == "function")
+                            and SocialBonds.FormatBadge(rel.bond, rel)
+                            or string.upper(tostring(rel.bond.kind or rel.bond.class))
+                        local rawKind = tostring(rel.bond.kind or rel.bond.class)
+                        local label = string.upper(string.sub(rawKind, 1, 1))
+                            .. string.gsub(string.sub(rawKind, 2), "_", " ")
+                        seen[tKey] = true
+                        out[#out + 1] = {
+                            targetID = otherID,
+                            kind = label,
+                            badge = badge,
+                            bondClass = tostring(rel.bond.class),
+                            name = tostring(name),
+                            deceased = otherRec ~= nil and otherRec.alive == false,
+                        }
+                    end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if tostring(a.bondClass) ~= tostring(b.bondClass) then
+            return tostring(a.bondClass) < tostring(b.bondClass)
+        end
+        return tostring(a.name) < tostring(b.name)
+    end)
+    return out
+end
+
 function Knowledge.BuildPlayerSnapshotForPlayer(player, npcID)
     local characterUUID, identityReason = characterUUIDForPlayer(
         player,
@@ -180,6 +245,7 @@ function Knowledge.BuildPlayerSnapshotForPlayer(player, npcID)
         snapshot.lifecycleStatus = "LIVE"
     end
     snapshot.startingFamily = knownStartingFamily(record, characterUUID)
+    snapshot.knownBonds = collectKnownBonds(record, characterUUID)
     snapshot.portrait = (record and PNC.Identity and PNC.Identity.BuildPortraitSummary
         and PNC.Identity.BuildPortraitSummary(record))
         or (deathMarker and deathMarker.portrait) or nil

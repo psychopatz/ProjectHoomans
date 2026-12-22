@@ -140,6 +140,21 @@ function Choices.Build(context, options, greetingBlock)
                     targetKey = "player:" .. tostring(context.characterUUID or "local"),
                     returnNode = "menu",
                     allowBackout = true,
+                    onComplete = function(step)
+                        local diary = PNC.Conversation and PNC.Conversation.Diary or nil
+                        if diary and type(diary.Append) == "function" and type(step) == "table" then
+                            diary.Append(context.npcID, {
+                                kind = "story",
+                                choiceID = step.choiceID,
+                                playerText = step.playerSay,
+                                npcText = step.reply,
+                                delta = step.effects or {},
+                            })
+                        end
+                        if PNC.Client and type(PNC.Client.RequestConversationRelationship) == "function" then
+                            pcall(PNC.Client.RequestConversationRelationship, context.npcID)
+                        end
+                    end,
                 })
             end
             choices[#choices + 1] = {

@@ -72,15 +72,40 @@ local nameRank = {
     ["identity.surname"] = 5,
 }
 
+local DESCRIPTOR_VALUE_LABELS = {
+    ["preference.food"] = {
+        neutral = "Not Picky",
+        bland = "Simple Fare",
+        spicy = "Spicy Food",
+    },
+    ["personality.social_style"] = {
+        neutral = "Balanced",
+        friendly = "Warm & Outgoing",
+        withdrawn = "Guarded",
+    },
+    ["personality.romance_style"] = {
+        neutral = "Steady",
+        flirty = "Playful",
+        reserved = "Reserved",
+    },
+    ["personality.jealousy_style"] = {
+        normal = "Measured",
+        jealous = "Possessive",
+        unpossessive = "Easygoing",
+    },
+}
+
 function Presentation.FormatFact(fact, omitConfirmed)
     if type(fact) ~= "table" then return "???" end
+    local customMap = DESCRIPTOR_VALUE_LABELS[tostring(fact.descriptorID or "")]
+    local mapped = customMap and customMap[string.lower(tostring(fact.value or ""))] or nil
     local renderer = Renderers.byValueType[fact.valueType]
-    local value = renderer and renderer(fact) or Presentation.FormatValue(fact.value)
+    local value = mapped or (renderer and renderer(fact)) or Presentation.FormatValue(fact.value)
     if nameRank[fact.descriptorID] and type(fact.value) == "string" then
         value = fact.value
     end
     if fact.status == "suspected" then return confidenceBand(fact.confidence) .. " " .. value end
-    if fact.status == "confirmed" and not omitConfirmed then return value .. " • Confirmed" end
+    if fact.status == "confirmed" and not omitConfirmed then return value .. " - Confirmed" end
     return value
 end
 
@@ -96,10 +121,14 @@ local function preferredName(category)
 end
 
 local function personalityBar(fact, value)
-    if fact.valueType ~= "band" or fact.category ~= "personality" then return nil end
-    if value == "low" then return .25 end
-    if value == "high" then return .75 end
-    if type(value) == "number" then return math.max(0, math.min(1, value)) end
+    if fact.category ~= "personality" then return nil end
+    if type(value) == "number" then return math.max(0.05, math.min(1, value)) end
+    if fact.valueType ~= "band" then return nil end
+    local s = string.lower(tostring(value or ""))
+    if s == "low" then return 0.22 end
+    if s == "mid" or s == "medium" or s == "neutral" then return 0.50 end
+    if s == "high" then return 0.78 end
+    return nil
 end
 
 function Presentation.BuildDossierRows(snapshot)

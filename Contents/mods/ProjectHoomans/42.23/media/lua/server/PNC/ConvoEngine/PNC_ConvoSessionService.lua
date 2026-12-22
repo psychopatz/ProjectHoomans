@@ -373,6 +373,87 @@ local function buildParticipantEntry(rec)
     }
 end
 
+local function memoryTypeForStory(storyID, effects, action)
+    if action == "mend_estrangement" then return "reconciled_difference" end
+    if action == "escalate_rivalry" then return "heated_argument" end
+    if action == "share_gossip" then return "shared_road_news" end
+    local app = type(effects) == "table" and (tonumber(effects.approval) or 0) or 0
+    if app <= -3 then return "heated_argument" end
+    local sid = tostring(storyID or "")
+    if string.find(sid, "aftermath", 1, true) or string.find(sid, "triage", 1, true) then
+        return "combat_debrief"
+    elseif string.find(sid, "gossip", 1, true) or string.find(sid, "road_news", 1, true) then
+        return "shared_road_news"
+    elseif string.find(sid, "quiet_moment", 1, true) or string.find(sid, "bond_checkin", 1, true) then
+        return "heartfelt_talk"
+    end
+    return "camp_chitchat"
+end
+
+local function entityKeyForParticipant(session, actorID)
+    local pid = tostring(actorID or "")
+    local p = session and session.participants and session.participants[pid] or nil
+    if p and p.isPlayer == true then
+        local uuid = (type(p.actor) == "table" and (p.actor.characterUUID or p.actor.uuid))
+            or session.playerUUID or pid
+        if string.sub(tostring(uuid), 1, 7) == "player:" then return tostring(uuid) end
+        return "player:" .. tostring(uuid)
+    end
+    if string.sub(pid, 1, 4) == "npc:" then return pid end
+    return "npc:" .. pid
+end
+
+local function commitSessionEffects(session, responderID, actorID, effects, resolved)
+    local relSvc = PNC.Relationships
+    if not relSvc or type(relSvc.ApplyEventMutation) ~= "function" then return false end
+    if type(effects) ~= "table" then return false end
+    local app = tonumber(effects.approval) or 0
+    local tru = tonumber(effects.trust) or 0
+    local resp = tonumber(effects.respect) or 0
+    local fam = math.max(1, tonumber(effects.familiarity) or 1)
+    local mor = tonumber(effects.morale) or 0
+    local netApp = app + (tru ~= 0 and math.floor(tru * 0.6 + (tru > 0 and 0.5 or -0.5)) or 0)
+    local netResp = resp + (tru ~= 0 and math.floor(tru * 0.4 + (tru > 0 and 0.5 or -0.5)) or 0)
+    if netApp == 0 and netResp == 0 and fam == 0 then return false end
+
+    local at = worldAgeHours()
+    local memType = memoryTypeForStory(session.storyID, effects, resolved and resolved.action)
+    local rKey = entityKeyForParticipant(session, responderID)
+    local aKey = entityKeyForParticipant(session, actorID)
+    local function applyOne(observerID, targetKey, suffix)
+        local pObj = session.participants and session.participants[tostring(observerID)] or nil
+        if not pObj or pObj.isPlayer == true then return end
+        local evID = "convo_circle:" .. tostring(session.id) .. ":" .. tostring(session.turnCount) .. ":" .. suffix
+        pcall(relSvc.ApplyEventMutation, tostring(observerID), targetKey, {
+            eventID = evID,
+            sourceSystem = "convo_session",
+            interactionType = memType,
+            worldAgeHours = at,
+            familiarityDelta = math.min(4, fam),
+            moraleDelta = math.max(-4, math.min(4, mor)),
+            memory = {
+                id = "memory:" .. evID,
+                type = memType,
+                aboutKey = targetKey,
+                createdAt = at,
+                lastEvaluatedAt = at,
+                approvalEffect = math.max(-8, math.min(8, netApp)),
+                respectEffect = math.max(-6, math.min(6, netResp)),
+                strength = 1,
+                decayPerDay = 0.08,
+                permanent = false,
+                retentionClass = "MEDIUM",
+                shareable = true,
+                knowledgeSource = "experienced",
+                tags = { convo_circle = true, story = tostring(session.storyID) },
+            },
+        })
+    end
+    applyOne(responderID, aKey, "r")
+    applyOne(actorID, rKey, "a")
+    return true
+end
+
 function Service.StartSession(spec)
     spec = type(spec) == "table" and spec or {}
     local activeCount = 0
@@ -395,11 +476,35 @@ function Service.StartSession(spec)
     end
     if #participants < 1 then return false, "participants_required" end
 
+    local mergedHooks = {}
+    if type(spec.hooks) == "table" then
+        for hk, hv in pairs(spec.hooks) do mergedHooks[hk] = hv end
+    end
+    if type(mergedHooks.onEffects) ~= "function" then
+        mergedHooks.onEffects = function(sess, respID, actID, eff, res)
+            commitSessionEffects(sess, respID, actID, eff, res)
+        end
+    end
+    if type(mergedHooks.onAction) ~= "function" then
+        mergedHooks.onAction = function(sess, actionID, respID, actID, res)
+            local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
+                and PsychopatzCore.ConvoEngine.DialogueStories or nil
+            if Stories and type(Stories.ExecuteAction) == "function" then
+                local tKey = entityKeyForParticipant(sess, actID)
+                return Stories.ExecuteAction(actionID, tostring(respID), tKey, sess.context, {
+                    storyID = sess.storyID,
+                    worldAgeHours = worldAgeHours(),
+                    autonomous = sess.mode == "ambient_circle",
+                })
+            end
+            return false
+        end
+    end
+
     local now = nowMs(spec.now)
     local session, reason = ConvoSession.Open({
         id = spec.id,
         storyID = spec.storyID,
-        nodeID = spec.nodeID,
         mode = spec.mode or "ambient_circle",
         initiatorID = spec.initiatorID or participants[1].id,
         waitForActorID = spec.waitForActorID,
@@ -411,8 +516,7 @@ function Service.StartSession(spec)
         context = spec.context,
         tokens = spec.tokens,
         participants = participants,
-        hooks = spec.hooks,
-        catalog = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalog or nil,
+        hooks = mergedHooks,
         lexicon = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil,
         tokenFormatter = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil,
         nowHours = worldAgeHours(),

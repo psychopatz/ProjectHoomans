@@ -93,8 +93,39 @@ function Tabs.RenderDossier(view, _, _, topY)
     local snapshot = ClientState.npcKnowledge and ClientState.npcKnowledge[view.npcId] or nil
     local sections = full and Presentation.BuildFullProfileRows(view.debugProfileSnapshot)
         or Presentation.BuildDossierRows(snapshot)
-    local family = snapshot and snapshot.startingFamily
-    if family then
+    local knownBonds = snapshot and type(snapshot.knownBonds) == "table" and #snapshot.knownBonds > 0
+        and snapshot.knownBonds or nil
+    if knownBonds then
+        local bondRows = {}
+        local hasLiving = false
+        for i = 1, #knownBonds do
+            local b = knownBonds[i]
+            local value = tostring(b.name or "")
+            if b.deceased == true then
+                value = PNC.Translation.TrFormat("UI_PNC_Character_Dossier_FamilyDeceased",
+                    "%1 (deceased)", value)
+            else
+                hasLiving = true
+            end
+            bondRows[#bondRows + 1] = {
+                label = tostring(b.kind or b.badge or "Bond"),
+                value = value,
+            }
+        end
+        if hasLiving and PNC.Client and PNC.Client.RequestNPCKnowledge then
+            local now = PNC.Core.Now()
+            view.nextFamilyRefresh = view.nextFamilyRefresh or (now + FAMILY_REFRESH_MS)
+            if now >= view.nextFamilyRefresh then
+                view.nextFamilyRefresh = now + FAMILY_REFRESH_MS
+                PNC.Client.RequestNPCKnowledge(view.npcId)
+            end
+        end
+        table.insert(sections, 1, {
+            title = text("FamilyAndBonds", "Family & Bonds"),
+            rows = bondRows,
+        })
+    elseif snapshot and snapshot.startingFamily then
+        local family = snapshot.startingFamily
         local value = family.name
         if family.deceased then
             value = PNC.Translation.TrFormat("UI_PNC_Character_Dossier_FamilyDeceased",
@@ -127,7 +158,7 @@ function Tabs.RenderDossier(view, _, _, topY)
     if #sections == 0 then
         local message
         if full then
-            message = view.debugProfilePending and text("LoadingFull", "Loading full profile…")
+            message = view.debugProfilePending and text("LoadingFull", "Loading full profile...")
                 or text("FullUnavailable", "Full profile unavailable")
         else
             message = text("NoObservations", "NO OBSERVATIONS YET")
