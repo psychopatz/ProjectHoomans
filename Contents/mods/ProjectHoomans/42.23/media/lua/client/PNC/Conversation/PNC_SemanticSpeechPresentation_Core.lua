@@ -187,8 +187,16 @@ end
 local function activeConversationFor(npcID)
     local conversation = PsychopatzCore and PsychopatzCore.Conversation
     local view = conversation and conversation.instance or nil
-    local id = view and view.spec and view.spec.npcID or nil
-    return view and tostring(id or "") == tostring(npcID or ""), view
+    if not view then return false, nil end
+    local key = tostring(npcID or "")
+    if key == "" then return false, view end
+    if view.host and type(view.host.hasParticipant) == "function"
+        and view.host:hasParticipant(key) == true
+    then
+        return true, view
+    end
+    local id = view.spec and view.spec.npcID or nil
+    return tostring(id or "") == key, view
 end
 
 

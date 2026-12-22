@@ -468,6 +468,7 @@ local function enqueueSinglePendingTurn(tid, turn, dueAt, family, ctx, reg, hasR
         turn = turn,
         threadID = tid,
         family = family or turn.family,
+        allowInCombat = turn.allowInCombat == true,
         dueAt = dueAt,
         expiresAt = expAt,
         speakerRegistered = hasRegGet and reg.Get(turn.speaker.id) ~= nil or false,
@@ -1175,7 +1176,8 @@ function Beats.Pump(now)
                 if now < e.dueAt then
                     rem[#rem + 1] = e
                 else
-                    local allowCombat = e.allowInCombat == true or (e.turn and e.turn.inCombat == true)
+                    local allowCombat = e.allowInCombat == true
+                        or (e.turn and (e.turn.allowInCombat == true or e.turn.inCombat == true))
                     -- Live safety & acoustic proximity re-check before firing Turn N+1
                     if not allowCombat and isInActiveCombat(resolvedSpeaker) then
                         abortedThreads[e.threadID] = "combat_abort"

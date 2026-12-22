@@ -268,11 +268,14 @@ local function scheduleNextAutonomous(sessionID, delayMs, now)
         end
     end
     local stepLane = (entry.session.mode == "encounter" or entry.session.urgent == true) and "scene" or "beat"
+    local isUrgentSession = (entry.session.mode == "encounter" or entry.session.urgent == true)
     beats.SchedulePacedStep({
         tag = Service.STEP_TAG,
         threadID = sessionID,
         sceneID = sessionID,
         lane = stepLane,
+        allowInCombat = isUrgentSession,
+        checkPairRange = not isUrgentSession,
         speaker = partnerRec or anchorRec,
         addressee = anchorRec,
         dueAt = now + (tonumber(delayMs) or Service.TURN_PACE_MIN_MS),
@@ -309,6 +312,8 @@ local function scheduleNextAutonomous(sessionID, delayMs, now)
                     threadID = sid,
                     sceneID = sid,
                     lane = stepLane,
+                    allowInCombat = isUrgentSession,
+                    checkPairRange = not isUrgentSession,
                     speaker = respRec or actRec,
                     addressee = actRec,
                     dueAt = stepNow + choicePace,

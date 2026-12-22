@@ -113,11 +113,12 @@ local function realizeLine(realization, npcID, role, salt, tokens)
     if not realization then return nil end
     local text = realization.fallback
     local sr = SpeechRealization or (PNC.ConvoEngine and PNC.ConvoEngine.SpeechRealization)
-    if sr and type(sr.Apply) == "function" then
+    if realization.dialogueResolved ~= true and sr and type(sr.Apply) == "function" then
         local ap = sr.Apply({
             selectionID = realization.realizationID,
             templateID = realization.templateID,
             fallback = text,
+            dialogueResolved = realization.dialogueResolved == true,
         }, {
             npcID = tostring(npcID or "farewell"),
             socialRole = role,

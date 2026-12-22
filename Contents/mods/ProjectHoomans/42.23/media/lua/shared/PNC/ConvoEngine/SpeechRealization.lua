@@ -497,6 +497,16 @@ end
 
 function Realization.Apply(response, context)
     if type(response) ~= "table" then return response end
+    if response.dialogueResolved == true then
+        local out = copy(response, 0)
+        if type(out.fallback) == "string"
+            and string.find(out.fallback, "%s", 1, true)
+            and not hasAnyTemplateArgs(out.args, out.translationArgs)
+        then
+            out.fallback = stripResidualPlaceholders(out.fallback)
+        end
+        return out
+    end
     local style = Style.Resolve(context)
     local hasPlan = type(response.plan) == "table"
     local hasInteractionPlan = type(context) == "table" and type(context.interactionPlan) == "table"

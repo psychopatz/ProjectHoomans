@@ -232,6 +232,16 @@ T.suite("conversation_director.multi_actor_mirroring_alarm_and_companion_reactiv
             text = "Should not appear",
         })
         T.equal(#host.historyPart.messages, 2, "unrelated distant NPC does not leak into active conversation log")
+
+        -- 4. ActiveConversationFor recognizes multi-actor participants via view.host:hasParticipant
+        local convAPI = PsychopatzCore.Conversation
+        local activeView = { spec = host.spec, host = host }
+        convAPI.instance = activeView
+        local isActiveCarroll = PNC.SemanticSpeechPresentationInternal.ActiveConversationFor("carroll_2")
+        local isActiveDistant = PNC.SemanticSpeechPresentationInternal.ActiveConversationFor("distant_99")
+        T.equal(isActiveCarroll, true, "ActiveConversationFor matches nearby participant carroll_2 via host:hasParticipant")
+        T.equal(isActiveDistant, false, "ActiveConversationFor rejects distant_99")
+        convAPI.instance = nil
         host:close("test_done")
     end)
 
@@ -416,7 +426,7 @@ T.suite("conversation_director.multi_actor_mirroring_alarm_and_companion_reactiv
         T.falsy(string.find(greetRes.fallback, "customer", 1, true) or string.find(greetRes.fallback, "Buying, selling", 1, true),
             "colonist greeting never returns merchant sales prose")
 
-        -- 2. BuildWorldThread honors allowInCombat=true even when speaker has runtime.target
+        -- 2. BuildWorldThread honors allowInCombat=true AND Beats.Pump delivers Turn 2 even while Turn 2 speaker has runtime.target
         local plan = Beats.BuildWorldThread(ora, carroll, {
             refPrefix = "world:alarm_test",
             family = "world_house_alarm",
@@ -425,18 +435,47 @@ T.suite("conversation_director.multi_actor_mirroring_alarm_and_companion_reactiv
             openRole = "house_alarm_open",
             replyRole = "house_alarm_reply",
             allowInCombat = true,
+            delayMs = 500,
         })
         T.truthy(plan ~= nil, "BuildWorldThread does not drop house alarm when allowInCombat=true")
         T.equal(plan.opening.allowInCombat, true, "propagates allowInCombat onto opening turn")
 
-        -- 3. Real OnHouseAlarmSignal launches real ConvoSessionService convo.event.house_alarm circle
+        carroll.runtime.target = { kind = "zombie" }
+        local pkBeforeCombatThread = #sentPackets
+        local tidCombat, startedCombat = Beats.StartThread(plan, nowMs, { now = nowMs })
+        T.equal(startedCombat, true, "allowInCombat thread starts cleanly")
+        T.truthy(tidCombat ~= nil and #sentPackets > pkBeforeCombatThread, "allowInCombat opening delivered while ora has target")
+        local pkAfterOpen = #sentPackets
+        Beats.Pump(nowMs + 1000)
+        T.truthy(#sentPackets > pkAfterOpen, "Beats.Pump delivers Turn 2 of allowInCombat thread even when carroll has runtime.target")
+        carroll.runtime.target = nil
+
+        -- 2b. SpeechRealization.Apply short-circuits dialogueResolved=true responses without overwriting
+        local SR = require "PNC/ConvoEngine/SpeechRealization"
+        local preserved = SR.Apply({
+            dialogueResolved = true,
+            templateID = "semantic.combat.ally_warn.callout.zombie",
+            fallback = "Exact Dialogue-resolved line.",
+        }, { npcID = "carroll_2" })
+        T.equal(preserved.fallback, "Exact Dialogue-resolved line.", "SpeechRealization.Apply never overwrites dialogueResolved lines")
+
+        -- 3. Real OnHouseAlarmSignal launches real ConvoSessionService convo.event.house_alarm circle and schedules urgent allowInCombat steps
         ora.runtime.target = nil
         Beats.ResetHouseAlarmRuntime()
-        local okAlarm, alarmRes = Beats.OnHouseAlarmSignal(12, 10, 0, nowMs)
+        local okAlarm, alarmRes = Beats.OnHouseAlarmSignal(12, 10, 0, nowMs + 5000)
         T.equal(okAlarm, true, "OnHouseAlarmSignal succeeds")
         T.equal(alarmRes, "convo.event.house_alarm", "launches real convo.event.house_alarm ConvoSession circle")
         T.truthy(SessSvc._sessionByActor["ora_1"] ~= nil or SessSvc._sessionByActor["carroll_2"] ~= nil,
             "real ConvoSessionService tracks active house alarm session for participants")
+        local foundUrgentStep = false
+        for i = 1, #(Beats.PendingTurns or {}) do
+            local pt = Beats.PendingTurns[i]
+            if pt and pt.tag == SessSvc.STEP_TAG and pt.allowInCombat == true then
+                foundUrgentStep = true
+                break
+            end
+        end
+        T.equal(foundUrgentStep, true, "urgent ConvoSessionService schedules follow-up step with allowInCombat=true")
 
         -- 4. Following companions react to player's entered room on 10s CheckEnvironment even with stale active_skirmish
         if PNC.Perception and type(PNC.Perception.RecordTeamSkirmish) == "function" then

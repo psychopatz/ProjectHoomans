@@ -238,12 +238,13 @@ local function buildDetailed(result, context)
     if speechCtx.phraseSalt == nil then
         speechCtx.phraseSalt = resultSalt(result, context)
     end
-    local rendered = SpeechRealization.Apply({
+    local rendered = (semantic.dialogueResolved == true) and nil or SpeechRealization.Apply({
         selectionID = semantic.realizationID,
         templateID = semantic.templateID,
         fallback = semantic.fallback,
         args = args,
         plan = semantic.responsePlan,
+        dialogueResolved = semantic.dialogueResolved == true,
     }, speechCtx)
     if type(rendered) == "table" then
         local renderedTurn = type(rendered.renderPlan) == "table"
