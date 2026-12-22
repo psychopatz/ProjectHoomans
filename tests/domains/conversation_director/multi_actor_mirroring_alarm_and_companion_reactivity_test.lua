@@ -384,6 +384,38 @@ T.suite("conversation_director.multi_actor_mirroring_alarm_and_companion_reactiv
         T.truthy(type(openText) == "string" and openText ~= "", "house_alarm_open resolves non-empty text")
         T.equal(openRes and openRes.realizationID, "wc_al_open", "opts.role overrides stale combatReactionRole to exact wc_al_open")
 
+        -- 1b. Dialogue-selected combat callouts preserve exact role (never overwritten by unconditioned ConvoPlanFamily pool)
+        require "PNC/Dialogue/Combat/callouts_and_horde"
+        local swarmText, swarmRes = Transport.ResolveLine(carroll, {
+            eventType = "combat_ally_warn_callout",
+            eventID = "swarm_role_1",
+            act = "WARN",
+            topic = "combat",
+            role = "swarm_help",
+            context = { semanticThreatClass = "zombie", combatReactionStyle = "shaken" },
+        })
+        T.truthy(type(swarmText) == "string" and swarmText ~= "", "swarm_help resolves non-empty text")
+        T.truthy(string.find(tostring(swarmRes and swarmRes.realizationID or ""), "swhl", 1, true),
+            "swarm_help selects exact swarm_help variant id")
+        T.falsy(string.find(swarmText, "mag", 1, true) or string.find(swarmText, "Thanks", 1, true),
+            "swarm_help is never overwritten with reloading or rescue-thanks prose")
+
+        -- 1c. Colonist proximity greetings never bleed DynamicTrading merchant lines
+        require "PsychopatzCore/Dialogue/Social/opening"
+        local CompanionSpeech = require "PNC/ConvoEngine/CompanionSpeech"
+        local greetRes = CompanionSpeech.ResolveGreeting({
+            npcID = "ora_1",
+            eventID = "greet_colonist_1",
+            npcType = "colonist",
+            actorRole = "colonist",
+            relationshipTier = "friendly",
+            relationshipState = "friend",
+            socialStyle = "friendly",
+        })
+        T.truthy(greetRes and type(greetRes.fallback) == "string" and greetRes.fallback ~= "", "colonist greeting resolves")
+        T.falsy(string.find(greetRes.fallback, "customer", 1, true) or string.find(greetRes.fallback, "Buying, selling", 1, true),
+            "colonist greeting never returns merchant sales prose")
+
         -- 2. BuildWorldThread honors allowInCombat=true even when speaker has runtime.target
         local plan = Beats.BuildWorldThread(ora, carroll, {
             refPrefix = "world:alarm_test",

@@ -354,7 +354,11 @@ function Transport.ResolveLine(rec, opts)
 
     local raw = res.fallback or res.text
     sr = sr or (PNC.ConvoEngine and PNC.ConvoEngine.SpeechRealization)
-    if sr and type(sr.Apply) == "function" then
+    -- Unified Lua Dialogue pools already enforce all `when` predicates, role
+    -- filters, active-language overlays, and anti-repeat history. Never let
+    -- SpeechRealization/ConvoPlanFamily overwrite a Dialogue-selected line with
+    -- an unconditioned variant from the wider pool.
+    if res.dialogueResolved ~= true and sr and type(sr.Apply) == "function" then
         local baseSalt = tostring(ref or "") .. ":" .. speakerID
         local ap = sr.Apply(
             { selectionID = res.realizationID, templateID = res.templateID, fallback = raw },

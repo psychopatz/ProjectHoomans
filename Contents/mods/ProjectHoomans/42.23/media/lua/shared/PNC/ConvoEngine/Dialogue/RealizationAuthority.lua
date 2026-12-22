@@ -102,6 +102,7 @@ function Authority.Resolve(spec)
         contentOwner = clean(selected.contentOwner, 128),
         translationArgs = selected.translationArgs,
         selectionSource = Authority.SELECTION_SOURCE,
+        dialogueResolved = selected.dialogueResolved == true,
     }
 end
 

@@ -97,6 +97,6 @@ function Arbiter.ResetRuntime()
     end
 end
 
-syncDecisionsView(resolveDirector())
+Arbiter.Decisions = Arbiter.Decisions or {}
 
 return Arbiter

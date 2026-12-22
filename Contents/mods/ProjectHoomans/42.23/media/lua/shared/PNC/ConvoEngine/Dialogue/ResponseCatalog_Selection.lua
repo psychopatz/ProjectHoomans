@@ -12,13 +12,15 @@ return function(Catalog, Core)
                     local owner = (string.find(id, "semantic.tool_reply.", 1, true) == 1)
                         and "projecthoomans.dialogue_content.tool_replies"
                         or "projecthoomans.dialogue_content"
+                    local chosenID = vid or (id .. ".default")
                     return {
-                        id = vid or (id .. ".default"),
-                        templateID = id,
+                        id = chosenID,
+                        templateID = chosenID,
                         sourcePoolID = id,
                         text = text,
                         fallback = text,
                         contentOwner = owner,
+                        dialogueResolved = true,
                     }, 1
                 end
             end

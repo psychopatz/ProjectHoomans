@@ -135,7 +135,9 @@ local function rendered(realization, context)
         or renderContext.requestID
         or renderContext.eventID
         or realization.realizationID
-    if SpeechRealization and type(SpeechRealization.Apply) == "function" then
+    if realization.dialogueResolved ~= true
+        and SpeechRealization and type(SpeechRealization.Apply) == "function"
+    then
         applied = SpeechRealization.Apply({
             selectionID = realization.realizationID,
             templateID = realization.templateID,

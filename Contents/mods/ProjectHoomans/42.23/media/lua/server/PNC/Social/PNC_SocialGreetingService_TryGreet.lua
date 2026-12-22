@@ -124,6 +124,7 @@ function Service.TryGreet(player, target, at, actorKey)
         npcID = npcID,
         eventID = eventID,
         npcType = npcType,
+        actorRole = npcType,
         relationshipTier = tier,
         greetingState = greetingState,
         relationshipState = relationship and relationship.state,
