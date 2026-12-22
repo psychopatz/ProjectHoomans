@@ -7,7 +7,7 @@ local CandidateEligibility = require
     "PNC/ConvoEngine/Dialogue/CandidateEligibility"
 local DiscourseResolver = require
     "PNC/ConvoEngine/PNC_SemanticDiscourseResolver"
--- FlowKernel retired; semantic stories now live in PsychopatzCore.ConvoEngine.DialogueStories.
+-- Semantic dialogue policy core helpers and state commit boundary.
 local SemanticOffer = PNC.Gifts
     and PNC.Gifts.Foundation
     and PNC.Gifts.Foundation.SemanticOffer or nil
@@ -233,7 +233,6 @@ Internal.ItemRequestActions = ITEM_REQUEST_ACTIONS
 Internal.RegisterTextFallback = registerTextFallback
 Internal.CandidateEligibility = CandidateEligibility
 Internal.DiscourseResolver = DiscourseResolver
-Internal.FlowKernel = nil
 
 function Policy.SelectCandidate(bundle, state, context, options, contextResolver)
     return DiscourseResolver.Select(

@@ -1,4 +1,4 @@
--- Project Hoomans thin adopter shim for PsychopatzCore's shared actor-agnostic OfferRealizer.
+-- Project Hoomans thin adapter for PsychopatzCore's shared actor-agnostic OfferRealizer.
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 

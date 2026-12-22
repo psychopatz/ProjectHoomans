@@ -389,17 +389,6 @@ local function installFromResponseCatalog(registry, planID, installAs, options, 
         local list = stylesMap[destStyle]
         local seq = string.format("%02d", #list + 1)
         local key = tostring(variant.templateID or variant.id or installAs)
-        local tr = PNC and PNC.Translation or nil
-        if type(tr) == "table" and type(tr.GetKey) == "function" then
-            local base, outcome = string.match(installAs, "^(.+)%.([^%.]+)$")
-            if base and outcome then
-                local legacyKey = "convo." .. base .. ".reply." .. outcome .. ".say.1.default"
-                local probe = tr.GetKey(legacyKey, "")
-                if type(probe) == "string" and probe ~= "" and probe ~= legacyKey then
-                    key = legacyKey
-                end
-            end
-        end
         list[#list + 1] = {
             id = "phrase." .. installAs .. "." .. destStyle .. "." .. seq,
             key = key,
