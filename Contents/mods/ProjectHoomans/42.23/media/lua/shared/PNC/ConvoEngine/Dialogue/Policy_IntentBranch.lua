@@ -121,6 +121,11 @@ return function(dependencies)
         elseif ir.intent == "THREATEN" or ir.speechAct == "THREATEN" then
             branch = "THREAT_RECEIVED"
             reason = "recognized_threat"
+        elseif ir.intent == "ASK_FOR_CLARIFICATION"
+            or ir.speechAct == "ASK_FOR_CLARIFICATION"
+        then
+            branch = "CLARIFY_LAST_TURN"
+            reason = "recognized_clarification_request"
         elseif ir.intent == "THANK"
             or ir.intent == "ACCEPT"
             or ir.intent == "REFUSE"

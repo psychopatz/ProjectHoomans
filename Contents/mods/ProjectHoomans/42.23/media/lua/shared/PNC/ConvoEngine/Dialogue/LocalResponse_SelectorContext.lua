@@ -157,6 +157,13 @@ local function selectorContext(ir, state, context)
         worldRaiderSurge = context.worldRaiderSurge,
         npcAnnoyed = context.npcAnnoyed,
         npcFedUp = context.npcFedUp,
+        annoyed = context.annoyed == true or context.npcAnnoyed == true,
+        fed_up = context.fed_up == true or context.npcFedUp == true,
+        role = context.role or context.actorRole or context.npcType,
+        actorRole = context.actorRole or context.role or context.npcType,
+        stance = context.stance or (social and social.attitude) or nil,
+        relBond = context.relBond,
+        mood = context.mood or context.moodPrimary,
     }
 end
 

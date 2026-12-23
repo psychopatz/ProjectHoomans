@@ -169,6 +169,10 @@ local RESPONSE_TEMPLATES = {
         templateID = "semantic.ask_clarification",
         fallback = "I'm not sure what you mean.",
     },
+    CLARIFY_LAST_TURN = {
+        templateID = "semantic.clarify_last",
+        fallback = "Just saying it straight - nothing complicated.",
+    },
     ACTION_UNAVAILABLE = {
         templateID = "semantic.action.unavailable",
         fallback = "I can't do that yet.",

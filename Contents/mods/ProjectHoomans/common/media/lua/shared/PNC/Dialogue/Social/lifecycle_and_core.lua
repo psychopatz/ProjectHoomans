@@ -9,7 +9,52 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 Dialogue.Define({
     owner = "ProjectHoomans",
     pools = {
-        -- Greeting pools unified into PsychopatzCore actor.opening.lead (no split system).
+        -- Additive ProjectHoomans role & hostility openings merged into Core's actor.opening.lead.
+        ["actor.opening.lead"] = {
+            {
+                id = "ph_open_hostile_ip",
+                tier = "override",
+                when = { hostile = true, channel = "in_person" },
+                lines = {
+                    "State your business. Keep your hands where I can see them.",
+                    "Stop right there. One wrong move and this gets ugly.",
+                    "Back up a step and talk fast.",
+                },
+            },
+            {
+                id = "ph_open_looter_bandit_ip",
+                when = { role = { "looter", "bandit" }, channel = "in_person", stance = { "neutral", "negative" } },
+                lines = {
+                    "Hold it. You wandering into my turf on purpose?",
+                    "Hands off your pockets. What do you want?",
+                    "Keep your distance. Speak quick or keep walking.",
+                },
+            },
+            {
+                id = "ph_open_guard_ip",
+                when = { role = "guard", channel = "in_person", stance = { "neutral", "negative" } },
+                lines = {
+                    "Hold up. State your business around here.",
+                    "Keep it steady and keep your weapons holstered. What do you need?",
+                },
+            },
+            {
+                id = "ph_open_refugee_ip",
+                when = { role = "refugee", channel = "in_person", stance = { "neutral", "positive" } },
+                lines = {
+                    "Hey - you friendly? Just trying to catch my breath out here.",
+                    "Thank god, a living face. Things still holding up down the road?",
+                },
+            },
+            {
+                id = "ph_open_settler_warm_ip",
+                when = { role = "settler", channel = "in_person", stance = "positive" },
+                lines = {
+                    "Good to see you around camp. How's it going out there?",
+                    "Hey, glad you're back in one piece. Need anything?",
+                },
+            },
+        },
 
         ["semantic.offer"] = {
             { id = "ph_off_stressed", tier = "override", when = { mood = "stressed" }, lines = { "Appreciate it, just need a minute before thinking about food." } },

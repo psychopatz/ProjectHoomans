@@ -98,6 +98,72 @@ function Internal.RegisterContinuationSignals()
         0.98,
         144
     )
+
+    local clarifyLast = {
+        intent = "ASK_FOR_CLARIFICATION",
+        speechAct = "ASK_FOR_CLARIFICATION",
+        subject = "CONVERSATION",
+        extensions = { dialogueFollowUp = "CLARIFY_LAST" },
+    }
+    registerPattern(
+        "pnc.social.clarify.what_do_you_mean",
+        {
+            { kind = "literal", value = "what" },
+            { kind = "literal", value = "do" },
+            { kind = "literal", value = "you" },
+            { kind = "literal", value = "mean" },
+            { kind = "literal", value = "by", optional = true },
+            { kind = "any_phrase", capture = "clarifyTarget", optional = true, maxTokens = 5 },
+        },
+        clarifyLast,
+        0.95,
+        142
+    )
+    registerPattern(
+        "pnc.social.clarify.what_did_you_mean",
+        {
+            { kind = "literal", value = "what" },
+            { kind = "literal", value = "did" },
+            { kind = "literal", value = "you" },
+            { kind = "literal", value = "mean" },
+            { kind = "literal", value = "by", optional = true },
+            { kind = "any_phrase", capture = "clarifyTarget", optional = true, maxTokens = 5 },
+        },
+        clarifyLast,
+        0.95,
+        142
+    )
+    registerPattern(
+        "pnc.social.clarify.what_does_that_mean",
+        {
+            { kind = "literal", value = "what" },
+            { kind = "literal", value = "does" },
+            { kind = "literal", value = "that" },
+            { kind = "literal", value = "mean" },
+        },
+        clarifyLast,
+        0.95,
+        142
+    )
+    for index, tokens in ipairs({
+        { "huh" },
+        { "say", "again" },
+        { "say", "that", "again" },
+        { "come", "again" },
+        { "wait", "what" },
+    }) do
+        local pattern = {}
+        for tokenIndex = 1, #tokens do
+            pattern[tokenIndex] = { kind = "literal", value = tokens[tokenIndex] }
+        end
+        registerPattern(
+            "pnc.social.clarify.short." .. tostring(index),
+            pattern,
+            clarifyLast,
+            0.93,
+            138
+        )
+    end
 end
 
 return Internal

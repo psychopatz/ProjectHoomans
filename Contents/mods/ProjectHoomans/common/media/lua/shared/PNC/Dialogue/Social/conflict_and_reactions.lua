@@ -10,16 +10,116 @@ Dialogue.Define({
     owner = "ProjectHoomans",
     pools = {
         ["semantic.hostile_remark"] = {
-            { id = "ph_hr_fed", tier = "override", when = { fed_up = true }, lines = { "That's it. I'm done with you." } },
-            { id = "ph_hr_guard", when = { role = "guard" }, lines = { "Back off while you still can." } },
-            { id = "ph_hr_default", tier = "fallback", lines = { "Easy. Watch the attitude.", "Back off." } },
+            { id = "ph_hr_fed", tier = "override", when = { fed_up = true }, lines = {
+                "That's it. I'm done with you.",
+                "Enough. Don't bother talking to me again.",
+            } },
+            { id = "ph_hr_repeat", tier = "override", when = { hostilityCount = { min = 2 } }, lines = {
+                "Keep pushing it and we're done talking.",
+                "Say that one more time and walk away while you still can.",
+            } },
+            { id = "ph_hr_bandit", when = { role = { "bandit", "looter" } }, lines = {
+                "Big mouth for someone standing in range.",
+                "Keep talking like that and see how fast this goes sideways.",
+            } },
+            { id = "ph_hr_trader", when = { role = "trader" }, lines = {
+                "Watch your mouth, or take your business somewhere else.",
+                "Talk to me like that again and we're done trading.",
+            } },
+            { id = "ph_hr_guard", when = { role = "guard" }, lines = {
+                "Back off while you still can.",
+                "Keep a civil tongue or move along.",
+            } },
+            { id = "ph_hr_close_bond", when = { relBond = { "lover", "spouse", "family" } }, lines = {
+                "Whoa - where the hell did that come from?",
+                "Seriously? After everything, you're talking to me like that?",
+            } },
+            { id = "ph_hr_warm", when = { stance = "positive" }, lines = {
+                "Whoa, hold on - what got into you?",
+                "Hey, I thought we were on good terms. Dial it back.",
+            } },
+            { id = "ph_hr_neg", when = { stance = "negative" }, lines = {
+                "Yeah, figured as much from you. Get lost.",
+                "Save it. I've already had enough of your mouth.",
+            } },
+            { id = "ph_hr_default", tier = "fallback", lines = {
+                "Easy. Watch the attitude.",
+                "Back off.",
+                "Don't start something you can't finish.",
+            } },
         },
         ["semantic.combat.assault.react"] = {
             { id = "ph_ca_default", tier = "override", lines = { "Watch it! Stop swinging!", "Hey! Back off before someone drops!" } },
         },
         ["semantic.threat"] = {
-            { id = "ph_th_fed", tier = "override", when = { fed_up = true }, lines = { "Try it. Done warning you." } },
-            { id = "ph_th_default", tier = "fallback", lines = { "Careful what you say next.", "Don't push me." } },
+            { id = "ph_th_fed", tier = "override", when = { fed_up = true }, lines = {
+                "Try it. Done warning you.",
+                "One more word and we settle this right now.",
+            } },
+            { id = "ph_th_bandit", when = { role = { "bandit", "looter" } }, lines = {
+                "You're not the only one carrying out here. Try me.",
+                "Big talk. Make a move if you've got the nerve.",
+            } },
+            { id = "ph_th_trader", when = { role = "trader" }, lines = {
+                "Threaten me again and this stall closes for good.",
+                "Step back. I don't do business at gunpoint.",
+            } },
+            { id = "ph_th_guard", when = { role = "guard" }, lines = {
+                "Hands where I can see them. Do not test me.",
+                "Take one step back and drop the tough act.",
+            } },
+            { id = "ph_th_warm", when = { stance = "positive" }, lines = {
+                "Hold on - are you seriously threatening me right now?",
+                "Back up. I didn't think you'd turn on me like that.",
+            } },
+            { id = "ph_th_default", tier = "fallback", lines = {
+                "Careful what you say next.",
+                "Don't push me.",
+            } },
+        },
+        ["semantic.clarify_last"] = {
+            { id = "ph_cl_hostile", when = { stance = "negative" }, lines = {
+                "You heard me. Don't play dumb.",
+                "Plain enough the first time. Move along.",
+            } },
+            { id = "ph_cl_bandit", when = { role = { "bandit", "looter" } }, lines = {
+                "Don't act confused - you know exactly what I meant.",
+                "Keep up or get moving.",
+            } },
+            { id = "ph_cl_trader", when = { role = "trader" }, lines = {
+                "Simple enough - I'm talking straight with you.",
+                "Just laying out how things stand. You looking to trade or chat?",
+            } },
+            { id = "ph_cl_warm", when = { stance = "positive" }, lines = {
+                "Just saying it straight - didn't mean anything strange by it.",
+                "Nothing hidden there, just calling it like I see it.",
+            } },
+            { id = "ph_cl_default", tier = "fallback", lines = {
+                "Just calling it like I see it.",
+                "Nothing complicated - just speaking plain.",
+            } },
+        },
+        ["semantic.ask_clarification"] = {
+            { id = "ph_ac_hostile", when = { stance = "negative" }, lines = {
+                "Speak plain or get out of my face.",
+                "No idea what you're on about. Spit it out or leave.",
+            } },
+            { id = "ph_ac_bandit", when = { role = { "bandit", "looter" } }, lines = {
+                "Quit mumbling. What do you want?",
+                "Make sense fast, or keep walking.",
+            } },
+            { id = "ph_ac_trader", when = { role = "trader" }, lines = {
+                "Didn't quite catch that - looking to buy, sell, or ask around?",
+                "Say that again? If you're after supplies, name what you need.",
+            } },
+            { id = "ph_ac_warm", when = { stance = "positive" }, lines = {
+                "Lost me a bit there - say that another way?",
+                "Not quite sure what you mean, friend. Try me again?",
+            } },
+            { id = "ph_ac_default", tier = "fallback", lines = {
+                "Didn't quite follow that. What do you need?",
+                "I'm not sure what you mean. Say that another way?",
+            } },
         },
         ["semantic.combat.assault.friendly_fire"] = {
             { id = "ph_ff_default", tier = "override", lines = { "Whoa - watch your aim! I'm on your side!", "Friendly! Hold your fire!" } },

@@ -479,6 +479,16 @@ function Response.Resolve(ir, state, context, branch)
             speechAct = ir.speechAct,
         })
     end
+    if branch == "CLARIFY_LAST_TURN" then
+        return catalogResponse("semantic.clarify_last", ir, state, context, {
+            topic = state and state.currentTopic,
+        })
+    end
+    if branch == "ASK_CLARIFICATION" or branch == "UNKNOWN" then
+        return catalogResponse("semantic.ask_clarification", ir, state, context, {
+            topic = state and state.currentTopic,
+        })
+    end
     if branch == "SOCIAL_ACKNOWLEDGED" then
         if ir.intent == "APOLOGIZE" then
             return catalogResponse("semantic.apology", ir, state, context)
