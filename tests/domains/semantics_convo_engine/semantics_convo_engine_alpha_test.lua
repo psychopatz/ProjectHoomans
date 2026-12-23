@@ -1520,8 +1520,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         T.addPackagePaths()
 
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY") or "../psychopatzCore"
-        package.path = coreRepository .. "/tools/semantic_harness/lua/?.lua;" .. package.path
-        local Protocol = require "Protocol"
+        package.path = coreRepository .. "/tools/convo_sandbox/?.lua;" .. package.path
+        local Protocol = require "json_codec"
 
         local relativeCatalog = "media/translation/TL/Conversation/Text/convo/ConvoEngine_realization.json"
         local localizations = {

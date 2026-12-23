@@ -9538,13 +9538,6 @@
         "end": 2312
       }
     ],
-    "semantic_harness_worker_modules": [
-      {
-        "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
-        "start": 2314,
-        "end": 2378
-      }
-    ],
     "semantic_horde_command_ack": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",

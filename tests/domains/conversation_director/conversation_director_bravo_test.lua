@@ -3778,10 +3778,9 @@ print("PY_VOICE_GUARD_OK")
         T.addPackagePaths()
         local coreRepository = os.getenv("PZ_TEST_CORE_REPOSITORY")
             or "../psychopatzCore"
-        package.path = coreRepository .. "/tools/semantic_harness/lua/?.lua;"
+        package.path = coreRepository .. "/tools/convo_sandbox/?.lua;"
             .. package.path
-        package.path = "./tools/providers/pnc/lua/?.lua;" .. package.path
-        local Protocol = require "Protocol"
+        local Protocol = require "json_codec"
 
         T.load("tests/support/npc_foundation_fixture.lua")
         T.load(
