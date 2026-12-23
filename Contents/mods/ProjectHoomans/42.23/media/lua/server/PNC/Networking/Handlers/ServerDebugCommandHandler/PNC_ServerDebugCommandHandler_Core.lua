@@ -16,7 +16,10 @@ function H.ResolveDebugArchetype(args, tacticalClass, fallbackID)
     local defaults
     local archetypes = PNC.Archetypes
     if explicit and archetypes and archetypes.Get then
-        return archetypes.Get(explicit).id
+        local resolved = archetypes.Get(explicit)
+        if resolved and resolved.id then
+            return resolved.id
+        end
     end
     if archetypes then
         defaults = tacticalClass == "hostile"

@@ -2031,7 +2031,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
 
     T.test("semantic_command_ir_bridge", function()
         -- Unified Command-to-IR & Dialogue Bridge + GrammarJoin smoke test.
-        package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;" .. package.path
+        T.addPackagePaths({ "PsychopatzCore", "ProjectHoomans" })
 
         -- uses shared kernel T
 

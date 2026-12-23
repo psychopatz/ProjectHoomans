@@ -1369,7 +1369,7 @@ T.suite("presence_body.presence_body_alpha", function()
 
     T.test("behavior_script_compiler", function()
         -- End-to-end Behavior Script Compiler + ClauseSplitter + Unified PickupProvider smoke test.
-        package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
+        T.addPackagePaths({ "PsychopatzCore", "ProjectHoomans" })
 
         -- uses shared kernel T
 
@@ -1620,7 +1620,7 @@ T.suite("presence_body.presence_body_alpha", function()
 
         local okHF = ActionsProvider.ExecuteEngage(colonist, npcBody, pC.steps[4], { player = player })
         T.equal(okHF, true, "ExecuteEngage hold_fire succeeds")
-        T.equal(colonist.runtime.holdFire, true, "holdFire runtime flag set")
+        T.equal(colonist.attackType, "none", "hold_fire sets attackType to none")
 
         local okDance = ActionsProvider.ExecuteEmote(colonist, npcBody, p4.steps[5], { player = player })
         T.equal(okDance, true, "ExecuteEmote dance succeeds")

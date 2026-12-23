@@ -24,7 +24,7 @@ if type(SpeechRealization) ~= "table"
 then
     SpeechRealization = require "PNC/ConvoEngine/SpeechRealization"
 end
-local unpackValues = table.unpack or unpack
+local unpackValues = unpack
 
 Realization.VERSION = 1
 Realization.MAX_LAST_VARIANTS = 256

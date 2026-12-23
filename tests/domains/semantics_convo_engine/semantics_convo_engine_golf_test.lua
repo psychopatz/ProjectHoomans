@@ -1127,7 +1127,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_golf", function()
 
     T.test("semantic_intent_dataset", function()
         -- End-to-end Tier-3 IntentClassifier + ProjectHoomans compiled intent dataset smoke test.
-        package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;/home/psychopatz/Zomboid/Workshop/psychopatzCore/Contents/mods/PsychopatzCore/common/media/lua/shared/?.lua;" .. package.path
+        T.addPackagePaths({ "PsychopatzCore", "ProjectHoomans" })
 
         -- uses shared kernel T
 

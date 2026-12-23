@@ -91,6 +91,8 @@ T.suite("settlement_facilities.settlement_facilities_charlie", function()
     T.test("colony_management_ui_model", function()
         -- uses shared kernel T
         T.addPackagePaths({
+            { "PsychopatzCore", "client" },
+            { "PsychopatzCore", "shared" },
             { "ProjectHoomans", "client" },
             { "ProjectHoomans", "shared" },
         })

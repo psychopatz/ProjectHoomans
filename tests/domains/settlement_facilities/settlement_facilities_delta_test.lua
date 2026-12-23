@@ -1146,6 +1146,17 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
             Network = { ClientState = { colonyManagement = nil } },
         }
 
+        package.preload["PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"] = function()
+            return {
+                DrawBanner = function(target, banner, x, y, w, h)
+                    bannerDraw = { target = target, banner = banner, size = w, height = h }
+                end,
+                ResolveBanner = function(info)
+                    return info and { banner = info.factionBanner } or nil
+                end,
+            }
+        end
+        package.loaded["PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"] = nil
         T.load(FILE)
 
         T.equal(registered.id, "pnc_player_settlement",

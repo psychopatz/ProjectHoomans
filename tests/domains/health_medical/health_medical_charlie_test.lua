@@ -1718,11 +1718,17 @@ T.suite("health_medical.health_medical_charlie", function()
 
         SandboxVars = { ProjectHoomans = { ZombiesTargetDownedNPC = true } }
         T.equal(PNC.Sandbox.CanZombieTargetRecord(downed), true, "enabled downed targeting")
+        local beforeVit = tonumber(downed.health.vitality) or 100
         PNC.Health.ApplyDamage(downed, bodies[downed.id], {
             amount = 12,
             attackerKind = "zombie",
         })
-        T.equal(downed.health.state, "dead", "enabled final blow")
+        T.truthy((tonumber(downed.health.vitality) or beforeVit) < beforeVit, "enabled hit drains downed vitality")
+        PNC.Health.ApplyDamage(downed, bodies[downed.id], {
+            amount = 1000,
+            attackerKind = "zombie",
+        })
+        T.equal(downed.health.state, "dead", "enabled final blow depletes downed vitality")
 
         local reviveRecord = makeRecord("revive")
         records[reviveRecord.id] = reviveRecord

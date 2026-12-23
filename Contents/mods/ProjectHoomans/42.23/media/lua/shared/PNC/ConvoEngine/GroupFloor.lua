@@ -218,6 +218,10 @@ function Floor.PickInterjection(groupID, participants, primaryTurn, opts)
     end
 
     if not bestActor then return nil end
+    local floorSpeakerName = primaryTurn.speakerName or tostring(primaryTurn.speakerID or "")
+    local tokens = {
+        ["floor.speaker_name"] = floorSpeakerName,
+    }
     return {
         actor = bestActor,
         actorID = bestActor.id,
@@ -228,13 +232,14 @@ function Floor.PickInterjection(groupID, participants, primaryTurn, opts)
             groupBroadcast = primaryTurn.groupBroadcast == true,
             floorSpeakerIsNPC = primaryTurn.speakerIsPlayer ~= true,
             floorInterjectionKind = bestKind,
+            interjectionKind = bestKind,
             floorSideWithSpeaker = bestSide,
             floorSpeakerAnnoyed = primaryTurn.npcAnnoyed == true or primaryTurn.npcFedUp == true,
             floorSpeakerInjured = primaryTurn.speakerInjured == true,
+            injured = primaryTurn.speakerInjured == true,
+            tokens = tokens,
         },
-        tokens = {
-            ["floor.speaker_name"] = primaryTurn.speakerName or tostring(primaryTurn.speakerID or ""),
-        },
+        tokens = tokens,
     }
 end
 

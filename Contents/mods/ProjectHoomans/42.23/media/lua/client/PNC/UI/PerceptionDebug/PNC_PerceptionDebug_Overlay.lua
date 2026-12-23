@@ -18,7 +18,7 @@ local Overlay = Namespace.Overlay or {}
 Namespace.Overlay = Overlay
 
 Overlay.VERSION = 1
-Overlay.MAX_RENDER_OBJECTS = 32
+Overlay.MAX_RENDER_OBJECTS = 64
 Overlay.MAX_RENDER_ZONES = 8
 Overlay.enabled = false
 Overlay.eventsInstalled = false

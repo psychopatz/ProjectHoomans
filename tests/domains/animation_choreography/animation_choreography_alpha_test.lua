@@ -4127,8 +4127,10 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
 
         T.load("ProjectHoomans", "shared",
             "PNC/Core/Facilities/PNC_FacilityJobs_Definitions.lua")
+        T.autoLoadDir("ProjectHoomans", "shared",
+            "PNC/Core/Facilities/FacilityJobsBehavior")
         T.load("ProjectHoomans", "shared",
-            "PNC/Core/Facilities/FacilityJobsBehavior/PNC_FacilityJobsBehavior.lua")
+            "PNC/Core/Facilities/FacilityJobsBehavior/PNC_FacilityJobsBehavior_Api.lua")
 
         local foodDefinition = PNC.FacilityJobDefinitions.Get("food.dine")
         T.equal(foodDefinition.sceneId, "survival.eat.inventory",

@@ -1331,7 +1331,9 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
             groupSize = 5,
         })
         T.truthy(manyBest, "multi-room selection resolves a room")
-        T.equal(manyBest.roomID, "rm-12", "largest room wins among 12 candidates")
+        -- Outdoors, proximity dominates (distance * 1.5 - min(space,32) * 0.35),
+        -- so the nearest adequate room (rm-1) beats a distant 8x8 room (rm-12).
+        T.equal(manyBest.roomID, "rm-1", "nearest room wins outdoors among 12 candidates")
         local analyzedCount = 0
         for i = 1, #manyBuilding.rooms do
             if manyBuilding.rooms[i].freeChecks > 0 then

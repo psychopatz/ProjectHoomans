@@ -22,8 +22,19 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         assertTrue(type(Hazard.EvaluateThreatAt) == "function", "EvaluateThreatAt exists")
         assertTrue(type(Hazard.ApplyColonistLossPolicy) == "function", "ApplyColonistLossPolicy exists")
 
-        -- Mock IsoMetaGrid with zombie intensity + nearby shelter building.
+        -- Mock IsoMetaGrid with zombie intensity + nearby shelter building (real B42 void 5-arg signature).
         local prevGetWorld = _G.getWorld
+        local prevArrayList = _G.ArrayList
+        _G.ArrayList = {
+            new = function()
+                local items = {}
+                return {
+                    add = function(_, item) items[#items + 1] = item end,
+                    size = function() return #items end,
+                    get = function(_, idx) return items[idx + 1] end,
+                }
+            end,
+        }
         _G.getWorld = function()
             return {
                 getMetaGrid = function()
@@ -36,18 +47,13 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
                                 end,
                             }
                         end,
-                        getBuildingsIntersecting = function()
-                            return {
-                                size = function() return 1 end,
-                                get = function()
-                                    return {
-                                        getX = function() return 1015 end,
-                                        getY = function() return 1012 end,
-                                        getW = function() return 8 end,
-                                        getH = function() return 6 end,
-                                    }
-                                end,
-                            }
+                        getBuildingsIntersecting = function(_, _x, _y, _w, _h, result)
+                            result:add({
+                                getX = function() return 1015 end,
+                                getY = function() return 1012 end,
+                                getW = function() return 8 end,
+                                getH = function() return 6 end,
+                            })
                         end,
                     }
                 end,
@@ -137,6 +143,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
 
         _G.SandboxVars = prevSandbox
         _G.getWorld = prevGetWorld
+        _G.ArrayList = prevArrayList
         print("PASS: pnc_abstract_hazard_and_midroute_smoke")
     end)
 

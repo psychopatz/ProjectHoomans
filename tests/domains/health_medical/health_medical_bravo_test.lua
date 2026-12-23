@@ -836,8 +836,8 @@ T.suite("health_medical.health_medical_bravo", function()
             { amount = 50, partId = "Torso_Upper", type = "test_torso" }
         )
         T.equal(applied, true, "torso damage was accepted")
-        T.equal(reason, "killed", "zero upper torso health is lethal")
-        T.equal(torsoVictim.health.state, "dead", "torso failure enters dead state")
+        T.equal(reason, "incapacitated", "non-massive zero upper torso health incapacitates")
+        T.equal(torsoVictim.health.state, "incapacitated", "torso failure enters incapacitated state")
 
         local legVictim = makeRecord("leg_victim")
         applied, reason = PNC.Health.ApplyDamage(
@@ -1156,13 +1156,13 @@ T.suite("health_medical.health_medical_bravo", function()
         T.truthy(stateOption and stateOption.subMenu, "Debug Wound & Body States submenu exists")
 
         local selectedPartTypeMenu = injuryOption.subMenu.options[2].subMenu
-        T.equal(#selectedPartTypeMenu.options, 8, "all 8 wound types in selected part submenu")
-        selectedPartTypeMenu.options[4].callback()
+        T.equal(#selectedPartTypeMenu.options, 9, "all 9 wound types in selected part submenu")
+        selectedPartTypeMenu.options[5].callback()
         T.equal(debugSent[#debugSent].action, "damage_part", "burn debug action")
         T.equal(debugSent[#debugSent].payload.partId, "ForeArm_L", "burn debug part")
         T.equal(debugSent[#debugSent].payload.woundType, "burn", "burn debug woundType")
 
-        T.equal(#stateOption.subMenu.options, 8, "all 8 state actions in wound state submenu")
+        T.equal(#stateOption.subMenu.options, 11, "all 11 state actions in wound state submenu")
         stateOption.subMenu.options[1].callback()
         T.equal(debugSent[#debugSent].action, "debug_wound_state", "dirty bandage debug action")
         T.equal(debugSent[#debugSent].payload.stateAction, "dirty_bandage", "dirty bandage stateAction")

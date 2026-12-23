@@ -624,6 +624,7 @@ function Simulator:Run()
     require "PsychopatzCore/Runtime/PC_RuntimeRole"
     require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
     local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
+    T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Definitions/Archetypes")
     PsychopatzCore.Actors = Actors
     local actorRegistry = Actors.DefaultRegistry or Actors.NewRegistry()
     Actors.DefaultRegistry = actorRegistry

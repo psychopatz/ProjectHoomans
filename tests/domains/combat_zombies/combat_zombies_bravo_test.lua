@@ -1359,7 +1359,7 @@ T.suite("combat_zombies.combat_zombies_bravo", function()
         action = nil
         started, reason = PNC.Combat.TryMelee(record(), {}, target)
         T.equal(started, true, "armed ground finisher starts")
-        T.equal(reason, "ground_attack_started", "armed ground finisher reason")
+        T.equal(reason, "ground_stomp_started", "armed ground finisher reason")
         T.equal(action.attackKind, "ground", "armed crawler uses ground attack")
         T.equal(action.anim, "PNC_Attack2HStamp", "ground finisher animation retained")
         T.equal(groundAnimationCount, 1, "ground finisher animation count")

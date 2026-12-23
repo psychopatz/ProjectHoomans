@@ -3873,7 +3873,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
         -- Registration, point values, and engine-level exclusions.
         T.truthy(Traits.Registered, "traits registered")
         T.equal(#gameBootCallbacks, 1, "game boot registration fallback")
-        T.equal(#Traits.GetDefinitions(), 10, "ten trait definitions")
+        T.equal(#Traits.GetDefinitions(), 11, "eleven trait definitions")
         for _, spec in ipairs(Constants.TRAIT_DEFINITIONS) do
             local trait = Traits.EngineTraits[spec.id]
             local definition = engineDefinitions[trait]
@@ -4169,6 +4169,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
         PNC = { ConvoEngine = {} }
         PNC.ConvoEngine = PNC.ConvoEngine or {}
         local Semantic = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
+        require("tests.dialogue_test_loader").loadAll()
         T.load(
             "ProjectHoomans",
             "shared",

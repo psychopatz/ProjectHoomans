@@ -13,7 +13,12 @@ local dialoguePayload = Internal.DialoguePayload
 local formatGiftOffer = Internal.FormatGiftOffer
 local giftOfferKey = Internal.GiftOfferKey
 local receiveRelationshipAfter = Internal.ReceiveRelationshipAfter
-local resolveDialogueLine = Internal.ResolveDialogueLine
+local function resolveDialogueLine(...)
+    if type(Internal.ResolveDialogueLine) == "function" then
+        return Internal.ResolveDialogueLine(...)
+    end
+    return nil
+end
 local resolvedDialogue = Internal.ResolvedDialogue
 
 local function giftOfferPayload(offer, context, offerArgs)

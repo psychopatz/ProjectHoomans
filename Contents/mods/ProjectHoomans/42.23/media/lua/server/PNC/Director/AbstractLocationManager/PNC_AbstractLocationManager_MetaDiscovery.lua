@@ -35,8 +35,10 @@ function Locations.DiscoverMetaBuildingsInBounds(bounds, z, seed, limit,
     local minY = math.floor(tonumber(bounds.minY) or 0)
     local maxX = math.floor(tonumber(bounds.maxX) or minX)
     local maxY = math.floor(tonumber(bounds.maxY) or minY)
+    local width = math.max(1, maxX - minX)
+    local height = math.max(1, maxY - minY)
     local ok = pcall(metaGrid.getBuildingsIntersecting, metaGrid,
-        minX, minY, maxX, maxY, definitions)
+        minX, minY, width, height, definitions)
     if not ok then
         diagnostic.reason = "META_QUERY_FAILED"
         Locations.LastMetaDiscovery = diagnostic

@@ -1013,6 +1013,9 @@ T.suite("presence_body.presence_body_foxtrot", function()
             },
             DEFAULT_STOCK = {},
         }
+        pcall(dofile, dtRepository
+            .. "/Contents/mods/DTCommon/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTCommon/"
+            .. "DTCommon_TraderRestock.lua")
         local Policy = dofile(dtRepository
             .. "/Contents/mods/DTCommon/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTCommon/"
             .. "DTCommon_CoreActorPolicy.lua")

@@ -5,6 +5,7 @@ local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 T.suite("factions_communities.factions_communities_bravo", function()
     T.test("faction_banners", function()
         -- uses shared kernel T
+        T.addPackagePaths({ "PsychopatzCore", "ProjectHoomans" })
         local ROOT =
             T.path("ProjectHoomans", "shared", "PNC/Core/")
 
@@ -1403,6 +1404,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
             name = "Mill Looters",
             archetypeID = "looter",
             createdAt = hour,
+            tags = { noToll = true },
         })
         local _, _, traderFaction = Factions.Create({
             name = "Knox Traders",
@@ -2877,7 +2879,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         -- canonical inventory transfer, AnimationScenes + ActionProps hand visuals,
         -- kinship terms of address (Father -> "son"/"sweetheart", Child -> "Dad"),
         -- multi-turn convo beats, and bidirectional relationship improvement.
-        package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;" .. package.path
+        T.addPackagePaths({ "PsychopatzCore", "ProjectHoomans" })
 
         -- uses shared kernel T
 
@@ -4136,7 +4138,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
 
         -- Realize chime_in line via .convo
         local vChime = Catalog.Select("group.interjection", res.interjection.context, "ch1")
-        T.equal(vChime and vChime.id, "group.interjection.chime_in_broadcast", "chime_in_broadcast selected")
+        T.equal(vChime and vChime.id, "gi_chime", "chime_in_broadcast selected")
         local chimeLine = Lex.Expand(vChime.fallback, res.interjection.context, res.interjection.tokens, { salt = "ch1" })
         T.truthy(string.find(chimeLine, "Sarah Lin", 1, true) ~= nil, "chime_in names primary speaker: " .. chimeLine)
 
@@ -4165,7 +4167,7 @@ T.suite("factions_communities.factions_communities_bravo", function()
         T.equal(calmInterj.actorID, "npc_sarah", "friendly Sarah steps in to calm Marcus")
         T.equal(calmInterj.kind, "calm_down", "interjection kind is calm_down")
         local vCalm = Catalog.Select("group.interjection", calmInterj.context, "calm1")
-        T.equal(vCalm and vCalm.id, "group.interjection.calm_down", "calm_down variant selected")
+        T.equal(vCalm and vCalm.id, "gi_calm", "calm_down variant selected")
         local calmLine = Lex.Expand(vCalm.fallback, calmInterj.context, calmInterj.tokens, { salt = "calm1" })
         T.truthy(string.find(calmLine, "Marcus Hale", 1, true) ~= nil, "calm_down addresses Marcus: " .. calmLine)
 
@@ -4924,8 +4926,9 @@ T.suite("factions_communities.factions_communities_bravo", function()
         local metaDefinitions = { starterDefinition }
         function getWorld()
             return { getMetaGrid = function()
-                return { getBuildingsIntersecting = function(_, minX, minY, maxX, maxY,
+                return { getBuildingsIntersecting = function(_, minX, minY, width, height,
                     output)
+                    local maxX, maxY = minX + width, minY + height
                     for _, definition in ipairs(metaDefinitions) do
                         local x, y = definition:getX(), definition:getY()
                         if x >= minX and x <= maxX and y >= minY and y <= maxY then

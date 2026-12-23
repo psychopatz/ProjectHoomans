@@ -25,6 +25,7 @@ end
 local function buildIdentityTemplate(record)
     local appearance = Identity and Identity.RollAppearance and Identity.RollAppearance(record) or {}
     local archetype = Archetypes.Get(record and record.archetypeID or nil)
+        or { id = tostring(record and record.archetypeID or "general"), loadout = {} }
     local loadout = archetype.loadout or {}
     local corePlan = Identity and Identity.GetCoreArchetypePlan
         and Identity.GetCoreArchetypePlan(record) or nil

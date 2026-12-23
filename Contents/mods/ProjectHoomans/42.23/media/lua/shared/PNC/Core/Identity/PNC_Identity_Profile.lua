@@ -161,7 +161,10 @@ function Identity.ApplyRecordIdentity(record, source)
         source and (source.identitySeed or (source.identity and source.identity.seed)) or record.identitySeed,
         tostring(source and (source.displayName or source.name or source.tacticalClass) or record.id or "pnc")
     )
-    archetype = Archetypes.Get(Identity.ResolveArchetypeID(source or record))
+    local resolvedArchetypeID = Identity.ResolveArchetypeID(source or record)
+    archetype = Archetypes.Get(resolvedArchetypeID)
+        or Archetypes.Get("general")
+        or { id = tostring(resolvedArchetypeID or "general"), label = "Survivor", allowedJobs = {} }
     resolvedIdentity = type(source and source.identity) == "table" and PNC.Core.DeepCopy(source.identity)
         or type(record.identity) == "table" and PNC.Core.DeepCopy(record.identity)
         or Identity.GenerateResolvedIdentity({
@@ -336,7 +339,10 @@ function Identity.ResolveSpawnOutfit(record)
 end
 
 function Identity.GetCharacterSummary(record)
-    local archetype = Archetypes.Get(record and record.archetypeID or nil)
+    local rawArchetypeID = record and record.archetypeID or nil
+    local archetype = Archetypes.Get(rawArchetypeID)
+        or Archetypes.Get("general")
+        or { id = tostring(rawArchetypeID or "general"), label = "Survivor" }
     local identity = record and record.identity or {}
     return {
         displayName = identity.displayName or "Unknown",

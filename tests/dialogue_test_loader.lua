@@ -26,6 +26,23 @@ local function listLuaModules(baseRoot, relDir, skipCompat)
     return out
 end
 
+local function listLuaModulesMulti(baseRoots, relDir, skipCompat)
+    local seen = {}
+    local out = {}
+    for i = 1, #baseRoots do
+        local found = listLuaModules(baseRoots[i], relDir, skipCompat)
+        for j = 1, #found do
+            local mod = found[j]
+            if not seen[mod] then
+                seen[mod] = true
+                out[#out + 1] = mod
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a < b end)
+    return out
+end
+
 function M.loadAll(opts)
     local roots = {
         CORE_RT_ROOT .. "?.lua",
@@ -39,9 +56,11 @@ function M.loadAll(opts)
         end
     end
 
+    local coreRoots = { CORE_RT_ROOT, CORE_ROOT }
+    local phRoots = { PH_RT_ROOT, PH_ROOT }
     local includeCompat = type(opts) == "table" and opts.includeCompat == true
-    local corePacks = listLuaModules(CORE_ROOT, "PsychopatzCore/Dialogue", true)
-    local phPacks = listLuaModules(PH_ROOT, "PNC/Dialogue", not includeCompat)
+    local corePacks = listLuaModulesMulti(coreRoots, "PsychopatzCore/Dialogue", true)
+    local phPacks = listLuaModulesMulti(phRoots, "PNC/Dialogue", not includeCompat)
 
     local needsReload = not (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue)
     if needsReload then
@@ -64,14 +83,14 @@ function M.loadAll(opts)
     }
     if needsReload or not M._loaded then
         for i = 1, #coreDataDirs do
-            local mods = listLuaModules(CORE_ROOT, coreDataDirs[i], false)
+            local mods = listLuaModulesMulti(coreRoots, coreDataDirs[i], false)
             for j = 1, #mods do
                 if needsReload then package.loaded[mods[j]] = nil end
                 require(mods[j])
             end
         end
         for i = 1, #phDataDirs do
-            local mods = listLuaModules(PH_ROOT, phDataDirs[i], false)
+            local mods = listLuaModulesMulti(phRoots, phDataDirs[i], false)
             for j = 1, #mods do
                 if needsReload then package.loaded[mods[j]] = nil end
                 require(mods[j])

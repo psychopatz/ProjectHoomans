@@ -1196,12 +1196,12 @@ T.suite("social_relationships.social_relationships_bravo", function()
         local vCheer = Catalog.Select("command.follow.redundant", {
             moodCheerful = true, stateAlreadyFollowing = true, npcAnnoyance = "calm",
         }, "cheer1")
-        T.equal(vCheer and vCheer.id, "command.follow.redundant.cheerful", "cheerful redundant follow selected")
+        T.equal(vCheer and vCheer.id, "co_red_f_ch", "cheerful redundant follow selected")
 
         local vFed = Catalog.Select("command.follow.redundant", {
             npcFedUp = true, npcAnnoyed = true, npcAnnoyance = "fed_up", stateAlreadyFollowing = true,
         }, "fed1")
-        T.equal(vFed and vFed.id, "command.follow.redundant.fed_up", "fed_up redundant follow selected")
+        T.equal(vFed and vFed.id, "co_red_f_fed", "fed_up redundant follow selected")
 
         local offers = Offers.BuildForPool("command.follow.redundant", {
             stateAlreadyFollowing = true, npcAnnoyed = true,

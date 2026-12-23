@@ -93,14 +93,20 @@ local function findNearbyRefuge(x, y, salt)
     local world = getWorld and getWorld() or nil
     local metaGrid = world and world.getMetaGrid and world:getMetaGrid() or nil
     if metaGrid and type(metaGrid.getBuildingsIntersecting) == "function" then
-        local ok, list = pcall(
-            metaGrid.getBuildingsIntersecting,
-            metaGrid,
-            math.floor(x - 60),
-            math.floor(y - 60),
-            120,
-            120
-        )
+        local list = nil
+        local ok = false
+        if ArrayList and type(ArrayList.new) == "function" then
+            list = ArrayList.new()
+            ok = pcall(
+                metaGrid.getBuildingsIntersecting,
+                metaGrid,
+                math.floor(x - 60),
+                math.floor(y - 60),
+                120,
+                120,
+                list
+            )
+        end
         if ok and list and type(list.size) == "function" and list:size() > 0 then
             local bestX, bestY, bestDistSq = nil, nil, math.huge
             local count = math.min(list:size(), 16)

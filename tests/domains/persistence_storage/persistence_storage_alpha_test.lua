@@ -11,6 +11,16 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
             "common_lua",
             "PNC/Conversation/Definitions/Memory/00_PNC_ConversationMemoryDefinitions.lua"
         )
+        do
+            local base = "Contents/mods/ProjectHoomans/common/media/lua/shared/"
+            local pipe = io.popen('find ' .. base .. 'PNC/Conversation/Definitions/Memory/Backstories -type f -name "*.lua" | sort', "r")
+            if pipe then
+                for full in pipe:lines() do
+                    T.load(full)
+                end
+                pipe:close()
+            end
+        end
 
         local Memory = PNC.Conversation.Memory
 
@@ -849,9 +859,7 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
 
     T.test("facility_activity_recovery", function()
         -- uses shared kernel T
-        T.addPackagePaths({
-            { "ProjectHoomans", "shared" },
-        })
+        T.addPackagePaths()
 
         PsychopatzCore = { RuntimeRole = { AllowsServerCode = function() return true end } }
         local released, restored
@@ -880,8 +888,10 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
             },
         }
 
+        T.autoLoadDir("ProjectHoomans", "shared",
+            "PNC/Core/Facilities/FacilityJobsBehavior")
         local Jobs = T.load("ProjectHoomans", "shared",
-            "PNC/Core/Facilities/FacilityJobsBehavior/PNC_FacilityJobsBehavior.lua")
+            "PNC/Core/Facilities/FacilityJobsBehavior/PNC_FacilityJobsBehavior_Api.lua")
         local record = {
             id = "npc:orphan",
             runtime = {
