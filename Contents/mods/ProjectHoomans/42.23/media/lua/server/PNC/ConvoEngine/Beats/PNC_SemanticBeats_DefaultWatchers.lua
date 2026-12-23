@@ -419,6 +419,15 @@ Beats.RegisterStateWatcher("environment.room_entered", {
     minActiveMs = 0,
     onsetCooldownMs = 180000,
     sample = function(ctx)
+        local members = ctx.group and ctx.group.members or nil
+        local m = type(members) == "table" and members[1] or nil
+        if type(m) == "table" then
+            if (type(m.fleeState) == "table" and m.fleeState.active == true)
+                or (m.health and m.health.state == "incapacitated")
+            then
+                return false, nil, "fleeing_or_downed"
+            end
+        end
         local rk = sampleGroupRoom(ctx)
         if NOTABLE_ROOMS[rk] then
             return true, "room_" .. rk, "entered_" .. rk

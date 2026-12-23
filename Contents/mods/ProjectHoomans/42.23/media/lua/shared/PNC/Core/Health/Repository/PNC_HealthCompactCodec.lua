@@ -85,6 +85,10 @@ function Internal.sanitizeHealth(rawHealth, fallbackMax)
         reviveUntil = Internal.normalizeNumber(rawHealth and rawHealth.reviveUntil, 0),
         reviveProtectionUntil = Internal.normalizeNumber(rawHealth and rawHealth.reviveProtectionUntil, 0),
         incapacitatedReason = Internal.normalizeString(rawHealth and rawHealth.incapacitatedReason),
+        vitality = rawHealth and rawHealth.vitality ~= nil and Internal.normalizeNumber(rawHealth.vitality, 0) or nil,
+        vitalityMax = rawHealth and rawHealth.vitalityMax ~= nil and math.max(1, Internal.normalizeNumber(rawHealth.vitalityMax, 100)) or nil,
+        vitalityPhase = Internal.normalizeString(rawHealth and rawHealth.vitalityPhase),
+        downCount = math.max(0, math.floor(Internal.normalizeNumber(rawHealth and rawHealth.downCount, 0))),
         body = Internal.sanitizeHealthBody(rawHealth and rawHealth.body),
     }
 end
@@ -96,6 +100,10 @@ function Internal.serializeHealth(rawHealth, fallbackMax)
         max = normalized.max ~= Const.DEFAULT_HP_MAX and normalized.max or nil,
         state = normalized.state ~= "normal" and normalized.state or nil,
         incapacitatedReason = normalized.state == "incapacitated" and normalized.incapacitatedReason or nil,
+        vitality = normalized.state == "incapacitated" and normalized.vitality or nil,
+        vitalityMax = normalized.state == "incapacitated" and normalized.vitalityMax or nil,
+        vitalityPhase = normalized.state == "incapacitated" and normalized.vitalityPhase or nil,
+        downCount = (normalized.downCount or 0) > 0 and normalized.downCount or nil,
         body = Internal.buildCompactHealthBody(normalized.body),
     }
 end

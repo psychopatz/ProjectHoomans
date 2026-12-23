@@ -22,6 +22,9 @@ end
 function Model.ObjectVisible(object, settings)
     settings = type(settings) == "table" and settings or {}
     local facts = object and object.facts or {}
+    if facts.corpseTrigger == true then
+        return settings.showCorpseTriggers ~= false
+    end
     if settings.showUnknownObjects == true then return true end
     if facts.semanticName or facts.commandName then
         if settings.showSemanticNames ~= false then return true end
@@ -70,6 +73,10 @@ function Model.ObjectLabel(object, settings)
     return table.concat(parts, " ")
 end
 
+local function compareObjectRows(left, right)
+    return text(left.id) < text(right.id)
+end
+
 function Model.ObjectRows(snapshot, settings)
     local rows = {}
     settings = type(settings) == "table" and settings or {}
@@ -84,14 +91,14 @@ function Model.ObjectRows(snapshot, settings)
                         "UI_PNC_PerceptionDebug_Value_WorldObject",
                         "world object"),
                 object = object,
-                detail = listText(facts.usage,
-                    listText(facts.semanticKinds, "unclassified")),
+                detail = facts.corpseTrigger == true
+                    and tostring(facts.triggerState or "beat trigger")
+                    or listText(facts.usage,
+                        listText(facts.semanticKinds, "unclassified")),
             }
         end
     end
-    table.sort(rows, function(left, right)
-        return text(left.id) < text(right.id)
-    end)
+    table.sort(rows, compareObjectRows)
     return rows
 end
 
@@ -106,6 +113,34 @@ function Model.DetailRows(object, settings)
     end
     local facts = object.facts or {}
     local metadata = object.metadata or {}
+    if facts.corpseTrigger == true then
+        addLine(rows, "trigger kind", tostring(facts.corpseTriggerKind or "corpse_named"),
+            facts.corpseTriggerKind == "reanimated_live" and "danger" or "warning")
+        addLine(rows, "victim", tostring(facts.victimName or "Unknown") .. " (" .. tostring(facts.victimId or "-") .. ")")
+        addLine(rows, "state", tostring(facts.triggerState or "unknown"),
+            facts.blockerReason and "warning" or "success")
+        addLine(rows, "identity source", tostring(facts.identitySource or "ModData"))
+        addLine(rows, "faction", tostring(facts.factionID or "none"))
+        if facts.corpseToken then
+            addLine(rows, "corpse token", tostring(facts.corpseToken))
+        end
+        if facts.reanimateCountdownSec ~= nil then
+            addLine(rows, "reanimate in", string.format("%.1f s", tonumber(facts.reanimateCountdownSec) or 0), "warning")
+        end
+        addLine(rows, "eligible beats", listText(facts.eligibleBeats))
+        addLine(rows, "witnesses (<=18m)", tostring(facts.witnessCount or 0),
+            (tonumber(facts.witnessCount) or 0) > 0 and "success" or "danger")
+        if facts.blockerReason then
+            addLine(rows, "blocker", tostring(facts.blockerReason), "danger")
+        end
+        for wIdx = 1, #(facts.witnessSummary or {}) do
+            addLine(rows, "witness #" .. tostring(wIdx), tostring(facts.witnessSummary[wIdx]))
+        end
+        addLine(rows, "position", string.format("%.2f, %.2f, %.0f",
+            tonumber(object.x) or 0, tonumber(object.y) or 0,
+            tonumber(object.z) or 0))
+        return rows
+    end
     addLine(rows, "native name", facts.nativeName or "unknown")
     addLine(rows, "NPC command name", facts.semanticName
         or facts.commandName or "none", facts.semanticName and "success" or "warning")
@@ -173,6 +208,20 @@ function Model.TooltipLines(object, settings)
         or Internal.Translate("UI_PNC_PerceptionDebug_Value_WorldObject",
             "world object")
     lines[#lines + 1] = label
+    if facts.corpseTrigger == true then
+        lines[#lines + 1] = "state: " .. tostring(facts.triggerState or "unknown")
+        lines[#lines + 1] = "identity: " .. tostring(facts.identitySource or "ModData")
+            .. " | faction: " .. tostring(facts.factionID or "none")
+        lines[#lines + 1] = "beats: " .. listText(facts.eligibleBeats)
+        lines[#lines + 1] = "witnesses: " .. tostring(facts.witnessCount or 0)
+            .. (facts.blockerReason and (" (" .. tostring(facts.blockerReason) .. ")") or "")
+        for wIdx = 1, math.min(3, #(facts.witnessSummary or {})) do
+            lines[#lines + 1] = "  " .. tostring(facts.witnessSummary[wIdx])
+        end
+        lines[#lines + 1] = string.format("position: %.2f, %.2f, %.0f",
+            tonumber(object.x) or 0, tonumber(object.y) or 0, tonumber(object.z) or 0)
+        return lines
+    end
     if settings.showObjectNames ~= false then
         lines[#lines + 1] = Internal.Format(
             "UI_PNC_PerceptionDebug_Tooltip_Native", "native: %1",

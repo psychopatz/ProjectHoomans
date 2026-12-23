@@ -78,6 +78,9 @@ function Reactions.PoolFor(spec)
         if assaultKind == "friendly_push" then
             return "semantic.combat.assault.friendly_fire"
         end
+        if assaultKind == "fleeing_scared" then
+            return "semantic.combat.assault.fleeing_scared"
+        end
         if assaultKind == "looter_taunt" then
             return "semantic.combat.assault.hostile_taunt"
         end

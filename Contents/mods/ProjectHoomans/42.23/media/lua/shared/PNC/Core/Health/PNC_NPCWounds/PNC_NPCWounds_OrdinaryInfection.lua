@@ -11,6 +11,15 @@ function Internal.EmitWoundStateChange(record, partId, changeKind, wound)
 end
 
 function Internal.UpdateOrdinaryWoundInfection(record, partId, wound, currentHour)
+    local stats = Internal.WoundStats and Internal.WoundStats[tostring(wound and wound.type or "")] or nil
+    if stats and stats.canInfectOrdinary == false then
+        if wound.infectedWound == true or (tonumber(wound.woundInfectionLevel) or 0) > 0 then
+            wound.infectedWound = false
+            wound.woundInfectionLevel = 0
+            return true, true
+        end
+        return false, false
+    end
     if wound.lastInfectionHour == nil then
         wound.lastInfectionHour = currentHour
         return false

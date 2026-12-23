@@ -75,6 +75,24 @@ function PlayerDamage.IsFriendlyOwner(record, attacker)
         and tostring(record.ownerUsername or "") == username
 end
 
+function PlayerDamage.ScaleStompDamage(attacker, reportedDamage)
+    local raw = tonumber(reportedDamage) or 0
+    local str = 5
+    if attacker and type(attacker.getPerkLevel) == "function" and Perks and Perks.Strength then
+        local ok, lvl = pcall(attacker.getPerkLevel, attacker, Perks.Strength)
+        if ok and tonumber(lvl) then
+            str = math.max(0, math.min(10, tonumber(lvl)))
+        end
+    end
+    -- Ground boot stomps scale gently from 6..12 HP (never 10x an equipped
+    -- crowbar/axe maxDamage) so stomping a downed NPC is grounded and fair.
+    local base = 6 + (str * 0.5)
+    if raw > 0 then
+        base = math.max(base, math.min(12, raw * 4))
+    end
+    return math.max(6, math.min(12, base))
+end
+
 function PlayerDamage.ScaleDamage(reportedDamage, weapon)
     local raw = tonumber(reportedDamage) or 0
     local weaponMaximum = weapon and weapon.getMaxDamage

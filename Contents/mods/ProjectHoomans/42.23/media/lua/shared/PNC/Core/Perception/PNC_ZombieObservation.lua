@@ -75,6 +75,143 @@ function Observation.Snapshot(record)
     }
 end
 
+local function resolveTurnedIdentity(zObj)
+    if not zObj then return nil end
+    local md = zObj.getModData and zObj:getModData() or nil
+    if type(md) == "table" and md.PNC_ReanimatedFrom ~= nil and tostring(md.PNC_ReanimatedFrom) ~= "" then
+        return {
+            id = tostring(md.PNC_ReanimatedFrom),
+            name = tostring(md.PNC_ReanimatedName or "Unknown NPC"),
+            displayName = tostring(md.PNC_ReanimatedName or "Unknown NPC"),
+            factionID = md.PNC_ReanimatedFactionId,
+            ownerOnlineID = md.PNC_ReanimatedOwnerOnlineID,
+            ownerUsername = md.PNC_ReanimatedOwnerUsername,
+            abstractGroupId = md.PNC_ReanimatedGroupId,
+            colonyOwned = md.PNC_ReanimatedColonyOwned == true,
+            x = zObj.getX and tonumber(zObj:getX()) or 0,
+            y = zObj.getY and tonumber(zObj:getY()) or 0,
+            z = zObj.getZ and tonumber(zObj:getZ()) or 0,
+        }
+    end
+    -- One-time cached fallback: if ModData was stripped on chunk reload, check
+    -- the zombie's persistent inventory for a canonical PNC_IDCard once.
+    if type(md) == "table" and md.PNC_ReanimatedCardChecked ~= true then
+        md.PNC_ReanimatedCardChecked = true
+        local inv = zObj.getInventory and zObj:getInventory() or nil
+        local items = inv and inv.getItems and inv:getItems() or nil
+        if items and items.size and items.get then
+            local count = math.min(tonumber(items:size()) or 0, 48)
+            for idx = 0, count - 1 do
+                local item = items:get(idx)
+                local imd = item and item.getModData and item:getModData() or nil
+                if type(imd) == "table" and imd.PNC_IDCard == true
+                    and imd.PNC_IDCardNPCId ~= nil and tostring(imd.PNC_IDCardNPCId) ~= ""
+                then
+                    md.PNC_ReanimatedFrom = tostring(imd.PNC_IDCardNPCId)
+                    md.PNC_ReanimatedName = tostring(imd.PNC_IDCardNPCName or "Unknown NPC")
+                    if imd.PNC_IDCardFactionId then
+                        md.PNC_ReanimatedFactionId = tostring(imd.PNC_IDCardFactionId)
+                    end
+                    return resolveTurnedIdentity(zObj)
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function isRecognizedTurnedAlly(observer, victim)
+    if type(observer) ~= "table" or type(victim) ~= "table" then return false end
+    local obsFid = observer.affiliation and observer.affiliation.factionID or observer.factionID
+    if obsFid and victim.factionID and tostring(obsFid) == tostring(victim.factionID) then
+        return true
+    end
+    if observer.ownerOnlineID ~= nil and victim.ownerOnlineID ~= nil
+        and tonumber(observer.ownerOnlineID) == tonumber(victim.ownerOnlineID)
+    then
+        return true
+    end
+    if observer.ownerUsername and victim.ownerUsername
+        and tostring(observer.ownerUsername) ~= ""
+        and tostring(observer.ownerUsername) == tostring(victim.ownerUsername)
+    then
+        return true
+    end
+    if observer.colonyOwned == true and victim.colonyOwned == true then
+        return true
+    end
+    local rels = PNC.Relationships
+    if rels and type(rels.Get) == "function" then
+        local row = rels.Get(observer.id, "npc:" .. tostring(victim.id))
+            or rels.Get(observer.id, tostring(victim.id))
+        if type(row) == "table" and (type(row.bond) == "table" or (tonumber(row.approval) or 0) >= 25) then
+            return true
+        end
+    end
+    return false
+end
+
+local REENCOUNTER_COOLDOWN_MS = 45000
+local MAX_SIGHTING_REPEATS = 3
+
+-- Ongoing visual sighting detection for turned former allies/squadmates.
+-- Reuses the already-cached Perception frame (zero extra spatial queries) so
+-- NPCs recognize turned friends even if they died off-screen or behind a wall,
+-- and can react again on later re-encounters (45s cooldown, up to 3 times).
+local function observeTurnedAlliesInFrame(record, nearbyRadius, now)
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
+    if not beats or type(beats.OnNPCReanimated) ~= "function" then return end
+    if record.health and record.health.state == "incapacitated" then return end
+    local entries = nil
+    if Perception and type(Perception.GetVisibleZombieEntries) == "function" then
+        entries = Perception.GetVisibleZombieEntries(record, nearbyRadius)
+    elseif Perception and type(Perception.GetZombieFrame) == "function" then
+        local frame = Perception.GetZombieFrame(record, nearbyRadius)
+        entries = type(frame) == "table" and frame.entries or nil
+    end
+    if type(entries) ~= "table" or #entries == 0 then return end
+    local rt = record.runtime
+    local seen = rt.seenReanimatedIds
+    local limit = math.min(#entries, 12)
+    for i = 1, limit do
+        local e = entries[i]
+        local zObj = e and (e.zombie or e.worldObject) or nil
+        if zObj and (e.visible ~= false) then
+            local victim = resolveTurnedIdentity(zObj)
+            if victim and victim.id ~= tostring(record.id or "") then
+                local prev = seen and seen[victim.id] or nil
+                local prevAt = type(prev) == "table" and (tonumber(prev.at) or 0) or (tonumber(prev) or 0)
+                local prevCount = type(prev) == "table" and (tonumber(prev.count) or 1) or (prev ~= nil and 1 or 0)
+                local canEmit = prev == nil
+                    or (prevCount < MAX_SIGHTING_REPEATS and now >= prevAt and (now - prevAt) >= REENCOUNTER_COOLDOWN_MS)
+                if canEmit then
+                    if isRecognizedTurnedAlly(record, victim) then
+                        if not seen then
+                            seen = {}
+                            rt.seenReanimatedIds = seen
+                            rt.seenReanimatedOrder = {}
+                        end
+                        if seen[victim.id] == nil then
+                            local order = rt.seenReanimatedOrder
+                            while #order >= 24 do
+                                local oldest = table.remove(order, 1)
+                                seen[oldest] = nil
+                            end
+                            order[#order + 1] = victim.id
+                        end
+                        seen[victim.id] = { at = now, count = prevCount + 1 }
+                        pcall(beats.OnNPCReanimated, victim, zObj, now, {
+                            forcedSpeaker = record,
+                            reencounter = prevCount >= 1,
+                        })
+                        return
+                    end
+                end
+            end
+        end
+    end
+end
+
 function Observation.ObserveRecord(record, now)
     if not record or record.alive == false then return nil end
     if record.presenceState ~= nil
@@ -132,6 +269,9 @@ function Observation.ObserveRecord(record, now)
         hooks.ObserveZombieHorde(
             record, horde, threshold, now, "zombie_observation"
         )
+    end
+    if nearby > 0 then
+        observeTurnedAlliesInFrame(record, nearbyRadius, now)
     end
     return cached
 end

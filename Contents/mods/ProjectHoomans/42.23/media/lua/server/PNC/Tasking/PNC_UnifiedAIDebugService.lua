@@ -112,6 +112,8 @@ local function buildSelectedDetail(record, now)
     local cProg = type(runtime.combatProgress) == "table" and runtime.combatProgress or nil
     local cConstraint = type(runtime.activeCombatConstraint) == "table"
         and runtime.activeCombatConstraint or nil
+    local vDebug = PNC.Health and type(PNC.Health.BuildVitalityDebugSnapshot) == "function"
+        and PNC.Health.BuildVitalityDebugSnapshot(record, now) or nil
 
     return {
         id = npcId,
@@ -157,6 +159,13 @@ local function buildSelectedDetail(record, now)
         combatConstraintReason = cConstraint and cConstraint.reason or nil,
         combatConstraintRemainingMs = cConstraint and cConstraint.untilAt
             and math.max(0, math.floor((tonumber(cConstraint.untilAt) or 0) - now)) or 0,
+        vitalityActive = vDebug and vDebug.active == true or false,
+        vitality = vDebug and vDebug.vitality or nil,
+        vitalityMax = vDebug and vDebug.vitalityMax or nil,
+        vitalityPhase = vDebug and vDebug.phase or nil,
+        vitalityDownCount = vDebug and vDebug.downCount or 0,
+        vitalityEaterCount = vDebug and vDebug.eaterCount or 0,
+        vitalityDrainPerSec = vDebug and vDebug.drainPerSec or 0,
         socialMemoryCount = memBank and #memBank or 0,
     }
 end

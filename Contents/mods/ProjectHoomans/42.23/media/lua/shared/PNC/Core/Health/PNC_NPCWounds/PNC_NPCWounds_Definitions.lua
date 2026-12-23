@@ -12,15 +12,58 @@ local Settings = PNC.Sandbox
 -- Physical trauma severity is independent from Knox transmission risk:
 -- `priority` orders dominant wound selection; `physicalSeverityRank` measures acute trauma.
 Internal.WoundStats = {
-    bruise = { priority = 1, tier = "least", physicalSeverityRank = 1, damage = 3, bleedingRate = 0, blunt = true, canInfectOrdinary = false, canTransmitKnoxFromZombie = false },
-    scratch = { priority = 2, tier = "least", physicalSeverityRank = 1, damage = 4, bleedingRate = 0.018, canInfectOrdinary = true, canTransmitKnoxFromZombie = true },
-    laceration = { priority = 3, tier = "moderate", physicalSeverityRank = 3, damage = 8, bleedingRate = 0.055, canInfectOrdinary = true, canTransmitKnoxFromZombie = true },
-    burn = { priority = 4, tier = "severe", physicalSeverityRank = 3, damage = 9, bleedingRate = 0.020, burned = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = false },
-    fracture = { priority = 4, tier = "severe", physicalSeverityRank = 4, damage = 10, bleedingRate = 0.010, fractured = true, canInfectOrdinary = false, canTransmitKnoxFromZombie = false },
-    deep_wound = { priority = 4, tier = "severe", physicalSeverityRank = 4, damage = 10, bleedingRate = 0.070, deepWounded = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = false },
-    deep_wound_glass = { priority = 4, tier = "severe", physicalSeverityRank = 4, damage = 11, bleedingRate = 0.075, deepWounded = true, haveGlass = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = false },
-    bullet = { priority = 5, tier = "critical", physicalSeverityRank = 5, damage = 14, bleedingRate = 0.095, haveBullet = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = false },
-    bite = { priority = 6, tier = "worst", physicalSeverityRank = 3, damage = 12, bleedingRate = 0.065, bitten = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = true },
+    bruise = {
+        priority = 1, tier = "least", physicalSeverityRank = 1, damage = 3,
+        bleedingRate = 0, blunt = true, closedSelfHealing = true,
+        canInfectOrdinary = false, canTransmitKnoxFromZombie = false,
+        healRatePerHour = 3.0, naturalHealRatePerHour = 3.0,
+    },
+    scratch = {
+        priority = 2, tier = "least", physicalSeverityRank = 1, damage = 4,
+        bleedingRate = 0.018, canInfectOrdinary = true, canTransmitKnoxFromZombie = true,
+        healRatePerHour = 2.0, naturalHealRatePerHour = 0.35,
+    },
+    laceration = {
+        priority = 3, tier = "moderate", physicalSeverityRank = 3, damage = 8,
+        bleedingRate = 0.055, canInfectOrdinary = true, canTransmitKnoxFromZombie = true,
+        healRatePerHour = 1.5, naturalHealRatePerHour = 0,
+    },
+    burn = {
+        priority = 4, tier = "severe", physicalSeverityRank = 3, damage = 9,
+        bleedingRate = 0.020, burned = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = false,
+        healRatePerHour = 1.2, naturalHealRatePerHour = 0.25,
+    },
+    fracture = {
+        priority = 4, tier = "severe", physicalSeverityRank = 4, damage = 10,
+        bleedingRate = 0.010, fractured = true, canInfectOrdinary = false, canTransmitKnoxFromZombie = false,
+        healRatePerHour = 0.90, naturalHealRatePerHour = 0.20,
+    },
+    deep_wound = {
+        priority = 4, tier = "severe", physicalSeverityRank = 4, damage = 10,
+        bleedingRate = 0.070, deepWounded = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = false,
+        healRatePerHour = 0.60, stitchedHealRatePerHour = 1.10,
+        stitchedBandagedHealRatePerHour = 1.80, cauterizedHealRatePerHour = 0.85,
+        naturalHealRatePerHour = 0,
+    },
+    deep_wound_glass = {
+        priority = 4, tier = "severe", physicalSeverityRank = 4, damage = 11,
+        bleedingRate = 0.075, deepWounded = true, haveGlass = true,
+        requiresExtraction = true, healCapRatio = 0.50,
+        canInfectOrdinary = true, canTransmitKnoxFromZombie = false,
+        healRatePerHour = 0.60, naturalHealRatePerHour = 0,
+    },
+    bullet = {
+        priority = 5, tier = "critical", physicalSeverityRank = 5, damage = 14,
+        bleedingRate = 0.095, haveBullet = true,
+        requiresExtraction = true, healCapRatio = 0.50,
+        canInfectOrdinary = true, canTransmitKnoxFromZombie = false,
+        healRatePerHour = 0.60, naturalHealRatePerHour = 0,
+    },
+    bite = {
+        priority = 6, tier = "worst", physicalSeverityRank = 3, damage = 12,
+        bleedingRate = 0.065, bitten = true, canInfectOrdinary = true, canTransmitKnoxFromZombie = true,
+        healRatePerHour = 1.10, naturalHealRatePerHour = 0,
+    },
 }
 Internal.WoundAliases = {
     bruised = "bruise",

@@ -101,11 +101,20 @@ local function markResolved(record, key, now)
     resolved[key] = now
 end
 
-function Constraints.WasResolved(record, targetOrKey)
+function Constraints.WasResolved(record, targetOrKey, now, ttlMs)
     local key = Constraints.TargetKey(targetOrKey)
     if not key or type(record) ~= "table" then return false end
     local resolved = record.runtime and record.runtime.resolvedCombatConstraints or nil
-    return type(resolved) == "table" and resolved[key] ~= nil
+    if type(resolved) ~= "table" or resolved[key] == nil then return false end
+    if ttlMs ~= nil and tonumber(ttlMs) and tonumber(ttlMs) > 0 then
+        local at = tonumber(resolved[key]) or 0
+        local cur = nowMs(now)
+        if cur >= at and (cur - at) >= tonumber(ttlMs) then
+            resolved[key] = nil
+            return false
+        end
+    end
+    return true
 end
 
 function Constraints.RegisterProvider(id, priority, evaluator)
@@ -409,7 +418,7 @@ local function evaluateTurnedAllyHesitation(record, target, now, scratch)
     if type(target) ~= "table" or target.kind ~= "zombie" then
         return nil
     end
-    if Constraints.WasResolved(record, target) then
+    if Constraints.WasResolved(record, target, now, 60000) then
         return nil
     end
     local zombieObj = target.worldObject

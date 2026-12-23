@@ -174,6 +174,8 @@ local function ambientPayload(
         combatWoundType = moment and moment.woundType,
         combatWeaponNamed = moment and moment.weaponNameEligible == true,
         combatWeaponDisplayName = moment and moment.weaponDisplayName,
+        combatGroundFinisher = type(spec) == "table" and spec.attackKind == "ground",
+        combatTagTeamStomp = type(spec) == "table" and spec.tagTeamStomp == true,
         assaultKind = type(spec) == "table" and spec.assaultKind or nil,
         friendlyPushTier = type(spec) == "table" and spec.friendlyPushTier or nil,
         friendlyPushCount = type(spec) == "table" and spec.friendlyPushCount or nil,
@@ -514,7 +516,13 @@ function Service.OnPlayerKill(player, zombie, spec)
     for _, record in ipairs(sortedNearbyNPCs(x, y)) do
         if emitted >= Service.MAX_PLAYER_KILL_SPEAKERS then break end
         local body = liveBody(record)
-        if body and math.abs((tonumber(record.z) or 0) - z) < 1
+        local isFleeing = type(record.fleeState) == "table" and record.fleeState.active == true
+        local isDowned = record.health and record.health.state == "incapacitated"
+        local isHostileToPlayer = tostring(record.tacticalClass or "") == "hostile"
+            or (PNC.ConflictPolicy and type(PNC.ConflictPolicy.CanAttack) == "function"
+                and PNC.ConflictPolicy.CanAttack(record, player) == true)
+        if body and not isFleeing and not isDowned and not isHostileToPlayer
+            and math.abs((tonumber(record.z) or 0) - z) < 1
             and distanceSq(x, y, tonumber(record.x) or x,
                 tonumber(record.y) or y) <= radiusSq
             and canSee(record, player) and canSee(record, zombie)
@@ -656,7 +664,12 @@ function Service.OnNPCKill(record, zombie, spec)
             if allowed then
                 local sent = sendReaction(
                     player, record, profile, eventType,
-                    { actorKind = "npc", x = x, y = y, z = z },
+                    {
+                        actorKind = "npc",
+                        attackKind = spec.attackKind,
+                        tagTeamStomp = spec.tagTeamStomp == true,
+                        x = x, y = y, z = z,
+                    },
                     now, moment.burstCount, nil, moment
                 )
                 if sent then

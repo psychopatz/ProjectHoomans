@@ -180,10 +180,17 @@ end
 function Targeting.ResolveCompanionProtectionTarget(record, ownerEngaged)
     local runtime = record and record.runtime or nil
     local now = Core.Now()
-    -- Protection targets must be proven again at each reassessment. This
-    -- prevents a one-frame attack from turning into an unlimited chase.
+    -- Protection targets must be proven again at each reassessment. Keep
+    -- active herd-thinning straggler or tag-team stomp commits intact across
+    -- the 350ms cadence so companions finish the kill cleanly.
+    local activeTacticCommit = runtime and runtime.target ~= nil and (
+        runtime.target.pivotReason == "tag_team_stomp"
+        or (runtime.combatRetreat and runtime.combatRetreat.herdPhase == "thin"
+            and now < (tonumber(runtime.combatRetreat.herdThinCommitUntil) or 0))
+    )
     if runtime and runtime.target
         and ownerEngaged ~= true
+        and not activeTacticCommit
         and now >= (tonumber(runtime.nextTargetReassessAt) or 0)
     then
         runtime.target = nil

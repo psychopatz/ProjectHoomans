@@ -105,11 +105,10 @@ function Internal.auditCorpseRecord(record)
         state.missingSinceAt = 0
         return
     end
-    square = cell:getGridSquare(
-        math.floor(tonumber(record.x) or 0),
-        math.floor(tonumber(record.y) or 0),
-        math.floor(tonumber(record.z) or 0)
-    )
+    local baseX = math.floor(tonumber(record.x) or 0)
+    local baseY = math.floor(tonumber(record.y) or 0)
+    local baseZ = math.floor(tonumber(record.z) or 0)
+    square = cell:getGridSquare(baseX, baseY, baseZ)
     if not square then
         state.corpseState = "unloaded"
         return
@@ -117,30 +116,61 @@ function Internal.auditCorpseRecord(record)
     token = record.corpseToken
         or record.corpse and record.corpse.token
     token = token and tostring(token) or nil
-    Internal.forEachCorpse(square, function(corpse)
-        local modData = corpse.getModData and corpse:getModData() or nil
-        local corpseId = modData
-            and (modData.PNC_DeathMarkerID or modData.PNC_UUID) or nil
-        local corpseToken = modData and modData.PNC_CorpseToken and tostring(modData.PNC_CorpseToken) or nil
-        corpseId = corpseId and tostring(corpseId) or nil
-        if corpseId == tostring(record.id)
-            and (not token or not corpseToken or corpseToken == token)
-        then
-            if not token then
-                token = corpseToken or Core.GenerateID("corpse")
-                record.corpseToken = token
-            end
-            if not accepted then
-                accepted = corpse
-                markerId = modData and modData.PNC_DeathMarkerID or nil
-                if tostring(markerId or "") ~= tostring(record.id) then
-                    Internal.stampCorpse(record, corpse, token)
+    local function scanSquare(sq)
+        if not sq then return end
+        Internal.forEachCorpse(sq, function(corpse)
+            local modData = corpse.getModData and corpse:getModData() or nil
+            local corpseId = modData
+                and (modData.PNC_DeathMarkerID or modData.PNC_UUID) or nil
+            local corpseToken = modData and modData.PNC_CorpseToken and tostring(modData.PNC_CorpseToken) or nil
+            corpseId = corpseId and tostring(corpseId) or nil
+            if corpseId == tostring(record.id)
+                and (not token or not corpseToken or corpseToken == token)
+            then
+                if not token then
+                    token = corpseToken or Core.GenerateID("corpse")
+                    record.corpseToken = token
                 end
-            else
-                duplicates[#duplicates + 1] = corpse
+                if not accepted then
+                    accepted = corpse
+                    markerId = modData and modData.PNC_DeathMarkerID or nil
+                    if tostring(markerId or "") ~= tostring(record.id) then
+                        Internal.stampCorpse(record, corpse, token)
+                    end
+                else
+                    duplicates[#duplicates + 1] = corpse
+                end
             end
+        end)
+    end
+    scanSquare(square)
+    -- 3x3 fallback recovery: ragdoll settle, fence falls, or dragging can shift
+    -- an IsoDeadBody by 1 tile. Recover it and sync marker coordinates instead
+    -- of marking the corpse missing and losing Knox reanimation.
+    if not accepted then
+        for dx = -1, 1 do
+            for dy = -1, 1 do
+                if dx ~= 0 or dy ~= 0 then
+                    local adj = cell:getGridSquare(baseX + dx, baseY + dy, baseZ)
+                    if adj then
+                        scanSquare(adj)
+                        if accepted then
+                            local nx = accepted.getX and tonumber(accepted:getX()) or (baseX + dx + 0.5)
+                            local ny = accepted.getY and tonumber(accepted:getY()) or (baseY + dy + 0.5)
+                            record.x = nx
+                            record.y = ny
+                            if type(record.corpse) == "table" then
+                                record.corpse.x = nx
+                                record.corpse.y = ny
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+            if accepted then break end
         end
-    end)
+    end
     for _, duplicate in ipairs(duplicates) do
         -- Keep one marker-matched engine object. Extra bodies are independent
         -- render/network entries (often carrying the same inventory), so

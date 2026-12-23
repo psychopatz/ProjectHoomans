@@ -20,6 +20,7 @@ local function localizedPartName(partId)
 end
 
 local DEBUG_WOUND_OPTIONS = {
+    { id = "bruise", labelKey = "UI_PNC_Wound_bruise", fallback = "Bruise" },
     { id = "scratch", labelKey = "UI_PNC_Wound_scratch", fallback = "Scratch" },
     { id = "laceration", labelKey = "UI_PNC_Wound_laceration", fallback = "Laceration" },
     { id = "bite", labelKey = "UI_PNC_Wound_bite", fallback = "Bite" },
@@ -101,6 +102,9 @@ local function addDebugWoundStateMenu(context, view, selectedPartId, wound)
         { action = "toggle_bleeding", labelKey = "UI_PNC_DebugWoundState_ToggleBleeding", fallback = "Toggle Bleeding" },
         { action = "clear_part_wound", labelKey = "UI_PNC_DebugWoundState_ClearPart", fallback = "Clear Part Wound" },
         { action = "incapacitate", labelKey = "UI_PNC_DebugWoundState_Incapacitate", fallback = "Trigger Incapacitated" },
+        { action = "vitality_full", labelKey = "UI_PNC_DebugWoundState_VitalityFull", fallback = "Vitality -> Full (100%)" },
+        { action = "vitality_fading", labelKey = "UI_PNC_DebugWoundState_VitalityFading", fallback = "Vitality -> Fading (45%)" },
+        { action = "vitality_critical", labelKey = "UI_PNC_DebugWoundState_VitalityCritical", fallback = "Vitality -> Critical (15%)" },
         { action = "heal_all", labelKey = "UI_PNC_DebugWoundState_HealAll", fallback = "Full Heal & Revive" },
     }
     for i = 1, #states do

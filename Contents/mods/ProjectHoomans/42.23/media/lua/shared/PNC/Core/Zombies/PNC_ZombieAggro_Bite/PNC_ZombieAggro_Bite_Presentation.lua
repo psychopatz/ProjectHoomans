@@ -24,6 +24,10 @@ local ZOMBIE_BUMP_ALIASES = {
     pnc_zombiebitefail = "PNC_ZombieBiteFail",
     enddeath = "PNC_ZombieEndDeath",
     pnc_zombieenddeath = "PNC_ZombieEndDeath",
+    eatdowned = "PNC_ZombieEatDowned",
+    pnc_zombieeatdowned = "PNC_ZombieEatDowned",
+    eatdownedknees = "PNC_ZombieEatDownedOnKnees",
+    pnc_zombieeatdownedonknees = "PNC_ZombieEatDownedOnKnees",
 }
 
 local ZOMBIE_BITE_BUMP_SET = {
@@ -33,6 +37,8 @@ local ZOMBIE_BITE_BUMP_SET = {
     PNC_ZombieBiteLowStart = true,
     PNC_ZombieBiteFail = true,
     PNC_ZombieEndDeath = true,
+    PNC_ZombieEatDowned = true,
+    PNC_ZombieEatDownedOnKnees = true,
     Bite = true,
     BiteLow = true,
 }

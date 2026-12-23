@@ -330,11 +330,14 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
         end
         if target.kind == "zombie" then
             attackApplied, attackReason = Internal.applyDamageToZombie(
-                record, zombie, target, action.damage, "melee", weaponItem, weaponFullType, action.attackKind
+                record, zombie, target, action.damage, "melee", weaponItem, weaponFullType, action.attackKind,
+                { tagTeamStomp = action.tagTeamStomp == true }
             )
             if attackApplied then
                 commitMeleeImpactAudio(record, action, target)
-                AttackExecution.applyWeaponWear(record, zombie, weaponItem)
+                if action.noWeaponWear ~= true then
+                    AttackExecution.applyWeaponWear(record, zombie, weaponItem)
+                end
                 if Stamina and Stamina.SpendAttack then
                     Stamina.SpendAttack(record, "melee", action.skillID, weaponItem)
                 end

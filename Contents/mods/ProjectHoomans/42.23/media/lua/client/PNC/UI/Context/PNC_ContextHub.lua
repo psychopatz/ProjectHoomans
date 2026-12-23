@@ -10,6 +10,8 @@ PNC.ContextHub = PNC.ContextHub or {}
 require "PNC/Knowledge/PNC_NPCIdentityPresentation"
 
 local HighlightConfig = require "PNC/Conversation/InlineChat/PNC_InlineChatConfig"
+local okOutline, WorldOutline = pcall(require, "PsychopatzCore/Preview/PC_WorldOutline")
+WorldOutline = okOutline and WorldOutline or (PsychopatzCore and PsychopatzCore.WorldOutline or nil)
 
 local ContextHub = PNC.ContextHub
 local Selection = PNC.NPCSelection
@@ -27,13 +29,19 @@ end
 
 local function clearOutline(playerNum, zombie)
     if not zombie then return end
+    if WorldOutline and type(WorldOutline.Clear) == "function" then
+        WorldOutline.Clear("context_hover", playerNum, zombie)
+        return
+    end
     local chat = PNC.Conversation and PNC.Conversation.InlineChat
     if playerNum == 0 and chat and chat.State then
         for _, target in pairs(chat.State.highlightedZombies or {}) do
             if target == zombie then return end
         end
     end
-    zombie:setOutlineHighlight(playerNum, false)
+    if zombie.setOutlineHighlight then
+        zombie:setOutlineHighlight(playerNum, false)
+    end
 end
 
 local function resolveTargetZombie(target)
@@ -55,8 +63,13 @@ local function resolveTargetZombie(target)
 end
 
 local function applyOutline(playerNum, zombie)
-    if not zombie or not zombie.setOutlineHighlight then return end
+    if not zombie then return end
     local color = HighlightConfig.HIGHLIGHT_COLOR
+    if WorldOutline and type(WorldOutline.Set) == "function" then
+        WorldOutline.Set("context_hover", playerNum, zombie, color, 90)
+        return
+    end
+    if not zombie.setOutlineHighlight then return end
     zombie:setOutlineHighlight(playerNum, true)
     if zombie.setOutlineHighlightCol then
         zombie:setOutlineHighlightCol(playerNum, color.r, color.g, color.b, color.a)

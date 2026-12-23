@@ -193,10 +193,17 @@ function Diagnostics.RecordPathPump(record, caller)
     )
     local state = routeDiagnostics(record)
     if state then
-        if state.diagnosticLastPumpFrame == Diagnostics.Frame then
+        local callerStr = tostring(caller or "")
+        local isNativeLane = callerStr == "zombie_update"
+            or callerStr == "zombie_update_path_service"
+            or callerStr == "engine_passage_handoff"
+        local field = isNativeLane
+            and "diagnosticLastNativePumpFrame"
+            or "diagnosticLastIntentPumpFrame"
+        if state[field] == Diagnostics.Frame then
             Diagnostics.Increment("Pathing.DuplicatePumpSameFrame")
         end
-        state.diagnosticLastPumpFrame = Diagnostics.Frame
+        state[field] = Diagnostics.Frame
     end
 end
 

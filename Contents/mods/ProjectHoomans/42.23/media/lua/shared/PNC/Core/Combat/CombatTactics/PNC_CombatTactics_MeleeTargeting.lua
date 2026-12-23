@@ -72,10 +72,101 @@ function Tactics.ShouldUseGroundFinisher(record, target)
         -- even with a second threat nearby.
         maxPressure = math.max(maxPressure, 2)
     end
-    if report.pressureCount > maxPressure then
+    local standingPressure = tonumber(report and report.standingPressureCount)
+    if standingPressure == nil then
+        standingPressure = tonumber(report and report.pressureCount) or 0
+    end
+    if standingPressure > maxPressure then
         return false, "ground_finisher_unsafe"
     end
     return true, "ground_finisher_safe"
+end
+
+-- Zero-allocation opportunistic tag-team stomp & crawler finisher selector.
+-- Scans the already-cached Perception zombie frame for knocked-down, prone,
+-- crawling, or fence-vaulting zombies within 3.2 tiles when standing threats
+-- are manageable (no standing zombie rushing inside 1.7 tiles).
+function Tactics.FindOpportunisticGroundTarget(record, maxRange, maxStandingPressure)
+    if not record or not Perception or type(Perception.GetZombieFrame) ~= "function" then
+        return nil
+    end
+    local Unarmed = PNC.CombatUnarmed
+    if not Unarmed or type(Unarmed.IsGroundTarget) ~= "function" then
+        return nil
+    end
+    local searchRadius = tonumber(maxRange) or 3.2
+    local frame = Perception.GetZombieFrame(record, math.max(searchRadius, 4.5))
+    local entries = type(frame) == "table" and frame.entries or nil
+    if type(entries) ~= "table" or #entries == 0 then
+        return nil
+    end
+    local searchSq = searchRadius * searchRadius
+    local rushSq = 1.7 * 1.7
+    local pressureSq = (tonumber(Const.COMBAT_PRESSURE_RADIUS) or 3.0) ^ 2
+    local pressureCap = tonumber(maxStandingPressure) or 1
+    local rz = tonumber(record.z) or 0
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    local isSuppressed = Perception.IsAssistTargetSuppressed
+    local canOccupy = TraversalQuery and TraversalQuery.CanOccupy or nil
+
+    local standingPressure = 0
+    local bestEntry = nil
+    local bestScore = math.huge
+    local bestIsCrawler = false
+    local limit = math.min(#entries, 24)
+    for i = 1, limit do
+        local entry = entries[i]
+        local dSq = tonumber(entry and entry.distSq) or math.huge
+        if dSq > math.max(searchSq, pressureSq) then break end
+        local ez = tonumber(entry.z) or rz
+        if math.abs(ez - rz) < 1 and entry.zombie ~= nil then
+            local isDowned = Unarmed.IsGroundTarget(entry.zombie) == true
+            if not isDowned then
+                -- Never commit to a ground stomp while a standing zombie is
+                -- right in our face (< 1.7 tiles).
+                if dSq <= rushSq then
+                    return nil
+                end
+                if dSq <= pressureSq then
+                    standingPressure = standingPressure + 1
+                    if standingPressure > pressureCap then
+                        return nil
+                    end
+                end
+            elseif dSq <= searchSq then
+                local zId = entry.zombieId and tostring(entry.zombieId) or ""
+                if zId ~= ""
+                    and entry.x ~= nil and entry.y ~= nil
+                    and (not isSuppressed or not isSuppressed(record, "zombie", zId, now))
+                    and (not canOccupy or canOccupy(entry.x, entry.y, ez))
+                then
+                    local isCrawler = (entry.zombie.isCrawling and entry.zombie:isCrawling() == true)
+                        or (entry.zombie.getVariableBoolean and entry.zombie:getVariableBoolean("bCrawling") == true)
+                        or false
+                    -- Prioritize crawlers (ankle-bite hazards) and closest downed targets.
+                    local score = dSq - (isCrawler and 2.5 or 0)
+                    if score < bestScore then
+                        bestScore = score
+                        bestEntry = entry
+                        bestIsCrawler = isCrawler
+                    end
+                end
+            end
+        end
+    end
+    if not bestEntry then return nil end
+    return {
+        kind = "zombie",
+        zombieId = bestEntry.zombieId,
+        worldObject = bestEntry.zombie,
+        x = bestEntry.x,
+        y = bestEntry.y,
+        z = bestEntry.z or rz,
+        distSq = bestEntry.distSq,
+        visible = bestEntry.visible ~= false,
+        pivotReason = "tag_team_stomp",
+        isCrawler = bestIsCrawler,
+    }
 end
 
 function Tactics.ResolveMeleeApproach(record, dist)

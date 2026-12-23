@@ -45,6 +45,9 @@ function BiteInternal.FinalizeRelease(zombieId, entry, now, reason)
         BiteInternal.SetBiteDiagnostic(record, entry, entry.releaseReason)
     end
     State.bites[zombieId] = nil
+    if record and record.runtime and ZombieAggro.CountActiveEaters then
+        record.runtime.activeEaterCount = ZombieAggro.CountActiveEaters(record.id)
+    end
     if BiteInternal.ReleaseGrappleHold then
         BiteInternal.ReleaseGrappleHold(record, entry)
     end
@@ -126,6 +129,40 @@ function ZombieAggro.ClearBiteEntryForZombie(zombie, reason)
     return BiteInternal.BeginRelease(
         zombieId, nil, reason or "cleared", Core.Now()
     )
+end
+
+-- Seamlessly transfer zombies actively eating a downed NPC onto the newly
+-- spawned vanilla IsoDeadBody so native ZombieEatBodyState continues the feast
+-- in both SP and MP without snapping zombies idle.
+function ZombieAggro.HandoffEatersToCorpse(record, corpse)
+    if not record or not record.id or not corpse or type(State.bites) ~= "table" then
+        return 0
+    end
+    local targetKey = tostring(record.id)
+    local now = Core.Now()
+    local handed = 0
+    local toHand = {}
+    for zombieId, entry in pairs(State.bites) do
+        if entry and tostring(entry.npcId or "") == targetKey
+            and entry.isEatingDowned == true
+            and entry.phase ~= "release"
+            and entry.phase ~= "finished"
+        then
+            toHand[#toHand + 1] = { id = zombieId, entry = entry }
+        end
+    end
+    for i = 1, #toHand do
+        local item = toHand[i]
+        local z = item.entry and item.entry.zombie or nil
+        BiteInternal.FinalizeRelease(item.id, item.entry, now, "corpse_handoff")
+        if z and (not z.isDead or not z:isDead()) and type(z.setEatBodyTarget) == "function" then
+            local ok = pcall(z.setEatBodyTarget, z, corpse, false)
+            if ok then
+                handed = handed + 1
+            end
+        end
+    end
+    return handed
 end
 
 function ZombieAggro.ClearBiteEntriesForNPCBody(npcBody, reason)

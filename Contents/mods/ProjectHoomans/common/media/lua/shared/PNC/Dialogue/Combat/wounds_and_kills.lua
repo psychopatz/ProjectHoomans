@@ -186,6 +186,7 @@ Dialogue.Define({
         ["semantic.combat.kill.witness.practical"] = { { id = "wk_kw_prc", tier = "fallback", lines = { "One down. Check your corners.", "Clear. Stay sharp." } } },
 
         ["semantic.combat.kill.killer.aggressive"] = {
+            { id = "wk_kk_agg_stomp", when = { combatTagTeamStomp = true }, lines = { "Stomped it flat! Nice knockdown!", "Finished that crawler - keep 'em coming!" } },
             { id = "wk_kk_agg_bh", when = { combatWeaponFamily = { "long_blade", "short_blade", "axe" }, combatHitZone = "head_neck" }, lines = { "Right through the skull!" } },
             { id = "wk_kk_agg_bl", when = { combatWeaponFamily = { "long_blunt", "short_blunt" } }, lines = { "Cracked its skull open!" } },
             { id = "wk_kk_agg_bd", when = { combatWeaponFamily = { "long_blade", "short_blade", "axe" } }, lines = { "Sliced clean through it!" } },
@@ -194,6 +195,7 @@ Dialogue.Define({
             { id = "wk_kk_agg_def", tier = "fallback", lines = { "Stay down, you rotter!", "Who's next?!" } },
         },
         ["semantic.combat.kill.killer.supportive"] = {
+            { id = "wk_kk_sup_stomp", when = { combatTagTeamStomp = true }, lines = { "Finished that one on the ground - good shove!", "Got the one you knocked down!" } },
             { id = "wk_kk_sup_bl", when = { combatWeaponFamily = { "long_blunt", "short_blunt" } }, lines = { "Got it - you alright?" } },
             { id = "wk_kk_sup_def", tier = "fallback", lines = { "Got that one off you - stay close!", "It's down, we're okay." } },
         },
@@ -202,6 +204,7 @@ Dialogue.Define({
             { id = "wk_kk_shk_def", tier = "fallback", lines = { "Got it... hands are shaking.", "It's down... tell me that's all of them." } },
         },
         ["semantic.combat.kill.killer.brave"] = {
+            { id = "wk_kk_brv_stomp", when = { combatTagTeamStomp = true }, lines = { "Put that downed one out for good!", "Good knockdown - finished it!" } },
             { id = "wk_kk_brv_fh", when = { combatWeaponFamily = "firearm", combatSkillBand = "high" }, lines = { "Clean shot - right where I aimed!" } },
             { id = "wk_kk_brv_bl", when = { combatWeaponFamily = { "long_blunt", "short_blunt" } }, lines = { "Solid swing - not getting back up!" } },
             { id = "wk_kk_brv_def", tier = "fallback", lines = { "Took it down! Keep the line!", "One more down!" } },
@@ -209,6 +212,7 @@ Dialogue.Define({
         ["semantic.combat.kill.killer.reserved"] = { { id = "wk_kk_res", tier = "fallback", lines = { "Down. Moving on.", "Handled. Keep watching." } } },
         ["semantic.combat.kill.killer.cold"] = { { id = "wk_kk_cld", tier = "fallback", lines = { "Done. Next target.", "Finished it." } } },
         ["semantic.combat.kill.killer.practical"] = {
+            { id = "wk_kk_prc_stomp", when = { combatTagTeamStomp = true }, lines = { "Finished the one on the floor. Good setup.", "Stomped it out - won't get back up." } },
             { id = "wk_kk_prc_un", when = { combatWeaponFamily = "unarmed" }, lines = { "Bare hands got it done. Keep moving." } },
             { id = "wk_kk_prc_bl", when = { combatWeaponFamily = { "long_blunt", "short_blunt" } }, lines = { "Good solid hit. Down." } },
             { id = "wk_kk_prc_bd", when = { combatWeaponFamily = { "long_blade", "short_blade", "axe" } }, lines = { "Clean cut. One less." } },

@@ -56,6 +56,7 @@ function Resolution.ApplyTargetDamage(attackerRecord, attackerBody, target, opti
     end
     hit = Resolution.BuildHitEvent(attackerRecord, target, options)
     hit.immediateSelfDefense = target.immediateSelfDefense == true
+    hit.tagTeamStomp = type(options) == "table" and options.tagTeamStomp == true or false
     if hit.amount <= 0 then return false, "invalid_damage", hit end
     if target.kind == "foreign_npc" then
         local allowed

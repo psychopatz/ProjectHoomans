@@ -127,6 +127,14 @@ function Resolution.ApplyZombieDamage(attackerRecord, attackerZombie, target, hi
         local victimData = victim.getModData and victim:getModData() or nil
         local reanimFrom = type(victimData) == "table" and victimData.PNC_ReanimatedFrom or nil
         if reanimFrom and tostring(reanimFrom) ~= "" then
+            -- Preserve turned-ally provenance on the re-killed zombie (which
+            -- Build 42 copies into the spawned IsoDeadBody ModData) so Preview
+            -- Hub and late-arriving witnesses recognize fallen reanimated allies.
+            victimData.PNC_ReanimatedPutDown = true
+            victimData.PNC_ReanimatedPutDownAt = Core and Core.Now and Core.Now() or 0
+            if attackerRecord and attackerRecord.id then
+                victimData.PNC_ReanimatedPutDownBy = tostring(attackerRecord.id)
+            end
             -- Keep the re-killed former NPC's container explored so Build 42's
             -- ItemPickerJava never injects vanilla zombie loot on second death.
             if PNC.BodyLifecycle and PNC.BodyLifecycle.Internal
@@ -195,6 +203,7 @@ function Resolution.ApplyZombieDamage(attackerRecord, attackerZombie, target, hi
             z = vz,
             attackType = hit.attackType,
             attackKind = hit.attackKind,
+            tagTeamStomp = hit.tagTeamStomp == true,
             weaponItem = hit.weaponItem,
             weaponFullType = hit.weaponFullType,
             partId = hit.partId,

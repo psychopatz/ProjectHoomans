@@ -97,11 +97,18 @@ function H.TryHandle(
             return true
         end
     end
-    prioritizeOwner = ownerDist >= (
-            tonumber(Const.FOLLOW_COMBAT_LEASH_DISTANCE) or 5.5
-        )
+    local curTarget = record.runtime and record.runtime.target or nil
+    local activeHerdTactic = (retreatState ~= nil
+        and (retreatState.herdPhase == "pull" or retreatState.herdPhase == "thin"))
+        or (curTarget ~= nil
+            and (curTarget.pivotReason == "tag_team_stomp"
+                or curTarget.pivotReason == "herd_thin_straggler"))
+    local baseLeash = tonumber(Const.FOLLOW_COMBAT_LEASH_DISTANCE) or 5.5
+    local effectiveLeash = activeHerdTactic and math.max(9.5, baseLeash) or baseLeash
+    prioritizeOwner = ownerDist >= effectiveLeash
         or (
-            followState.ownerMoving == true
+            not activeHerdTactic
+            and followState.ownerMoving == true
             and hordeCount
                 >= (tonumber(Const.FOLLOW_HORDE_AVOID_COUNT) or 3)
         )

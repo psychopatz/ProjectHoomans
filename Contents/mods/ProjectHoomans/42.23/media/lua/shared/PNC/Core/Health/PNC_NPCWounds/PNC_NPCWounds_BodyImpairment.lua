@@ -60,29 +60,68 @@ local function resolvePelvicFailure(body, threshold)
     return nil
 end
 
+local function hasLimbInjuryLimp(body, parts)
+    if not body or not parts then return nil end
+    for i = 1, #parts do
+        local partId = parts[i]
+        local wound = body.wounds and body.wounds[partId] or nil
+        if wound and wound.dressingHealed ~= true then
+            local wType = Wounds.NormalizeWoundType and Wounds.NormalizeWoundType(wound.type) or tostring(wound.type or "")
+            local dmg = tonumber(wound.damage) or tonumber(wound.severity) or 0
+            if wType ~= "bruise" or dmg >= 6 then
+                return partId
+            end
+        end
+    end
+    return nil
+end
+
 function Wounds.GetMobilityState(record)
     local health = record and record.health or nil
-    local threshold = tonumber(PNC.Const and PNC.Const.LIMP_HEALTH_RATIO) or 0.40
+    local threshold = math.max(0.55, tonumber(PNC.Const and PNC.Const.LIMP_HEALTH_RATIO) or 0.40)
     if not record or record.alive == false or not health or health.state ~= "normal" then return nil end
     local body = Wounds.Ensure(record)
     local left = resolveLegFailure(body, "left", threshold)
     local right = resolveLegFailure(body, "right", threshold)
     local pelvic = resolvePelvicFailure(body, threshold)
-    if not left and not right and not pelvic then return nil end
+    if not left then
+        local injL = hasLimbInjuryLimp(body, Wounds.LocomotionPartOrder and Wounds.LocomotionPartOrder.left)
+        if injL then
+            local ph = body.parts and body.parts[injL]
+            local r = ph and ((tonumber(ph.current) or 100) / math.max(1, tonumber(ph.max) or 100)) or 0.5
+            left = { side = "left", partId = injL, ratio = Core.Clamp(r, 0, 1), woundTriggered = true }
+        end
+    end
+    if not right then
+        local injR = hasLimbInjuryLimp(body, Wounds.LocomotionPartOrder and Wounds.LocomotionPartOrder.right)
+        if injR then
+            local ph = body.parts and body.parts[injR]
+            local r = ph and ((tonumber(ph.current) or 100) / math.max(1, tonumber(ph.max) or 100)) or 0.5
+            right = { side = "right", partId = injR, ratio = Core.Clamp(r, 0, 1), woundTriggered = true }
+        end
+    end
+    local curHp = tonumber(health.current)
+    local maxHp = math.max(1, tonumber(health.max) or 100)
+    local overallRatio = curHp and (curHp / maxHp) or 1
+    local criticalOverall = overallRatio <= 0.45
+    if not left and not right and not pelvic and not criticalOverall then return nil end
     if left and right then
         return {
             mode = "limp", profileKey = "limp", side = "bilateral",
-            ratio = math.min(left.ratio, right.ratio, pelvic and pelvic.ratio or 1),
+            ratio = math.min(left.ratio, right.ratio, pelvic and pelvic.ratio or 1, overallRatio),
             leftPartId = left.partId, rightPartId = right.partId,
-            pelvicTrauma = pelvic ~= nil, groinPartId = pelvic and "Groin" or nil, threshold = threshold,
+            pelvicTrauma = pelvic ~= nil, groinPartId = pelvic and "Groin" or nil,
+            criticalOverall = criticalOverall, threshold = threshold,
         }
     end
-    local chosen = left or right or { side = "pelvis", partId = "Groin", ratio = pelvic.ratio }
+    local chosen = left or right or (pelvic and { side = "pelvis", partId = "Groin", ratio = pelvic.ratio })
+        or { side = "overall", partId = "Torso_Upper", ratio = overallRatio }
     return {
         mode = "limp", profileKey = "limp", side = chosen.side,
-        ratio = pelvic and math.min(chosen.ratio, pelvic.ratio) or chosen.ratio,
+        ratio = math.min(chosen.ratio, pelvic and pelvic.ratio or 1, overallRatio),
         partId = chosen.partId, pelvicTrauma = pelvic ~= nil,
-        groinPartId = pelvic and "Groin" or nil, threshold = threshold,
+        groinPartId = pelvic and "Groin" or nil,
+        criticalOverall = criticalOverall, threshold = threshold,
     }
 end
 

@@ -20,6 +20,7 @@ local function applyWoundFlags(wound, normalizedType, stats, severityDamage, exi
         math.max(tonumber(wound.bleedingRate) or 0, stats.bleedingRate) + (existing and stats.bleedingRate * 0.35 or 0))
     wound.severity = math.min(100, (tonumber(wound.severity) or 0) + severityDamage)
     wound.damage = math.min(100, (tonumber(wound.damage) or 0) + severityDamage)
+    wound.initialDamage = math.max(tonumber(wound.initialDamage) or 0, wound.damage)
     if stats.haveGlass == true then wound.haveGlass = true end
     if stats.haveBullet == true then wound.haveBullet = true end
     if stats.deepWounded == true then wound.deepWounded = true end

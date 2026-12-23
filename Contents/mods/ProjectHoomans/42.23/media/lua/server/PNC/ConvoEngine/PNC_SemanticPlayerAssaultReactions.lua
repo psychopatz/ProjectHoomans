@@ -411,6 +411,29 @@ local function emitHostileDialogue(record, player, spec, cooldownType)
         return false, "hostile_reaction_cooldown"
     end
 
+    -- Fleeing, surrendering, or incapacitated NPCs express fear/desire to escape
+    -- rather than aggressive looter taunts ("Come on then!").
+    local isFleeing = type(record.fleeState) == "table" and record.fleeState.active == true
+    local isSurrendering = type(record.runtime) == "table"
+        and (tonumber(record.runtime.surrenderingUntil) or 0) > now
+    local isDowned = record.health and record.health.state == "incapacitated"
+    if isFleeing or isSurrendering or isDowned then
+        local sent, reason = emitAssaultLine(record, player, {
+            assaultKind = "fleeing_scared",
+            attackType = spec.attackType,
+            attackKind = spec.attackKind,
+            woundType = spec.woundType,
+            hostilityReason = isFleeing and "fleeing_from_player" or "surrendering_to_player",
+            cooldownMs = tonumber(spec.cooldownMs) or 4500,
+            priority = 68,
+            now = now,
+            x = tonumber(spec.x or record.x),
+            y = tonumber(spec.y or record.y),
+            z = tonumber(spec.z or record.z),
+        })
+        return (tonumber(sent) or 0) > 0, reason
+    end
+
     local archetype = Mod.ResolveHostileArchetype(record)
     if archetype == "neutral_turned_hostile" then
         local sent, reason = emitAssaultLine(record, player, {

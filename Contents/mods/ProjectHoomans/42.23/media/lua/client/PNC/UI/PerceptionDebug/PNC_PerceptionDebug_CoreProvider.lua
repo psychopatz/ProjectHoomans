@@ -14,6 +14,8 @@ local Perception = PNC.Perception and PNC.Perception.WorldObjects
     or require "PNC/Perception/WorldObjectPerception/PNC_ClientWorldObjectPerception"
 local CampDiagnostics = PNC.PerceptionDebug.CampDiagnostics
     or require "PNC/UI/PerceptionDebug/PNC_PerceptionDebug_CampDiagnostics"
+local CorpseTriggers = PNC.PerceptionDebug.CorpseTriggers
+    or require "PNC/UI/PerceptionDebug/PNC_PerceptionDebug_CorpseTriggers"
 local Preview = require "PsychopatzCore/Preview/PC_Preview"
 
 local Provider = Namespace.CoreProvider or {}
@@ -39,6 +41,10 @@ Provider.COLORS = {
     job = { r = 1.00, g = 0.82, b = 0.24, a = 0.82 },
     room = { r = 0.38, g = 0.76, b = 1.00, a = 0.25 },
     campfire = { r = 1.00, g = 0.54, b = 0.12, a = 0.86 },
+    reanimated_live = { r = 1.00, g = 0.16, b = 0.45, a = 0.96 },
+    reanimated_fallen = { r = 0.85, g = 0.25, b = 0.85, a = 0.92 },
+    corpse_infected = { r = 1.00, g = 0.58, b = 0.10, a = 0.92 },
+    corpse_named = { r = 0.35, g = 0.82, b = 1.00, a = 0.90 },
 }
 
 local function hasValues(values)
@@ -53,6 +59,7 @@ function Provider.HasRenderableLayers(settings)
         or settings.showWater ~= false
         or settings.showCampZones ~= false
         or settings.showJobs ~= false
+        or settings.showCorpseTriggers ~= false
         or settings.showUnknownObjects == true
 end
 
@@ -63,6 +70,10 @@ end
 function Provider.ObjectPriority(object, settings)
     settings = type(settings) == "table" and settings or {}
     local facts = object and object.facts or {}
+    if facts.corpseTrigger == true and settings.showCorpseTriggers ~= false then
+        if facts.corpseTriggerKind == "reanimated_live" then return 80 end
+        return 75
+    end
     if facts.waterDetected and settings.showWater ~= false then return 60 end
     if facts.validSleeping and settings.showSleeping ~= false then return 50 end
     if facts.validSitting and settings.showSitting ~= false then return 45 end
@@ -80,6 +91,9 @@ function Provider.ObjectColor(object, settings)
     settings = type(settings) == "table" and settings or {}
     local facts = object and object.facts or {}
     local colors = Provider.COLORS
+    if facts.corpseTrigger == true and settings.showCorpseTriggers ~= false then
+        return colors[tostring(facts.corpseTriggerKind or "")] or colors.corpse_named
+    end
     if facts.waterDetected and settings.showWater ~= false then
         if facts.waterState == "UNSAFE" then return colors.unsafe end
         if facts.waterState == "DEPLETED" then return colors.depleted end
@@ -146,8 +160,39 @@ function Provider.RefreshSnapshot()
     if type(snapshot) == "table" then
         snapshot.diagnostics = snapshot.diagnostics or {}
         snapshot.diagnostics.campCommand = CampDiagnostics.Get()
+        if Settings.Get("showCorpseTriggers", true)
+            and CorpseTriggers and type(CorpseTriggers.Collect) == "function"
+            and type(snapshot.origin) == "table"
+        then
+            local cell = type(getCell) == "function" and getCell() or nil
+            local triggers = CorpseTriggers.Collect(
+                cell,
+                snapshot.origin.x,
+                snapshot.origin.y,
+                snapshot.origin.z,
+                math.max(18, tonumber(snapshot.radius) or 18)
+            )
+            snapshot.objects = snapshot.objects or {}
+            for i = 1, #triggers do
+                snapshot.objects[#snapshot.objects + 1] = triggers[i]
+            end
+        elseif CorpseTriggers and type(CorpseTriggers.ClearOutlines) == "function" then
+            CorpseTriggers.ClearOutlines()
+        end
     end
     return snapshot
+end
+
+function Provider.OnObjectsSynced(objects, settings, enabled)
+    if CorpseTriggers and type(CorpseTriggers.SyncOutlines) == "function" then
+        CorpseTriggers.SyncOutlines(objects, settings, enabled)
+    end
+end
+
+function Provider.OnSessionCleared()
+    if CorpseTriggers and type(CorpseTriggers.ClearOutlines) == "function" then
+        CorpseTriggers.ClearOutlines()
+    end
 end
 
 Provider.definition = {
@@ -177,7 +222,18 @@ Provider.definition = {
     zoneColor = Provider.ZoneColor,
     zoneLabel = Provider.ZoneLabel,
     tooltipLines = Provider.TooltipLines,
+    onObjectsSynced = Provider.OnObjectsSynced,
+    onSessionCleared = Provider.OnSessionCleared,
     layers = {
+        {
+            id = "corpse_trigger",
+            title = "Corpse & reanimated triggers",
+            kind = "object",
+            settingKey = "showCorpseTriggers",
+            tag = "corpse_trigger",
+            priority = 75,
+            color = Provider.COLORS.reanimated_live,
+        },
         {
             id = "semantic",
             title = "Semantic objects",

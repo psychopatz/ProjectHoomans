@@ -48,6 +48,9 @@ local function normalizeMarker(source, fallbackID)
             or source.affiliation and source.affiliation.factionID,
         factionName = normalizeString(source.factionName
             or source.corpse and source.corpse.factionName),
+        ownerOnlineID = source.ownerOnlineID ~= nil and tonumber(source.ownerOnlineID) or nil,
+        ownerUsername = normalizeString(source.ownerUsername),
+        abstractGroupId = normalizeString(source.abstractGroupId),
         infected = source.infected == true,
         colonyOwned = colonyOwned,
         colonist = colonyOwned,
@@ -158,6 +161,9 @@ function Registry.AddDeathMarker(record)
             and PNC.Identity.Verifier.GetFactionID(record)
             or record.affiliation and record.affiliation.factionID,
         factionName = record.corpse and record.corpse.factionName,
+        ownerOnlineID = record.ownerOnlineID,
+        ownerUsername = record.ownerUsername,
+        abstractGroupId = record.abstractGroupId,
         portrait = PNC.Identity
             and PNC.Identity.BuildPortraitSummary
             and PNC.Identity.BuildPortraitSummary(record)

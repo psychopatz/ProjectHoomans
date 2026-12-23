@@ -131,6 +131,22 @@ local function hasActiveInfection(record)
         and PNC.NPCWounds.HasActiveInfection(record)
 end
 
+local function hasTerminalInfection(record, damageEvent)
+    if not hasActiveInfection(record) then return false end
+    local dType = tostring(damageEvent and damageEvent.type or "")
+    if dType == "zombie_infection" or dType == "knox_fever" then
+        return true
+    end
+    local inf = record and record.health and record.health.body
+        and record.health.body.infection or nil
+    if type(inf) == "table" and inf.nonLethalFever ~= true then
+        if inf.pendingFatal == true or (tonumber(inf.progress) or 0) >= 0.85 then
+            return true
+        end
+    end
+    return false
+end
+
 local function finishIncapacitated(
     record,
     zombie,
@@ -138,7 +154,7 @@ local function finishIncapacitated(
     damageEvent,
     now
 )
-    if hasActiveInfection(record) then
+    if hasTerminalInfection(record, damageEvent) then
         PNC.NPCWounds.TriggerInfectionDeath(
             record,
             zombie,
@@ -146,18 +162,50 @@ local function finishIncapacitated(
         )
         return true, "infection_death"
     end
-    if now - (tonumber(health.downedAt) or 0)
-        < Const.INCAPACITATED_GRACE_MS
-    then
+    local staggerGrace = tonumber(Const.INCAPACITATED_STAGGER_GRACE_MS) or 1000
+    if now - (tonumber(health.downedAt) or 0) < staggerGrace then
         return false, "incapacitated_grace"
     end
-    Health.Kill(
-        record,
-        zombie,
-        damageEvent and damageEvent.type or "incapacitated_finish",
-        damageEvent
-    )
-    return true, "incapacitated_finished"
+    local amount = math.max(0, tonumber(damageEvent and damageEvent.amount) or 0)
+    local partId = tostring(damageEvent and damageEvent.partId or "")
+    if partId == "Head" and amount >= 25 then
+        Health.Kill(
+            record,
+            zombie,
+            damageEvent and damageEvent.type or "incapacitated_headshot",
+            damageEvent
+        )
+        return true, "incapacitated_finished"
+    end
+    local maxV = math.max(1, tonumber(health.vitalityMax) or 100)
+    local curV = tonumber(health.vitality)
+    if curV == nil then curV = maxV end
+    local shockLoss = math.max(4, amount * 1.5)
+    health.vitality = math.max(0, curV - shockLoss)
+    health.vitalityMax = maxV
+    if health.vitality <= 0 then
+        Health.Kill(
+            record,
+            zombie,
+            damageEvent and damageEvent.type or "incapacitated_finish",
+            damageEvent
+        )
+        return true, "incapacitated_finished"
+    end
+    if Health.ResolveVitalityPhase then
+        local prevPhase = health.vitalityPhase
+        local nextPhase = Health.ResolveVitalityPhase(record, now)
+        health.vitalityPhase = nextPhase
+        if prevPhase ~= nextPhase and PNC.SocialEventHooks
+            and type(PNC.SocialEventHooks.OnIncapacitatedStatusChanged) == "function"
+        then
+            pcall(PNC.SocialEventHooks.OnIncapacitatedStatusChanged, record, "vitality_" .. tostring(nextPhase))
+        end
+    end
+    if Registry and Registry.MarkDirty then
+        Registry.MarkDirty(record, "health")
+    end
+    return true, "incapacitated_vitality_damaged"
 end
 
 local function applyHealthDamage(record, health, amount, damageEvent)
@@ -176,7 +224,7 @@ local function applyHealthDamage(record, health, amount, damageEvent)
 end
 
 local function handleDepletedHealth(record, zombie, damageEvent)
-    if hasActiveInfection(record) then
+    if hasTerminalInfection(record, damageEvent) then
         PNC.NPCWounds.TriggerInfectionDeath(
             record,
             zombie,
@@ -194,27 +242,38 @@ end
 local function handleVitalPartFailure(record, zombie, health, damageEvent)
     local failure
     local partId = damageEvent and damageEvent.partId or nil
-    -- Older damage reports may omit a body part and represent aggregate
-    -- damage. They cannot establish a vital-hit cause, so they retain the
-    -- incapacitation contract instead of turning every legacy hit lethal.
+    local dType = tostring(damageEvent and damageEvent.type or "")
+    if dType == "blood_loss" then
+        return false, nil
+    end
     if partId == nil or tostring(partId) == "" then
-        return false
+        return false, nil
     end
     if not PNC.NPCWounds
         or type(PNC.NPCWounds.GetVitalPartFailure) ~= "function"
     then
-        return false
+        return false, nil
     end
     failure = PNC.NPCWounds.GetVitalPartFailure(record, partId)
-    if not failure then return false end
-    Health.Kill(
-        record,
-        zombie,
-        "vital_part_" .. tostring(failure.id),
-        damageEvent
-    )
-    return record.alive == false
-        or health.state == "dead"
+    if not failure then return false, nil end
+    local amount = tonumber(damageEvent and damageEvent.amount) or 0
+    local maxHp = math.max(1, tonumber(health and health.max) or 100)
+    if tostring(failure.id) == "Head" or amount >= (maxHp * 0.65) then
+        Health.Kill(
+            record,
+            zombie,
+            "vital_part_" .. tostring(failure.id),
+            damageEvent
+        )
+        if record.alive == false or health.state == "dead" then
+            return true, "killed"
+        end
+        return false, nil
+    end
+    if Health.EnterIncapacitated(record, zombie, "vital_part_" .. tostring(failure.id)) then
+        return true, "incapacitated"
+    end
+    return false, nil
 end
 
 function Health.ApplyDamage(record, zombie, damageEvent)
@@ -263,8 +322,9 @@ function Health.ApplyDamage(record, zombie, damageEvent)
         )
     end
     applyHealthDamage(record, health, amount, damageEvent)
-    if handleVitalPartFailure(record, zombie, health, damageEvent) then
-        return true, "killed"
+    local vitalHandled, vitalOutcome = handleVitalPartFailure(record, zombie, health, damageEvent)
+    if vitalHandled then
+        return true, vitalOutcome or "killed"
     end
     if health.current <= 0 then
         transitioned = handleDepletedHealth(record, zombie, damageEvent)

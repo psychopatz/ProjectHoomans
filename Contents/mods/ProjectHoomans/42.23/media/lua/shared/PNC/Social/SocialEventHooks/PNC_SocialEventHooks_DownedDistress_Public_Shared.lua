@@ -130,6 +130,8 @@ local function emitDistress(record, speechEventID, needInputs, reason, cooldownM
         context.downedAttackerName = recordAttackerName(threat)
         context.attackerKind = context.downedThreat
         context.downedReason = reason
+        context.downedVitalityPhase = needInputs and needInputs.downedVitalityPhase or nil
+        context.downedBeingEaten = needInputs and needInputs.downedBeingEaten == true or false
         context.victimNPCID = npcID
         context.factRefs = eventFactRefs(eventID, context)
         context.semanticEventFacts = eventFacts(eventID, context, reason)
@@ -139,6 +141,8 @@ local function emitDistress(record, speechEventID, needInputs, reason, cooldownM
         planningContext.npcID = npcID
         planningContext.downedAttackerName = context.downedAttackerName
         planningContext.downedReason = reason
+        planningContext.downedVitalityPhase = context.downedVitalityPhase
+        planningContext.downedBeingEaten = context.downedBeingEaten
         planningContext.factRefs = context.factRefs
         planningContext.semanticEventFacts = context.semanticEventFacts
         if SocialReactions and type(SocialReactions.Resolve) == "function" then
@@ -293,6 +297,13 @@ local function woundInputs(record)
     local max = tonumber(health.max)
     local critical = current == nil or max == nil or max <= 0
         or (current / max) <= 0.25
+    local vitalityPhase = PNC.Health and type(PNC.Health.ResolveVitalityPhase) == "function"
+        and PNC.Health.ResolveVitalityPhase(record)
+        or tostring(health.vitalityPhase or "fresh")
+    local beingEaten = vitalityPhase == "mauled"
+        or (PNC.Health and type(PNC.Health.CountActiveEaters) == "function"
+            and PNC.Health.CountActiveEaters(record) >= 1)
+        or false
     return {
         bleeding = summary and summary.bleeding == true or false,
         bleedingRate = summary and tonumber(summary.bleedingRate),
@@ -300,6 +311,8 @@ local function woundInputs(record)
         treatableWoundCount = #treatable,
         infected = infected,
         critical = critical,
+        downedVitalityPhase = vitalityPhase,
+        downedBeingEaten = beingEaten,
         thirst = thirst,
         hunger = hunger,
         fatigue = fatigue,
@@ -339,12 +352,14 @@ function Hooks.OnIncapacitatedStatusChanged(record, reason)
     if not health or health.state ~= "incapacitated" then
         return false, "not_incapacitated"
     end
+    local isUrgentPhase = reason == "vitality_mauled" or reason == "vitality_critical"
+    local cd = isUrgentPhase and 1200 or UPDATE_COOLDOWN_MS
     local emitted, status = emitDistress(
         record,
         updateSpeechEventID(),
         woundInputs(record),
         reason,
-        UPDATE_COOLDOWN_MS
+        cd
     )
     return emitted > 0, status
 end

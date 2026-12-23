@@ -340,21 +340,33 @@ local function followContext(record, order)
         Const.TARGET_IMMEDIATE_THREAT_RADIUS,
         5.5
     )
+    local rt = record.runtime
+    local retreatState = rt and rt.combatRetreat or nil
+    local curTarget = rt and rt.target or nil
+    local activeHerdTactic = (retreatState ~= nil
+        and (retreatState.herdPhase == "pull" or retreatState.herdPhase == "thin"
+            or retreatState.phase == "retreat"))
+        or (curTarget ~= nil
+            and (curTarget.pivotReason == "tag_team_stomp"
+                or curTarget.pivotReason == "herd_thin_straggler"))
+    local effectiveLeash = activeHerdTactic and math.max(9.5, leashDist) or leashDist
     -- Respect the follow leash, active owner movement, and encounter intent
-    -- BEFORE ThreatGuard preempts FollowOwner. Otherwise ThreatGuard hijacks
-    -- the companion on every tick while the player runs away, creating an
-    -- infinite fight-vs-follow oscillation loop and breaking the leash.
+    -- BEFORE ThreatGuard preempts FollowOwner. Allow companions actively
+    -- executing a horde pull/thinning/stomp tactic to keep a 9.5-tile combat
+    -- tether even while the player moves, yielding immediately beyond 9.5-12t.
     if ownerX ~= nil and ownerY ~= nil
         and tonumber(record.x) ~= nil and tonumber(record.y) ~= nil
     then
         local dx = tonumber(record.x) - tonumber(ownerX)
         local dy = tonumber(record.y) - tonumber(ownerY)
-        if ((dx * dx) + (dy * dy)) >= (leashDist * leashDist) then
+        if ((dx * dx) + (dy * dy)) >= (effectiveLeash * effectiveLeash) then
             return nil
         end
     end
-    local followState = record.runtime and record.runtime.followState or nil
-    if type(followState) == "table" and followState.ownerMoving == true then
+    local followState = rt and rt.followState or nil
+    if type(followState) == "table" and followState.ownerMoving == true
+        and not activeHerdTactic
+    then
         return nil
     end
     local intentSvc = PNC.ConvoEngine and PNC.ConvoEngine.CombatEncounterIntent or nil
@@ -370,7 +382,7 @@ local function followContext(record, order)
         firstNumber(ownerX, order.x, record.x, record.anchorX),
         firstNumber(ownerY, order.y, record.y, record.anchorY),
         firstNumber(ownerZ, order.z, record.z, record.anchorZ),
-        leashDist,
+        effectiveLeash,
         nil,
         ownerToken(record, followKind, followKind),
         "owner"

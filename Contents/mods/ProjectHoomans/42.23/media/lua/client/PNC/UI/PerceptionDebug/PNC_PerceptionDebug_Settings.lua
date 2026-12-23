@@ -23,9 +23,11 @@ local DEFAULTS = {
     showWater = true,
     showCampZones = true,
     showJobs = true,
+    showCorpseTriggers = true,
     showUnknownObjects = false,
     showTooltip = true,
     showCampPreview = true,
+    autoRefreshLive = false,
 }
 
 local LABELS = {
@@ -37,9 +39,11 @@ local LABELS = {
     showWater = "UI_PNC_PerceptionDebug_ShowWater",
     showCampZones = "UI_PNC_PerceptionDebug_ShowCampZones",
     showJobs = "UI_PNC_PerceptionDebug_ShowJobs",
+    showCorpseTriggers = "Show corpse & reanimated triggers",
     showUnknownObjects = "UI_PNC_PerceptionDebug_ShowUnknown",
     showTooltip = "UI_PNC_PerceptionDebug_ShowTooltip",
     showCampPreview = "UI_PNC_PerceptionDebug_ShowCampPreview",
+    autoRefreshLive = "Live refresh (1s)",
 }
 
 local ORDER = {
@@ -51,9 +55,11 @@ local ORDER = {
     "showWater",
     "showCampZones",
     "showJobs",
+    "showCorpseTriggers",
     "showUnknownObjects",
     "showTooltip",
     "showCampPreview",
+    "autoRefreshLive",
 }
 
 local localValues = Settings.localValues or {}

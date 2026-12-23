@@ -9,6 +9,7 @@ local BODY_PART_TEXT = Health.BodyPartText or {}
 local function woundLabel(wound)
     local woundType = tostring(wound and wound.type or "wound")
     local keys = {
+        bruise = { "UI_PNC_Wound_bruise", "Bruise" },
         scratch = { "UI_PNC_Wound_scratch", "Scratch" },
         laceration = { "UI_PNC_Wound_laceration", "Laceration" },
         bite = { "UI_PNC_Wound_bite", "Bite" },
@@ -180,6 +181,50 @@ local function sortedWounds(wounds)
     return rows
 end
 
+local function drawWoundDebugCure(view, wound, x, y, fontHeight)
+    local nowHour = Health.CurrentWorldHour and Health.CurrentWorldHour() or 0
+    local W = PNC.NPCWounds
+    local info = W and type(W.DescribeWoundHealing) == "function"
+        and W.DescribeWoundHealing(wound, nowHour) or nil
+    if wound.bandaged == true then
+        local dirtyAt = tonumber(wound.dirtyAtWorldHour) or nowHour
+        local dirtyRemaining = math.max(0, dirtyAt - nowHour)
+        y = y + fontHeight
+        view:drawText(
+            wound.bandageDirty == true and "- DEBUG Dirty timer: READY"
+                or string.format("- DEBUG Dirty in: %.3f world h", dirtyRemaining),
+            x + 15, y, 0.55, 0.82, 1, 1, UIFont.Small
+        )
+    end
+    if not info then return y end
+    y = y + fontHeight
+    if info.status == "capped" then
+        local actionTxt = info.reason == "extract_bullet" and "extract bullet" or "extract glass"
+        view:drawText(
+            string.format("- DEBUG Cure: CAPPED 50%% (Rem %.2f / %.2f) - %s", info.remaining, info.initial, actionTxt),
+            x + 15, y, 1.0, 0.72, 0.25, 1, UIFont.Small
+        )
+    elseif info.status == "paused" then
+        local why = info.reason == "open_bleeding"
+            and string.format("bleeding -%.3f/s, needs bandage", info.bleedingRate)
+            or tostring(info.reason or "needs treatment")
+        view:drawText(
+            string.format("- DEBUG Cure: PAUSED (%s) | Rem: %.2f", why, info.remaining),
+            x + 15, y, 1.0, 0.58, 0.35, 1, UIFont.Small
+        )
+    elseif info.status == "healed" then
+        view:drawText("- DEBUG Cure: HEALED (0.00 rem)", x + 15, y, 0.45, 0.92, 0.55, 1, UIFont.Small)
+    else
+        local etaStr = info.etaHours ~= nil and string.format("%.2fh", info.etaHours) or "-"
+        view:drawText(
+            string.format("- DEBUG Cure: %.2f / %.2f | Rem: %.2f | +%.2f/h | ETA: %s",
+                info.healed, info.initial, info.remaining, info.ratePerHour, etaStr),
+            x + 15, y, 0.55, 0.82, 1, 1, UIFont.Small
+        )
+    end
+    return y
+end
+
 local function renderWoundRows(view, x, y, width, fontHeight, rows, body, debugAllowed)
     local i
     for i = 1, #rows do
@@ -208,25 +253,23 @@ local function renderWoundRows(view, x, y, width, fontHeight, rows, body, debugA
             local label = bandageLabel and (prefix .. " - " .. bandageLabel) or prefix
             drawDressing(view, label, itemType, x + 15, y, wound.bandageDirty and 0.95 or 0.28,
                 wound.bandageDirty and 0.55 or 0.89)
-            y = y + fontHeight
-            if debugAllowed then
-                local nowHour = Health.CurrentWorldHour()
-                local dirtyAt = tonumber(wound.dirtyAtWorldHour) or nowHour
-                local dirtyRemaining = math.max(0, dirtyAt - nowHour)
-                local healed = math.max(0, tonumber(wound.bandageHealedPoints) or 0)
-                local remaining = math.max(0, tonumber(wound.damage) or tonumber(wound.severity) or 0)
-                local initial = math.max(remaining + healed, tonumber(wound.bandageInitialDamage) or 0)
-                local rate = math.max(0, tonumber(wound.healRatePerWorldHour) or 0)
-                y = y + fontHeight
-                view:drawText(wound.bandageDirty == true and "- DEBUG Dirty timer: READY" or string.format("- DEBUG Dirty in: %.3f world h", dirtyRemaining), x + 15, y, 0.55, 0.82, 1, 1, UIFont.Small)
-                y = y + fontHeight
-                view:drawText(string.format("- DEBUG Healed: %.2f / %.2f pts | Remaining: %.2f | Rate: %.2f/h", healed, initial, remaining, rate), x + 15, y, 0.55, 0.82, 1, 1, UIFont.Small)
-            end
         else
-            view:drawText("- " .. woundLabel(wound), x + 15, y, 0.89, 0.28, 0.28, 1, UIFont.Small)
+            local isClosedBruise = tostring(wound.type or "") == "bruise"
+                and (tonumber(wound.bleedingRate) or 0) <= 0
+            local r = isClosedBruise and 0.78 or 0.89
+            local g = isClosedBruise and 0.62 or 0.28
+            local b = isClosedBruise and 0.42 or 0.28
+            local label = isClosedBruise
+                and (woundLabel(wound) .. " (" .. Shared.Text("UI_PNC_Wound_SelfHealing", "Self-healing") .. ")")
+                or woundLabel(wound)
+            view:drawText("- " .. label, x + 15, y, r, g, b, 1, UIFont.Small)
             if wound.stitched == true then
                 y = y + fontHeight
                 view:drawText("- " .. Shared.Text("IGUI_health_Stitched", "Stitched"), x + 15, y, 0.28, 0.89, 0.45, 1, UIFont.Small)
+            end
+            if wound.cauterized == true then
+                y = y + fontHeight
+                view:drawText("- " .. Shared.Text("UI_PNC_Wound_Cauterized", "Cauterized"), x + 15, y, 0.85, 0.65, 0.28, 1, UIFont.Small)
             end
             if (tonumber(wound.bleedingRate) or 0) > 0 then
                 y = y + fontHeight
@@ -241,6 +284,9 @@ local function renderWoundRows(view, x, y, width, fontHeight, rows, body, debugA
                 y = y + fontHeight
                 view:drawText("- " .. Shared.Text("IGUI_health_Infected", "Infected"), x + 15, y, 1, 0.28, 0, 1, UIFont.Small)
             end
+        end
+        if debugAllowed then
+            y = drawWoundDebugCure(view, wound, x, y, fontHeight)
         end
         y = y + fontHeight + 5
         view.healthHitRegions[#view.healthHitRegions + 1] = { x = x, y = rowTop, width = width, height = y - rowTop, partId = row.partId }

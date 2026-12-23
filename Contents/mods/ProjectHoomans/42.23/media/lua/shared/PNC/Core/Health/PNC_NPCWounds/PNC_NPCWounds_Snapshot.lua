@@ -40,6 +40,8 @@ end
 
 function Wounds.BuildSnapshot(record)
     local body = Wounds.Recalculate(record)
+    local vSnap = PNC.Health and type(PNC.Health.BuildVitalityDebugSnapshot) == "function"
+        and PNC.Health.BuildVitalityDebugSnapshot(record) or nil
     local output = {
         bleedingRate = body.bleedingRate,
         openWoundCount = body.openWoundCount,
@@ -47,6 +49,7 @@ function Wounds.BuildSnapshot(record)
         infected = Wounds.HasActiveInfection(record),
         infection = body.infection and Core.DeepCopy(body.infection) or nil,
         physiology = body.physiology and Core.DeepCopy(body.physiology) or nil,
+        vitality = vSnap,
         wholeBodyAilments = Core.DeepCopy(body.wholeBodyAilments or {}),
         wounds = {},
         parts = Core.DeepCopy(body.parts),

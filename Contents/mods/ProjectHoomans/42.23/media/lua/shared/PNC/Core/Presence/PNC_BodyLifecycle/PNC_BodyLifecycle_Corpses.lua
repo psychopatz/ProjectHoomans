@@ -401,6 +401,9 @@ function Lifecycle.CreateVanillaCorpse(record, zombie, reason, deathContext)
         Internal.stampCorpse(record, corpse, token)
         Internal.mark(record, "corpse", "inert_loaded", reason or "death")
         Internal.announceCorpse(corpse)
+        if PNC.ZombieAggro and type(PNC.ZombieAggro.HandoffEatersToCorpse) == "function" then
+            pcall(PNC.ZombieAggro.HandoffEatersToCorpse, record, corpse)
+        end
         if PNC.CorpseAwareness
             and PNC.CorpseAwareness.ObserveCorpse
         then

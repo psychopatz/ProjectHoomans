@@ -221,6 +221,26 @@ function Internal.TryRespondToThreat(record, zombie, constraint, options)
         return tryAvoidThreat(record, zombie, options, true)
     end
     if encounterIntent == "hold" or encounterIntent == "undecided" then
+        -- While waiting on a horde encounter decision, never suicidally charge
+        -- distant zombies, but keep close-range self-defense active so the
+        -- companion pulls back or shoves closing zombies instead of freezing.
+        local closeThreat = Perception and Perception.FindImmediateZombieThreat
+            and Perception.FindImmediateZombieThreat(record) or nil
+        if closeThreat then
+            local dSq = targetDistSq(record, closeThreat)
+            if dSq <= (2.5 * 2.5) then
+                closeThreat.immediateSelfDefense = true
+                return Internal.EngageResolvedTarget(record, zombie, closeThreat, nil)
+            elseif dSq <= (4.5 * 4.5) and CombatTactics and CombatTactics.AvoidThreat then
+                local backed = CombatTactics.AvoidThreat(record, zombie, closeThreat, {
+                    forceAvoid = true,
+                    distance = 4.5,
+                    radius = 8,
+                    reason = "encounter_defensive_pull",
+                })
+                if backed then return true end
+            end
+        end
         Common.ClearCombatTarget(record, "encounter_" .. encounterIntent, zombie)
         return false
     end

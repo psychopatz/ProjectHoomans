@@ -60,7 +60,12 @@ function Incapacitated.Tick(record, zombie)
     elseif record and record.runtime then
         record.runtime.incapFireExtinguishAt = nil
     end
-    if not crawlingFromFire and zombie and owner and record.orderSpec and record.orderSpec.kind == Const.ORDER_FOLLOW then
+    local vitalityPhase = PNC.Health and type(PNC.Health.ResolveVitalityPhase) == "function"
+        and PNC.Health.ResolveVitalityPhase(record, now)
+        or (record.health and tostring(record.health.vitalityPhase or "fresh") or "fresh")
+    local tooWeakToCrawl = vitalityPhase == "critical" or vitalityPhase == "mauled"
+        or (record.runtime and (tonumber(record.runtime.grappleHoldUntil) or 0) > now)
+    if not crawlingFromFire and not tooWeakToCrawl and zombie and owner and record.orderSpec and record.orderSpec.kind == Const.ORDER_FOLLOW then
         ownerDist = Core.Distance(record.x, record.y, owner:getX(), owner:getY())
         if ownerDist > (Const.FOLLOW_DISTANCE + 0.5) then
             Common.MoveRecord(record, zombie, owner:getX(), owner:getY(), owner:getZ(), "crawl", 1.2, "crawl_to_owner")

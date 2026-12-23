@@ -89,7 +89,9 @@ function ZombieAggro.UpdateBiteState(zombie, now)
         updateRelease(zombieId, entry, record, zombie, now)
         return true
     end
-    if now >= ((tonumber(entry.startedAt) or now) + BITE_HARD_LIFETIME_MS) then
+    if entry.isEatingDowned ~= true
+        and now >= ((tonumber(entry.startedAt) or now) + BITE_HARD_LIFETIME_MS)
+    then
         BiteInternal.BeginRelease(zombieId, npcBody, "hard_timeout", now)
         BiteInternal.FinalizeRelease(zombieId, entry, now, "hard_timeout")
         return true
@@ -116,6 +118,41 @@ function ZombieAggro.UpdateBiteState(zombie, now)
         BiteInternal.BeginRelease(
             zombieId, npcBody, "attacker_hit_" .. actionState, now
         )
+        return true
+    end
+    if entry.isEatingDowned == true then
+        if not record or record.alive == false
+            or not record.health or record.health.state ~= "incapacitated"
+            or not npcBody or (npcBody.isDead and npcBody:isDead())
+            or biteDistance(zombie, npcBody) > (Const.ZOMBIE_BITE_DISTANCE * 1.65)
+        then
+            BiteInternal.BeginRelease(zombieId, npcBody, "eat_target_ended", now)
+            return true
+        end
+        if zombie.faceThisObject then zombie:faceThisObject(npcBody) end
+        record.runtime = record.runtime or {}
+        record.runtime.grappleHoldUntil = now + 900
+        if now - (tonumber(entry.lastBloodAt) or 0) >= 1800 then
+            entry.lastBloodAt = now
+            local sq = npcBody.getCurrentSquare and npcBody:getCurrentSquare() or nil
+            local chunk = sq and sq.getChunk and sq:getChunk() or nil
+            if chunk and chunk.addBloodSplat then
+                local rx = tonumber(npcBody:getX()) or tonumber(record.x) or 0
+                local ry = tonumber(npcBody:getY()) or tonumber(record.y) or 0
+                local rz = tonumber(npcBody:getZ()) or tonumber(record.z) or 0
+                local splatType = type(ZombRand) == "function" and ZombRand(8) or 1
+                pcall(chunk.addBloodSplat, chunk, rx, ry, rz, splatType)
+            end
+        end
+        if now - (tonumber(entry.lastSoundAt) or 0) >= 2400 then
+            entry.lastSoundAt = now
+            if BiteInternal.HasLocalClientPresentation
+                and BiteInternal.HasLocalClientPresentation()
+                and zombie.playSound
+            then
+                pcall(zombie.playSound, zombie, "ZombieBite")
+            end
+        end
         return true
     end
     releaseReason = shouldReleaseActiveBite(zombie, npcBody, record)

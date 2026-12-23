@@ -210,6 +210,15 @@ function Wounds.ApplyDebugWoundState(record, npcBody, partId, stateAction)
         record.health.incapacitatedReason = "debug_incapacitate"
         return true, "incapacitated"
     end
+    if action == "vitality_critical" or action == "vitality_fading" or action == "vitality_full" then
+        if PNC.Health and PNC.Health.DebugSetVitality then
+            local maxV = tonumber(record.health and record.health.vitalityMax) or 100
+            local targetV = action == "vitality_critical" and (maxV * 0.15)
+                or (action == "vitality_fading" and (maxV * 0.45) or maxV)
+            return PNC.Health.DebugSetVitality(record, targetV, npcBody)
+        end
+        return false, "health_unavailable"
+    end
 
     local body = Wounds.Ensure(record)
     local targetPartId = partId and Wounds.Parts[tostring(partId)]

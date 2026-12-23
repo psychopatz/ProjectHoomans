@@ -63,13 +63,25 @@ function Support.FindBody(item)
     return body or (sync.BodyByID and sync.BodyByID[tostring(item.id)] or nil)
 end
 
+local okOutline, WorldOutline = pcall(require, "PsychopatzCore/Preview/PC_WorldOutline")
+WorldOutline = okOutline and WorldOutline or (PsychopatzCore and PsychopatzCore.WorldOutline or nil)
+local MONITOR_OUTLINE_COLOR = { r = 0.15, g = 0.85, b = 1.0, a = 1.0 }
+
 function Support.SetOutlined(body, enabled)
     if not body then return end
+    if WorldOutline and type(WorldOutline.Set) == "function" then
+        if enabled == true then
+            WorldOutline.Set("npc_monitor", 0, body, MONITOR_OUTLINE_COLOR, 70)
+        else
+            WorldOutline.Clear("npc_monitor", 0, body)
+        end
+        return
+    end
     if body.setOutlineHighlightCol then
-        pcall(body.setOutlineHighlightCol, body, 0.15, 0.85, 1, 1)
+        pcall(body.setOutlineHighlightCol, body, 0, 0.15, 0.85, 1, 1)
     end
     if body.setOutlineHighlight then
-        pcall(body.setOutlineHighlight, body, enabled == true)
+        pcall(body.setOutlineHighlight, body, 0, enabled == true)
     end
 end
 

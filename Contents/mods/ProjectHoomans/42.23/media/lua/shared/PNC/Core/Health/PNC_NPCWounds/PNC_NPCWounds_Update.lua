@@ -8,15 +8,17 @@ local Core = PNC.Core
 local Const = PNC.Const
 local Dressing = require "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_Dressing"
 
-local function healWound(record, body, partId, wound, amount)
+local function healWound(record, body, partId, wound, amount, minRemaining)
     local damage = math.max(0, tonumber(wound.damage) or tonumber(wound.severity) or 0)
-    local healed = math.min(damage, amount)
+    local floor = math.max(0, tonumber(minRemaining) or 0)
+    local maxHealable = math.max(0, damage - floor)
+    local healed = math.min(maxHealable, math.max(0, tonumber(amount) or 0))
     if healed > 0 then
         Wounds.ApplyBodyHealing(record, healed, partId)
         wound.damage = damage - healed
         wound.severity = math.max(0, (tonumber(wound.severity) or damage) - healed)
     end
-    if damage - healed > 0.001 then return healed, false end
+    if (damage - healed) > 0.001 then return healed, false end
     if (wound.dressingLifeTracked and not wound.virtualDressing) or wound.splintItem then
         wound.dressingHealed = true
         wound.bleedingRate = 0
@@ -28,20 +30,177 @@ local function healWound(record, body, partId, wound, amount)
     return healed, true
 end
 
+local function foreignObjectHealFloor(wound, stats)
+    if wound.haveBullet == true or wound.haveGlass == true then
+        local initial = math.max(
+            tonumber(wound.bandageInitialDamage) or 0,
+            tonumber(wound.initialDamage) or 0,
+            tonumber(wound.damage) or 0,
+            tonumber(stats and stats.damage) or 10
+        )
+        wound.initialDamage = initial
+        return initial * (tonumber(stats and stats.healCapRatio) or 0.50)
+    end
+    return 0
+end
+
+-- Canonical wound healing descriptor shared by simulation and the Health Tab
+-- debug inspector so displayed cure rates, ETAs, caps, and pause reasons
+-- always match real simulation math across every wound type.
+function Wounds.DescribeWoundHealing(wound, currentHour, stats)
+    if type(wound) ~= "table" then return nil end
+    local wType = Wounds.NormalizeWoundType and Wounds.NormalizeWoundType(wound.type)
+        or tostring(wound.type or "scratch")
+    stats = stats or (Internal.WoundStats and Internal.WoundStats[wType]) or nil
+    local remaining = math.max(0, tonumber(wound.damage) or tonumber(wound.severity) or 0)
+    local initial = math.max(
+        remaining,
+        tonumber(wound.bandageInitialDamage) or 0,
+        tonumber(wound.initialDamage) or 0,
+        tonumber(stats and stats.damage) or remaining
+    )
+    local healed = math.max(0, initial - remaining)
+    local bleed = math.max(0, tonumber(wound.bleedingRate) or 0)
+    if wound.dressingHealed == true or remaining <= 0.001 then
+        return {
+            status = "healed", healed = initial, initial = initial, remaining = 0,
+            ratePerHour = 0, etaHours = 0, capRemaining = 0, bleedingRate = 0, reason = "healed",
+        }
+    end
+    local infPenalty = math.max(0.35, 1 - (tonumber(wound.woundInfectionLevel) or 0) * 0.06)
+    local floor = foreignObjectHealFloor(wound, stats)
+    local rate = 0
+    local reason = nil
+    if wType == "fracture" then
+        if wound.splinted == true then
+            local multiplier = Dressing.NativeMultiplierPerWorldHour() or 3600
+            local factor = tonumber(wound.splintFactor) or 1
+            rate = math.max(tonumber(stats and stats.healRatePerHour) or 0.90, (0.00005 * factor) * multiplier)
+            reason = "splinted"
+        else
+            rate = tonumber(stats and stats.naturalHealRatePerHour) or 0.20
+            reason = "unsplinted_natural"
+        end
+    elseif wound.bandaged == true then
+        if wound.bandageDirty == true and not wound.dressingLifeTracked then
+            return {
+                status = "paused", healed = healed, initial = initial, remaining = remaining,
+                ratePerHour = 0, etaHours = nil, capRemaining = floor, bleedingRate = bleed,
+                reason = "dirty_bandage",
+            }
+        end
+        local baseRate = tonumber(wound.healRatePerWorldHour)
+            or tonumber(stats and stats.healRatePerHour)
+            or tonumber(Const.BANDAGE_HEAL_PER_WORLD_HOUR) or 1.5
+        if wound.stitched == true and stats and tonumber(stats.stitchedBandagedHealRatePerHour) then
+            baseRate = math.max(baseRate, tonumber(stats.stitchedBandagedHealRatePerHour))
+        end
+        rate = math.max(0.01, baseRate * infPenalty)
+        reason = "bandaged"
+    else
+        if stats and stats.closedSelfHealing == true then
+            rate = tonumber(stats.healRatePerHour) or 3.0
+            reason = "self_healing"
+        elseif wound.stitched == true then
+            rate = (tonumber(stats and stats.stitchedHealRatePerHour) or 1.10) * infPenalty
+            reason = "stitched"
+        elseif wound.cauterized == true then
+            rate = (tonumber(stats and stats.cauterizedHealRatePerHour) or 0.85) * infPenalty
+            reason = "cauterized"
+        elseif stats and (tonumber(stats.naturalHealRatePerHour) or 0) > 0
+            and wound.infectedWound ~= true
+        then
+            rate = tonumber(stats.naturalHealRatePerHour) * infPenalty
+            reason = "natural_clotting"
+        else
+            local pauseReason = bleed > 0 and "open_bleeding"
+                or (wound.infectedWound == true and "infected" or "needs_bandage")
+            return {
+                status = "paused", healed = healed, initial = initial, remaining = remaining,
+                ratePerHour = 0, etaHours = nil, capRemaining = floor, bleedingRate = bleed,
+                reason = pauseReason,
+            }
+        end
+    end
+    if floor > 0 and remaining <= (floor + 0.01) then
+        return {
+            status = "capped", healed = healed, initial = initial, remaining = remaining,
+            ratePerHour = 0, etaHours = nil, capRemaining = floor, bleedingRate = bleed,
+            reason = wound.haveBullet == true and "extract_bullet" or "extract_glass",
+        }
+    end
+    local healable = math.max(0, remaining - floor)
+    local eta = rate > 0 and (healable / rate) or nil
+    return {
+        status = "healing", healed = healed, initial = initial, remaining = remaining,
+        ratePerHour = rate, etaHours = eta, capRemaining = floor, bleedingRate = bleed,
+        reason = reason,
+    }
+end
+
+function Wounds.DescribeBodyHealthMath(body, healthState, isHardy, isSleeping, currentHour)
+    body = type(body) == "table" and body or {}
+    local woundHealPerHour = 0
+    for _, wound in pairs(body.wounds or {}) do
+        local info = Wounds.DescribeWoundHealing(wound, currentHour)
+        if info and info.status == "healing" then
+            woundHealPerHour = woundHealPerHour + (tonumber(info.ratePerHour) or 0)
+        end
+    end
+    local bleedPerSec = math.max(0, tonumber(body.bleedingRate) or 0)
+    local passivePerHour = 0
+    local passivePauseReason = nil
+    if tostring(healthState or "normal") ~= "normal" then
+        passivePauseReason = tostring(healthState or "downed")
+    elseif bleedPerSec > 0 then
+        passivePauseReason = "bleeding"
+    else
+        local ailments = type(body.wholeBodyAilments) == "table" and body.wholeBodyAilments or nil
+        local dehyd = ailments and ailments.dehydration
+        local starv = ailments and ailments.starvation
+        local inf = body.infection
+        if (type(dehyd) == "table" and (tonumber(dehyd.severity) or 0) >= 0.5)
+            or (type(starv) == "table" and (tonumber(starv.severity) or 0) >= 0.5)
+        then
+            passivePauseReason = "needs"
+        elseif type(inf) == "table" and inf.active == true and inf.nonLethalFever ~= true
+            and (tonumber(inf.progress) or 0) >= 0.5
+        then
+            passivePauseReason = "knox"
+        else
+            passivePerHour = (isSleeping and 2.4 or 1.2) * (isHardy and 1.25 or 1.0)
+        end
+    end
+    return {
+        woundHealPerHour = woundHealPerHour,
+        passivePerHour = passivePerHour,
+        passivePauseReason = passivePauseReason,
+        bleedPerSec = bleedPerSec,
+        netPerHour = woundHealPerHour + passivePerHour,
+    }
+end
+
 local function updateFracture(record, body, partId, wound, currentHour)
     if wound.type ~= "fracture" or wound.dressingHealed then return false, false end
     local elapsed = math.max(0, currentHour - (tonumber(wound.lastFractureHealHour) or currentHour))
     wound.lastFractureHealHour = currentHour
     if elapsed == 0 then return false, false end
-    local multiplier = Dressing.NativeMultiplierPerWorldHour() or 3600
-    local factor = wound.splinted and (tonumber(wound.splintFactor) or 0) or 0
-    local rate = (factor > 0 and 0.00005 * factor or 0.000005) * multiplier
-    local healed, finished = healWound(record, body, partId, wound, elapsed * rate)
+    local stats = Internal.WoundStats and Internal.WoundStats.fracture or nil
+    local rate
+    if wound.splinted == true then
+        local multiplier = Dressing.NativeMultiplierPerWorldHour() or 3600
+        local factor = tonumber(wound.splintFactor) or 1
+        rate = math.max(tonumber(stats and stats.healRatePerHour) or 0.90, (0.00005 * factor) * multiplier)
+    else
+        rate = tonumber(stats and stats.naturalHealRatePerHour) or 0.20
+    end
+    local healed, finished = healWound(record, body, partId, wound, elapsed * rate, 0)
     return finished == true, healed > 0
 end
 
 local function updateBandagedWound(record, body, partId, wound, currentHour)
     local discreteChanged, microChanged, dirtyFlipped = false, false, false
+    local stats = Internal.WoundStats and Internal.WoundStats[tostring(wound.type or "")] or nil
     if wound.bandageHealedPoints == nil then wound.bandageHealedPoints = 0; discreteChanged = true end
     if wound.bandageInitialDamage == nil then
         wound.bandageInitialDamage = math.max(0, (tonumber(wound.damage) or tonumber(wound.severity) or 0) + (tonumber(wound.bandageHealedPoints) or 0))
@@ -61,11 +220,17 @@ local function updateBandagedWound(record, body, partId, wound, currentHour)
     local healUntilHour = wound.dressingLifeTracked and currentHour or math.min(currentHour, dirtyAtHour)
     local healElapsed = math.max(0, healUntilHour - lastHealHour)
     if healElapsed > 0 and wound.type ~= "fracture" then
-        local baseRate = tonumber(Const.BANDAGE_HEAL_PER_WORLD_HOUR) or 1.5
+        local baseRate = tonumber(wound.healRatePerWorldHour)
+            or tonumber(stats and stats.healRatePerHour)
+            or tonumber(Const.BANDAGE_HEAL_PER_WORLD_HOUR) or 1.5
+        if wound.stitched == true and stats and tonumber(stats.stitchedBandagedHealRatePerHour) then
+            baseRate = math.max(baseRate, tonumber(stats.stitchedBandagedHealRatePerHour))
+        end
         local infPenalty = math.max(0.35, 1 - (tonumber(wound.woundInfectionLevel) or 0) * 0.06)
-        local healRate = math.max(0.01, (tonumber(wound.healRatePerWorldHour) or baseRate) * infPenalty)
+        local healRate = math.max(0.01, baseRate * infPenalty)
         wound.lastHealWorldHour = healUntilHour
-        local healed, finished = healWound(record, body, partId, wound, healElapsed * healRate)
+        local minFloor = foreignObjectHealFloor(wound, stats)
+        local healed, finished = healWound(record, body, partId, wound, healElapsed * healRate, minFloor)
         wound.bandageHealedPoints = math.max(0, tonumber(wound.bandageHealedPoints) or 0) + healed
         if finished then
             discreteChanged = true
@@ -93,6 +258,105 @@ local function updateBandagedWound(record, body, partId, wound, currentHour)
     return discreteChanged, microChanged, dirtyFlipped
 end
 
+-- Unified healing pass for non-bandaged wounds:
+--  * bruises (closedSelfHealing = true) heal cleanly like already-bandaged wounds
+--  * stitched / cauterized deep wounds heal without requiring a second bandage
+--  * clean unbandaged scratches & burns clot/heal slowly instead of staying permanent
+--  * lodged bullets/glass cap healing at 50% until extracted
+local function updateUnbandagedWoundHealing(record, body, partId, wound, currentHour)
+    if wound.dressingHealed == true or wound.bandaged == true or wound.type == "fracture" then
+        return false, false
+    end
+    local stats = Internal.WoundStats and Internal.WoundStats[tostring(wound.type or "")] or nil
+    if not stats then return false, false end
+    local rate = 0
+    if stats.closedSelfHealing == true then
+        rate = tonumber(stats.healRatePerHour) or 3.0
+    elseif wound.stitched == true then
+        rate = tonumber(stats.stitchedHealRatePerHour) or 1.10
+    elseif wound.cauterized == true then
+        rate = tonumber(stats.cauterizedHealRatePerHour) or 0.85
+    elseif (tonumber(stats.naturalHealRatePerHour) or 0) > 0
+        and wound.infectedWound ~= true
+    then
+        rate = tonumber(stats.naturalHealRatePerHour)
+    end
+    if rate <= 0 then return false, false end
+    if (tonumber(wound.lastNaturalHealHour) or 0) <= 0 then
+        wound.lastNaturalHealHour = currentHour
+        return false, false
+    end
+    local elapsed = math.max(0, currentHour - (tonumber(wound.lastNaturalHealHour) or currentHour))
+    if elapsed <= 0 then return false, false end
+    wound.lastNaturalHealHour = currentHour
+    local infPenalty = math.max(0.35, 1 - (tonumber(wound.woundInfectionLevel) or 0) * 0.06)
+    local minFloor = foreignObjectHealFloor(wound, stats)
+    local healed, finished = healWound(record, body, partId, wound, elapsed * rate * infPenalty, minFloor)
+    return finished == true, healed > 0
+end
+
+local function updatePassiveBodyRecovery(record, body, health, currentHour)
+    if not health or health.state ~= "normal" then return false end
+    if (tonumber(body.bleedingRate) or 0) > 0 then
+        body.lastPassiveHealHour = currentHour
+        return false
+    end
+    local ailments = type(body.wholeBodyAilments) == "table" and body.wholeBodyAilments or nil
+    if ailments then
+        local dehyd = ailments.dehydration
+        local starv = ailments.starvation
+        if (type(dehyd) == "table" and (tonumber(dehyd.severity) or 0) >= 0.5)
+            or (type(starv) == "table" and (tonumber(starv.severity) or 0) >= 0.5)
+        then
+            body.lastPassiveHealHour = currentHour
+            return false
+        end
+    end
+    local inf = body.infection
+    if type(inf) == "table" and inf.active == true and inf.nonLethalFever ~= true
+        and (tonumber(inf.progress) or 0) >= 0.5
+    then
+        body.lastPassiveHealHour = currentHour
+        return false
+    end
+    if (tonumber(body.lastPassiveHealHour) or 0) <= 0 then
+        body.lastPassiveHealHour = currentHour
+        return false
+    end
+    local elapsed = math.max(0, currentHour - (tonumber(body.lastPassiveHealHour) or currentHour))
+    if elapsed <= 0 then return false end
+    body.lastPassiveHealHour = currentHour
+    local rt = record.runtime
+    local sleeping = rt and rt.facilityActivity and tostring(rt.facilityActivity.capability or "") == "sleep"
+    local baseRate = sleeping and 2.4 or 1.2
+    if PNC.NPCTraits and type(PNC.NPCTraits.HasTrait) == "function"
+        and PNC.NPCTraits.HasTrait(record, "pnc_hardy") == true
+    then
+        baseRate = baseRate * 1.25
+    end
+    local delta = elapsed * baseRate
+    local changed = false
+    for i = 1, #Wounds.PartOrder do
+        local partId = Wounds.PartOrder[i]
+        local partHealth = body.parts[partId]
+        local wound = body.wounds[partId]
+        local hasOpenBleed = wound ~= nil and wound.dressingHealed ~= true
+            and wound.bandaged ~= true and (tonumber(wound.bleedingRate) or 0) > 0
+        if partHealth and not hasOpenBleed then
+            local cur = tonumber(partHealth.current) or 0
+            local maxV = math.max(1, tonumber(partHealth.max) or 100)
+            if cur < maxV then
+                partHealth.current = math.min(maxV, cur + delta)
+                changed = true
+            end
+        end
+    end
+    if changed then
+        Wounds.SyncOverallHealth(record)
+    end
+    return changed
+end
+
 local function applyBleeding(record, zombie, body, health, now)
     if body.lastBleedAt <= 0 then body.lastBleedAt = now; return false end
     local elapsed = now - body.lastBleedAt
@@ -100,12 +364,10 @@ local function applyBleeding(record, zombie, body, health, now)
     body.lastBleedAt = now
     if health.state ~= "normal" or (tonumber(body.bleedingRate) or 0) <= 0 then return false end
     local bleedDamage = body.bleedingRate * math.min(10, elapsed / 1000)
-    local partId
-    for _, wound in pairs(body.wounds) do
-        if wound.bandaged ~= true then partId = wound.partId; break end
-    end
+    -- Systemic blood loss drains overall body HP without targeting a vital
+    -- part for instant death, so bleeding out reliably incapacitates the NPC.
     PNC.Health.ApplyDamage(record, zombie, {
-        amount = bleedDamage, partId = partId, type = "blood_loss", attackerKind = "wound",
+        amount = bleedDamage, type = "blood_loss", attackerKind = "wound",
     })
     if health.state ~= "normal" or record.alive == false then return true end
     record.runtime = record.runtime or {}
@@ -149,6 +411,10 @@ function Wounds.Update(record, zombie, now)
             if bDiscrete then discreteChanged = true end
             if bMicro then microChanged = true end
             if bDirty then alreadyInvalidated = true end
+        elseif body.wounds[partId] and wound.type ~= "fracture" then
+            local uDiscrete, uMicro = updateUnbandagedWoundHealing(record, body, partId, wound, currentHour)
+            if uDiscrete then discreteChanged = true end
+            if uMicro then microChanged = true end
         end
         if body.wounds[partId] then
             local fDiscrete, fMicro = updateFracture(record, body, partId, wound, currentHour)
@@ -156,6 +422,9 @@ function Wounds.Update(record, zombie, now)
             if fMicro then microChanged = true end
         end
         if body.wounds[partId] and not wound.dressingHealed then totalOrdInf = totalOrdInf + (tonumber(wound.woundInfectionLevel) or 0) end
+    end
+    if updatePassiveBodyRecovery(record, body, health, currentHour) then
+        microChanged = true
     end
     if Wounds.WholeBody and Wounds.WholeBody.SetSeverity then
         local sev = totalOrdInf >= 2.0 and Core.Clamp(totalOrdInf / 20.0, 0, 1) or 0

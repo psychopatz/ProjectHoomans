@@ -27,6 +27,15 @@ Dialogue.Define({
         ["semantic.combat.assault.hostile_taunt"] = {
             { id = "ph_ht_default", tier = "override", lines = { "Come on then!", "You picked the wrong fight!" } },
         },
+        ["semantic.combat.assault.fleeing_scared"] = {
+            { id = "ph_fs_default", tier = "override", lines = {
+                "Back off! I don't want a fight - just let me go!",
+                "Leave me alone! I'm getting out of here!",
+                "Quit chasing me - I'm done, I'm leaving!",
+                "Stay away from me! You're crazy!",
+                "I'm running, alright?! Stop hitting me!",
+            } },
+        },
 
         ["social.annoyance.nag"] = {
             { id = "ph_nag_fed", tier = "override", when = { fed_up = true }, lines = { "Enough already! Give me some space." } },
@@ -59,28 +68,96 @@ Dialogue.Define({
             { id = "ph_corpse_default", tier = "fallback", lines = { "Rough way to go. Keep moving." } },
         },
         ["semantic.corpse.reanimated"] = {
-            { id = "ph_reanim_reply_bond", when = { combatReactionRole = "reply", topic = { "family", "lover", "friend" }, requiresTokens = { "target.name" } }, lines = { "Stay back! Don't let {target.name} grab you!", "Keep your distance - that's not {target.name} anymore!" } },
-            { id = "ph_reanim_reply_named", when = { combatReactionRole = "reply", requiresTokens = { "target.name" } }, lines = { "Watch out - {target.name}'s coming right at us!", "Don't freeze up! Push 'em back!" } },
-            { id = "ph_reanim_reply_default", when = { combatReactionRole = "reply" }, lines = { "I see 'em - backing up!", "Stay clear! Put it down!" } },
-            { id = "ph_reanim_family", when = { topic = "family", requiresTokens = { "slot.bond.vocative", "slot.bond.noun" } }, lines = { "No, no, no - {slot.bond.vocative}! It's {slot.bond.noun}... don't make me do this!", "God, no... {slot.bond.vocative}! Somebody help, that's {slot.bond.noun}!" } },
-            { id = "ph_reanim_lover", when = { topic = "lover", requiresTokens = { "target.name", "slot.bond.noun" } }, lines = { "No! {target.name}, please - stop! That's {slot.bond.noun}!", "God no, not {target.name}! Back off, don't make me put you down!" } },
-            { id = "ph_reanim_friend", when = { topic = "friend", requiresTokens = { "target.name", "slot.bond.noun" } }, lines = { "Damn it, {target.name} just got back up! Put {slot.bond.noun} down fast!", "No! Not {target.name}! Eyes up - they turned!" } },
-            { id = "ph_reanim_squad", when = { topic = "squad", requiresTokens = { "target.name" } }, lines = { "{target.name} turned! Back up, drop 'em before they grab somebody!", "Heads up - {target.name} is back up and moving!" } },
-            { id = "ph_reanim_default", tier = "fallback", lines = { "Back up - that one's moving again!", "Damn it, put it back down!" } },
+            { id = "ph_reanim_reenc_named", when = { combatReactionRole = "reencounter", requiresTokens = { "target.name" } }, lines = {
+                "Still can't believe {target.name} turned into one of those things... keep 'em back!",
+                "{target.name}'s corpse is still shambling after us - drop 'em!",
+                "Damn it, there's {target.name} again - that's a zed now, stay clear!",
+                "Eyes up - what's left of {target.name} is still coming at us!",
+            } },
+            { id = "ph_reanim_reenc_def", when = { combatReactionRole = "reencounter" }, lines = {
+                "That turned corpse is still on us - put it down!",
+                "Still shambling after us... finish it off!",
+            } },
+            { id = "ph_reanim_reply_bond", when = { combatReactionRole = "reply", topic = { "family", "lover", "friend" }, requiresTokens = { "target.name" } }, lines = {
+                "Stay back! {target.name}'s turned - don't let that thing bite you!",
+                "Keep your distance - that's not {target.name} anymore, it's a zed!",
+                "Snap out of it - {target.name}'s dead, that's just a walker wearing their face!",
+            } },
+            { id = "ph_reanim_reply_named", when = { combatReactionRole = "reply", requiresTokens = { "target.name" } }, lines = {
+                "Watch out - {target.name} turned and is coming right at us!",
+                "Don't freeze up! {target.name}'s a walker now - push 'em back!",
+                "Eyes on {target.name} - they turned, don't let 'em grab you!",
+            } },
+            { id = "ph_reanim_reply_default", when = { combatReactionRole = "reply" }, lines = { "I see the walker - backing up!", "That corpse just turned! Put it down!" } },
+            { id = "ph_reanim_family", when = { topic = "family", requiresTokens = { "slot.bond.vocative", "slot.bond.noun" } }, lines = {
+                "No, no, no - {slot.bond.vocative} turned! That's {slot.bond.noun}... oh god, don't make me put them down!",
+                "God, no... {slot.bond.vocative} came back as one of them! Somebody help, that's {slot.bond.noun}!",
+                "{slot.bond.vocative} just got back up as a walker! No, please, not {slot.bond.noun}!",
+            } },
+            { id = "ph_reanim_lover", when = { topic = "lover", requiresTokens = { "target.name", "slot.bond.noun" } }, lines = {
+                "No! {target.name} turned! God, that's {slot.bond.noun} shambling at us!",
+                "God no, {target.name} came back as a zed! Don't make me put {slot.bond.noun} down!",
+                "{target.name}'s corpse just stood up... no, no, not {slot.bond.noun}!",
+            } },
+            { id = "ph_reanim_friend", when = { topic = "friend", requiresTokens = { "target.name", "slot.bond.noun" } }, lines = {
+                "Damn it, {target.name} just turned into a zed! Put {slot.bond.noun} down fast!",
+                "No! {target.name}'s corpse is moving - they turned!",
+                "Watch out! {target.name} came back as one of those rotters!",
+            } },
+            { id = "ph_reanim_squad", when = { topic = "squad", requiresTokens = { "target.name" } }, lines = {
+                "{target.name} turned into a zed! Back up, drop 'em before they bite somebody!",
+                "Heads up - {target.name}'s corpse just got back up! They turned!",
+                "Shit, {target.name} came back as a walker - watch your flanks!",
+                "Weapons up! {target.name} turned - that's not our teammate anymore!",
+                "Look out! {target.name}'s infected body just reanimated!",
+            } },
+            { id = "ph_reanim_default", tier = "fallback", lines = { "Back up - that corpse just turned!", "Damn it, the body reanimated - put it back down!" } },
         },
         ["semantic.corpse.turned_hesitation"] = {
-            { id = "ph_hesit_family", when = { topic = "family", requiresTokens = { "target.name" } }, lines = { "{target.name}, stop - it's me! Stay back, please!", "No, {target.name}, don't make me hurt you - back off!" } },
-            { id = "ph_hesit_lover", when = { topic = "lover", requiresTokens = { "target.name" } }, lines = { "{target.name}, please - it's me! Back up, I can't do this!", "Stop, {target.name}! Stay back - don't make me swing!" } },
-            { id = "ph_hesit_friend", when = { topic = "friend", requiresTokens = { "target.name" } }, lines = { "Damn it, {target.name}, stay back! I can't - get back!", "{target.name}, stop! Hold 'em off - I can't hit 'em yet!" } },
-            { id = "ph_hesit_squad", when = { requiresTokens = { "target.name" } }, lines = { "Easy - stay back, {target.name}! Keep 'em off me!", "Back off, {target.name}! Damn it, I know you!" } },
-            { id = "ph_hesit_default", tier = "fallback", lines = { "Stay back! Don't make me do this!", "Get back - I can't swing yet!" } },
+            { id = "ph_hesit_family", when = { topic = "family", requiresTokens = { "target.name" } }, lines = {
+                "Oh god, {target.name} turned... I can't swing at my own family! Get back!",
+                "No, {target.name}'s a walker now... I can't bring myself to kill them yet!",
+                "Stay back! I know {target.name}'s turned, just give me a second!",
+            } },
+            { id = "ph_hesit_lover", when = { topic = "lover", requiresTokens = { "target.name" } }, lines = {
+                "{target.name} turned... god, I can't swing at their face! Keep them back!",
+                "No, {target.name}'s gone - that's a zed now... I just can't hit them yet!",
+                "Hold off - {target.name} came back as one of them and my hands won't move!",
+            } },
+            { id = "ph_hesit_friend", when = { topic = "friend", requiresTokens = { "target.name" } }, lines = {
+                "Damn it, {target.name} turned into a walker - I can't swing at them yet!",
+                "Keep {target.name}'s corpse back! I know they turned, just give me a second!",
+                "Hell... {target.name}'s one of the dead now, I can barely raise my weapon!",
+                "Shove 'em back - that walker used to be {target.name}!",
+            } },
+            { id = "ph_hesit_squad", when = { requiresTokens = { "target.name" } }, lines = {
+                "Damn it, that walker's {target.name}! Give me a second before I put 'em down!",
+                "Hell... {target.name} turned on us - just shoving 'em back till I can swing!",
+                "That zed's {target.name}! Hard to swing at someone you just fought beside!",
+                "Keep {target.name}'s turned corpse off me - I need a breath to finish this!",
+                "Goddamn it, {target.name} came back as a rotter... push 'em back!",
+                "{target.name}'s turned! Freezing up for a second - shoving 'em away!",
+            } },
+            { id = "ph_hesit_default", tier = "fallback", lines = { "That walker used to be one of us - shoving 'em back!", "Damn it, they turned - give me a second to swing!" } },
         },
         ["semantic.corpse.mercy_kill"] = {
-            { id = "ph_mk_reply_named", when = { combatReactionRole = "reply", requiresTokens = { "target.name" } }, lines = { "You did the right thing - that wasn't {target.name} anymore.", "Had to be done. Let's keep moving." } },
-            { id = "ph_mk_reply_default", when = { combatReactionRole = "reply" }, lines = { "Nothing else we could do. Stay sharp.", "It's over. Keep your head up." } },
-            { id = "ph_mk_bond", when = { topic = { "family", "lover", "friend" }, requiresTokens = { "target.name" } }, lines = { "I'm sorry, {target.name}... rest easy now.", "God forgive me... sleep easy, {target.name}." } },
-            { id = "ph_mk_named", when = { requiresTokens = { "target.name" } }, lines = { "Rest easy, {target.name}. Had to be done.", "Damn it... sorry, {target.name}." } },
-            { id = "ph_mk_default", tier = "fallback", lines = { "It's done. Rest easy.", "Had to put 'em down." } },
+            { id = "ph_mk_reply_named", when = { combatReactionRole = "reply", requiresTokens = { "target.name" } }, lines = {
+                "You did the right thing - that walker wasn't {target.name} anymore.",
+                "Had to put {target.name} down for good. Let's keep moving.",
+                "Mercy killing that rotter was the only call. Stay sharp.",
+            } },
+            { id = "ph_mk_reply_default", when = { combatReactionRole = "reply" }, lines = { "Nothing else we could do once they turned. Stay sharp.", "It's over. Keep your head up." } },
+            { id = "ph_mk_bond", when = { topic = { "family", "lover", "friend" }, requiresTokens = { "target.name" } }, lines = {
+                "I'm sorry, {target.name}... couldn't let you stay like that. Rest easy.",
+                "God forgive me... sleep easy, {target.name}, you're free now.",
+                "Had to put you down, {target.name}... rest in peace.",
+            } },
+            { id = "ph_mk_named", when = { requiresTokens = { "target.name" } }, lines = {
+                "Rest easy, {target.name}. Couldn't leave you shambling around.",
+                "Damn it... sorry, {target.name}. Stay down for good this time.",
+                "Put {target.name} to rest. Hate doing that to our own.",
+            } },
+            { id = "ph_mk_default", tier = "fallback", lines = { "Put 'em to rest. Stay down.", "Had to put the turned one down." } },
         },
         ["semantic.corpse.death_witness"] = {
             { id = "ph_dw_reply_bond", when = { combatReactionRole = "reply", topic = { "family", "lover", "friend" }, requiresTokens = { "target.name" } }, lines = { "Stay with me - we can't save {target.name} now, keep moving!", "Don't freeze up! We have to get out of here!" } },

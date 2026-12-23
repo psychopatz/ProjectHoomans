@@ -175,20 +175,58 @@ function Combat.TryMelee(record, zombie, target)
                     or Tactics.ShouldUseGroundFinisher(record, target) == true
                 )
             if groundSafe then
-                damage = isBarehand
-                    and (tonumber(profile.unarmedGroundDamage)
-                        or Const.UNARMED_GROUND_DAMAGE)
-                    or damage * 1.15
-                anim = Unarmed and Unarmed.PlayGroundAttack and Unarmed.PlayGroundAttack(zombie, record, zombieTarget, { deferAudio = true }) or "PNC_Attack2HStamp"
+                -- Smart boot stomp vs. urgent ground weapon strike:
+                -- Conserve melee weapon durability with a 0-wear boot stomp
+                -- when no standing threat is pressuring (or weapon is < 35%
+                -- durability / unarmed). Under standing pressure, use a fast
+                -- 1.35x weapon ground strike to finish the target quickly.
+                local report = Tactics and Tactics.Internal
+                    and Tactics.Internal.AssessThreat
+                    and Tactics.Internal.AssessThreat(record, target) or nil
+                local standingPressure = tonumber(report and report.standingPressureCount)
+                if standingPressure == nil then
+                    standingPressure = tonumber(report and report.pressureCount) or 0
+                end
+                local lowWeaponCond = false
+                if not isBarehand and weaponItem
+                    and weaponItem.getCondition and weaponItem.getConditionMax
+                then
+                    local cMax = tonumber(weaponItem:getConditionMax()) or 0
+                    local cCur = tonumber(weaponItem:getCondition()) or cMax
+                    lowWeaponCond = cMax > 0 and (cCur / cMax) < 0.35
+                end
+                local useBootStomp = isBarehand
+                    or standingPressure == 0
+                    or lowWeaponCond
+                if useBootStomp then
+                    damage = math.max(
+                        tonumber(profile.unarmedGroundDamage) or Const.UNARMED_GROUND_DAMAGE or 14,
+                        14
+                    )
+                    anim = "PNC_Attack2HStamp"
+                    if Unarmed and Unarmed.PlayGroundAttack then
+                        Unarmed.PlayGroundAttack(zombie, record, zombieTarget, { deferAudio = true })
+                    end
+                else
+                    damage = damage * 1.35
+                    anim = Unarmed and Unarmed.PlayGroundAttack
+                        and Unarmed.PlayGroundAttack(zombie, record, zombieTarget, { deferAudio = true })
+                        or "PNC_Attack2HFloor"
+                end
                 attackAudio = Internal.resolveMeleeAudio
                     and Internal.resolveMeleeAudio(
                         record,
-                        weaponItem,
+                        useBootStomp and nil or weaponItem,
                         equipmentInfo,
                         "ground",
                         anim
                     )
                     or nil
+                local groundExtra = {
+                    noWeaponWear = useBootStomp == true,
+                    tagTeamStomp = target.pivotReason == "tag_team_stomp",
+                }
+                if attackAudio then groundExtra.audio = attackAudio end
                 Internal.buildAttackAction(
                     record,
                     target,
@@ -197,9 +235,9 @@ function Combat.TryMelee(record, zombie, target)
                     anim,
                     damage,
                     skillID,
-                    attackAudio and { audio = attackAudio } or nil
+                    groundExtra
                 )
-                return true, "ground_attack_started"
+                return true, useBootStomp and "ground_stomp_started" or "ground_attack_started"
             end
         end
     end

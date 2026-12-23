@@ -98,11 +98,16 @@ function H.TryHandle(record, zombie, now)
         return true, retreatState
     end
     if (retreatReason == "retreat_complete"
-            or retreatReason == "retreat_safe_radius")
+            or retreatReason == "retreat_safe_radius"
+            or retreatReason == "herd_thin_opportunity"
+            or retreatReason == "horde_pull_clear")
         and retreatState.lowStaminaPhase ~= "recover"
         and not (CombatTactics.NeedsRecoveryRetreat
             and CombatTactics.NeedsRecoveryRetreat(record) == true)
     then
+        -- Refresh combatTarget after ContinueLockedRetreat because
+        -- herd_thin_opportunity updates record.runtime.target to the straggler.
+        combatTarget = record.runtime and record.runtime.target or combatTarget
         if combatTarget
             and (combatTarget.kind == "zombie"
                 or combatTarget.kind == "npc"

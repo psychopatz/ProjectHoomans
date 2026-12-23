@@ -61,7 +61,43 @@ function PlayerDamage.Apply(record, zombie, attacker, weapon,
         end
         return false, "colonist_protected"
     end
-    amount = PlayerDamage.ScaleDamage(reportedDamage, weapon)
+    local targetDowned = (record.health and record.health.state == "incapacitated")
+        or (zombie.isOnFloor and zombie:isOnFloor() == true)
+        or (zombie.isProne and zombie:isProne() == true)
+        or (zombie.isCrawling and zombie:isCrawling() == true)
+        or false
+    -- Standing player shoves are knockback/interrupts, never lethal weapon-scaled
+    -- hits. Only ground stomps against an already-downed/prone NPC deal boot damage.
+    if isShove == true and not targetDowned then
+        Runtime.RestoreEngineBuffer(zombie, record)
+        if record.alive ~= false then
+            if Runtime.GrantHitReactionLease then
+                Runtime.GrantHitReactionLease(zombie, true)
+            end
+            if attacker then
+                local hostileClass = Const and Const.TACTICAL_CLASS_HOSTILE or "hostile"
+                local method = record.tacticalClass == hostileClass
+                    and "OnHostileAttackedByPlayer"
+                    or "OnFriendlyPushOrStrike"
+                notifyAssaultSemantics(method, record, attacker, {
+                    isShove = true,
+                    weapon = weapon,
+                    weaponFullType = Runtime.GetFullType(weapon),
+                    damage = 0,
+                    source = source,
+                })
+            end
+            return true, "shoved"
+        end
+        return false, "invalid_target"
+    end
+    if isShove == true and targetDowned then
+        amount = PlayerDamage.ScaleStompDamage
+            and PlayerDamage.ScaleStompDamage(attacker, reportedDamage)
+            or 8
+    else
+        amount = PlayerDamage.ScaleDamage(reportedDamage, weapon)
+    end
     if amount <= 0 then
         Runtime.RestoreEngineBuffer(zombie, record)
         if isShove == true and attacker and record.alive ~= false then

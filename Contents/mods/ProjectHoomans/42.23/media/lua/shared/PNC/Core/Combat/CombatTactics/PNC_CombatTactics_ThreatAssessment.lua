@@ -126,6 +126,10 @@ function Internal.AssessThreat(record, target)
     local worldSurroundedCount
     local worldPressureCount
     local worldHordeCount
+    local standingWorldSurrounded = 0
+    local standingWorldPressure = 0
+    local standingWorldHorde = 0
+    local groundedNearbyCount = 0
     local report
     if cached
         and cached.targetKey == targetKey
@@ -180,6 +184,7 @@ function Internal.AssessThreat(record, target)
     local rz = tonumber(record.z) or 0
     local frame = Perception and type(Perception.GetZombieFrame) == "function"
         and Perception.GetZombieFrame(record, maxRad) or nil
+    local isGroundTargetFn = PNC.CombatUnarmed and PNC.CombatUnarmed.IsGroundTarget or nil
     if type(frame) == "table" and type(frame.entries) == "table" then
         worldSurroundedCount = 0
         worldPressureCount = 0
@@ -191,14 +196,32 @@ function Internal.AssessThreat(record, target)
             if dSq > maxSq then
                 break
             end
+            local isDowned = isGroundTargetFn ~= nil
+                and entry.zombie ~= nil
+                and isGroundTargetFn(entry.zombie) == true
             if dSq <= hSq then
                 worldHordeCount = worldHordeCount + 1
+                if not isDowned then
+                    standingWorldHorde = standingWorldHorde + 1
+                end
                 if entry.x ~= nil and entry.y ~= nil then
                     appendThreatPoint(report, tonumber(entry.x), tonumber(entry.y))
                 end
             end
-            if dSq <= pSq then worldPressureCount = worldPressureCount + 1 end
-            if dSq <= sSq then worldSurroundedCount = worldSurroundedCount + 1 end
+            if dSq <= pSq then
+                worldPressureCount = worldPressureCount + 1
+                if isDowned then
+                    groundedNearbyCount = groundedNearbyCount + 1
+                else
+                    standingWorldPressure = standingWorldPressure + 1
+                end
+            end
+            if dSq <= sSq then
+                worldSurroundedCount = worldSurroundedCount + 1
+                if not isDowned then
+                    standingWorldSurrounded = standingWorldSurrounded + 1
+                end
+            end
         end
         -- Only run visible counts when physical zombies actually exist in horde radius.
         if worldHordeCount > 0 then
@@ -222,6 +245,9 @@ function Internal.AssessThreat(record, target)
         worldSurroundedCount = Internal.CountWorldZombies(record, surroundRad)
         worldPressureCount = Internal.CountWorldZombies(record, pressureRad)
         worldHordeCount = Internal.CountWorldZombies(record, hordeRad)
+        standingWorldSurrounded = worldSurroundedCount
+        standingWorldPressure = worldPressureCount
+        standingWorldHorde = worldHordeCount
         if worldHordeCount > 0 or worldPressureCount > 0 then
             visiblePressureCount = Internal.CountVisibleZombies(record, pressureRad)
             visibleHordeCount = Internal.CountVisibleZombies(record, hordeRad)
@@ -298,6 +324,10 @@ function Internal.AssessThreat(record, target)
     report.surroundedCount = worldSurroundedCount + humanSurroundedCount
     report.pressureCount = worldPressureCount + humanPressureCount
     report.hordeCount = worldHordeCount + humanHordeCount
+    report.standingSurroundedCount = standingWorldSurrounded + humanSurroundedCount
+    report.standingPressureCount = standingWorldPressure + humanPressureCount
+    report.standingHordeCount = standingWorldHorde + humanHordeCount
+    report.groundedNearbyCount = groundedNearbyCount
     report.visiblePressureCount = visiblePressureCount + humanPressureCount
     report.visibleHordeCount = visibleHordeCount + humanHordeCount
     report.targetCrowdCount = targetCrowdCount
@@ -306,6 +336,8 @@ function Internal.AssessThreat(record, target)
     local tactical = type(runtime.combatTactical) == "table" and runtime.combatTactical or {}
     tactical.surrounded = report.surroundedCount
     tactical.pressure = report.pressureCount
+    tactical.standingPressure = report.standingPressureCount
+    tactical.groundedNearby = report.groundedNearbyCount
     tactical.visiblePressure = report.visiblePressureCount
     tactical.horde = report.hordeCount
     tactical.visibleHorde = report.visibleHordeCount

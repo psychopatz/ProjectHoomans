@@ -31,6 +31,11 @@ local function finite(v) return S.Finite(v) end
 
 function S.OnTargetChanged(event, record)
     if type(event) ~= "table" or type(record) ~= "table" then return false, "target_event_invalid" end
+    if (type(record.fleeState) == "table" and record.fleeState.active == true)
+        or (record.health and record.health.state == "incapacitated")
+    then
+        return false, "speaker_fleeing_or_downed"
+    end
     local target = event.target
     local kind = tostring(type(target) == "table" and target.kind or "")
     if type(target) ~= "table" or not VALID_KINDS[kind] then return false, "target_kind_unsupported" end

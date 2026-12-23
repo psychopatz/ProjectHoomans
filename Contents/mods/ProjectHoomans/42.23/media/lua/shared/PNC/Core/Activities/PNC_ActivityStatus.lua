@@ -247,8 +247,19 @@ Status.Register("survival_state", 100, function(record)
         return activity("dead", "UI_PNC_Activity_Dead", "Dead")
     end
     if record.health and record.health.state == "incapacitated" then
-        return activity("incapacitated",
-            "UI_PNC_Activity_Incapacitated", "Incapacitated")
+        local phase = PNC.Health and type(PNC.Health.ResolveVitalityPhase) == "function"
+            and PNC.Health.ResolveVitalityPhase(record)
+            or tostring(record.health.vitalityPhase or "fresh")
+        if phase == "mauled" then
+            return activity("incapacitated", "UI_PNC_Activity_BeingMauled", "Being Mauled!")
+        elseif phase == "critical" then
+            return activity("incapacitated", "UI_PNC_Activity_Dying", "Dying")
+        elseif phase == "fading" then
+            return activity("incapacitated", "UI_PNC_Activity_BleedingOut", "Bleeding Out")
+        elseif phase == "stabilized" then
+            return activity("incapacitated", "UI_PNC_Activity_Stabilized", "Stabilized")
+        end
+        return activity("incapacitated", "UI_PNC_Activity_Downed", "Downed")
     end
 end)
 

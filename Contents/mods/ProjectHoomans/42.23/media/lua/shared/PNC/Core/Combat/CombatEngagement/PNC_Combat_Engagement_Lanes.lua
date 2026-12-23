@@ -183,16 +183,17 @@ local function handleMelee(context, debugMode, allowApproach)
     local needsRecovery = reason == "stamina_exhausted"
         or (Tactics and Tactics.NeedsRecoveryRetreat
             and Tactics.NeedsRecoveryRetreat(context.record) == true)
-    -- Emergent Horde Pull & Herd-Thinning arbitration:
-    -- Never march head-first into a dense cluster or ping-pong left/right.
-    -- Commit to one smooth open pull heading, then snap-turn to kill isolated
-    -- leading-edge stragglers ("thin") whenever they separate from the pack.
+    -- Reactive tag-team ground stomp & close-range shove-and-peel:
+    -- 1. If a player or teammate knocked down/crawled a zombie within 3.2 tiles
+    --    and standing threats are safe (no standing zombie inside 1.7 tiles),
+    --    pivot opportunistically to stomp/finish it before it stands back up.
+    -- 2. Against a dense standing horde, shove-and-pull even if zombies already
+    --    closed inside commitRange, instead of facetanking inside the pack.
     local swarmChargeBlocked = false
     if allowApproach ~= false
         and not needsRecovery
         and context.target
         and context.target.kind == "zombie"
-        and (tonumber(context.distance) or 0) > commitRange
         and Tactics
         and Tactics.Internal
         and type(Tactics.Internal.AssessThreat) == "function"
@@ -202,15 +203,55 @@ local function handleMelee(context, debugMode, allowApproach)
             and Tactics.Internal.EnsureRetreatState(context.record) or nil
         local report = Tactics.Internal.AssessThreat(context.record, context.target)
         local targetCrowd = tonumber(report and report.targetCrowdCount) or 0
-        local hordeCount = tonumber(report and report.hordeCount) or 0
-        local pressureCount = tonumber(report and report.pressureCount) or 0
-        local surroundedCount = tonumber(report and report.surroundedCount) or 0
+        local hordeCount = tonumber(report and report.standingHordeCount)
+            or tonumber(report and report.hordeCount) or 0
+        local pressureCount = tonumber(report and report.standingPressureCount)
+            or tonumber(report and report.pressureCount) or 0
+        local surroundedCount = tonumber(report and report.standingSurroundedCount)
+            or tonumber(report and report.surroundedCount) or 0
         local staminaRatio = tonumber(report and report.staminaRatio) or 1.0
         local style = Tactics.GetCombatStyleProfile
             and Tactics.GetCombatStyleProfile(context.record, nowMs) or nil
         local crowdDelta = tonumber(style and style.crowdToleranceDelta) or 0
         local crowdLimit = math.max(2, (tonumber(Const.COMBAT_TARGET_CROWD_COUNT) or 3) + crowdDelta)
         local hordeLimit = math.max(3, (tonumber(Const.COMBAT_HORDE_COUNT) or 4) + crowdDelta)
+        local groundMax = tonumber(style and style.groundFinishPressureMax) or 1
+
+        -- Opportunistic tag-team stomp / crawler finish when standing threats are safe.
+        if surroundedCount == 0
+            and pressureCount <= groundMax
+            and Tactics.FindOpportunisticGroundTarget
+            and not (Tactics.IsGroundTarget and Tactics.IsGroundTarget(context.target))
+        then
+            local stompTarget = Tactics.FindOpportunisticGroundTarget(
+                context.record, 3.2, groundMax
+            )
+            if stompTarget then
+                context.target = stompTarget
+                if Common and Common.SetCombatTarget then
+                    Common.SetCombatTarget(context.record, stompTarget, "tag_team_stomp")
+                end
+                if Internal.RefreshDistance then
+                    Internal.RefreshDistance(context)
+                else
+                    context.distance = math.sqrt(tonumber(stompTarget.distSq) or 0)
+                end
+                if context.record.runtime and context.record.runtime.combatTactical then
+                    context.record.runtime.combatTactical.pivotReason = "tag_team_stomp"
+                end
+                attacked, reason = Combat.TryMelee(
+                    context.record,
+                    context.zombie,
+                    context.target
+                )
+                if attacked then
+                    clearRetreatFor(context)
+                    haltForAttack(context, "attacking_melee")
+                    setDebug(context, "attacking_melee", debugMode)
+                    return true
+                end
+            end
+        end
 
         -- Respect an active herd-thinning commit while the chosen straggler
         -- stays isolated and the trailing pack has not closed in.
@@ -222,7 +263,34 @@ local function handleMelee(context, debugMode, allowApproach)
             and pressureCount < 3
             and surroundedCount < 2
 
-        if not thinCommitActive and (targetCrowd >= crowdLimit or hordeCount >= hordeLimit) then
+        local denseThreat = targetCrowd >= crowdLimit
+            or hordeCount >= hordeLimit
+            or surroundedCount >= 2
+        if not thinCommitActive
+            and denseThreat
+            and (
+                (tonumber(context.distance) or 0) > commitRange
+                or hordeCount >= hordeLimit
+                or surroundedCount >= 2
+            )
+        then
+            -- Close-range shove-and-peel: if a dense pack already closed inside
+            -- shove range, shove one back to make room before pulling out.
+            local shoveRange = tonumber(Const.COMBAT_SHOVE_RANGE) or 1.35
+            if (tonumber(context.distance) or math.huge) <= shoveRange
+                and surroundedCount >= 1
+                and Combat and Combat.TryShove
+                and not (Tactics.IsGroundTarget and Tactics.IsGroundTarget(context.target))
+            then
+                local shoved = Combat.TryShove(
+                    context.record, context.zombie, context.target, "swarm_peel_shove"
+                )
+                if shoved then
+                    haltForAttack(context, "swarm_peel_shove")
+                    setDebug(context, "swarm_peel_shove", "melee")
+                    return true
+                end
+            end
             local inPullDwell = rState ~= nil
                 and rState.herdPhase == "pull"
                 and (nowMs - (tonumber(rState.herdPhaseEnteredAt) or 0)) < 1200

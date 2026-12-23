@@ -43,15 +43,28 @@ local function refreshPresenceBodies()
     if sync and sync.RefreshBodyMap then sync.RefreshBodyMap(nowMs()) end
 end
 
+local okOutline, WorldOutline = pcall(require, "PsychopatzCore/Preview/PC_WorldOutline")
+WorldOutline = okOutline and WorldOutline or (PsychopatzCore and PsychopatzCore.WorldOutline or nil)
+
 local function clearOutline(playerIndex, zombie)
+    if not zombie then return end
+    if WorldOutline and type(WorldOutline.Clear) == "function" then
+        WorldOutline.Clear("inline_chat", playerIndex, zombie)
+        return
+    end
     local hub = PNC.ContextHub
-    if zombie and zombie.setOutlineHighlight
+    if zombie.setOutlineHighlight
         and not (hub and hub.IsHighlighting and hub.IsHighlighting(playerIndex, zombie)) then
         zombie:setOutlineHighlight(playerIndex, false)
     end
 end
 
 function Targets.ClearHighlights(playerIndex)
+    if WorldOutline and type(WorldOutline.ClearOwner) == "function" then
+        WorldOutline.ClearOwner("inline_chat", playerIndex)
+        State.highlightedZombies = {}
+        return
+    end
     for _, zombie in pairs(State.highlightedZombies or {}) do
         clearOutline(playerIndex, zombie)
     end
@@ -65,11 +78,15 @@ function Targets.RefreshHighlights(playerIndex)
     for _, entry in ipairs(State.entries or {}) do
         local id = tostring(entry and entry.id or "")
         local zombie = resolveZombie(entry)
-        if id ~= "" and zombie and zombie.setOutlineHighlight then
+        if id ~= "" and zombie then
             current[id] = zombie
-            zombie:setOutlineHighlight(playerIndex, true)
-            if zombie.setOutlineHighlightCol then
-                zombie:setOutlineHighlightCol(playerIndex, c.r, c.g, c.b, c.a)
+            if WorldOutline and type(WorldOutline.Set) == "function" then
+                WorldOutline.Set("inline_chat", playerIndex, zombie, c, 80)
+            elseif zombie.setOutlineHighlight then
+                zombie:setOutlineHighlight(playerIndex, true)
+                if zombie.setOutlineHighlightCol then
+                    zombie:setOutlineHighlightCol(playerIndex, c.r, c.g, c.b, c.a)
+                end
             end
         end
     end

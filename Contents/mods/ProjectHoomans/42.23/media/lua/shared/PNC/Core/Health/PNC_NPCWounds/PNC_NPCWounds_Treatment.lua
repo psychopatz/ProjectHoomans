@@ -46,6 +46,14 @@ function Wounds.FindRemovableHealedDressing(record)
     return nil
 end
 
+local okUtil, PCUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
+PCUtil = okUtil and PCUtil or nil
+
+local function compareTreatableWounds(a, b)
+    if a._urg ~= b._urg then return a._urg > b._urg end
+    return a._order < b._order
+end
+
 function Wounds.GetTreatableWounds(record, options)
     local body = Wounds.Ensure(record)
     local output = {}
@@ -57,10 +65,11 @@ function Wounds.GetTreatableWounds(record, options)
         end
     end
     if #output > 1 then
-        table.sort(output, function(a, b)
-            if a._urg ~= b._urg then return a._urg > b._urg end
-            return a._order < b._order
-        end)
+        if PCUtil and type(PCUtil.sort) == "function" then
+            PCUtil.sort(output, compareTreatableWounds)
+        else
+            table.sort(output, compareTreatableWounds)
+        end
     end
     return output
 end

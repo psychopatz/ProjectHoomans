@@ -64,6 +64,15 @@ local function clearManagedState(record, zombie)
         if record.colonyOwned == true or record.recruited == true then
             modData.PNC_ReanimatedColonyOwned = true
         end
+        if record.ownerOnlineID ~= nil then
+            modData.PNC_ReanimatedOwnerOnlineID = tonumber(record.ownerOnlineID)
+        end
+        if record.ownerUsername and tostring(record.ownerUsername) ~= "" then
+            modData.PNC_ReanimatedOwnerUsername = tostring(record.ownerUsername)
+        end
+        if record.abstractGroupId and tostring(record.abstractGroupId) ~= "" then
+            modData.PNC_ReanimatedGroupId = tostring(record.abstractGroupId)
+        end
     end
     for i = 1, #CONTROL_VARIABLES do
         if zombie.clearVariable then
@@ -246,17 +255,32 @@ function Lifecycle.SpawnReanimatedZombie(record, corpse)
         if zombie.DoZombieStats then zombie:DoZombieStats() end
         Internal.removeCorpse(corpse)
     end
+    local victimSnap = {
+        id = tostring(record.id),
+        name = tostring(record.name or record.displayName or "Unknown NPC"),
+        displayName = tostring(record.displayName or record.name or "Unknown NPC"),
+        x = (zombie and zombie.getX and tonumber(zombie:getX())) or tonumber(record.x) or 0,
+        y = (zombie and zombie.getY and tonumber(zombie:getY())) or tonumber(record.y) or 0,
+        z = (zombie and zombie.getZ and tonumber(zombie:getZ())) or tonumber(record.z) or 0,
+        factionID = record.factionID or (record.affiliation and record.affiliation.factionID) or nil,
+        affiliation = record.affiliation,
+        ownerOnlineID = record.ownerOnlineID,
+        ownerUsername = record.ownerUsername,
+        abstractGroupId = record.abstractGroupId,
+        colonyOwned = record.colonyOwned == true,
+        recruited = record.recruited == true,
+    }
     if not Lifecycle.ReleaseReanimatedNPC(record, zombie) then
         return false, "release_failed"
     end
     local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.OnNPCReanimated) == "function" then
-        pcall(beats.OnNPCReanimated, record, zombie, now)
+        pcall(beats.OnNPCReanimated, victimSnap, zombie, now)
     end
     if PNC.CombatMoraleService
         and type(PNC.CombatMoraleService.OnAllyDowned) == "function"
     then
-        PNC.CombatMoraleService.OnAllyDowned(record, "reanimated", {
+        PNC.CombatMoraleService.OnAllyDowned(victimSnap, "reanimated", {
             now = now,
             threatCount = 3,
             panic = 0.72,

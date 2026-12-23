@@ -141,6 +141,31 @@ local function announceBiteStart(entry, record, now)
     )
 end
 
+function ZombieAggro.CountActiveEaters(npcId)
+    local bites = State and State.bites or nil
+    if not npcId or type(bites) ~= "table" then return 0 end
+    local key = tostring(npcId)
+    local count = 0
+    for _, entry in pairs(bites) do
+        if entry and entry.isEatingDowned == true
+            and tostring(entry.npcId or "") == key
+            and entry.phase ~= "release"
+            and entry.phase ~= "finished"
+        then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+local function chooseEatDownedBump()
+    local onKnees = true
+    if type(ZombRand) == "function" then
+        onKnees = ZombRand(3) ~= 0
+    end
+    return onKnees and "PNC_ZombieEatDownedOnKnees" or "PNC_ZombieEatDowned"
+end
+
 function ZombieAggro.TryStartBite(zombie, npcBody, record)
     local zombieId
     local now
@@ -198,6 +223,64 @@ function ZombieAggro.TryStartBite(zombie, npcBody, record)
             )
         end
         return false
+    end
+    -- Incapacitated NPCs enter a looped zombie-eating feast (up to 3 feeders,
+    -- matching vanilla getEatingZombies().size() < 3) that drains invisible
+    -- vitality and hands off seamlessly to vanilla ZombieEatBodyState on death.
+    if record.health and record.health.state == "incapacitated" then
+        local maxEaters = tonumber(Const and Const.VITALITY_MAX_EATERS) or 3
+        if ZombieAggro.CountActiveEaters(record.id) >= maxEaters then
+            return false
+        end
+        local eatBump = chooseEatDownedBump()
+        local prevNoTeeth = configureAttack(zombie, npcBody)
+        entry = {
+            zombieId = zombieId,
+            npcId = record.id,
+            zombie = zombie,
+            npcBody = npcBody,
+            bumpType = eatBump,
+            visualBumpType = eatBump,
+            phase = "eating",
+            isEatingDowned = true,
+            startedAt = now,
+            applyAt = now,
+            clearAt = now + 60000,
+            lastBloodAt = now,
+            lastSoundAt = now,
+            appliedDamage = true,
+            broadcastClear = false,
+            previousNoTeeth = prevNoTeeth,
+        }
+        State.bites[zombieId] = entry
+        record.runtime = record.runtime or {}
+        record.runtime.activeEaterCount = ZombieAggro.CountActiveEaters(record.id)
+        record.runtime.grappleHoldUntil = now + 1500
+        if zombie.faceThisObject then zombie:faceThisObject(npcBody) end
+        BiteInternal.DispatchBitePhase(
+            zombie,
+            npcBody,
+            record,
+            "impact",
+            eatBump,
+            "bite",
+            "PNC_NPCBiteReactLow",
+            "front",
+            now,
+            "ZombieBite"
+        )
+        if PNC.Health and PNC.Health.ResolveVitalityPhase then
+            local prevPhase = record.health.vitalityPhase
+            record.health.vitalityPhase = "mauled"
+            if prevPhase ~= "mauled"
+                and PNC.SocialEventHooks
+                and type(PNC.SocialEventHooks.OnIncapacitatedStatusChanged) == "function"
+            then
+                pcall(PNC.SocialEventHooks.OnIncapacitatedStatusChanged, record, "vitality_mauled")
+            end
+        end
+        BiteInternal.SetBiteDiagnostic(record, entry, "eating_downed")
+        return true
     end
     bumpType = chooseBumpType(npcBody, record)
     entry = createEntry(
