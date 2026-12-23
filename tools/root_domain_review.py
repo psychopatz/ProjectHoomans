@@ -33,8 +33,8 @@ from tools.test_estate_audit import (  # noqa: E402
 DOMAIN_DEFINITIONS = {
     "root_lua:semantic": {
         "owners": [
-            "PNC/Semantics/ catalog, IR-facing policy, context, and adapters",
-            "client PNC/Semantics/DialogueInput composition and response queue",
+            "PNC/ConvoEngine/ catalog, IR-facing policy, context, and adapters",
+            "client PNC/ConvoEngine/Dialogue/Input composition and response queue",
         ],
         "callers": [
             "tests/run_tests.py isolated Lua process",

@@ -136,7 +136,7 @@ EVIDENCE_BACKED_REPAIRS = {
 CANONICAL_BOUNDARY_ENTRIES = {
     "tests/refactor_binding_smoke.py": {
         "evidence": [
-            "--all scans every maintained 42.20 Lua file for file-scoped helper leaks",
+            "--all scans every maintained 42.23 Lua file for file-scoped helper leaks",
             "the scan caught and validated a real split ownership defect in the first P1 repair batch",
         ],
         "overlap": "no equivalent high-level fixture proves Lua file-scope/private-helper binding",
@@ -521,7 +521,7 @@ def build_manifest(lua_reports: Iterable[Path]) -> dict[str, Any]:
                 "classification": "KEEP_BOUNDARY_SPECIFIC",
                 "finalDisposition": "retained_canonical",
                 "productionSubjectsInspected": [
-                    "maintained 42.20 Lua estate file-scoped helper ownership"
+                    "maintained 42.23 Lua estate file-scoped helper ownership"
                 ],
                 "callersInspected": [
                     "tests/refactor_binding_smoke.py changed-file mode",
@@ -531,7 +531,7 @@ def build_manifest(lua_reports: Iterable[Path]) -> dict[str, Any]:
                     "static cross-file private-helper binding and module ownership"
                 ],
                 "assertionPurpose": {
-                    "scan": "all maintained 42.20 Lua files",
+                    "scan": "all maintained 42.23 Lua files",
                     "findingType": "cross-file private helper reference",
                 },
                 "overlapCandidates": [

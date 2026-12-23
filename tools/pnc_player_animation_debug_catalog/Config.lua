@@ -6,7 +6,7 @@ function Provider.build(arguments)
     pzRoot = string.gsub(pzRoot, "/+$", "")
 
     local outputPath = arguments and arguments[2]
-        or "Contents/mods/ProjectHoomans/42.20/media/lua/client/PNC/Debug/"
+        or "Contents/mods/ProjectHoomans/42.23/media/lua/client/PNC/Debug/"
             .. "PNC_PlayerAnimationDebugCatalog.lua"
     local modRoot = arguments and arguments[3]
         or os.getenv("PNC_MOD_ROOT") or "Contents/mods/ProjectHoomans"

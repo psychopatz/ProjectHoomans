@@ -150,7 +150,7 @@ local function boundedInventory(context, inventory)
     for itemID in pairs(type(source.items) == "table" and source.items or {}) do
         itemIDs[#itemIDs + 1] = tostring(itemID)
     end
-    table.sort(itemIDs)
+    table.sort(itemIDs, function(a, b) return tostring(a) < tostring(b) end)
     for index = 1, math.min(#itemIDs, 512) do
         local itemID = itemIDs[index]
         local item = source.items[itemID]

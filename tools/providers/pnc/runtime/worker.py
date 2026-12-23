@@ -77,8 +77,7 @@ class LuaSemanticWorker(SemanticWorker):
                 self.config, candidate_overlay_root=root,
                 candidate_overlay_module=(candidate_overlay_module
                     if candidate_overlay_module is not None else
-                    ("PNC/Semantics/SemanticDialogueResponseCatalog/"
-                     "PNC_SemanticDialogueResponseCatalog_FlowGreeting")),
+                    "PNC/ConvoEngine/Dialogue/ResponseCatalog"),
             )
         effective_launch_spec = launch_spec or build_worker_launch_spec(self.config)
         if launch_spec is None and self.config.provider_worker_script is not None:

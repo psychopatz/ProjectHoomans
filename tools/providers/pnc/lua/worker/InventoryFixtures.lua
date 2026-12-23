@@ -45,7 +45,7 @@ function InventoryFixtures.inventoryIDs(inventory)
     for itemID in pairs(inventory and inventory.items or {}) do
         output[#output + 1] = tostring(itemID)
     end
-    table.sort(output)
+    table.sort(output, function(a, b) return tostring(a) < tostring(b) end)
     return output
 end
 

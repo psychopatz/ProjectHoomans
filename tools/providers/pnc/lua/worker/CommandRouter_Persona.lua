@@ -104,7 +104,7 @@ local function speechRealizationCatalog(context, options)
         for templateID in pairs(phraseContent.families or {}) do
             families[#families + 1] = tostring(templateID)
         end
-        table.sort(families)
+        table.sort(families, function(a, b) return tostring(a) < tostring(b) end)
     end
     local result = {
         schema = "pnc.speech.realization.catalog.v1",
@@ -183,7 +183,7 @@ local function personaCatalog(context, payload, options)
     for archetypeID in pairs(constants.ARCHETYPE_MODIFIERS or {}) do
         archetypes[#archetypes + 1] = archetypeID
     end
-    table.sort(archetypes)
+    table.sort(archetypes, function(a, b) return tostring(a) < tostring(b) end)
     local relationshipKinds = relationshipKindCatalog(context, payload)
     local speechRealization = speechRealizationCatalog(context, options)
     local factionConstants = PNC.FactionConstants or {}

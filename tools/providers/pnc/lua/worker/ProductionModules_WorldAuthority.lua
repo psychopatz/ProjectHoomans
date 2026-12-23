@@ -12,22 +12,22 @@ local function loadWorldAuthority(load)
     -- worker scenarios exercise the portable Core ledger and Hoomans owner
     -- adapter, rather than a JSON-only substitute.
     load(
-        "PsychopatzCore", "common",
+        "PsychopatzCore", "shared",
         "PsychopatzCore/WorldKnowledge/PsychopatzWorldFact.lua",
         "world_knowledge"
     )
     load(
-        "PsychopatzCore", "common",
+        "PsychopatzCore", "shared",
         "PsychopatzCore/WorldKnowledge/PsychopatzWorldFactLedger.lua",
         "world_knowledge"
     )
     load(
-        "PsychopatzCore", "common",
+        "PsychopatzCore", "shared",
         "PsychopatzCore/WorldKnowledge/PsychopatzActorWorldKnowledge.lua",
         "world_knowledge"
     )
     load(
-        "PsychopatzCore", "common",
+        "PsychopatzCore", "shared",
         "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge.lua",
         "world_knowledge"
     )
@@ -225,11 +225,6 @@ load(
     load(
         "ProjectHoomans", "shared",
         "PNC/Core/Factions/PNC_FactionNameGenerator.lua",
-        "recruitment_authority"
-    )
-    load(
-        "ProjectHoomans", "shared",
-        "PNC/Core/Factions/PNC_FactionEmblems.lua",
         "recruitment_authority"
     )
     load(

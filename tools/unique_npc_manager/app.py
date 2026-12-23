@@ -39,7 +39,7 @@ def default_paths() -> dict[str, str]:
             / "Contents"
             / "mods"
             / "ProjectHoomans"
-            / "42.20"
+            / "42.23"
             / "media"
             / "lua"
             / "shared"

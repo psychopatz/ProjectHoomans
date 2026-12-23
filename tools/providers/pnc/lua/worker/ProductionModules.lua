@@ -5,8 +5,13 @@ local ProductionModules = {}
 function ProductionModules.load(context)
     local Runtime = context.Runtime
     local repository = context.repository
-    local testSource = repository .. "/tests/support/test.lua"
-    local Test = dofile(testSource)
+    local coreRepo = context.coreRepository or os.getenv("SEMANTIC_HARNESS_CORE_REPOSITORY")
+        or (repository .. "/../psychopatzCore")
+    local corePat = coreRepo .. "/?.lua"
+    if not string.find(package.path, corePat, 1, true) then
+        package.path = corePat .. ";" .. coreRepo .. "/?/init.lua;" .. package.path
+    end
+    local Test = dofile(coreRepo .. "/tools/test_kernel/lua/kernel.lua").forMod("ProjectHoomans")
     Test.addPackagePaths()
 
     -- Strictly worker-only candidate overlay, never loaded in game:
@@ -53,7 +58,7 @@ function ProductionModules.load(context)
         ["PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationMsgInput"] = "native_ui",
     }
     local headlessStubs = {
-        ["PNC/Semantics/PNC_SemanticTelemetryPrompt"] = {
+        ["PNC/ConvoEngine/PNC_SemanticTelemetryPrompt"] = {
             Offer = function() return false end,
         },
     }
@@ -157,14 +162,14 @@ function ProductionModules.load(context)
         "conversation_semantic_runtime"
     )
     for _, spoke in ipairs({
-        "PNC_SemanticDialogueInput_FrameSupport.lua",
-        "PNC_SemanticDialogueInput_NavigationFrames.lua",
-        "PNC_SemanticDialogueInput_SubmissionFrames.lua",
-        "PNC_SemanticDialogueInput_State.lua",
+        "Input_FrameSupport.lua",
+        "Input_NavigationFrames.lua",
+        "Input_SubmissionFrames.lua",
+        "Input_State.lua",
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "client",
-            "PNC/Semantics/" .. spoke,
+            "PNC/ConvoEngine/Dialogue/" .. spoke,
             "semantic_input_spoke"
         )
     end
@@ -184,20 +189,20 @@ function ProductionModules.load(context)
         "semantic_lifecycle_spoke"
     )
     for _, spoke in ipairs({
-        "PNC_SemanticDialogueInput_Lifecycle_Submission_Receipts.lua",
-        "PNC_SemanticDialogueInput_Lifecycle_Submission_Compound.lua",
-        "PNC_SemanticDialogueInput_Lifecycle_Submission_Single.lua",
-        "PNC_SemanticDialogueInput_Lifecycle_Submission_Gossip.lua",
+        "Input_Lifecycle_Submission_Receipts.lua",
+        "Input_Lifecycle_Submission_Compound.lua",
+        "Input_Lifecycle_Submission_Single.lua",
+        "Input_Lifecycle_Submission_Gossip.lua",
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "client",
-            "PNC/Semantics/" .. spoke,
+            "PNC/ConvoEngine/Dialogue/" .. spoke,
             "semantic_lifecycle_submission_spoke"
         )
     end
     load(
         "ProjectHoomans", "client",
-        "PNC/Semantics/PNC_SemanticCognitionClient.lua",
+        "PNC/ConvoEngine/PNC_SemanticCognitionClient.lua",
         "semantic_cognition"
     )
     load(

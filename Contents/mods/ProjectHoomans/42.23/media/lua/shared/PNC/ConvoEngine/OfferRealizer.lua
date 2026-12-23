@@ -13,9 +13,6 @@ function Realizer.BuildForPool(poolID, context, tokens, opts)
     local merged = {}
     for k, v in pairs(opts) do merged[k] = v end
     merged.lexicon = merged.lexicon or Lexicon
-    merged.generatedOffers = merged.generatedOffers or PNC.ConvoEngine.GeneratedOffers
-    merged.generatedOfferUses = merged.generatedOfferUses or PNC.ConvoEngine.GeneratedOfferUses
-    merged.offerBlueprints = merged.offerBlueprints or PNC.ConvoEngine.OfferBlueprints
     return CoreRealizer.BuildForPool(poolID, context, tokens, merged)
 end
 

@@ -35,7 +35,7 @@ local function loadConversationSemantic(load, registerEntryPointModule)
     )
     load(
         "ProjectHoomans", "shared",
-        "PNC/Semantics/PNC_SemanticTopicCatalog.lua",
+        "PNC/ConvoEngine/PNC_SemanticTopicCatalog.lua",
         "semantic_topic_catalog"
     )
     load(
@@ -72,15 +72,15 @@ local function loadConversationSemantic(load, registerEntryPointModule)
         "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer.lua",
         "conversation_composer"
     )
-    load("PsychopatzCore", "common_client", "PsychopatzCore/UI/Conversation/PsychopatzConversationText.lua", "conversation_text")
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticMarketSenseAdapter.lua", "inventory")
+    load("PsychopatzCore", "client", "PsychopatzCore/UI/Conversation/PsychopatzConversationText.lua", "conversation_text")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticMarketSenseAdapter.lua", "inventory")
     load("ProjectHoomans", "shared", "PNC/Gifts/PNC_GiftMarketSenseAdapter.lua", "inventory")
     load("ProjectHoomans", "shared", "PNC/Conversation/PNC_ConversationGifts.lua", "inventory")
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticInventoryQuery.lua", "inventory")
-    load("ProjectHoomans", "server", "PNC/Semantics/Inventory/PNC_SemanticItemSelector.lua", "inventory")
-    load("ProjectHoomans", "server", "PNC/Semantics/Inventory/PNC_SemanticInventoryQueryService.lua", "inventory")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticInventoryQuery.lua", "inventory")
+    load("ProjectHoomans", "server", "PNC/ConvoEngine/Inventory/PNC_SemanticItemSelector.lua", "inventory")
+    load("ProjectHoomans", "server", "PNC/ConvoEngine/Inventory/PNC_SemanticInventoryQueryService.lua", "inventory")
     load("ProjectHoomans", "shared", "PNC/ConvoEngine/ToolResultRealization.lua", "tool_result_realization")
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCatalog.lua", "semantic")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCatalog.lua", "semantic")
     for _, spoke in ipairs({
         "PNC_SemanticCatalog_QuestionPatterns_ContextQuestions_Environment.lua",
         "PNC_SemanticCatalog_QuestionPatterns_ContextQuestions_Medical.lua",
@@ -89,14 +89,14 @@ local function loadConversationSemantic(load, registerEntryPointModule)
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/SemanticCatalog/" .. spoke,
+            "PNC/ConvoEngine/SemanticCatalog/" .. spoke,
             "semantic_catalog_question_spoke"
         )
     end
 
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticEngineFacts.lua", "semantic")
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticEngineEvents.lua", "semantic")
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticAddressResolver.lua", "semantic")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticEngineFacts.lua", "semantic")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticEngineEvents.lua", "semantic")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticAddressResolver.lua", "semantic")
     load("ProjectHoomans", "shared", "PNC/ConvoEngine/Interaction/Lifecycle.lua", "semantic_lifecycle")
     registerEntryPointModule(
         "ProjectHoomans", "shared",
@@ -109,67 +109,32 @@ local function loadConversationSemantic(load, registerEntryPointModule)
         "semantic_lifecycle_spoke"
     )
     for _, spoke in ipairs({
-        "PNC_SemanticInteractionLifecycle_State_Storage.lua",
-        "PNC_SemanticInteractionLifecycle_State_Transitions.lua",
-        "PNC_SemanticInteractionLifecycle_State_Projections.lua",
-        "PNC_SemanticInteractionLifecycle_State_Persistence.lua",
+        "Lifecycle_State_Storage.lua",
+        "Lifecycle_State_Transitions.lua",
+        "Lifecycle_State_Projections.lua",
+        "Lifecycle_State_Persistence.lua",
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/" .. spoke,
+            "PNC/ConvoEngine/Interaction/" .. spoke,
             "semantic_lifecycle_state_spoke"
         )
     end
     load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/Policy.lua", "semantic")
     registerEntryPointModule(
         "ProjectHoomans", "shared",
-        "PNC/Semantics/PNC_SemanticValueBounds.lua",
+        "PNC/ConvoEngine/PNC_SemanticValueBounds.lua",
         "semantic_shared_mechanism"
     )
     for _, spoke in ipairs({
-        "PNC_SemanticDialogueFlowKernel_Storage.lua",
-        "PNC_SemanticDialogueFlowKernel_Matching.lua",
-        "PNC_SemanticDialogueFlowKernel_Preview.lua",
-        "PNC_SemanticDialogueFlowKernel_Commit.lua",
-        "PNC_SemanticDialogueFlowKernel_Results.lua",
+        "LocalResponse_Questions_Observations.lua",
+        "LocalResponse_Questions_Facts.lua",
+        "LocalResponse_Questions_Context.lua",
+        "LocalResponse_Questions_Conversation.lua",
     }) do
         registerEntryPointModule(
-            "ProjectHoomans", "shared", "PNC/Semantics/" .. spoke,
-            "semantic_flow_kernel_spoke"
-        )
-    end
-    for _, spoke in ipairs({
-        "PNC_SemanticDialogueLocalResponse_Questions_Observations.lua",
-        "PNC_SemanticDialogueLocalResponse_Questions_Facts.lua",
-        "PNC_SemanticDialogueLocalResponse_Questions_Context.lua",
-        "PNC_SemanticDialogueLocalResponse_Questions_Conversation.lua",
-    }) do
-        registerEntryPointModule(
-            "ProjectHoomans", "shared", "PNC/Semantics/" .. spoke,
+            "ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/" .. spoke,
             "semantic_response_questions_spoke"
-        )
-    end
-    for _, spoke in ipairs({
-        "PNC_SemanticDialogueResponseCatalog_Questions_IdentityActivity.lua",
-        "PNC_SemanticDialogueResponseCatalog_Questions_WellbeingMedical.lua",
-        "PNC_SemanticDialogueResponseCatalog_Questions_Needs.lua",
-        "PNC_SemanticDialogueResponseCatalog_Questions_FollowUps.lua",
-    }) do
-        registerEntryPointModule(
-            "ProjectHoomans", "shared",
-            "PNC/Semantics/SemanticDialogueResponseCatalog/" .. spoke,
-            "semantic_response_catalog_questions_spoke"
-        )
-    end
-    for _, spoke in ipairs({
-        "PNC_SemanticDialogueResponseCatalog_Social_Core.lua",
-        "PNC_SemanticDialogueResponseCatalog_Social_Conflict.lua",
-        "PNC_SemanticDialogueResponseCatalog_Social_Reactions.lua",
-    }) do
-        registerEntryPointModule(
-            "ProjectHoomans", "shared",
-            "PNC/Semantics/SemanticDialogueResponseCatalog/" .. spoke,
-            "semantic_response_catalog_social_spoke"
         )
     end
     -- The game composition loads this semantic event resolver through the
@@ -181,7 +146,7 @@ local function loadConversationSemantic(load, registerEntryPointModule)
         "PNC/ConvoEngine/Social/Reaction.lua",
         "semantic_event_resolver"
     )
-    load("ProjectHoomans", "client", "PNC/Semantics/PNC_SemanticCommandAdapter.lua", "semantic_adapter")
+    load("ProjectHoomans", "client", "PNC/ConvoEngine/PNC_SemanticCommandAdapter.lua", "semantic_adapter")
     for _, spoke in ipairs({
         "PNC_SemanticCommandAdapter_Registry.lua",
         "PNC_SemanticCommandAdapter_CompanionActions.lua",
@@ -191,17 +156,12 @@ local function loadConversationSemantic(load, registerEntryPointModule)
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "client",
-            "PNC/Semantics/" .. spoke,
+            "PNC/ConvoEngine/" .. spoke,
             "semantic_command_adapter_spoke"
         )
     end
-    load("ProjectHoomans", "client", "PNC/Semantics/PNC_SemanticTaskAdapter.lua", "semantic_adapter")
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticCapabilityCatalog.lua", "semantic")
-    load(
-        "ProjectHoomans", "shared",
-        "PNC/ConvoEngine/Dialogue/SuggestionPredicates.lua",
-        "semantic_suggestion_policy"
-    )
+    load("ProjectHoomans", "client", "PNC/ConvoEngine/PNC_SemanticTaskAdapter.lua", "semantic_adapter")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCapabilityCatalog.lua", "semantic")
     load(
         "ProjectHoomans", "shared",
         "PNC/ConvoEngine/Dialogue/Suggestions.lua",
@@ -213,14 +173,14 @@ local function loadConversationSemantic(load, registerEntryPointModule)
         "semantic_suggestions_spoke"
     )
     for _, spoke in ipairs({
-        "PNC_SemanticDialogueSuggestions_Capabilities_Core.lua",
-        "PNC_SemanticDialogueSuggestions_Capabilities_Companion.lua",
-        "PNC_SemanticDialogueSuggestions_Capabilities_Camp.lua",
-        "PNC_SemanticDialogueSuggestions_Capabilities_Rows.lua",
+        "Suggestions_Capabilities_Core.lua",
+        "Suggestions_Capabilities_Companion.lua",
+        "Suggestions_Capabilities_Camp.lua",
+        "Suggestions_Capabilities_Rows.lua",
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/" .. spoke,
+            "PNC/ConvoEngine/Dialogue/" .. spoke,
             "semantic_suggestions_capability_spoke"
         )
     end
@@ -240,14 +200,14 @@ local function loadConversationSemantic(load, registerEntryPointModule)
         "semantic_suggestions_spoke"
     )
     for _, spoke in ipairs({
-        "PNC_SemanticDialogueSuggestions_Projection_Offers.lua",
-        "PNC_SemanticDialogueSuggestions_Projection_Root.lua",
-        "PNC_SemanticDialogueSuggestions_Projection_Landing.lua",
-        "PNC_SemanticDialogueSuggestions_Projection_Groups.lua",
+        "Suggestions_Projection_Offers.lua",
+        "Suggestions_Projection_Root.lua",
+        "Suggestions_Projection_Landing.lua",
+        "Suggestions_Projection_Groups.lua",
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "shared",
-            "PNC/Semantics/" .. spoke,
+            "PNC/ConvoEngine/Dialogue/" .. spoke,
             "semantic_suggestions_projection_spoke"
         )
     end
@@ -259,31 +219,21 @@ local function loadConversationSemantic(load, registerEntryPointModule)
     load("ProjectHoomans", "client", "PNC/ConvoEngine/Dialogue/Input_Context.lua", "semantic")
     load("ProjectHoomans", "client", "PNC/ConvoEngine/Dialogue/Input_Presentation.lua", "semantic")
     for _, spoke in ipairs({
-        "PNC_SemanticDialogueInput_Presentation_Responses_Translation.lua",
-        "PNC_SemanticDialogueInput_Presentation_Responses_Payloads.lua",
-        "PNC_SemanticDialogueInput_Presentation_Responses_Actions.lua",
+        "Input_Presentation_Responses_Translation.lua",
+        "Input_Presentation_Responses_Payloads.lua",
+        "Input_Presentation_Responses_Actions.lua",
     }) do
         registerEntryPointModule(
             "ProjectHoomans", "client",
-            "PNC/Semantics/" .. spoke,
+            "PNC/ConvoEngine/Dialogue/" .. spoke,
             "semantic_presentation_response_spoke"
         )
     end
     load("ProjectHoomans", "client", "PNC/ConvoEngine/Dialogue/Input_Actions.lua", "semantic")
     load("ProjectHoomans", "client", "PNC/ConvoEngine/Dialogue/Input_GiftPresentation.lua", "semantic")
     load("ProjectHoomans", "client", "PNC/ConvoEngine/Dialogue/Input_Gifts.lua", "semantic")
-    load(
-        "ProjectHoomans", "shared",
-        "PNC/ConvoEngine/FlowManifest.lua",
-        "semantic_generation_manifest"
-    )
-    registerEntryPointModule(
-        "ProjectHoomans", "shared",
-        "PNC/ConvoEngine/GeneratedAutomaticFlows.lua",
-        "semantic_generated_flows"
-    )
     load("ProjectHoomans", "shared", "PNC/ConvoEngine/IdentityExchange.lua", "semantic")
-    load("ProjectHoomans", "shared", "PNC/Semantics/PNC_SemanticIdentityNetwork.lua", "semantic")
+    load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticIdentityNetwork.lua", "semantic")
     load(
         "ProjectHoomans", "server",
         "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Context.lua",

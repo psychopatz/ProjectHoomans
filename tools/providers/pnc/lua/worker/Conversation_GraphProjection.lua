@@ -49,7 +49,7 @@ local function semanticFlowGraphProjection(view)
     for nodeID in pairs(definition.nodes) do
         nodeIDs[#nodeIDs + 1] = tostring(nodeID)
     end
-    table.sort(nodeIDs)
+    table.sort(nodeIDs, function(a, b) return tostring(a) < tostring(b) end)
     local nodeSet = {}
     for _, nodeID in ipairs(nodeIDs) do nodeSet[nodeID] = true end
     local nodes = {}

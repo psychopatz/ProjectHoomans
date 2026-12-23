@@ -141,7 +141,7 @@ function Handler.handle(context, command, payload)
             actorKey = row.actorKey, subjectKey = row.subjectKey, strength = row.strength }
     end
     for key in pairs(Runtime.modData or {}) do roots[#roots + 1] = key end
-    table.sort(roots)
+    table.sort(roots, function(a, b) return tostring(a) < tostring(b) end)
     return {
         ok = true, memory = context.Values.copy(record.memory),
         relationship = context.Values.copy(relationship),

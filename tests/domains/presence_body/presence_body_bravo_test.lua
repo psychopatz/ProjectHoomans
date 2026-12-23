@@ -920,13 +920,6 @@ T.suite("presence_body.presence_body_bravo", function()
         T.equal(dayLine, "Clear.", "night clause omitted in daytime")
         T.truthy(#nightLine > #dayLine, "night clause included at night: " .. nightLine)
 
-        -- Verify actor-agnostic generated offers loaded from social_identity_exchange.convo
-        local offers = PNC.ConvoEngine.GeneratedOffers["semantic.question.identity"]
-        T.truthy(type(offers) == "table" and #offers == 3, "3 actor-agnostic identity offers generated")
-        T.equal(offers[1].utility, "openness", "real_name utility set")
-        T.equal(offers[2].utility, "caution", "refuse_name utility set")
-        T.equal(offers[3].utility, "deception", "lie_name utility set")
-
         print(string.format("pnc_compositional_nlg_smoke: ok (1000 expansions in %.3fs, %d unique lines)", elapsed, uniqueCount))
     end)
 

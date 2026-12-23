@@ -57,7 +57,7 @@ function Fixture.Run(context, payload)
     local conduct = PNC.Conduct.GetForEntity(target) or {}
     local roots = {}
     for key in pairs(Runtime.modData or {}) do roots[#roots + 1] = key end
-    table.sort(roots)
+    table.sort(roots, function(a, b) return tostring(a) < tostring(b) end)
     return { ok = true, serializedRecord = context.Values.copy(PNC.Persistence.SerializeRecord(record)),
         playerRecord = context.Values.copy(playerRecord), memory = context.Values.copy(record.memory),
         counts = { relationship = #(relationship.memories or {}), conduct = #(conduct.evidence or {}),

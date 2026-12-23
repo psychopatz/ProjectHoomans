@@ -75,9 +75,9 @@ def build() -> dict[str, object]:
             )[:40],
             "supportedPersistencePathsPresent": [
                 path for path in (
-                    "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Core/Persistence/PNC_Persistence.lua",
-                    "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Core/Persistence/PNC_Persistence_CoreProvider.lua",
-                    "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/Core/Presence/PNC_Presence.lua",
+                    "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/Core/Persistence/PNC_Persistence.lua",
+                    "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/Core/Persistence/PNC_Persistence_CoreProvider.lua",
+                    "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/Core/Presence/PNC_Presence.lua",
                 ) if (ROOT / path).is_file()
             ],
         },

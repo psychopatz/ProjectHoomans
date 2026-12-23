@@ -5,17 +5,19 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 -- the live semantic policy loads; Python/Tk only presents and edits data.
 
 local FlowEditor = {}
-local Registry = require
-    "PNC/ConvoEngine/Dialogue/FlowCatalog"
+local okReg, Registry = pcall(require, "PNC/ConvoEngine/Dialogue/FlowCatalog")
+if not okReg then Registry = nil end
 
 local function capabilityCatalog()
     return PNC.Semantics.CapabilityCatalog
-        or require "PNC/Semantics/PNC_SemanticCapabilityCatalog"
+        or require "PNC/ConvoEngine/PNC_SemanticCapabilityCatalog"
 end
 
 local function automaticGenerator()
-    return PNC.ConvoEngine.AutomaticFlowGenerator
-        or require "PNC/ConvoEngine/FlowGenerator"
+    local gen = PNC.ConvoEngine.AutomaticFlowGenerator
+    if gen then return gen end
+    local ok, loaded = pcall(require, "PNC/ConvoEngine/FlowGenerator")
+    return ok and loaded or nil
 end
 
 local function policyCatalog(Values, semanticCatalog)
@@ -56,7 +58,7 @@ local function policyCatalog(Values, semanticCatalog)
     end
 
     for _, row in pairs(byID) do
-        table.sort(row.triggerIDs)
+        table.sort(row.triggerIDs, function(a, b) return tostring(a) < tostring(b) end)
         branches[#branches + 1] = row
     end
     table.sort(branches, function(left, right)
@@ -88,7 +90,7 @@ local function responsePoolCatalog(Values, responseCatalog)
             end
             local ownerList = {}
             for owner in pairs(owners) do ownerList[#ownerList + 1] = owner end
-            table.sort(ownerList)
+            table.sort(ownerList, function(a, b) return tostring(a) < tostring(b) end)
             output[#output + 1] = {
                 id = pool.id or tostring(poolID),
                 variantCount = type(pool.variants) == "table"
@@ -290,7 +292,7 @@ local function generatedActionLineage(context, poolID)
             if not string.find(relative, "..", 1, true)
                 and string.match(relative,
                     "^Contents/mods/ProjectHoomans/[%w%.]+/media/lua/client/"
-                        .. "PNC/Semantics/PNC_SemanticCommandAdapter_[%w_]+%.lua$")
+                        .. "PNC/ConvoEngine/PNC_SemanticCommandAdapter_[%w_]+%.lua$")
             then
                 local file = io.open(registeredPath, "rb")
                 if file then file:close(); verifiedPath = relative end
@@ -362,7 +364,7 @@ function FlowEditor.responsePoolList(context, request)
             end
             local ownerList = {}
             for owner in pairs(owners) do ownerList[#ownerList + 1] = owner end
-            table.sort(ownerList)
+            table.sort(ownerList, function(a, b) return tostring(a) < tostring(b) end)
             matches[#matches + 1] = {
                 id = id, variantCount = #pool.variants,
                 contentOwners = ownerList,

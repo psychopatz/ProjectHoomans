@@ -504,7 +504,7 @@ class SemanticHarnessTests(WarmWorkerTestMixin, unittest.TestCase):
             manifest_paths,
         )
         self.assertIn(
-            "ProjectHoomans:server:PNC/Semantics/Inventory/PNC_SemanticInventoryQueryService.lua",
+            "ProjectHoomans:server:PNC/ConvoEngine/Inventory/PNC_SemanticInventoryQueryService.lua",
             manifest_paths,
         )
         self.assertIn(
@@ -512,7 +512,7 @@ class SemanticHarnessTests(WarmWorkerTestMixin, unittest.TestCase):
             manifest_paths,
         )
         self.assertIn(
-            "ProjectHoomans:shared:PNC/Semantics/PNC_SemanticValueBounds.lua",
+            "ProjectHoomans:shared:PNC/ConvoEngine/PNC_SemanticValueBounds.lua",
             manifest_paths,
         )
         for spoke in (
@@ -523,54 +523,19 @@ class SemanticHarnessTests(WarmWorkerTestMixin, unittest.TestCase):
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/SemanticCatalog/" + spoke,
+                    "ProjectHoomans:shared:PNC/ConvoEngine/SemanticCatalog/" + spoke,
                     manifest_paths,
                 )
 
         for spoke in (
-            "PNC_SemanticDialogueFlowKernel_Storage.lua",
-            "PNC_SemanticDialogueFlowKernel_Matching.lua",
-            "PNC_SemanticDialogueFlowKernel_Preview.lua",
-            "PNC_SemanticDialogueFlowKernel_Commit.lua",
-            "PNC_SemanticDialogueFlowKernel_Results.lua",
+            "LocalResponse_Questions_Observations.lua",
+            "LocalResponse_Questions_Facts.lua",
+            "LocalResponse_Questions_Context.lua",
+            "LocalResponse_Questions_Conversation.lua",
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/" + spoke,
-                    manifest_paths,
-                )
-        for spoke in (
-            "PNC_SemanticDialogueLocalResponse_Questions_Observations.lua",
-            "PNC_SemanticDialogueLocalResponse_Questions_Facts.lua",
-            "PNC_SemanticDialogueLocalResponse_Questions_Context.lua",
-            "PNC_SemanticDialogueLocalResponse_Questions_Conversation.lua",
-        ):
-            with self.subTest(spoke=spoke):
-                self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/" + spoke,
-                    manifest_paths,
-                )
-        for spoke in (
-            "PNC_SemanticDialogueResponseCatalog_Questions_IdentityActivity.lua",
-            "PNC_SemanticDialogueResponseCatalog_Questions_WellbeingMedical.lua",
-            "PNC_SemanticDialogueResponseCatalog_Questions_Needs.lua",
-            "PNC_SemanticDialogueResponseCatalog_Questions_FollowUps.lua",
-        ):
-            with self.subTest(spoke=spoke):
-                self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/SemanticDialogueResponseCatalog/"
-                    + spoke,
-                    manifest_paths,
-                )
-        for spoke in (
-            "PNC_SemanticDialogueResponseCatalog_Social_Core.lua",
-            "PNC_SemanticDialogueResponseCatalog_Social_Conflict.lua",
-            "PNC_SemanticDialogueResponseCatalog_Social_Reactions.lua",
-        ):
-            with self.subTest(spoke=spoke):
-                self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/SemanticDialogueResponseCatalog/"
-                    + spoke,
+                    "ProjectHoomans:shared:PNC/ConvoEngine/Dialogue/" + spoke,
                     manifest_paths,
                 )
 
@@ -584,38 +549,38 @@ class SemanticHarnessTests(WarmWorkerTestMixin, unittest.TestCase):
                     manifest_paths,
                 )
         for spoke in (
-            "PNC_SemanticInteractionLifecycle_State_Storage.lua",
-            "PNC_SemanticInteractionLifecycle_State_Transitions.lua",
-            "PNC_SemanticInteractionLifecycle_State_Projections.lua",
-            "PNC_SemanticInteractionLifecycle_State_Persistence.lua",
+            "Lifecycle_State_Storage.lua",
+            "Lifecycle_State_Transitions.lua",
+            "Lifecycle_State_Projections.lua",
+            "Lifecycle_State_Persistence.lua",
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/" + spoke,
+                    "ProjectHoomans:shared:PNC/ConvoEngine/Interaction/" + spoke,
                     manifest_paths,
                 )
 
         for spoke in (
-            "PNC_SemanticDialogueSuggestions_Capabilities_Core.lua",
-            "PNC_SemanticDialogueSuggestions_Capabilities_Companion.lua",
-            "PNC_SemanticDialogueSuggestions_Capabilities_Camp.lua",
-            "PNC_SemanticDialogueSuggestions_Capabilities_Rows.lua",
+            "Suggestions_Capabilities_Core.lua",
+            "Suggestions_Capabilities_Companion.lua",
+            "Suggestions_Capabilities_Camp.lua",
+            "Suggestions_Capabilities_Rows.lua",
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/" + spoke,
+                    "ProjectHoomans:shared:PNC/ConvoEngine/Dialogue/" + spoke,
                     manifest_paths,
                 )
 
         for spoke in (
-            "PNC_SemanticDialogueSuggestions_Projection_Offers.lua",
-            "PNC_SemanticDialogueSuggestions_Projection_Root.lua",
-            "PNC_SemanticDialogueSuggestions_Projection_Landing.lua",
-            "PNC_SemanticDialogueSuggestions_Projection_Groups.lua",
+            "Suggestions_Projection_Offers.lua",
+            "Suggestions_Projection_Root.lua",
+            "Suggestions_Projection_Landing.lua",
+            "Suggestions_Projection_Groups.lua",
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:shared:PNC/Semantics/" + spoke,
+                    "ProjectHoomans:shared:PNC/ConvoEngine/Dialogue/" + spoke,
                     manifest_paths,
                 )
 
@@ -643,25 +608,25 @@ class SemanticHarnessTests(WarmWorkerTestMixin, unittest.TestCase):
                 )
         self.assertEqual(capabilities["translation"]["language"], "EN")
         for spoke in (
-            "PNC_SemanticDialogueInput_FrameSupport.lua",
-            "PNC_SemanticDialogueInput_NavigationFrames.lua",
-            "PNC_SemanticDialogueInput_SubmissionFrames.lua",
-            "PNC_SemanticDialogueInput_State.lua",
+            "Input_FrameSupport.lua",
+            "Input_NavigationFrames.lua",
+            "Input_SubmissionFrames.lua",
+            "Input_State.lua",
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:client:PNC/Semantics/" + spoke,
+                    "ProjectHoomans:client:PNC/ConvoEngine/Dialogue/" + spoke,
                     manifest_paths,
                 )
         for spoke in (
-            "PNC_SemanticDialogueInput_Lifecycle_Submission_Receipts.lua",
-            "PNC_SemanticDialogueInput_Lifecycle_Submission_Compound.lua",
-            "PNC_SemanticDialogueInput_Lifecycle_Submission_Single.lua",
-            "PNC_SemanticDialogueInput_Lifecycle_Submission_Gossip.lua",
+            "Input_Lifecycle_Submission_Receipts.lua",
+            "Input_Lifecycle_Submission_Compound.lua",
+            "Input_Lifecycle_Submission_Single.lua",
+            "Input_Lifecycle_Submission_Gossip.lua",
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:client:PNC/Semantics/" + spoke,
+                    "ProjectHoomans:client:PNC/ConvoEngine/Dialogue/" + spoke,
                     manifest_paths,
                 )
         for spoke in (
@@ -673,17 +638,17 @@ class SemanticHarnessTests(WarmWorkerTestMixin, unittest.TestCase):
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:client:PNC/Semantics/" + spoke,
+                    "ProjectHoomans:client:PNC/ConvoEngine/" + spoke,
                     manifest_paths,
                 )
         for spoke in (
-            "PNC_SemanticDialogueInput_Presentation_Responses_Translation.lua",
-            "PNC_SemanticDialogueInput_Presentation_Responses_Payloads.lua",
-            "PNC_SemanticDialogueInput_Presentation_Responses_Actions.lua",
+            "Input_Presentation_Responses_Translation.lua",
+            "Input_Presentation_Responses_Payloads.lua",
+            "Input_Presentation_Responses_Actions.lua",
         ):
             with self.subTest(spoke=spoke):
                 self.assertIn(
-                    "ProjectHoomans:client:PNC/Semantics/" + spoke,
+                    "ProjectHoomans:client:PNC/ConvoEngine/Dialogue/" + spoke,
                     manifest_paths,
                 )
         self.assertIn("PNC/Translation/PNC_TranslationBootstrap.lua", capabilities["loadedModules"])

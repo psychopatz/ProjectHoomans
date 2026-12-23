@@ -11,13 +11,13 @@ local MAX_TRANSITIONS = 4
 
 local function requireProduction()
     local Moment = PNC.Semantics.CombatMoment
-        or require "PNC/Semantics/PNC_SemanticCombatMoment"
+        or require "PNC/ConvoEngine/PNC_SemanticCombatMoment"
     local Arbiter = PNC.ConvoEngine.CombatBanterArbiter
         or require "PNC/ConvoEngine/CombatBanterArbiter"
     local Encounter = PNC.Semantics.CombatEncounterIntent
-        or require "PNC/Semantics/PNC_SemanticCombatEncounterIntent"
+        or require "PNC/ConvoEngine/PNC_SemanticCombatEncounterIntent"
     local Observatory = PNC.Semantics.CombatObservatory
-        or require "PNC/Semantics/PNC_SemanticCombatObservatory"
+        or require "PNC/ConvoEngine/PNC_SemanticCombatObservatory"
     return Moment, Arbiter, Encounter, Observatory
 end
 

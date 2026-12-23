@@ -314,7 +314,7 @@ class AutomaticFlowGenerationTests(WarmWorkerTestMixin, unittest.TestCase):
         # Worker parity guard: production suggestion presentation and worker
         # runtime must share `taskProjection` with no worker-only `taskStates`.
         guarded_paths = [
-            repo_root / "Contents" / "mods" / "ProjectHoomans" / "42.20" / "media" / "lua" / "shared" / "PNC" / "ConvoEngine" / "Dialogue" / "Suggestions_Capabilities_Rows.lua",
+            repo_root / "Contents" / "mods" / "ProjectHoomans" / "42.23" / "media" / "lua" / "shared" / "PNC" / "ConvoEngine" / "Dialogue" / "Suggestions_Capabilities_Rows.lua",
             repo_root / "tools" / "providers" / "pnc" / "lua" / "worker" / "Conversation_Context_Builder.lua",
             repo_root / "tools" / "providers" / "pnc" / "lua" / "worker" / "SemanticAdapters_Knowledge_Commands.lua",
             repo_root / "tools" / "providers" / "pnc" / "lua" / "worker" / "ScenarioSession_Lifecycle.lua",
@@ -324,8 +324,8 @@ class AutomaticFlowGenerationTests(WarmWorkerTestMixin, unittest.TestCase):
             self.assertNotIn("taskStates", text, f"Worker-only taskStates must not remain in {path}")
 
         native_producers = [
-            repo_root / "Contents" / "mods" / "ProjectHoomans" / "42.20" / "media" / "lua" / "client" / "PNC" / "Conversation" / "Blocks" / "ConversationComposer" / "PNC_ConversationComposer_Context.lua",
-            repo_root / "Contents" / "mods" / "ProjectHoomans" / "42.20" / "media" / "lua" / "client" / "PNC" / "ConvoEngine" / "Dialogue" / "Input_ContextProjection.lua",
+            repo_root / "Contents" / "mods" / "ProjectHoomans" / "42.23" / "media" / "lua" / "client" / "PNC" / "Conversation" / "Blocks" / "ConversationComposer" / "PNC_ConversationComposer_Context.lua",
+            repo_root / "Contents" / "mods" / "ProjectHoomans" / "42.23" / "media" / "lua" / "client" / "PNC" / "ConvoEngine" / "Dialogue" / "Input_ContextProjection.lua",
         ]
         for path in native_producers:
             text = path.read_text(encoding="utf-8")

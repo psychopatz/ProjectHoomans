@@ -16,7 +16,7 @@ ALGORITHMS = [
         "PNC/ConvoEngine/Interaction/Evidence.lua",
         "PNC/ConvoEngine/Interaction/EvidenceAdapters.lua",
         "PNC/ConvoEngine/Interaction/Relations.lua",
-        "PNC/Semantics/PNC_SemanticPragmaticResolver.lua",
+        "PNC/ConvoEngine/PNC_SemanticPragmaticResolver.lua",
     ]
 ]
 

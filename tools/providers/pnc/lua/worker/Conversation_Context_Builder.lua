@@ -6,9 +6,9 @@ local Builder = {}
 local Sources = require "worker/Conversation_Context_Sources"
 local Health = require "worker/Conversation_Context_Health"
 local ActorConversationContext = require
-    "PNC/Semantics/PNC_ActorConversationContext"
+    "PNC/ConvoEngine/PNC_ActorConversationContext"
 local TaskProjection = require
-    "PNC/Semantics/PNC_SemanticTaskProjection"
+    "PNC/ConvoEngine/PNC_SemanticTaskProjection"
 
 function Builder.build(context)
     local Runtime = context.Runtime

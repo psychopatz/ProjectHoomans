@@ -23,6 +23,7 @@ return function(Catalog, Core)
                         dialogueResolved = true,
                     }, 1
                 end
+                return nil, "dialogue_variant_unmatched"
             end
         end
         local pool = Catalog.Get(id)

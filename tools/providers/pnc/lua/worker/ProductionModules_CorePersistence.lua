@@ -2,18 +2,18 @@
 
 local function loadCorePersistence(load)
     local Semantic = load(
-        "PsychopatzCore", "common",
-        "PsychopatzCore/Semantics/PsychopatzSemantic.lua", "semantic"
+        "PsychopatzCore", "shared",
+        "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic.lua", "semantic"
     )
     -- CoreSocial is a canonical adopter bridge. Load the real Core actor
     -- registry before Hoomans persistence modules so worker mutations can
     -- exercise SyncToCore against the same registry owner as native runtime.
     load(
-        "PsychopatzCore", "common",
+        "PsychopatzCore", "shared",
         "PsychopatzCore/Actors/PsychopatzActors.lua", "actor_registry"
     )
-    load("PsychopatzCore", "common", "PsychopatzCore/Translation/PsychopatzCustomTranslationManager.lua", "translation")
-    load("PsychopatzCore", "common", "PsychopatzCore/Translation/PsychopatzCoreTranslation.lua", "translation")
+    load("PsychopatzCore", "shared", "PsychopatzCore/Translation/PsychopatzCustomTranslationManager.lua", "translation")
+    load("PsychopatzCore", "shared", "PsychopatzCore/Translation/PsychopatzCoreTranslation.lua", "translation")
     load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Constants.lua", "network")
     load("ProjectHoomans", "shared", "PNC/Core/Networking/PNC_Network.lua", "network")
     -- Persistence captures these owner tables when its submodules are
@@ -47,10 +47,6 @@ local function loadCorePersistence(load)
     load(
         "ProjectHoomans", "shared",
         "PNC/Core/Factions/PNC_FactionArchetypes.lua", "persistence"
-    )
-    load(
-        "ProjectHoomans", "shared",
-        "PNC/Core/Factions/PNC_FactionEmblems.lua", "persistence"
     )
     load(
         "ProjectHoomans", "shared",

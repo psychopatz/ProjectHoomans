@@ -111,16 +111,16 @@ class SemanticSceneRuntimeAcceptanceTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[4]
         core_files = [
             root
-            / "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/"
+            / "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/"
             "ConvoEngine/Interaction/SceneRuntime.lua",
             root
-            / "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/"
+            / "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/"
             "ConvoEngine/Interaction/Director.lua",
             root
-            / "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/"
+            / "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/"
             "ConvoEngine/Interaction/Scheduler.lua",
             root
-            / "Contents/mods/ProjectHoomans/42.20/media/lua/shared/PNC/"
+            / "Contents/mods/ProjectHoomans/42.23/media/lua/shared/PNC/"
             "ConvoEngine/Interaction/Continuation.lua",
         ]
         for path in core_files:
