@@ -57,14 +57,17 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
     isZombieTarget = target.kind == "zombie"
     dist = math.sqrt(tonumber(target.distSq)
         or Core.DistanceSq(record.x, record.y, target.x, target.y))
+    local style = Tactics.GetCombatStyleProfile
+        and Tactics.GetCombatStyleProfile(record, now) or nil
+    local spacingMult = tonumber(style and style.spacingMult) or 1.0
     defenseRadius = tonumber(Const.NPC_ZOMBIE_DEFENSE_RADIUS) or 2.2
     safetyRadius = math.max(
         defenseRadius,
-        tonumber(Const.COMBAT_RECOVERY_SAFETY_RADIUS) or 4.6
+        (tonumber(Const.COMBAT_RECOVERY_SAFETY_RADIUS) or 4.6) * spacingMult
     )
     rangedSafeRadius = math.max(
         safetyRadius,
-        tonumber(Const.COMBAT_RANGED_RECOVERY_SAFETY_RADIUS) or 6.2
+        (tonumber(Const.COMBAT_RANGED_RECOVERY_SAFETY_RADIUS) or 6.2) * spacingMult
     )
     safetyBuffer = tonumber(Const.COMBAT_RETREAT_SAFETY_BUFFER) or 0.25
     meleeLane = effectiveMode == "melee"
@@ -112,6 +115,15 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
             end
             state.lowStaminaPhase = nil
             state.lowStaminaAttackUntil = 0
+        elseif isZombieTarget
+            and dist <= (tonumber(Const.COMBAT_SHOVE_RANGE) or 1.35)
+            and (tonumber(report.surroundedCount) or 0) <= 2
+            and not Tactics.IsGroundTarget(target)
+        then
+            -- Winded survival reflex: push an immediate closing threat back
+            -- before peeling away so a winded NPC does not eat a free bite.
+            record.runtime.combatTactical.decision = "winded_defensive_shove"
+            return false, "winded_defensive_shove", "shove"
         elseif dist < activeSafe or (tonumber(report.surroundedCount) or 0) >= 1 then
             sourceX, sourceY, centroidCount = resolveCentroid(
                 record, target, Const.COMBAT_HORDE_RADIUS
@@ -244,10 +256,11 @@ function Tactics.PreAttackDecision(record, zombie, target, effectiveMode, equipm
     pressureTolerance = 2
         + math.floor(math.min(meleeSkill, 9) / 3)
         + (equipmentInfo and equipmentInfo.hasWeapon and 1 or 0)
-    pressureTolerance = math.min(
+        + (tonumber(style and style.crowdToleranceDelta) or 0)
+    pressureTolerance = math.max(1, math.min(
         tonumber(Const.COMBAT_PRESSURE_COUNT) or 4,
         pressureTolerance
-    )
+    ))
     shouldShove = isZombieTarget
         and not grounded
         and dist <= (tonumber(Const.COMBAT_SHOVE_RANGE) or 1.35)

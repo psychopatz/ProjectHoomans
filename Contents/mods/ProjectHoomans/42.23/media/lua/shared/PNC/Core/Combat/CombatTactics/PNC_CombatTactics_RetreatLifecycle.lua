@@ -207,7 +207,17 @@ function Internal.ContinueLockedRetreat(record, zombie, target, state, now)
         end
         return false, "retreat_complete"
     end
-    if state.lastX == nil or state.lastY == nil then
+    local traversalActive = PNC.PathService
+        and PNC.PathService.IsTraversalActive
+        and PNC.PathService.IsTraversalActive(record, zombie) == true
+    local animThrottled = zombie
+        and type(zombie.isAnimationUpdatingThisFrame) == "function"
+        and zombie:isAnimationUpdatingThisFrame() == false
+    if traversalActive or animThrottled then
+        -- Do not accumulate retreat stall timeout while climbing a fence/window
+        -- or during MovingObjectUpdateScheduler throttled animation frames.
+        state.lastProgressAt = now
+    elseif state.lastX == nil or state.lastY == nil then
         state.lastX = currentX
         state.lastY = currentY
         state.lastProgressAt = now

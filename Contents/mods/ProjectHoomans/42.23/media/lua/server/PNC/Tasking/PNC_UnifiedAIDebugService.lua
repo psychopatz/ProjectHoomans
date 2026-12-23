@@ -107,6 +107,11 @@ local function buildSelectedDetail(record, now)
     local memBank = type(record.social) == "table" and type(record.social.memoryBank) == "table"
         and record.social.memoryBank or nil
     local alert = type(runtime.allyThreatAlert) == "table" and runtime.allyThreatAlert or nil
+    local cStyle = type(runtime.combatStyle) == "table" and runtime.combatStyle or nil
+    local cTactical = type(runtime.combatTactical) == "table" and runtime.combatTactical or nil
+    local cProg = type(runtime.combatProgress) == "table" and runtime.combatProgress or nil
+    local cConstraint = type(runtime.activeCombatConstraint) == "table"
+        and runtime.activeCombatConstraint or nil
 
     return {
         id = npcId,
@@ -145,6 +150,13 @@ local function buildSelectedDetail(record, now)
         allyWarnedKind = alert and alert.kind or nil,
         allyWarnExpiresInMs = (alert and alert.expiresAt and tonumber(alert.expiresAt) > now)
             and math.floor(tonumber(alert.expiresAt) - now) or 0,
+        combatStyle = cStyle and cStyle.archetype or "-",
+        combatPivot = cTactical and cTactical.pivotReason or "-",
+        combatNoProgressMs = cProg and math.floor(tonumber(cProg.noProgressMs) or 0) or 0,
+        combatConstraintMode = cConstraint and cConstraint.mode or nil,
+        combatConstraintReason = cConstraint and cConstraint.reason or nil,
+        combatConstraintRemainingMs = cConstraint and cConstraint.untilAt
+            and math.max(0, math.floor((tonumber(cConstraint.untilAt) or 0) - now)) or 0,
         socialMemoryCount = memBank and #memBank or 0,
     }
 end

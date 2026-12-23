@@ -4,8 +4,8 @@ PNC.Const = PNC.Const or {}
 local Const = PNC.Const
 
 Const.MELEE_RANGE = 1.3
-Const.MELEE_HIT_TOLERANCE = 0.12
-Const.MELEE_APPROACH_STOP_DISTANCE = 0.92
+Const.MELEE_HIT_TOLERANCE = 0.22
+Const.MELEE_APPROACH_STOP_DISTANCE = 0.85
 -- Formation slots sit about 1.05 tiles from a target. Keep the commit window
 -- outside that ring while retaining margin inside the authoritative hit reach.
 Const.MELEE_COMMIT_RANGE = 1.15

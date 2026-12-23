@@ -130,6 +130,25 @@ function Unarmed.ApplyZombieShove(attackerZombie, targetZombie, options)
     return true
 end
 
+function Unarmed.ApplyHumanShove(attackerZombie, targetBody, targetRecord, options)
+    if not attackerZombie or not targetBody then
+        return false
+    end
+    if targetBody.isDead and targetBody:isDead() then
+        return false
+    end
+    if targetBody.setStaggerBack then
+        targetBody:setStaggerBack(true)
+    end
+    if targetBody.setHitForce then
+        targetBody:setHitForce(tonumber(options and options.hitForce) or 0.95)
+    end
+    if targetRecord and PNC.Combat and type(PNC.Combat.CancelAttackAction) == "function" then
+        PNC.Combat.CancelAttackAction(targetRecord, targetBody, nil, "shoved_back")
+    end
+    return true
+end
+
 function Unarmed.PlayGroundAttack(zombie, record, target, options)
     local anim = "PNC_Attack2HStamp"
     if not zombie then

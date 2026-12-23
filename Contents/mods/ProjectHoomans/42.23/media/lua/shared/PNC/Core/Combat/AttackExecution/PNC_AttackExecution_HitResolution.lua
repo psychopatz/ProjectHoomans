@@ -191,22 +191,49 @@ function Internal.applyAttackActionHit(record, zombie, action, target)
     end
 
     if action.attackKind == "shove" then
-        zombieTarget = target.kind == "zombie" and Perception.FindZombieByID and Perception.FindZombieByID(target.zombieId) or nil
-        if not zombieTarget then
-            return false, "invalid_zombie_target"
-        end
-        if Unarmed and Unarmed.ApplyZombieShove
-            and Unarmed.ApplyZombieShove(zombie, zombieTarget, { attackerRecord = record })
-        then
-            if Stamina and Stamina.SpendAttack then
-                Stamina.SpendAttack(record, "melee", action.skillID or "Strength")
+        if target.kind == "zombie" then
+            zombieTarget = target.worldObject
+                or (Perception and Perception.FindZombieByID and Perception.FindZombieByID(target.zombieId))
+                or nil
+            if not zombieTarget then
+                return false, "invalid_zombie_target"
             end
-            if Skills and Skills.AddXP then
-                Skills.AddXP(record, "Strength", 2)
+            if Unarmed and Unarmed.ApplyZombieShove
+                and Unarmed.ApplyZombieShove(zombie, zombieTarget, { attackerRecord = record })
+            then
+                if Stamina and Stamina.SpendAttack then
+                    Stamina.SpendAttack(record, "melee", action.skillID or "Strength")
+                end
+                if Skills and Skills.AddXP then
+                    Skills.AddXP(record, "Strength", 2)
+                end
+                return true, "shoved_zombie"
             end
-            return true, "shoved_zombie"
+            return false, "zombie_shove_failed"
+        elseif target.kind == "npc" or target.kind == "player" then
+            local targetRecord = target.kind == "npc" and PNC.Registry and PNC.Registry.Get
+                and PNC.Registry.Get(target.id) or nil
+            local targetBody = target.kind == "player" and target.player
+                or (target.kind == "npc" and PNC.Registry and PNC.Registry.GetLiveZombie
+                    and PNC.Registry.GetLiveZombie(target.id))
+                or nil
+            if not targetBody then
+                return false, target.kind == "player" and "invalid_player_target" or "invalid_npc_target"
+            end
+            if Unarmed and Unarmed.ApplyHumanShove
+                and Unarmed.ApplyHumanShove(zombie, targetBody, targetRecord, { attackerRecord = record })
+            then
+                if Stamina and Stamina.SpendAttack then
+                    Stamina.SpendAttack(record, "melee", action.skillID or "Strength")
+                end
+                if Skills and Skills.AddXP then
+                    Skills.AddXP(record, "Strength", 2)
+                end
+                return true, target.kind == "player" and "shoved_player" or "shoved_npc"
+            end
+            return false, "human_shove_failed"
         end
-        return false, "zombie_shove_failed"
+        return false, "shove_target_unsupported"
     end
 
     if action.attackType == "melee" and action.attackKind ~= "ground" then

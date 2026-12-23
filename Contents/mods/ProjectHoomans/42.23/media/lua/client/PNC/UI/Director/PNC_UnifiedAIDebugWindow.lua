@@ -231,6 +231,15 @@ function ISPNCUnifiedAIDebugWindow:refreshDetails()
     addKV(self, "Agitation Stage / Score / Trigger", tostring(sel.agitationStage or "calm") .. " (" .. tostring(sel.agitationScore or 0) .. ") / " .. tostring(sel.lastTrigger or "-"))
     addKV(self, "Secondary Channel", "alert=" .. tostring(sel.secondaryAlertLevel or "calm") .. " posture=" .. tostring(sel.secondaryPosture or "relaxed") .. " state=" .. tostring(sel.secondaryState or "-") .. " bark=" .. tostring(sel.lastBarkId or "-"))
     addKV(self, "Dialogue Beat / Stage / Tension", tostring(sel.dialogueBeatId or "-") .. " / " .. tostring(sel.dialogueStage or "-") .. " / " .. tostring(sel.dialogueTension or "-") .. " (joint=" .. tostring(sel.jointSceneId or "-") .. ")")
+    addKV(self, "Combat Style / Pivot / NoProgress",
+        tostring(sel.combatStyle or "-")
+        .. " / " .. tostring(sel.combatPivot or "-")
+        .. " / " .. tostring(sel.combatNoProgressMs or 0) .. "ms")
+    addKV(self, "Combat Constraint",
+        sel.combatConstraintMode
+            and (tostring(sel.combatConstraintMode) .. ": " .. tostring(sel.combatConstraintReason or "-")
+                .. " (" .. tostring(sel.combatConstraintRemainingMs or 0) .. "ms)")
+            or "none")
     addKV(self, "Social Memory Bank Entries", sel.socialMemoryCount or 0)
 end
 

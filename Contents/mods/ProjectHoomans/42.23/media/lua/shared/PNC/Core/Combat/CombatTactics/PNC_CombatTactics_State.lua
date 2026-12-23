@@ -421,6 +421,89 @@ function Tactics.MarkZombieNearMiss(record, sourceX, sourceY, sourceZ, now)
         + (tonumber(Const.COMBAT_KITE_NEAR_MISS_WINDOW_MS) or 1400)
 end
 
+-- Cached personality-driven combat style scalars (recomputed every 2000ms or
+-- on HP-band shift; zero per-tick allocations). Reuses existing numeric
+-- record.personality (bravery, aggression, loyalty, compassion) so NPCs fight
+-- distinctively without creating a parallel AI brain.
+function Tactics.GetCombatStyleProfile(record, now)
+    if type(record) ~= "table" then
+        return {
+            archetype = "skirmisher",
+            crowdToleranceDelta = 0,
+            spacingMult = 1.0,
+            allyPeelBonus = 1.25,
+            groundFinishPressureMax = 1,
+        }
+    end
+    now = tonumber(now) or (Core and Core.Now and Core.Now()) or 0
+    local rt = record.runtime
+    if type(rt) ~= "table" then
+        rt = {}
+        record.runtime = rt
+    end
+    local hp = record.health
+    local hpMax = tonumber(hp and hp.max) or 100
+    local hpCur = tonumber(hp and hp.current)
+    local hpRatio = (hpCur ~= nil and hpMax > 0) and (hpCur / hpMax) or 1.0
+    local hpBand = hpRatio <= 0.35 and 0 or (hpRatio <= 0.65 and 1 or 2)
+    local cached = rt.combatStyle
+    if type(cached) == "table"
+        and cached.hpBand == hpBand
+        and now < (tonumber(cached.expiresAt) or 0)
+    then
+        return cached
+    end
+    local p = type(record.personality) == "table" and record.personality
+        or (type(record.traits) == "table" and record.traits) or nil
+    local bravery = tonumber(p and p.bravery) or 0.50
+    local aggression = tonumber(p and p.aggression) or 0.50
+    local loyalty = tonumber(p and p.loyalty) or 0.50
+    local compassion = tonumber(p and p.compassion) or 0.50
+    if bravery > 1 then bravery = bravery / 100 end
+    if aggression > 1 then aggression = aggression / 100 end
+    if loyalty > 1 then loyalty = loyalty / 100 end
+    if compassion > 1 then compassion = compassion / 100 end
+
+    local archetype = "skirmisher"
+    local crowdDelta = 0
+    local spacingMult = 1.0
+    local allyPeel = 1.25
+    local groundMax = 1
+
+    if hpBand == 0 or bravery < 0.35 then
+        archetype = "cautious"
+        crowdDelta = -1
+        spacingMult = hpBand == 0 and 1.30 or 1.18
+        allyPeel = 1.05 + math.max(0, loyalty - 0.5) * 0.8
+        groundMax = 1
+    elseif bravery >= 0.70 and aggression >= 0.55 then
+        archetype = "vanguard"
+        crowdDelta = 1
+        spacingMult = 0.88
+        allyPeel = 1.55 + math.max(0, loyalty - 0.5) * 0.6
+        groundMax = 2
+    elseif (loyalty >= 0.70 or compassion >= 0.70) then
+        archetype = "loyal"
+        crowdDelta = bravery >= 0.55 and 1 or 0
+        spacingMult = 1.0
+        allyPeel = 2.0 + math.max(0, compassion - 0.5) * 0.4
+        groundMax = bravery >= 0.60 and 2 or 1
+    end
+
+    if type(cached) ~= "table" then
+        cached = {}
+        rt.combatStyle = cached
+    end
+    cached.archetype = archetype
+    cached.crowdToleranceDelta = crowdDelta
+    cached.spacingMult = spacingMult
+    cached.allyPeelBonus = allyPeel
+    cached.groundFinishPressureMax = groundMax
+    cached.hpBand = hpBand
+    cached.expiresAt = now + 2000
+    return cached
+end
+
 function Tactics.NeedsRecoveryRetreat(record)
     local current = Internal.StaminaCurrent(record)
     local stamina = record and record.stamina

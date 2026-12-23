@@ -44,9 +44,16 @@ function Tactics.RepositionForClearShot(record, zombie, target)
     alternateX = record.x - (-dy / length) * distance * direction
     alternateY = record.y - (dx / length) * distance * direction
     z = target.z or record.z
-    if TraversalQuery and TraversalQuery.CanOccupy
-        and not TraversalQuery.CanOccupy(candidateX, candidateY, z)
-    then
+    local canStep = TraversalQuery and TraversalQuery.CanStep or nil
+    local canOccupy = TraversalQuery and TraversalQuery.CanOccupy or nil
+    local primaryClear = (not canOccupy or canOccupy(candidateX, candidateY, z))
+        and (not canStep or canStep(record.x, record.y, record.z or z, candidateX, candidateY, z))
+    if not primaryClear then
+        local altClear = (not canOccupy or canOccupy(alternateX, alternateY, z))
+            and (not canStep or canStep(record.x, record.y, record.z or z, alternateX, alternateY, z))
+        if not altClear then
+            return false, "fire_lane_strafe_blocked"
+        end
         candidateX = alternateX
         candidateY = alternateY
     end

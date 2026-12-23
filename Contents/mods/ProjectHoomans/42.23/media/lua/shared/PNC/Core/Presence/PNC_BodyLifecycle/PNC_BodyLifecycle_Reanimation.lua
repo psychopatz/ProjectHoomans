@@ -52,6 +52,18 @@ local function clearManagedState(record, zombie)
         end
         modData.PNC_ReanimatedFrom = tostring(record.id)
         modData.PNC_ReanimatedFromVersion = 1
+        modData.PNC_ReanimatedName = tostring(
+            record.name or record.displayName or "Unknown NPC"
+        )
+        local factionId = record.factionID
+            or (record.affiliation and record.affiliation.factionID)
+            or nil
+        if factionId and tostring(factionId) ~= "" then
+            modData.PNC_ReanimatedFactionId = tostring(factionId)
+        end
+        if record.colonyOwned == true or record.recruited == true then
+            modData.PNC_ReanimatedColonyOwned = true
+        end
     end
     for i = 1, #CONTROL_VARIABLES do
         if zombie.clearVariable then
@@ -240,6 +252,15 @@ function Lifecycle.SpawnReanimatedZombie(record, corpse)
     local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.OnNPCReanimated) == "function" then
         pcall(beats.OnNPCReanimated, record, zombie, now)
+    end
+    if PNC.CombatMoraleService
+        and type(PNC.CombatMoraleService.OnAllyDowned) == "function"
+    then
+        PNC.CombatMoraleService.OnAllyDowned(record, "reanimated", {
+            now = now,
+            threatCount = 3,
+            panic = 0.72,
+        })
     end
     return true, zombie
 end

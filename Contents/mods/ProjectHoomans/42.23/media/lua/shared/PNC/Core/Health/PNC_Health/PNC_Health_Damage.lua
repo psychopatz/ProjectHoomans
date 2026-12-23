@@ -98,6 +98,9 @@ local function rememberDamageSource(record, damageEvent, now)
         record.runtime.combatBlockReason = "taking_zombie_damage"
     end
     if attackerKind == "zombie" or attackerKind == "npc" or attackerKind == "player" then
+        if PNC.CombatConstraints and type(PNC.CombatConstraints.BreakOnDamage) == "function" then
+            PNC.CombatConstraints.BreakOnDamage(record, damageEvent, now)
+        end
         tactics = Internal.ResolveCombatTactics()
         if tactics and tactics.MarkCombatDamage then
             tactics.MarkCombatDamage(

@@ -268,13 +268,14 @@ end
 
 function Combat.TryShove(record, zombie, target, reason)
     local now = Core.Now()
-    local zombieTarget
+    local targetObj
     local profile = record and record.combatProfile or {}
     if not record or not zombie or not target then
         return false, "no_target"
     end
-    if target.kind ~= "zombie" then
-        return false, "shove_requires_zombie"
+    local targetKind = tostring(target.kind or "")
+    if targetKind ~= "zombie" and targetKind ~= "npc" and targetKind ~= "player" then
+        return false, "shove_target_unsupported"
     end
     if PNC.PathService and PNC.PathService.IsTraversalActive
         and PNC.PathService.IsTraversalActive(record, zombie)
@@ -291,20 +292,39 @@ function Combat.TryShove(record, zombie, target, reason)
     ) then
         return false, "cooldown_active"
     end
-    if math.sqrt(tonumber(target.distSq) or 0)
-        > (tonumber(Const.COMBAT_SHOVE_RANGE) or 1.35)
-    then
+    local dist
+    if Internal.refreshTargetDistance then
+        dist, targetObj = Internal.refreshTargetDistance(record, zombie, target)
+    else
+        dist = math.sqrt(tonumber(target.distSq) or 0)
+    end
+    if dist > (tonumber(Const.COMBAT_SHOVE_RANGE) or 1.35) then
         return false, "target_out_of_range"
     end
+    local emergencyShove = reason == "exhausted_defensive_shove"
+        or reason == "constraint_push_only"
+        or reason == "winded_defensive_shove"
     if Stamina and Stamina.CanSpendAttack
         and not Stamina.CanSpendAttack(record, "melee", "Strength")
-        and reason ~= "exhausted_defensive_shove"
+        and not emergencyShove
     then
         return false, "stamina_exhausted"
     end
-    zombieTarget = Perception.FindZombieByID
-        and Perception.FindZombieByID(target.zombieId) or nil
-    if not zombieTarget then return false, "invalid_zombie_target" end
+    if targetKind == "zombie" then
+        targetObj = targetObj
+            or target.worldObject
+            or (Perception.FindZombieByID and Perception.FindZombieByID(target.zombieId))
+            or nil
+        if not targetObj then return false, "invalid_zombie_target" end
+    elseif targetKind == "npc" then
+        targetObj = targetObj
+            or (PNC.Registry and PNC.Registry.GetLiveZombie and PNC.Registry.GetLiveZombie(target.id))
+            or nil
+        if not targetObj then return false, "invalid_npc_target" end
+    elseif targetKind == "player" then
+        targetObj = targetObj or target.player or nil
+        if not targetObj then return false, "invalid_player_target" end
+    end
     if Internal.prepareAttackMovement then
         Internal.prepareAttackMovement(
             record,
@@ -322,7 +342,7 @@ function Combat.TryShove(record, zombie, target, reason)
         reason or "tactical_shove"
     )
     if Unarmed and Unarmed.PlayShove then
-        Unarmed.PlayShove(zombie, record, zombieTarget, { deferAudio = true })
+        Unarmed.PlayShove(zombie, record, targetObj, { deferAudio = true })
     end
     local attackAudio = Internal.resolveMeleeAudio
         and Internal.resolveMeleeAudio(record, nil, nil, "shove", "PNC_Shove")
@@ -333,7 +353,7 @@ function Combat.TryShove(record, zombie, target, reason)
         "shove",
         "melee",
         "PNC_Shove",
-        tonumber(profile.shoveDamage) or Const.UNARMED_DAMAGE,
+        targetKind == "zombie" and (tonumber(profile.shoveDamage) or Const.UNARMED_DAMAGE) or 0,
         "Strength",
         attackAudio and { audio = attackAudio } or nil
     )

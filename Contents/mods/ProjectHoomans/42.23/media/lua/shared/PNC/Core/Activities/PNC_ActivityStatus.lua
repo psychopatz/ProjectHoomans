@@ -285,6 +285,22 @@ Status.Register("combat", 90, function(record)
     if type(target) == "table"
         and tostring(target.kind or "") ~= ""
     then
+        local threatGuard = runtime.threatGuard
+        local retreatState = runtime.combatRetreat
+        if (threatGuard and threatGuard.phase == "alerted")
+            or target.alertOnly == true
+        then
+            return activity("alerted", "UI_PNC_Activity_Alerted", "Alerted", {
+                targetKind = tostring(target.kind),
+            })
+        end
+        if runtime.retreatMode == true
+            or (retreatState and (retreatState.phase == "retreat" or retreatState.phase == "strafe"))
+        then
+            return activity("repositioning", "UI_PNC_Activity_Repositioning", "Repositioning", {
+                targetKind = tostring(target.kind),
+            })
+        end
         return activity("engaging", nil, "Engaging", {
             targetKind = tostring(target.kind),
         })

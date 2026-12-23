@@ -70,6 +70,14 @@ local function notifyDeathSystems(record)
     then
         PNC.BehaviorSuicide.OnBondedNPCDeath(record, Core.Now())
     end
+    if PNC.CombatMoraleService
+        and type(PNC.CombatMoraleService.OnAllyDowned) == "function"
+    then
+        PNC.CombatMoraleService.OnAllyDowned(record, "killed", {
+            now = Core.Now(),
+            reason = record.deathReason,
+        })
+    end
     if not PNC.SocialEventHooks then return end
     if PNC.SocialEventHooks.DiscardRescueContributions then
         PNC.SocialEventHooks.DiscardRescueContributions(record)
@@ -201,6 +209,26 @@ local function retireDeadRecord(record)
     return deathMarker, retired
 end
 
+local function promoteActiveInfectionOnDeath(record, reason, damageEvent)
+    local wounds = PNC.NPCWounds
+    if not wounds
+        or type(wounds.HasActiveInfection) ~= "function"
+        or type(wounds.PrepareInfectionDeath) ~= "function"
+    then
+        return false
+    end
+    if damageEvent and damageEvent.destroyedHead == true then
+        return false
+    end
+    if tostring(reason or "") == "knox_suicide_headshot" then
+        return false
+    end
+    if wounds.HasActiveInfection(record) ~= true then
+        return false
+    end
+    return wounds.PrepareInfectionDeath(record) == true
+end
+
 function Health.Kill(record, zombie, reason, damageEvent)
     if not record then
         return false, nil
@@ -218,6 +246,10 @@ function Health.Kill(record, zombie, reason, damageEvent)
     local deathToken = ensureCorpseToken(record)
     local deathContext
     releaseOwnedWork(record)
+    -- Promote any active Knox infection to fatal before corpse/marker
+    -- retirement so bitten/infected NPCs killed by vital-part trauma (e.g.
+    -- Neck/Torso/Groin), bleeding, or incapacitation finish still reanimate.
+    promoteActiveInfectionOnDeath(record, reason, damageEvent)
     markDeadState(record, health, reason)
     if deathToken and PNC.CorpseAwareness
         and type(PNC.CorpseAwareness.ObserveDeath) == "function"

@@ -209,6 +209,9 @@ function Behavior.Tick(record, zombie, now)
         or tonumber(Const.SELF_BANDAGE_INTERRUPT_RADIUS)
         or 2.2
     baseSafetyRadius = safetyRadius
+    local hpCur = tonumber(record.health and record.health.current)
+    local hpMax = tonumber(record.health and record.health.max) or 100
+    local criticalWoundFocus = hpCur ~= nil and hpMax > 0 and (hpCur / hpMax) <= 0.35
     if Perception and Perception.FindNPCGroupAlert then
         groupAlert = Perception.FindNPCGroupAlert(
             record,
@@ -216,12 +219,24 @@ function Behavior.Tick(record, zombie, now)
             true
         )
         if groupAlert then
-            safetyRadius = math.max(
-                safetyRadius,
-                tonumber(groupAlert.alertRadius)
-                    or tonumber(Const.NPC_GROUP_ALERT_RADIUS)
-                    or safetyRadius
-            )
+            local alertRadius = tonumber(groupAlert.alertRadius)
+                or tonumber(Const.NPC_GROUP_ALERT_RADIUS)
+                or safetyRadius
+            -- Distant zombie group alerts from teammates across the yard must
+            -- not abort a wounded NPC who is safely behind cover bandaging.
+            -- Keep full group-alert radius for hostile humans/players.
+            if tostring(groupAlert.kind or "") == "zombie" then
+                local zombieAlertCap = criticalWoundFocus
+                    and math.max(baseSafetyRadius, 3.0)
+                    or math.max(baseSafetyRadius, 4.0)
+                alertRadius = math.min(alertRadius, zombieAlertCap)
+                if not insideSafetyRadius(groupAlert, alertRadius) then
+                    groupAlert = nil
+                end
+            end
+            if groupAlert then
+                safetyRadius = math.max(safetyRadius, alertRadius)
+            end
         end
     end
     threat = Perception and Perception.ResolveRecentAttacker

@@ -195,7 +195,12 @@ function Internal.prepareCorpseItems(record, zombie)
 
     if inventoryItems then
         for i = 0, inventoryItems:size() - 1 do
-            remember(inventoryItems:get(i))
+            local candidate = inventoryItems:get(i)
+            if not (Internal.IsUnmanagedVanillaIDCard
+                and Internal.IsUnmanagedVanillaIDCard(candidate))
+            then
+                remember(candidate)
+            end
         end
     end
     if wornItems then

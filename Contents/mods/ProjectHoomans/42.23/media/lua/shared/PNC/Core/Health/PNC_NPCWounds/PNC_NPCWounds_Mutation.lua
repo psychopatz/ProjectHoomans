@@ -97,6 +97,22 @@ function Wounds.ApplyCombatDamage(record, npcBody, damageEvent)
     local isBluntNoCut = (woundType == "none")
         or (damageEvent and damageEvent.noBleedingWound == true)
     if not isBluntNoCut and not Internal.WoundStats[woundType] then woundType = "scratch" end
+    local isZombieHit = damageEvent and damageEvent.attackerKind == "zombie"
+    local body = Wounds.Ensure(record)
+    local previousWound = isZombieHit and body.wounds[part.id]
+        and Core.DeepCopy(body.wounds[part.id]) or nil
+    local previousInfection = isZombieHit and body.infection
+        and Core.DeepCopy(body.infection) or nil
+    local wound, hitAt = nil, Core.Now()
+    -- For zombie-attributed hits, apply the wound + Knox infection check
+    -- before Health.ApplyDamage so a lethal zombie bite still promotes
+    -- infection to fatal inside Health.Kill (matching ApplyZombieWoundDamage).
+    if isZombieHit and not isBluntNoCut then
+        wound = Internal.AddWound(record, part, woundType, hitAt, amount, {
+            zombieWound = true,
+            attackerKind = "zombie",
+        })
+    end
     local applied, healthReason, healthDetail = PNC.Health.ApplyDamage(record, npcBody, {
         amount = amount, partId = part.id,
         type = tostring(damageEvent and damageEvent.type or (isBluntNoCut and "combat_blunt" or ("combat_" .. woundType))),
@@ -110,6 +126,11 @@ function Wounds.ApplyCombatDamage(record, npcBody, damageEvent)
         x = damageEvent and damageEvent.x, y = damageEvent and damageEvent.y, z = damageEvent and damageEvent.z,
     })
     if not applied then
+        if isZombieHit and not isBluntNoCut then
+            body.wounds[part.id] = previousWound
+            body.infection = previousInfection
+            Wounds.Recalculate(record)
+        end
         return false, {
             outcome = "damage_rejected", reason = tostring(healthReason or "health_rejected"), partId = part.id,
             healthState = record.health and tostring(record.health.state or "") or "",
@@ -121,20 +142,19 @@ function Wounds.ApplyCombatDamage(record, npcBody, damageEvent)
             woundType = woundType, weaponFullType = damageEvent and damageEvent.weaponFullType or nil,
         }
     end
-    local wound, hitAt = nil, Core.Now()
-    if record.alive ~= false and not isBluntNoCut then
+    if not isZombieHit and record.alive ~= false and not isBluntNoCut then
         wound = Internal.AddWound(record, part, woundType, hitAt, amount, {
-            zombieWound = damageEvent and damageEvent.attackerKind == "zombie",
+            zombieWound = false,
             attackerKind = damageEvent and damageEvent.attackerKind,
         })
-        if woundType ~= "bruise" then
-            Internal.NotifyWoundCallout(record, part.id, wound, amount, hitAt, {
-                woundType = woundType,
-                attackerKind = damageEvent and damageEvent.attackerKind,
-                attackerID = damageEvent and damageEvent.attackerID,
-                attackType = damageEvent and damageEvent.attackType,
-            })
-        end
+    end
+    if wound and record.alive ~= false and woundType ~= "bruise" then
+        Internal.NotifyWoundCallout(record, part.id, wound, amount, hitAt, {
+            woundType = woundType,
+            attackerKind = damageEvent and damageEvent.attackerKind,
+            attackerID = damageEvent and damageEvent.attackerID,
+            attackType = damageEvent and damageEvent.attackType,
+        })
     end
     record.runtime = record.runtime or {}
     record.runtime.forceSyncEvent = record.alive == false and "death" or "combat_damage"

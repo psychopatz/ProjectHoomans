@@ -103,6 +103,10 @@ Beats.RegisterHook("combat.ally_reanimated", {
             replyRole = "reply",
             priority = 88,
             delayMs = 1100,
+            cooldownMs = 0,
+            familyCooldownMs = 0,
+            streamKey = "tragedy_reanim:" .. tostring(a.id),
+            interrupt = true,
             allowInCombat = true,
             acousticClass = "shout",
             tokens = {
@@ -183,6 +187,134 @@ local function emitTragedyBeat(eventName, storyKind, victim, at)
                 topic = "post_tragedy",
                 actorId = victim.id,
                 salience = 92,
+                valence = -2,
+                ttlMs = 600000,
+            }, now)
+        end
+    end
+    return ok == true, res
+end
+
+Beats.RegisterHook("combat.ally_turned_hesitation", {
+    eventTypes = { "combat.ally_turned_hesitation" },
+    priority = 89,
+    cooldownMs = 0,
+    evaluate = function(_, payload)
+        local a = payload.anchor or payload.speaker
+        if type(a) ~= "table" or type(Beats.BuildWorldThread) ~= "function" then return nil end
+        return Beats.BuildWorldThread(a, nil, {
+            refPrefix = "turned_hesitate:" .. tostring(payload.victimID or "npc"),
+            family = "combat_ally_turned_hesitation",
+            poolID = "semantic.corpse.turned_hesitation",
+            eventType = "combat_ally_turned_hesitation",
+            domain = "social",
+            channel = "social",
+            topic = tostring(payload.bondTier or "squad"),
+            openAct = "REACT",
+            openRole = "open",
+            priority = 89,
+            cooldownMs = 0,
+            familyCooldownMs = 0,
+            streamKey = "turned_hesitate:" .. tostring(a.id),
+            interrupt = true,
+            allowInCombat = true,
+            acousticClass = "shout",
+            tokens = {
+                ["target.name"] = tostring(payload.victimName or "them"),
+            },
+        })
+    end,
+})
+
+Beats.RegisterHook("combat.ally_mercy_kill", {
+    eventTypes = { "combat.ally_mercy_kill" },
+    priority = 87,
+    cooldownMs = 0,
+    evaluate = function(_, payload)
+        local a = payload.anchor or payload.speaker
+        local b = payload.partner or payload.addressee
+        if type(a) ~= "table" or type(Beats.BuildWorldThread) ~= "function" then return nil end
+        return Beats.BuildWorldThread(a, b, {
+            refPrefix = "mercy_kill:" .. tostring(payload.victimID or "npc"),
+            family = "combat_ally_mercy_kill",
+            poolID = "semantic.corpse.mercy_kill",
+            eventType = "combat_ally_mercy_kill",
+            domain = "social",
+            channel = "social",
+            topic = tostring(payload.bondTier or "squad"),
+            openAct = "REACT",
+            replyAct = "COMFORT",
+            openRole = "open",
+            replyRole = "reply",
+            priority = 87,
+            delayMs = 1200,
+            cooldownMs = 0,
+            familyCooldownMs = 0,
+            streamKey = "mercy_kill:" .. tostring(a.id),
+            interrupt = true,
+            allowInCombat = true,
+            acousticClass = "shout",
+            tokens = {
+                ["target.name"] = tostring(payload.victimName or "them"),
+            },
+        })
+    end,
+})
+
+function Beats.OnTurnedAllyHesitation(speaker, victim, at)
+    if type(speaker) ~= "table" or speaker.alive == false or type(victim) ~= "table" then
+        return false, "invalid_args"
+    end
+    local now = nowMs(at)
+    local key = "turned_hesitate:" .. tostring(speaker.id or "") .. ":" .. tostring(victim.id or "")
+    if isDeduped(key, now) then return false, "tragedy_deduped" end
+    local ok, res = Beats.Emit("combat.ally_turned_hesitation", {
+        anchor = speaker,
+        victimID = tostring(victim.id or "npc"),
+        victimName = firstNameOf(victim),
+        bondTier = tostring(victim.bondTier or "squad"),
+    }, now)
+    if ok then markDeduped(key, now) end
+    return ok == true, res
+end
+
+function Beats.OnTurnedAllyPutDown(killer, victim, at)
+    if type(killer) ~= "table" or killer.alive == false or type(victim) ~= "table" then
+        return false, "invalid_args"
+    end
+    local now = nowMs(at)
+    local key = "mercy_kill:" .. tostring(victim.id or "")
+    if isDeduped(key, now) then return false, "tragedy_deduped" end
+    local vx = tonumber(victim.x) or tonumber(killer.x) or 0
+    local vy = tonumber(victim.y) or tonumber(killer.y) or 0
+    local vz = tonumber(victim.z) or tonumber(killer.z) or 0
+    if type(Beats.IsNearAnyPlayer) == "function"
+        and not Beats.IsNearAnyPlayer(vx, vy, TRAGEDY_PLAYER_RADIUS)
+    then
+        return false, "out_of_player_range"
+    end
+    local bond = ActorProfile and type(ActorProfile.ResolveBond) == "function"
+        and ActorProfile.ResolveBond(killer, victim) or nil
+    local _, partner = pickWitnesses(victim, vx, vy, vz, now)
+    if partner and tostring(partner.id or "") == tostring(killer.id or "") then
+        partner = nil
+    end
+    local ok, res = Beats.Emit("combat.ally_mercy_kill", {
+        anchor = killer,
+        partner = partner,
+        victimID = tostring(victim.id or "npc"),
+        victimName = firstNameOf(victim),
+        bondTier = bond and bond.bondTier or "squad",
+    }, now)
+    if ok then
+        markDeduped(key, now)
+        local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
+        if Dir and type(Dir.RecordStoryMoment) == "function" then
+            Dir.RecordStoryMoment("world:nearby", {
+                kind = "put_down_turned_ally",
+                topic = "post_tragedy",
+                actorId = victim.id,
+                salience = 94,
                 valence = -2,
                 ttlMs = 600000,
             }, now)

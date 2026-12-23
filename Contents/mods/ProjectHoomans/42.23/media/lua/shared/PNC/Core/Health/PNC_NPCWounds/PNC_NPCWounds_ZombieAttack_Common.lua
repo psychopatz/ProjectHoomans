@@ -148,6 +148,18 @@ function Internal.ApplyZombieWoundDamage(
             attackType = "zombie",
         })
     end
+    if record.alive ~= false
+        and PNC.CombatMoraleService
+        and type(PNC.CombatMoraleService.OnZombieDamaged) == "function"
+    then
+        PNC.CombatMoraleService.OnZombieDamaged(record, {
+            now = hitAt,
+            woundType = woundType,
+            damage = damage,
+            threatX = attacker and attacker.getX and attacker:getX() or record.x,
+            threatY = attacker and attacker.getY and attacker:getY() or record.y,
+        })
+    end
     return wound, nil, damage
 end
 

@@ -102,6 +102,62 @@ local function managedIdentityArtifact(item)
             and modData.PNC_FactionDogTag == true
 end
 
+local VANILLA_ID_CARD_TYPES = {
+    ["Base.IDcard"] = true,
+    ["Base.IDcard_Male"] = true,
+    ["Base.IDcard_Female"] = true,
+    ["Base.IDcard_Blank"] = true,
+    ["Base.IDcard_Stolen"] = true,
+}
+
+local function isVanillaIDCardType(fullType)
+    return VANILLA_ID_CARD_TYPES[tostring(fullType or "")] == true
+end
+
+local function isUnmanagedVanillaIDCard(item)
+    if not item then return false end
+    local fullType = Internal.itemFullType(item)
+    if not isVanillaIDCardType(fullType) then return false end
+    local modData = item.getModData and item:getModData() or nil
+    if type(modData) == "table"
+        and (modData.PNC_IDCard == true or modData.PNC_LiveShellToken == true)
+    then
+        return false
+    end
+    return true
+end
+
+Internal.IsVanillaIDCardType = isVanillaIDCardType
+Internal.IsUnmanagedVanillaIDCard = isUnmanagedVanillaIDCard
+
+function Internal.removeVanillaShellIDCards(target)
+    local container
+    local items
+    local stale = {}
+    local index
+    if not target then return 0 end
+    container = target.getContainer and target:getContainer()
+        or target.getInventory and target:getInventory()
+        or nil
+    if not container or not container.getItems or not container.Remove then
+        return 0
+    end
+    items = container:getItems()
+    if not items or not items.size or not items.get then return 0 end
+    for index = 0, items:size() - 1 do
+        local candidate = items:get(index)
+        if isUnmanagedVanillaIDCard(candidate) then
+            stale[#stale + 1] = candidate
+        end
+    end
+    for index = 1, #stale do
+        if pcall(container.Remove, container, stale[index]) then
+            ContainerSync.SyncRemovedItem(container, stale[index])
+        end
+    end
+    return #stale
+end
+
 function Internal.removeManagedIdentityItems(target)
     local container
     local items
@@ -117,8 +173,9 @@ function Internal.removeManagedIdentityItems(target)
     items = container:getItems()
     if not items or not items.size or not items.get then return 0 end
     for index = 0, items:size() - 1 do
-        if managedIdentityArtifact(items:get(index)) then
-            stale[#stale + 1] = items:get(index)
+        local candidate = items:get(index)
+        if managedIdentityArtifact(candidate) then
+            stale[#stale + 1] = candidate
         end
     end
     for index = 1, #stale do

@@ -147,6 +147,28 @@ local function handleMelee(context, debugMode, allowApproach)
         tonumber(Const.MELEE_COMMIT_RANGE)
         or tonumber(Const.MELEE_APPROACH_STOP_DISTANCE)
         or 1.0
+    -- Mid-fight backup melee swap: if the NPC's primary weapon just broke or
+    -- became unusable, grab an intact backup melee weapon from inventory once
+    -- per 4s instead of fighting barehanded.
+    if context.equipment
+        and context.equipment.hasWeapon ~= true
+        and Equipment and type(Equipment.ActivateMeleeFallback) == "function"
+    then
+        local nowMs = Core and Core.Now and Core.Now() or 0
+        local lastSwapAt = tonumber(context.record.runtime.lastMeleeFallbackTryAt) or 0
+        if (nowMs - lastSwapAt) >= 4000 or nowMs < lastSwapAt then
+            context.record.runtime.lastMeleeFallbackTryAt = nowMs
+            local swapped, swapReason = Equipment.ActivateMeleeFallback(
+                context.record,
+                context.zombie,
+                "melee_weapon_broken"
+            )
+            if swapped and swapReason == "switched_to_melee" then
+                context.equipment = Equipment.Describe(context.record)
+                context.mode = context.equipment.combatModeResolved
+            end
+        end
+    end
     attacked, reason = Combat.TryMelee(
         context.record,
         context.zombie,
@@ -177,46 +199,99 @@ local function handleMelee(context, debugMode, allowApproach)
         local report = Tactics.Internal.AssessThreat(context.record, context.target)
         local targetCrowd = tonumber(report and report.targetCrowdCount) or 0
         local hordeCount = tonumber(report and report.hordeCount) or 0
-        local crowdLimit = tonumber(Const.COMBAT_TARGET_CROWD_COUNT) or 3
-        local hordeLimit = tonumber(Const.COMBAT_HORDE_COUNT) or 4
+        local style = Tactics.GetCombatStyleProfile
+            and Tactics.GetCombatStyleProfile(context.record) or nil
+        local crowdDelta = tonumber(style and style.crowdToleranceDelta) or 0
+        local crowdLimit = math.max(2, (tonumber(Const.COMBAT_TARGET_CROWD_COUNT) or 3) + crowdDelta)
+        local hordeLimit = math.max(3, (tonumber(Const.COMBAT_HORDE_COUNT) or 4) + crowdDelta)
         if targetCrowd >= crowdLimit or hordeCount >= hordeLimit then
-            swarmChargeBlocked = true
-            local isFollowing = context.record.orderSpec
-                and tostring(context.record.orderSpec.kind or "")
-                    == tostring(Const.ORDER_FOLLOW or "follow")
-            if (tonumber(context.distance) or math.huge) < 3.6
-                and Tactics.AvoidThreat
-            then
-                local avoided, avoidReason = Tactics.AvoidThreat(
+            -- First try pivoting to an isolated perimeter straggler or a zombie
+            -- threatening a distressed ally from the cached perception frame.
+            local straggler = Tactics.FindIsolatedPerimeterZombie
+                and Tactics.FindIsolatedPerimeterZombie(
+                    context.record,
+                    context.target,
+                    crowdLimit,
+                    10.0
+                ) or nil
+            if straggler then
+                local pivotReason = tostring(straggler.pivotReason or "straggler_pivot")
+                context.target = straggler
+                if Common and Common.SetCombatTarget then
+                    Common.SetCombatTarget(context.record, straggler, pivotReason)
+                end
+                if Internal.RefreshDistance then
+                    Internal.RefreshDistance(context)
+                else
+                    context.distance = math.sqrt(tonumber(straggler.distSq) or 0)
+                end
+                if context.record.runtime and context.record.runtime.combatTactical then
+                    context.record.runtime.combatTactical.pivotReason = pivotReason
+                end
+                attacked, reason = Combat.TryMelee(
                     context.record,
                     context.zombie,
-                    context.target,
-                    {
-                        forceAvoid = true,
-                        distance = 3.2,
-                        radius = 8,
-                        reason = "swarm_bait_kite",
-                    }
+                    context.target
                 )
-                if avoided then
-                    setDebug(context, avoidReason or "swarm_bait_kite", debugMode)
+                if attacked then
+                    clearRetreatFor(context)
+                    haltForAttack(context, "attacking_melee")
+                    setDebug(context, "attacking_melee", debugMode)
                     return true
                 end
+            else
+                swarmChargeBlocked = true
+                local isFollowing = context.record.orderSpec
+                    and tostring(context.record.orderSpec.kind or "")
+                        == tostring(Const.ORDER_FOLLOW or "follow")
+                if (tonumber(context.distance) or math.huge) < 3.6
+                    and Tactics.AvoidThreat
+                then
+                    local avoided, avoidReason = Tactics.AvoidThreat(
+                        context.record,
+                        context.zombie,
+                        context.target,
+                        {
+                            forceAvoid = true,
+                            distance = 3.2,
+                            radius = 8,
+                            reason = "swarm_bait_kite",
+                        }
+                    )
+                    if avoided then
+                        setDebug(context, avoidReason or "swarm_bait_kite", debugMode)
+                        return true
+                    end
+                end
+                -- Followers yield back to FollowOwner movement instead of
+                -- halting in place next to a swarm where they can be surrounded.
+                if isFollowing then
+                    setDebug(context, "yielding_to_follow_outside_swarm", debugMode)
+                    return false
+                end
+                -- Non-followers keep active skirmish spacing via a lateral step
+                -- when stalled instead of freezing permanently in place.
+                if Tactics.Internal and Tactics.Internal.StartLateralStrafe then
+                    local rState = Tactics.Internal.EnsureRetreatState
+                        and Tactics.Internal.EnsureRetreatState(context.record) or nil
+                    local strafed, strafeReason = rState and Tactics.Internal.StartLateralStrafe(
+                        context.record, context.zombie, context.target, rState,
+                        2.0, "walk", 650, "swarm_skirmish_flank"
+                    ) or false, nil
+                    if strafed then
+                        setDebug(context, strafeReason or "swarm_skirmish_flank", debugMode)
+                        return true
+                    end
+                end
+                haltForAttack(context, "holding_outside_swarm")
+                if Combat and Combat.FaceTarget then
+                    Combat.FaceTarget(
+                        context.record, context.zombie, context.target, 350, "swarm_watch"
+                    )
+                end
+                setDebug(context, "holding_outside_swarm", debugMode)
+                return true
             end
-            -- Followers must yield back to FollowOwner movement instead of
-            -- halting in place next to a swarm where they can be surrounded.
-            if isFollowing then
-                setDebug(context, "yielding_to_follow_outside_swarm", debugMode)
-                return false
-            end
-            haltForAttack(context, "holding_outside_swarm")
-            if Combat and Combat.FaceTarget then
-                Combat.FaceTarget(
-                    context.record, context.zombie, context.target, 350, "swarm_watch"
-                )
-            end
-            setDebug(context, "holding_outside_swarm", debugMode)
-            return true
         end
     end
     if allowApproach ~= false

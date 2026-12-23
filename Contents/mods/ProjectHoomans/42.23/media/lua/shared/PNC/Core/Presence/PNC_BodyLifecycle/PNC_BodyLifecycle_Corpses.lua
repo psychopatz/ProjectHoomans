@@ -90,6 +90,45 @@ local function matchesCorpseShell(record, zombie)
         and tostring(modData.PNC_BodyKind or "") == "corpse"
 end
 
+function Internal.markCorpseContainersExplored(target)
+    if not target then return false end
+    local root = target.getContainer and target:getContainer()
+        or target.getInventory and target:getInventory()
+        or nil
+    if not root then return false end
+    local stack = { root }
+    local visited = {}
+    local scanned = 0
+    local MAX_CONTAINERS = 64
+    while #stack > 0 and scanned < MAX_CONTAINERS do
+        local container = stack[#stack]
+        stack[#stack] = nil
+        if container and not visited[container] then
+            visited[container] = true
+            scanned = scanned + 1
+            if container.setExplored then
+                container:setExplored(true)
+            end
+            local items = container.getItems and container:getItems() or nil
+            if items and items.size and items.get then
+                local count = tonumber(items:size()) or 0
+                for idx = 0, count - 1 do
+                    local item = items:get(idx)
+                    if item then
+                        local nested = item.getInventory and item:getInventory()
+                            or item.getItemContainer and item:getItemContainer()
+                            or nil
+                        if nested and not visited[nested] then
+                            stack[#stack + 1] = nested
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return true
+end
+
 function Internal.makeCorpseInert(corpse, createdWorldHour)
     -- The engine owns this corpse, but an NPC body starts as an IsoZombie.
     -- Prevent that backing actor from scheduling a second local/client
@@ -106,6 +145,7 @@ function Internal.makeCorpseInert(corpse, createdWorldHour)
     if corpse.setReanimateTime then
         corpse:setReanimateTime(reanimateAt)
     end
+    Internal.markCorpseContainersExplored(corpse)
 end
 
 function Internal.stampCorpse(record, corpse, token)
@@ -319,7 +359,11 @@ function Lifecycle.CreateVanillaCorpse(record, zombie, reason, deathContext)
     if Internal.removeManagedIdentityItems then
         Internal.removeManagedIdentityItems(zombie)
     end
+    if Internal.removeVanillaShellIDCards then
+        Internal.removeVanillaShellIDCards(zombie)
+    end
     Internal.prepareCorpseItems(record, zombie)
+    Internal.markCorpseContainersExplored(zombie)
     sourceWornItems = zombie.getWornItems and zombie:getWornItems() or nil
     wornEntries = Internal.captureWornEntries(sourceWornItems)
     sourceBodyInstanceID = Internal.GetStartupBodyInstanceID
@@ -345,6 +389,9 @@ function Lifecycle.CreateVanillaCorpse(record, zombie, reason, deathContext)
         -- container before the one complete-corpse MP sync.
         if Internal.removeManagedIdentityItems then
             Internal.removeManagedIdentityItems(corpse)
+        end
+        if Internal.removeVanillaShellIDCards then
+            Internal.removeVanillaShellIDCards(corpse)
         end
         Internal.ensureCorpseIdentityCard(record, corpse)
         if Internal.ensureCorpseFactionDogTag then

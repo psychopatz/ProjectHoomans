@@ -14,41 +14,151 @@ local COMBAT_NAVIGATION = {
     navigationPolicy = "combat",
     navigationProvider = "engine_path",
 }
--- Module-level constant ray angles (zero per-call table allocation).
+-- Module-level constant ray angles & BFS scratch (zero per-call allocations).
 local RETREAT_ANGLES = { 0, 0.55, -0.55, 1.05, -1.05, 1.57, -1.57, 2.1, -2.1, 2.6, -2.6, math.pi }
+local CARDINAL_DX = { 1, -1, 0, 0 }
+local CARDINAL_DY = { 0, 0, 1, -1 }
+local BFS_DX = { 1, -1, 0, 0, 1, 1, -1, -1 }
+local BFS_DY = { 0, 0, 1, -1, 1, -1, 1, -1 }
+local BFS_QUEUE_X = {}
+local BFS_QUEUE_Y = {}
+local BFS_VISITED = {}
 local RETREAT_SAFE_CLEARANCE_SQ = 9.0 -- 3.0 tiles clear of all threats triggers fast-path exit
 
+local function countOpenExits(cx, cy, z)
+    if not TraversalQuery or not TraversalQuery.CanStep then
+        return 4
+    end
+    local open = 0
+    for k = 1, 4 do
+        local nx = cx + CARDINAL_DX[k]
+        local ny = cy + CARDINAL_DY[k]
+        if TraversalQuery.CanStep(cx, cy, z, nx, ny, z) then
+            open = open + 1
+        end
+    end
+    return open
+end
+
 -- Score a candidate retreat point against cached nearby threat points in O(K)
--- with zero spatial queries and zero allocations.
-local function scoreRetreatClearance(report, cx, cy, angleAbs)
-    if type(report) ~= "table" then
-        return RETREAT_SAFE_CLEARANCE_SQ - angleAbs * 0.25
-    end
-    local count = tonumber(report.threatPointCount) or 0
-    if count <= 0 then
-        return RETREAT_SAFE_CLEARANCE_SQ - angleAbs * 0.25
-    end
-    local xs = report.threatPointsX
-    local ys = report.threatPointsY
-    local minDistSq = math.huge
-    for j = 1, count do
-        local px = xs[j]
-        local py = ys[j]
-        if px ~= nil and py ~= nil then
-            local tdx = cx - px
-            local tdy = cy - py
-            local dSq = (tdx * tdx) + (tdy * tdy)
-            if dSq < minDistSq then
-                minDistSq = dSq
+-- with zero spatial queries and zero allocations. Includes anti-corner open-exit
+-- freedom and an optional gentle pull toward the owner/ally anchor.
+local function scoreRetreatClearance(report, cx, cy, z, angleAbs, ownerX, ownerY)
+    local minDistSq = RETREAT_SAFE_CLEARANCE_SQ
+    if type(report) == "table" then
+        local count = tonumber(report.threatPointCount) or 0
+        if count > 0 then
+            local xs = report.threatPointsX
+            local ys = report.threatPointsY
+            minDistSq = math.huge
+            for j = 1, count do
+                local px = xs[j]
+                local py = ys[j]
+                if px ~= nil and py ~= nil then
+                    local tdx = cx - px
+                    local tdy = cy - py
+                    local dSq = (tdx * tdx) + (tdy * tdy)
+                    if dSq < minDistSq then
+                        minDistSq = dSq
+                    end
+                end
+            end
+            if minDistSq == math.huge then
+                minDistSq = RETREAT_SAFE_CLEARANCE_SQ
             end
         end
     end
-    if minDistSq == math.huge then
-        minDistSq = RETREAT_SAFE_CLEARANCE_SQ
+    local openExits = countOpenExits(cx, cy, z)
+    -- Strongly penalize dead-ends / fence corners (0-1 open exits) and reward
+    -- open ground (3-4 open exits) so NPCs never back into fence traps.
+    local cornerTerm = (openExits - 2) * 1.35
+    local anchorTerm = 0
+    if ownerX ~= nil and ownerY ~= nil then
+        local odx = cx - ownerX
+        local ody = cy - ownerY
+        local oDist = math.sqrt((odx * odx) + (ody * ody))
+        anchorTerm = -math.min(oDist, 8.0) * 0.12
     end
-    -- Prefer high minimum clearance from every nearby threat, with a gentle
-    -- tie-breaker toward the straight-away base vector.
-    return math.min(minDistSq, 25.0) - (angleAbs * 0.45)
+    return math.min(minDistSq, 25.0) + cornerTerm + anchorTerm - (angleAbs * 0.45)
+end
+
+-- Bounded connected CanStep BFS fallback: finds the best reachable tile within
+-- 2-3 connected steps when straight rays are blocked by a fence corner or
+-- doorway, guaranteeing retreat never selects a point across a chain-link fence.
+local function findConnectedEscapeTile(rx, ry, rz, baseX, baseY, report, ownerX, ownerY, ownerMaxDistance)
+    if not TraversalQuery or not TraversalQuery.CanStep or not TraversalQuery.CanOccupy then
+        return nil
+    end
+    local startX = math.floor(rx) + 0.5
+    local startY = math.floor(ry) + 0.5
+    local head = 1
+    local tail = 1
+    local visitedCount = 0
+    local maxNodes = 16
+    BFS_QUEUE_X[1] = startX
+    BFS_QUEUE_Y[1] = startY
+    local startKey = math.floor(startX) * 65536 + math.floor(startY)
+    BFS_VISITED[startKey] = true
+    visitedCount = 1
+
+    local bestX, bestY, bestScore = nil, nil, -math.huge
+    while head <= tail and visitedCount <= maxNodes do
+        local cx = BFS_QUEUE_X[head]
+        local cy = BFS_QUEUE_Y[head]
+        head = head + 1
+        for k = 1, 8 do
+            local nx = cx + BFS_DX[k]
+            local ny = cy + BFS_DY[k]
+            local key = math.floor(nx) * 65536 + math.floor(ny)
+            if not BFS_VISITED[key] then
+                if TraversalQuery.CanOccupy(nx, ny, rz)
+                    and TraversalQuery.CanStep(cx, cy, rz, nx, ny, rz)
+                then
+                    BFS_VISITED[key] = true
+                    visitedCount = visitedCount + 1
+                    if visitedCount <= maxNodes then
+                        tail = tail + 1
+                        BFS_QUEUE_X[tail] = nx
+                        BFS_QUEUE_Y[tail] = ny
+                    end
+                    local candX, candY = nx, ny
+                    if ownerX ~= nil and ownerY ~= nil and ownerMaxDistance ~= nil then
+                        local odx = candX - ownerX
+                        local ody = candY - ownerY
+                        if (odx * odx) + (ody * ody) > (ownerMaxDistance * ownerMaxDistance) then
+                            candX = nil
+                        end
+                    end
+                    if candX ~= nil then
+                        local vdx = candX - rx
+                        local vdy = candY - ry
+                        local vLen = math.sqrt((vdx * vdx) + (vdy * vdy))
+                        if vLen >= 0.7 then
+                            local dot = ((vdx / vLen) * baseX) + ((vdy / vLen) * baseY)
+                            local angleAbs = math.acos(math.max(-1, math.min(1, dot)))
+                            local score = scoreRetreatClearance(
+                                report, candX, candY, rz, angleAbs, ownerX, ownerY
+                            )
+                            if score > bestScore then
+                                bestScore = score
+                                bestX = candX
+                                bestY = candY
+                            end
+                        end
+                    end
+                else
+                    BFS_VISITED[key] = true
+                end
+            end
+        end
+    end
+    for k in pairs(BFS_VISITED) do
+        BFS_VISITED[k] = nil
+    end
+    if bestX ~= nil then
+        return bestX, bestY
+    end
+    return nil
 end
 
 local function GetFollowOwnerAnchor(record)
@@ -106,6 +216,15 @@ function Internal.RequestMove(
     options
 )
     local MoveIntent = PNC.BehaviorMoveIntent
+    -- Respect crippled-leg / pelvic mobility impairment so limping NPCs do not
+    -- stall trying to sprint away from a swarm.
+    if mode == "run"
+        and PNC.NPCWounds
+        and type(PNC.NPCWounds.GetMobilityState) == "function"
+        and PNC.NPCWounds.GetMobilityState(record) ~= nil
+    then
+        mode = "walk"
+    end
     if MoveIntent and MoveIntent.RequestMove
         and record and record.presenceState == Const.PRESENCE_LIVE
     then
@@ -239,15 +358,9 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
                     end
                 end
                 if rayClear then
-                    if not hasThreatPoints then
-                        bestDx = dx
-                        bestDy = dy
-                        bestDist = tryDist
-                        foundOpen = true
-                        break
-                    end
                     local score = scoreRetreatClearance(
-                        report, candidateX, candidateY, math.abs(angle)
+                        report, candidateX, candidateY, retreatZ, math.abs(angle),
+                        ownerX, ownerY
                     )
                     if score > bestScore then
                         bestScore = score
@@ -257,8 +370,8 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
                         foundOpen = true
                     end
                     -- Fast-path: if straight-back ray is already >= 3 tiles
-                    -- clear of all threats, avoid testing the remaining 11 rays.
-                    if i == 1 and score >= RETREAT_SAFE_CLEARANCE_SQ then
+                    -- clear of all threats with open exits, skip remaining rays.
+                    if i == 1 and hasThreatPoints and score >= (RETREAT_SAFE_CLEARANCE_SQ + 1.2) then
                         break
                     end
                 end
@@ -266,10 +379,25 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
             if foundOpen then break end
         end
         if not foundOpen then
-            -- Indoor / cluttered-aisle fallback: if straight-line rays hit
-            -- shelves or walls, let the engine pathfinder route around
-            -- obstacles toward the owner (for followers) or an occupiable
-            -- tile away from the threat instead of getting stuck.
+            -- Connected CanStep BFS fallback: route laterally out of fence
+            -- corners or cluttered aisles without ever choosing a tile across
+            -- a chain-link fence or solid wall.
+            local bfsX, bfsY = findConnectedEscapeTile(
+                record.x, record.y, retreatZ, baseX, baseY, report,
+                ownerX, ownerY, ownerMaxDistance
+            )
+            if bfsX ~= nil and bfsY ~= nil then
+                if state then
+                    local bdx = bfsX - record.x
+                    local bdy = bfsY - record.y
+                    local bLen = math.sqrt((bdx * bdx) + (bdy * bdy))
+                    if bLen > 0.001 then
+                        state.vectorX = bdx / bLen
+                        state.vectorY = bdy / bLen
+                    end
+                end
+                return { x = bfsX, y = bfsY, z = retreatZ }
+            end
             if ownerX ~= nil and ownerY ~= nil
                 and ((ownerX - record.x) * (ownerX - record.x)
                     + (ownerY - record.y) * (ownerY - record.y)) >= 1.0
@@ -280,18 +408,6 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
                     y = ownerY,
                     z = ownerZ or retreatZ,
                 }
-            end
-            for i = 1, #RETREAT_ANGLES do
-                angle = RETREAT_ANGLES[i]
-                cosAngle = math.cos(angle)
-                sinAngle = math.sin(angle)
-                dx = (baseX * cosAngle) - (baseY * sinAngle)
-                dy = (baseX * sinAngle) + (baseY * cosAngle)
-                local fx = record.x + (dx * distance)
-                local fy = record.y + (dy * distance)
-                if TraversalQuery.CanOccupy(fx, fy, retreatZ) then
-                    return { x = fx, y = fy, z = retreatZ }
-                end
             end
             return nil
         end

@@ -363,6 +363,7 @@ local function deliverTurn(t, tid, now, ctx)
         cooldownMs = tonumber(t.cooldownMs) or 1500,
         familyCooldownMs = tonumber(t.familyCooldownMs) or 1500,
         clientCooldowns = t.clientCooldowns,
+        interrupt = t.interrupt == true,
         tts = t.tts ~= false,
         streamKey = t.streamKey or ("beat:" .. tostring(sp.id)),
         eventRef = ref,

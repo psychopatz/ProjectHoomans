@@ -406,4 +406,75 @@ function Morale.OnAllyDowned(downedRecord, reason, opts)
     return fledCount
 end
 
+---Event-driven handler when an NPC takes a zombie wound/bite or swarm shock.
+---Player companions stay loyal to orders (never desert/flee) and express shock
+---through defensive caution; non-companion NPCs (neutrals/raiders/AI factions)
+---evaluate fight vs. morale-break flee (which enables CarryService.FleeRescue).
+function Morale.OnZombieDamaged(victimRecord, opts)
+    opts = type(opts) == "table" and opts or {}
+    if type(victimRecord) ~= "table" or victimRecord.alive == false then
+        return "dead"
+    end
+    if victimRecord.health and victimRecord.health.state == "incapacitated" then
+        return "incapacitated"
+    end
+    local now = nowMs(opts.now)
+    victimRecord.runtime = victimRecord.runtime or {}
+    local hpRatio = readHpRatio(victimRecord)
+    local isBite = tostring(opts.woundType or "") == "bite"
+
+    -- Player companions never break orders to abandon the player.
+    if isPlayerCompanion(victimRecord) then
+        if hpRatio <= 0.40 or isBite then
+            victimRecord.runtime.combatStyle = nil
+        end
+        return "loyal_cautious"
+    end
+
+    local alreadyFleeing = type(victimRecord.fleeState) == "table"
+        and victimRecord.fleeState.active == true
+    local lastEvalAt = tonumber(victimRecord.runtime._lastZombieMoraleEvalAt) or 0
+    if alreadyFleeing and (now - lastEvalAt) < 1500 then
+        return "flee"
+    end
+    if not alreadyFleeing and not isBite and hpRatio > 0.45 and (now - lastEvalAt) < 1200 then
+        return "retaliate"
+    end
+    victimRecord.runtime._lastZombieMoraleEvalAt = now
+
+    local report = victimRecord.runtime.combatThreatAssessment
+    local threatCount = tonumber(opts.threatCount)
+        or math.max(
+            1,
+            tonumber(report and report.hordeCount) or 0,
+            tonumber(report and report.pressureCount) or 0
+        )
+    local allies = collectNearbyStandingAllies(victimRecord)
+    local aliveSquadmates = 1 + #allies
+    local panic = tonumber(opts.panic) or readPanic(victimRecord, isBite and 0.65 or 0.30)
+    if isBite then
+        panic = math.max(panic, 0.65)
+    end
+
+    local action = Morale.EvaluateFightOrFlee(victimRecord, {
+        hpRatio = hpRatio,
+        allyCount = aliveSquadmates,
+        threatCount = threatCount,
+        panic = panic,
+    })
+    if action == "flee" then
+        local tx = tonumber(opts.threatX) or tonumber(victimRecord.x) or 0
+        local ty = tonumber(opts.threatY) or tonumber(victimRecord.y) or 0
+        startMoraleFlee(
+            victimRecord,
+            tx,
+            ty,
+            isBite and "zombie_bite_morale_break" or "zombie_horde_morale_break",
+            now
+        )
+        return "flee"
+    end
+    return "retaliate"
+end
+
 return Morale

@@ -51,6 +51,9 @@ function Internal.pumpPendingCorpses()
             end
             Internal.applyCorpseWornItems(found, pending.wornEntries)
             Internal.stampCorpse(record, found, pending.token)
+            if Internal.markCorpseContainersExplored then
+                Internal.markCorpseContainersExplored(found)
+            end
             Internal.announceCorpse(found)
             if PNC.CorpseAwareness
                 and PNC.CorpseAwareness.ObserveCorpse
@@ -144,6 +147,9 @@ function Internal.auditCorpseRecord(record)
         -- leaving them in the square produces the dark duplicate shadow and
         -- makes corpse lookup nondeterministic.
         Internal.removeCorpse(duplicate)
+    end
+    if accepted and Internal.markCorpseContainersExplored then
+        Internal.markCorpseContainersExplored(accepted)
     end
     if accepted and Internal.ensureCorpseIdentityCard then
         local removed = Internal.removeManagedIdentityItems

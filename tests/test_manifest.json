@@ -20,8 +20,11 @@
       "tests/domains/carry/carry_incapacitated_test.lua"
     ],
     "combat": [
+      "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
+      "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
-      "tests/domains/combat/combat_smart_kiting_test.lua"
+      "tests/domains/combat/combat_smart_kiting_test.lua",
+      "tests/domains/combat/turned_ally_and_zombie_morale_test.lua"
     ],
     "combat_zombies": [
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
@@ -68,6 +71,7 @@
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua"
     ],
     "health_medical": [
+      "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/health_medical/health_medical_bravo_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua"
@@ -446,6 +450,9 @@
     "CommandIRBridge": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
     ],
+    "CompanionSpeech": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
     "Context": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua"
     ],
@@ -466,7 +473,6 @@
     ],
     "Dialogue": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
-      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "DialogueFlow": [
@@ -654,6 +660,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
@@ -666,6 +673,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
@@ -689,6 +697,7 @@
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
@@ -773,7 +782,8 @@
       "tests/domains/health_medical/health_medical_bravo_test.lua"
     ],
     "PNC_Behavior_Common": [
-      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua"
+      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_Behavior_Flee": [
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
@@ -913,6 +923,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
@@ -926,6 +937,9 @@
     ],
     "PNC_ConversationDefinition_Lifecycle_Refresh": [
       "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua"
+    ],
+    "PNC_ConversationDiary": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_ConversationDirector": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
@@ -948,13 +962,15 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "PNC_ConvoSessionService": [
-      "tests/domains/conversation_director/convo_session_contract_guard_test.lua"
+      "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_Core": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
@@ -1277,6 +1293,7 @@
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
@@ -1289,6 +1306,7 @@
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -1310,6 +1328,9 @@
     ],
     "PNC_PathService_Logging": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
+    ],
+    "PNC_Perception": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_PerformanceScalingDiagnostics": [
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
@@ -1374,16 +1395,28 @@
     ],
     "PNC_Registry": [
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
     "PNC_RelationshipConstants": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+    ],
+    "PNC_RelationshipGraph": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_RelationshipGraphPanel": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
     ],
     "PNC_RelationshipMath": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+    ],
+    "PNC_RelationshipPresentation": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
+    "PNC_RelationshipRepository": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_RelationshipService": [
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
@@ -1392,6 +1425,7 @@
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
     "PNC_RelationshipTypes": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
     "PNC_ResearchRepository": [
@@ -1441,6 +1475,7 @@
     ],
     "PNC_SemanticBeatContext": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua"
     ],
@@ -1450,6 +1485,9 @@
     "PNC_SemanticBeats_CompanionNeeds": [
       "tests/domains/health_medical/health_medical_alpha_test.lua"
     ],
+    "PNC_SemanticBeats_DefaultWatchers": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
     "PNC_SemanticBeats_FinalKill": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
     ],
@@ -1457,8 +1495,12 @@
       "tests/domains/factions_communities/factions_communities_bravo_test.lua"
     ],
     "PNC_SemanticBeats_HouseAlarm": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/presence_body/presence_body_kilo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "PNC_SemanticBeats_StateWatcher": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_SemanticBeats_TragedyAndReanimation": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
@@ -1468,7 +1510,8 @@
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua"
     ],
     "PNC_SemanticBeats_WeatherAndExposure": [
-      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua"
+      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_SemanticCatalog": [
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
@@ -1530,6 +1573,7 @@
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
@@ -1538,7 +1582,8 @@
     ],
     "PNC_SemanticDialogueBeats_Environment": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
-      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua"
+      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_SemanticDiscourseResolver": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
@@ -1583,11 +1628,18 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
     ],
+    "PNC_SemanticSpeechPresentation_Core": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
+    "PNC_SemanticSpeechPresentation_Delivery": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
     "PNC_SemanticSpeechTransport": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
@@ -1703,7 +1755,8 @@
     "PNC_SpatialIndex": [
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
-      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua"
+      "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_StartingCompanionComposer": [
       "tests/domains/companion_orders/companion_orders_charlie_test.lua"
@@ -1899,8 +1952,11 @@
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
+      "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
+      "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat/combat_smart_kiting_test.lua",
+      "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -1913,13 +1969,13 @@
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
-      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
+      "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/health_medical/health_medical_bravo_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
@@ -2235,6 +2291,7 @@
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/presence_body/presence_body_delta_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
@@ -2354,6 +2411,7 @@
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
@@ -2388,6 +2446,7 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
@@ -2436,6 +2495,7 @@
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
     ],
     "SpeechRealization": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua"
     ],
@@ -2520,6 +2580,9 @@
     ],
     "cachedState,\n            ": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "callouts_and_horde": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "clueCount) or 0) >= 1, ": [
       "tests/domains/combat_zombies/combat_zombies_delta_test.lua"
@@ -2718,8 +2781,11 @@
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
+      "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
+      "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat/combat_smart_kiting_test.lua",
+      "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2750,6 +2816,7 @@
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
+      "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/health_medical/health_medical_bravo_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
@@ -2832,8 +2899,11 @@
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
+      "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
+      "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat/combat_smart_kiting_test.lua",
+      "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua",
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -2848,13 +2918,13 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
-      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
       "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
+      "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/health_medical/health_medical_bravo_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
@@ -2928,6 +2998,9 @@
     ],
     "observer,\n            ": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua"
+    ],
+    "opening": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "ownerCharacterUUID, ": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
@@ -3060,6 +3133,20 @@
     ]
   },
   "case_index": {
+    "24-NPC combat tactics and constraints hot-path stays well under 2ms per tick": [
+      {
+        "file": "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
+        "start": 246,
+        "end": 343
+      }
+    ],
+    "Engaging no-progress watchdog suppresses stalled target after 1.8s and activity status distinguishes Alerted/Repositioning/Engaging": [
+      {
+        "file": "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
+        "start": 238,
+        "end": 321
+      }
+    ],
     "about_you_knowledge_hub": [
       {
         "file": "tests/domains/social_relationships/social_relationships_alpha_test.lua",
@@ -3569,6 +3656,13 @@
         "file": "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
         "start": 404,
         "end": 525
+      }
+    ],
+    "bitten NPC killed by vital_part_Neck promotes infection to fatal and queues reanimation": [
+      {
+        "file": "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
+        "start": 231,
+        "end": 351
       }
     ],
     "body_factory_zombie_none": [
@@ -5090,6 +5184,13 @@
         "end": 2463
       }
     ],
+    "corpse conversion marks root and nested bags explored and strips unmanaged vanilla ID cards": [
+      {
+        "file": "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
+        "start": 67,
+        "end": 229
+      }
+    ],
     "corpse_awareness": [
       {
         "file": "tests/domains/health_medical/health_medical_alpha_test.lua",
@@ -5275,8 +5376,8 @@
     "delivery_mirrors_nearby_party_beats_with_identity_safe_labels": [
       {
         "file": "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
-        "start": 79,
-        "end": 157
+        "start": 162,
+        "end": 246
       }
     ],
     "dialogue_stories_and_runtime_packs": [
@@ -5298,6 +5399,13 @@
         "file": "tests/domains/carry/carry_flee_rescue_test.lua",
         "start": 240,
         "end": 281
+      }
+    ],
+    "distant zombie groupAlert does not abort critical-HP self-bandaging": [
+      {
+        "file": "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
+        "start": 353,
+        "end": 444
       }
     ],
     "domain_codec_ownership": [
@@ -5671,6 +5779,13 @@
         "end": 740
       }
     ],
+    "fence-cornered retreat uses connected CanStep BFS and never selects a tile across a chain-link fence": [
+      {
+        "file": "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
+        "start": 5,
+        "end": 118
+      }
+    ],
     "fence_exact_edge_and_building_cache": [
       {
         "file": "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
@@ -6010,8 +6125,8 @@
     "house_alarm_role_override_story_and_fast_following_companion_watchers": [
       {
         "file": "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
-        "start": 159,
-        "end": 330
+        "start": 248,
+        "end": 496
       }
     ],
     "human_npc_safeguards": [
@@ -6817,6 +6932,13 @@
         "file": "tests/domains/health_medical/health_medical_bravo_test.lua",
         "start": 3098,
         "end": 3405
+      }
+    ],
+    "melee engagement pivots to an isolated perimeter straggler instead of freezing in holding_outside_swarm": [
+      {
+        "file": "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
+        "start": 120,
+        "end": 236
       }
     ],
     "melee_1v1_footwork_between_swings_all_targets": [
@@ -7995,6 +8117,13 @@
         "end": 2282
       }
     ],
+    "personality combat styles, ally-in-distress peel, winded defensive shove, backup melee swap, and CanStep fire-lane strafe": [
+      {
+        "file": "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
+        "start": 206,
+        "end": 353
+      }
+    ],
     "ph_bridge_replaces_disclaimer_tabs_and_registers_actions": [
       {
         "file": "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua",
@@ -8408,6 +8537,13 @@
         "end": 456
       }
     ],
+    "push_only constraint blocks lethal melee/ranged, executes shoves in range, holds/backpedals outside, and breaks cleanly on damage or expiry": [
+      {
+        "file": "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
+        "start": 5,
+        "end": 120
+      }
+    ],
     "pz_custom_translation_manager": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_charlie_test.lua",
@@ -8513,6 +8649,13 @@
         "end": 3054
       }
     ],
+    "reanimation tragedy beat bypasses neutral stream cooldown and death/reanim pools define distinct reply rules": [
+      {
+        "file": "tests/domains/health_medical/corpse_hygiene_and_reanimation_test.lua",
+        "start": 446,
+        "end": 496
+      }
+    ],
     "recent_attacker_resolution": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -8593,8 +8736,8 @@
     "relationship_presentation_delegates_to_core_projections": [
       {
         "file": "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
-        "start": 4,
-        "end": 77
+        "start": 77,
+        "end": 160
       }
     ],
     "reload_nameplate_callout_kite": [
@@ -10578,6 +10721,13 @@
         "end": 227
       }
     ],
+    "turned ally triggers automatic push_only hesitation for bonded/squad allies, skips strangers, and emits mercy-kill + explored container on second death": [
+      {
+        "file": "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
+        "start": 75,
+        "end": 244
+      }
+    ],
     "twenty_four_npcs_three_bubbles_under_half_ms_avg_tick_and_audit_trace_ring": [
       {
         "file": "tests/domains/conversation_director/convo_beat_performance_test.lua",
@@ -10807,6 +10957,13 @@
         "file": "tests/domains/presence_body/presence_body_kilo_test.lua",
         "start": 1716,
         "end": 1794
+      }
+    ],
+    "universal TryShove supports human NPC targets non-lethally and provider registry resolves priority order": [
+      {
+        "file": "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
+        "start": 122,
+        "end": 204
       }
     ],
     "vanilla_emote_interactions": [
@@ -11269,6 +11426,13 @@
         "file": "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
         "start": 399,
         "end": 441
+      }
+    ],
+    "zombie morale breaks non-companions into flee while player companions stay loyal_cautious": [
+      {
+        "file": "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
+        "start": 5,
+        "end": 73
       }
     ],
     "zombie_aggro_budget": [
