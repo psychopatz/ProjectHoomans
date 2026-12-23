@@ -22,6 +22,7 @@
     "combat": [
       "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
       "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
+      "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat/combat_smart_kiting_test.lua",
       "tests/domains/combat/turned_ally_and_zombie_morale_test.lua"
@@ -1954,6 +1955,7 @@
       "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
       "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
+      "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat/combat_smart_kiting_test.lua",
       "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
@@ -2783,6 +2785,7 @@
       "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
       "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
+      "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat/combat_smart_kiting_test.lua",
       "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
@@ -2901,6 +2904,7 @@
       "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
       "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
+      "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
       "tests/domains/combat/combat_retaliation_morale_test.lua",
       "tests/domains/combat/combat_smart_kiting_test.lua",
       "tests/domains/combat/turned_ally_and_zombie_morale_test.lua",
@@ -3145,6 +3149,27 @@
         "file": "tests/domains/combat/combat_deadlock_and_footwork_test.lua",
         "start": 238,
         "end": 321
+      }
+    ],
+    "P1 pathing hardening: separate intent/native frame stamps, WalkTowardState owner clear, stable MoveIntent revision, detour grace": [
+      {
+        "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
+        "start": 5,
+        "end": 168
+      }
+    ],
+    "P2 restraint standardization: ConflictPolicy symmetric surrender protection, CombatConstraints surrender_mercy_hold, and Combat.IsAttackDisabled": [
+      {
+        "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
+        "start": 170,
+        "end": 212
+      }
+    ],
+    "P3 emergent horde pull -> thin -> pull hysteresis, stamina pacing, squad heading cohesion, and follower 9-tile arc": [
+      {
+        "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
+        "start": 214,
+        "end": 406
       }
     ],
     "about_you_knowledge_hub": [

@@ -187,6 +187,13 @@ function Internal.EnsureRetreatState(record)
     state.lastX = state.lastX ~= nil and tonumber(state.lastX) or nil
     state.lastY = state.lastY ~= nil and tonumber(state.lastY) or nil
     state.retryAt = tonumber(state.retryAt) or 0
+    state.herdPhase = state.herdPhase or "none"
+    state.herdPhaseEnteredAt = tonumber(state.herdPhaseEnteredAt) or 0
+    state.herdThinTargetId = state.herdThinTargetId or nil
+    state.herdThinCommitUntil = tonumber(state.herdThinCommitUntil) or 0
+    state.herdLastScanAt = tonumber(state.herdLastScanAt) or 0
+    state.pullHeadingX = state.pullHeadingX ~= nil and tonumber(state.pullHeadingX) or nil
+    state.pullHeadingY = state.pullHeadingY ~= nil and tonumber(state.pullHeadingY) or nil
     return state
 end
 
@@ -254,6 +261,13 @@ function Tactics.ClearRetreatState(record)
         state.retryAt = 0
         state.lowStaminaPhase = nil
         state.lowStaminaAttackUntil = 0
+        state.herdPhase = "none"
+        state.herdPhaseEnteredAt = 0
+        state.herdThinTargetId = nil
+        state.herdThinCommitUntil = 0
+        state.herdLastScanAt = 0
+        state.pullHeadingX = nil
+        state.pullHeadingY = nil
     end
     Tactics.EndStaminaRecovery(record)
 end

@@ -145,15 +145,26 @@ function Policy.EvaluateRelation(observer, target, opts)
     end
 
     -- 1. Actively fleeing or surrendering observers do not initiate offensive engagements.
+    local now = nowMs()
     if type(observer) == "table" and opts.ignoreFleeState ~= true then
         if type(observer.fleeState) == "table" and observer.fleeState.active == true then
             return "fleeing", "observer_fleeing"
         end
         if type(observer.runtime) == "table"
-            and (tonumber(observer.runtime.surrenderingUntil) or 0) > nowMs()
+            and (tonumber(observer.runtime.surrenderingUntil) or 0) > now
         then
             return "fleeing", "observer_surrendering"
         end
+    end
+    -- 1.5. Symmetric surrender protection: hold fire on a surrendering human
+    -- target while the player mercy decision window is active.
+    if not targetIsPlayer
+        and type(target) == "table"
+        and opts.ignoreFleeState ~= true
+        and type(target.runtime) == "table"
+        and (tonumber(target.runtime.surrenderingUntil) or 0) > now
+    then
+        return "fleeing", "target_surrendering"
     end
 
     -- 2. Active looter toll standoff holds fire on BOTH sides.

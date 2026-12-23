@@ -40,10 +40,46 @@ local function countOpenExits(cx, cy, z)
     return open
 end
 
+local function findSquadPullHeading(record)
+    local spatial = PNC.SpatialIndex
+    if not record or not spatial or type(spatial.QueryNPCs) ~= "function" then
+        return nil, nil
+    end
+    local nearby = spatial.QueryNPCs(record.x, record.y, 12.0)
+    if type(nearby) ~= "table" then return nil, nil end
+    local rz = tonumber(record.z) or 0
+    local sumX, sumY, count = 0, 0, 0
+    for i = 1, #nearby do
+        local ally = nearby[i]
+        if ally and ally ~= record and ally.alive ~= false
+            and Internal.IsProtectedNPC
+            and Internal.IsProtectedNPC(record, ally, nil)
+            and math.abs((tonumber(ally.z) or rz) - rz) < 1
+        then
+            local ar = ally.runtime and ally.runtime.combatRetreat or nil
+            if ar and ar.herdPhase == "pull"
+                and ar.pullHeadingX ~= nil and ar.pullHeadingY ~= nil
+            then
+                sumX = sumX + tonumber(ar.pullHeadingX)
+                sumY = sumY + tonumber(ar.pullHeadingY)
+                count = count + 1
+            end
+        end
+    end
+    if count <= 0 then return nil, nil end
+    local len = math.sqrt((sumX * sumX) + (sumY * sumY))
+    if len <= 0.001 then return nil, nil end
+    return sumX / len, sumY / len
+end
+
 -- Score a candidate retreat point against cached nearby threat points in O(K)
 -- with zero spatial queries and zero allocations. Includes anti-corner open-exit
--- freedom and an optional gentle pull toward the owner/ally anchor.
-local function scoreRetreatClearance(report, cx, cy, z, angleAbs, ownerX, ownerY)
+-- freedom, heading inertia (prevents back-and-forth flipping), coordinated
+-- squad-pull cohesion, and an optional gentle pull toward the owner anchor.
+local function scoreRetreatClearance(
+    report, cx, cy, z, rx, ry, angleAbs, ownerX, ownerY,
+    prefHeadX, prefHeadY, squadHeadX, squadHeadY
+)
     local minDistSq = RETREAT_SAFE_CLEARANCE_SQ
     if type(report) == "table" then
         local count = tonumber(report.threatPointCount) or 0
@@ -77,15 +113,43 @@ local function scoreRetreatClearance(report, cx, cy, z, angleAbs, ownerX, ownerY
         local odx = cx - ownerX
         local ody = cy - ownerY
         local oDist = math.sqrt((odx * odx) + (ody * ody))
-        anchorTerm = -math.min(oDist, 8.0) * 0.12
+        anchorTerm = -math.min(oDist, 10.0) * 0.12
     end
-    return math.min(minDistSq, 25.0) + cornerTerm + anchorTerm - (angleAbs * 0.45)
+    local inertiaTerm = 0
+    local squadTerm = 0
+    if (prefHeadX ~= nil and prefHeadY ~= nil) or (squadHeadX ~= nil and squadHeadY ~= nil) then
+        local rdx = cx - (tonumber(rx) or cx)
+        local rdy = cy - (tonumber(ry) or cy)
+        local rLen = math.sqrt((rdx * rdx) + (rdy * rdy))
+        if rLen > 0.001 then
+            local ux = rdx / rLen
+            local uy = rdy / rLen
+            if prefHeadX ~= nil and prefHeadY ~= nil then
+                local dot = (ux * prefHeadX) + (uy * prefHeadY)
+                if dot >= 0.70 then
+                    inertiaTerm = 3.0 * dot
+                elseif dot < -0.20 then
+                    inertiaTerm = -2.5
+                end
+            end
+            if squadHeadX ~= nil and squadHeadY ~= nil then
+                local sDot = (ux * squadHeadX) + (uy * squadHeadY)
+                if sDot >= 0.50 then
+                    squadTerm = 2.0 * sDot
+                end
+            end
+        end
+    end
+    return math.min(minDistSq, 25.0) + cornerTerm + anchorTerm + inertiaTerm + squadTerm - (angleAbs * 0.45)
 end
 
 -- Bounded connected CanStep BFS fallback: finds the best reachable tile within
 -- 2-3 connected steps when straight rays are blocked by a fence corner or
 -- doorway, guaranteeing retreat never selects a point across a chain-link fence.
-local function findConnectedEscapeTile(rx, ry, rz, baseX, baseY, report, ownerX, ownerY, ownerMaxDistance)
+local function findConnectedEscapeTile(
+    rx, ry, rz, baseX, baseY, report, ownerX, ownerY, ownerMaxDistance,
+    prefHeadX, prefHeadY, squadHeadX, squadHeadY
+)
     if not TraversalQuery or not TraversalQuery.CanStep or not TraversalQuery.CanOccupy then
         return nil
     end
@@ -137,7 +201,8 @@ local function findConnectedEscapeTile(rx, ry, rz, baseX, baseY, report, ownerX,
                             local dot = ((vdx / vLen) * baseX) + ((vdy / vLen) * baseY)
                             local angleAbs = math.acos(math.max(-1, math.min(1, dot)))
                             local score = scoreRetreatClearance(
-                                report, candX, candY, rz, angleAbs, ownerX, ownerY
+                                report, candX, candY, rz, rx, ry, angleAbs, ownerX, ownerY,
+                                prefHeadX, prefHeadY, squadHeadX, squadHeadY
                             )
                             if score > bestScore then
                                 bestScore = score
@@ -161,7 +226,7 @@ local function findConnectedEscapeTile(rx, ry, rz, baseX, baseY, report, ownerX,
     return nil
 end
 
-local function GetFollowOwnerAnchor(record)
+local function GetFollowOwnerAnchor(record, isHordePull)
     local orderSpec = record and record.orderSpec
     local Common = PNC.BehaviorCommon
     local owner
@@ -188,9 +253,12 @@ local function GetFollowOwnerAnchor(record)
     if ownerZ and record.z ~= nil and math.abs(ownerZ - record.z) > 0.5 then
         return nil
     end
-    return ownerX, ownerY, ownerZ,
-        tonumber(Const.FOLLOW_RETREAT_MAX_DISTANCE)
-            or tonumber(Const.FOLLOW_COMBAT_LEASH_DISTANCE) or 5.5
+    local baseLeash = tonumber(Const.FOLLOW_RETREAT_MAX_DISTANCE)
+        or tonumber(Const.FOLLOW_COMBAT_LEASH_DISTANCE) or 5.5
+    if isHordePull then
+        baseLeash = math.max(9.0, baseLeash)
+    end
+    return ownerX, ownerY, ownerZ, baseLeash
 end
 
 local function ClampToFollowOwner(x, y, ownerX, ownerY, maxDistance)
@@ -281,7 +349,14 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
     local stepX
     local stepY
     if not record then return nil end
-    ownerX, ownerY, ownerZ, ownerMaxDistance = GetFollowOwnerAnchor(record)
+    local isHordePull = state ~= nil and state.herdPhase == "pull"
+    ownerX, ownerY, ownerZ, ownerMaxDistance = GetFollowOwnerAnchor(record, isHordePull)
+    local prefHeadX = state and state.pullHeadingX or nil
+    local prefHeadY = state and state.pullHeadingY or nil
+    local squadHeadX, squadHeadY = nil, nil
+    if isHordePull then
+        squadHeadX, squadHeadY = findSquadPullHeading(record)
+    end
     if sourceX ~= nil and sourceY ~= nil then
         dx = record.x - tonumber(sourceX)
         dy = record.y - tonumber(sourceY)
@@ -359,8 +434,9 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
                 end
                 if rayClear then
                     local score = scoreRetreatClearance(
-                        report, candidateX, candidateY, retreatZ, math.abs(angle),
-                        ownerX, ownerY
+                        report, candidateX, candidateY, retreatZ, record.x, record.y,
+                        math.abs(angle), ownerX, ownerY,
+                        prefHeadX, prefHeadY, squadHeadX, squadHeadY
                     )
                     if score > bestScore then
                         bestScore = score
@@ -370,8 +446,11 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
                         foundOpen = true
                     end
                     -- Fast-path: if straight-back ray is already >= 3 tiles
-                    -- clear of all threats with open exits, skip remaining rays.
-                    if i == 1 and hasThreatPoints and score >= (RETREAT_SAFE_CLEARANCE_SQ + 1.2) then
+                    -- clear of all threats with open exits (and no active
+                    -- pull-heading preference to balance), skip remaining rays.
+                    if i == 1 and hasThreatPoints and not isHordePull
+                        and score >= (RETREAT_SAFE_CLEARANCE_SQ + 1.2)
+                    then
                         break
                     end
                 end
@@ -384,7 +463,8 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
             -- a chain-link fence or solid wall.
             local bfsX, bfsY = findConnectedEscapeTile(
                 record.x, record.y, retreatZ, baseX, baseY, report,
-                ownerX, ownerY, ownerMaxDistance
+                ownerX, ownerY, ownerMaxDistance,
+                prefHeadX, prefHeadY, squadHeadX, squadHeadY
             )
             if bfsX ~= nil and bfsY ~= nil then
                 if state then
@@ -394,6 +474,10 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
                     if bLen > 0.001 then
                         state.vectorX = bdx / bLen
                         state.vectorY = bdy / bLen
+                        if isHordePull then
+                            state.pullHeadingX = state.vectorX
+                            state.pullHeadingY = state.vectorY
+                        end
                     end
                 end
                 return { x = bfsX, y = bfsY, z = retreatZ }
@@ -418,6 +502,10 @@ function Internal.BuildRetreatFromSource(record, target, distance, sourceX, sour
     if state then
         state.vectorX = baseX
         state.vectorY = baseY
+        if isHordePull then
+            state.pullHeadingX = baseX
+            state.pullHeadingY = baseY
+        end
     end
     candidateX = record.x + (baseX * distance)
     candidateY = record.y + (baseY * distance)

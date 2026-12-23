@@ -140,7 +140,6 @@ local function sameMoveIntent(
     local requestedOrder = tostring(
         record.orderSpec and record.orderSpec.kind or "none"
     )
-    local combatReason = tostring(runtime and runtime.combatBlockReason or "none")
     local finalX = navigation and tonumber(navigation.finalX) or tonumber(x)
     local finalY = navigation and tonumber(navigation.finalY) or tonumber(y)
     local finalZ = navigation and tonumber(navigation.finalZ) or tonumber(z)
@@ -154,7 +153,6 @@ local function sameMoveIntent(
         and intent.requestedByJob == requestedByJob
         and intent.requestedByBehavior == requestedByBehavior
         and intent.requestedOrder == requestedOrder
-        and intent.combatReason == combatReason
         and intent.navigationPolicy == (navigation
             and navigation.navigationPolicy or nil)
         and intent.navigationProvider == (navigation

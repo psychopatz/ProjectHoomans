@@ -127,7 +127,7 @@ function Planner.Pump(record, body, source)
     local pathSvc = PNC.PathService
     local frame = pathSvc and pathSvc.CurrentFrame and pathSvc.CurrentFrame() or 0
     local lane = record and record.runtime and record.runtime.pathing or nil
-    if (frame > 0 and lane and lane.lastPumpedFrame == frame)
+    if (frame > 0 and lane and lane.lastNativePumpFrame == frame)
         or tonumber(navigation.lastPumpAt) == now
     then
         navigation.duplicatePumpCount =
@@ -135,7 +135,7 @@ function Planner.Pump(record, body, source)
         return false, "native_duplicate_pump_skipped"
     end
     if frame > 0 and lane then
-        lane.lastPumpedFrame = frame
+        lane.lastNativePumpFrame = frame
     end
     navigation.lastPumpAt = now
     navigation.lastPumpSource = source

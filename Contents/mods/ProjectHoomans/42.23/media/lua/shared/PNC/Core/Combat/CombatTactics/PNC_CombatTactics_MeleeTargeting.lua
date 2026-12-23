@@ -342,6 +342,117 @@ function Tactics.FindIsolatedPerimeterZombie(record, currentTarget, maxCrowd, ma
     }
 end
 
+-- Leading-edge straggler selector for emergent herd-thinning.
+-- Reuses the already-cached Perception zombie frame (zero extra spatial queries)
+-- and requires BOTH low local cluster density (<= 2 within 2.2 tiles) AND
+-- trailing-pack separation (<= 1 other zombie within 2.6 tiles behind the
+-- candidate along the NPC -> zombie axis) so turning to kill the straggler
+-- never walks straight into the main horde behind its shoulders.
+function Tactics.FindSeparatedLeadStraggler(record, currentTarget, maxCrowd, maxRange)
+    if not record or not Perception or type(Perception.GetZombieFrame) ~= "function" then
+        return nil
+    end
+    local searchRadius = tonumber(maxRange) or 9.0
+    local frame = Perception.GetZombieFrame(record, searchRadius)
+    local entries = type(frame) == "table" and frame.entries or nil
+    if type(entries) ~= "table" or #entries == 0 then
+        return nil
+    end
+    local crowdRadSq = (tonumber(Const.COMBAT_TARGET_CROWD_RADIUS) or 2.2) ^ 2
+    local trailRadSq = 2.6 * 2.6
+    local localMax = math.min(2, math.max(1, (tonumber(maxCrowd) or 3) - 1))
+    local maxRangeSq = searchRadius * searchRadius
+    local rx = tonumber(record.x) or 0
+    local ry = tonumber(record.y) or 0
+    local rz = tonumber(record.z) or 0
+    local now = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    local isSuppressed = Perception.IsAssistTargetSuppressed
+    local canOccupy = TraversalQuery and TraversalQuery.CanOccupy or nil
+
+    local bestEntry = nil
+    local bestScore = math.huge
+    local bestCrowd = localMax
+    local bestTrailing = 0
+    local limit = math.min(#entries, 24)
+    for i = 1, limit do
+        local entry = entries[i]
+        local dSq = tonumber(entry and entry.distSq) or math.huge
+        if dSq > maxRangeSq then break end
+        local zId = entry.zombieId and tostring(entry.zombieId) or ""
+        local ez = tonumber(entry.z) or rz
+        if zId ~= ""
+            and math.abs(ez - rz) < 1
+            and entry.x ~= nil and entry.y ~= nil
+            and (not isSuppressed or not isSuppressed(record, "zombie", zId, now))
+            and (not canOccupy or canOccupy(entry.x, entry.y, ez))
+        then
+            local ex = tonumber(entry.x)
+            local ey = tonumber(entry.y)
+            local toX = ex - rx
+            local toY = ey - ry
+            local toLen = math.sqrt((toX * toX) + (toY * toY))
+            local dirX = toLen > 0.001 and (toX / toLen) or 1
+            local dirY = toLen > 0.001 and (toY / toLen) or 0
+
+            local crowd = 1
+            local trailingBehind = 0
+            local crowdedOut = false
+            for j = 1, limit do
+                if j ~= i then
+                    local other = entries[j]
+                    if other and other.x ~= nil and other.y ~= nil
+                        and math.abs((tonumber(other.z) or rz) - ez) < 1
+                    then
+                        local odx = tonumber(other.x) - ex
+                        local ody = tonumber(other.y) - ey
+                        local odSq = (odx * odx) + (ody * ody)
+                        if odSq <= crowdRadSq then
+                            crowd = crowd + 1
+                            if crowd > localMax then
+                                crowdedOut = true
+                                break
+                            end
+                        end
+                        if odSq <= trailRadSq then
+                            local proj = (odx * dirX) + (ody * dirY)
+                            if proj >= -0.2 then
+                                trailingBehind = trailingBehind + 1
+                                if trailingBehind > 1 then
+                                    crowdedOut = true
+                                    break
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            if not crowdedOut then
+                local score = (crowd * 10.0) + (trailingBehind * 8.0) + dSq
+                if score < bestScore then
+                    bestScore = score
+                    bestEntry = entry
+                    bestCrowd = crowd
+                    bestTrailing = trailingBehind
+                end
+            end
+        end
+    end
+    if not bestEntry then return nil end
+    return {
+        kind = "zombie",
+        zombieId = bestEntry.zombieId,
+        worldObject = bestEntry.zombie,
+        x = bestEntry.x,
+        y = bestEntry.y,
+        z = bestEntry.z or rz,
+        distSq = bestEntry.distSq,
+        visible = bestEntry.visible ~= false,
+        pivotReason = "herd_thin_straggler",
+        pivotCrowd = bestCrowd,
+        trailingBehind = bestTrailing,
+    }
+end
+
 Tactics.FindBestTacticalZombieTarget = Tactics.FindIsolatedPerimeterZombie
 
 return Tactics

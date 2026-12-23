@@ -24,3 +24,16 @@ Eliminate combat `Engaging` freezes, fence-corner pathing stalls, corpse vanilla
   - Surface read-only `Combat Style / Pivot / NoProgress` and `Combat Constraint` rows in `PNC_UnifiedAIDebugService` & `PNC_UnifiedAIDebugWindow` (zero cost when closed).
 - **Phase R5 — Full Domain Tests, Perf Proof & Closure (`COMPLETE`)**
   - Add domain suites (`corpse_hygiene_and_reanimation_test.lua`, `combat_deadlock_and_footwork_test.lua`, `combat_constraints_and_squad_tactics_test.lua`, `turned_ally_and_zombie_morale_test.lua`) including a 24-NPC combat hot-path benchmark (`< 2.0 ms/tick`), verify `pz_verify.py --kahlua --changed` (`0` errors), and hand off for native SP/MP playtesting.
+- **Phase P1 — Pathing System Hardening (`COMPLETE`)**
+  - Split `lane.lastPumpedFrame` into `lane.lastIntentPumpFrame` (scheduler) vs `lane.lastNativePumpFrame` (`OnZombieUpdate`) so scheduler intent ticks never starve `behavior:update()` on the same frame.
+  - Clear stale `WalkTowardState` whenever `navigation.nativeActive == true` and `controllerMode == "behavior2_move"` even before async A* populates `path2` (eliminating `WalkTowardState but path2 != null` rejections while preserving standalone `EnsureNativeMovementOwner(body)`).
+  - Remove `combatReason` (`runtime.combatBlockReason`) from `sameMoveIntent` so debug-label churn never bumps `MoveIntent.revision`; add a bounded `2.5 s` physical-step detour grace in `handleNativeTimeout`; scope `isCampAnchorLane` strictly to `intentReason == "camp_anchor"`.
+- **Phase P2 — Unified Restraint & Ceasefire Standardization (`COMPLETE`)**
+  - Add symmetric `target.runtime.surrenderingUntil` protection in `PNC_ConflictPolicy.EvaluateRelation` so companions hold fire on surrendering human NPCs during the mercy window.
+  - Add canonical `Combat.IsAttackDisabled(record)` and register built-in `surrender_mercy_hold` (`priority = 95`, `hold_fire`) on `PNC.CombatConstraints` so `ConflictPolicy` (relation) and `CombatConstraints` (action lane) remain strictly non-overlapping.
+- **Phase P3 — Emergent Horde Pull & Herd-Thinning (`COMPLETE`)**
+  - Replace melee `swarm_skirmish_flank` left/right ping-pong and short-hop `swarm_bait_kite` yo-yo with unified `herdPhase` (`none` / `pull` / `thin`) on `combatRetreat`.
+  - Add persistent `pullHeadingX/Y` inertia (`+3.0` within `±45°`, `-2.5` reverse penalty), coordinated `findSquadPullHeading` cohesion (`+2.0` alignment with nearby pulling allies), stamina-smart pacing (`walk >= 2.8` tiles, `run < 2.4` tiles), and `9.0`-tile follower combat arc (`> 11` tiles yields back to `FollowOwner`).
+  - Add zero-allocation `Tactics.FindSeparatedLeadStraggler` (isolated `<= 2` local crowd + `<= 1` trailing zombie within `2.6` tiles behind along `NPC -> zombie` axis), suppress `melee_footwork_kite` mid-kill during `herdPhase == "thin"`, and report `Pulling Horde` in `PNC_ActivityStatus`.
+- **Phase P4 — Regression Verification & Job Docs (`COMPLETE`)**
+  - Add `tests/domains/combat/combat_herd_thinning_and_pathing_test.lua` covering all `P1`–`P3` contracts and verify `7/7` Lua suites, `16/16` Tier 0 gates, `42/42` Kahlua2-clean changed files, and `git diff --check`.

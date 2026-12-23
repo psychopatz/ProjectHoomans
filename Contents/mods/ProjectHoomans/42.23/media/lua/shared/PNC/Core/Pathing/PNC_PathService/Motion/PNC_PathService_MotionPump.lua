@@ -29,12 +29,12 @@ function PathService.BeginTickFrame()
 end
 
 local function isSameFrameAlreadyPumped(lane, frame)
-    return frame > 0 and lane ~= nil and lane.lastPumpedFrame == frame
+    return frame > 0 and lane ~= nil and lane.lastIntentPumpFrame == frame
 end
 
 local function markFramePumped(lane, frame)
     if frame > 0 and lane ~= nil then
-        lane.lastPumpedFrame = frame
+        lane.lastIntentPumpFrame = frame
     end
 end
 

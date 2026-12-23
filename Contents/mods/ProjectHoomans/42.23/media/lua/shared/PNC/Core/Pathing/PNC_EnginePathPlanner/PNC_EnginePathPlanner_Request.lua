@@ -182,6 +182,10 @@ function Internal.BeginRequest(body, finalTarget, navigation, now, reason)
     if Diagnostics then
         Diagnostics.Increment("Pathing.EnginePathRequests")
     end
+    navigation.requestPending = true
+    navigation.nativeActive = true
+    navigation.controllerMode = multiplayerAuthority
+        and "client_goto" or "behavior2_move"
     if not multiplayerAuthority and behavior then
         if type(behavior.pathToLocationF) == "function" then
             behavior:pathToLocationF(x, y, z)
@@ -199,13 +203,9 @@ function Internal.BeginRequest(body, finalTarget, navigation, now, reason)
             navigation and navigation.record or nil
         )
     end
-    navigation.requestPending = true
-    navigation.nativeActive = true
     navigation.presenceRevision = record and record.presenceRevision or nil
     navigation.bodyLease = record and record.runtime
         and record.runtime.bodyLease or nil
-    navigation.controllerMode = multiplayerAuthority
-        and "client_goto" or "behavior2_move"
     navigation.lastBehaviorResult = nil
     navigation.lastBehaviorUpdateAt = multiplayerAuthority and 0 or now
     navigation.clientDelegated = multiplayerAuthority == true

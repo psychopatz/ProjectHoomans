@@ -183,9 +183,10 @@ local function handleMelee(context, debugMode, allowApproach)
     local needsRecovery = reason == "stamina_exhausted"
         or (Tactics and Tactics.NeedsRecoveryRetreat
             and Tactics.NeedsRecoveryRetreat(context.record) == true)
-    -- Anti-swarm charge guard: never suicidally march a melee NPC head-first
-    -- into a dense zombie cluster. Bait/kite at safe skirmish distance so
-    -- zombies peel out 1-2 at a time instead of surrounding the NPC.
+    -- Emergent Horde Pull & Herd-Thinning arbitration:
+    -- Never march head-first into a dense cluster or ping-pong left/right.
+    -- Commit to one smooth open pull heading, then snap-turn to kill isolated
+    -- leading-edge stragglers ("thin") whenever they separate from the pack.
     local swarmChargeBlocked = false
     if allowApproach ~= false
         and not needsRecovery
@@ -196,26 +197,59 @@ local function handleMelee(context, debugMode, allowApproach)
         and Tactics.Internal
         and type(Tactics.Internal.AssessThreat) == "function"
     then
+        local nowMs = Core and Core.Now and Core.Now() or 0
+        local rState = Tactics.Internal.EnsureRetreatState
+            and Tactics.Internal.EnsureRetreatState(context.record) or nil
         local report = Tactics.Internal.AssessThreat(context.record, context.target)
         local targetCrowd = tonumber(report and report.targetCrowdCount) or 0
         local hordeCount = tonumber(report and report.hordeCount) or 0
+        local pressureCount = tonumber(report and report.pressureCount) or 0
+        local surroundedCount = tonumber(report and report.surroundedCount) or 0
+        local staminaRatio = tonumber(report and report.staminaRatio) or 1.0
         local style = Tactics.GetCombatStyleProfile
-            and Tactics.GetCombatStyleProfile(context.record) or nil
+            and Tactics.GetCombatStyleProfile(context.record, nowMs) or nil
         local crowdDelta = tonumber(style and style.crowdToleranceDelta) or 0
         local crowdLimit = math.max(2, (tonumber(Const.COMBAT_TARGET_CROWD_COUNT) or 3) + crowdDelta)
         local hordeLimit = math.max(3, (tonumber(Const.COMBAT_HORDE_COUNT) or 4) + crowdDelta)
-        if targetCrowd >= crowdLimit or hordeCount >= hordeLimit then
-            -- First try pivoting to an isolated perimeter straggler or a zombie
-            -- threatening a distressed ally from the cached perception frame.
-            local straggler = Tactics.FindIsolatedPerimeterZombie
-                and Tactics.FindIsolatedPerimeterZombie(
-                    context.record,
-                    context.target,
-                    crowdLimit,
-                    10.0
-                ) or nil
+
+        -- Respect an active herd-thinning commit while the chosen straggler
+        -- stays isolated and the trailing pack has not closed in.
+        local thinCommitActive = rState ~= nil
+            and rState.herdPhase == "thin"
+            and nowMs < (tonumber(rState.herdThinCommitUntil) or 0)
+            and tostring(context.target.zombieId or "") == tostring(rState.herdThinTargetId or "")
+            and targetCrowd < crowdLimit
+            and pressureCount < 3
+            and surroundedCount < 2
+
+        if not thinCommitActive and (targetCrowd >= crowdLimit or hordeCount >= hordeLimit) then
+            local inPullDwell = rState ~= nil
+                and rState.herdPhase == "pull"
+                and (nowMs - (tonumber(rState.herdPhaseEnteredAt) or 0)) < 1200
+            local straggler = nil
+            if surroundedCount == 0 and not inPullDwell then
+                if Tactics.FindSeparatedLeadStraggler then
+                    straggler = Tactics.FindSeparatedLeadStraggler(
+                        context.record, context.target, crowdLimit, 9.0
+                    )
+                end
+                if not straggler and Tactics.FindIsolatedPerimeterZombie then
+                    local cand = Tactics.FindIsolatedPerimeterZombie(
+                        context.record, context.target, crowdLimit, 10.0
+                    )
+                    if cand and (cand.pivotReason == "ally_peel" or (tonumber(cand.pivotCrowd) or 99) <= 1) then
+                        straggler = cand
+                    end
+                end
+            end
             if straggler then
-                local pivotReason = tostring(straggler.pivotReason or "straggler_pivot")
+                local pivotReason = tostring(straggler.pivotReason or "herd_thin_straggler")
+                if rState then
+                    rState.herdPhase = "thin"
+                    rState.herdPhaseEnteredAt = nowMs
+                    rState.herdThinTargetId = tostring(straggler.zombieId or "")
+                    rState.herdThinCommitUntil = nowMs + 1400
+                end
                 context.target = straggler
                 if Common and Common.SetCombatTarget then
                     Common.SetCombatTarget(context.record, straggler, pivotReason)
@@ -244,44 +278,61 @@ local function handleMelee(context, debugMode, allowApproach)
                 local isFollowing = context.record.orderSpec
                     and tostring(context.record.orderSpec.kind or "")
                         == tostring(Const.ORDER_FOLLOW or "follow")
-                if (tonumber(context.distance) or math.huge) < 3.6
-                    and Tactics.AvoidThreat
-                then
-                    local avoided, avoidReason = Tactics.AvoidThreat(
+                if isFollowing and Common and Common.GetOwner then
+                    local owner = Common.GetOwner(context.record)
+                    if owner and owner.getX and owner.getY and Core and Core.DistanceSq then
+                        local oDistSq = Core.DistanceSq(
+                            context.record.x, context.record.y, owner:getX(), owner:getY()
+                        )
+                        if oDistSq > (11.0 * 11.0) then
+                            if rState then rState.herdPhase = "none" end
+                            setDebug(context, "yielding_to_follow_outside_swarm", debugMode)
+                            return false
+                        end
+                    end
+                end
+                if rState and Tactics.Internal.StartRetreat then
+                    if rState.herdPhase ~= "pull" then
+                        rState.herdPhase = "pull"
+                        rState.herdPhaseEnteredAt = nowMs
+                        rState.herdThinTargetId = nil
+                        rState.herdThinCommitUntil = 0
+                    end
+                    local srcX, srcY = context.target.x, context.target.y
+                    if Tactics.Internal.BuildUnifiedThreatCentroid then
+                        local cx, cy, count = Tactics.Internal.BuildUnifiedThreatCentroid(
+                            context.record, context.target, Const.COMBAT_HORDE_RADIUS
+                        )
+                        if cx ~= nil and cy ~= nil and (tonumber(count) or 0) > 0 then
+                            srcX, srcY = cx, cy
+                        end
+                    end
+                    local pullMode = ((tonumber(context.distance) or math.huge) < 2.4
+                        and staminaRatio > 0.18) and "run" or "walk"
+                    local started, pullReason = Tactics.Internal.StartRetreat(
                         context.record,
                         context.zombie,
                         context.target,
-                        {
-                            forceAvoid = true,
-                            distance = 3.2,
-                            radius = 8,
-                            reason = "swarm_bait_kite",
-                        }
+                        6.0,
+                        pullMode,
+                        0.6,
+                        1500,
+                        "horde_pull_kite",
+                        nil,
+                        srcX,
+                        srcY,
+                        context.record.z,
+                        nil,
+                        false
                     )
-                    if avoided then
-                        setDebug(context, avoidReason or "swarm_bait_kite", debugMode)
+                    if started then
+                        setDebug(context, pullReason or "horde_pull_kite", debugMode)
                         return true
                     end
                 end
-                -- Followers yield back to FollowOwner movement instead of
-                -- halting in place next to a swarm where they can be surrounded.
                 if isFollowing then
                     setDebug(context, "yielding_to_follow_outside_swarm", debugMode)
                     return false
-                end
-                -- Non-followers keep active skirmish spacing via a lateral step
-                -- when stalled instead of freezing permanently in place.
-                if Tactics.Internal and Tactics.Internal.StartLateralStrafe then
-                    local rState = Tactics.Internal.EnsureRetreatState
-                        and Tactics.Internal.EnsureRetreatState(context.record) or nil
-                    local strafed, strafeReason = rState and Tactics.Internal.StartLateralStrafe(
-                        context.record, context.zombie, context.target, rState,
-                        2.0, "walk", 650, "swarm_skirmish_flank"
-                    ) or false, nil
-                    if strafed then
-                        setDebug(context, strafeReason or "swarm_skirmish_flank", debugMode)
-                        return true
-                    end
                 end
                 haltForAttack(context, "holding_outside_swarm")
                 if Combat and Combat.FaceTarget then
@@ -292,6 +343,10 @@ local function handleMelee(context, debugMode, allowApproach)
                 setDebug(context, "holding_outside_swarm", debugMode)
                 return true
             end
+        elseif not thinCommitActive and rState and rState.herdPhase ~= "none" and hordeCount <= 2 then
+            rState.herdPhase = "none"
+            rState.herdThinTargetId = nil
+            rState.herdThinCommitUntil = 0
         end
     end
     if allowApproach ~= false

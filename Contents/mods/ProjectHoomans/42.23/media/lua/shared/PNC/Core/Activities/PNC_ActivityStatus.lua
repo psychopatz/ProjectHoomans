@@ -297,6 +297,11 @@ Status.Register("combat", 90, function(record)
         if runtime.retreatMode == true
             or (retreatState and (retreatState.phase == "retreat" or retreatState.phase == "strafe"))
         then
+            if retreatState and retreatState.herdPhase == "pull" then
+                return activity("pulling_horde", "UI_PNC_Activity_PullingHorde", "Pulling Horde", {
+                    targetKind = tostring(target.kind),
+                })
+            end
             return activity("repositioning", "UI_PNC_Activity_Repositioning", "Repositioning", {
                 targetKind = tostring(target.kind),
             })

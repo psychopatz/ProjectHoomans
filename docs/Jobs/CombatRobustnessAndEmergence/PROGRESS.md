@@ -1,6 +1,6 @@
 # Progress: Combat Robustness, Corpse Hygiene & Emergent Tactics
 
-- **Parent goal:** `READY FOR USER LIVE TEST` (Developer-side Phases `R1`–`R5` `COMPLETE`)
+- **Parent goal:** `READY FOR USER LIVE TEST` (Developer-side Phases `R1`–`R5` + `P1`–`P4` `COMPLETE`)
 - **Repository:** `ProjectHoomans` (`main` @ `1b4dea2c688ed63374ee0906cc79b20f3833106c`, local uncommitted edits ready for playtest / commit)
 
 ## Completed Phases
@@ -9,8 +9,13 @@
 - **R3 (`TEST_VERIFIED`):** Reusable O(1) `PNC.CombatConstraints` (`push_only`, `non_lethal`, `hold_fire`, timed overrides, priority provider registry, `BreakOnDamage`, watchdog reset on expiry/break); universal `Combat.TryShove` (`zombie`, `npc`, `player`); cached personality combat styles (`vanguard` / `skirmisher` / `cautious` / `loyal`); ally-in-distress peel + anti-dogpile target spreading; `climbfence` ground-stomp punish; winded defensive shove; mid-fight backup melee swap; `CanStep`-validated `RepositionForClearShot`.
 - **R4 (`TEST_VERIFIED`):** Zombie morale wiring (`CombatMoraleService.OnZombieDamaged` + death/reanimation hooks: companions stay loyal, non-companions flee/rescue); turned-ally `push_only` hesitation provider (`PNC_ReanimatedFrom` + bond tier) + mercy-kill beat, `StoryMoment("put_down_turned_ally")`, and second-death container `setExplored(true)`; read-only combat telemetry in `PNC_UnifiedAIDebugService` & `PNC_UnifiedAIDebugWindow`.
 - **R5 (`TEST_VERIFIED`):** 4 new domain test suites + 24-NPC combat hot-path benchmark (`< 2.0 ms/tick`), Kahlua2 static verification, and `test_manifest.json` rebuilt.
+- **P1 (`TEST_VERIFIED`):** Split scheduler intent frame stamp (`lastIntentPumpFrame`) vs `OnZombieUpdate` native pump stamp (`lastNativePumpFrame`); cleared stale `WalkTowardState` when `behavior2_move` owns the body even before `path2` appears; removed `combatReason` from `sameMoveIntent` revision check; added `2.5 s` physical-step detour grace in `handleNativeTimeout`; scoped `isCampAnchorLane` strictly to `camp_anchor`.
+- **P2 (`TEST_VERIFIED`):** Symmetric `target.runtime.surrenderingUntil` protection in `PNC_ConflictPolicy.EvaluateRelation`; canonical `Combat.IsAttackDisabled(record)`; built-in `surrender_mercy_hold` (`priority = 95`, `hold_fire`) provider on `PNC.CombatConstraints`.
+- **P3 (`TEST_VERIFIED`):** Replaced melee `swarm_skirmish_flank` ping-pong & `swarm_bait_kite` yo-yo with unified `herdPhase` (`none` / `pull` / `thin`) on `combatRetreat`, persistent `pullHeadingX/Y` inertia, coordinated `findSquadPullHeading` cohesion, stamina-smart pacing (`walk >= 2.8`, `run < 2.4`), `9.0`-tile follower combat arc (`> 11` tiles yields to `FollowOwner`), `Tactics.FindSeparatedLeadStraggler`, `melee_footwork_kite` suppression during `thin`, and `Pulling Horde` nameplate status.
+- **P4 (`TEST_VERIFIED`):** Added `tests/domains/combat/combat_herd_thinning_and_pathing_test.lua` and reconciled job docs.
 
 ## Live Verification Evidence (Post-Final-Edit)
-- `python3 tests/run_tests.py corpse_hygiene_and_reanimation combat_deadlock_and_footwork combat_constraints_and_squad_tactics turned_ally_and_zombie_morale combat_smart_kiting combat_retaliation_morale`: **PASS `6/6` lua | `tier0=16/16` (`6.05 s`)**
-- `pz_verify.py --mod-dir Contents/mods/ProjectHoomans --kahlua --changed --severity ERROR`: **PASS (`33/33` files, `0` errors, `0` warnings)**
+- `python3 tests/run_tests.py combat_herd_thinning_and_pathing corpse_hygiene_and_reanimation combat_deadlock_and_footwork combat_constraints_and_squad_tactics turned_ally_and_zombie_morale combat_smart_kiting combat_retaliation_morale`: **PASS `7/7` lua | `tier0=16/16` (`8.80 s`)**
+- Targeted pathing & combat regressions (`presence_body_hotel::ranged_engagement`, `presence_body_charlie::EnsureNativeMovementOwner`, `abstract_world_travel_alpha::native_engine_path`): **PASS `3/3` lua | `tier0=16/16`**
+- `pz_verify.py --mod-dir Contents/mods/ProjectHoomans --kahlua --changed --severity ERROR`: **PASS (`42/42` files, `0` errors, `0` warnings)**
 - `git diff --check`: **PASS**

@@ -88,6 +88,14 @@ local function applyImmediateFacing(zombie, liveTarget, faceX, faceY)
     return applied
 end
 
+-- Canonical pacifist / attack-disabled check so behaviors and constraint
+-- providers share one single predicate instead of ad-hoc string comparisons.
+function Combat.IsAttackDisabled(record)
+    if type(record) ~= "table" then return false end
+    local noneType = tostring(PNC.Const and PNC.Const.ATTACK_TYPE_NONE or "none")
+    return tostring(record.attackType or "auto") == noneType
+end
+
 function Internal.resolveTargetObject(target)
     if not target then return nil end
     if target.kind == "player" then

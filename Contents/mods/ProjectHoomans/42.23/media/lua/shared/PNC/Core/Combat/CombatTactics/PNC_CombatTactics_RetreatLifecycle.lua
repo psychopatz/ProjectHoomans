@@ -249,6 +249,70 @@ function Internal.ContinueLockedRetreat(record, zombie, target, state, now)
         state.retryAt = now + retryMs
         return false, "retreat_stalled"
     end
+    -- Emergent Horde Pull & Herd-Thinning live supervision:
+    -- 1. Dynamically pace stamina (walk >= 2.8 tiles, run < 2.4 tiles).
+    -- 2. Every 250ms (after 1.2s pull dwell, or immediately if an isolated
+    --    straggler is < 1.8 tiles), check for a separated lead straggler to
+    --    snap-turn and kill ("thin"), or exit cleanly once horde thins out.
+    if state.herdPhase == "pull" then
+        local report = record.runtime and record.runtime.combatThreatAssessment or nil
+        if not report and Internal.AssessThreat and target then
+            report = Internal.AssessThreat(record, target)
+        end
+        local nearestSq = math.huge
+        if type(report) == "table" and (tonumber(report.threatPointCount) or 0) > 0 then
+            local xs = report.threatPointsX
+            local ys = report.threatPointsY
+            for j = 1, report.threatPointCount do
+                local px, py = xs[j], ys[j]
+                if px ~= nil and py ~= nil then
+                    local dSq = Core.DistanceSq(currentX, currentY, px, py)
+                    if dSq < nearestSq then nearestSq = dSq end
+                end
+            end
+        elseif target and target.x ~= nil and target.y ~= nil then
+            nearestSq = Core.DistanceSq(currentX, currentY, target.x, target.y)
+        end
+        local staminaRatio = tonumber(report and report.staminaRatio) or 1.0
+        local hordeCount = tonumber(report and report.hordeCount) or 0
+        local surroundedCount = tonumber(report and report.surroundedCount) or 0
+        if nearestSq < (2.4 * 2.4) and staminaRatio > 0.18 then
+            state.goalMode = "run"
+        elseif nearestSq >= (2.8 * 2.8) then
+            state.goalMode = "walk"
+        end
+        if hordeCount <= 2 or nearestSq >= (10.0 * 10.0) then
+            state.herdPhase = "none"
+            state.herdThinTargetId = nil
+            state.herdThinCommitUntil = 0
+            Internal.ClearActiveRetreat(record, state)
+            return false, "horde_pull_clear"
+        end
+        local pullDwellElapsed = now - (tonumber(state.herdPhaseEnteredAt) or 0)
+        if now >= (tonumber(state.herdLastScanAt) or 0)
+            and surroundedCount == 0
+            and staminaRatio >= 0.30
+            and Tactics.FindSeparatedLeadStraggler
+        then
+            state.herdLastScanAt = now + 250
+            local straggler = Tactics.FindSeparatedLeadStraggler(record, target, 3, 9.0)
+            local sDistSq = straggler and tonumber(straggler.distSq) or math.huge
+            if straggler and (pullDwellElapsed >= 1200 or sDistSq <= (1.8 * 1.8)) then
+                state.herdPhase = "thin"
+                state.herdPhaseEnteredAt = now
+                state.herdThinTargetId = tostring(straggler.zombieId or "")
+                state.herdThinCommitUntil = now + 1400
+                Internal.ClearActiveRetreat(record, state)
+                if PNC.BehaviorCommon and PNC.BehaviorCommon.SetCombatTarget then
+                    PNC.BehaviorCommon.SetCombatTarget(record, straggler, "herd_thin_straggler")
+                end
+                if record.runtime and record.runtime.combatTactical then
+                    record.runtime.combatTactical.pivotReason = "herd_thin_straggler"
+                end
+                return false, "herd_thin_opportunity"
+            end
+        end
+    end
     Internal.SetRetreatState(record, true, state.recoveryMode)
     if now < (tonumber(state.refreshAt) or 0) then
         return true, state.reason or "combat_retreat"

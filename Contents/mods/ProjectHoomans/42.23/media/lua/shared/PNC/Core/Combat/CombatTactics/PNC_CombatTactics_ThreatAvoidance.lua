@@ -154,8 +154,11 @@ function Tactics.TryReposition(record, zombie, target, effectiveMode, reason, eq
     end
     -- 1v1 and multi-threat melee footwork: step back cleanly between melee
     -- swings so NPCs kite like players instead of standing still during cooldown.
+    -- Skip during active herd-thinning ambush so the NPC finishes off the
+    -- separated straggler decisively before the trailing pack catches up.
     if effectiveMode == "melee"
         and reason == "cooldown_active"
+        and state.herdPhase ~= "thin"
         and now >= (tonumber(state.footworkCooldownUntil) or 0)
         and not (target.kind == "zombie" and Tactics.IsGroundTarget
             and Tactics.IsGroundTarget(target) == true)

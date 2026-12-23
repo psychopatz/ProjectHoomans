@@ -169,7 +169,11 @@ function Internal.EnsureNativeMovementOwner(body, boundary, record)
     then
         return false
     end
-    if body.getPath2 and body:getPath2() == nil then
+    local nav = record and record.runtime and record.runtime.localNavigation or nil
+    local behavior2Owned = nav ~= nil
+        and nav.nativeActive == true
+        and nav.controllerMode == "behavior2_move"
+    if not behavior2Owned and body.getPath2 and body:getPath2() == nil then
         return false
     end
     Internal.RecordNativeHandoff(

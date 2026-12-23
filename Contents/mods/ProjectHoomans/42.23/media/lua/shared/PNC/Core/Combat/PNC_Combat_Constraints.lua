@@ -453,6 +453,53 @@ local function evaluateTurnedAllyHesitation(record, target, now, scratch)
     return scratch
 end
 
+-- Built-in provider: Surrender Mercy & Toll Standoff Hold-Fire (priority 95).
+-- Ensures any NPC with an already-cached target holds fire immediately if the
+-- target enters a surrender mercy window or active toll standoff.
+local function evaluateSurrenderOrStandoffHold(record, target, now, scratch)
+    if type(target) ~= "table" or target.kind == "zombie" then
+        return nil
+    end
+    if target.kind == "npc" and target.id ~= nil then
+        local targetRecord = PNC.Registry and PNC.Registry.Get
+            and PNC.Registry.Get(target.id) or nil
+        if type(targetRecord) == "table"
+            and type(targetRecord.runtime) == "table"
+            and (tonumber(targetRecord.runtime.surrenderingUntil) or 0) > now
+        then
+            scratch.mode = "hold_fire"
+            scratch.reason = "target_surrendering"
+            scratch.source = "surrender_mercy_hold"
+            scratch.priority = 95
+            return scratch
+        end
+        if targetRecord
+            and PNC.FactionTolls
+            and type(PNC.FactionTolls.IsStandoffActive) == "function"
+            and PNC.FactionTolls.IsStandoffActive(record, targetRecord) == true
+        then
+            scratch.mode = "hold_fire"
+            scratch.reason = "active_toll_standoff"
+            scratch.source = "surrender_mercy_hold"
+            scratch.priority = 95
+            return scratch
+        end
+    elseif target.kind == "player"
+        and target.player ~= nil
+        and PNC.FactionTolls
+        and type(PNC.FactionTolls.IsStandoffActive) == "function"
+        and PNC.FactionTolls.IsStandoffActive(record, target.player) == true
+    then
+        scratch.mode = "hold_fire"
+        scratch.reason = "active_toll_standoff"
+        scratch.source = "surrender_mercy_hold"
+        scratch.priority = 95
+        return scratch
+    end
+    return nil
+end
+
+Constraints.RegisterProvider("surrender_mercy_hold", 95, evaluateSurrenderOrStandoffHold)
 Constraints.RegisterProvider("turned_ally_hesitation", 85, evaluateTurnedAllyHesitation)
 
 -- Public aliases on PNC.Combat for ergonomic cross-domain adoption.

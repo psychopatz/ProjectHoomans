@@ -37,12 +37,10 @@ end
 
 local function isCampAnchorLane(lane)
     if not lane then return false end
-    if tostring(lane.intentReason or "") == "camp_anchor" then
-        return true
-    end
-    return tostring(lane.requestedOrder or "") == tostring(
-        Const.ORDER_CAMP or "camp"
-    )
+    -- Scope strictly to camp_anchor movement so camp defenders executing
+    -- combat kites/approaches stay on engine_path instead of dropping into
+    -- fake_locomotion fallback.
+    return tostring(lane.intentReason or "") == "camp_anchor"
 end
 
 local function auditTraversal(record, eventName, zombie, lane, extra)
@@ -490,6 +488,7 @@ local function recordGoalProgress(
         lane.bestGoalDistance = goalDistance
         lane.lastProgressAt = now
         lane.lastGoalProgressAt = now
+        lane.detourGraceStartedAt = nil
         lane.nonProgressStepCount = 0
         lane.noProgressCount = 0
         lane.blockReason = nil
@@ -560,6 +559,22 @@ local function handleNativeTimeout(
     then
         return nil
     end
+    -- Detour grace: if the actor is actively stepping along a live path2
+    -- detour around a fence, vehicle, or zombie pack, allow up to 2.5s before
+    -- firing native_no_goal_progress so clean detours are not cut short.
+    local hasLivePath = zombie and type(zombie.getPath2) == "function"
+        and zombie:getPath2() ~= nil
+    if hasLivePath and (tonumber(lane.lastStepDistance) or 0) >= 0.03 then
+        local graceStart = tonumber(lane.detourGraceStartedAt)
+        if not graceStart then
+            lane.detourGraceStartedAt = now
+            return nil
+        end
+        if (now - graceStart) < 2500 then
+            return nil
+        end
+    end
+    lane.detourGraceStartedAt = nil
     lane.noProgressCount = (tonumber(lane.noProgressCount) or 0) + 1
     lane.blockReason = "native_no_goal_progress"
     auditTraversal(record, "native_progress_timeout", zombie, lane, {
