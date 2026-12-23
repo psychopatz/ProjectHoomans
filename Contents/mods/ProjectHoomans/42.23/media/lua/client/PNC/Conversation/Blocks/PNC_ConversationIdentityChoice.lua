@@ -61,10 +61,4 @@ function IdentityChoice.Build(npcID, projection, identityArguments)
     }
 end
 
--- Compatibility entry point for integrations that used the original adapter.
-PNC.Conversation.RequestKnowledgeTopic = function(npcID, topicID)
-    if topicID ~= nil and topicID ~= "identity_name" then return false end
-    return IdentityChoice.Request(npcID)
-end
-
 return IdentityChoice

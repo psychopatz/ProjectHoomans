@@ -165,7 +165,6 @@ Internal.MenuConversationDebugEnabled = conversationDebugEnabled
 Internal.MenuDialoguePayload = dialoguePayload
 Internal.MenuPayload = payload
 
-require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Menu_Root_Choices_Companion"
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Menu_Root_Choices"
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Menu_Root"
 

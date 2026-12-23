@@ -6,5 +6,6 @@ require "PNC/Conversation/PNC_ConversationScene"
 require "PNC/Conversation/PNC_ConversationLLMTools"
 require "PNC/Conversation/Memory/PNC_ConversationMemory"
 require "PNC/Conversation/Composition/PNC_ConversationAdopterDefinitions"
+require "PNC/ConvoEngine/Topics/RootChoices"
 
 return PNC and PNC.Conversation
