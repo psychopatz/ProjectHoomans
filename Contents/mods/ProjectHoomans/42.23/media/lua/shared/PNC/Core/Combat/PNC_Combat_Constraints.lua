@@ -385,13 +385,19 @@ local function resolveTurnedAllyBondTier(observer, victimId, modData)
         or (PNC.Factions and type(PNC.Factions.GetFactionID) == "function"
             and PNC.Factions.GetFactionID(observer))
         or nil
-    local vicFaction = modData and modData.PNC_ReanimatedFactionId or nil
+    local vicFaction = modData and (modData.PNC_ReanimatedFactionId or modData.factionID) or nil
     if obsFaction and vicFaction and tostring(obsFaction) ~= ""
         and tostring(obsFaction) == tostring(vicFaction)
     then
         return "squad"
     end
-    if modData and modData.PNC_ReanimatedColonyOwned == true
+    local vicOwner = modData and (modData.PNC_ReanimatedOwnerOnlineID or modData.ownerOnlineID) or nil
+    if observer.ownerOnlineID ~= nil and vicOwner ~= nil
+        and tonumber(observer.ownerOnlineID) == tonumber(vicOwner)
+    then
+        return "squad"
+    end
+    if modData and (modData.PNC_ReanimatedColonyOwned == true or modData.colonyOwned == true)
         and (observer.colonyOwned == true or observer.recruited == true)
     then
         return "squad"
@@ -427,8 +433,13 @@ local function evaluateTurnedAllyHesitation(record, target, now, scratch)
     then
         zombieObj = PNC.Perception.FindZombieByID(target.zombieId)
     end
-    local modData = zombieObj and zombieObj.getModData and zombieObj:getModData() or nil
-    local victimId = type(modData) == "table" and modData.PNC_ReanimatedFrom or nil
+    local identity = (zombieObj and PNC.BodyLifecycle
+        and type(PNC.BodyLifecycle.ResolveReanimatedIdentity) == "function")
+        and PNC.BodyLifecycle.ResolveReanimatedIdentity(zombieObj)
+        or nil
+    local modData = identity or (zombieObj and zombieObj.getModData and zombieObj:getModData() or nil)
+    local victimId = identity and identity.id
+        or (type(modData) == "table" and modData.PNC_ReanimatedFrom or nil)
     if not victimId or tostring(victimId) == "" then
         return nil
     end
@@ -456,7 +467,7 @@ local function evaluateTurnedAllyHesitation(record, target, now, scratch)
     scratch.barkEvent = emitTurnedAllyHesitationBark
     scratch.barkContext = {
         victimID = victimId,
-        victimName = tostring(modData.PNC_ReanimatedName or "them"),
+        victimName = tostring((identity and identity.name) or (type(modData) == "table" and modData.PNC_ReanimatedName) or "them"),
         bondTier = bondTier,
     }
     return scratch

@@ -77,6 +77,9 @@ end
 
 local function resolveTurnedIdentity(zObj)
     if not zObj then return nil end
+    if PNC.BodyLifecycle and type(PNC.BodyLifecycle.ResolveReanimatedIdentity) == "function" then
+        return PNC.BodyLifecycle.ResolveReanimatedIdentity(zObj)
+    end
     local md = zObj.getModData and zObj:getModData() or nil
     if type(md) == "table" and md.PNC_ReanimatedFrom ~= nil and tostring(md.PNC_ReanimatedFrom) ~= "" then
         return {
@@ -93,14 +96,15 @@ local function resolveTurnedIdentity(zObj)
             z = zObj.getZ and tonumber(zObj:getZ()) or 0,
         }
     end
-    -- One-time cached fallback: if ModData was stripped on chunk reload, check
-    -- the zombie's persistent inventory for a canonical PNC_IDCard once.
+    -- Fallback when BodyLifecycle is not loaded in isolated unit tests:
+    -- read either getContainer() (IsoDeadBody) or getInventory() (IsoZombie).
     if type(md) == "table" and md.PNC_ReanimatedCardChecked ~= true then
         md.PNC_ReanimatedCardChecked = true
-        local inv = zObj.getInventory and zObj:getInventory() or nil
+        local inv = (zObj.getContainer and zObj:getContainer())
+            or (zObj.getInventory and zObj:getInventory()) or nil
         local items = inv and inv.getItems and inv:getItems() or nil
         if items and items.size and items.get then
-            local count = math.min(tonumber(items:size()) or 0, 48)
+            local count = math.min(tonumber(items:size()) or 0, 64)
             for idx = 0, count - 1 do
                 local item = items:get(idx)
                 local imd = item and item.getModData and item:getModData() or nil
@@ -111,6 +115,12 @@ local function resolveTurnedIdentity(zObj)
                     md.PNC_ReanimatedName = tostring(imd.PNC_IDCardNPCName or "Unknown NPC")
                     if imd.PNC_IDCardFactionId then
                         md.PNC_ReanimatedFactionId = tostring(imd.PNC_IDCardFactionId)
+                    end
+                    if imd.PNC_IDCardOwnerOnlineID ~= nil then
+                        md.PNC_ReanimatedOwnerOnlineID = tonumber(imd.PNC_IDCardOwnerOnlineID)
+                    end
+                    if imd.PNC_IDCardColonyOwned == true then
+                        md.PNC_ReanimatedColonyOwned = true
                     end
                     return resolveTurnedIdentity(zObj)
                 end

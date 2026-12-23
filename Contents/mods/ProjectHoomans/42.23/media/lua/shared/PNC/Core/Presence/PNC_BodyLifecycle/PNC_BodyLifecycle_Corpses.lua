@@ -170,6 +170,26 @@ function Internal.stampCorpse(record, corpse, token)
     modData.PNC_DeathName = tostring(record.name or record.displayName or "Unknown NPC")
     modData.PNC_CorpseToken = token
     modData.PNC_TagVersion = Const.BODY_TAG_VERSION
+    local facId = record.factionID
+        or (record.affiliation and record.affiliation.factionID)
+        or (record.corpse and record.corpse.factionID)
+        or nil
+    if facId and tostring(facId) ~= "" then
+        modData.PNC_FactionID = tostring(facId)
+    end
+    if record.ownerOnlineID ~= nil then
+        modData.PNC_OwnerOnlineID = tonumber(record.ownerOnlineID)
+    end
+    if record.ownerUsername and tostring(record.ownerUsername) ~= "" then
+        modData.PNC_OwnerUsername = tostring(record.ownerUsername)
+    end
+    if record.colonyOwned == true or record.recruited == true then
+        modData.PNC_ColonyOwned = true
+    end
+    local inf = record.health and record.health.body and record.health.body.infection or nil
+    if record.infected == true or (type(inf) == "table" and (inf.fatal == true or inf.active == true)) then
+        modData.PNC_Infected = true
+    end
     Internal.makeCorpseInert(
         corpse,
         record.createdWorldHour

@@ -85,7 +85,12 @@ function Internal.prepareCorpseItems(record, zombie)
         end
         if value.identityNPCId then
             state.key = identityCardKey(value.identityNPCId)
-            state.modData = {
+            local facId = record and (
+                record.factionID
+                or (record.affiliation and record.affiliation.factionID)
+                or (record.corpse and record.corpse.factionID)
+            ) or nil
+            local cardMd = {
                 PNC_IDCard = true,
                 PNC_IDCardVersion = ID_CARD_SCHEMA_VERSION,
                 PNC_IDCardNPCId = tostring(value.identityNPCId),
@@ -93,6 +98,19 @@ function Internal.prepareCorpseItems(record, zombie)
                     value.identityNPCName or record.name or "Unknown NPC"
                 ),
             }
+            if facId and tostring(facId) ~= "" then
+                cardMd.PNC_IDCardFactionId = tostring(facId)
+            end
+            if record and record.ownerOnlineID ~= nil then
+                cardMd.PNC_IDCardOwnerOnlineID = tonumber(record.ownerOnlineID)
+            end
+            if record and record.ownerUsername and tostring(record.ownerUsername) ~= "" then
+                cardMd.PNC_IDCardOwnerUsername = tostring(record.ownerUsername)
+            end
+            if record and (record.colonyOwned == true or record.recruited == true) then
+                cardMd.PNC_IDCardColonyOwned = true
+            end
+            state.modData = cardMd
         end
         CorpseItems.ApplyState(candidate, state)
     end

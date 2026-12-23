@@ -40,24 +40,48 @@ local function nowMs()
 end
 
 local function inspectCardFallback(obj)
-    local inv = obj and obj.getInventory and obj:getInventory() or nil
+    if not obj then return nil end
+    if PNC.BodyLifecycle and type(PNC.BodyLifecycle.ExtractIdentityFromContainer) == "function" then
+        local ok, info = pcall(PNC.BodyLifecycle.ExtractIdentityFromContainer, obj)
+        if ok and type(info) == "table" and info.id then
+            return info
+        end
+    end
+    local inv = (obj.getContainer and obj:getContainer())
+        or (obj.getInventory and obj:getInventory())
+        or nil
     local items = inv and inv.getItems and inv:getItems() or nil
     if not items or not items.size or not items.get then return nil end
-    local count = math.min(tonumber(items:size()) or 0, 48)
+    local count = math.min(tonumber(items:size()) or 0, 64)
+    local card = nil
+    local dogTagFaction = nil
     for idx = 0, count - 1 do
         local item = items:get(idx)
         local imd = item and item.getModData and item:getModData() or nil
-        if type(imd) == "table" and imd.PNC_IDCard == true
-            and imd.PNC_IDCardNPCId ~= nil and tostring(imd.PNC_IDCardNPCId) ~= ""
-        then
-            return {
-                id = tostring(imd.PNC_IDCardNPCId),
-                name = tostring(imd.PNC_IDCardNPCName or "Unknown NPC"),
-                factionID = imd.PNC_IDCardFactionId and tostring(imd.PNC_IDCardFactionId) or nil,
-            }
+        if type(imd) == "table" then
+            if imd.PNC_IDCard == true
+                and imd.PNC_IDCardNPCId ~= nil and tostring(imd.PNC_IDCardNPCId) ~= ""
+            then
+                card = {
+                    id = tostring(imd.PNC_IDCardNPCId),
+                    name = tostring(imd.PNC_IDCardNPCName or "Unknown NPC"),
+                    factionID = imd.PNC_IDCardFactionId and tostring(imd.PNC_IDCardFactionId) or nil,
+                    ownerOnlineID = imd.PNC_IDCardOwnerOnlineID ~= nil and tonumber(imd.PNC_IDCardOwnerOnlineID) or nil,
+                    ownerUsername = imd.PNC_IDCardOwnerUsername and tostring(imd.PNC_IDCardOwnerUsername) or nil,
+                    colonyOwned = imd.PNC_IDCardColonyOwned == true,
+                }
+            elseif imd.PNC_FactionDogTag == true
+                and imd.PNC_FactionDogTagFactionId ~= nil
+                and tostring(imd.PNC_FactionDogTagFactionId) ~= ""
+            then
+                dogTagFaction = tostring(imd.PNC_FactionDogTagFactionId)
+            end
         end
     end
-    return nil
+    if card and (not card.factionID or card.factionID == "") and dogTagFaction then
+        card.factionID = dogTagFaction
+    end
+    return card
 end
 
 local function collectLiveNPCs(vx, vy, vz)
@@ -125,7 +149,12 @@ local function summarizeWitnesses(victim, obj, vx, vy, vz, now, isReanimated)
                         extra = " | seen=1x"
                     end
                     if constraints and type(constraints.WasResolved) == "function" and obj then
-                        local zKey = "zombie:" .. tostring(obj.getOnlineID and obj:getOnlineID() or vid)
+                        local oid = nil
+                        if type(obj.getOnlineID) == "function" then
+                            local okO, val = pcall(obj.getOnlineID, obj)
+                            if okO then oid = val end
+                        end
+                        local zKey = "zombie:" .. tostring(oid or vid)
                         if constraints.WasResolved(rec, zKey, now, 60000) then
                             extra = extra .. " | hesit=COOLDOWN"
                         end
@@ -238,10 +267,15 @@ function CorpseTriggers.Collect(cell, originX, originY, originZ, radius)
                                 factionID = (type(md) == "table" and (md.PNC_ReanimatedFactionId or md.PNC_FactionID))
                                     or (marker and marker.factionID)
                                     or (cardInfo and cardInfo.factionID),
-                                ownerOnlineID = (type(md) == "table" and md.PNC_ReanimatedOwnerOnlineID)
-                                    or (marker and marker.ownerOnlineID),
-                                colonyOwned = (type(md) == "table" and md.PNC_ReanimatedColonyOwned == true)
-                                    or (marker and marker.colonyOwned == true),
+                                ownerOnlineID = (type(md) == "table" and (md.PNC_ReanimatedOwnerOnlineID or md.PNC_OwnerOnlineID))
+                                    or (marker and marker.ownerOnlineID)
+                                    or (cardInfo and cardInfo.ownerOnlineID),
+                                ownerUsername = (type(md) == "table" and (md.PNC_ReanimatedOwnerUsername or md.PNC_OwnerUsername))
+                                    or (marker and marker.ownerUsername)
+                                    or (cardInfo and cardInfo.ownerUsername),
+                                colonyOwned = (type(md) == "table" and (md.PNC_ReanimatedColonyOwned == true or md.PNC_ColonyOwned == true))
+                                    or (marker and marker.colonyOwned == true)
+                                    or (cardInfo and cardInfo.colonyOwned == true),
                             }
                             local kind = isFallenTurned and "reanimated_fallen"
                                 or (infected and "corpse_infected" or "corpse_named")
@@ -316,8 +350,9 @@ function CorpseTriggers.Collect(cell, originX, originY, originZ, radius)
                             id = vid,
                             name = vName,
                             factionID = md.PNC_ReanimatedFactionId or (cardInfo and cardInfo.factionID),
-                            ownerOnlineID = md.PNC_ReanimatedOwnerOnlineID,
-                            colonyOwned = md.PNC_ReanimatedColonyOwned == true,
+                            ownerOnlineID = md.PNC_ReanimatedOwnerOnlineID or (cardInfo and cardInfo.ownerOnlineID),
+                            ownerUsername = md.PNC_ReanimatedOwnerUsername or (cardInfo and cardInfo.ownerUsername),
+                            colonyOwned = md.PNC_ReanimatedColonyOwned == true or (cardInfo and cardInfo.colonyOwned == true),
                         }
                         local key = "reanimated_live:" .. vid
                         if not seenKeys[key] then

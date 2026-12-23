@@ -83,6 +83,159 @@ local function clearManagedState(record, zombie)
     end
 end
 
+-- Single canonical turned-ally identity resolver shared by ZombieObservation,
+-- CombatConstraints, CombatResolution, KillBridge, and Preview Hub.
+-- Checks ModData first, then falls back once to ExtractIdentityFromContainer
+-- (which safely reads both IsoDeadBody:getContainer() and IsoZombie:getInventory()).
+function Lifecycle.ResolveReanimatedIdentity(obj, opts)
+    if not obj then return nil end
+    opts = type(opts) == "table" and opts or nil
+    local md = obj.getModData and obj:getModData() or nil
+    if type(md) == "table"
+        and md.PNC_ReanimatedFrom ~= nil
+        and tostring(md.PNC_ReanimatedFrom) ~= ""
+    then
+        return {
+            id = tostring(md.PNC_ReanimatedFrom),
+            name = tostring(md.PNC_ReanimatedName or "Unknown NPC"),
+            displayName = tostring(md.PNC_ReanimatedName or "Unknown NPC"),
+            factionID = md.PNC_ReanimatedFactionId,
+            ownerOnlineID = md.PNC_ReanimatedOwnerOnlineID ~= nil and tonumber(md.PNC_ReanimatedOwnerOnlineID) or nil,
+            ownerUsername = md.PNC_ReanimatedOwnerUsername,
+            abstractGroupId = md.PNC_ReanimatedGroupId,
+            colonyOwned = md.PNC_ReanimatedColonyOwned == true,
+            putDown = md.PNC_ReanimatedPutDown == true,
+            identitySource = tostring(md.PNC_ReanimatedIdentitySource or "ModData"),
+            x = obj.getX and tonumber(obj:getX()) or 0,
+            y = obj.getY and tonumber(obj:getY()) or 0,
+            z = obj.getZ and tonumber(obj:getZ()) or 0,
+        }
+    end
+    local allowCard = not (opts and opts.skipCardFallback == true)
+    if allowCard
+        and type(Lifecycle.ExtractIdentityFromContainer) == "function"
+        and (type(md) ~= "table" or md.PNC_ReanimatedCardChecked ~= true or (opts and opts.forceCardCheck == true))
+    then
+        if type(md) == "table" then
+            md.PNC_ReanimatedCardChecked = true
+        end
+        local card = Lifecycle.ExtractIdentityFromContainer(obj)
+        if card and card.id and card.id ~= "" then
+            if type(md) == "table" then
+                md.PNC_ReanimatedFrom = card.id
+                md.PNC_ReanimatedName = card.name
+                md.PNC_ReanimatedIdentitySource = "PNC_IDCard"
+                if card.factionID then md.PNC_ReanimatedFactionId = card.factionID end
+                if card.ownerOnlineID ~= nil then md.PNC_ReanimatedOwnerOnlineID = card.ownerOnlineID end
+                if card.ownerUsername then md.PNC_ReanimatedOwnerUsername = card.ownerUsername end
+                if card.colonyOwned == true then md.PNC_ReanimatedColonyOwned = true end
+            end
+            return {
+                id = card.id,
+                name = card.name,
+                displayName = card.name,
+                factionID = card.factionID,
+                ownerOnlineID = card.ownerOnlineID,
+                ownerUsername = card.ownerUsername,
+                colonyOwned = card.colonyOwned == true,
+                putDown = type(md) == "table" and md.PNC_ReanimatedPutDown == true or false,
+                identitySource = "PNC_IDCard",
+                x = obj.getX and tonumber(obj:getX()) or 0,
+                y = obj.getY and tonumber(obj:getY()) or 0,
+                z = obj.getZ and tonumber(obj:getZ()) or 0,
+            }
+        end
+    end
+    return nil
+end
+
+-- Unified authority handler when a reanimated former NPC zombie is killed by
+-- EITHER an NPC (CombatResolution_Zombie) OR a player (KillBridge.OnZombieDead).
+-- Idempotently stamps PNC_ReanimatedPutDown (which Build 42 copies onto the new
+-- IsoDeadBody), keeps containers explored (no vanilla zombie loot injection),
+-- and fires the mercy-kill dialogue beat through one single pipeline.
+function Lifecycle.OnReanimatedZombieKilled(victim, killerActor, opts)
+    if not victim then return false, "missing_victim" end
+    opts = type(opts) == "table" and opts or {}
+    local md = victim.getModData and victim:getModData() or nil
+    if type(md) == "table" and md.PNC_ReanimatedPutDownHandled == true then
+        return true, "already_handled"
+    end
+    local identity = Lifecycle.ResolveReanimatedIdentity(victim)
+    if not identity then
+        return false, "not_reanimated_npc"
+    end
+    local now = tonumber(opts.now) or (Core and Core.Now and Core.Now()) or 0
+    local vx = tonumber(opts.x) or identity.x
+    local vy = tonumber(opts.y) or identity.y
+    local vz = tonumber(opts.z) or identity.z
+    if type(md) == "table" then
+        md.PNC_ReanimatedPutDownHandled = true
+        md.PNC_ReanimatedPutDown = true
+        md.PNC_ReanimatedPutDownAt = now
+        if opts.killerKind == "player" and killerActor then
+            local uname = killerActor.getUsername and killerActor:getUsername() or nil
+            md.PNC_ReanimatedPutDownBy = uname and ("player:" .. tostring(uname)) or "player"
+        elseif type(killerActor) == "table" and killerActor.id then
+            md.PNC_ReanimatedPutDownBy = tostring(killerActor.id)
+        end
+    end
+    if Internal.markCorpseContainersExplored then
+        Internal.markCorpseContainersExplored(victim)
+    else
+        local inv = (victim.getContainer and victim:getContainer())
+            or (victim.getInventory and victim:getInventory()) or nil
+        if inv and inv.setExplored then inv:setExplored(true) end
+    end
+    local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
+    if beats and type(beats.OnTurnedAllyPutDown) == "function" then
+        local speaker = nil
+        if opts.killerKind ~= "player" and type(killerActor) == "table" and killerActor.id then
+            speaker = killerActor
+        elseif PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
+            -- Player put down a turned comrade: pick a nearby standing witness
+            -- from the same faction/owner/squad to deliver the mercy-kill beat.
+            local near = PNC.SpatialIndex.QueryNPCs(vx, vy, 18) or {}
+            local bestDistSq = math.huge
+            for i = 1, #near do
+                local cand = near[i]
+                if type(cand) == "table" and cand.alive ~= false
+                    and tostring(cand.id or "") ~= identity.id
+                    and not (cand.health and cand.health.state == "incapacitated")
+                then
+                    local cFid = cand.factionID or (cand.affiliation and cand.affiliation.factionID)
+                    local sameTeam = (cFid and identity.factionID and tostring(cFid) == tostring(identity.factionID))
+                        or (cand.ownerOnlineID ~= nil and identity.ownerOnlineID ~= nil
+                            and tonumber(cand.ownerOnlineID) == tonumber(identity.ownerOnlineID))
+                        or (cand.colonyOwned == true and identity.colonyOwned == true)
+                    if sameTeam then
+                        local dx = (tonumber(cand.x) or vx) - vx
+                        local dy = (tonumber(cand.y) or vy) - vy
+                        local dSq = (dx * dx) + (dy * dy)
+                        if dSq < bestDistSq then
+                            bestDistSq = dSq
+                            speaker = cand
+                        end
+                    end
+                end
+            end
+        end
+        if speaker then
+            pcall(beats.OnTurnedAllyPutDown, speaker, {
+                id = identity.id,
+                name = identity.name,
+                factionID = identity.factionID,
+                ownerOnlineID = identity.ownerOnlineID,
+                colonyOwned = identity.colonyOwned,
+                x = vx,
+                y = vy,
+                z = vz,
+            }, now)
+        end
+    end
+    return true, "reanimated_put_down"
+end
+
 function Lifecycle.IsReanimationDue(record)
     local markerRuntime
     if record and record.infected ~= nil then

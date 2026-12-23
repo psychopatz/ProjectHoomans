@@ -55,6 +55,19 @@ end
 function H.OnZombieDead(killer, zombie, context)
     local threatID = context and context.threatID
         or tostring(call(zombie, "getOnlineID") or "nil")
+    if zombie and PNC.BodyLifecycle
+        and type(PNC.BodyLifecycle.OnReanimatedZombieKilled) == "function"
+    then
+        -- Unified turned-ally put-down pipeline (identical to NPC kills in
+        -- CombatResolution_Zombie): stamps PNC_ReanimatedPutDown for the
+        -- spawned IsoDeadBody, keeps container explored, and notifies witnesses.
+        pcall(PNC.BodyLifecycle.OnReanimatedZombieKilled, zombie, killer, {
+            killerKind = "player",
+            x = call(zombie, "getX"),
+            y = call(zombie, "getY"),
+            z = call(zombie, "getZ") or 0,
+        })
+    end
     if zombie and PNC.WorkBlackboard
         and type(PNC.WorkBlackboard.OnZombieDeath) == "function"
     then

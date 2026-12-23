@@ -124,37 +124,38 @@ function Resolution.ApplyZombieDamage(attackerRecord, attackerZombie, target, hi
     local killed = ((victim.isDead and victim:isDead())
         or (victim.getHealth and (tonumber(victim:getHealth()) or 1) <= 0))
     if killed then
-        local victimData = victim.getModData and victim:getModData() or nil
-        local reanimFrom = type(victimData) == "table" and victimData.PNC_ReanimatedFrom or nil
-        if reanimFrom and tostring(reanimFrom) ~= "" then
-            -- Preserve turned-ally provenance on the re-killed zombie (which
-            -- Build 42 copies into the spawned IsoDeadBody ModData) so Preview
-            -- Hub and late-arriving witnesses recognize fallen reanimated allies.
-            victimData.PNC_ReanimatedPutDown = true
-            victimData.PNC_ReanimatedPutDownAt = Core and Core.Now and Core.Now() or 0
-            if attackerRecord and attackerRecord.id then
-                victimData.PNC_ReanimatedPutDownBy = tostring(attackerRecord.id)
-            end
-            -- Keep the re-killed former NPC's container explored so Build 42's
-            -- ItemPickerJava never injects vanilla zombie loot on second death.
-            if PNC.BodyLifecycle and PNC.BodyLifecycle.Internal
-                and type(PNC.BodyLifecycle.Internal.markCorpseContainersExplored) == "function"
-            then
-                PNC.BodyLifecycle.Internal.markCorpseContainersExplored(victim)
-            elseif victim.getInventory then
-                local inv = victim:getInventory()
-                if inv and inv.setExplored then inv:setExplored(true) end
-            end
-            local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
-            if attackerRecord and beats and type(beats.OnTurnedAllyPutDown) == "function" then
-                beats.OnTurnedAllyPutDown(attackerRecord, {
-                    id = tostring(reanimFrom),
-                    name = tostring(victimData.PNC_ReanimatedName or "them"),
-                    factionID = victimData.PNC_ReanimatedFactionId,
-                    x = vx,
-                    y = vy,
-                    z = vz,
-                }, PNC.Core and PNC.Core.Now and PNC.Core.Now() or nil)
+        if PNC.BodyLifecycle and type(PNC.BodyLifecycle.OnReanimatedZombieKilled) == "function" then
+            PNC.BodyLifecycle.OnReanimatedZombieKilled(victim, attackerRecord, {
+                killerKind = "npc",
+                x = vx,
+                y = vy,
+                z = vz,
+                now = Core and Core.Now and Core.Now() or nil,
+            })
+        else
+            local victimData = victim.getModData and victim:getModData() or nil
+            local reanimFrom = type(victimData) == "table" and victimData.PNC_ReanimatedFrom or nil
+            if reanimFrom and tostring(reanimFrom) ~= "" then
+                victimData.PNC_ReanimatedPutDown = true
+                victimData.PNC_ReanimatedPutDownAt = Core and Core.Now and Core.Now() or 0
+                if attackerRecord and attackerRecord.id then
+                    victimData.PNC_ReanimatedPutDownBy = tostring(attackerRecord.id)
+                end
+                if victim.getInventory then
+                    local inv = victim:getInventory()
+                    if inv and inv.setExplored then inv:setExplored(true) end
+                end
+                local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
+                if attackerRecord and beats and type(beats.OnTurnedAllyPutDown) == "function" then
+                    beats.OnTurnedAllyPutDown(attackerRecord, {
+                        id = tostring(reanimFrom),
+                        name = tostring(victimData.PNC_ReanimatedName or "them"),
+                        factionID = victimData.PNC_ReanimatedFactionId,
+                        x = vx,
+                        y = vy,
+                        z = vz,
+                    }, Core and Core.Now and Core.Now() or nil)
+                end
             end
         end
     end

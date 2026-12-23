@@ -165,16 +165,28 @@ function Provider.RefreshSnapshot()
             and type(snapshot.origin) == "table"
         then
             local cell = type(getCell) == "function" and getCell() or nil
-            local triggers = CorpseTriggers.Collect(
+            local okCollect, triggers = pcall(
+                CorpseTriggers.Collect,
                 cell,
                 snapshot.origin.x,
                 snapshot.origin.y,
                 snapshot.origin.z,
                 math.max(18, tonumber(snapshot.radius) or 18)
             )
-            snapshot.objects = snapshot.objects or {}
-            for i = 1, #triggers do
-                snapshot.objects[#snapshot.objects + 1] = triggers[i]
+            if okCollect and type(triggers) == "table" and #triggers > 0 then
+                -- Prepend corpse & reanimated triggers ahead of ordinary world
+                -- furniture so they are never cut off by maxRenderObjects.
+                local existing = snapshot.objects or {}
+                local merged = {}
+                for i = 1, #triggers do
+                    merged[#merged + 1] = triggers[i]
+                end
+                for i = 1, #existing do
+                    merged[#merged + 1] = existing[i]
+                end
+                snapshot.objects = merged
+            elseif not okCollect and PNC.Core and type(PNC.Core.LogWarn) == "function" then
+                PNC.Core.LogWarn("PerceptionDebug CorpseTriggers.Collect failed: " .. tostring(triggers))
             end
         elseif CorpseTriggers and type(CorpseTriggers.ClearOutlines) == "function" then
             CorpseTriggers.ClearOutlines()
@@ -203,7 +215,7 @@ Provider.definition = {
     description = "Client-local semantic world preview",
     descriptionKey = "UI_PNC_PerceptionDebug_CoreProvider_Description",
     version = 1,
-    maxRenderObjects = 32,
+    maxRenderObjects = 64,
     maxRenderZones = 8,
     getSettings = function() return Settings.All() end,
     getSettingsRevision = function() return Settings.GetRevision() end,

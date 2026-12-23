@@ -250,13 +250,45 @@ T.suite("health_medical.health_debug_limp_beats_and_preview", function()
 
         local infectedCorpse = makeEngineObj(10, 10, { PNC_DeathMarkerID = "npc_inf", PNC_DeathName = "Infected Joe", PNC_Infected = true, PNC_CorpseToken = "tok_i" }, nil, true)
         local fallenTurned = makeEngineObj(11, 10, { PNC_ReanimatedFrom = "npc_fall", PNC_ReanimatedName = "Fallen Emm", PNC_ReanimatedPutDown = true }, nil, true)
+        -- Real Build 42 IsoDeadBody uses getContainer() (no getInventory()):
+        -- verify a corpse whose ModData was stripped is still discovered via PNC_IDCard + dogtag in getContainer().
+        local containerOnlyCorpse = {
+            highlighted = false,
+            col = nil,
+            getX = function() return 13 end,
+            getY = function() return 10 end,
+            getZ = function() return 0 end,
+            isDead = function() return true end,
+            getModData = function() return {} end,
+            setOutlineHighlight = function(self, _, en) self.highlighted = en == true end,
+            setOutlineHighlightCol = function(self, _, r, g, b, a) self.col = { r = r, g = g, b = b, a = a } end,
+            getContainer = function()
+                local card = {
+                    getModData = function()
+                        return {
+                            PNC_IDCard = true,
+                            PNC_IDCardNPCId = "npc_container_card",
+                            PNC_IDCardNPCName = "Container Card Corpse",
+                            PNC_IDCardFactionId = "fac_camp",
+                            PNC_IDCardOwnerOnlineID = 1,
+                        }
+                    end,
+                }
+                return {
+                    getItems = function()
+                        return { size = function() return 1 end, get = function(_, idx) return idx == 0 and card or nil end }
+                    end,
+                }
+            end,
+        }
         local liveTurned = makeEngineObj(12, 10, {}, "npc_live_card", false)
 
         local cell = {
             getGridSquare = function(_, x, y, z)
                 local list = {}
                 if x == 10 and y == 10 and z == 0 then list = { infectedCorpse }
-                elseif x == 11 and y == 10 and z == 0 then list = { fallenTurned } end
+                elseif x == 11 and y == 10 and z == 0 then list = { fallenTurned }
+                elseif x == 13 and y == 10 and z == 0 then list = { containerOnlyCorpse } end
                 return {
                     getDeadBodys = function()
                         return { size = function() return #list end, get = function(_, i) return list[i + 1] end }
@@ -268,7 +300,7 @@ T.suite("health_medical.health_debug_limp_beats_and_preview", function()
             end,
         }
 
-        local witness = { id = "npc_wally", name = "Wally", alive = true, x = 10, y = 12, z = 0, health = { state = "normal" }, runtime = {} }
+        local witness = { id = "npc_wally", name = "Wally", alive = true, x = 10, y = 12, z = 0, factionID = "fac_camp", ownerOnlineID = 1, health = { state = "normal" }, runtime = {} }
         PNC = {
             Core = { Now = function() return now end },
             SpatialIndex = { QueryNPCs = function() return { witness } end },
@@ -285,11 +317,15 @@ T.suite("health_medical.health_debug_limp_beats_and_preview", function()
         local CT = T.load("ProjectHoomans", "client", "PNC/UI/PerceptionDebug/PNC_PerceptionDebug_CorpseTriggers.lua")
 
         local triggers = CT.Collect(cell, 10, 10, 0, 12)
-        T.equal(#triggers, 3, "collects infected corpse, fallen reanimated corpse, and live reanimated zed (via PNC_IDCard fallback)")
+        T.equal(#triggers, 4, "collects infected corpse, fallen reanimated corpse, getContainer()-only ID-card corpse, and live reanimated zed")
 
         local byKind = {}
+        local foundContainerCard = nil
         for i = 1, #triggers do
             byKind[triggers[i].facts.corpseTriggerKind] = triggers[i]
+            if triggers[i].facts.victimId == "npc_container_card" then
+                foundContainerCard = triggers[i]
+            end
         end
         T.truthy(byKind.corpse_infected ~= nil and byKind.corpse_infected.facts.witnessCount == 1,
             "infected corpse reports live witness count and countdown")
@@ -297,16 +333,98 @@ T.suite("health_medical.health_debug_limp_beats_and_preview", function()
             "fallen reanimated zombie corpse is tracked and named")
         T.truthy(byKind.reanimated_live ~= nil and byKind.reanimated_live.facts.identitySource == "PNC_IDCard",
             "live reanimated zombie discovered via PNC_IDCard fallback")
+        T.truthy(foundContainerCard ~= nil
+            and foundContainerCard.facts.identitySource == "PNC_IDCard"
+            and foundContainerCard.facts.factionID == "fac_camp",
+            "IsoDeadBody with getContainer() (no getInventory) is discovered via PNC_IDCard with faction preserved")
 
         -- SyncOutlines uses shared PC_WorldOutline with preview_hub owner.
         local outlined = CT.SyncOutlines(triggers, { showCorpseTriggers = true }, true)
-        T.equal(outlined, 3, "outlines all 3 triggers through shared PC_WorldOutline")
+        T.equal(outlined, 4, "outlines all 4 triggers through shared PC_WorldOutline")
+        T.equal(containerOnlyCorpse.highlighted, true, "getContainer()-only corpse receives native IsoObject outline")
         T.equal(liveTurned.highlighted, true, "live turned zombie receives native IsoObject outline")
         T.equal(Outline.ActiveOwner(0, liveTurned), "preview_hub", "tracked under preview_hub lease")
 
         CT.ClearOutlines()
         T.equal(liveTurned.highlighted, false, "ClearOutlines cleanly releases native outline")
         T.equal(infectedCorpse.highlighted, false, "ClearOutlines clears corpse outline")
+        T.equal(containerOnlyCorpse.highlighted, false, "ClearOutlines clears container-only corpse outline")
+    end)
+
+    T.test("D4 unified reanimated-zombie death pipeline: player kills & NPC kills share Lifecycle.OnReanimatedZombieKilled (PNC_IDCard fallback + explored container + mercy-kill beat)", function()
+        local now = 70000
+        local mercyBeats = {}
+        local exploredMarked = false
+        local squadWitness = {
+            id = "npc_wally",
+            name = "Wally",
+            alive = true,
+            x = 12, y = 10, z = 0,
+            factionID = "fac_camp",
+            ownerOnlineID = 1,
+            health = { state = "normal" },
+        }
+        PNC = {
+            Core = { Now = function() return now end, IsAuthority = function() return true end },
+            Const = {},
+            SpatialIndex = { QueryNPCs = function() return { squadWitness } end },
+            ConvoEngine = {
+                DialogueBeats = {
+                    OnTurnedAllyPutDown = function(speaker, victim)
+                        mercyBeats[#mercyBeats + 1] = { speaker = speaker.id, victim = victim.id, name = victim.name }
+                    end,
+                },
+            },
+            BodyLifecycle = { Internal = {} },
+        }
+        T.load("ProjectHoomans", "shared", "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseItems_Identity.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_Reanimation.lua")
+
+        -- Turned zombie whose ModData was cleared on chunk reload, carrying only PNC_IDCard with factionID.
+        local zModData = {}
+        local card = {
+            getModData = function()
+                return {
+                    PNC_IDCard = true,
+                    PNC_IDCardNPCId = "npc_brad",
+                    PNC_IDCardNPCName = "Brad Helton",
+                    PNC_IDCardFactionId = "fac_camp",
+                    PNC_IDCardOwnerOnlineID = 1,
+                }
+            end,
+        }
+        local turnedBrad = {
+            getX = function() return 10 end,
+            getY = function() return 10 end,
+            getZ = function() return 0 end,
+            getModData = function() return zModData end,
+            getInventory = function()
+                return {
+                    setExplored = function() exploredMarked = true end,
+                    getItems = function()
+                        return { size = function() return 1 end, get = function(_, i) return i == 0 and card or nil end }
+                    end,
+                }
+            end,
+        }
+        local player = { getUsername = function() return "Tester" end }
+
+        local ok, reason = PNC.BodyLifecycle.OnReanimatedZombieKilled(turnedBrad, player, { killerKind = "player", now = now })
+        T.equal(ok, true, "player kill routes cleanly through Lifecycle.OnReanimatedZombieKilled")
+        T.equal(reason, "reanimated_put_down", "reports reanimated_put_down")
+        T.equal(zModData.PNC_ReanimatedFrom, "npc_brad", "recovers & stamps PNC_ReanimatedFrom onto corpse ModData")
+        T.equal(zModData.PNC_ReanimatedPutDown, true, "stamps PNC_ReanimatedPutDown for fallen-corpse detection")
+        T.equal(zModData.PNC_ReanimatedPutDownBy, "player:Tester", "records player killer provenance")
+        T.equal(exploredMarked, true, "keeps re-killed turned zombie container explored (no vanilla loot injection)")
+        T.equal(#mercyBeats, 1, "nearby squadmate reacts to player putting down their turned comrade")
+        T.equal(mercyBeats[1].speaker, "npc_wally", "selected same-faction witness Wally")
+        T.equal(mercyBeats[1].victim, "npc_brad", "mercy-kill beat references Brad Helton")
+
+        -- Second call on same zombie is idempotent (no duplicate beat).
+        local ok2, reason2 = PNC.BodyLifecycle.OnReanimatedZombieKilled(turnedBrad, player, { killerKind = "player", now = now })
+        T.equal(ok2, true, "idempotent repeat succeeds")
+        T.equal(reason2, "already_handled", "prevents duplicate put-down beat")
+        T.equal(#mercyBeats, 1, "does not fire duplicate mercy-kill beat")
     end)
 end)
 
