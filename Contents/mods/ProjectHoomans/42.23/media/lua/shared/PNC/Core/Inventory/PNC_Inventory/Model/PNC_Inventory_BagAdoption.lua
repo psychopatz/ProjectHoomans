@@ -8,6 +8,12 @@ PNC.Inventory.Internal = PNC.Inventory.Internal or {}
 local Inventory = PNC.Inventory
 local Internal = Inventory.Internal
 local Appearance = require "PNC/Core/Identity/PNC_Identity_Appearance"
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
+
+local function sortCandidateDesc(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return tostring(a.id) < tostring(b.id)
+end
 
 local function safeNum(value, fallback)
     local n = tonumber(value)
@@ -68,7 +74,7 @@ function Internal.scoreArmorItem(item)
     local scratch = readItemStat(item, scriptItem, "scratchDefense", "getScratchDefense", 0)
     local bullet = readItemStat(item, scriptItem, "bulletDefense", "getBulletDefense", 0)
     if bite <= 0 and scratch <= 0 and bullet <= 0 then return 0 end
-    local cond = safeNum(item.condition, 10)
+    local cond = safeNum(item.cond ~= nil and item.cond or item.condition, 10)
     local condMax = math.max(1, safeNum(item.conditionMax, 10))
     local condFactor = math.max(0.25, math.min(1.0, cond / condMax))
     return ((bite * 1.4) + (scratch * 1.0) + (bullet * 0.9)) * condFactor
@@ -96,7 +102,7 @@ function Internal.scoreWeaponItem(item, record)
     if isRanged and item.hasAmmo == false then
         return 0
     end
-    local cond = safeNum(item.condition, 10)
+    local cond = safeNum(item.cond ~= nil and item.cond or item.condition, 10)
     local condMax = math.max(1, safeNum(item.conditionMax, 10))
     if cond <= 0 then return 0 end
     local condFactor = math.max(0.25, math.min(1.0, cond / condMax))
@@ -181,10 +187,7 @@ local function reconcileWearables(record, inv, reason, filterSet, mode)
             end
         end
     end
-    table.sort(candidates, function(a, b)
-        if a.score ~= b.score then return a.score > b.score end
-        return tostring(a.id) < tostring(b.id)
-    end)
+    PCUtil.sort(candidates, sortCandidateDesc)
 
     local equippedCount = 0
     for i = 1, #candidates do
@@ -285,6 +288,9 @@ function Inventory.ReconcileBestLoadout(record, reason, options)
     local weapons = options.weapons ~= false
         and reconcileBestWeapon(record, inv, reason, filterSet) or 0
     local total = bags + armor + weapons
+    if bags > 0 and type(record.runtime) == "table" then
+        record.runtime.scavengePackFullUntil = nil
+    end
     return total > 0, {
         bags = bags,
         armor = armor,
@@ -302,6 +308,101 @@ function Inventory.ReconcileBestBags(record, reason, options)
         candidateIDs = options.candidateIDs,
     })
     return changed, summary and summary.bags or 0
+end
+
+local function summarizeMemberLoadoutScores(rec)
+    local inv = Inventory.EnsureRecordInventory and Inventory.EnsureRecordInventory(rec, {
+        reconcileWaterContainer = false,
+    }) or (rec and rec.inventory)
+    local bagScore, armorScore, weaponScore = 0, 0, 0
+    if type(inv) == "table" and type(inv.items) == "table" then
+        for _, wornID in pairs(inv.worn or {}) do
+            local it = inv.items[wornID]
+            if type(it) == "table" then
+                if it.bagContainer ~= nil then
+                    bagScore = math.max(bagScore, Internal.scoreWearableBag(it))
+                else
+                    armorScore = math.max(armorScore, Internal.scoreArmorItem(it))
+                end
+            end
+        end
+        local priID = inv.equipped and inv.equipped.primary or nil
+        local priItem = priID and inv.items[priID] or nil
+        if type(priItem) == "table" then
+            weaponScore = Internal.scoreWeaponItem(priItem, rec)
+        end
+    end
+    return {
+        id = rec.id,
+        record = rec,
+        alive = rec.alive ~= false,
+        currentBagScore = bagScore,
+        currentArmorScore = armorScore,
+        currentWeaponScore = weaponScore,
+        weaponSkillLevel = math.max(
+            readSkillLevel(rec, "Aiming"),
+            readSkillLevel(rec, "LongBlunt"),
+            readSkillLevel(rec, "Axe")
+        ),
+    }
+end
+
+-- Shared squad/caravan gear-pooling adoption: picks the squad member who gets
+-- the largest positive upgrade delta from an incoming bag, armor, or weapon,
+-- moves/adds it into that member's real PNC.Inventory, and runs ReconcileBestLoadout.
+function Inventory.ReconcileSquadLoadout(members, itemSpec, reason, options)
+    if type(members) ~= "table" or #members == 0 or type(itemSpec) ~= "table" then
+        return false, nil, "invalid_args"
+    end
+    local fullType = tostring(itemSpec.type or itemSpec.fullType or "")
+    if fullType == "" then return false, nil, "item_type_required" end
+    options = type(options) == "table" and options or {}
+
+    local okBE, BarterEval = pcall(require, "PsychopatzCore/Actors/PsychopatzBarterEval")
+    if not okBE or type(BarterEval) ~= "table"
+        or type(BarterEval.SelectBestSquadUpgradeRecipient) ~= "function"
+    then
+        return false, nil, "barter_eval_unavailable"
+    end
+
+    local summaries = {}
+    for i = 1, #members do
+        local rec = members[i]
+        if type(rec) == "table" and rec.alive ~= false then
+            summaries[#summaries + 1] = summarizeMemberLoadoutScores(rec)
+        end
+    end
+    local winner, delta, kind = BarterEval.SelectBestSquadUpgradeRecipient(
+        summaries, fullType, itemSpec, options
+    )
+    if not winner or not winner.record then
+        return false, nil, "no_upgrade_recipient"
+    end
+
+    local targetRec = winner.record
+    if options.addToRecipientInventory == true and type(Inventory.AddItems) == "function" then
+        local added, addReason, addedIDs = Inventory.AddItems(targetRec, {
+            {
+                type = fullType,
+                stack = 1,
+                cond = itemSpec.cond,
+                itemState = itemSpec.itemState,
+            },
+        }, "root", reason or "squad_upgrade_add", { autoEquipBags = false })
+        if not added then
+            return false, nil, addReason or "add_failed"
+        end
+        local changed, summary = Inventory.ReconcileBestLoadout(targetRec, reason or "squad_upgrade", {
+            candidateIDs = addedIDs,
+        })
+        if changed and PNC.Equipment and type(PNC.Equipment.RefreshLiveVisuals) == "function" then
+            pcall(PNC.Equipment.RefreshLiveVisuals, targetRec)
+        end
+        return changed, targetRec, kind, summary, delta
+    end
+
+    local changed, summary = Inventory.ReconcileBestLoadout(targetRec, reason or "squad_upgrade")
+    return changed, targetRec, kind, summary, delta
 end
 
 return Inventory

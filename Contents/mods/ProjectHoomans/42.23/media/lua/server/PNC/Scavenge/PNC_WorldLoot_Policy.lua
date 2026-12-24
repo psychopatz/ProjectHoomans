@@ -37,6 +37,38 @@ local LOOTER_ROLES = {
     thief = true,
 }
 
+local function isCommercialOrNonScavengeAI(record)
+    if type(record) ~= "table" then return false end
+    local fArch = record.factionArchetypeID
+        or (type(record.affiliation) == "table" and record.affiliation.factionArchetypeID)
+        or nil
+    if tostring(fArch or "") == "DT.trader" then return true end
+    local fID = record.factionID
+        or (type(record.affiliation) == "table" and record.affiliation.factionID)
+        or nil
+    if fID and PNC.Factions and type(PNC.Factions.Get) == "function" then
+        local fac = PNC.Factions.Get(fID)
+        if type(fac) == "table" then
+            if tostring(fac.archetypeID or "") == "DT.trader" then return true end
+            if type(fac.tags) == "table" and fac.tags.dynamicTrading == true then
+                return true
+            end
+        end
+    end
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local popReg = sw and sw.PopulationRegistry or nil
+    if popReg and type(popReg.AllowsPassiveScavenge) == "function" then
+        if fArch and popReg.AllowsPassiveScavenge(fArch) == false then
+            return true
+        end
+        local gType = record.groupType or (record.generation and record.generation.groupType)
+        if gType and popReg.AllowsPassiveScavenge(gType) == false then
+            return true
+        end
+    end
+    return false
+end
+
 local function isOwnedColonist(record)
     if type(record) ~= "table" then return false end
     if record.recruited == true or record.ownerId ~= nil or record.ownerKey ~= nil then
@@ -260,7 +292,12 @@ function WorldLoot.ResolvePolicy(record, ownerPlayer)
     end
 
     -- 2. AI-owned NPC (mobile scavengers, roamers, raiders/looters)
+    -- Traders/caravans and non-scavenge PopulationRegistry patrols do not
+    -- passively loot player neighborhoods unless explicitly enabled.
     local isMobile = true
+    if isCommercialOrNonScavengeAI(record) and record.opportunisticLootEnabled ~= true then
+        return { enabled = false, actorKind = "ai_non_scavenge" }
+    end
     if PNC.WorldHourNeeds and type(PNC.WorldHourNeeds.HasSettlementBacking) == "function" then
         local backed = PNC.WorldHourNeeds.HasSettlementBacking(record, "hunger")
         if backed and not theftAllowed and record.opportunisticLootEnabled ~= true then

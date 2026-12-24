@@ -16,6 +16,19 @@ local Config = PNC.DirectorConfig
 local Factions = PNC.Factions
 local MobileDirector = PNC.MobileGroupDirector
 local H = PNC.MobileGroupDirectorInternal
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
+
+local function sortCommercialCandidates(left, right)
+    if left.score ~= right.score then return left.score > right.score end
+    if left.distance ~= right.distance then return left.distance < right.distance end
+    return tostring(left.locationID) < tostring(right.locationID)
+end
+
+local function sortFactionIDsAsc(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
 local MAX_SCORERS = 8
 local MAX_DIAGNOSTICS = 32
 
@@ -290,13 +303,7 @@ function Service.SelectDestination(factionOrID, at, options)
             end
         end
     end
-    table.sort(candidates, function(left, right)
-        if left.score ~= right.score then return left.score > right.score end
-        if left.distance ~= right.distance then
-            return left.distance < right.distance
-        end
-        return tostring(left.locationID) < tostring(right.locationID)
-    end)
+    PCUtil.sort(candidates, sortCommercialCandidates)
     selected = candidates[1]
     selectedScore = selected and selected.score or nil
     if not selected then return nil, "no_safe_commercial_destination", candidates end
@@ -475,7 +482,7 @@ function Service.Pump(at, budget)
         local eligible = isEligibleFaction(faction, now)
         if eligible then factionIDs[#factionIDs + 1] = factionID end
     end
-    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PCUtil.sort(factionIDs, sortFactionIDsAsc)
     for _, factionID in ipairs(factionIDs) do
         if moved >= budget then break end
         local target = Service.SelectDestination(factionID, now)

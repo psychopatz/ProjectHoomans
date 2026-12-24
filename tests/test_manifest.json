@@ -84,6 +84,7 @@
     "inventory_equipment": [
       "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
       "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua"
     ],
     "map_ui_debug": [
@@ -1897,6 +1898,7 @@
       "tests/domains/health_medical/turned_ally_sighting_and_reanimation_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
       "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
@@ -2743,6 +2745,7 @@
       "tests/domains/health_medical/turned_ally_sighting_and_reanimation_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
       "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
@@ -2857,6 +2860,7 @@
       "tests/domains/health_medical/turned_ally_sighting_and_reanimation_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
+      "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
       "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
@@ -3997,6 +4001,13 @@
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
         "start": 2203,
         "end": 2537
+      }
+    ],
+    "caravans_blocked_from_passive_scavenge_and_pack_full_cooldown_works": [
+      {
+        "file": "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
+        "start": 81,
+        "end": 115
       }
     ],
     "character_health_context": [
@@ -5543,7 +5554,7 @@
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
         "start": 362,
-        "end": 841
+        "end": 850
       }
     ],
     "equipment_lease": [
@@ -5556,8 +5567,8 @@
     "equipment_visual": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 843,
-        "end": 1559
+        "start": 852,
+        "end": 1568
       }
     ],
     "event_bus": [
@@ -6382,8 +6393,8 @@
     "inventory_backpack_utilization": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 1561,
-        "end": 1800
+        "start": 1570,
+        "end": 1809
       }
     ],
     "inventory_equipment_sync": [
@@ -6410,29 +6421,29 @@
     "inventory_food_lifecycle": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 1802,
-        "end": 1973
+        "start": 1811,
+        "end": 1982
       }
     ],
     "inventory_hydration": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 1975,
-        "end": 2181
+        "start": 1984,
+        "end": 2190
       }
     ],
     "inventory_identity_ui": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 2183,
-        "end": 2251
+        "start": 2192,
+        "end": 2260
       }
     ],
     "inventory_open_perf": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 2253,
-        "end": 2522
+        "start": 2262,
+        "end": 2531
       }
     ],
     "inventory_persisted_repair": [
@@ -6452,22 +6463,22 @@
     "inventory_server_audit": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 2524,
-        "end": 2726
+        "start": 2533,
+        "end": 2735
       }
     ],
     "inventory_state_roundtrip": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 2728,
-        "end": 2898
+        "start": 2737,
+        "end": 2907
       }
     ],
     "inventory_summary_cache": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 2900,
-        "end": 2997
+        "start": 2909,
+        "end": 3006
       }
     ],
     "inventory_sync_recovery": [
@@ -6480,29 +6491,29 @@
     "inventory_tooltip_capability": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 2999,
-        "end": 3145
+        "start": 3008,
+        "end": 3154
       }
     ],
     "inventory_trade": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 3147,
-        "end": 3486
+        "start": 3156,
+        "end": 3495
       }
     ],
     "inventory_transactions": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 3488,
-        "end": 3863
+        "start": 3497,
+        "end": 3872
       }
     ],
     "inventory_transfer_rollback": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
-        "start": 3865,
-        "end": 4065
+        "start": 3874,
+        "end": 4074
       }
     ],
     "inventory_ui": [
@@ -8535,6 +8546,13 @@
         "end": 2082
       }
     ],
+    "provision_scheduler_skips_unbacked_wild_npcs": [
+      {
+        "file": "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
+        "start": 117,
+        "end": 143
+      }
+    ],
     "psychopatz_bridge_runtime_policy": [
       {
         "file": "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
@@ -8672,7 +8690,7 @@
       {
         "file": "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua",
         "start": 8,
-        "end": 106
+        "end": 107
       }
     ],
     "real_convo_resolution_succeeds_across_ambient_beat_event_types": [
@@ -10946,8 +10964,8 @@
     "uninstalled_mod_weapon_hydrates_gracefully_with_melee_fallback": [
       {
         "file": "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua",
-        "start": 108,
-        "end": 160
+        "start": 109,
+        "end": 157
       }
     ],
     "unique_npc": [
@@ -11004,6 +11022,13 @@
         "file": "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
         "start": 122,
         "end": 204
+      }
+    ],
+    "universal_survivor_barter_protects_essentials_and_adopts_squad_upgrades": [
+      {
+        "file": "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
+        "start": 145,
+        "end": 241
       }
     ],
     "vanilla_emote_interactions": [
@@ -11142,8 +11167,8 @@
     "weapon_to_skill_synergy_matches_equipped_weapon": [
       {
         "file": "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua",
-        "start": 162,
-        "end": 216
+        "start": 159,
+        "end": 213
       }
     ],
     "weather_dressing": [
@@ -11478,8 +11503,8 @@
     "zero_split_legacy_equipment_files_remain": [
       {
         "file": "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua",
-        "start": 218,
-        "end": 229
+        "start": 215,
+        "end": 226
       }
     ],
     "zombie morale breaks non-companions into flee while player companions stay loyal_cautious": [

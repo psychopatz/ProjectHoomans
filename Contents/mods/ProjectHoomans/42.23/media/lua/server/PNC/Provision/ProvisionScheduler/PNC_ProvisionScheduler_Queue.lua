@@ -95,13 +95,46 @@ function Scheduler.MarkAllDirty(
     return changed
 end
 
+function H.HasProvisionSource(record)
+    if type(record) ~= "table" or record.alive == false then return false end
+    if record.recruited == true
+        or record.colonyOwned == true
+        or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
+        or (record.ownerCharacterUUID ~= nil and tostring(record.ownerCharacterUUID) ~= "")
+    then
+        return true
+    end
+    local factionID = record.factionID
+        or (type(record.affiliation) == "table" and record.affiliation.factionID)
+        or nil
+    if not factionID then return false end
+    local repo = PNC.ColonyStorageRepository
+    if repo and type(repo.PrimaryByFaction) == "table"
+        and repo.PrimaryByFaction[tostring(factionID)] ~= nil
+    then
+        return true
+    end
+    local communityID = record.communityID
+        or (type(record.affiliation) == "table" and record.affiliation.communityID)
+        or nil
+    return communityID ~= nil and tostring(communityID) ~= ""
+end
+
 function Scheduler.MarkFactionDirty(factionID)
     local members = PNC.Factions and PNC.Factions.GetMembers
         and PNC.Factions.GetMembers(factionID) or {}
+    local queued = 0
     for _, member in ipairs(members) do
-        if member.alive ~= false then Scheduler.MarkAllDirty(member.npcID) end
+        if member.alive ~= false then
+            local rec = PNC.Registry and PNC.Registry.Get
+                and PNC.Registry.Get(member.npcID) or nil
+            if not rec or H.HasProvisionSource(rec) then
+                Scheduler.MarkAllDirty(member.npcID)
+                queued = queued + 1
+            end
+        end
     end
-    return #members
+    return queued
 end
 
 function Scheduler.CancelNPC(recordOrID)

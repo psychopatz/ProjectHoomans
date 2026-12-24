@@ -46,6 +46,17 @@ local function commitCorePlan(plan, context, now)
     }
     local created = #(plan.memberActorIDs or {})
 
+    if plan.populationEntryID then
+        local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+        local popReg = sw and sw.PopulationRegistry or nil
+        if popReg and type(popReg.NotifyCommitted) == "function" then
+            popReg.NotifyCommitted(plan.populationEntryID, viewGroup, plan, {
+                worldAge = now,
+                sectorID = plan.sectorID,
+            })
+        end
+    end
+
     Store.Touch("population_group_created_core")
     Sectors.RegisterGroup(viewGroup)
     Sectors.SetProvenance(viewGroup.id, generation)

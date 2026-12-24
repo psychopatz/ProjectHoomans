@@ -285,12 +285,13 @@ function Service.Default(player, uuid, reason)
     return defaultState(state, reason)
 end
 
-function Service.Ensure(player, uuid, at)
+function Service.Ensure(player, uuid, at, options)
     local state
     local nowValue
     local granted
     local reason
     local details
+    options = type(options) == "table" and options or {}
     at = tonumber(at) or now()
     state = Service.Begin(player, uuid, at)
     if not state then return false, "customization_state_unavailable" end
@@ -319,8 +320,15 @@ function Service.Ensure(player, uuid, at)
         player,
         uuid,
         at,
-        { blueprints = state.validatedBlueprints }
+        {
+            blueprints = state.validatedBlueprints,
+            maxPerCall = options.maxPerCall,
+        }
     )
+    if reason == "staggered_pending" then
+        state.reason = "staggered_pending"
+        return false, "staggered_pending", details or stateSnapshot(state)
+    end
     if granted == true or reason == "granted" or reason == "none" then
         state.phase = Service.PHASE_GRANTS_COMPLETE
         state.grantsCompletedAt = now()
@@ -346,7 +354,9 @@ function Service.Pump(at)
             table.remove(Service.SessionOrder, index)
         elseif state.player then
             processed = processed + 1
-            Service.Ensure(state.player, uuid, worldAgeHours())
+            -- Stagger live companion body spawns (1 per server tick) so multi-companion
+            -- starts never trigger a single-frame OS "Not Responding" freeze.
+            Service.Ensure(state.player, uuid, worldAgeHours(), { maxPerCall = 1 })
             if state.phase == Service.PHASE_GRANTS_COMPLETE then
                 table.remove(Service.SessionOrder, index)
             end

@@ -110,21 +110,40 @@ function Starting.Ensure(player, characterUUID, at, options)
     local granted = {}
     local firstFailure
     options = type(options) == "table" and options or {}
+    local maxPerCall = tonumber(options.maxPerCall)
+    local spawnedThisCall = 0
+    local remainingPending = false
     for index = 1, #selections do
         local spec = selections[index]
-        local ok
-        ok, reason = H.EnsureOne(
-            player, character, state, spec, index, at, options
-        )
-        if ok then
-            granted[#granted + 1] = state.grants[spec.id].npcID
+        local grant = state.grants[spec.id]
+        local alreadyGranted = grant and grant.status == "granted"
+            and (tonumber(grant.enrichmentVersion) or 0) >= Starting.ENRICHMENT_VERSION
+            and grant.npcID and Registry.Get(grant.npcID)
+            and H.HasCanonicalAssignment(player, Registry.Get(grant.npcID))
+        if alreadyGranted then
+            granted[#granted + 1] = grant.npcID
+        elseif maxPerCall and maxPerCall > 0 and spawnedThisCall >= maxPerCall then
+            remainingPending = true
         else
-            firstFailure = firstFailure or reason
+            local ok
+            ok, reason = H.EnsureOne(
+                player, character, state, spec, index, at, options
+            )
+            if ok then
+                granted[#granted + 1] = state.grants[spec.id].npcID
+                spawnedThisCall = spawnedThisCall + 1
+            else
+                firstFailure = firstFailure or reason
+            end
         end
     end
     if firstFailure then
         Starting.NextRetryAt[characterUUID] = now + Starting.RETRY_DELAY_MS
         return false, firstFailure, { npcIDs = granted }
+    end
+    if remainingPending then
+        Starting.NextRetryAt[characterUUID] = nil
+        return false, "staggered_pending", { npcIDs = granted, staggered = true }
     end
     Starting.NextRetryAt[characterUUID] = nil
     if PNC.Core and PNC.Core.LogInfo then

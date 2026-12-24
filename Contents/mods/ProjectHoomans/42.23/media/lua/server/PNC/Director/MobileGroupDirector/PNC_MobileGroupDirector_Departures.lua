@@ -11,6 +11,13 @@ local Constants = PNC.FactionConstants
 local Config = PNC.DirectorConfig
 local Factions = PNC.Factions
 
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
+
+local function sortIDsAsc(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
 local function finite(value, fallback)
     value = tonumber(value)
     if value == nil or value ~= value
@@ -315,7 +322,7 @@ function Director.PumpDepartures(at, budget)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PCUtil.sort(factionIDs, sortIDsAsc)
     for _, factionID in ipairs(factionIDs) do
         local faction = Factions.Get(factionID)
         if faction

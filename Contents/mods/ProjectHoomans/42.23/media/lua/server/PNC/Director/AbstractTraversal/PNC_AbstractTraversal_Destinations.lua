@@ -19,82 +19,51 @@ local CorridorGraph = require
 local Diplomacy = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldDiplomacy"
 
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
+local CoreDestDirector = require
+    "PsychopatzCore/World/SurvivorWorld/Traversal/PsychopatzDestinationDirector"
+
+local function sortPoolDesc(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return tostring(a.location.id) < tostring(b.location.id)
+end
+
 function H.ResourceValue(group, location)
     return ResourceNeeds.ValuePotential(group, location.resourcePotential or {})
 end
 
 function Traversal.ScoreDestination(group, location, distance)
     local tuning = Config.GetArchetype(group.groupType)
-    local components = {}
-    local resourceScore, resourceNeeds = H.ResourceValue(group, location)
-    components.resourceNeeds = resourceNeeds
-    components.resources = resourceScore * tuning.resourceWeight
-    components.distance = -(tonumber(distance) or 0) / 10 * tuning.distanceWeight
-    components.danger = -(tonumber(location.danger) or 0) * tuning.dangerWeight
-    components.unvisited = group.visited[location.id]
-        and 0 or tuning.unvisitedBonus
-    components.tags = 0
-    for tag, enabled in pairs(location.tags or {}) do
-        if enabled == true then
-            components.tags = components.tags
-                + (tonumber(tuning.tagWeights[tag]) or 0)
+    local nowHours = Store.WorldAgeHours()
+    local total, rawComponents = CoreDestDirector.ScoreDestination(group, location, distance, {
+        worldAgeHours = nowHours,
+        mobilityProfile = tuning,
+        resourceValueFn = H.ResourceValue,
+    })
+    -- Map Core's standard component keys cleanly while preserving diagnostics shape.
+    local components = {
+        resources = rawComponents["core.resources"] or 0,
+        resourceNeeds = rawComponents["core.resources_detail"],
+        distance = rawComponents["core.distance"] or 0,
+        danger = rawComponents["core.danger"] or 0,
+        unvisited = rawComponents["core.unvisited"] or 0,
+        tags = rawComponents["core.tags"] or 0,
+        scavenged = rawComponents["core.scavenge_depletion"] or 0,
+        recentThreat = rawComponents["core.recent_threat"] or 0,
+        mission = rawComponents["core.mission_and_home"] or 0,
+        looterRaid = rawComponents["core.looter_raid"],
+        tradeDemand = rawComponents["core.trader_shortage_demand"],
+        desperation = rawComponents["core.desperation"],
+        final = total,
+    }
+    -- Preserve any external/addon scorer contributions (e.g. DynamicTrading).
+    for k, v in pairs(rawComponents) do
+        if type(v) == "number" and components[k] == nil and k ~= "final"
+            and string.sub(k, 1, 5) ~= "core."
+        then
+            components[k] = v
         end
     end
-    components.scavenged = -(tonumber(location.scavengedLevel) or 0) * 0.65
-    if ScavengeLedger and type(ScavengeLedger.GetDepletion) == "function"
-        and location.type ~= "SETTLEMENT"
-    then
-        local dep = ScavengeLedger.GetDepletion(location.x, location.y, Store.WorldAgeHours())
-        if dep >= ScavengeLedger.EXHAUSTED_THRESHOLD then
-            components.ledgerDepletion = -180
-        elseif dep > 0 then
-            components.ledgerDepletion = -(dep * 90)
-        end
-    end
-    local avoidedUntil = group.recentAvoidedLocations
-        and group.recentAvoidedLocations[location.id] or 0
-    components.recentThreat = avoidedUntil > Store.WorldAgeHours() and -250 or 0
-    local loadedReturn = group.homeCommunityId
-        and (tonumber(group.carriedSupplies) or 0) >= 24
-        and (location.type == "SETTLEMENT" or location.communityId == group.homeCommunityId)
-    components.mission = loadedReturn and 120
-        or group.mission == "RETURN_HOME"
-        and group.homeCommunityId and location.type == "SETTLEMENT" and 40
-        or group.mission == "REST" and location.tags.SAFE and 30
-        or group.mission == "SCAVENGE" and components.resources * 0.35 or 0
-    -- Looters specifically target settlements (both AI and Player) for raids.
-    if Diplomacy and Diplomacy.IsLooterType(group.groupType) and location.type == "SETTLEMENT" then
-        components.looterRaid = 65
-    end
-    -- Traders & Caravans prioritize settlements signaling food/water shortages in Core.
-    local upType = string.upper(tostring(group.groupType or ""))
-    if (upType == "TRADER" or upType == "CARAVAN")
-        and location.type == "SETTLEMENT"
-        and CorridorGraph and CorridorGraph.State and CorridorGraph.State.anchors
-    then
-        local cid = location.communityId or location.communityID
-            or (location.sourceSite and location.sourceSite.occupantCommunityID)
-        local anchor = cid and CorridorGraph.State.anchors[tostring(cid)] or nil
-        if anchor then
-            if anchor.demandLevel == "critical" then
-                components.tradeDemand = 140
-            elseif anchor.demandLevel == "shortage" then
-                components.tradeDemand = 85
-            end
-        end
-    end
-    -- Starving/desperate Refugees or Scavengers push harder toward high-resource targets.
-    if Diplomacy and type(Diplomacy.ComputeDesperation) == "function" then
-        local desp = Diplomacy.ComputeDesperation(group)
-        if desp >= Diplomacy.DESPERATION_HOSTILE_THRESHOLD then
-            components.desperation = components.resources * 0.50
-        end
-    end
-    local total = 0
-    for _, value in pairs(components) do
-        if type(value) == "number" then total = total + value end
-    end
-    components.final = total
     return total, components
 end
 
@@ -105,74 +74,21 @@ function Traversal.ChooseDestination(group)
         Config.LOADED_BUILDING_DISCOVERY_LIMIT)
     local nearby = Locations.GetNearby(group.location.x, group.location.y,
         Config.DESTINATION_QUERY_RADIUS, Config.DESTINATION_CANDIDATE_LIMIT)
-    local best, bestScore, evaluations
-    evaluations = {}
-    for _, candidate in ipairs(nearby) do
-        if candidate.location.id ~= group.location.id then
-            local score, components = Traversal.ScoreDestination(
-                group, candidate.location, candidate.distance)
-            evaluations[#evaluations + 1] = { locationId = candidate.location.id,
-                distance = candidate.distance, components = components }
-            if not best or score > bestScore
-                or score == bestScore and candidate.location.id < best.id
-            then best, bestScore = candidate.location, score end
-        end
-    end
-    table.sort(evaluations, function(a, b)
-        return a.components.final > b.components.final
-    end)
-    if (not best or (bestScore and bestScore < -120)) then
-        -- Looters stalk the hottest Trader/Scavenger supply corridor when no settlement is in range.
-        if Diplomacy and Diplomacy.IsLooterType(group.groupType)
-            and CorridorGraph and type(CorridorGraph.FindHottestCorridorPoint) == "function"
-        then
-            local hot = CorridorGraph.FindHottestCorridorPoint(
-                group.location.x, group.location.y, 1200, Store.WorldAgeHours()
-            )
-            if hot and hot.heat >= 0.4 then
-                local ambushLoc = {
-                    id = "ambush_corridor:" .. tostring(math.floor(hot.x)) .. ":" .. tostring(math.floor(hot.y)),
-                    type = "AMBUSH_POINT",
-                    x = hot.x,
-                    y = hot.y,
-                    z = 0,
-                    danger = 0,
-                    tags = { ROAD = true, AMBUSH = true },
-                    resourcePotential = { food = 30, water = 20, supplies = 30 },
-                }
-                if Locations and type(Locations.Register) == "function" then
-                    pcall(Locations.Register, ambushLoc)
-                end
-                best = ambushLoc
-            end
-        end
-        if not best and RoutePlanner and type(RoutePlanner.SelectNextScavengePOI) == "function" then
-            local poi = RoutePlanner.SelectNextScavengePOI(
-                group.location.x,
-                group.location.y,
-                { worldAgeHours = Store.WorldAgeHours() }
-            )
-            if poi then
-                local poiLoc = {
-                    id = "poi_loc:" .. tostring(poi.id),
-                    type = "SCAVENGE_POI",
-                    x = poi.x,
-                    y = poi.y,
-                    z = poi.z or 0,
-                    danger = 0,
-                    tags = { BUILDING = poi.kind == "poi", WILDERNESS = poi.kind == "wilderness" },
-                    resourcePotential = { food = 25, water = 20, supplies = 18 },
-                }
-                if Locations and type(Locations.Register) == "function" then
-                    pcall(Locations.Register, poiLoc)
-                end
-                best = poiLoc
-            end
-        end
+    local tuning = Config.GetArchetype(group.groupType)
+    local best, reason, evaluations = CoreDestDirector.ChooseDestination(group, {
+        candidates = nearby,
+        worldAgeHours = Store.WorldAgeHours(),
+        mobilityProfile = tuning,
+        resourceValueFn = H.ResourceValue,
+        allowFallbacks = true,
+        recordDiagnostics = true,
+    })
+    if best and best.synthesized == true and Locations and type(Locations.Register) == "function" then
+        pcall(Locations.Register, best)
     end
     group.diagnostics = group.diagnostics or {}
     group.diagnostics.destinationEvaluations = evaluations
-    return best, best and "selected" or "no_candidate"
+    return best, best and (reason or "selected") or "no_candidate"
 end
 
 function Traversal.ChooseFallback(group, threatLocationID)
@@ -250,10 +166,7 @@ function Traversal.ChooseFarMigrationDestination(group, threatX, threatY, opts)
     end
 
     if #pool > 0 then
-        table.sort(pool, function(a, b)
-            if a.score ~= b.score then return a.score > b.score end
-            return tostring(a.location.id) < tostring(b.location.id)
-        end)
+        PCUtil.sort(pool, sortPoolDesc)
         local topCount = math.min(#pool, 5)
         local pick = seededIndex(tostring(group.id or "") .. ":" .. tostring(math.floor(nowHours * 10)), topCount)
         return pool[pick].location, "far_location_selected"

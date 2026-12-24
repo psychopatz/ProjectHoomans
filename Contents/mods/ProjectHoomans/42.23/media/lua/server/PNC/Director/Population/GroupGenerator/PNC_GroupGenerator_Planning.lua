@@ -30,10 +30,22 @@ function Generator.BuildPlan(request, context)
         H.ChooseLocation(request.sectorId, resolved, seed)
     if not location then return nil, reason end
 
-    local range = Config.GROUP_SIZE_MAX
-        - Config.GROUP_SIZE_MIN + 1
-    local memberCount =
-        Config.GROUP_SIZE_MIN + seed % range
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local popReg = sw and sw.PopulationRegistry or nil
+    local popEntry = popReg and type(popReg.FindByGroupType) == "function"
+        and popReg.FindByGroupType(groupType) or nil
+
+    local minCount = (popEntry and popEntry.memberCount and popEntry.memberCount.min)
+        or Config.GROUP_SIZE_MIN
+    local maxCount = (popEntry and popEntry.memberCount and popEntry.memberCount.max)
+        or Config.GROUP_SIZE_MAX
+    local range = math.max(1, maxCount - minCount + 1)
+    local memberCount = minCount + (seed % range)
+    local factionArchID = (popEntry and popEntry.factionType)
+        or Config.GROUP_FACTION_ARCHETYPES[groupType]
+        or "refugee"
+    local initialMission = (popEntry and popEntry.initialMission) or "SCAVENGE"
+
     local worldSeed = Sectors.WorldSeed()
     local plan
     plan, reason = Generation.BuildGroupPlan({
@@ -41,10 +53,9 @@ function Generator.BuildPlan(request, context)
         sectorID = request.sectorId,
         serial = serial,
         source = request.source,
-        factionArchetypeID =
-            Config.GROUP_FACTION_ARCHETYPES[groupType],
+        factionArchetypeID = factionArchID,
         groupType = groupType,
-        initialMission = "SCAVENGE",
+        initialMission = initialMission,
         locationID = location.id,
         location = {
             x = location.x,
@@ -56,6 +67,9 @@ function Generator.BuildPlan(request, context)
         createdAt = context.worldAge,
     })
     if not plan then return nil, reason end
+    if popEntry then
+        plan.populationEntryID = popEntry.id
+    end
     if plan.generationID ~= generationID then
         return nil, "core_generation_id_mismatch"
     end

@@ -9,6 +9,24 @@ local H = PNC.MobileGroupDirectorInternal
 local Factions = PNC.Factions
 local Constants = PNC.FactionConstants
 
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
+
+local function sortTargetsFriendly(left, right)
+    local lp = left.kind == "ai_settlement" and 0 or 1
+    local rp = right.kind == "ai_settlement" and 0 or 1
+    if lp ~= rp then return lp < rp end
+    if left.distanceSq ~= right.distanceSq then return left.distanceSq < right.distanceSq end
+    return tostring(left.locationID) < tostring(right.locationID)
+end
+
+local function sortTargetsHostile(left, right)
+    local lp = left.kind == "player_colony" and 0 or 1
+    local rp = right.kind == "player_colony" and 0 or 1
+    if lp ~= rp then return lp < rp end
+    if left.distanceSq ~= right.distanceSq then return left.distanceSq < right.distanceSq end
+    return tostring(left.locationID) < tostring(right.locationID)
+end
+
 local function finite(value, fallback)
     value = tonumber(value)
     if value == nil or value ~= value
@@ -246,19 +264,7 @@ function H.ResolveSettlementDepartureTargets(faction, options)
     addCommunityTargets(output, faction, options)
     addPlayerBaseTargets(output, faction, options)
     local hostile = faction.archetypeID == "looter"
-    table.sort(output, function(left, right)
-        local leftPriority = left.kind == (hostile
-            and "player_colony" or "ai_settlement") and 0 or 1
-        local rightPriority = right.kind == (hostile
-            and "player_colony" or "ai_settlement") and 0 or 1
-        if leftPriority ~= rightPriority then
-            return leftPriority < rightPriority
-        end
-        if left.distanceSq ~= right.distanceSq then
-            return left.distanceSq < right.distanceSq
-        end
-        return tostring(left.locationID) < tostring(right.locationID)
-    end)
+    PCUtil.sort(output, hostile and sortTargetsHostile or sortTargetsFriendly)
     local limit = math.floor(tonumber(options.candidateLimit)
         or Constants and Constants.COMMERCIAL_DESTINATION_CANDIDATE_LIMIT
         or 16)

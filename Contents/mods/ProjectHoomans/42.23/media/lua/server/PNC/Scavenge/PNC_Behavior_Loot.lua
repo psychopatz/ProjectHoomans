@@ -17,6 +17,13 @@ local PICKUP_RANGE_SQ = 4.0 -- 2.0 tiles (covers diagonal adjacent tiles around 
 local DEFAULT_TARGET_TIMEOUT_MS = 8000
 local CONTAINER_ORDER_TIMEOUT_MS = 25000
 local LOOT_ANIM_DURATION_MS = 650
+local PACK_FULL_COOLDOWN_MS = 45000
+
+function BehaviorLoot.ClearPackFullCooldown(record)
+    if type(record) == "table" and type(record.runtime) == "table" then
+        record.runtime.scavengePackFullUntil = nil
+    end
+end
 
 local orderDialogueEmitted = {}
 local ORDER_DIALOGUE_TTL_MS = 35000
@@ -210,6 +217,12 @@ function BehaviorLoot.Tick(record, nowMs, opts)
         clearTarget(record)
         return false, "disabled"
     end
+    if not containerOrder and not record.runtime.lootTarget then
+        local packFullUntil = tonumber(record.runtime.scavengePackFullUntil) or 0
+        if packFullUntil > 0 and nowMs < packFullUntil then
+            return false, "inventory_full_cooldown"
+        end
+    end
     if not containerOrder and not record.runtime.lootTarget
         and policy and policy.actorKind == "colonist"
         and type(WorldLoot.CanLootAt) == "function"
@@ -288,6 +301,7 @@ function BehaviorLoot.Tick(record, nowMs, opts)
             })
             if not scanned then
                 if reason == "inventory_full" then
+                    record.runtime.scavengePackFullUntil = nowMs + PACK_FULL_COOLDOWN_MS
                     local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                     if beats and type(beats.EmitWorldLootPackFull) == "function" then
                         pcall(beats.EmitWorldLootPackFull, record, opts.ownerPlayer or opts.leader, nowMs)

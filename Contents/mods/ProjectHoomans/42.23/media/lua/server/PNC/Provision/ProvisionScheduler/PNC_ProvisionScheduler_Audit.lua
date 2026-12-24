@@ -38,7 +38,9 @@ function Scheduler.Audit(now)
     end
     for _, record in pairs(PNC.Registry and PNC.Registry.Data or {}) do
         local factionID = record.affiliation and record.affiliation.factionID
-        if record.alive ~= false and factionID then
+        if record.alive ~= false and factionID
+            and (type(H.HasProvisionSource) ~= "function" or H.HasProvisionSource(record))
+        then
             inspected = inspected + 1
             if Scheduler.MarkAllDirty(record, nil, true) then
                 queued = queued + 1

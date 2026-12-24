@@ -34,12 +34,53 @@ local function hostileActivityMultiplier(sectorID, worldAge)
     return 1.0
 end
 
+local function populationRegistry()
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    return sw and sw.PopulationRegistry or nil
+end
+
 function Generator.GetArchetypeWeights(sectorID, worldAge)
     local counts = H.CurrentComposition(sectorID)
     local age = PNC.PopulationBudget.WorldAgeWeights(worldAge)
     local hostileMult = hostileActivityMultiplier(sectorID, worldAge)
     local sandboxShares = PNC.Sandbox and type(PNC.Sandbox.WorldNPCShareWeights) == "function"
         and PNC.Sandbox.WorldNPCShareWeights() or nil
+
+    local popReg = populationRegistry()
+    if popReg and type(popReg.ComputeWeights) == "function" then
+        local globalCounts = {}
+        for _, g in ipairs(Groups.List() or {}) do
+            if g and g.groupType then
+                globalCounts[g.groupType] = (globalCounts[g.groupType] or 0) + 1
+            end
+        end
+        local weights = popReg.ComputeWeights("group", {
+            worldAgeHours = worldAge,
+            shareOverrides = sandboxShares,
+            sectorCounts = counts,
+            globalCounts = globalCounts,
+            ageWeights = age,
+            hostileMultiplier = hostileMult,
+        })
+        -- Preserve WANDERER share alongside Core's registry entries if configured.
+        if Config.GROUP_ARCHETYPE_WEIGHTS and Config.GROUP_ARCHETYPE_WEIGHTS.WANDERER
+            and weights.WANDERER == nil
+        then
+            local wBase = sandboxShares
+                and ((tonumber(sandboxShares.REFUGEE) or 0) * 0.5)
+                or Config.GROUP_ARCHETYPE_WEIGHTS.WANDERER
+            if wBase > 0 then
+                weights.WANDERER = math.max(0.01, wBase * age.established)
+                    / (1 + (counts.WANDERER or 0) * 1.75)
+            end
+        end
+        local hasAny = false
+        for _, v in pairs(weights) do
+            if tonumber(v) and tonumber(v) > 0 then hasAny = true; break end
+        end
+        if hasAny then return weights end
+    end
+
     local weights = {}
     for archetype, defaultWeight in pairs(Config.GROUP_ARCHETYPE_WEIGHTS) do
         local baseWeight = defaultWeight

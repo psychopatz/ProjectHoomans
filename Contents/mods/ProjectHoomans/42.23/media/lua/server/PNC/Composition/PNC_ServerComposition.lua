@@ -94,6 +94,7 @@ require "PNC/Server/PNC_ServerInventory"
 require "PNC/ConvoEngine/PNC_SemanticItemTaskRuntime"
 require "PNC/Tasking/PNC_UnifiedAIDebugService"
 require "PNC/Networking/PNC_ServerCommandRouting"
+require "PNC/Barter/PNC_SurvivorBarter_Server"
 require "PNC/Stealth/PNC_ServerStealthDiscovery"
 if PNC.ProfilerIntegration and PNC.ProfilerIntegration.InstallServer then
     PNC.ProfilerIntegration.InstallServer()
