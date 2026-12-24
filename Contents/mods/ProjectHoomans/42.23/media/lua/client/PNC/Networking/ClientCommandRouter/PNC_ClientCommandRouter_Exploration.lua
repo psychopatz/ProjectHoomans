@@ -15,10 +15,6 @@ function Internal.ApplyWorldDiscoverySnapshot(payload)
     then return false end
     ClientState.worldDiscovery = payload
     ClientState.lastWorldDiscoveryReceiveAt = Core.Now()
-    local contactsUI = PNC.ContactsUI or PNC.WorldDiscoveryUI
-    if contactsUI and contactsUI.ReceiveSnapshot then
-        contactsUI.ReceiveSnapshot(payload)
-    end
     if PNC.RadioDiscoveryPresentation
         and PNC.RadioDiscoveryPresentation.ShowResult
     then

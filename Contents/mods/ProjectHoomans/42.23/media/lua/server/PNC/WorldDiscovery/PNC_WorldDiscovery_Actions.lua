@@ -7,7 +7,6 @@ local Internal = Discovery.Internal
 local Types = PNC.WorldDiscoveryTypes
 local Core = PNC.Core
 
-require "PNC/WorldDiscovery/PNC_WorldDiscovery_Actions_RadioHelpers"
 require "PNC/WorldDiscovery/PNC_WorldDiscovery_Actions_Radio"
 require "PNC/WorldDiscovery/PNC_WorldDiscovery_Actions_Contacts"
 

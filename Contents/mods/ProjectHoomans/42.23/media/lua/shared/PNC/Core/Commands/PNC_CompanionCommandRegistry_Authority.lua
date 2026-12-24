@@ -133,29 +133,6 @@ function Commands.CanPlayerCommand(record, player, radius)
     return true, "commandable"
 end
 
-local function playerRadioActive(player)
-    local deviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState or nil
-    if not deviceState or type(deviceState.FindActivePlayerDevice) ~= "function" then
-        return false
-    end
-    -- Reuses the same "turned on and audible" verdict the radio UI and the
-    -- discovery broadcasts rely on, so relay behavior stays consistent.
-    local ok, device = pcall(deviceState.FindActivePlayerDevice, player)
-    return ok and device ~= nil
-end
-
-local function isWithinRadioRange(player, record)
-    local deviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState or nil
-    if not deviceState or type(deviceState.IsWithinEffectiveRange) ~= "function" then
-        return true
-    end
-    local x, y = livePosition(record)
-    if x == nil or y == nil then return true end
-    local ok, inRange = pcall(deviceState.IsWithinEffectiveRange, player, x, y)
-    if not ok then return true end
-    return inRange ~= false
-end
-
 -- Radio relay lets an owner reach commands, including Follow Me, when they
 -- are out of earshot, on another floor, or currently abstract, provided both
 -- ends carry working radio gear and the target is within effective RF range.
@@ -169,7 +146,8 @@ function Commands.CanRelayCommand(record, player, definition)
         return false, "relay_not_allowed"
     end
     radioGear = Equipment and Equipment.RadioGear or nil
-    local hasPlayerRadio = playerRadioActive(player)
+    local hasPlayerRadio = gate.PlayerRadioActive(player)
+    local x, y = livePosition(record)
     return gate.Evaluate({
         companion = Commands.IsCompanion(record) == true,
         owned = Commands.IsOwnedByPlayer(record, player) == true,
@@ -179,7 +157,7 @@ function Commands.CanRelayCommand(record, player, definition)
         playerRadio = hasPlayerRadio,
         npcRadio = radioGear and type(radioGear.HasEquipped) == "function"
             and radioGear.HasEquipped(record) == true or false,
-        inRadioRange = hasPlayerRadio and isWithinRadioRange(player, record) or false,
+        inRadioRange = hasPlayerRadio and gate.IsWithinRadioRange(player, x, y) or false,
     })
 end
 

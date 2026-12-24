@@ -33,17 +33,6 @@ Service.AmbientGlobalCooldownUntil = tonumber(Service.AmbientGlobalCooldownUntil
 Service.CrossFactionCooldownUntil = tonumber(Service.CrossFactionCooldownUntil) or 0
 Service.LastDiagnostics = Service.LastDiagnostics or {}
 
-local STORY_GOSSIP_ROTATION = {
-    { storyID = "core.social.bond_checkin", topic = "bond_checkin", motive = "CHECK", intent = "SOCIAL_CHECKIN", speechAct = "ASK", subject = "WELLBEING" },
-    { storyID = "core.social.road_news_exchange", topic = "road_news", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "WORLD_GOSSIP" },
-    { storyID = "convo.camp_rest_break", topic = "camp_rest", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "CAMP_REST" },
-    { storyID = "wellbeing.needs.checkin", topic = "wellbeing_checkin", motive = "CHECK", intent = "SOCIAL_CHECKIN", speechAct = "ASK", subject = "WELLBEING" },
-    { storyID = "convo.weather_context", topic = "weather", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "WEATHER" },
-    { storyID = "convo.gossip.world", topic = "world_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "WORLD_GOSSIP" },
-    { storyID = "convo.gossip.radio", topic = "radio_gossip", motive = "INFORM", intent = "SHARE_GROUNDED_NEWS", speechAct = "INFORM", subject = "RADIO_GOSSIP" },
-    { storyID = "convo.gossip.media", topic = "media_gossip", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "MEDIA_GOSSIP" },
-    { storyID = "knowledge.gossip.exchange", topic = "thematic_social", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "SOCIAL" },
-}
 local STORY_ID_BY_MOMENT_TOPIC = {
     post_fight = "combat.aftermath.debrief_exchange",
     post_tragedy = "combat.aftermath.debrief_exchange",

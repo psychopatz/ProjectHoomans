@@ -592,58 +592,36 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
 
         player.x, player.y = 100, 200
         hour = 11
-        local missed = Discovery.RadioScan(player, "wrong.channel",
-            PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(missed.result.reason, "invalid_channel",
-            "only the registered vanilla scan channel can discover signals")
-        local radio = Discovery.RadioScan(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(radio.result.ok, true, "radio finds an undiscovered mobile group")
-        T.equal(radio.result.phase, Types.PHASE_RUMORED,
-            "first radio hit records a rumor")
-        T.equal(entityOf(radio, Types.KIND_MOBILE_GROUP).factionKnown, true,
-            "an introduced radio faction is added to the strategic contact")
-        T.equal(entityOf(radio, Types.KIND_MOBILE_GROUP).factionName,
-            "Road Refugees",
-            "the disclosed faction name is visible in the contact snapshot")
-        T.equal(radio.result.factionRevealed, true,
-            "radio scan result preserves the faction disclosure")
-        T.equal(radio.result.radioBroadcast.speech.effect_profile, "radio",
-            "radio scan result selects the radio DSP profile")
-        T.truthy(#radio.result.radioBroadcast.lines > 0,
-            "radio scan result carries speakable broadcast lines")
-        T.equal(#airedBroadcasts, 1,
-            "a discovery trigger airs one native custom-channel broadcast")
-        local primaryRadioLine
-        local secondaryRadioLine
-        for _, line in ipairs(radio.result.radioBroadcast.lines) do
-            if line.speakerRole == "secondary" then
-                secondaryRadioLine = line
-            elseif line.speakerRole == "primary" then
-                primaryRadioLine = line
-            end
-        end
-        T.equal(primaryRadioLine and primaryRadioLine.speakerNPCID,
-            airedBroadcasts[1].context.speakerNPCID,
-            "radio result keeps the selected primary speaker for voice continuity")
-        T.equal(secondaryRadioLine and secondaryRadioLine.speakerNPCID,
-            airedBroadcasts[1].context.secondarySpeakerNPCID,
-            "radio result keeps the selected secondary speaker for voice continuity")
-        T.equal(airedBroadcasts[1].context.groupType, "REFUGEE",
-            "broadcast context identifies the discovered group kind")
-        T.equal(airedBroadcasts[1].context.playerNameKnown, false,
-            "unknown radio speakers do not receive the player's name")
-        T.equal(airedBroadcasts[1].context.playerFullName,
-            airedBroadcasts[1].context.playerFirstName,
-            "unknown radio speakers receive one stable safe address")
-        T.falsy(string.find(airedBroadcasts[1].context.playerFullName,
-            "Casey", 1, true), "unknown radio address does not leak the player name")
-        T.equal(airedBroadcasts[1].context.playerNameKnown, false,
-            "radio name addressing remains scoped to player-name knowledge")
-        T.equal(airedBroadcasts[1].context.npcFullName, "Mara Cole",
-            "radio speaker identity comes from a real group member")
-        T.equal(airedBroadcasts[1].context.factionName, "Road Refugees",
-            "introduced speaker exposes the real faction name token")
+        local Ephemeral = require "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals"
+        Ephemeral.ResetForTests()
+        Discovery._lastEphemeralSeedAt = -100
+        Discovery._ephemeralInterceptRegistered = false
+        -- Re-bind the server intercept listener onto the freshly reset bus
+        package.loaded["PNC/WorldDiscovery/PNC_WorldDiscovery_Actions_Radio"] = nil
+        T.load(ROOT .. "server/PNC/WorldDiscovery/PNC_WorldDiscovery_Actions_Radio.lua")
+
+        local seeded = Discovery.RefreshEphemeralBroadcasts(hour)
+        T.truthy(seeded >= 3, "ephemeral FM radio seeder publishes discovery + ambient filler bursts")
+        local groupSig = Ephemeral.Get("pnc:disc:mobile_group:group_one")
+        T.truthy(groupSig ~= nil, "unlocated mobile group published as scannable TEMP signal")
+        T.truthy(groupSig.freqKhz >= 88400 and groupSig.freqKhz <= 107800,
+            "ephemeral discovery burst sits on standard FM walkie-talkie band")
+        T.truthy(#(groupSig.lines or {}) > 0, "ephemeral discovery carries speakable broadcast lines")
+        T.equal(groupSig.speakerNPCID, "npc_one",
+            "ephemeral discovery retains primary speaker NPC ID for voice continuity")
+        T.equal(groupSig.secondarySpeakerNPCID, "npc_two",
+            "ephemeral discovery retains secondary speaker NPC ID for voice continuity")
+
+        -- Locking onto the ephemeral signal advances player discovery & persists faction disclosure
+        local okInt = Ephemeral.HandleServerIntercept(player, { signalID = groupSig.id })
+        T.truthy(okInt, "server intercept handles ephemeral discovery lock")
+        local afterLock = Discovery.BuildSnapshot(player)
+        T.equal(entityOf(afterLock, Types.KIND_MOBILE_GROUP).phase, Types.PHASE_RUMORED,
+            "first ephemeral radio intercept records a rumor")
+        T.equal(entityOf(afterLock, Types.KIND_MOBILE_GROUP).factionKnown, true,
+            "introduced radio faction is added to the strategic contact")
+        T.equal(entityOf(afterLock, Types.KIND_MOBILE_GROUP).factionName, "Road Refugees",
+            "disclosed faction name is visible in the contact snapshot")
         T.equal(#disclosures, 1,
             "radio introduction persists only the faction knowledge topic")
         T.equal(disclosures[1].npcID, "npc_one",
@@ -654,16 +632,30 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
             "radio faction knowledge keeps the radio evidence source")
         T.falsy(knownNames.npc_one,
             "radio introduction does not mark the NPC name as known")
-        local throttled = Discovery.RadioScan(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(throttled.result.reason, "radio_cooldown",
-            "radio scans are server-throttled after a successful attempt")
-        T.equal(throttled.result.cooldownSeconds, 1800,
-            "the default radio cooldown is thirty in-game minutes")
-        airedBroadcasts[1].context.random = function() return 1 end
+        T.falsy(Ephemeral.Get(groupSig.id),
+            "one-shot discovery ephemeral signal is consumed on intercept")
+
+        -- Verify multi-speaker message pack resolution directly
+        local baseCtx = Discovery.BuildRadioTemplateContext(
+            player,
+            Discovery.ResolveEntity(Types.KIND_MOBILE_GROUP, "group_one"),
+            Types.PHASE_RUMORED
+        )
+        T.equal(baseCtx.groupType, "REFUGEE",
+            "broadcast context identifies the discovered group kind")
+        T.equal(baseCtx.playerNameKnown, false,
+            "unknown radio speakers do not receive the player's name")
+        T.equal(baseCtx.playerFullName, baseCtx.playerFirstName,
+            "unknown radio speakers receive one stable safe address")
+        T.falsy(string.find(baseCtx.playerFullName, "Casey", 1, true),
+            "unknown radio address does not leak the player name")
+        T.equal(baseCtx.npcFullName, "Mara Cole",
+            "radio speaker identity comes from a real group member")
+        T.equal(baseCtx.factionName, "Road Refugees",
+            "introduced speaker exposes the real faction name token")
+        baseCtx.random = function() return 1 end
         local dynamicFlavor = PsychopatzCore.CustomRadio.SelectMessage(
-            PNC.RadioDiscoveryChannel.ID, "discovery",
-            airedBroadcasts[1].context
+            PNC.RadioDiscoveryChannel.ID, "discovery", baseCtx
         )
         T.equal(dynamicFlavor.lines[2].text,
             "Mayday, mayday. Is anyone still listening?",
@@ -683,6 +675,7 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
             Discovery.ResolveEntity(Types.KIND_MOBILE_GROUP, "group_one"),
             Types.PHASE_RUMORED
         )
+        argumentContext.random = function() return 1 end
         T.equal(argumentContext.argumentVariant, true,
             "argument flavor is enabled by its deterministic roll")
         T.equal(argumentContext.hasSecondSpeaker, true,
@@ -807,12 +800,14 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
         characterUUID = "character:test"
 
         hour = 12
-        local located = Discovery.RadioScan(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(located.result.phase, Types.PHASE_LOCATED,
-            "second radio hit triangulates the same signal")
-        T.equal(#airedBroadcasts, 2,
-            "each successful discovery can randomize a fresh broadcast")
+        Discovery._lastEphemeralSeedAt = -100
+        Discovery.RefreshEphemeralBroadcasts(hour)
+        local groupSig2 = Ephemeral.Get("pnc:disc:mobile_group:group_one")
+        T.truthy(groupSig2 ~= nil, "second ephemeral cycle re-seeds mobile group signal")
+        Ephemeral.HandleServerIntercept(player, { signalID = groupSig2.id })
+        local located = Discovery.BuildSnapshot(player)
+        T.equal(entityOf(located, Types.KIND_MOBILE_GROUP).phase, Types.PHASE_LOCATED,
+            "second ephemeral radio intercept triangulates the same signal")
 
         local mobileEntity = Discovery.ResolveEntity(
             Types.KIND_MOBILE_GROUP, "group_one")
@@ -872,23 +867,12 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
             "reset restores radio discovery to an empty character map")
         PNC.Sandbox = {
             RadioDiscoveryEnabled = function() return false end,
-            RadioDiscoveryCooldownHours = function() return 0.5 end,
-            RadioDiscoverySignalChance = function() return 100 end,
+            RadioAmbientEnabled = function() return true end,
         }
-        local disabledRadio = Discovery.RadioScan(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(disabledRadio.result.reason, "radio_discovery_disabled",
-            "sandbox can disable passive radio discovery")
-        PNC.Sandbox.RadioDiscoveryEnabled = function() return true end
-        PNC.Sandbox.RadioDiscoverySignalChance = function() return 0 end
-        local missedSignal = Discovery.RadioScan(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(missedSignal.result.reason, "no_signal",
-            "sandbox signal chance can suppress a valid candidate")
-        local throttledMiss = Discovery.RadioScan(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(throttledMiss.result.reason, "radio_cooldown",
-            "failed signal attempts still receive request pacing")
+        Discovery._lastEphemeralSeedAt = -100
+        Ephemeral.ResetForTests()
+        T.equal(Discovery.RefreshEphemeralBroadcasts(20), 0,
+            "sandbox can disable ephemeral radio discovery seeding")
         PNC.Sandbox = nil
 
         local manyGroups = {}
@@ -919,56 +903,17 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
         T.equal(Discovery.ProximityStateByPlayer[characterUUID].cursor, 11,
             "large discovery scans resume from their cursor instead of restarting")
 
-        local airedBeforeAmbient = #airedBroadcasts
-        Discovery.RadioAmbientState = {
-            lastAiredAt = nil,
-            hasAired = false,
-            lastVariant = nil,
-            sequence = 0,
-            lastRequestAtByPlayer = {},
-        }
-        Discovery.RadioAmbientRoll = function() return 0 end
-        nowMS = 20000
-        local ambient = Discovery.RadioAmbient(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(ambient.result.ok, true,
-            "ambient radio can air without a discovery target")
-        T.equal(ambient.result.eventType, "ambient",
-            "ambient radio uses a separate event type")
-        T.equal(ambient.result.radioBroadcast.packID,
-            "projecthoomans.ambient_open_band",
-            "ambient radio starts with the open-band variant")
-        T.equal(#airedBroadcasts, airedBeforeAmbient + 1,
-            "ambient radio airs one native broadcast")
-        T.equal(Discovery.BuildSnapshot(player).result, nil,
-            "ambient radio does not add a discovery result")
-
-        nowMS = 20000
-        local ambientThrottled = Discovery.RadioAmbient(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(ambientThrottled.result.reason, "ambient_request_cooldown",
-            "ambient requests are throttled per listener")
-
-        nowMS = 110000
-        Discovery.RadioAmbientRoll = function() return 99 end
-        local ambientMissed = Discovery.RadioAmbient(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(ambientMissed.result.reason, "ambient_missed",
-            "ambient chatter is not guaranteed at every eligible trigger")
-        T.equal(#airedBroadcasts, airedBeforeAmbient + 1,
-            "a missed ambient roll does not air a broadcast")
-
-        nowMS = 200000
-        Discovery.RadioAmbientRoll = function() return 0 end
-        local ambientCrossTalk = Discovery.RadioAmbient(player,
-            PNC.RadioDiscoveryChannel.ID, PNC.RadioDiscoveryChannel.FREQUENCY)
-        T.equal(ambientCrossTalk.result.radioBroadcast.packID,
-            "projecthoomans.ambient_cross_talk",
-            "ambient selection rotates to the cross-talk variant")
-        T.equal(airedBroadcasts[#airedBroadcasts].context.hasSecondSpeaker, true,
-            "cross-talk ambience carries a separate secondary radio voice")
-        T.equal(#airedBroadcasts, airedBeforeAmbient + 2,
-            "only successful ambient rolls add broadcasts")
+        -- Verify ambient static-filler bursts rotate cleanly onto standard FM band
+        Discovery._lastEphemeralSeedAt = -100
+        Ephemeral.ResetForTests()
+        Discovery.RefreshEphemeralBroadcasts(30)
+        local amb1 = Ephemeral.Get("pnc:ambient:filler:1")
+        local amb2 = Ephemeral.Get("pnc:ambient:filler:2")
+        T.truthy(amb1 ~= nil and amb1.category == "ambient" and amb1.priority == 20,
+            "ambient static filler slot 1 seeds as low-priority ephemeral chatter")
+        T.truthy(amb2 ~= nil and amb2.category == "ambient" and amb2.priority == 20,
+            "ambient static filler slot 2 seeds as low-priority ephemeral chatter")
+        Ephemeral.ResetForTests()
     end)
 end)
 

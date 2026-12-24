@@ -92,21 +92,6 @@ function Authority.IsCompanion(record)
         and record.recruited == true
 end
 
-local function playerRadioActive(player)
-    local deviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState
-        or nil
-    local ok
-    local device
-    if not deviceState
-        or type(deviceState.FindActivePlayerDevice) ~= "function"
-        or not player
-    then
-        return false
-    end
-    ok, device = pcall(deviceState.FindActivePlayerDevice, player)
-    return ok and device ~= nil
-end
-
 local function npcRadioActive(record)
     local radioGear = record and record.radioGear
     local equipment = PNC.Equipment
@@ -182,22 +167,6 @@ function Authority.CanPlayerCommand(record, player, radius)
     return true, "commandable"
 end
 
-local function isWithinRadioRange(player, record)
-    local deviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState or nil
-    if not deviceState or type(deviceState.IsWithinEffectiveRange) ~= "function" then
-        return true
-    end
-    local x, y = livePosition(record)
-    if (x == nil or y == nil) and type(record and record.location) == "table" then
-        x = tonumber(record.location.x)
-        y = tonumber(record.location.y)
-    end
-    if x == nil or y == nil then return true end
-    local ok, inRange = pcall(deviceState.IsWithinEffectiveRange, player, x, y)
-    if not ok then return true end
-    return inRange ~= false
-end
-
 -- Client affordance for an abstract Follow Me command. Abstract records are
 -- never directly commandable; Follow Me becomes available only when the same
 -- two-way radio relay gate (including RF EffectiveRange) can be satisfied.
@@ -214,7 +183,12 @@ function Authority.CanRelayCommand(record, player, commandID)
     if not definition or definition.radioRelay ~= true then
         return false, "relay_not_allowed"
     end
-    local hasPlayerRadio = playerRadioActive(player)
+    local hasPlayerRadio = gate.PlayerRadioActive(player)
+    local x, y = livePosition(record)
+    if (x == nil or y == nil) and type(record.location) == "table" then
+        x = tonumber(record.location.x)
+        y = tonumber(record.location.y)
+    end
     return gate.Evaluate({
         companion = Authority.IsCompanion(record) == true,
         owned = Authority.IsOwnedByPlayer(record, player) == true,
@@ -223,7 +197,7 @@ function Authority.CanRelayCommand(record, player, commandID)
         relayAllowed = true,
         playerRadio = hasPlayerRadio,
         npcRadio = npcRadioActive(record),
-        inRadioRange = hasPlayerRadio and isWithinRadioRange(player, record) or false,
+        inRadioRange = hasPlayerRadio and gate.IsWithinRadioRange(player, x, y) or false,
     })
 end
 

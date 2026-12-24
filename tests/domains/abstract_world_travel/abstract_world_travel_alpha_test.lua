@@ -1122,15 +1122,15 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         local Hazard = PNC.AbstractHazardResolver
         local Profile = PNC.AbstractCombatProfile
 
-        -- Track aired radio broadcasts via PsychopatzCore.RadioBroadcasts stub.
+        -- Track aired radio broadcasts via PsychopatzCore.RadioEphemeralSignals.
+        local Ephemeral = require "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals"
+        Ephemeral.ResetForTests()
         local airedMessages = {}
-        local prevBroadcasts = PsychopatzCore.RadioBroadcasts
-        PsychopatzCore.RadioBroadcasts = {
-            Air = function(providerID, spec)
-                airedMessages[#airedMessages + 1] = spec
-                return true, "aired"
-            end,
-        }
+        local prevPublish = Ephemeral.Publish
+        Ephemeral.Publish = function(spec, at)
+            airedMessages[#airedMessages + 1] = spec
+            return prevPublish(spec, at)
+        end
 
         -- Mock IsoMetaGrid with deterministic roads + zombie intensity hotspots.
         local prevGetWorld = _G.getWorld
@@ -1268,7 +1268,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         local beforeAired = #airedMessages
         local sosOutcome = Hazard.ApplyColonistLossPolicy(npcs["soak_npc_1"], 1250, 1150, 50.0, "soak_test", "soak_sos_1")
         assertTrue(sosOutcome == "SOS", "explicit SOS triggered")
-        assertTrue(#airedMessages > beforeAired, "SOS aired through PsychopatzCore.RadioBroadcasts")
+        assertTrue(#airedMessages > beforeAired, "SOS published through PsychopatzCore.RadioEphemeralSignals")
         assertTrue(#Aftermath.Sites >= 1, "SOS registered aftermath site")
 
         -- Advance past TTL (50 + 48 + 1 = 99h) and verify pruning.
@@ -1286,7 +1286,8 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
 
         _G.SandboxVars = prevSandbox
         _G.getWorld = prevGetWorld
-        PsychopatzCore.RadioBroadcasts = prevBroadcasts
+        Ephemeral.Publish = prevPublish
+        Ephemeral.ResetForTests()
         print(string.format("PASS: pnc_abstract_world_soak_smoke (100 NPCs x 100 ticks in %.3fs)", elapsed))
     end)
 

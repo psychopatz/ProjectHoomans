@@ -263,7 +263,6 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
                     requests[#requests + 1] = action
                 end,
             },
-            ContactsUI = { Open = function() end },
             ColonyManagementUI = { Open = function() end },
         }
         getText = function(key)
@@ -286,17 +285,9 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
         }
 
         T.load(ROOT .. "client/PNC/Integrations/PNC_PsychopatzCoreRadio.lua")
-        T.equal(type(listener), "function", "scan listener registers")
-        listener({ player = player, playerNum = 0, now = 0 })
-        listener({ player = player, playerNum = 0, now = 40000 })
-        listener({ player = player, playerNum = 0, now = 80000 })
-        T.equal(#requests, 3,
-            "radio polling does not request ambient chatter before its interval")
-        listener({ player = player, playerNum = 0, now = 120000 })
-        T.equal(requests[4], "radio_scan",
-            "the normal discovery probe remains separate from ambience")
-        T.equal(requests[5], "radio_ambient",
-            "ambient chatter is requested only after its independent interval")
+        local Ephemeral = require "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals"
+        T.truthy(Ephemeral._clientListeners["projecthoomans.radio_presentation"],
+            "Option A ephemeral radio intercept listener registers cleanly")
         T.equal(PNC.RadioDiscoveryPresentation.ShowResult({ result = {
             ok = true, notificationID = "settlement:1:1",
             kind = "settlement", phase = 1, factionRevealed = true,
@@ -399,16 +390,22 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
         local ROOT = T.path("ProjectHoomans", "client", "")
         package.path = ROOT .. "?.lua;" .. package.path
 
-        local provider
+        local sources = {}
         local calls = {}
         package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS"] = function()
             return {
-                RegisterContactProvider = function(definition)
-                    provider = definition
+                RegisterActorChannelSource = function(id, spec)
+                    sources[id] = spec
                     return true
                 end,
-                UnregisterContactProvider = function() return false end,
+                UnregisterActorChannelSource = function(id)
+                    sources[id] = nil
+                    return true
+                end,
             }
+        end
+        package.preload["PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge"] = function()
+            return {}
         end
 
         PNC = {
@@ -442,15 +439,15 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
         }
 
         dofile(ROOT .. "PNC/Integrations/PNC_PsychopatzCoreRadioOS.lua")
-        assert(provider and provider.id == "projecthoomans:contacts")
-        local page = provider.list(provider, { offset = 0, limit = 99 })
-        assert(#page.contacts == 2)
-        assert(page.contacts[1].id == "settlement:s2")
-        assert(page.contacts[1].actions[1].id == "projecthoomans:call_contact")
-        assert(page.total == 2 and page.revision == 7)
+        assert(sources["projecthoomans:companions"] ~= nil, "companions channel source registered")
+        local contactsSource = sources["projecthoomans:contacts"]
+        assert(contactsSource ~= nil, "contacts channel source registered")
+        local rows = contactsSource.listActors({}, { purpose = "contacts" })
+        assert(#rows == 2)
+        assert(rows[1].id == "settlement:s2")
+        assert(rows[1].actions[1].id == "projecthoomans:call_contact")
 
-        local accepted = provider.invoke(provider, "settlement:s1",
-            "projecthoomans:call_contact")
+        local accepted = contactsSource.onInvoke(rows[2], "projecthoomans:call_contact", 96200, {})
         assert(accepted == true)
         assert(calls[1].action == "call_contact")
         assert(calls[1].options.kind == "settlement")

@@ -62,7 +62,6 @@ function Generator.GetArchetypeWeights(sectorID, worldAge)
             ageWeights = age,
             hostileMultiplier = hostileMult,
         })
-        -- Preserve WANDERER share alongside Core's registry entries if configured.
         if Config.GROUP_ARCHETYPE_WEIGHTS and Config.GROUP_ARCHETYPE_WEIGHTS.WANDERER
             and weights.WANDERER == nil
         then
@@ -74,37 +73,9 @@ function Generator.GetArchetypeWeights(sectorID, worldAge)
                     / (1 + (counts.WANDERER or 0) * 1.75)
             end
         end
-        local hasAny = false
-        for _, v in pairs(weights) do
-            if tonumber(v) and tonumber(v) > 0 then hasAny = true; break end
-        end
-        if hasAny then return weights end
+        return weights
     end
-
-    local weights = {}
-    for archetype, defaultWeight in pairs(Config.GROUP_ARCHETYPE_WEIGHTS) do
-        local baseWeight = defaultWeight
-        if sandboxShares then
-            if archetype == "LOOTER" then
-                baseWeight = tonumber(sandboxShares.LOOTER) or defaultWeight
-            elseif archetype == "SCAVENGER" then
-                baseWeight = tonumber(sandboxShares.SCAVENGER) or defaultWeight
-            elseif archetype == "REFUGEE" then
-                baseWeight = tonumber(sandboxShares.REFUGEE) or defaultWeight
-            elseif archetype == "WANDERER" then
-                baseWeight = (tonumber(sandboxShares.REFUGEE) or defaultWeight) * 0.5
-            end
-        end
-        if baseWeight <= 0 then
-            weights[archetype] = 0
-        else
-            local ageWeight = archetype == "REFUGEE" and age.refugee or age.established
-            local eventMult = archetype == "LOOTER" and hostileMult or 1.0
-            weights[archetype] = math.max(0.01, baseWeight * ageWeight * eventMult)
-                / (1 + (counts[archetype] or 0) * 1.75)
-        end
-    end
-    return weights
+    return {}
 end
 
 function Generator.ChooseArchetype(sectorID, worldAge, seed)

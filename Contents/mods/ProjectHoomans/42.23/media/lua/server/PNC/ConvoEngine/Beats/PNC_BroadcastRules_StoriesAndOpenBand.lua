@@ -79,25 +79,22 @@ registerTheme("numbers_station",       "REACT", "post_numbers_station",  85)
 registerTheme("cannibal_radio",        "WARN",  "post_cannibal_radio",   88)
 registerTheme("pastor_radio",          "CHAT",  "post_pastor_radio",     82)
 
--- 1) Project Hoomans / PsychopatzCore Open World Band (69.0 MHz)
+-- 1) Project Hoomans / PsychopatzCore scannable survivor radio chatter
 Classifier.RegisterRule("pnc_open_world_band", function(ctx)
     local freq = tonumber(ctx.frequency)
-    local lowerCh = string.lower(tostring(ctx.channelName or ""))
-    local isOpenBand = freq == 69000
-        or string.find(lowerCh, "open world band", 1, true) ~= nil
-        or string.find(tostring(ctx.guid or ""), "PSY-WORLD", 1, true) ~= nil
     local lower = string.lower(tostring(ctx.line or ""))
 
-    if not isOpenBand and not (
+    if not (
         hasAny(lower, LOOTER_TRAP_PATTERNS)
         or hasAny(lower, TRADER_PATTERNS)
         or hasAny(lower, SETTLEMENT_PATTERNS)
         or hasAny(lower, CONFLICT_PATTERNS)
+        or hasAny(lower, REFUGEE_PATTERNS)
     ) then
         return nil
     end
 
-    local chName = ctx.channelName or "Open World Band"
+    local chName = ctx.channelName or "Survivor Radio"
     if hasAny(lower, LOOTER_TRAP_PATTERNS) then
         return {
             theme = "open_band_looter_trap", mediaKind = "radio",

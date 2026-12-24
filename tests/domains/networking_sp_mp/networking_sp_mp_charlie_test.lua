@@ -1942,7 +1942,6 @@ T.suite("networking_sp_mp.networking_sp_mp_charlie", function()
             "PNC_WorldDiscovery_Proximity.lua",
             "PNC_WorldDiscovery_Storage.lua",
             "WorldDiscoveryRadioBroadcasts/PNC_WorldDiscoveryRadioBroadcasts.lua",
-            "WorldDiscoveryRadioBroadcasts/PNC_WorldDiscoveryRadioBroadcasts_Api.lua",
             "WorldDiscoveryRadioBroadcasts/PNC_WorldDiscoveryRadioBroadcasts_Context.lua",
             "WorldDiscoveryRadioBroadcasts/PNC_WorldDiscoveryRadioBroadcasts_MessagePacks.lua",
         }

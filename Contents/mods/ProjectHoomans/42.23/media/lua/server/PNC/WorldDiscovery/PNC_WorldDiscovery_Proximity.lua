@@ -188,6 +188,9 @@ function Discovery.UpdateProximity()
                 state.nextAt = now + Discovery.PROXIMITY_SLICE_MS
             end
             if dirty then Discovery.Save() end
+            if type(Discovery.RefreshEphemeralBroadcasts) == "function" then
+                Discovery.RefreshEphemeralBroadcasts()
+            end
             if changed and PNC.Network
                 and PNC.Network.SendWorldDiscovery
             then

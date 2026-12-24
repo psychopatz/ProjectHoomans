@@ -207,8 +207,6 @@ function Aftermath.BroadcastOutcome(event, at)
     if type(event) ~= "table" then return false, "event_required" end
     local now = nowHours(at)
     local text = buildRadioText(event)
-    local channelID = PNC.RadioDiscoveryChannel and PNC.RadioDiscoveryChannel.ID
-        or "projecthoomans.survivor_net"
     local context = {
         kind = tostring(event.kind or "SKIRMISH"),
         text = text,
@@ -222,29 +220,50 @@ function Aftermath.BroadcastOutcome(event, at)
     }
     local aired = false
     local reason = "recorded_only"
-    local broadcasts = PsychopatzCore and PsychopatzCore.RadioBroadcasts or nil
-    local customRadio = PsychopatzCore and PsychopatzCore.CustomRadio or nil
-    if broadcasts and type(broadcasts.Air) == "function" then
-        local providerID = PNC.WorldDiscovery and PNC.WorldDiscovery.RADIO_BROADCAST_PROVIDER_ID
-            or "projecthoomans.world_discovery"
-        local ok, res, resReason = pcall(broadcasts.Air, providerID, {
-            channelID = channelID,
-            eventType = "off_camera_outcome",
-            context = context,
-        })
-        if ok and res == true then
+    local eph = PsychopatzCore and PsychopatzCore.RadioEphemeralSignals or nil
+    if not eph then
+        local okE, modE = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals")
+        if okE and type(modE) == "table" then eph = modE end
+    end
+    if eph and type(eph.Publish) == "function" then
+        local isUrgent = (context.kind == "COLONIST_SOS"
+            or context.kind == "COLONIST_DEAD"
+            or context.kind == "HAZARD_OVERWHELMED")
+        local titlePrefix = context.kind == "COLONIST_SOS" and ("SOS: " .. tostring(context.npcName or "Survivor"))
+            or context.kind == "COLONIST_DEAD" and ("SILENCE: " .. tostring(context.npcName or "Survivor"))
+            or context.kind == "CARAVAN_SIGHTING" and "Caravan Sighting"
+            or context.kind == "LOOTER_ACTIVITY" and "Looter Activity"
+            or "Road Skirmish"
+        local published, pubReason = eph.Publish({
+            id = "pnc:aftermath:" .. string.lower(context.kind) .. ":" .. tostring(math.floor(now * 100)),
+            ownerModID = "ProjectHoomans",
+            category = isUrgent and "sos" or "sighting",
+            kind = context.kind,
+            title = titlePrefix,
+            summary = text,
+            lines = { text },
+            x = context.x,
+            y = context.y,
+            z = context.z,
+            priority = isUrgent and 75 or 55,
+            ttlHours = isUrgent and 6.0 or 4.0,
+            xpBase = isUrgent and 12 or 8,
+            consumeOnLock = false,
+            speakerNPCID = context.npcId,
+            payload = {
+                kind = context.kind,
+                npcId = context.npcId,
+                npcName = context.npcName,
+                refugeKind = context.refugeKind,
+                x = context.x,
+                y = context.y,
+            },
+        }, now)
+        if published then
             aired = true
-            reason = "radio_broadcasts"
-        elseif ok then
-            reason = tostring(resReason or "radio_skipped")
-        end
-    elseif customRadio and type(customRadio.AirEvent) == "function" then
-        local ok, res, resReason = pcall(customRadio.AirEvent, channelID, "off_camera_outcome", context)
-        if ok and res == true then
-            aired = true
-            reason = "custom_radio"
-        elseif ok then
-            reason = tostring(resReason or "radio_skipped")
+            reason = "ephemeral_signal"
+        else
+            reason = tostring(pubReason or "ephemeral_failed")
         end
     end
 

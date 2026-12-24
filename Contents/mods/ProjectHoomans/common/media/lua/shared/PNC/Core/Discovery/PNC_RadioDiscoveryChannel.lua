@@ -1,29 +1,11 @@
-require "PsychopatzCore/Radio/CustomChannels/PsychopatzCustomRadio"
-
+-- Message-pack namespace key only (no 69.0 MHz Open World Band preset).
+-- All scannable world-discovery, SOS, and ambient chatter broadcasts now route
+-- through PsychopatzCore.RadioEphemeralSignals on standard FM walkie bands.
 PNC = PNC or {}
-PNC.RadioDiscoveryChannel = PNC.RadioDiscoveryChannel
-    or PsychopatzCore.RadioBroadcastChannel
-    or {
-        ID = "projecthoomans.frequency_scan",
-        GUID = "PNC-SCAN-69000",
-        FREQUENCY = 69000,
-    }
-
--- Compatibility fallback for isolated adopters that provide only the legacy
--- channel module; normal Core composition has already registered the shared
--- open band above.
-if not PsychopatzCore.RadioBroadcastChannel
-    and PsychopatzCore.CustomRadio.RegisterChannel
-then
-    PsychopatzCore.CustomRadio.RegisterChannel({
-        id = PNC.RadioDiscoveryChannel.ID,
-        guid = PNC.RadioDiscoveryChannel.GUID,
-        frequency = PNC.RadioDiscoveryChannel.FREQUENCY,
-        name = "Scan for Frequencies",
-        category = "Amateur",
-        autoPreset = true,
-        airCounterMultiplier = 0.75,
-    })
-end
+PNC.RadioDiscoveryChannel = PNC.RadioDiscoveryChannel or {
+    ID = "projecthoomans.frequency_scan",
+    GUID = "PNC-SCAN-EPHEMERAL",
+    FREQUENCY = 69000,
+}
 
 return PNC.RadioDiscoveryChannel

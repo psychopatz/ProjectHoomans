@@ -1,12 +1,10 @@
 -- Requiring the host here makes the integration deterministic even when the
 -- engine's automatic client-file order changes between Build 42 revisions.
 require "PsychopatzCore/UI/Radio/PsychopatzRadioSignalHost"
-require "PsychopatzCore/Radio/PsychopatzCustomRadioClient"
 
 PNC = PNC or {}
 
 local RadioActions = PsychopatzCore and PsychopatzCore.RadioActions
-local CustomRadio = PsychopatzCore and PsychopatzCore.CustomRadio
 local RadioDeviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState
 local Message = PsychopatzCore and PsychopatzCore.Conversation
     and PsychopatzCore.Conversation.Message
@@ -15,10 +13,6 @@ if not Message then
     Message = PsychopatzCore and PsychopatzCore.Conversation
         and PsychopatzCore.Conversation.Message
 end
-local ScanChannel = PNC.RadioDiscoveryChannel
-local lastProbeAt = {}
-local lastAmbientProbeAt = {}
-local PROBE_INTERVAL_MS = 40000
 
 PNC.RadioDiscoveryPresentation = PNC.RadioDiscoveryPresentation or {}
 local Presentation = PNC.RadioDiscoveryPresentation
@@ -45,23 +39,6 @@ local function lineSpacingMs()
             or 2) * 1000
     end
     return 2000
-end
-
-local function ambientEnabled()
-    local settings = PNC.Sandbox
-    if settings and type(settings.RadioAmbientEnabled) == "function" then
-        return settings.RadioAmbientEnabled() == true
-    end
-    return true
-end
-
-local function ambientIntervalMs()
-    local settings = PNC.Sandbox
-    if settings and type(settings.RadioAmbientIntervalSeconds) == "function" then
-        return math.max(1000, tonumber(settings.RadioAmbientIntervalSeconds())
-            or 90) * 1000
-    end
-    return 90000
 end
 
 local function tr(key, fallback)
@@ -335,53 +312,74 @@ if Events and Events.OnResetLua and Events.OnResetLua.Add
     and not Presentation._resetHookInstalled
 then
     Events.OnResetLua.Add(resetPresentationQueue)
+    if Events.OnMainMenuEnter and Events.OnMainMenuEnter.Add then
+        Events.OnMainMenuEnter.Add(resetPresentationQueue)
+    end
     Presentation._resetHookInstalled = true
 end
 
-if Events and Events.OnTick and Events.OnTick.Add
-    and not Presentation._tickInstalled
-then
-    Events.OnTick.Add(Presentation.Update)
-    Presentation._tickInstalled = true
+if not Presentation._tickInstalled then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.radio_broadcast_queue", Presentation.Update, {
+            priority = 95,
+            isActive = function()
+                return #(Presentation.pendingBroadcasts or {}) > 0
+            end,
+        })
+        Presentation._tickInstalled = true
+    elseif Events and Events.OnTick and Events.OnTick.Add then
+        Events.OnTick.Add(Presentation.Update)
+        Presentation._tickInstalled = true
+    end
 end
 
-if CustomRadio and CustomRadio.RegisterListener and ScanChannel then
-    CustomRadio.RegisterListener(ScanChannel.ID,
-        "projecthoomans.discovery", function(context)
-            local settings = PNC.Sandbox
-            if settings and type(settings.RadioDiscoveryEnabled) == "function"
-                and settings.RadioDiscoveryEnabled() ~= true
-            then
-                return true
-            end
-            local player = context and context.player
-            local key = player and player.getUsername
-                and tostring(player:getUsername())
-                or tostring(context and context.playerNum or 0)
-            local at = tonumber(context and context.now) or PNC.Core.Now()
-            local previous = lastProbeAt[key]
-            if previous and at - previous < PROBE_INTERVAL_MS then return true end
-            lastProbeAt[key] = at
-            if PNC.Client and PNC.Client.RequestWorldDiscovery then
-                PNC.Client.RequestWorldDiscovery("radio_scan", {
-                    channelID = ScanChannel.ID,
-                    frequency = ScanChannel.FREQUENCY,
-                })
-                if ambientEnabled() then
-                    local ambientPrevious = lastAmbientProbeAt[key]
-                    if not ambientPrevious then
-                        lastAmbientProbeAt[key] = at
-                    elseif at - ambientPrevious >= ambientIntervalMs() then
-                        lastAmbientProbeAt[key] = at
-                        PNC.Client.RequestWorldDiscovery("radio_ambient", {
-                            channelID = ScanChannel.ID,
-                            frequency = ScanChannel.FREQUENCY,
-                        })
-                    end
-                end
-            end
-            return true
-        end)
+-- Option A unified scannable ephemeral radio intercept hook:
+-- Locking onto any ProjectHoomans TEMP signal plays its voiced lines via
+-- Presentation.PlayBroadcast (TTS + subtitle + Heard Log, zero convo popup)
+-- and publishes the heard intel into Core WorldKnowledge.
+local okEph, EphemeralSignals = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals")
+if okEph and type(EphemeralSignals) == "table"
+    and type(EphemeralSignals.RegisterClientInterceptListener) == "function"
+    and not Presentation._ephemeralListenerInstalled
+then
+    Presentation._ephemeralListenerInstalled = true
+    EphemeralSignals.RegisterClientInterceptListener("projecthoomans.radio_presentation", function(entry)
+        if type(entry) ~= "table" or entry.ownerModID ~= "ProjectHoomans" then return end
+        Presentation.PlayBroadcast({
+            result = {
+                notificationID = "eph:" .. tostring(entry.id),
+                eventType = entry.category == "ambient" and "ambient" or "discovery",
+                radioBroadcast = {
+                    lines = entry.lines,
+                    speakerNPCID = entry.speakerNPCID,
+                    secondarySpeakerNPCID = entry.secondarySpeakerNPCID,
+                    eventType = entry.category == "ambient" and "ambient" or "discovery",
+                },
+            },
+        })
+        local wkg = PsychopatzCore and PsychopatzCore.WorldKnowledge or nil
+        if wkg and type(wkg.Publish) == "function" and entry.category ~= "ambient" then
+            local gt = type(getGameTime) == "function" and getGameTime() or nil
+            local nowHours = (gt and type(gt.getWorldAgeHours) == "function" and tonumber(gt:getWorldAgeHours())) or 0
+            pcall(wkg.Publish, {
+                id = "fact:pnc:radio:" .. tostring(entry.id),
+                kind = "radio." .. tostring(entry.kind or entry.category or "intercept"),
+                provenance = "radio",
+                occurredAt = nowHours,
+                observedAt = nowHours,
+                ttlHours = 24,
+                salience = entry.category == "sos" and 0.90 or 0.72,
+                payload = {
+                    headline = entry.title,
+                    storyLabel = entry.summary,
+                    x = entry.x,
+                    y = entry.y,
+                    worldHour = nowHours,
+                },
+            })
+        end
+    end)
 end
 
 return RadioActions

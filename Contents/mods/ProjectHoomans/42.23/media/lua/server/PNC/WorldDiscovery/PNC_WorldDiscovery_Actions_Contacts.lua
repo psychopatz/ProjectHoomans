@@ -76,12 +76,6 @@ end
 function Discovery.HandleAction(player, args)
     args = type(args) == "table" and args or {}
     local action = tostring(args.action or "snapshot")
-    if action == "radio_ambient" then
-        return Discovery.RadioAmbient(player, args.channelID, args.frequency)
-    end
-    if action == "radio_scan" then
-        return Discovery.RadioScan(player, args.channelID, args.frequency)
-    end
     if action == "call_contact" then
         return Discovery.CallContact(player, args.kind, args.entityID)
     end

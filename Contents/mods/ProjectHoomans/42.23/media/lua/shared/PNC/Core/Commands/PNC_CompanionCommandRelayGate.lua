@@ -91,4 +91,24 @@ function Gate.ReasonFallback(reason)
     return entry and entry.fallback or nil
 end
 
+function Gate.PlayerRadioActive(player)
+    local deviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState or nil
+    if not deviceState or type(deviceState.FindActivePlayerDevice) ~= "function" or not player then
+        return false
+    end
+    local ok, device = pcall(deviceState.FindActivePlayerDevice, player)
+    return ok and device ~= nil
+end
+
+function Gate.IsWithinRadioRange(player, x, y)
+    local deviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState or nil
+    if not deviceState or type(deviceState.IsWithinEffectiveRange) ~= "function" then
+        return true
+    end
+    if x == nil or y == nil then return true end
+    local ok, inRange = pcall(deviceState.IsWithinEffectiveRange, player, x, y)
+    if not ok then return true end
+    return inRange ~= false
+end
+
 return Gate
