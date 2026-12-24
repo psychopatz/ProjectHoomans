@@ -334,17 +334,192 @@ if not Presentation._tickInstalled then
     end
 end
 
--- Option A unified scannable ephemeral radio intercept hook:
--- Locking onto any ProjectHoomans TEMP signal plays its voiced lines via
--- Presentation.PlayBroadcast (TTS + subtitle + Heard Log, zero convo popup)
--- and publishes the heard intel into Core WorldKnowledge.
+local function buildInteractiveEphemeralSpec(entry, context, _radioWindow, sigMeta)
+    if type(entry) ~= "table" or entry.ownerModID ~= "ProjectHoomans" then return nil end
+    local eph = PsychopatzCore and PsychopatzCore.RadioEphemeralSignals or nil
+    local payload = type(entry.payload) == "table" and entry.payload or {}
+    local gType = string.upper(tostring(payload.groupType or entry.kind or ""))
+    local cat = tostring(entry.category or "chatter")
+    local locText = (sigMeta and sigMeta.bearing and sigMeta.distBand and sigMeta.bearing ~= "HERE")
+        and (tostring(sigMeta.distBand) .. " " .. tostring(sigMeta.bearing) .. " of you")
+        or (tonumber(entry.x) and tonumber(entry.y)
+            and string.format("grid %d, %d", math.floor(entry.x / 100), math.floor(entry.y / 100))
+            or "somewhere nearby")
+
+    if cat == "ambient" then
+        return {
+            speakerName = "Open Channel",
+            choices = {
+                {
+                    id = "pnc.eph.break_in",
+                    text = "Break in: who's on this frequency?",
+                    utterance = "Break in - who's talking on this channel?",
+                    order = 10,
+                    response = "...Wait, someone's listening! Kill the mic, switch frequencies! *click*",
+                    close = true,
+                },
+                {
+                    id = "pnc.eph.leave",
+                    text = "Leave frequency",
+                    isFarewell = true,
+                    close = true,
+                    order = 99,
+                },
+            },
+            onSubmit = function()
+                return "Who the hell is that?! Switching bands - stay off this line! *click*", true
+            end,
+        }
+    end
+
+    if gType == "LOOTER" or gType == "LOOTER_ACTIVITY" then
+        return {
+            speakerName = "Unknown Caller",
+            choices = {
+                {
+                    id = "pnc.eph.looter_question",
+                    text = "Sounds sketchy - who runs your camp?",
+                    utterance = "Free supplies? Sounds like a setup. Who are you with?",
+                    order = 10,
+                    response = "Don't ask questions if you want food. Come alone or don't bother showing up.",
+                },
+                {
+                    id = "pnc.eph.looter_lock",
+                    text = "Keep talking - locking your signal.",
+                    utterance = "Alright, tell me how to get there.",
+                    order = 20,
+                    response = function()
+                        if eph and type(eph.SendServerAction) == "function" then
+                            eph.SendServerAction(entry, "triangulate", nil, context and context.player)
+                        end
+                        return "Signal triangulated (" .. locText .. "). Map updated - stay sharp if you go."
+                    end,
+                },
+                {
+                    id = "pnc.eph.looter_hangup",
+                    text = "Nice try. Stay off this band.",
+                    utterance = "Save the trap for someone else.",
+                    isFarewell = true,
+                    close = true,
+                    order = 99,
+                },
+            },
+            onSubmit = function()
+                if eph and type(eph.SendServerAction) == "function" then
+                    eph.SendServerAction(entry, "triangulate", nil, context and context.player)
+                end
+                return "Heh... talk all you want. If you've got gear, come see us " .. locText .. ". *click*", false
+            end,
+        }
+    end
+
+    if cat == "sos" or gType == "REFUGEE" or gType == "COLONIST_SOS" then
+        local callerName = (payload.npcName and tostring(payload.npcName) ~= "")
+            and tostring(payload.npcName) or "Distress Caller"
+        return {
+            speakerName = callerName,
+            choices = {
+                {
+                    id = "pnc.eph.sos_coords",
+                    text = "Copy - send your exact coordinates.",
+                    utterance = "I read you - send me your exact position.",
+                    order = 10,
+                    response = function()
+                        if eph and type(eph.SendServerAction) == "function" then
+                            eph.SendServerAction(entry, "triangulate", nil, context and context.player)
+                        end
+                        return "Sending our fix now - we're " .. locText .. ". Please hurry! (Map updated)"
+                    end,
+                },
+                {
+                    id = "pnc.eph.sos_needs",
+                    text = "Who's speaking? What do you need?",
+                    utterance = "Who is this? What's your situation?",
+                    order = 15,
+                    response = "We're low on bandages, food, and ammo - got pinned down moving through " .. locText .. ".",
+                },
+                {
+                    id = "pnc.eph.sos_omw",
+                    text = "Hold tight, I'm on my way.",
+                    utterance = "Hang on, I'm heading toward your coordinates.",
+                    order = 20,
+                    response = function()
+                        if eph and type(eph.SendServerAction) == "function" then
+                            eph.SendServerAction(entry, "triangulate", { acknowledged = true }, context and context.player)
+                        end
+                        return "Thank God... we'll keep our heads down and watch for you. Stay safe!"
+                    end,
+                },
+                {
+                    id = "pnc.eph.sos_leave",
+                    text = "Can't help right now.",
+                    isFarewell = true,
+                    close = true,
+                    order = 99,
+                },
+            },
+            onSubmit = function()
+                if eph and type(eph.SendServerAction) == "function" then
+                    eph.SendServerAction(entry, "triangulate", nil, context and context.player)
+                end
+                return "Copy - we're holding out " .. locText .. ". Marking it on your map if you can reach us!", false
+            end,
+        }
+    end
+
+    return {
+        speakerName = "Unknown Voice",
+        choices = {
+            {
+                id = "pnc.eph.disc_locate",
+                text = "Friendly on the road - where are you?",
+                utterance = "Friendly survivor here - what's your location?",
+                order = 10,
+                response = function()
+                    if eph and type(eph.SendServerAction) == "function" then
+                        eph.SendServerAction(entry, "triangulate", nil, context and context.player)
+                    end
+                    return "We're operating " .. locText .. ". Weapons lowered if you come by. (Map updated)"
+                end,
+            },
+            {
+                id = "pnc.eph.disc_news",
+                text = "Any road news?",
+                utterance = "Anything I should watch out for on the roads?",
+                order = 15,
+                response = "Keep your eyes peeled around " .. locText .. " - dead have been drifting along the highway.",
+            },
+            {
+                id = "pnc.eph.disc_leave",
+                text = "Copy, stay safe.",
+                isFarewell = true,
+                close = true,
+                order = 99,
+            },
+        },
+        onSubmit = function()
+            if eph and type(eph.SendServerAction) == "function" then
+                eph.SendServerAction(entry, "triangulate", nil, context and context.player)
+            end
+            return "Read you loud and clear - we're " .. locText .. ". Keep this channel handy.", false
+        end,
+    }
+end
+
+-- Unified scannable ephemeral radio intercept hook:
+-- Opens interactive inline radio UI via RegisterInteractiveHandler, plays
+-- voiced TTS lines via Presentation.PlayBroadcast, and publishes heard intel
+-- into Core WorldKnowledge (respecting headphone privacy).
 local okEph, EphemeralSignals = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioEphemeralSignals")
 if okEph and type(EphemeralSignals) == "table"
     and type(EphemeralSignals.RegisterClientInterceptListener) == "function"
     and not Presentation._ephemeralListenerInstalled
 then
     Presentation._ephemeralListenerInstalled = true
-    EphemeralSignals.RegisterClientInterceptListener("projecthoomans.radio_presentation", function(entry)
+    if type(EphemeralSignals.RegisterInteractiveHandler) == "function" then
+        EphemeralSignals.RegisterInteractiveHandler("projecthoomans.ephemeral_radio", buildInteractiveEphemeralSpec)
+    end
+    EphemeralSignals.RegisterClientInterceptListener("projecthoomans.radio_presentation", function(entry, ctx)
         if type(entry) ~= "table" or entry.ownerModID ~= "ProjectHoomans" then return end
         Presentation.PlayBroadcast({
             result = {
@@ -362,8 +537,9 @@ then
         if wkg and type(wkg.Publish) == "function" and entry.category ~= "ambient" then
             local gt = type(getGameTime) == "function" and getGameTime() or nil
             local nowHours = (gt and type(gt.getWorldAgeHours) == "function" and tonumber(gt:getWorldAgeHours())) or 0
+            local factID = "fact:pnc:radio:" .. tostring(entry.id)
             pcall(wkg.Publish, {
-                id = "fact:pnc:radio:" .. tostring(entry.id),
+                id = factID,
                 kind = "radio." .. tostring(entry.kind or entry.category or "intercept"),
                 provenance = "radio",
                 occurredAt = nowHours,
@@ -378,6 +554,22 @@ then
                     worldHour = nowHours,
                 },
             })
+            local dd = ctx and ctx.deviceData or nil
+            local hp = dd and type(dd.getHeadphoneType) == "function"
+                and (tonumber(select(2, pcall(dd.getHeadphoneType, dd))) or -1) or -1
+            if hp < 0 and type(wkg.Acquire) == "function"
+                and PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function"
+                and ctx and ctx.player and type(ctx.player.getX) == "function"
+            then
+                local px, py = tonumber(ctx.player:getX()), tonumber(ctx.player:getY())
+                if px and py then
+                    for _, rec in ipairs(PNC.SpatialIndex.QueryNPCs(px, py, 8) or {}) do
+                        if type(rec) == "table" and rec.alive ~= false and rec.id then
+                            pcall(wkg.Acquire, rec.id, factID, { provenance = "radio" })
+                        end
+                    end
+                end
+            end
         end
     end)
 end

@@ -143,17 +143,20 @@ if _ephBus and type(_ephBus.RegisterServerInterceptListener) == "function"
     and not Discovery._ephemeralInterceptRegistered
 then
     Discovery._ephemeralInterceptRegistered = true
-    _ephBus.RegisterServerInterceptListener("projecthoomans.world_discovery", function(player, entry)
+    _ephBus.RegisterServerInterceptListener("projecthoomans.world_discovery", function(player, entry, args)
         if not player or type(entry) ~= "table" or entry.ownerModID ~= "ProjectHoomans" then
             return
         end
+        local actionID = tostring(type(args) == "table" and args.actionID or "intercept")
+        if actionID == "close" then return end
         if entry.category == "discovery" and type(entry.payload) == "table" then
             local kind = tostring(entry.payload.kind or "")
             local entityID = tostring(entry.payload.entityID or "")
             local record = Internal.PlayerRecord(player, true)
             if record and kind ~= "" and entityID ~= "" and record.entities and record.entities[kind] then
                 local existing = record.entities[kind][entityID]
-                local nextPhase = existing and Types.PHASE_LOCATED or Types.PHASE_RUMORED
+                local nextPhase = (actionID == "triangulate" or existing) and Types.PHASE_LOCATED
+                    or Types.PHASE_RUMORED
                 Discovery.SetPhase(player, kind, entityID, nextPhase, "radio")
                 local bInternal = Discovery.RadioBroadcastsInternal
                 if entry.payload.identityIntroduced == true
@@ -171,7 +174,7 @@ then
                         phase = nextPhase,
                         groupType = entry.payload.groupType,
                         factionRevealed = entry.payload.identityIntroduced == true,
-                        notificationID = "eph:" .. tostring(entry.id),
+                        notificationID = "eph:" .. tostring(entry.id) .. ":" .. actionID,
                     }))
                 end
             end

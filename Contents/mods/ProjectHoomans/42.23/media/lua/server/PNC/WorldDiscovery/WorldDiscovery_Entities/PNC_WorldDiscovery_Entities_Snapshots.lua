@@ -87,6 +87,11 @@ function Discovery.BuildSnapshot(player, result)
                     and current and current.groupType or nil,
                 population = phase >= Types.PHASE_CONTACTED
                     and current and current.population or nil,
+                -- Internal non-player-facing voice/radio speaker ID so hailing
+                -- Rumored/Located contacts opens the unified radio inline box
+                -- without leaking their name or faction before introduction.
+                leaderNPCID = current and (current.leaderNPCID or current.leaderActorID
+                    or (type(current.memberIds) == "table" and current.memberIds[1])) or nil,
                 x = x,
                 y = y,
                 z = current and current.z or entry.z or 0,
