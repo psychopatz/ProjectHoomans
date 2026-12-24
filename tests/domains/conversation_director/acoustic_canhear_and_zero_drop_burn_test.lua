@@ -141,35 +141,59 @@ T.suite("conversation_director.acoustic_canhear_and_zero_drop_burn", function()
 
         local player = makePlayer(1, 100, 100, 0, bldA)
         local npcSameBld = { id = "npc_1", x = 106, y = 100, z = 0, building = bldA, alive = true }
-        local npcDiffBldFar = { id = "npc_2", x = 109, y = 100, z = 0, building = bldB, alive = true }
-        local npcDiffBldNear = { id = "npc_3", x = 106, y = 100, z = 0, building = bldB, alive = true }
+        local npcDiffBldDoorway = { id = "npc_2", x = 114, y = 100, z = 0, building = bldB, alive = true }
         local npcUpstairs = { id = "npc_4", x = 102, y = 100, z = 1, building = bldA, alive = true }
-        local npcFar = { id = "npc_5", x = 118, y = 100, z = 0, building = bldA, alive = true }
+        local npcNormalOutOfRange = { id = "npc_5", x = 122, y = 100, z = 0, building = bldA, alive = true }
+        local npcShoutOutOfRange = { id = "npc_6", x = 130, y = 100, z = 0, building = bldA, alive = true }
 
-        -- Behind counter/wall in same building (no visual LOS required) -> MUST HEAR
-        local ok1, code1 = Transport.CanHear(player, npcSameBld, 14)
+        -- Player is their eyes & ears: same-building & cross-doorway within 20 tiles are heard cleanly (zero doorway wall-muffling drop)
+        local ok1, code1 = Transport.CanHear(player, npcSameBld, 20)
         assert(ok1 == true and code1 == nil, "same-building occluded NPC must be heard acoustically")
 
-        -- Cross-building muffling: 14 * 0.55 = 7.7 tiles -> 9 tiles muffled, 6 tiles heard
-        local ok2, code2 = Transport.CanHear(player, npcDiffBldFar, 14)
-        assert(ok2 == false and code2 == "CAN_HEAR_MUFFLED",
-            "cross-building NPC at 9 tiles should be muffled, got: " .. tostring(code2))
-        local ok3, code3 = Transport.CanHear(player, npcDiffBldNear, 14)
-        assert(ok3 == true and code3 == nil, "cross-building NPC at 6 tiles should still be heard")
+        local ok2, code2 = Transport.CanHear(player, npcDiffBldDoorway, 20)
+        assert(ok2 == true and code2 == nil,
+            "porch/doorway NPC at 14 tiles must NOT be dropped by wall muffling, got: " .. tostring(code2))
 
         -- Vertical Z gate: normal speech culled across floors; shout heard 1 floor away
-        local ok4, code4 = Transport.CanHear(player, npcUpstairs, 14, { priority = 35 })
+        local ok4, code4 = Transport.CanHear(player, npcUpstairs, 20, { priority = 35 })
         assert(ok4 == false and code4 == "CAN_HEAR_Z",
             "normal speech across floors should be culled, got: " .. tostring(code4))
-        local ok5, code5 = Transport.CanHear(player, npcUpstairs, 22, { priority = 65, acousticClass = "shout" })
+        local ok5, code5 = Transport.CanHear(player, npcUpstairs, 26, { priority = 65, acousticClass = "shout" })
         assert(ok5 == true and code5 == nil, "shout 1 floor away should be heard")
 
-        -- Horizontal range: 18 tiles culled for normal (14), heard for shout (22)
-        local ok6, code6 = Transport.CanHear(player, npcFar, 14)
+        -- Horizontal range: 22 tiles culled for normal (20), heard for shout (26); 30 tiles culled for shout
+        local ok6, code6 = Transport.CanHear(player, npcNormalOutOfRange, 20)
         assert(ok6 == false and code6 == "CAN_HEAR_RANGE",
-            "normal speech at 18 tiles should be out of range, got: " .. tostring(code6))
-        local ok7, code7 = Transport.CanHear(player, npcFar, 22, { priority = 65, acousticClass = "shout" })
-        assert(ok7 == true and code7 == nil, "shout at 18 tiles should be heard")
+            "normal speech at 22 tiles should be out of range, got: " .. tostring(code6))
+        local ok7, code7 = Transport.CanHear(player, npcNormalOutOfRange, 26, { priority = 65, acousticClass = "shout" })
+        assert(ok7 == true and code7 == nil, "shout at 22 tiles should be heard")
+        local ok8, code8 = Transport.CanHear(player, npcShoutOutOfRange, 26, { priority = 65, acousticClass = "shout" })
+        assert(ok8 == false and code8 == "CAN_HEAR_RANGE", "shout at 30 tiles should be out of range")
+    end)
+
+    T.test("director_topic_saturation_fast_path_and_gossip_self_registration", function()
+        local env = setupRealBeatStack("sp_loopback")
+        local Director = env.Director
+
+        -- O(1) saturation fast-path prevents combat eval storms
+        assert(Director.IsTopicSaturated("sit:npc_1:swarm_help", "combat_swarm_help", 1, env.getClock()) == false,
+            "fresh combat topic is not saturated")
+        Director.MarkSpoken("sit:npc_1:swarm_help", "combat_swarm_help", 1, env.getClock(), "npc_1")
+        assert(Director.IsTopicSaturated("sit:npc_1:swarm_help", "combat_swarm_help", 1, env.getClock() + 1000) == true,
+            "recently spoken combat topic reports saturated in O(1)")
+
+        -- ProjectHoomans self-registering SurvivorGossip plugs cleanly into PsychopatzCore.Gossip
+        local Gossip = require("PsychopatzCore/WorldKnowledge/PsychopatzGossip")
+        require("PNC/Definitions/Gossip/SurvivorGossip")
+        assert(Gossip.GetTopic("hoomans.skirmish") ~= nil, "SurvivorGossip registered hoomans.skirmish")
+        assert(Gossip.GetTopic("hoomans.rescue") ~= nil, "SurvivorGossip registered hoomans.rescue")
+
+        -- Verify HouseAlarm & CoPresence source contracts (grounded gossip + shout alarm end)
+        local alarmSrc = T.read("ProjectHoomans", "server", "PNC/ConvoEngine/Beats/PNC_SemanticBeats_HouseAlarm.lua")
+        T.contains(alarmSrc, 'event = "world.house_alarm"', "HouseAlarm emits grounded rumor into Core Gossip")
+        T.contains(alarmSrc, 'acousticClass = "shout"', "HouseAlarm & alarm-ended use shout audibility")
+        local coSrc = T.read("ProjectHoomans", "server", "PNC/Tasking/Autonomy/PNC_CoPresenceService.lua")
+        T.contains(coSrc, "pickFreshCoreGossip", "CoPresenceService gates world gossip on Core Gossip PickFreshRumor")
     end)
 
     T.test("zero_cooldown_and_floor_burn_on_drop_sp_and_mp", function()

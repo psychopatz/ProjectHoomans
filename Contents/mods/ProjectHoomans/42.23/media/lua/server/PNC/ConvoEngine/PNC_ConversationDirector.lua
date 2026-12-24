@@ -344,6 +344,13 @@ function Director.ResolveVoiceProfile(record, at)
     return profile
 end
 
+function Director.IsTopicSaturated(scopeKey, topic, tier, at)
+    local pol = topicPolicies[tostring(topic or "")]
+    local win = pol and tonumber(pol.saturationWindowMs) or 35000
+    local sat = Director.CheckSaturation(scopeKey, topic, tier or (pol and pol.tier) or 1, at, win)
+    return sat == true
+end
+
 function Director.CheckSaturation(scopeKey, topic, tier, at, windowMs)
     local now = nowMs(at)
     local key = tostring(scopeKey or "global") .. "|" .. tostring(topic or "generic")

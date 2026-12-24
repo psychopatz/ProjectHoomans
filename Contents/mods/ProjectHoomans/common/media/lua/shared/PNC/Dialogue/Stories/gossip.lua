@@ -248,6 +248,7 @@ Stories.Define({
         stay_low = { lines = { "No rush to walk into trouble." }, effects = { familiarity = 1 }, action = "share_gossip" },
     },
     opening = {
+        { id = "gw_open_grounded", when = { requiresTokens = { "slot.gossip_line" } }, lines = { "{slot.gossip_line}" } },
         { id = "gw_open_kin", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Stay sharp out there, {listener.vocative} - word's going around that things are stirring up nearby." } },
         { id = "gw_open_ch_s", when = { topic = "chopper", combatStyle = "shaken" }, lines = { "Hear those rotors? That chopper's dragging every deadhead in the county straight to us." } },
         { id = "gw_open_ch", when = { topic = "chopper" }, lines = { "Hear those rotors? Chopper's going to drag every walker for miles." } },

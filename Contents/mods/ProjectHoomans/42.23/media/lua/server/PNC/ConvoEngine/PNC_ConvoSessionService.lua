@@ -147,12 +147,25 @@ local function deliverLine(session, speakerID, targetID, text, offers, dialogueA
     local targetRec = targetID and resolveRecord(targetID, session) or nil
 
     local plan, offerIDs = buildOfferResponsePlan(session, text, dialogueAct, offers)
-    local lane = (session.mode == "encounter" or session.urgent == true) and "scene" or "beat"
+    local isUrgent = (session.mode == "encounter" or session.urgent == true)
+    local lane = isUrgent and "scene" or "beat"
     local pace = paceMsForText(text)
     local lock = getSceneLock()
     if lane == "scene" and lock and type(lock.Acquire) == "function" then
-        lock.Acquire(session.id, { tostring(speakerID) }, {
-            ttlMs = pace + 1200,
+        local lockIds = {}
+        local seenLock = {}
+        if speakerID ~= nil then
+            lockIds[#lockIds + 1] = tostring(speakerID)
+            seenLock[tostring(speakerID)] = true
+        end
+        for pid, pEntry in pairs(session.participants or {}) do
+            if pEntry and pEntry.isPlayer ~= true and not seenLock[tostring(pid)] then
+                lockIds[#lockIds + 1] = tostring(pid)
+                seenLock[tostring(pid)] = true
+            end
+        end
+        lock.Acquire(session.id, lockIds, {
+            ttlMs = pace + 2500,
             now = now,
         })
     end
@@ -174,17 +187,21 @@ local function deliverLine(session, speakerID, targetID, text, offers, dialogueA
         sceneKey = session.id,
         streamKey = "convo_session:" .. tostring(speakerID),
         lane = lane,
+        urgent = isUrgent,
+        interrupt = isUrgent,
+        acousticClass = isUrgent and "shout" or nil,
         priority = lane == "scene" and 85 or 35,
-        witnessRadius = lane == "scene" and 24 or 18,
+        witnessRadius = lane == "scene" and 26 or 20,
         ttlMs = pace + 2500,
         offerIDs = #offerIDs > 0 and offerIDs or nil,
-        presentationClass = #offerIDs > 0 and "TACTICAL_PROMPT" or "BARK",
+        presentationClass = (isUrgent or #offerIDs > 0) and "TACTICAL_PROMPT" or "BARK",
         context = {
             sessionID = session.id,
             storyID = session.storyID,
             storyNodeID = session.nodeID,
             beatRole = roleTag or "turn",
             topic = session.topic,
+            urgent = isUrgent,
             offerIDs = #offerIDs > 0 and offerIDs or nil,
             responsePlan = plan,
         },

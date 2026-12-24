@@ -25,8 +25,10 @@ Service.AMBIENT_BUBBLE_RADIUS = 16
 Service.AMBIENT_PAIR_RADIUS = 10
 Service.CROSS_FACTION_COOLDOWN_MS = 90000
 Service.IDLE_FALLBACK_COOLDOWN_MS = 28000
+Service.STORY_COOLDOWN_MS = 300000
 Service.CooldownUntil = Service.CooldownUntil or {}
 Service.PairCooldownUntil = Service.PairCooldownUntil or {}
+Service.StoryCooldownUntil = Service.StoryCooldownUntil or {}
 Service.AmbientGlobalCooldownUntil = tonumber(Service.AmbientGlobalCooldownUntil) or 0
 Service.CrossFactionCooldownUntil = tonumber(Service.CrossFactionCooldownUntil) or 0
 Service.LastDiagnostics = Service.LastDiagnostics or {}
@@ -64,6 +66,74 @@ local STORY_ID_BY_MOMENT_TOPIC = {
     travel = "convo.travel_excursion",
 }
 local storyRotationSeq = 0
+
+local NON_GOSSIP_FALLBACK_ROTATION = {
+    { storyID = "core.social.bond_checkin", topic = "bond_checkin", motive = "CHECK", intent = "SOCIAL_CHECKIN", speechAct = "ASK", subject = "WELLBEING" },
+    { storyID = "convo.camp_rest_break", topic = "camp_rest", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "CAMP_REST" },
+    { storyID = "wellbeing.needs.checkin", topic = "wellbeing_checkin", motive = "CHECK", intent = "SOCIAL_CHECKIN", speechAct = "ASK", subject = "WELLBEING" },
+    { storyID = "convo.weather_context", topic = "weather", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "WEATHER" },
+    { storyID = "convo.quiet_moment.downtime", topic = "quiet_moment", motive = "SOCIALIZE", intent = "SOCIAL_BANTER", speechAct = "CHAT", subject = "WELLBEING" },
+}
+
+local function isStoryOnCooldown(groupKey, storyID, now)
+    local key = tostring(groupKey or "world") .. "|" .. tostring(storyID or "")
+    local untilAt = tonumber(Service.StoryCooldownUntil[key]) or 0
+    return now < untilAt
+end
+
+local function markStoryCooldown(groupKey, storyID, now)
+    local key = tostring(groupKey or "world") .. "|" .. tostring(storyID or "")
+    Service.StoryCooldownUntil[key] = (tonumber(now) or 0) + (tonumber(Service.STORY_COOLDOWN_MS) or 300000)
+end
+
+local function pickFreshCoreGossip(groupKey)
+    local coreGossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+    if not coreGossip then
+        local okG, modG = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzGossip")
+        if okG and type(modG) == "table" then coreGossip = modG end
+    end
+    if not coreGossip or type(coreGossip.PickFreshRumor) ~= "function" then
+        return nil
+    end
+    local worldHours = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
+        and tonumber(PNC.Core.NowWorldAgeHours()) or nil
+    return coreGossip.PickFreshRumor({
+        groupKey = groupKey,
+        nowHours = worldHours,
+        markSpoken = false,
+    })
+end
+
+local function pickNonGossipStory(groupKey, now, sitId)
+    local stories = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    local count = #NON_GOSSIP_FALLBACK_ROTATION
+    for offset = 1, count do
+        storyRotationSeq = (storyRotationSeq % count) + 1
+        local pick = NON_GOSSIP_FALLBACK_ROTATION[storyRotationSeq]
+        local exists = not (stories and type(stories.Get) == "function") or stories.Get(pick.storyID) ~= nil
+        if exists and not isStoryOnCooldown(groupKey, pick.storyID, now) then
+            return {
+                motive = pick.motive,
+                intent = pick.intent,
+                speechAct = pick.speechAct,
+                subject = pick.subject,
+                topic = pick.topic,
+                storyID = pick.storyID,
+                modifiers = { storyID = pick.storyID, situationId = sitId },
+            }
+        end
+    end
+    local fallback = NON_GOSSIP_FALLBACK_ROTATION[1]
+    return {
+        motive = fallback.motive,
+        intent = fallback.intent,
+        speechAct = fallback.speechAct,
+        subject = fallback.subject,
+        topic = fallback.topic,
+        storyID = fallback.storyID,
+        modifiers = { storyID = fallback.storyID, situationId = sitId },
+    }
+end
 
 local function resolveRecordById(npcId)
     local reg = PNC.Registry
@@ -232,60 +302,64 @@ local function selectAmbientTopicSeed(record, sitId, now, partner, pairCtx)
         end
     end
 
+    local factionID = record.affiliation and record.affiliation.factionID or nil
+    local scopeKey = factionID and ("faction:" .. tostring(factionID)) or "world:nearby"
+
+    -- 1b. Grounded self-registering Core Gossip rumor (Hoomans alarms/skirmishes,
+    --     DynamicTrading market crashes/shortages, or any future mod's rumors).
+    --     Never falls back to vague "Word's going around..." when no rumor exists!
+    local freshRumor = pickFreshCoreGossip(scopeKey)
+    if freshRumor and type(freshRumor.text) == "string" and freshRumor.text ~= ""
+        and not isStoryOnCooldown(scopeKey, "convo.gossip.world", now)
+    then
+        return {
+            motive = "INFORM",
+            intent = "SHARE_GROUNDED_NEWS",
+            speechAct = "INFORM",
+            subject = "WORLD_GOSSIP",
+            topic = tostring(freshRumor.topic or "world_gossip"),
+            storyID = "convo.gossip.world",
+            tokens = {
+                ["slot.gossip_line"] = freshRumor.text,
+                ["slot.gossip_domain"] = tostring(freshRumor.domain or "world"),
+            },
+            gossipFactID = freshRumor.factID,
+            gossipGroupKey = scopeKey,
+            modifiers = {
+                storyID = "convo.gossip.world",
+                storyMomentKind = "core_gossip",
+                situationId = sitId,
+            },
+        }
+    end
+
     local ap = ActorProfile or (PNC.ConvoEngine and PNC.ConvoEngine.ActorDialogueProfile)
     local vpr = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.VoiceProfileRegistry or nil
     if type(ap) == "table" and vpr and type(vpr.GetTopicSeeds) == "function" then
         local role = ap.ResolveRole(record)
         local roleSeeds = vpr.GetTopicSeeds(role)
         if type(roleSeeds) == "table" and #roleSeeds > 0 then
-            storyRotationSeq = (storyRotationSeq % #roleSeeds) + 1
-            local pick = roleSeeds[storyRotationSeq]
-            return {
-                motive = pick.motive or "SOCIALIZE",
-                intent = pick.intent or "SOCIAL_BANTER",
-                speechAct = pick.speechAct or "CHAT",
-                subject = pick.subject or "SOCIAL",
-                topic = pick.topic or "social_checkin",
-                storyID = pick.storyID,
-                modifiers = { storyID = pick.storyID, situationId = sitId, actorRole = role },
-            }
+            for _ = 1, #roleSeeds do
+                storyRotationSeq = (storyRotationSeq % #roleSeeds) + 1
+                local pick = roleSeeds[storyRotationSeq]
+                if pick and pick.storyID ~= "convo.gossip.world"
+                    and not isStoryOnCooldown(scopeKey, pick.storyID, now)
+                then
+                    return {
+                        motive = pick.motive or "SOCIALIZE",
+                        intent = pick.intent or "SOCIAL_BANTER",
+                        speechAct = pick.speechAct or "CHAT",
+                        subject = pick.subject or "SOCIAL",
+                        topic = pick.topic or "social_checkin",
+                        storyID = pick.storyID,
+                        modifiers = { storyID = pick.storyID, situationId = sitId, actorRole = role },
+                    }
+                end
+            end
         end
     end
 
-    local stories = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueStories or nil
-    local hasStories = stories and type(stories.Get) == "function" and stories.Get("convo.gossip.world") ~= nil
-    if hasStories then
-        storyRotationSeq = (storyRotationSeq % #STORY_GOSSIP_ROTATION) + 1
-        local pick = STORY_GOSSIP_ROTATION[storyRotationSeq]
-        return {
-            motive = pick.motive,
-            intent = pick.intent,
-            speechAct = pick.speechAct,
-            subject = pick.subject,
-            topic = pick.topic,
-            storyID = pick.storyID,
-            modifiers = { storyID = pick.storyID, situationId = sitId },
-        }
-    end
-
-    if sitId == "situation.lounge_hangout" then
-        return {
-            motive = "SOCIALIZE",
-            intent = "SOCIAL_BANTER",
-            speechAct = "CHAT",
-            subject = "CAMP_REST",
-            topic = "camp_rest",
-            modifiers = { situationId = sitId },
-        }
-    end
-    return {
-        motive = "CHECK",
-        intent = "SOCIAL_CHECKIN",
-        speechAct = "ASK",
-        subject = "WELLBEING",
-        topic = "social_checkin",
-        modifiers = { situationId = sitId },
-    }
+    return pickNonGossipStory(scopeKey, now, sitId)
 end
 
 local function nowMs(at)
@@ -866,6 +940,9 @@ function Service.TryTriggerAmbientBubble(at, opts)
         for tk, tv in pairs(type(pairTokens) == "table" and pairTokens or {}) do
             circleTokens[tk] = tv
         end
+        for tk, tv in pairs(type(seed.tokens) == "table" and seed.tokens or {}) do
+            circleTokens[tk] = tv
+        end
         local started, sessionID = sessionSvc.StartCircle({
             id = "ambient:" .. pKey .. ":" .. tostring(math.floor(current / 1000)),
             storyID = seed.storyID,
@@ -879,6 +956,17 @@ function Service.TryTriggerAmbientBubble(at, opts)
             now = current,
         })
         if started == true then
+            local gScope = seed.gossipGroupKey
+                or ((bestA.affiliation and bestA.affiliation.factionID) and ("faction:" .. tostring(bestA.affiliation.factionID)) or "world:nearby")
+            markStoryCooldown(gScope, seed.storyID, current)
+            if seed.gossipFactID then
+                local coreGossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+                if coreGossip and type(coreGossip.MarkSpoken) == "function" then
+                    local wh = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
+                        and tonumber(PNC.Core.NowWorldAgeHours()) or 0
+                    coreGossip.MarkSpoken(seed.gossipFactID, gScope, wh)
+                end
+            end
             Service.AmbientGlobalCooldownUntil = current + math.floor(Service.AMBIENT_GLOBAL_COOLDOWN_MS * cdScale)
             Service.PairCooldownUntil[pKey] = current + math.floor(Service.AMBIENT_PAIR_COOLDOWN_MS * cdScale)
             if not isGrounded then

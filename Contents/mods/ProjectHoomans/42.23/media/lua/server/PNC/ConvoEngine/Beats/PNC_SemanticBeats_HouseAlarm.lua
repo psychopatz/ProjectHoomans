@@ -179,6 +179,25 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
                 ttlMs = 420000,
             }, now)
         end
+        -- Emit a grounded rumor into Core's unified Gossip registry so later
+        -- squad banter and DynamicTrading caravans reference the real alarm.
+        local coreGossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+        if not coreGossip then
+            local okG, modG = pcall(require, "PsychopatzCore/WorldKnowledge/PsychopatzGossip")
+            if okG and type(modG) == "table" then coreGossip = modG end
+        end
+        if coreGossip and type(coreGossip.Emit) == "function" then
+            local worldHours = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
+                and tonumber(PNC.Core.NowWorldAgeHours()) or 0
+            coreGossip.Emit({
+                event = "world.house_alarm",
+                topic = "world.house_alarm",
+                factID = "world.house_alarm:" .. key .. ":" .. tostring(math.floor(worldHours * 10)),
+                timestamp = worldHours,
+                ttlHours = 24,
+                args = { place = "the next block" },
+            })
+        end
         seenBuckets, seenBucketCount = markBucket(seenBuckets, seenBucketCount, key, now)
         retryBuckets[key] = nil
         if activeAlarms[key] == nil then
@@ -226,11 +245,16 @@ function Beats.CheckHouseAlarmEnded(at)
         activeAlarms[key] = nil
         activeAlarmCount = math.max(0, activeAlarmCount - 1)
         if info and type(Beats.EmitForNearbyGroups) == "function" then
+            -- Player is their eyes & ears: anchor alarm-ended reaction on the
+            -- player's bubble with shout radius + combat-tolerant eligibility.
             local ok, res, count = Beats.EmitForNearbyGroups("environment.house_alarm_ended", {
                 x = info.x,
                 y = info.y,
                 z = info.z,
-            }, now, ALARM_HEAR_RADIUS, 3)
+                usePlayerProximity = true,
+                allowAlerted = true,
+                allowInCombat = true,
+            }, now, 22, 3)
             if ok then endedAny = true end
             if type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true then
                 Beats.AuditLog("house_alarm_ended", {
@@ -281,6 +305,10 @@ Beats.RegisterHook("environment.house_alarm", {
             delayMs = 950,
             chimeDelayMs = 2100,
             allowInCombat = true,
+            urgent = true,
+            interrupt = true,
+            acousticClass = "shout",
+            witnessRadius = 26,
             offerIDs = (not b) and { "alarm.move_out", "alarm.hold_ground" } or nil,
         })
     end,
@@ -309,9 +337,12 @@ Beats.RegisterHook("environment.house_alarm_ended", {
             chimeRole = "house_alarm_ended_chime",
             third = payload.third,
             openingDelayMs = payload.openingDelayMs,
-            priority = 40,
+            priority = 62,
             delayMs = 1050,
             chimeDelayMs = 2250,
+            allowInCombat = true,
+            acousticClass = "shout",
+            witnessRadius = 26,
         })
     end,
 })

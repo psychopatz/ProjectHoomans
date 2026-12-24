@@ -25,6 +25,12 @@ function I.EmitSituationCallout(speaker, addr, desc, role, now, ref, extraTokens
             or role == "ranged_strafe" or role == "ranged_low_hp_fallback") and "combat_tactical_maneuver"
         or "combat_situation"
     local dirScope = "sit:" .. tostring(speaker and speaker.id or "nil") .. ":" .. tostring(role or "generic")
+    -- O(1) saturation fast-path before full GateEmitter / Evaluate scoring & audit logging.
+    if Dir and type(Dir.IsTopicSaturated) == "function"
+        and Dir.IsTopicSaturated(dirScope, dirTopic, role == "blindside" and 3 or 1, now)
+    then
+        return false
+    end
     if Dir and type(Dir.GateEmitter) == "function" then
         local dirOk = Dir.GateEmitter(dirTopic, speaker, {
             scopeKey = dirScope,

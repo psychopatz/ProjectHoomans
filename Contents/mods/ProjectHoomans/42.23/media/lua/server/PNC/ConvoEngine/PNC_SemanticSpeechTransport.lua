@@ -134,15 +134,15 @@ function Transport.Deliver(rec, now, opts)
     local cCds = opts.clientCooldowns or Transport.DefaultCooldowns(2500, 2500, 700)
     local streamKey = cleanText(opts.streamKey) or (channel .. ":" .. npcId)
     local acousticClass = cleanText(opts.acousticClass)
-    local isShout = (acousticClass == "shout") or (pri >= 60)
+    local isShout = (acousticClass == "shout") or (pri >= 60) or (opts.urgent == true)
     local witnessRadius = tonumber(opts.witnessRadius)
-        or (isShout and 22 or (acousticClass == "whisper" and 8 or 14))
-    local hearOpts = { priority = pri, acousticClass = acousticClass }
+        or (isShout and 26 or (acousticClass == "whisper" and 10 or 20))
+    local hearOpts = { priority = pri, acousticClass = isShout and "shout" or acousticClass }
     local tts = opts.tts ~= false
     local act = opts.act or "REACT"
     local sent = 0
     local diag = PNC.PerformanceScalingDiagnostics
-    local beatAudit = lane == "beat" and diag ~= nil and diag.BeatsAuditEnabled == true
+    local beatAudit = (lane == "beat" or lane == "scene") and diag ~= nil and diag.BeatsAuditEnabled == true
     local playerCount = 0
 
     core.ForEachPlayer(function(p)
@@ -212,7 +212,9 @@ function Transport.Deliver(rec, now, opts)
                 end
                 return
             end
-        elseif not reserveNeutralCooldown(streamKey, fam, npcId, aud, now, cd, famCd) then
+        elseif lane ~= "scene" and opts.urgent ~= true
+            and not reserveNeutralCooldown(streamKey, fam, npcId, aud, now, cd, famCd)
+        then
             if beatAudit then
                 local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
                 if beats and type(beats.RecordDrop) == "function" then
@@ -307,9 +309,10 @@ function Transport.Deliver(rec, now, opts)
                 mergeKey = opts.mergeKey or (ref .. ":" .. npcId),
                 ttlMs = tonumber(opts.ttlMs) or 9000,
                 holdMs = opts.holdMs,
+                urgent = opts.urgent == true,
                 interrupt = opts.interrupt == true,
                 cooldowns = cCds,
-                presentationState = { tts = tts, interrupt = opts.interrupt == true },
+                presentationState = { tts = tts, urgent = opts.urgent == true, interrupt = opts.interrupt == true },
                 context = ctx,
                 presentationClass = pres,
                 source = {

@@ -123,6 +123,9 @@ local function resolveSpeakerBuilding(rec, nx, ny, nz)
     return nil
 end
 
+-- Simplified player-centered acoustic hearing (player is their eyes & ears).
+-- Zero Java tile/building lookups per line and zero fragile doorway wall-muffling
+-- drops when stepping onto a porch or fighting near an open door.
 function Transport.CanHear(p, rec, radius, opts)
     local px, py, pz = coord(p, "getX"), coord(p, "getY"), coord(p, "getZ")
     local nx, ny, nz = finite(rec and rec.x), finite(rec and rec.y), finite(rec and rec.z)
@@ -142,24 +145,15 @@ function Transport.CanHear(p, rec, radius, opts)
     local baseRadius = tonumber(radius)
     if baseRadius == nil then
         baseRadius = isShout and 26 or (isWhisper and 10 or 20)
+    elseif isShout and baseRadius < 24 then
+        baseRadius = 24
+    elseif not isWhisper and baseRadius < 20 then
+        baseRadius = 20
     end
     local dx, dy = px - nx, py - ny
     local distSq = dx * dx + dy * dy
     if distSq > baseRadius * baseRadius then
         return false, "CAN_HEAR_RANGE"
-    end
-    -- Building/room boundary muffling instead of strict visual tile LOS:
-    -- NPCs behind counters, shelves, or interior doorways in the same building
-    -- (or both outdoors) are heard at full baseRadius; cross-building speech is
-    -- acoustically attenuated to 0.55x (min 7 tiles normal, 14 tiles shout).
-    local pBld = resolvePlayerBuilding(p)
-    local nBld = resolveSpeakerBuilding(rec, nx, ny, nz)
-    if pBld ~= nBld then
-        local minMuffled = isShout and 14 or 7
-        local muffledRadius = math.max(minMuffled, baseRadius * 0.55)
-        if distSq > muffledRadius * muffledRadius then
-            return false, "CAN_HEAR_MUFFLED"
-        end
     end
     return true, nil
 end

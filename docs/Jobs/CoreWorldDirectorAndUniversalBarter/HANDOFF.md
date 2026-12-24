@@ -1,16 +1,14 @@
 # Handoff — Core World Director, Population & Universal Barter
 
-- **State:** READY FOR USER LIVE TEST (Start a fresh SP or MP save to verify smooth startup and clean world population).
+- **State:** READY FOR USER LIVE TEST (Fresh SP or MP save recommended).
 
 ## Native SP / MP Acceptance Checklist
-1. **Zero First-Start Freeze & Clean Starting Neighborhood:**
-   - Start a fresh save with `PsychopatzCore` + `MarketSense` + `ProjectHoomans` + `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTLive`) enabled and 4–6 starting companions selected.
-   - Verify the game enters Frame 1 smoothly without the OS "Project Zomboid is not responding" dialog: starting companions trickle in 1/tick, and no 8-caravan ring spawns 45–90 tiles around your house (`console.txt` should show abstract caravan starts >= 260 tiles away, no `Server.StartingCompanionCustomization:6036ms` spike, no `provisionQueue=90` churn, and no `ambient.world_loot_pack_full` spam from caravans).
-2. **Guard Decoupling & Zero `"Caravan"` Referral Bug:**
-   - Talk to a caravan guard and ask to buy something: verify they never say `"Caravan is the merchant..."` (either using the merchant's real first name or `"our merchant"`), and confirm merchant-only market/haggle choices do not appear on guards.
-3. **Universal Grounded Survivor Barter & Live Gear Adoption:**
-   - Talk to any calm non-hostile, non-trader NPC (settler, scavenger, refugee, settlement guard) and pick **"Want to trade supplies?"** (opens Core `PsychopatzTradeWindow`).
-   - Confirm only genuine surplus/scavenged loot appears on their side (worn clothes, weapons, matching ammo, radio, and minimum survival floor are protected).
-   - Trade them a better **backpack** (e.g. Hiking Bag / ALICE Pack), **weapon**, or **winter coat/armor** (either for cash or pure item-for-item swap): verify they visibly equip it immediately, their carry capacity expands, and selling upgrades to a caravan equips the squad member who benefits most.
-4. **Plug-and-Play Core Registries (`README_MODDING.md`):**
-   - Confirm future mods can drop 1 self-registering file in `common/` registering a `FactionProfile`, `PopulationRegistry` entry, `DestinationDirector` scorer, and `TradeRegistry` provider with zero core edits.
+1. **Immediate Radio OS Trader Signals & Zero Startup Freeze (`DTLive` == `DTAbstract`):**
+   - Start a fresh save with `PsychopatzCore` + `MarketSense` + `ProjectHoomans` + `DynamicTrading` (`DTCommon`, `DTAbstract`, `DTLive`) enabled.
+   - Confirm Frame 1 enters smoothly with no "Not Responding" dialog and **3 abstract caravans** immediately show up on Radio OS (`Signals: 3 total`) at `260–520` tiles away (`console.txt` has zero `reason=position_required` errors), trickling up to `MaxRoamingTraders` on hourly ticks.
+2. **Player-As-Eyes/Ears Hearing & Unmissable Urgent Alarms:**
+   - Trigger a house alarm (both while calm and while fighting zombies): confirm squadmates react immediately with interrupting shout callouts (`witnessRadius = 26`, no doorway `CAN_HEAR_MUFFLED` drops, all urgent session participants locked cleanly), `environment.house_alarm_ended` fires audibly when the siren stops, and `BeatsAudit` logs `line=...` for scene turns too.
+3. **Self-Registering Core Gossip & Zero Vague Loops:**
+   - Observe ambient squad banter after a house alarm or a DynamicTrading market event: confirm companions mention the actual alarm or market news once (never repeating `"Word's going around - things are shifting fast out there."` when no fresh rumor exists), and rotate into natural check-in/camp/weather conversations otherwise.
+4. **Universal Grounded Survivor Barter & Shared Squad Gear Adoption:**
+   - Talk to any calm non-hostile survivor, click **"Want to trade supplies?"**, confirm only surplus/scavenged loot is listed (essentials protected), and swap a better backpack, weapon, or winter coat — verify immediate adoption onto the squad member who benefits most.
