@@ -58,10 +58,10 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         T.equal(sourceMode, "SEED_ONLY", "seed-only source hydrated")
         T.equal(record.runtime.coreInventoryHydrated, true,
             "Core inventory hydration marker")
-        T.equal(PNC.Inventory.Internal.countMapEntries(record.inventory.items), 3,
-            "deterministic Core baseline hydrated into Hoomans inventory")
-        T.equal(record.equipment.worn.Tshirt, "Base.Tshirt_DefaultTEXTURE_TINT",
-            "untouched generated NPC retains its starter shirt on canonical Tshirt slot")
+        T.truthy(PNC.Inventory.Internal.countMapEntries(record.inventory.items) >= 6,
+            "canonical Core general archetype baseline hydrated into Hoomans inventory")
+        T.truthy(record.equipment.worn.Shoes ~= nil and record.equipment.worn.Back ~= nil,
+            "untouched generated NPC retains its canonical outfit and bag")
         T.equal(record.equipment.worn.Torso_Upper, nil,
             "legacy Torso_Upper slot is no longer emitted by Core")
 
@@ -379,15 +379,22 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
 
         local rangedTypes = {
             ["Base.Pistol"] = true,
+            ["Base.Pistol2"] = true,
             ["Base.Revolver"] = true,
+            ["Base.Revolver_Short"] = true,
             ["Base.DoubleBarrelShotgun"] = true,
+            ["Base.Shotgun"] = true,
+            ["Base.VarmintRifle"] = true,
+            ["Base.HuntingRifle"] = true,
         }
 
         SandboxVars = {
-            ProjectHoomans = {
+            PsychopatzCore = {
                 NPCMeleeWeaponSpawnChance = 70,
                 NPCRangedWeaponSpawnChance = 20,
+                UseModdedNPCLoadouts = false,
             },
+            ProjectHoomans = {},
         }
 
         PNC = {
@@ -579,8 +586,8 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         T.equal(outfitInventory.worn.Torso1, outfitShirt.id,
             "appearance item body slot index")
 
-        SandboxVars.ProjectHoomans.NPCMeleeWeaponSpawnChance = 100
-        SandboxVars.ProjectHoomans.NPCRangedWeaponSpawnChance = 100
+        SandboxVars.PsychopatzCore.NPCMeleeWeaponSpawnChance = 100
+        SandboxVars.PsychopatzCore.NPCRangedWeaponSpawnChance = 100
         local bothRecord = makeRecord("natural_both_1", 8142, "Scavenger")
         local bothInventory = PNC.Inventory.CreateFromTemplate(bothRecord)
         local primary = bothInventory.items[bothInventory.equipped.primary]
@@ -598,12 +605,12 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         T.equal(rangedTypes[primary.type], true, "ranged weapon is active when both spawn")
         T.equal(rangedTypes[reserve.type] == true, false, "melee weapon is reserve when both spawn")
         T.equal(bothRecord.weaponMode, "mixed", "both-weapon combat mode")
-        T.equal(bothRecord.runtime.spawnEquipmentPool, "Default", "equipment pool runtime state")
+        T.equal(bothRecord.runtime.spawnEquipmentPool, "PsychopatzCore", "equipment pool runtime state")
 
         local ammoFound = false
         for _, item in pairs(bothInventory.items) do
             if item.templateKey
-                and string.find(item.templateKey, "tmpl:equipment_grant:primary:", 1, true) == 1
+                and string.find(item.templateKey, "tmpl:grant:primary:", 1, true) == 1
             then
                 ammoFound = true
             end
@@ -611,25 +618,25 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         T.equal(ammoFound, true, "ranged equipment grant ammunition")
 
         local saved = PNC.Inventory.Serialize(bothRecord)
-        T.equal(saved[4].equipmentPoolID, "Default", "persisted equipment pool")
+        T.equal(saved[4].equipmentPoolID, "PsychopatzCore", "persisted equipment pool")
         T.equal(saved[4].weaponMode, "mixed", "persisted generated weapon mode")
 
-        local repeated = makeRecord("natural_both_2", 8142, "Doctor")
+        local repeated = makeRecord("natural_both_2", 8142, "Scavenger")
         local repeatedInventory = PNC.Inventory.CreateFromTemplate(repeated)
         local repeatedPrimary = repeatedInventory.items[repeatedInventory.equipped.primary]
         local repeatedReserve = itemByTemplateKey(repeatedInventory, "tmpl:weapon:reserve")
-        T.equal(repeatedPrimary.type, primary.type, "same seed primary ignores NPC archetype")
-        T.equal(repeatedReserve.type, reserve.type, "same seed reserve ignores NPC archetype")
+        T.equal(repeatedPrimary.type, primary.type, "same seed and archetype primary is deterministic")
+        T.equal(repeatedReserve.type, reserve.type, "same seed and archetype reserve is deterministic")
 
-        SandboxVars.ProjectHoomans.NPCMeleeWeaponSpawnChance = 0
-        SandboxVars.ProjectHoomans.NPCRangedWeaponSpawnChance = 0
+        SandboxVars.PsychopatzCore.NPCMeleeWeaponSpawnChance = 0
+        SandboxVars.PsychopatzCore.NPCRangedWeaponSpawnChance = 0
         local unarmedRecord = makeRecord("natural_unarmed", 42)
         local unarmedInventory = PNC.Inventory.CreateFromTemplate(unarmedRecord)
         T.equal(unarmedInventory.equipped.primary, nil, "zero chances remain unarmed")
         T.equal(itemByTemplateKey(unarmedInventory, "tmpl:weapon:reserve"), nil, "unarmed reserve")
 
-        SandboxVars.ProjectHoomans.NPCMeleeWeaponSpawnChance = 0
-        SandboxVars.ProjectHoomans.NPCRangedWeaponSpawnChance = 100
+        SandboxVars.PsychopatzCore.NPCMeleeWeaponSpawnChance = 0
+        SandboxVars.PsychopatzCore.NPCRangedWeaponSpawnChance = 100
         local forcedMelee = makeRecord("debug_melee", 42, "Scavenger", "melee")
         local forcedMeleeInventory = PNC.Inventory.CreateFromTemplate(forcedMelee)
         local forcedMeleePrimary = forcedMeleeInventory.items[forcedMeleeInventory.equipped.primary]
@@ -637,8 +644,8 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         T.equal(rangedTypes[forcedMeleePrimary.type] == true, false, "forced debug melee bypass")
         T.equal(forcedMelee.weaponMode, "melee", "forced debug melee mode")
 
-        SandboxVars.ProjectHoomans.NPCMeleeWeaponSpawnChance = 100
-        SandboxVars.ProjectHoomans.NPCRangedWeaponSpawnChance = 0
+        SandboxVars.PsychopatzCore.NPCMeleeWeaponSpawnChance = 100
+        SandboxVars.PsychopatzCore.NPCRangedWeaponSpawnChance = 0
         local forcedRanged = makeRecord("debug_ranged", 42, "Scavenger", "ranged")
         local forcedRangedInventory = PNC.Inventory.CreateFromTemplate(forcedRanged)
         local forcedRangedPrimary = forcedRangedInventory.items[forcedRangedInventory.equipped.primary]
@@ -646,51 +653,30 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         T.equal(rangedTypes[forcedRangedPrimary.type], true, "forced debug ranged bypass")
         T.equal(forcedRanged.weaponMode, "ranged", "forced debug ranged mode")
 
-        T.truthy(PNC.Inventory.RegisterEquipmentSpawnPool("MedicalTest", {
-            categories = {
-                medical = { "Base.Bandage" },
-            },
-        }), "generic equipment pool registration")
-        T.truthy(PNC.Inventory.AddEquipmentSpawnEntry("MedicalTest", "medical", {
-            type = "Base.AlcoholBandage",
-            weight = 2,
-        }), "generic equipment pool extension")
-        T.equal(false, PNC.Inventory.RegisterEquipmentSpawnPool("InvalidCategories", {
-            categories = "medical",
-        }), "non-table pool categories are rejected")
-        T.truthy(PNC.Inventory.RegisterEquipmentSpawnPool("MalformedGrantTest", {
-            categories = {
-                medical = {
-                    { type = "Base.Bandage", grants = 1 },
-                },
-            },
-        }), "malformed grant field does not reject a valid entry")
-        local malformedGrant = PNC.Inventory.ChooseEquipmentSpawnEntry(
-            "MalformedGrantTest",
-            "medical",
-            99,
-            "test:malformed-grants"
-        )
-        T.truthy(
-            malformedGrant and type(malformedGrant.grants) == "table"
-                and #malformedGrant.grants == 0,
-            "malformed grant entry remains selectable without invalid grants"
-        )
-        local medical = PNC.Inventory.ChooseEquipmentSpawnEntry(
-            "MedicalTest",
-            "medical",
-            99,
-            "test:medical"
-        )
-        T.truthy(medical and (
-            medical.type == "Base.Bandage"
-            or medical.type == "Base.AlcoholBandage"
-        ), "generic equipment category selection")
+        local CorePools = require "PsychopatzCore/Actors/PsychopatzLoadoutPools"
+        T.truthy(CorePools.RegisterPool("test.medical_custom", {
+            kind = "medical",
+            entries = { "Base.Bandage" },
+        }), "Core loadout pool registration")
+        T.truthy(CorePools.ExtendPool("test.medical_custom", {
+            { type = "Base.AlcoholBandage", weight = 2 },
+        }), "Core loadout pool extension")
+        local customPool = CorePools.GetPool("test.medical_custom")
+        T.equal(#customPool.entries, 2, "Core pool retains registered and extended entries")
 
         T.load(ROOT .. "Inventory/InventoryActions/PNC_InventoryActions.lua")
         local interactionRecord = makeRecord("inventory_interaction", 5150)
         interactionRecord.tacticalClass = "colonist"
-        local interactionInventory = PNC.Inventory.CreateFromTemplate(interactionRecord)
+        local interactionInventory = PNC.Inventory.CreateFromTemplate(interactionRecord, {
+            reconcileBestBags = false,
+        })
+        -- Clear starter worn Back slot so the bag-equip action below starts from an empty Back slot.
+        for slot, wornID in pairs(interactionInventory.worn or {}) do
+            local low = string.lower(tostring(slot or ""))
+            if low == "back" or low == "base:back" then
+                PNC.Inventory.ClearWorn(interactionRecord, wornID, "test_clear_starter_bag")
+            end
+        end
         local added, addReason, addedIDs = PNC.Inventory.AddItems(interactionRecord, {
             {
                 type = "Base.Tshirt_DefaultTEXTURE_TINT",

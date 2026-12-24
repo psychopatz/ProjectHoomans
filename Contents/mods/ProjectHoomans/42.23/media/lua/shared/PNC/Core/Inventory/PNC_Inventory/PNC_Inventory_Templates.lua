@@ -1,6 +1,8 @@
 --[[
     PNC Inventory Templates
-    Deterministic archetype/appearance inventory generation.
+    Single unified inventory baseline builder backed by
+    PsychopatzCore.Actors.Archetypes:ResolvePlan() and PsychopatzLoadoutResolver.
+    Zero split equipment pools or duplicate weapon generators.
 ]]
 
 PNC = PNC or {}
@@ -8,237 +10,347 @@ PNC.Inventory = PNC.Inventory or {}
 
 local Inventory = PNC.Inventory
 local Internal = Inventory.Internal
-local Core = PNC.Core
-local Archetypes = PNC.Archetypes
 local Identity = PNC.Identity
 local Unique = PNC.UniqueNPCs
 local SupplyBuilder = require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_TemplateSupplies"
 local AppearanceItems = require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_AppearanceItems"
 
-local function choose(list, seed, salt)
-    if type(list) ~= "table" or #list <= 0 then
-        return nil
-    end
-    return list[Identity.Index(seed, salt, #list)]
-end
-
-local function buildIdentityTemplate(record)
-    local appearance = Identity and Identity.RollAppearance and Identity.RollAppearance(record) or {}
-    local archetype = Archetypes.Get(record and record.archetypeID or nil)
-        or { id = tostring(record and record.archetypeID or "general"), loadout = {} }
-    local loadout = archetype.loadout or {}
-    local corePlan = Identity and Identity.GetCoreArchetypePlan
-        and Identity.GetCoreArchetypePlan(record) or nil
-    local seed = Identity.NormalizeSeed(record and record.identitySeed or nil, record and record.id or "npc")
-    local uniqueItems = record and record.startingItems or nil
-    local uniqueTemplate = record and record.inventoryTemplateRef
-        and Unique and Unique.GetInventoryTemplate
-        and Unique.GetInventoryTemplate(record.inventoryTemplateRef) or nil
-    if uniqueTemplate then uniqueItems = uniqueTemplate.items end
-    local startingEquipment = Inventory.ResolveStartingEquipment
-        and Inventory.ResolveStartingEquipment(record)
-        or {}
-    return {
-        archetypeID = archetype.id,
-        appearance = appearance,
-        bagType = corePlan and corePlan.bagType
-            or choose(loadout.bagChoices, seed, "inv:bag:" .. tostring(archetype.id)),
-        startingEquipment = startingEquipment,
-        attached = Core.DeepCopy(
-            corePlan and corePlan.inventory.attached or loadout.attached or {}
-        ),
-        supplies = Internal.shallowArrayCopy(
-            corePlan and corePlan.inventory.items or loadout.supplies
-        ),
-        uniqueItems = Internal.shallowArrayCopy(uniqueItems),
-        templateRef = record and record.inventoryTemplateRef or nil,
-    }
-end
-
-local function addAppearanceItems(record, base, template)
-    local appearanceItems = AppearanceItems.Build(template)
-    local lookCounts = {}
-    local templateKey
-    local i
-    local item
-
-    for i = 1, #appearanceItems do
-        local appearanceSpec = appearanceItems[i]
-        local appearanceType = appearanceSpec.type
-        lookCounts[tostring(appearanceType)] = (lookCounts[tostring(appearanceType)] or 0) + 1
-        templateKey = "tmpl:look:" .. tostring(appearanceType) .. ":"
-            .. tostring(lookCounts[tostring(appearanceType)])
-        item = Internal.createItem(record, base, {
-            type = appearanceType,
-            container = "root",
-            templateKey = templateKey,
-            legacyTemplateKey = "tmpl:look:" .. tostring(appearanceSpec.legacyIndex),
-            itemState = type(appearanceSpec) == "table"
-                and appearanceSpec.itemState or nil,
-            wornSlot = type(appearanceSpec) == "table"
-                and appearanceSpec.wornSlot or nil,
-        })
-        if item and item.wornSlot then base.worn[item.wornSlot] = item.id end
-    end
-end
-
-local function addTemplateBag(record, base, template)
-    local bagContainerID
-    local bagItem
-    if template.bagType then
-        local bagProfile = Internal.getContainerProfile(template.bagType)
-        bagItem = Internal.createItem(record, base, {
-            type = template.bagType,
-            container = "root",
-            wornSlot = bagProfile.wearableSlot,
-            wearableSlot = bagProfile.wearableSlot,
-            weightReduction = bagProfile.weightReduction,
-            templateKey = "tmpl:bag:0",
-            maxWeight = bagProfile.capacity,
-        })
-        if bagItem then
-            bagContainerID = bagItem.bagContainer
-        end
-    end
-    return bagContainerID
-end
-
-local function addStartingWeapons(record, base, template)
-    if template.startingEquipment.primaryWeapon
-        and template.startingEquipment.primaryWeapon.type
+function Inventory.GetDebugEquipmentSpawnMode(variant, requestedMode)
+    variant = tostring(variant or "")
+    requestedMode = tostring(requestedMode or "")
+    if requestedMode == "melee" or requestedMode == "ranged"
+        or requestedMode == "both" or requestedMode == "none"
     then
-        Internal.createItem(record, base, {
-            type = template.startingEquipment.primaryWeapon.type,
-            cond = template.startingEquipment.primaryWeapon.cond,
-            container = "root",
-            equipSlot = "primary",
-            templateKey = "tmpl:weapon:0",
-        })
+        return requestedMode
     end
-
-    if template.startingEquipment.reserveWeapon
-        and template.startingEquipment.reserveWeapon.type
-    then
-        Internal.createItem(record, base, {
-            type = template.startingEquipment.reserveWeapon.type,
-            cond = template.startingEquipment.reserveWeapon.cond,
-            container = "root",
-            templateKey = "tmpl:weapon:reserve",
-        })
-    end
+    if variant == "hostile_melee" then return "melee" end
+    if variant == "hostile_ranged" then return "ranged" end
+    return nil
 end
 
-local function addCanonicalItems(record, base)
-    local items = record and record.startingItems or {}
-    local index
-    local entry
-    local fullType
-    local created
-    local ok
-    local nativeLocation
-    local authoredTemplateKey
-    local templateKey
-    local legacyTemplateKey
-    local function nativeWornSlot(itemType, authoredSlot)
-        if not authoredSlot
-            or not PNC.Equipment
-            or type(PNC.Equipment.CreateItem) ~= "function"
-        then
-            return authoredSlot
+local function coreArchetypes()
+    local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+    if not actors then
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzActors")
+        if ok then actors = loaded end
+    end
+    return actors and actors.Archetypes or nil
+end
+
+local function collectRecordTraits(record)
+    if type(record) ~= "table" then return nil end
+    local set = {}
+    local any = false
+    for _, bag in ipairs({ record.traits, record.vanillaTraits, record.npcTraits, record.dynamicTraits }) do
+        if type(bag) == "table" then
+            if #bag > 0 then
+                for i = 1, #bag do
+                    local raw = bag[i]
+                    local id = type(raw) == "table" and (raw.id or raw.traitID) or raw
+                    if type(id) == "string" and id ~= "" then
+                        set[id] = true
+                        any = true
+                    end
+                end
+            else
+                for k, v in pairs(bag) do
+                    if v == true and type(k) == "string" and k ~= "" then
+                        set[k] = true
+                        any = true
+                    end
+                end
+            end
         end
-        ok, created = pcall(PNC.Equipment.CreateItem, itemType)
-        if not ok then created = nil end
-        if type(created) == "table" and created[1]
-            and type(created.getBodyLocation) ~= "function"
-        then
-            created = created[1]
-        end
-        if created and type(created.getBodyLocation) == "function" then
-            ok, nativeLocation = pcall(created.getBodyLocation, created)
-            nativeLocation = ok and Internal.normalizeString(nativeLocation)
-                or nil
-            if nativeLocation then return nativeLocation end
-        end
+    end
+    return any and set or nil
+end
+
+local function isPlayerOwnedRecord(record)
+    if type(record) ~= "table" then return false end
+    if record.recruited == true
+        or record.colonyOwned == true
+        or record.isPlayerOwned == true
+        or (record.ownerUsername ~= nil and tostring(record.ownerUsername) ~= "")
+        or (record.ownerCharacterUUID ~= nil and tostring(record.ownerCharacterUUID) ~= "")
+        or record.uniqueDefinitionId ~= nil
+    then
+        return true
+    end
+    local gen = type(record.generation) == "table" and record.generation or nil
+    if gen and tostring(gen.source or "") == "starting_companion_trait" then
+        return true
+    end
+    return false
+end
+
+local function resolveNativeWornSlot(itemType, authoredSlot)
+    if not authoredSlot
+        or not PNC.Equipment
+        or type(PNC.Equipment.CreateItem) ~= "function"
+    then
         return authoredSlot
     end
-    for index = 1, #items do
-        entry = type(items[index]) == "table" and items[index] or {}
-        fullType = entry.fullType or entry.type
-        if fullType then
-            authoredTemplateKey = Internal.normalizeString(
-                entry.key or entry.templateKey
-            )
-            templateKey = SupplyBuilder.ResolveTemplateKey(
-                entry,
-                "dt:canonical:",
-                tostring(index),
-                nil,
-                record and record.archetypeID
-            )
-            legacyTemplateKey = authoredTemplateKey
-                and "dt:canonical:" .. tostring(index) or nil
-            Internal.createItem(record, base, {
-                type = fullType,
-                stack = entry.stack or entry.quantity,
-                uses = entry.uses,
-                cond = entry.cond,
-                ammoCount = entry.ammoCount,
-                container = entry.container or "root",
-                bagContainer = entry.bagContainer,
-                wornSlot = nativeWornSlot(fullType, entry.wornSlot),
-                attachedSlot = entry.attachedSlot,
-                equipSlot = entry.equipSlot or entry.equippedSlot,
-                wearableSlot = entry.wearableSlot,
-                maxWeight = entry.maxWeight,
-                weightReduction = entry.weightReduction,
-                itemState = entry.itemState,
-                templateKey = templateKey,
-                legacyTemplateKey = legacyTemplateKey,
-            })
+    local ok, created = pcall(PNC.Equipment.CreateItem, itemType)
+    if not ok then created = nil end
+    if type(created) == "table" and created[1]
+        and type(created.getBodyLocation) ~= "function"
+    then
+        created = created[1]
+    end
+    if created and type(created.getBodyLocation) == "function" then
+        local okLoc, nativeLocation = pcall(created.getBodyLocation, created)
+        nativeLocation = okLoc and Internal.normalizeString(nativeLocation) or nil
+        if nativeLocation then return nativeLocation end
+    end
+    return authoredSlot
+end
+
+local function hasAuthoredPrimary(record)
+    if type(record) ~= "table" or type(record.startingItems) ~= "table" then
+        return false
+    end
+    for i = 1, #record.startingItems do
+        local item = record.startingItems[i]
+        if type(item) == "table" and (item.equipSlot == "primary" or item.equippedSlot == "primary") then
+            return true
         end
     end
+    return false
+end
+
+local function resolveAuthoredWeaponMode(record, inventory, fallback)
+    local primaryID = inventory and inventory.equipped and inventory.equipped.primary or nil
+    local primaryItem = primaryID and inventory.items and inventory.items[primaryID] or nil
+    if not primaryItem then return fallback or "melee" end
+    local equip = PNC.Equipment
+    if not equip or type(equip.ResolveWeaponMode) ~= "function" then
+        return fallback or "melee"
+    end
+    local primaryMode = equip.ResolveWeaponMode(primaryItem.type)
+    if primaryMode == "ranged" then
+        if hasAuthoredPrimary(record) and record.weaponMode == "mixed" then
+            return "mixed"
+        end
+        for itemID, state in pairs(inventory.items or {}) do
+            if itemID ~= primaryID and state and state.type
+                and state.templateKey == "tmpl:weapon:reserve"
+            then
+                return "mixed"
+            end
+        end
+        return "ranged"
+    end
+    return primaryMode or fallback or "melee"
+end
+
+function Inventory.DeriveWeaponMode(inventory, fallback)
+    return resolveAuthoredWeaponMode(nil, inventory, fallback)
 end
 
 function Internal.buildTemplateSnapshot(record, options)
     local base = Internal.createBaseInventory(record, options)
     if record and record.inventoryAuthority == "canonical" then
-        addCanonicalItems(record, base)
-        base.template.equipmentPoolID = record.equipmentPoolID
-            or "DynamicTrading"
+        local items = record.startingItems or {}
+        for index = 1, #items do
+            local entry = type(items[index]) == "table" and items[index] or {}
+            local fullType = entry.fullType or entry.type
+            if fullType then
+                local templateKey = SupplyBuilder.ResolveTemplateKey(
+                    entry, "canonical:", tostring(index), nil, record.archetypeID
+                )
+                Internal.createItem(record, base, {
+                    type = fullType,
+                    stack = entry.stack or entry.quantity,
+                    uses = entry.uses,
+                    cond = entry.cond,
+                    ammoCount = entry.ammoCount,
+                    container = entry.container or "root",
+                    bagContainer = entry.bagContainer,
+                    wornSlot = resolveNativeWornSlot(fullType, entry.wornSlot),
+                    attachedSlot = entry.attachedSlot,
+                    equipSlot = entry.equipSlot or entry.equippedSlot,
+                    wearableSlot = entry.wearableSlot,
+                    maxWeight = entry.maxWeight,
+                    weightReduction = entry.weightReduction,
+                    itemState = entry.itemState,
+                    templateKey = templateKey,
+                })
+            end
+        end
+        base.template.equipmentPoolID = record.equipmentPoolID or "PsychopatzCore"
         base.template.weaponMode = record.weaponMode or "melee"
-        base.template.templateRef = record.inventoryTemplateRef
-            or "dynamictrading.canonical"
+        base.template.templateRef = record.inventoryTemplateRef or "canonical"
         Internal.calculateWeights(base)
         return base
     end
-    local template = buildIdentityTemplate(record)
-    local bagContainerID
 
-    addAppearanceItems(record, base, template)
-    bagContainerID = addTemplateBag(record, base, template)
-    addStartingWeapons(record, base, template)
-    SupplyBuilder.Add(record, base, template, bagContainerID)
-    -- A live NPC exposes identity through the record/payload projection. Do
-    -- not let authored legacy template entries reintroduce physical identity
-    -- items into the deterministic baseline.
-    Internal.removeLegacyIdentityItems(record, base, { bumpRevision = false })
+    local reg = coreArchetypes()
 
-    base.template.equipmentPoolID = template.startingEquipment.poolID
-    base.template.weaponMode = Inventory.ResolveAuthoredWeaponMode(record, base, template.startingEquipment.weaponMode)
-    base.template.templateRef = template.templateRef
+    local seed = Identity and Identity.NormalizeSeed
+        and Identity.NormalizeSeed(record and record.identitySeed or nil, record and record.id or "npc")
+        or tostring(record and (record.identitySeed or record.id) or "npc")
+
+    local uniqueItems = record and record.startingItems or nil
+    local uniqueTemplate = record and record.inventoryTemplateRef
+        and Unique and Unique.GetInventoryTemplate
+        and Unique.GetInventoryTemplate(record.inventoryTemplateRef) or nil
+    if uniqueTemplate then uniqueItems = uniqueTemplate.items end
+
+    local appearance = Identity and Identity.RollAppearance and Identity.RollAppearance(record) or nil
+    local archetypeID = tostring(record and record.archetypeID or "general")
+    if reg and not reg:Has(archetypeID) then
+        archetypeID = "general"
+    end
+
+    local factionType = record and (record.factionArchetypeID
+        or (type(record.affiliation) == "table" and record.affiliation.factionArchetypeID)) or nil
+    local factionRole = record and (record.factionRole
+        or (type(record.affiliation) == "table" and record.affiliation.role)) or nil
+
+    local corePlan = nil
+    if reg and type(reg.ResolvePlan) == "function" then
+        corePlan = reg:ResolvePlan(archetypeID, {
+            actorId = record and record.id or nil,
+            identitySeed = seed,
+            identity = record and record.identity or nil,
+            isFemale = record and record.isFemale,
+            appearance = appearance or (record and record.appearance),
+            factionType = factionType,
+            factionRole = factionRole,
+            traits = collectRecordTraits(record),
+            equipmentSpawnMode = record and record.equipmentSpawnMode or nil,
+            startingItems = uniqueItems,
+            isPlayerOwned = isPlayerOwnedRecord(record),
+            uniqueDefinitionId = record and record.uniqueDefinitionId or nil,
+            generation = record and record.generation or nil,
+            trace = type(options) == "table" and options.trace == true,
+        })
+    end
+
+    local bagContainerID = nil
+    local bagItemIDMap = {}
+
+    if corePlan and type(corePlan.starterItems) == "table" then
+        -- First pass: create clothing, bags, weapons, and root items so bags exist
+        -- before nesting `containerId` / `preferredContainer == "bag"` items.
+        local deferredNested = {}
+        local appearanceHandled = false
+        if appearance and type(appearance.outfitItems) == "table" and #appearance.outfitItems > 0 then
+            -- Use Hoomans appearance conflict resolution so authored slots stay consistent.
+            local appSpecs = AppearanceItems.Build({ appearance = appearance })
+            local lookCounts = {}
+            for i = 1, #appSpecs do
+                local spec = appSpecs[i]
+                local ft = spec.type
+                lookCounts[tostring(ft)] = (lookCounts[tostring(ft)] or 0) + 1
+                local key = "tmpl:look:" .. tostring(ft) .. ":" .. tostring(lookCounts[tostring(ft)])
+                local item = Internal.createItem(record, base, {
+                    type = ft,
+                    container = "root",
+                    templateKey = key,
+                    legacyTemplateKey = "tmpl:look:" .. tostring(spec.legacyIndex),
+                    itemState = spec.itemState,
+                    wornSlot = spec.wornSlot,
+                })
+                if item and item.wornSlot then base.worn[item.wornSlot] = item.id end
+            end
+            appearanceHandled = true
+        end
+
+        for i = 1, #corePlan.starterItems do
+            local entry = corePlan.starterItems[i]
+            local ft = type(entry) == "table" and (entry.fullType or entry.type) or nil
+            local entryKey = type(entry) == "table" and tostring(entry.key or "") or ""
+            local isLook = string.sub(entryKey, 1, 10) == "tmpl:look:"
+            if ft and not (appearanceHandled and isLook) then
+                if entry.containerId ~= nil or entry.preferredContainer == "bag" then
+                    deferredNested[#deferredNested + 1] = entry
+                else
+                    local templateKey = SupplyBuilder.ResolveTemplateKey(
+                        entry, "", tostring(i), nil, archetypeID
+                    )
+                    local created = Internal.createItem(record, base, {
+                        type = ft,
+                        stack = entry.stack or entry.quantity,
+                        uses = entry.uses,
+                        cond = entry.cond,
+                        ammoCount = entry.ammoCount,
+                        fav = entry.fav,
+                        customName = entry.customName,
+                        container = "root",
+                        wornSlot = resolveNativeWornSlot(ft, entry.wornSlot),
+                        attachedSlot = entry.attachedSlot,
+                        equipSlot = entry.equippedSlot or entry.equipSlot,
+                        wearableSlot = entry.wearableSlot,
+                        maxWeight = entry.maxWeight,
+                        weightReduction = entry.weightReduction,
+                        itemState = entry.itemState,
+                        templateKey = templateKey,
+                    })
+                    if created and created.bagContainer then
+                        bagContainerID = created.bagContainer
+                        if entry.itemId then
+                            bagItemIDMap[tostring(entry.itemId)] = created.bagContainer
+                        end
+                    end
+                end
+            end
+        end
+
+        for i = 1, #deferredNested do
+            local entry = deferredNested[i]
+            local ft = entry.fullType or entry.type
+            local targetContainer = (entry.containerId and bagItemIDMap[tostring(entry.containerId)])
+                or (entry.preferredContainer == "bag" and bagContainerID)
+                or "root"
+            local templateKey = SupplyBuilder.ResolveTemplateKey(
+                entry, "", "nested:" .. tostring(i), nil, archetypeID
+            )
+            Internal.createItem(record, base, {
+                type = ft,
+                stack = entry.stack or entry.quantity,
+                uses = entry.uses,
+                cond = entry.cond,
+                ammoCount = entry.ammoCount,
+                fav = entry.fav,
+                customName = entry.customName,
+                container = targetContainer,
+                preferredContainer = entry.preferredContainer,
+                wornSlot = resolveNativeWornSlot(ft, entry.wornSlot),
+                attachedSlot = entry.attachedSlot,
+                equipSlot = entry.equippedSlot or entry.equipSlot,
+                wearableSlot = entry.wearableSlot,
+                maxWeight = entry.maxWeight,
+                weightReduction = entry.weightReduction,
+                itemState = entry.itemState,
+                templateKey = templateKey,
+            })
+        end
+
+        base.template.equipmentPoolID = "PsychopatzCore"
+        base.template.weaponMode = resolveAuthoredWeaponMode(record, base, corePlan.weaponMode)
+        base.template.templateRef = record and record.inventoryTemplateRef or nil
+        if type(options) == "table" and options.trace == true and corePlan.trace then
+            record.runtime = record.runtime or {}
+            record.runtime.lastLoadoutTrace = corePlan.trace
+        end
+    else
+        base.template.equipmentPoolID = "PsychopatzCore"
+        base.template.weaponMode = record and record.weaponMode or "melee"
+        base.template.templateRef = record and record.inventoryTemplateRef or nil
+    end
+
+    if Internal.removeLegacyIdentityItems then
+        Internal.removeLegacyIdentityItems(record, base, { bumpRevision = false })
+    end
     Internal.calculateWeights(base)
     return base
 end
 
 function Inventory.CreateFromTemplate(record, options)
-    local inv
-    local runtime
-    local generatedTemplate
-    if not record then
-        return nil
-    end
-    inv = Internal.buildTemplateSnapshot(record, options)
-    generatedTemplate = inv.template or {}
+    if not record then return nil end
+    local inv = Internal.buildTemplateSnapshot(record, options)
+    local generatedTemplate = inv.template or {}
     inv.template = {
         archetypeID = record.archetypeID,
         seed = record.identitySeed,
@@ -249,7 +361,7 @@ function Inventory.CreateFromTemplate(record, options)
         templateRef = generatedTemplate.templateRef,
     }
     record.inventory = inv
-    runtime = Internal.getRuntimeState(record)
+    local runtime = Internal.getRuntimeState(record)
     record.weaponMode = inv.template.weaponMode or record.weaponMode or "melee"
     record.runtime.spawnEquipmentPool = inv.template.equipmentPoolID
     record.runtime.spawnWeaponMode = inv.template.weaponMode

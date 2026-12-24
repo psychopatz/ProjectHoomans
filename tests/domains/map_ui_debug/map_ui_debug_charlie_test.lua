@@ -1011,8 +1011,6 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
             LooterAccidentDeathChance = "LooterAccidentDeathChance",
             CaravanAccidentDeathChance = "CaravanAccidentDeathChance",
             MobileSettlementAIJoinChance = "MobileSettlementAIJoinChance",
-            NPCMeleeWeaponSpawnChance = "NPCMeleeWeaponSpawnChance",
-            NPCRangedWeaponSpawnChance = "NPCRangedWeaponSpawnChance",
             ZombiesTargetDownedNPC = "ZombiesTargetDownedNPC",
             NPCZombieDamageModel = "NPCZombieDamageModelEnabled",
             NPCZombieDamageStaminaStartRatio = "NPCZombieDamageStaminaStartRatio",

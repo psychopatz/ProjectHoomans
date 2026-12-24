@@ -43,38 +43,24 @@ function H.NormalizedPresenceMode(value)
         and value or "auto"
 end
 
--- Settlement rosters are positional: member spawn index -> Project Hoomans
--- faction role. Every trading archetype lists its trader explicitly so a
--- settlement of that archetype is staffed with one, and members past the end of
--- the list fall back to the archetype default role (civilian: a member with no
--- specific job).
-local ROLE_ORDER = {
-    settler = {
-        "leader", "trader", "guard", "medic", "farmer",
-        "builder", "scavenger", "cook", "mechanic",
-    },
-    looter = {
-        "leader", "raider", "enforcer", "scavenger",
-        "guard", "medic",
-    },
-    refugee = {
-        "leader", "trader", "guard", "medic",
-        "caregiver", "scavenger",
-    },
-}
-
-function H.FactionRole(archetypeID, index)
-    local ordered = ROLE_ORDER[archetypeID]
-    if not ordered and PNC.FactionArchetypes
-        and type(PNC.FactionArchetypes.GetMobileRoleOrder) == "function"
+-- Settlement rosters and role->actor archetype mappings come directly from
+-- PsychopatzCore.SurvivorWorld.FactionProfiles (via PNC.FactionArchetypes).
+function H.FactionRole(archetypeID, index, seed)
+    if PNC.FactionArchetypes
+        and type(PNC.FactionArchetypes.ResolveMemberRoleAndArchetype) == "function"
     then
-        ordered = PNC.FactionArchetypes.GetMobileRoleOrder(archetypeID)
-    end
-    ordered = ordered or {}
-    return ordered[index]
-        or PNC.FactionArchetypes.GetDefaultRole(
-            archetypeID
+        local role = PNC.FactionArchetypes.ResolveMemberRoleAndArchetype(
+            archetypeID,
+            index,
+            seed
         )
+        if role then return role end
+    end
+    local ordered = PNC.FactionArchetypes
+        and type(PNC.FactionArchetypes.GetMobileRoleOrder) == "function"
+        and PNC.FactionArchetypes.GetMobileRoleOrder(archetypeID) or {}
+    return ordered[index]
+        or PNC.FactionArchetypes.GetDefaultRole(archetypeID)
 end
 
 -- The community role is derived from the faction role instead of a second
@@ -92,7 +78,17 @@ function H.CommunityRole(factionRole)
     return COMMUNITY_ROLE_BY_FACTION_ROLE[factionRole] or "resident"
 end
 
-function H.NPCArchetype(factionArchetypeID)
+function H.NPCArchetype(factionArchetypeID, index, seed)
+    if PNC.FactionArchetypes
+        and type(PNC.FactionArchetypes.ResolveMemberRoleAndArchetype) == "function"
+    then
+        local _, actorArch = PNC.FactionArchetypes.ResolveMemberRoleAndArchetype(
+            factionArchetypeID,
+            index or 1,
+            seed
+        )
+        if actorArch then return actorArch end
+    end
     if factionArchetypeID == "looter" then
         return "scavenger"
     end

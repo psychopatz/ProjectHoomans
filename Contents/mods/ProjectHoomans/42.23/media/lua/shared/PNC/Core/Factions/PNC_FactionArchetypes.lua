@@ -1,5 +1,6 @@
--- Immutable organizational classifications. Phase 5B gives archetypes a
--- narrow tactical policy; this does not simulate raids, trade, or settlements.
+-- Thin Project Hoomans query/extension view over PsychopatzCore's canonical
+-- SurvivorWorld.FactionProfiles registry. Zero duplicate faction definitions
+-- live here; Hoomans attaches only its `ProjectHoomans` behavior/mobile policy.
 
 PNC = PNC or {}
 PNC.FactionArchetypes = PNC.FactionArchetypes or {}
@@ -7,104 +8,35 @@ PNC.FactionArchetypes = PNC.FactionArchetypes or {}
 local Archetypes = PNC.FactionArchetypes
 local CoreProfiles = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldFactionProfiles"
+local LoadoutBuiltins = require "PsychopatzCore/Actors/PsychopatzLoadoutBuiltins"
 local SOURCE_ID = "ProjectHoomans"
 
-local DEFINITIONS = {
+-- Ensure Core's canonical self-registering faction profiles (settler, looter, refugee)
+-- are loaded before attaching Hoomans policy extensions.
+LoadoutBuiltins.EnsureFactionProfiles()
+
+local HOOMANS_EXTENSIONS = {
     settler = {
-        id = "settler",
-        label = "Settlement",
-        description = "A permanent survivor organization attempting to maintain a defended home and stable population.",
-        allowedRoles = {
-            leader = true, trader = true, guard = true, medic = true,
-            farmer = true, builder = true, scavenger = true, cook = true,
-            mechanic = true, civilian = true,
-        },
-        defaultRole = "civilian",
-        behavior = {
-            hostileToOutsiders = false,
-        },
-        policyDefaults = {
-            aggression = 0.30,
-            retaliation = 0.55,
-            caution = 0.55,
-            hospitality = 0.50,
-            opportunism = 0.30,
-            outsiderPolicy = "neutral",
-            warThreshold = 70,
-            peaceThreshold = 25,
-        },
+        behavior = { hostileToOutsiders = false },
         mobile = {
             enabled = false,
-            roleOrder = {
-                "leader", "trader", "guard", "medic", "farmer",
-                "builder", "scavenger", "cook", "mechanic",
-            },
             npcArchetype = "general",
             hostile = false,
         },
     },
     looter = {
-        id = "looter",
-        label = "Looter Settlement",
-        description = "A territorial survivor settlement that commonly relies on coercion, theft, tribute, or raids for resources.",
-        allowedRoles = {
-            leader = true, lieutenant = true, enforcer = true,
-            raider = true, guard = true, scavenger = true,
-            medic = true, civilian = true,
-        },
-        defaultRole = "civilian",
-        behavior = {
-            hostileToOutsiders = false,
-        },
-        policyDefaults = {
-            aggression = 0.75,
-            retaliation = 0.70,
-            caution = 0.35,
-            hospitality = 0.10,
-            opportunism = 0.85,
-            outsiderPolicy = "predatory",
-            warThreshold = 58,
-            peaceThreshold = 20,
-        },
+        behavior = { hostileToOutsiders = false },
         mobile = {
             enabled = true,
-            roleOrder = {
-                "leader", "raider", "enforcer", "scavenger",
-                "guard", "medic",
-            },
             npcArchetype = "scavenger",
             hostile = true,
         },
     },
     refugee = {
-        id = "refugee",
-        label = "Refugee Group",
-        description = "A displaced survivor organization seeking safety, shelter, or a permanent home.",
-        allowedRoles = {
-            leader = true, trader = true, guard = true, medic = true,
-            scavenger = true, caregiver = true, civilian = true,
-        },
-        defaultRole = "civilian",
-        behavior = {
-            hostileToOutsiders = false,
-        },
-        policyDefaults = {
-            aggression = 0.15,
-            retaliation = 0.35,
-            caution = 0.80,
-            hospitality = 0.45,
-            opportunism = 0.25,
-            outsiderPolicy = "cautious",
-            warThreshold = 80,
-            peaceThreshold = 28,
-        },
+        behavior = { hostileToOutsiders = false },
         mobile = {
             enabled = true,
-            roleOrder = {
-                "leader", "trader", "guard", "medic",
-                "caregiver", "scavenger",
-            },
-            npcArchetype = "general",
+            npcArchetype = "drifter",
             hostile = false,
         },
     },
@@ -158,30 +90,24 @@ local function customCount()
     return count
 end
 
-local function corePayload(archetypeID, definition)
-    local capabilities = copy(definition.capabilities)
-    capabilities = type(capabilities) == "table" and capabilities or {}
-    capabilities.mobile = definition.mobile
-        and definition.mobile.enabled == true
-    return {
-        id = archetypeID,
-        label = definition.label,
-        description = definition.description,
-        sourceMod = SOURCE_ID,
-        allowedRoles = definition.allowedRoles,
-        defaultRole = definition.defaultRole,
-        policyDefaults = definition.policyDefaults,
-        capabilities = capabilities,
-        extensions = {
-            [SOURCE_ID] = {
-                behavior = definition.behavior,
-                mobile = definition.mobile,
+for profileID, ext in pairs(HOOMANS_EXTENSIONS) do
+    local coreProfile = CoreProfiles.Get(profileID)
+    if coreProfile then
+        local mobileExt = copy(ext.mobile)
+        mobileExt.roleOrder = copy(coreProfile.roster or {})
+        CoreProfiles.Extend(profileID, {
+            capabilities = { mobile = mobileExt.enabled == true },
+            extensions = {
+                [SOURCE_ID] = {
+                    behavior = copy(ext.behavior),
+                    mobile = mobileExt,
+                },
             },
-        },
-    }
+        })
+    end
 end
 
-local function legacyDefinition(profile)
+local function projectProfile(profile)
     if not profile then return nil end
     local extension = profile.extensions
         and profile.extensions[SOURCE_ID] or {}
@@ -197,7 +123,10 @@ local function legacyDefinition(profile)
             end
         end
     end
-    local mobile = extension.mobile
+    local mobile = copy(extension.mobile)
+    if type(mobile) == "table" and (#(mobile.roleOrder or {}) == 0) then
+        mobile.roleOrder = copy(profile.roster or {})
+    end
     local behavior = extension.behavior or {
         hostileToOutsiders = false,
     }
@@ -207,31 +136,28 @@ local function legacyDefinition(profile)
         description = profile.description,
         allowedRoles = copy(profile.allowedRoles),
         defaultRole = profile.defaultRole,
+        roster = copy(profile.roster or {}),
+        roleArchetypes = copy(profile.roleArchetypes or {}),
+        defaultArchetypeID = profile.defaultArchetypeID or "general",
+        kitModifiers = copy(profile.kitModifiers),
         behavior = copy(behavior),
         policyDefaults = copy(profile.policyDefaults),
         capabilities = copy(profile.capabilities),
         sourceMod = profile.sourceMod,
-        mobile = copy(mobile),
+        mobile = mobile,
     }
 end
 
-for archetypeID, definition in pairs(DEFINITIONS) do
-    local registered, reason = CoreProfiles.Register(
-        archetypeID,
-        corePayload(archetypeID, definition)
-    )
-    if not registered and reason ~= "already_registered" then
-        error("failed to register faction profile "
-            .. tostring(archetypeID) .. ": " .. tostring(reason))
-    end
-end
-
 function Archetypes.Get(archetypeID)
-    return legacyDefinition(CoreProfiles.Get(archetypeID))
+    return projectProfile(CoreProfiles.Get(archetypeID))
 end
 
 function Archetypes.Exists(archetypeID)
     return CoreProfiles.Exists(archetypeID)
+end
+
+function Archetypes.ResolveMemberRoleAndArchetype(archetypeID, memberIndex, seed)
+    return CoreProfiles.ResolveMemberRoleAndArchetype(archetypeID, memberIndex, seed)
 end
 
 function Archetypes.HasCapability(archetypeID, capability)
@@ -255,7 +181,7 @@ end
 function Archetypes.List()
     local output = {}
     for _, profile in ipairs(CoreProfiles.List()) do
-        output[profile.id] = legacyDefinition(profile)
+        output[profile.id] = projectProfile(profile)
     end
     return output
 end
@@ -284,19 +210,24 @@ function Archetypes.SupportsMobile(archetypeID)
 end
 
 function Archetypes.GetMobileRoleOrder(archetypeID)
-    local definition = legacyDefinition(CoreProfiles.Get(archetypeID))
-    local mobile = definition and definition.mobile or nil
-    return mobile and copy(mobile.roleOrder) or nil
+    local definition = projectProfile(CoreProfiles.Get(archetypeID))
+    if not definition then return nil end
+    local mobile = definition.mobile
+    if mobile and type(mobile.roleOrder) == "table" and #mobile.roleOrder > 0 then
+        return copy(mobile.roleOrder)
+    end
+    return copy(definition.roster)
 end
 
 function Archetypes.GetMobileNPCArchetype(archetypeID)
-    local definition = legacyDefinition(CoreProfiles.Get(archetypeID))
-    local mobile = definition and definition.mobile or nil
-    return mobile and mobile.npcArchetype or nil
+    local definition = projectProfile(CoreProfiles.Get(archetypeID))
+    if not definition then return nil end
+    local mobile = definition.mobile
+    return (mobile and mobile.npcArchetype) or definition.defaultArchetypeID or "general"
 end
 
 function Archetypes.IsMobileHostile(archetypeID)
-    local definition = legacyDefinition(CoreProfiles.Get(archetypeID))
+    local definition = projectProfile(CoreProfiles.Get(archetypeID))
     local mobile = definition and definition.mobile or nil
     return mobile and mobile.hostile == true or false
 end
@@ -341,27 +272,29 @@ function Archetypes.Register(archetypeID, definition)
             warThreshold = 70,
             peaceThreshold = 25,
         }
-    local normalized = {
-        id = archetypeID,
+    local mobile = normalizeMobile(definition.mobile, allowedRoles, defaultRole)
+    local capabilities = copy(definition.capabilities)
+    capabilities = type(capabilities) == "table" and capabilities or {}
+    capabilities.mobile = mobile.enabled == true
+    local registered, reason = CoreProfiles.Register(archetypeID, {
         label = tostring(definition.label or archetypeID),
         description = tostring(definition.description or ""),
+        sourceMod = SOURCE_ID,
         allowedRoles = allowedRoles,
         defaultRole = defaultRole,
-        behavior = copy(definition.behavior or {
-            hostileToOutsiders = false,
-        }),
+        roster = copy(definition.roster or mobile.roleOrder),
+        roleArchetypes = copy(definition.roleArchetypes or {}),
+        defaultArchetypeID = definition.defaultArchetypeID or mobile.npcArchetype or "general",
+        kitModifiers = copy(definition.kitModifiers),
         policyDefaults = policyDefaults,
-        capabilities = copy(definition.capabilities),
-        mobile = normalizeMobile(
-            definition.mobile,
-            allowedRoles,
-            defaultRole
-        ),
-    }
-    local registered, reason = CoreProfiles.Register(
-        archetypeID,
-        corePayload(archetypeID, normalized)
-    )
+        capabilities = capabilities,
+        extensions = {
+            [SOURCE_ID] = {
+                behavior = copy(definition.behavior or { hostileToOutsiders = false }),
+                mobile = mobile,
+            },
+        },
+    })
     if not registered then
         return false, reason or "faction_archetype_registration_failed"
     end
@@ -381,7 +314,7 @@ function Archetypes.ResetCustomForTests()
 end
 
 function Archetypes.IsHostileToOutsiders(archetypeID)
-    local definition = legacyDefinition(CoreProfiles.Get(archetypeID))
+    local definition = projectProfile(CoreProfiles.Get(archetypeID))
     return definition ~= nil
         and definition.behavior ~= nil
         and definition.behavior.hostileToOutsiders == true

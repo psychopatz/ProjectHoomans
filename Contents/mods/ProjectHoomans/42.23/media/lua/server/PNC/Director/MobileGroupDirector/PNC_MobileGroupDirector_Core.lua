@@ -124,7 +124,17 @@ function H.ValidRoleOrder(faction, override)
     return output
 end
 
-function H.NPCArchetype(faction)
+function H.NPCArchetype(faction, index, seed)
+    if Archetypes and type(Archetypes.ResolveMemberRoleAndArchetype) == "function"
+        and faction and faction.archetypeID
+    then
+        local _, actorArch = Archetypes.ResolveMemberRoleAndArchetype(
+            faction.archetypeID,
+            index or 1,
+            seed or faction.id
+        )
+        if actorArch then return actorArch end
+    end
     if Archetypes.GetMobileNPCArchetype then
         local configured = Archetypes.GetMobileNPCArchetype(
             faction.archetypeID

@@ -12,8 +12,6 @@ Inventory.Queries = Inventory.Queries or {}
 
 require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Model"
 require "PNC/Core/Inventory/PNC_Inventory/Model/PNC_Inventory_FoodLifecycle"
-require "PNC/Core/Inventory/PNC_Inventory/Equipment/PNC_Inventory_EquipmentPools"
-require "PNC/Core/Inventory/PNC_Inventory/Equipment/PNC_Inventory_EquipmentGeneration"
 require "PNC/Core/Inventory/PNC_Inventory_NativeCapture"
 require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Templates"
 require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Equipment"

@@ -58,14 +58,6 @@ function Settings.PopulationGenerationDistance()
     return populationOption("PopulationGenerationDistance")
 end
 
-function Settings.NPCMeleeWeaponSpawnChance()
-    return Settings.GetNumber("NPCMeleeWeaponSpawnChance", 70, 0, 100)
-end
-
-function Settings.NPCRangedWeaponSpawnChance()
-    return Settings.GetNumber("NPCRangedWeaponSpawnChance", 20, 0, 100)
-end
-
 function Settings.CompanionAmmoRealismEnabled()
     -- Preserve the original key so existing sandbox presets and saves keep
     -- their configured value.

@@ -96,6 +96,7 @@ function Types.NormalizeDefinition(definition)
         semanticCognition = type(def.semanticCognition) == "table"
             and PNC.Core.DeepCopy(def.semanticCognition) or nil,
         factionID = Internal.NormalizeString(def.factionID),
+        factionArchetypeID = Internal.NormalizeString(def.factionArchetypeID),
         membershipStatus = Internal.NormalizeString(def.membershipStatus),
         factionRole = Internal.NormalizeString(def.factionRole),
         factionRank = Internal.NormalizeString(def.factionRank),

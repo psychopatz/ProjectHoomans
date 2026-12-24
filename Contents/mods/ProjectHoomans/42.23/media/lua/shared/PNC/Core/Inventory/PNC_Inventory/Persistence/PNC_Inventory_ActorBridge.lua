@@ -260,6 +260,27 @@ local function desiredContainer(entry)
     return "root"
 end
 
+local function scriptItemExists(fullType)
+    if type(fullType) ~= "string" or fullType == "" then return false end
+    local sm = nil
+    if type(getScriptManager) == "function" then
+        local ok, value = pcall(getScriptManager)
+        if ok and value then sm = value end
+    elseif type(ScriptManager) == "table" and ScriptManager.instance then
+        sm = ScriptManager.instance
+    end
+    if not sm then return true end
+    if type(sm.FindItem) == "function" then
+        local ok, found = pcall(sm.FindItem, sm, fullType)
+        if ok then return found ~= nil end
+    end
+    if type(sm.getItem) == "function" then
+        local ok, found = pcall(sm.getItem, sm, fullType)
+        if ok then return found ~= nil end
+    end
+    return true
+end
+
 function Bridge.HydrateRecord(record, actor)
     if type(record) ~= "table" or type(actor) ~= "table" then
         return nil, "actor_inventory_hydration_input_required"
@@ -276,26 +297,56 @@ function Bridge.HydrateRecord(record, actor)
 
     local entries = ledger:List()
     local byID = {}
+    local droppedPrimary = false
     for _, entry in ipairs(entries) do
-        local spec
-        spec, reason = pncSpec(entry)
-        if not spec then return nil, reason end
-        local item = Internal.createItem(record, inv, spec)
-        if not item then return nil, "hoomans_inventory_item_create_failed" end
-        byID[entry.itemId] = item
+        if not scriptItemExists(entry.fullType) then
+            if entry.equippedSlot == "primary" then
+                droppedPrimary = true
+            end
+        else
+            local spec
+            spec, reason = pncSpec(entry)
+            if not spec then return nil, reason end
+            local item = Internal.createItem(record, inv, spec)
+            if not item then return nil, "hoomans_inventory_item_create_failed" end
+            byID[entry.itemId] = item
+        end
     end
 
     for _, entry in ipairs(entries) do
-        local container = desiredContainer(entry)
-        if container ~= "root" then
-            if Internal.ensureContainer then
-                Internal.ensureContainer(inv, container, 0)
+        if byID[entry.itemId] then
+            local container = desiredContainer(entry)
+            if container ~= "root" then
+                if entry.containerId and not byID[entry.containerId] then
+                    container = "root"
+                else
+                    if Internal.ensureContainer then
+                        Internal.ensureContainer(inv, container, 0)
+                    end
+                    if not Internal.setItemContainer
+                        or not Internal.setItemContainer(
+                            inv, byID[entry.itemId], container)
+                    then
+                        return nil, "hoomans_inventory_container_failed"
+                    end
+                end
             end
-            if not Internal.setItemContainer
-                or not Internal.setItemContainer(
-                    inv, byID[entry.itemId], container)
+        end
+    end
+
+    if droppedPrimary and not (inv.equipped and inv.equipped.primary) then
+        local equip = PNC.Equipment
+        for itemId, item in pairs(inv.items or {}) do
+            if item and item.type and item.bagContainer == nil
+                and item.wornSlot == nil
+                and (item.templateKey == "tmpl:weapon:reserve"
+                    or (equip and type(equip.ResolveWeaponMode) == "function"
+                        and equip.ResolveWeaponMode(item.type) == "melee"))
             then
-                return nil, "hoomans_inventory_container_failed"
+                inv.equipped = inv.equipped or {}
+                inv.equipped.primary = itemId
+                item.equipSlot = "primary"
+                break
             end
         end
     end
@@ -313,6 +364,9 @@ function Bridge.HydrateRecord(record, actor)
 
     if Inventory.SyncEquipmentFromInventory then
         Inventory.SyncEquipmentFromInventory(record)
+    end
+    if type(Inventory.DeriveWeaponMode) == "function" then
+        record.weaponMode = Inventory.DeriveWeaponMode(inv, record.weaponMode)
     end
     if Inventory.RebuildCaches then Inventory.RebuildCaches(record) end
 

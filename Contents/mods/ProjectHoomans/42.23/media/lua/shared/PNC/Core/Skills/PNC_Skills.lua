@@ -56,13 +56,45 @@ local function baseCacheFor(record)
     return runtime.skillBaseCache, runtime
 end
 
+local function inferEquippedMeleeSkill(record)
+    if type(record) ~= "table" then return nil end
+    local candidates = {}
+    local primary = record.equipment and record.equipment.primaryFullType or nil
+    if type(primary) == "string" and primary ~= "" then
+        candidates[#candidates + 1] = primary
+    end
+    local inv = record.inventory
+    if type(inv) == "table" and type(inv.items) == "table" then
+        local eqPrimary = inv.equipped and inv.equipped.primary or nil
+        if eqPrimary and inv.items[eqPrimary] and inv.items[eqPrimary].type then
+            candidates[#candidates + 1] = inv.items[eqPrimary].type
+        end
+        for _, item in pairs(inv.items) do
+            if type(item) == "table" and item.type
+                and (item.templateKey == "tmpl:weapon:reserve" or item.templateKey == "tmpl:weapon:0")
+            then
+                candidates[#candidates + 1] = item.type
+            end
+        end
+    end
+    for i = 1, #candidates do
+        local skill = Curves.ResolveWeaponSkill(candidates[i], "melee")
+        if skill and skill ~= "Aiming" and skill ~= "Strength" then
+            return skill
+        end
+    end
+    return nil
+end
+
 local function getSpecialtyMap(record, runtime)
     if type(record) ~= "table" then return {} end
     if runtime and type(runtime.skillSpecialtyCache) == "table" then
         return runtime.skillSpecialtyCache
     end
+    local meleeSkill = inferEquippedMeleeSkill(record)
+        or MELEE_FOCUS[Identity.Index(record.identitySeed, "melee_focus", #MELEE_FOCUS)]
     local specialty = {
-        melee = MELEE_FOCUS[Identity.Index(record.identitySeed, "melee_focus", #MELEE_FOCUS)],
+        melee = meleeSkill,
         ranged = RANGED_FOCUS[Identity.Index(record.identitySeed, "ranged_focus", #RANGED_FOCUS)],
         weaponMode = tostring(record.weaponMode or "melee"),
     }
@@ -97,7 +129,7 @@ local function resolveBaseLevel(record, skillID)
             level = Identity.Range(record.identitySeed, "skill_focus:Maintenance", 1, 4)
         end
     elseif record.tacticalClass == "hostile" then
-        if specialty.weaponMode == "ranged"
+        if (specialty.weaponMode == "ranged" or specialty.weaponMode == "mixed")
             and (skillID == "Aiming" or skillID == "Reloading")
         then
             level = Identity.Range(record.identitySeed, "skill_focus:" .. tostring(skillID), 3, 6)
@@ -106,8 +138,16 @@ local function resolveBaseLevel(record, skillID)
         elseif lowered == "fitness" or lowered == "strength" then
             level = Identity.Range(record.identitySeed, "skill:" .. tostring(skillID), 2, 5)
         end
-    elseif lowered == "fitness" or lowered == "strength" then
-        level = Identity.Range(record.identitySeed, "skill:" .. tostring(skillID), 1, 3)
+    else
+        if (specialty.weaponMode == "ranged" or specialty.weaponMode == "mixed")
+            and (skillID == "Aiming" or skillID == "Reloading")
+        then
+            level = Identity.Range(record.identitySeed, "skill_focus:" .. tostring(skillID), 2, 5)
+        elseif skillID == specialty.melee then
+            level = Identity.Range(record.identitySeed, "skill_focus:" .. tostring(skillID), 2, 4)
+        elseif lowered == "fitness" or lowered == "strength" then
+            level = Identity.Range(record.identitySeed, "skill:" .. tostring(skillID), 1, 3)
+        end
     end
 
     local archetype = Archetypes and Archetypes.Get

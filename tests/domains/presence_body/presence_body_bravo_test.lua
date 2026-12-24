@@ -1741,12 +1741,10 @@ T.suite("presence_body.presence_body_bravo", function()
         T.truthy(definition, "Core archetype lookup")
         T.equal(definition.id, "medic",
             "Core canonical archetype ID")
-        local bandage
-        for _, item in ipairs(definition.inventory.items) do
-            if item.fullType == "Base.Bandage" then bandage = item end
-        end
-        T.truthy(bandage, "Core item contract full type")
-        T.equal(bandage.quantity, 4, "Core item contract quantity")
+        T.truthy(definition.inventory.kit and definition.inventory.kit.medical,
+            "Core kit contract defines medic medical slot")
+        T.equal(definition.inventory.kit.medical.pool, "medical.field",
+            "Core medic kit uses medical.field pool")
         T.equal(definition.extensions["pnc.role"].allowedJobs.MedicalCare,
             true, "Hoomans pnc.role extension preserved")
 
@@ -1756,11 +1754,14 @@ T.suite("presence_body.presence_body_bravo", function()
         T.truthy(plan, planReason)
         T.equal(plan.archetypeID, "medic",
             "Core plan uses the canonical archetype ID")
-        T.truthy(plan.bagType, "Core plan selects the authored bag choices")
+        T.truthy(plan.bagType, "Core plan selects the authored bag pool")
         T.equal(plan.appearanceItems[1].type, plan.appearanceItems[1].fullType,
             "Core plan exposes canonical appearance item specs")
-        T.equal(plan.inventory.items[2].fullType, "Base.Bandage",
-            "Core plan exposes canonical supply items")
+        local foundDisinf = false
+        for _, item in ipairs(plan.starterItems or {}) do
+            if item.fullType == "Base.Disinfectant" then foundDisinf = true end
+        end
+        T.truthy(foundDisinf, "Core plan resolves medic supply items into starterItems")
 
         local actorRegistry = Actors.NewRegistry()
         local actor, actorReason = actorRegistry:Create({

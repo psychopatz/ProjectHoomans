@@ -129,7 +129,8 @@ function Director.GenerateForFaction(factionID, spec)
     local abstractCount = 0
     local uniqueClaim
     local uniqueDefinition
-    local defaultArchetypeID = H.NPCArchetype(faction)
+    local rosterSeed = spec.generation and spec.generation.seed or faction.id or at
+    local defaultArchetypeID = H.NPCArchetype(faction, 1, rosterSeed)
     local function rollbackCreated(reason)
         local prior
         for _, priorRecord in ipairs(created) do
@@ -171,7 +172,7 @@ function Director.GenerateForFaction(factionID, spec)
         local spawnDefinition = {
             id = plannedActorIDs and plannedActorIDs[index] or nil,
             tacticalClass = "neutral",
-            archetypeID = defaultArchetypeID,
+            archetypeID = H.NPCArchetype(faction, index, rosterSeed),
             x = point.x,
             y = point.y,
             z = point.z,
@@ -182,9 +183,9 @@ function Director.GenerateForFaction(factionID, spec)
                 pathMode = mode,
             }, site),
             forceLive = requestLive and siteLoaded,
-            equipmentSpawnMode = faction.archetypeID == "looter"
-                and "both" or nil,
+            equipmentSpawnMode = nil,
             factionID = faction.id,
+            factionArchetypeID = faction.archetypeID,
             membershipStatus = "member",
             factionRole = H.FactionRole(faction, index, roleOrder),
             factionJoinedAt = at,

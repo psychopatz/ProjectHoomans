@@ -55,6 +55,41 @@ function Wounds.EnsurePhysiology(record)
     return p
 end
 
+local function resolveWornProtection(record)
+    local core = PsychopatzCore
+    local wd = core and (core.WeatherDressing or (core.Actors and core.Actors.WeatherDressing)) or nil
+    if not wd then
+        local ok, loaded = pcall(require, "PsychopatzCore/Actors/PsychopatzWeatherDressing")
+        if ok and type(loaded) == "table" then wd = loaded end
+    end
+    if not wd or type(wd.ComputeProtection) ~= "function" then
+        return 0.45, 0.30
+    end
+    local wornItems = {}
+    local inv = record and record.inventory or nil
+    if type(inv) == "table" and type(inv.worn) == "table" and type(inv.items) == "table" then
+        for slot, itemId in pairs(inv.worn) do
+            local item = inv.items[itemId]
+            if type(item) == "table" and item.type then
+                wornItems[slot] = { fullType = item.type, cond = item.cond }
+            end
+        end
+    elseif type(record) == "table" and type(record.equipment) == "table"
+        and type(record.equipment.worn) == "table"
+    then
+        for slot, ft in pairs(record.equipment.worn) do
+            if type(ft) == "string" and ft ~= "" then
+                wornItems[slot] = ft
+            end
+        end
+    end
+    local overlay = type(record) == "table" and type(record.runtime) == "table"
+        and record.runtime.weatherOverlay or nil
+    local prot = wd.ComputeProtection(wornItems, overlay)
+    return tonumber(prot and prot.insulation) or 0.35,
+        tonumber(prot and prot.waterRes) or 0.20
+end
+
 function Wounds.ResolveEnvironmentExposure(record, envOverride)
     local env = type(envOverride) == "table" and envOverride or {}
     local indoors = env.indoors
@@ -74,8 +109,13 @@ function Wounds.ResolveEnvironmentExposure(record, envOverride)
         or (coreSnap and tonumber(coreSnap.rainIntensity))
         or (cm and cm.getRainIntensity and tonumber(cm:getRainIntensity())) or 0.0
     if indoors then ambientTemp = math.max(ambientTemp, 14.0); rain = 0 end
-    local ins = tonumber(env.clothingInsulation) or 0.45
-    local waterRes = tonumber(env.clothingWaterRes) or 0.30
+    local ins = tonumber(env.clothingInsulation)
+    local waterRes = tonumber(env.clothingWaterRes)
+    if ins == nil or waterRes == nil then
+        local realIns, realWater = resolveWornProtection(record)
+        if ins == nil then ins = realIns end
+        if waterRes == nil then waterRes = realWater end
+    end
     local exertion = tonumber(env.exertion) or 0.15
     return {
         indoors = indoors == true,

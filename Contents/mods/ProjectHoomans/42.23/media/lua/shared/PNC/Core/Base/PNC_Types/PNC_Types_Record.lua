@@ -32,6 +32,8 @@ function Types.NewRecord(definition)
         skillBaseLevels = PNC.Core.DeepCopy(def.skillBaseLevels or {}),
         archetypeID = def.archetypeID,
         archetypeLabel = nil,
+        factionArchetypeID = def.factionArchetypeID,
+        factionRole = def.factionRole,
         tacticalClass = def.tacticalClass,
         isFemale = def.isFemale,
         x = def.x, y = def.y, z = def.z,

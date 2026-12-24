@@ -1,8 +1,8 @@
 -- Lightweight, server-only weather-appropriate dressing for Project Hoomans.
--- Zero ModData bloat: weather band, item thermal cache, and non-owned overlays
--- live strictly in ephemeral memory. Player-owned colonists strictly use owned
--- items from personal inventory and faction storage; non-owned NPCs use an
--- ephemeral Appearance overlay and cleanly revert to their default outfit.
+-- Delegates weather sampling, clothing profile caching, and non-owned dynamic
+-- overlays to PsychopatzCore.Actors.WeatherDressing (zero duplicated pools).
+-- Player-owned colonists strictly use owned items from personal inventory and
+-- faction storage and revert cleanly.
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
@@ -12,57 +12,22 @@ PNC.WeatherDressingService = PNC.WeatherDressingService or {}
 local Service = PNC.WeatherDressingService
 local ActorControl = PNC.ActorControl
     or require "PNC/Core/ActorControl/PNC_ActorControl"
+local CoreWeather = require "PsychopatzCore/Actors/PsychopatzWeatherDressing"
 
-Service.BAND_NORMAL = "NORMAL"
-Service.BAND_RAIN = "RAIN"
-Service.BAND_COLD = "COLD"
-Service.BAND_HOT = "HOT"
+Service.BAND_NORMAL = CoreWeather.BAND_NORMAL
+Service.BAND_RAIN = CoreWeather.BAND_RAIN
+Service.BAND_COLD = CoreWeather.BAND_COLD
+Service.BAND_HOT = CoreWeather.BAND_HOT
 
-Service.SAMPLE_INTERVAL_MS = 10000
+Service.SAMPLE_INTERVAL_MS = CoreWeather.SAMPLE_INTERVAL_MS
 Service.INDOOR_DEBOUNCE_MS = 15000
 Service.MAX_NPCS_PER_TICK = 4
 
-Service.CurrentBand = Service.CurrentBand or Service.BAND_NORMAL
-Service.WeatherRevision = tonumber(Service.WeatherRevision) or 1
-Service.NextSampleAt = tonumber(Service.NextSampleAt) or 0
-Service.ClothingProfileCache = Service.ClothingProfileCache or {}
+Service.CurrentBand = CoreWeather.CurrentBand
+Service.WeatherRevision = CoreWeather.WeatherRevision
+Service.NextSampleAt = CoreWeather.NextSampleAt
+Service.ClothingProfileCache = CoreWeather.ClothingProfileCache
 Service.PumpCursor = tonumber(Service.PumpCursor) or 1
-
-local RAIN_OVERLAY_POOL = {
-    { { type = "Base.PonchoGreen", wornSlot = "Jacket" } },
-    { { type = "Base.PonchoYellow", wornSlot = "Jacket" } },
-    { { type = "Base.Jacket_CoatArmy", wornSlot = "Jacket" } },
-}
-
-local COLD_OVERLAY_POOL = {
-    {
-        { type = "Base.Jacket_Padded", wornSlot = "Jacket" },
-        { type = "Base.Hat_Beany", wornSlot = "Hat" },
-        { type = "Base.Gloves_LeatherGloves", wornSlot = "Hands" },
-    },
-    {
-        { type = "Base.Jacket_PaddedDOWN", wornSlot = "Jacket" },
-        { type = "Base.Hat_WinterHat", wornSlot = "Hat" },
-        { type = "Base.Scarf_White", wornSlot = "Scarf" },
-    },
-}
-
-local HOT_HIDE_SLOTS = {
-    Jacket = true,
-    Jacket_Bulky = true,
-    Sweater = true,
-    Scarf = true,
-    Hands = true,
-}
-
-local WEATHER_SLOTS = {
-    Jacket = true,
-    Jacket_Bulky = true,
-    Sweater = true,
-    Hat = true,
-    Hands = true,
-    Scarf = true,
-}
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -119,45 +84,21 @@ local function isIndoors(zombie)
     return false
 end
 
----Samples ClimateManager once per SAMPLE_INTERVAL_MS with hysteresis.
+local function syncCoreState()
+    Service.CurrentBand = CoreWeather.CurrentBand
+    Service.WeatherRevision = CoreWeather.WeatherRevision
+    Service.NextSampleAt = CoreWeather.NextSampleAt
+    Service.ClothingProfileCache = CoreWeather.ClothingProfileCache
+end
+
+---Samples ClimateManager once per SAMPLE_INTERVAL_MS with hysteresis via Core.
 function Service.SampleWeather(now, override)
-    now = nowMs(now)
-    if not override and now < Service.NextSampleAt then
-        return Service.CurrentBand, Service.WeatherRevision
+    if Service.NextSampleAt == 0 then
+        CoreWeather.NextSampleAt = 0
     end
-    Service.NextSampleAt = now + Service.SAMPLE_INTERVAL_MS
-    local envSvc = not override and PsychopatzCore and PsychopatzCore.Environment or nil
-    local coreSnap = (envSvc and type(envSvc.Get) == "function") and envSvc.Get(false) or nil
-    local cm = (not override and not coreSnap and type(getClimateManager) == "function")
-        and getClimateManager() or nil
-    local tempC = tonumber(override and override.tempC)
-        or (coreSnap and tonumber(coreSnap.temperatureC))
-        or (cm and cm.getTemperature and tonumber(cm:getTemperature())) or 18.0
-    local rain = tonumber(override and override.rain)
-        or (coreSnap and tonumber(coreSnap.rainIntensity))
-        or (cm and cm.getRainIntensity and tonumber(cm:getRainIntensity())) or 0.0
-    local prev = Service.CurrentBand
-    local nextBand = Service.BAND_NORMAL
-
-    if prev == Service.BAND_RAIN and rain > 0.12 then
-        nextBand = Service.BAND_RAIN
-    elseif rain >= 0.25 then
-        nextBand = Service.BAND_RAIN
-    elseif prev == Service.BAND_COLD and tempC < 11.0 then
-        nextBand = Service.BAND_COLD
-    elseif tempC <= 8.0 then
-        nextBand = Service.BAND_COLD
-    elseif prev == Service.BAND_HOT and tempC > 25.0 then
-        nextBand = Service.BAND_HOT
-    elseif tempC >= 28.0 then
-        nextBand = Service.BAND_HOT
-    end
-
-    if nextBand ~= prev then
-        Service.CurrentBand = nextBand
-        Service.WeatherRevision = Service.WeatherRevision + 1
-    end
-    return Service.CurrentBand, Service.WeatherRevision
+    local band, rev = CoreWeather.SampleWeather(nowMs(now), override)
+    syncCoreState()
+    return band, rev
 end
 
 ---O(1) cached rain check with hysteresis, shared by dressing and shelter AI.
@@ -166,51 +107,9 @@ function Service.IsRaining(now, override)
     return band == Service.BAND_RAIN
 end
 
----Lazy-cached clothing thermal/rain/armor profile per item fullType.
+---Lazy-cached clothing thermal/rain/armor profile per item fullType via Core.
 function Service.GetClothingProfile(fullType)
-    local key = tostring(fullType or "")
-    if key == "" then return nil end
-    local cached = Service.ClothingProfileCache[key]
-    if cached ~= nil then
-        return cached ~= false and cached or nil
-    end
-    local sm = ScriptManager and ScriptManager.instance or nil
-    local scriptItem = sm and sm.getItem and sm:getItem(key) or nil
-    if not scriptItem then
-        Service.ClothingProfileCache[key] = false
-        return nil
-    end
-    local bodyLoc = scriptItem.getBodyLocation
-        and tostring(scriptItem:getBodyLocation() or "") or ""
-    if bodyLoc == "" and PNC.Identity and PNC.Identity.Appearance
-        and PNC.Identity.Appearance.ResolveBodyLocation
-    then
-        bodyLoc = tostring(PNC.Identity.Appearance.ResolveBodyLocation(key) or "")
-    end
-    local profile = {
-        fullType = key,
-        slot = bodyLoc,
-        insulation = scriptItem.getInsulation
-            and tonumber(scriptItem:getInsulation()) or 0,
-        waterRes = scriptItem.getWaterResistance
-            and tonumber(scriptItem:getWaterResistance()) or 0,
-        biteDefense = scriptItem.getBiteDefense
-            and tonumber(scriptItem:getBiteDefense()) or 0,
-        scratchDefense = scriptItem.getScratchDefense
-            and tonumber(scriptItem:getScratchDefense()) or 0,
-    }
-    Service.ClothingProfileCache[key] = profile
-    return profile
-end
-
-local function itemMatchesBand(profile, band)
-    if not profile or not WEATHER_SLOTS[profile.slot] then return false, 0 end
-    if band == Service.BAND_RAIN then
-        return profile.waterRes >= 0.45, profile.waterRes
-    elseif band == Service.BAND_COLD then
-        return profile.insulation >= 0.45, profile.insulation
-    end
-    return false, 0
+    return CoreWeather.GetClothingProfile(fullType)
 end
 
 local function refreshLiveVisuals(record, zombie)
@@ -224,8 +123,12 @@ local function refreshLiveVisuals(record, zombie)
         pcall(visuals.ApplyResolvedAppearance, zombie, appearance,
             record and record.isFemale == true, record)
     end
-    if not hasOverlay and PNC.Equipment and type(PNC.Equipment.Apply) == "function" then
-        pcall(PNC.Equipment.Apply, zombie, record)
+    if PNC.Equipment then
+        if not hasOverlay and type(PNC.Equipment.Apply) == "function" then
+            pcall(PNC.Equipment.Apply, zombie, record)
+        elseif hasOverlay and type(PNC.Equipment.ApplyHands) == "function" then
+            pcall(PNC.Equipment.ApplyHands, zombie, record)
+        end
     end
 end
 
@@ -256,8 +159,8 @@ local function tryBorrowFromFactionStorage(record, band)
         end
         local qty = rec and tonumber(rec[C.QUANTITY]) or 0
         if ft and qty >= 1 then
-            local prof = Service.GetClothingProfile(ft)
-            local matches, score = itemMatchesBand(prof, band)
+            local prof = CoreWeather.GetClothingProfile(ft)
+            local matches, score = CoreWeather.ItemMatchesBand(prof, band)
             if matches and (not bestScore or score > bestScore) then
                 bestScore, bestProfile, bestTypeKey = score, prof, rawType
             end
@@ -311,11 +214,13 @@ local function dressOwnedColonist(record, zombie, effectiveBand)
     local bestBySlot = {}
     for itemId, item in pairs(inv.items) do
         if item and item.type and not item.wornSlot then
-            local prof = Service.GetClothingProfile(item.type)
-            local matches, score = itemMatchesBand(prof, effectiveBand)
+            local prof = CoreWeather.GetClothingProfile(item.type)
+            local matches, score = CoreWeather.ItemMatchesBand(prof, effectiveBand)
             if matches then
                 local current = bestBySlot[prof.slot]
-                if not current or score > current.score then
+                if not current or score > current.score
+                    or (score == current.score and tostring(itemId) < tostring(current.itemId))
+                then
                     bestBySlot[prof.slot] = {
                         itemId = itemId, slot = prof.slot,
                         score = score, fullType = item.type,
@@ -368,20 +273,11 @@ local function dressDynamicNPC(record, zombie, effectiveBand)
         end
         return false
     end
-    local seed = math.abs(tonumber(record.identitySeed) or 1)
-    local overlay = nil
-    if effectiveBand == Service.BAND_RAIN then
-        local idx = (seed % #RAIN_OVERLAY_POOL) + 1
-        overlay = { band = effectiveBand, addItems = RAIN_OVERLAY_POOL[idx] }
-    elseif effectiveBand == Service.BAND_COLD then
-        local idx = (seed % #COLD_OVERLAY_POOL) + 1
-        overlay = { band = effectiveBand, addItems = COLD_OVERLAY_POOL[idx] }
-    elseif effectiveBand == Service.BAND_HOT then
-        overlay = { band = effectiveBand, hideSlots = HOT_HIDE_SLOTS }
-    end
     if rt.weatherOverlay and rt.weatherOverlay.band == effectiveBand then
         return false
     end
+    local overlay = CoreWeather.ResolveOverlay(record, effectiveBand)
+    if not overlay then return false end
     rt.weatherOverlay = overlay
     refreshLiveVisuals(record, zombie)
     return true
@@ -443,10 +339,8 @@ function Service.Pump(now)
 end
 
 function Service.Reset()
-    Service.CurrentBand = Service.BAND_NORMAL
-    Service.WeatherRevision = 1
-    Service.NextSampleAt = 0
-    Service.ClothingProfileCache = {}
+    CoreWeather.Reset()
+    syncCoreState()
     Service.PumpCursor = 1
 end
 

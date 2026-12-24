@@ -60,7 +60,8 @@ function H.SpawnCommunityMembers(
     local UniqueRegistry = PNC.UniqueNPCRegistry
     local uniqueClaim
     local uniqueDefinition
-    local defaultArchetypeID = H.NPCArchetype(faction.archetypeID)
+    local rosterSeed = spec.generation and spec.generation.seed or faction.id or at
+    local defaultArchetypeID = H.NPCArchetype(faction.archetypeID, 1, rosterSeed)
     if spec.uniqueNPC ~= false and UniqueRegistry
         and UniqueRegistry.PrepareForGeneration
     then
@@ -77,10 +78,12 @@ function H.SpawnCommunityMembers(
     local index
     for index = 1, count do
         local point = points[index]
+        local memberRole = H.FactionRole(faction.archetypeID, index, rosterSeed)
+        local memberArchetypeID = H.NPCArchetype(faction.archetypeID, index, rosterSeed)
         local spawnDefinition = {
             id = plannedActorIDs and plannedActorIDs[index] or nil,
             tacticalClass = "neutral",
-            archetypeID = defaultArchetypeID,
+            archetypeID = memberArchetypeID,
             x = point.x,
             y = point.y,
             z = point.z,
@@ -96,15 +99,11 @@ function H.SpawnCommunityMembers(
                 radius = site.home.radius,
             },
             forceLive = requestLive and siteLoaded,
-            equipmentSpawnMode =
-                faction.archetypeID == "looter"
-                    and "both" or nil,
+            equipmentSpawnMode = nil,
             factionID = faction.id,
+            factionArchetypeID = faction.archetypeID,
             membershipStatus = "member",
-            factionRole = H.FactionRole(
-                faction.archetypeID,
-                index
-            ),
+            factionRole = memberRole,
             factionJoinedAt = at,
             debug = spec.debug == true,
             generation = spec.generation,

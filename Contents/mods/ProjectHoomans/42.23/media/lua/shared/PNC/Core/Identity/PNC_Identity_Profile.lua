@@ -54,6 +54,10 @@ function Identity.GetCoreArchetypePlan(record)
         actorId = record and record.id or nil,
         identitySeed = record and record.identitySeed or nil,
         identity = record and record.identity or nil,
+        isFemale = record and record.isFemale,
+        factionType = record and record.factionArchetypeID or nil,
+        factionRole = record and record.factionRole or nil,
+        equipmentSpawnMode = record and record.equipmentSpawnMode or nil,
     })
 end
 
