@@ -517,6 +517,34 @@ function Traversal.Arrive(groupOrID, at)
     end
     Store.Emit("GROUP_ARRIVED", { groupId = group.id,
         locationId = target.id, encounters = #reports })
+    if string.lower(tostring(target and target.type or "")) == "rendezvous" then
+        local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+        local leaderRef = group.leaderActorID
+            or (type(group.memberIds) == "table" and group.memberIds[1])
+            or group.id
+        if rv and type(rv.MarkArrived) == "function" then
+            pcall(rv.MarkArrived, leaderRef, at)
+        end
+        local dtWorld = rawget(_G, "DTCommon") and DTCommon.TraderWorld or nil
+        local dtSvc = rawget(_G, "DTCommon") and DTCommon.TraderService or nil
+        if dtWorld and type(dtWorld.MarkRendezvousArrived) == "function"
+            and dtSvc and type(dtSvc.ForEach) == "function" and group.factionId
+        then
+            local matchedTID = nil
+            dtSvc.ForEach(function(tid, rec)
+                if not matchedTID and type(rec) == "table"
+                    and tostring(rec.g or "") == tostring(group.factionId)
+                then
+                    matchedTID = tid
+                end
+            end)
+            if matchedTID then
+                pcall(dtWorld.MarkRendezvousArrived, matchedTID, at)
+            end
+        end
+        Groups.SetState(group, "WAITING", at, at)
+        return true, "rendezvous_waiting", reports
+    end
     if group.mission == "FLEE" then
         local previous = group.previousMission
         Groups.SetMission(group, previous and previous.type or "SCAVENGE", at, true)
@@ -590,6 +618,15 @@ function Traversal.Advance(group, at)
     end
     if group.mobileAmbient and group.state ~= "ACTIVE" then
         return false, "mobile_ambient_hold"
+    end
+    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    if rv and type(rv.IsActorHeld) == "function" then
+        local leaderRef = group.leaderActorID
+            or (type(group.memberIds) == "table" and group.memberIds[1])
+            or group.id
+        if rv.IsActorHeld(leaderRef, at) == true then
+            return false, "rendezvous_waiting_hold"
+        end
     end
     if group.state == "IDLE" or group.state == "ARRIVED"
         or group.state == "WAITING" or group.state == "ACTION_COMPLETE"

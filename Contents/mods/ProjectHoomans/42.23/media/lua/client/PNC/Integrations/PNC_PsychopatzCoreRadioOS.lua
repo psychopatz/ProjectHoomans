@@ -1,24 +1,33 @@
--- Project Hoomans adapter for the Core Radio OS Contacts provider.
--- Discovery remains the authority for names, phases and call requests;
--- this module only translates the bounded client snapshot into Core rows.
+-- Project Hoomans adapter for Core Radio OS (Companions + Discovered Contacts)
+-- and Core ActorInteraction client opener.
+--
+-- Reuses PsychopatzCore.RadioOS.RegisterActorChannelSource + PsychopatzCore.ActorInteraction
+-- so distant/abstract companions (with mutual radio + real RF EffectiveRange) and
+-- discovered settlements/groups share the EXACT same device-anchored Radio OS
+-- conversation UI and channel bridge as DynamicTrading (zero split systems).
+-- Kahlua2-safe Lua 5.1.
 
 PNC = PNC or {}
 
 local loaded, OS = pcall(require,
     "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOS")
-if not loaded or type(OS) ~= "table"
-    or type(OS.RegisterContactProvider) ~= "function"
-then
+if not loaded or type(OS) ~= "table" then
     return nil
 end
 
+local okBridge = pcall(require, "PsychopatzCore/UI/Radio/OS/PsychopatzRadioOSActorBridge")
+local okIX, CoreInteraction = pcall(require, "PsychopatzCore/Actors/PsychopatzActorInteraction")
+
 local ClientState = PNC.Network and PNC.Network.ClientState or {}
 local Presentation = PNC.WorldDiscoveryPresentation
-local PROVIDER_ID = "projecthoomans:contacts"
-local ACTION_ID = "projecthoomans:call_contact"
+
+local COMPANIONS_SOURCE_ID = "projecthoomans:companions"
+local CONTACTS_SOURCE_ID = "projecthoomans:contacts"
+local CALL_ACTION_ID = "projecthoomans:call_contact"
+local HAIL_COMPANION_ACTION_ID = "projecthoomans:hail_companion"
 local MAX_CONTACTS = 64
-local MAX_PAGE_SIZE = 12
 local snapshotRequestStarted = false
+local colonyRequestStarted = false
 
 local function T(key, fallback)
     local translation = PNC.Translation
@@ -28,48 +37,18 @@ local function T(key, fallback)
     return fallback or key or ""
 end
 
+local function currentPlayer()
+    if type(getSpecificPlayer) == "function" then
+        local p = getSpecificPlayer(0)
+        if p then return p end
+    end
+    if type(getPlayer) == "function" then return getPlayer() end
+    return nil
+end
+
 local function currentSnapshot()
     local snapshot = ClientState.worldDiscovery
     return type(snapshot) == "table" and snapshot or nil
-end
-
-local function rowsFromSnapshot(snapshot)
-    local rows = {}
-    local entities = snapshot and snapshot.entities or {}
-    if type(entities) ~= "table" then return rows end
-    for _, entity in ipairs(entities) do
-        if #rows >= MAX_CONTACTS then break end
-        local kind = tostring(entity.kind or "")
-        local entityID = tostring(entity.entityID or "")
-        if kind ~= "" and entityID ~= "" then
-            local title = tostring(entity.name or entityID)
-            if Presentation and Presentation.SignalName then
-                title = Presentation.SignalName(entity)
-            end
-            local status = tostring(entity.phaseName or entity.phase or "unknown")
-            if Presentation and Presentation.Phase then
-                status = Presentation.Phase(entity.phaseName or entity.phase)
-            end
-            rows[#rows + 1] = {
-                id = kind .. ":" .. entityID,
-                title = title,
-                status = status,
-                actions = {
-                    {
-                        id = ACTION_ID,
-                        label = T("UI_PNC_DiscoveryCall",
-                            "Call / triangulate"),
-                    },
-                },
-                capabilities = {
-                    kind = kind,
-                    entityID = entityID,
-                    approximate = entity.approximate == true,
-                },
-            }
-        end
-    end
-    return rows
 end
 
 local function requestInitialSnapshot()
@@ -80,52 +59,66 @@ local function requestInitialSnapshot()
     end
 end
 
-local function listContacts(_, page)
-    local snapshot = currentSnapshot()
-    if not snapshot then requestInitialSnapshot() end
-    local rows = rowsFromSnapshot(snapshot)
-    page = type(page) == "table" and page or {}
-    local offset = math.max(0, math.floor(tonumber(page.offset) or 0))
-    local limit = math.max(1, math.min(MAX_PAGE_SIZE,
-        math.floor(tonumber(page.limit) or MAX_PAGE_SIZE)))
-    local contacts = {}
-    for index = offset + 1, math.min(#rows, offset + limit) do
-        contacts[#contacts + 1] = rows[index]
+local function requestInitialColonyRoster()
+    if colonyRequestStarted then return end
+    local snap = ClientState.colonyManagement or ClientState.colonyBase
+    if type(snap) == "table" and type(snap.people) == "table" then return end
+    if PNC.ColonyManagementClient and type(PNC.ColonyManagementClient.RequestSnapshot) == "function" then
+        colonyRequestStarted = true
+        pcall(PNC.ColonyManagementClient.RequestSnapshot, nil, { "people" })
     end
-    return {
-        contacts = contacts,
-        total = #rows,
-        revision = snapshot and snapshot.revision or 0,
-    }
 end
 
-local function splitContactID(contactID)
-    local value = tostring(contactID or "")
-    local kind, entityID = string.match(value, "^([^:]+):(.+)$")
-    if not kind or not entityID then return nil, nil end
-    return kind, entityID
+local function npcHasEquippedRadio(entry)
+    if type(entry) ~= "table" then return false end
+    if type(entry.radioGear) == "table" and entry.radioGear.equipped == true then
+        return true
+    end
+    local gear = PNC.Equipment and PNC.Equipment.RadioGear or nil
+    if gear and type(gear.HasEquipped) == "function" then
+        local ok, has = pcall(gear.HasEquipped, entry)
+        if ok and has == true then return true end
+    end
+    return false
+end
+
+local function resolveCompanionEntryByID(npcID)
+    npcID = tostring(npcID or "")
+    if npcID == "" then return nil end
+    local snaps = ClientState.npcSnapshots or ClientState.snapshots
+    if type(snaps) == "table" and type(snaps[npcID]) == "table" then
+        return snaps[npcID]
+    end
+    local colony = ClientState.colonyManagement or ClientState.colonyBase
+    if type(colony) == "table" and type(colony.people) == "table" then
+        for i = 1, #colony.people do
+            local p = colony.people[i]
+            if type(p) == "table" and tostring(p.id or "") == npcID then
+                return p
+            end
+        end
+    end
+    if PNC.Registry and type(PNC.Registry.Get) == "function" then
+        local rec = PNC.Registry.Get(npcID)
+        if type(rec) == "table" then return rec end
+    end
+    return nil
 end
 
 local function resolveContactSpeakerEntry(entity)
     if type(entity) ~= "table" then return nil end
-    local cs = PNC.Network and PNC.Network.ClientState or nil
-    local snaps = cs and (cs.npcSnapshots or cs.snapshots) or nil
     local leaderID = tostring(entity.leaderNPCID or entity.leaderActorID or entity.npcID or "")
     local factionID = tostring(entity.factionID or "")
     if leaderID ~= "" then
-        if type(snaps) == "table" and type(snaps[leaderID]) == "table" then
-            return snaps[leaderID]
-        end
-        if PNC.Registry and type(PNC.Registry.Get) == "function" then
-            local rec = PNC.Registry.Get(leaderID)
-            if type(rec) == "table" then return rec end
-        end
+        local found = resolveCompanionEntryByID(leaderID)
+        if found then return found end
         return {
             id = leaderID,
             name = tostring(entity.name or leaderID),
             factionID = factionID ~= "" and factionID or nil,
         }
     end
+    local snaps = ClientState.npcSnapshots or ClientState.snapshots
     if factionID ~= "" and type(snaps) == "table" then
         for _, snap in pairs(snaps) do
             if type(snap) == "table" and snap.alive ~= false
@@ -138,171 +131,295 @@ local function resolveContactSpeakerEntry(entity)
     return nil
 end
 
-local function openContactRadioConversation(entity, freqKhz, sig)
-    local entry = resolveContactSpeakerEntry(entity)
-    if not entry then return false, "contact_speaker_unavailable" end
+local function openRadioConversation(entry, freqKhz, sigMeta, isCompanion)
+    if type(entry) ~= "table" or entry.id == nil then
+        return false, "contact_speaker_unavailable"
+    end
     local conv = PNC.Conversation
     if not conv or type(conv.OpenRadio) ~= "function" then
         return false, "radio_conversation_unavailable"
     end
-    local player = (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
-        or (type(getPlayer) == "function" and getPlayer()) or nil
-    local host, reason = conv.OpenRadio(entry, player, {
+    local host, reason = conv.OpenRadio(entry, currentPlayer(), {
         channelFreqKhz = freqKhz,
-        signalInfo = sig,
+        signalInfo = sigMeta,
+        isCompanion = isCompanion == true,
     })
     return host ~= nil, reason
 end
 
-local function findSnapshotEntity(kind, entityID)
-    local snapshot = currentSnapshot()
-    local entities = snapshot and snapshot.entities or {}
-    for i = 1, #entities do
-        local e = entities[i]
-        if type(e) == "table"
-            and tostring(e.kind or "") == tostring(kind)
-            and tostring(e.entityID or "") == tostring(entityID)
-        then
-            return e
-        end
-    end
-    return nil
-end
-
-local function invokeContact(_, contactID, actionID)
-    if tostring(actionID or "") ~= ACTION_ID then
-        return false, "action_unsupported"
-    end
-    local kind, entityID = splitContactID(contactID)
-    if not kind or not entityID then return false, "invalid_contact" end
-    local entity = findSnapshotEntity(kind, entityID)
-    if entity then
-        local opened = openContactRadioConversation(entity, nil, nil)
-        if opened then
-            if PNC.Client and PNC.Client.RequestWorldDiscovery then
-                pcall(PNC.Client.RequestWorldDiscovery, "call_contact", {
-                    kind = kind,
-                    entityID = entityID,
-                })
-            end
-            return true, "radio_conversation_opened"
-        end
-    end
-    if not PNC.Client or not PNC.Client.RequestWorldDiscovery then
-        return false, "discovery_service_unavailable"
-    end
-    local sent, payload = PNC.Client.RequestWorldDiscovery("call_contact", {
-        kind = kind,
-        entityID = entityID,
+-- Register unified Core ActorInteraction client opener for ProjectHoomans actors
+-- (both live and abstract companions/contacts open the exact same device-anchored UI).
+if okIX and type(CoreInteraction) == "table"
+    and type(CoreInteraction.RegisterClientOpener) == "function"
+then
+    CoreInteraction.RegisterClientOpener("projecthoomans:actor", {
+        ownerMod = "ProjectHoomans",
+        priority = 60,
+        matches = function(outcome)
+            return type(outcome) == "table"
+                and (outcome.domain == "projecthoomans:actor" or outcome.policyID == "projecthoomans:actor")
+        end,
+        open = function(outcome)
+            local pd = type(outcome.policyData) == "table" and outcome.policyData or {}
+            local npcID = tostring(pd.npcID or outcome.actorID or outcome.targetID or "")
+            local entry = resolveCompanionEntryByID(npcID) or {
+                id = npcID,
+                name = tostring(outcome.displayName or pd.displayName or npcID),
+                recruited = pd.isCompanion == true,
+            }
+            return openRadioConversation(
+                entry,
+                outcome.channelFreqKhz,
+                outcome.signalInfo,
+                pd.isCompanion == true or entry.recruited == true
+            )
+        end,
     })
-    if sent == false then return false, payload or "request_failed" end
-    return true, payload
 end
 
-local definition = {
-    id = PROVIDER_ID,
-    ownerModID = "ProjectHoomans",
-    order = 20,
-    isAvailable = function()
-        return PNC.Client and PNC.Client.RequestWorldDiscovery ~= nil
-    end,
-    list = listContacts,
-    invoke = invokeContact,
-    onRefresh = function()
-        snapshotRequestStarted = false
-    end,
-}
+-- Build unified companion list merging MP colonyManagement.people + snapshots + SP registry.
+-- Enforces mutual radio requirement: only companions carrying radio gear appear.
+local function listRadioCompanions(context)
+    requestInitialColonyRoster()
+    local player = (context and context.player) or currentPlayer()
+    local auth = PNC.ClientCompanionAuthority
+    local seen = {}
+    local rows = {}
 
-if OS.UnregisterContactProvider then OS.UnregisterContactProvider(PROVIDER_ID) end
-OS.RegisterContactProvider(definition)
+    local function consider(raw)
+        if type(raw) ~= "table" or raw.id == nil or raw.alive == false then return end
+        local id = tostring(raw.id)
+        if id == "" or seen[id] then return end
+        local isComp = (raw.recruited == true or raw.colonyOwned == true or raw.followingCurrentPlayer ~= nil)
+            or (auth and type(auth.IsCompanion) == "function" and auth.IsCompanion(raw) == true)
+        if not isComp then return end
+        if player and auth and type(auth.IsOwnedByPlayer) == "function"
+            and raw.followingCurrentPlayer == nil
+            and auth.IsOwnedByPlayer(raw, player) ~= true
+        then
+            return
+        end
+        if not npcHasEquippedRadio(raw) then return end
+        seen[id] = true
 
--- Unified Radio OS SignalProvider for discovered ProjectHoomans settlements and
--- mobile groups so hailing their channel (`CAL`) opens the exact same Core
--- radio-anchored conversation UI (`PsychopatzCore.Conversation.Inline`) as DT.
-local freqLoaded, Frequencies = pcall(require,
-    "PsychopatzCore/Radio/RadioFrequencies/PsychopatzRadioFrequencies")
-if not freqLoaded or type(Frequencies) ~= "table" then
-    Frequencies = PsychopatzCore and PsychopatzCore.RadioFrequencies or nil
+        local x = tonumber(raw.x) or (type(raw.location) == "table" and tonumber(raw.location.x)) or nil
+        local y = tonumber(raw.y) or (type(raw.location) == "table" and tonumber(raw.location.y)) or nil
+        local body = PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function"
+            and PNC.Registry.GetLiveZombie(id) or nil
+        if body and type(body.getX) == "function" and type(body.getY) == "function" then
+            local okX, bx = pcall(body.getX, body)
+            local okY, by = pcall(body.getY, body)
+            if okX and okY and tonumber(bx) and tonumber(by) then
+                x, y = tonumber(bx), tonumber(by)
+            end
+        end
+
+        local status = "READY"
+        local orderKind = type(raw.order) == "table" and tostring(raw.order.kind or "") or tostring(raw.orderKind or "")
+        if orderKind == "travel" or tostring(raw.activity or "") == "traveling" then
+            status = "EN ROUTE"
+        elseif orderKind == "colony_home" or tostring(raw.presenceState or "") == "abstract" then
+            status = "AT BASE"
+        elseif body ~= nil then
+            status = "NEARBY"
+        end
+        local name = (type(raw.identity) == "table" and raw.identity.displayName)
+            or raw.displayName or raw.name or id
+        rows[#rows + 1] = {
+            id = id,
+            actorID = id,
+            npcID = id,
+            targetID = id,
+            title = tostring(name),
+            status = status,
+            x = x,
+            y = y,
+            identified = true,
+            category = "companion",
+            priority = 110,
+            actions = {
+                {
+                    id = HAIL_COMPANION_ACTION_ID,
+                    label = T("UI_PNC_RadioHailCompanion", "Hail Companion"),
+                },
+            },
+            capabilities = {
+                remote = true,
+                talk = true,
+                companion = true,
+                npcID = id,
+                actorID = id,
+            },
+            _raw = raw,
+        }
+    end
+
+    -- 1. Colony management snapshot (works identically in SP and Dedicated MP for abstract colonists!)
+    local colony = ClientState.colonyManagement or ClientState.colonyBase
+    if type(colony) == "table" and type(colony.people) == "table" then
+        for i = 1, #colony.people do consider(colony.people[i]) end
+    end
+    -- 2. Replicated NPC snapshots
+    local snaps = ClientState.npcSnapshots or ClientState.snapshots
+    if type(snaps) == "table" then
+        for _, snap in pairs(snaps) do consider(snap) end
+    end
+    -- 3. Local SP authority registry fallback
+    if PNC.Registry and type(PNC.Registry.Data) == "table" then
+        for _, rec in pairs(PNC.Registry.Data) do consider(rec) end
+    end
+    return rows
 end
-local contactFreqCache = {}
 
-local function listHoomansContactSignals()
+local function listDiscoveredContacts()
     local snapshot = currentSnapshot()
     if not snapshot then
         requestInitialSnapshot()
         return {}
     end
     local entities = snapshot.entities or {}
-    if #entities == 0 then return {} end
-    local ids = {}
-    local byID = {}
+    local rows = {}
     for i = 1, math.min(#entities, MAX_CONTACTS) do
-        local e = entities[i]
-        local kind = tostring(e and e.kind or "")
-        local entityID = tostring(e and e.entityID or "")
+        local entity = entities[i]
+        local kind = tostring(entity and entity.kind or "")
+        local entityID = tostring(entity and entity.entityID or "")
         if kind ~= "" and entityID ~= "" then
-            local key = kind .. ":" .. entityID
-            ids[#ids + 1] = key
-            byID[key] = e
-        end
-    end
-    if #ids == 0 then return {} end
-    local allocated = Frequencies and type(Frequencies.AllocateUnique) == "function"
-        and Frequencies.AllocateUnique(ids, {
-            minimum = 88.4,
-            maximum = 107.8,
-            step = 0.2,
-            namespace = "projecthoomans:contacts",
-            existing = contactFreqCache,
-        }) or {}
-    local signals = {}
-    for i = 1, #ids do
-        local key = ids[i]
-        local mhz = tonumber(allocated[key])
-        if mhz then
-            contactFreqCache[key] = mhz
-            local entity = byID[key]
-            local freqKhz = math.floor(mhz * 1000 + 0.5)
-            local title = Presentation and Presentation.SignalName
-                and Presentation.SignalName(entity)
-                or tostring(entity.name or key)
-            signals[#signals + 1] = {
-                id = "pnc:contact:" .. key,
-                freqKhz = freqKhz,
-                persistence = "persistent",
-                priority = 90,
-                category = "survivor",
+            local title = tostring(entity.name or entityID)
+            if Presentation and Presentation.SignalName then
+                title = Presentation.SignalName(entity)
+            end
+            local status = tostring(entity.phaseName or entity.phase or "unknown")
+            if Presentation and Presentation.Phase then
+                status = Presentation.Phase(entity.phaseName or entity.phase)
+            end
+            rows[#rows + 1] = {
+                id = kind .. ":" .. entityID,
+                actorID = entity.leaderNPCID or entity.leaderActorID or entity.npcID,
                 title = title,
+                status = status,
                 x = tonumber(entity.x),
                 y = tonumber(entity.y),
-                global = (tonumber(entity.x) == nil or tonumber(entity.y) == nil),
-                canSave = true,
-                onContact = function(_, _, sig)
-                    local opened = openContactRadioConversation(entity, freqKhz, sig)
-                    if PNC.Client and PNC.Client.RequestWorldDiscovery then
-                        pcall(PNC.Client.RequestWorldDiscovery, "call_contact", {
-                            kind = entity.kind,
-                            entityID = entity.entityID,
-                        })
-                    end
-                    return opened or true, opened and "radio_conversation_opened" or "contact_called"
-                end,
+                category = "survivor",
+                priority = 90,
+                actions = {
+                    {
+                        id = CALL_ACTION_ID,
+                        label = T("UI_PNC_DiscoveryCall", "Call / triangulate"),
+                    },
+                },
+                capabilities = {
+                    kind = kind,
+                    entityID = entityID,
+                    approximate = entity.approximate == true,
+                },
+                _entity = entity,
             }
         end
     end
-    return signals
+    return rows
 end
 
-if type(OS.RegisterSignalProvider) == "function" then
-    if OS.UnregisterSignalProvider then
-        OS.UnregisterSignalProvider(PROVIDER_ID)
-    end
-    OS.RegisterSignalProvider({
-        id = PROVIDER_ID,
+if okBridge and type(OS.RegisterActorChannelSource) == "function" then
+    -- 1. Companions channel source (mutual radio + real RF EffectiveRange)
+    OS.RegisterActorChannelSource(COMPANIONS_SOURCE_ID, {
         ownerModID = "ProjectHoomans",
+        domain = "projecthoomans:actor",
+        order = 15,
+        signalOrder = 15,
+        contactOrder = 15,
+        signalPrefix = "pnc:companion:",
+        freqNamespace = "projecthoomans:companions",
+        hailActionID = HAIL_COMPANION_ACTION_ID,
+        hailActionLabel = T("UI_PNC_RadioHailCompanion", "Hail Companion"),
+        enforceRangeInContacts = true,
+        isAvailable = function(context)
+            return context == nil or context.active ~= false
+        end,
+        listActors = listRadioCompanions,
+        onHail = function(entry, freqKhz, sigMeta)
+            if okIX and type(CoreInteraction) == "table"
+                and type(CoreInteraction.Request) == "function"
+                and CoreInteraction._policies
+                and CoreInteraction._policies["projecthoomans:actor"] ~= nil
+            then
+                return CoreInteraction.Request({
+                    domain = "projecthoomans:actor",
+                    targetID = entry.id,
+                    actorID = entry.actorID or entry.id,
+                    npcID = entry.npcID or entry.id,
+                    action = "talk",
+                    medium = "radio",
+                    mode = "radio",
+                    displayName = entry.title,
+                    channelFreqKhz = freqKhz,
+                    signalInfo = sigMeta,
+                })
+            end
+            return openRadioConversation(entry._raw or entry, freqKhz, sigMeta, true)
+        end,
+        onRefresh = function()
+            colonyRequestStarted = false
+        end,
+    })
+
+    -- 2. Discovered settlements & mobile groups channel source
+    OS.RegisterActorChannelSource(CONTACTS_SOURCE_ID, {
+        ownerModID = "ProjectHoomans",
+        domain = "projecthoomans:actor",
         order = 35,
-        list = listHoomansContactSignals,
+        signalOrder = 35,
+        contactOrder = 20,
+        signalPrefix = "pnc:contact:",
+        freqNamespace = "projecthoomans:contacts",
+        hailActionID = CALL_ACTION_ID,
+        hailActionLabel = T("UI_PNC_DiscoveryCall", "Call / triangulate"),
+        isAvailable = function()
+            return PNC.Client and PNC.Client.RequestWorldDiscovery ~= nil
+        end,
+        listActors = listDiscoveredContacts,
+        onHail = function(entry, freqKhz, sigMeta)
+            local entity = entry._entity
+            local opened = false
+            if entity then
+                local speakerEntry = resolveContactSpeakerEntry(entity)
+                if speakerEntry then
+                    opened = openRadioConversation(speakerEntry, freqKhz, sigMeta, false) == true
+                end
+                if PNC.Client and PNC.Client.RequestWorldDiscovery then
+                    pcall(PNC.Client.RequestWorldDiscovery, "call_contact", {
+                        kind = entity.kind,
+                        entityID = entity.entityID,
+                    })
+                end
+            end
+            return opened or true, opened and "radio_conversation_opened" or "contact_called"
+        end,
+        onInvoke = function(entry, actionID, freqKhz, sigMeta)
+            if tostring(actionID or "") ~= CALL_ACTION_ID then
+                return false, "action_unsupported"
+            end
+            local entity = entry._entity
+            if not entity then return false, "invalid_contact" end
+            local speakerEntry = resolveContactSpeakerEntry(entity)
+            local opened = speakerEntry and openRadioConversation(speakerEntry, freqKhz, sigMeta, false) == true
+            if PNC.Client and PNC.Client.RequestWorldDiscovery then
+                local sent, payload = PNC.Client.RequestWorldDiscovery("call_contact", {
+                    kind = entity.kind,
+                    entityID = entity.entityID,
+                })
+                if opened then return true, "radio_conversation_opened" end
+                if sent == false then return false, payload or "request_failed" end
+                return true, payload
+            end
+            return opened == true, opened and "radio_conversation_opened" or "discovery_service_unavailable"
+        end,
+        onRefresh = function()
+            snapshotRequestStarted = false
+        end,
     })
 end
 
-return definition
+return {
+    companionsSourceID = COMPANIONS_SOURCE_ID,
+    contactsSourceID = CONTACTS_SOURCE_ID,
+}

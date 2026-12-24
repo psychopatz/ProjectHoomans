@@ -54,6 +54,10 @@ local REASONS = {
         key = "UI_PNC_RadioRelay_ReasonNpcRadio",
         fallback = "This colonist has no walkie-talkie equipped.",
     },
+    out_of_radio_range = {
+        key = "UI_PNC_RadioRelay_ReasonOutOfRange",
+        fallback = "Out of radio range - move closer or use a stronger radio.",
+    },
 }
 
 Gate.REASONS = REASONS
@@ -69,6 +73,7 @@ function Gate.Evaluate(facts)
     if facts.relayAllowed ~= true then return false, "relay_not_allowed" end
     if facts.playerRadio ~= true then return false, "player_radio_inactive" end
     if facts.npcRadio ~= true then return false, "npc_radio_missing" end
+    if facts.inRadioRange == false then return false, "out_of_radio_range" end
     return true, Gate.RELAY
 end
 

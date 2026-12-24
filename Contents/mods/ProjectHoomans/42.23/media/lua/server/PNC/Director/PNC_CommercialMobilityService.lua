@@ -171,6 +171,13 @@ local function isEligibleFaction(faction, at, options)
     then
         return false, "commercial_visit_active"
     end
+    local rv = PsychopatzCore and PsychopatzCore.ActorRendezvous or nil
+    if rv and type(rv.IsActorHeld) == "function" then
+        local holdRef = faction.leaderNPCID or faction.id
+        if rv.IsActorHeld(holdRef, at) == true then
+            return false, "rendezvous_waiting_hold"
+        end
+    end
     if mobile.activity ~= nil
         and mobile.activity
             ~= Constants.MOBILE_ACTIVITY_STREET_ROAMING
@@ -390,10 +397,20 @@ function Service.StartPositionTravel(factionOrID, position, at, options)
         return false, "traversal_unavailable"
     end
 
-    -- Mirror MobileGroupDirector.StartSettlementTravel: abstract live members
-    -- so the whole caravan moves together via the unified traversal engine.
+    -- If live members are already within rendezvous standoff range (<= 45 tiles),
+    -- do not poof-abstract them — mark them waiting immediately so the player
+    -- can walk right up and trade.
     local hadLiveMembers = groups.HasLiveMembers and groups.HasLiveMembers(group) == true
     local live = hadLiveMembers
+    if live and type(group.location) == "table"
+        and tonumber(group.location.x) ~= nil and tonumber(group.location.y) ~= nil
+    then
+        local dx = tonumber(group.location.x) - px
+        local dy = tonumber(group.location.y) - py
+        if (dx * dx + dy * dy) <= (45 * 45) then
+            return true, "waiting"
+        end
+    end
     group.mobileAmbient = false
     group.ambientObjective = nil
     if live and PNC.Presence and type(PNC.Presence.Abstract) == "function" then

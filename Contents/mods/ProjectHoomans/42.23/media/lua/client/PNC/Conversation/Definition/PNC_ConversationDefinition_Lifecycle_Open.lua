@@ -211,7 +211,87 @@ function Conversation.OpenRadio(entry, player, radioOpts)
     definition.draggable = false
     definition.context = type(definition.context) == "table" and definition.context or {}
     definition.context.channel = "radio"
+    definition.context.channelMedium = "radio"
+    definition.context.channelRemote = true
+    definition.context.abstractConversation = true
     definition.context.signalInfo = radioOpts.signalInfo
+
+    -- Inject radio-bridge companion choices (reusing existing HomeDutyService
+    -- follow / return-home actions with zero split movement systems).
+    local isCompanion = radioOpts.isCompanion == true
+        or entry.recruited == true
+        or entry.colonyOwned == true
+        or (PNC.ClientCompanionAuthority
+            and type(PNC.ClientCompanionAuthority.IsCompanion) == "function"
+            and PNC.ClientCompanionAuthority.IsCompanion(entry) == true)
+    if isCompanion and type(definition.nodes) == "table"
+        and type(definition.nodes.greeting) == "table"
+    then
+        local existing = type(definition.nodes.greeting.choices) == "table"
+            and definition.nodes.greeting.choices or {}
+        local sig = type(radioOpts.signalInfo) == "table" and radioOpts.signalInfo or nil
+        local function formatCheckIn()
+            local statusLabel = tostring(entry.activity or entry.job or entry.presenceState or "holding steady")
+            local healthLabel = type(entry.health) == "string" and entry.health
+                or (type(entry.health) == "table" and entry.health.state) or "alright"
+            local locHint = (sig and sig.bearing and sig.distBand and sig.bearing ~= "HERE")
+                and ("about " .. tostring(sig.distBand) .. " " .. tostring(sig.bearing) .. " of you")
+                or "not far from your grid"
+            return "Copy - I'm " .. locHint .. ", " .. statusLabel .. ". Feeling " .. tostring(healthLabel) .. "."
+        end
+        local radioChoices = {
+            {
+                id = "pnc.radio.follow_me",
+                text = "Head my way (Follow me)",
+                utterance = "Pack up and head toward my position.",
+                order = 5,
+                response = function()
+                    if PNC.Client and type(PNC.Client.RequestColonyAction) == "function" then
+                        local ok, reason = PNC.Client.RequestColonyAction("colonist_follow", { npcID = npcID })
+                        if ok then
+                            return "Copy that - heading toward your coordinates now."
+                        end
+                        if tostring(reason or "") == "WORK_ORDER_IN_PROGRESS" then
+                            return "Hands are full finishing a build here - call back once I'm clear."
+                        end
+                        return "Can't break away right now (" .. tostring(reason or "busy") .. ")."
+                    end
+                    return "Can't lock onto your channel right now."
+                end,
+            },
+            {
+                id = "pnc.radio.return_home",
+                text = "Head back to base",
+                utterance = "Fall back to base when you can.",
+                order = 6,
+                response = function()
+                    if PNC.Client and type(PNC.Client.RequestColonyAction) == "function" then
+                        local ok, reason = PNC.Client.RequestColonyAction("colonist_home", { npcID = npcID })
+                        if ok then
+                            return "Roger - heading back to base now."
+                        end
+                        return "Can't head back right now (" .. tostring(reason or "no_base") .. ")."
+                    end
+                    return "Radio relay unavailable right now."
+                end,
+            },
+            {
+                id = "pnc.radio.check_in",
+                text = "Report in (status & location)",
+                utterance = "Status check - where are you and how are you holding up?",
+                order = 7,
+                response = formatCheckIn,
+            },
+        }
+        for i = 1, #existing do
+            radioChoices[#radioChoices + 1] = existing[i]
+        end
+        definition.nodes.greeting.choices = radioChoices
+        if type(definition.nodes.menu) == "table" then
+            definition.nodes.menu.choices = radioChoices
+        end
+    end
+
     definition.onInlineSubmit = function(owner, value, widget)
         local input = PNC.ConvoEngine and PNC.ConvoEngine.DialogueInput or nil
         if input and type(input.Submit) == "function" then

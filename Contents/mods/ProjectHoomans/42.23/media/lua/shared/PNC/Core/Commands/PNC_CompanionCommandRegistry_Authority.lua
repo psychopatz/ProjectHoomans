@@ -144,10 +144,21 @@ local function playerRadioActive(player)
     return ok and device ~= nil
 end
 
+local function isWithinRadioRange(player, record)
+    local deviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState or nil
+    if not deviceState or type(deviceState.IsWithinEffectiveRange) ~= "function" then
+        return true
+    end
+    local x, y = livePosition(record)
+    if x == nil or y == nil then return true end
+    local ok, inRange = pcall(deviceState.IsWithinEffectiveRange, player, x, y)
+    if not ok then return true end
+    return inRange ~= false
+end
+
 -- Radio relay lets an owner reach commands, including Follow Me, when they
 -- are out of earshot, on another floor, or currently abstract, provided both
--- ends carry working radio gear. Only definitions that opt in with
--- radioRelay = true are eligible for this path.
+-- ends carry working radio gear and the target is within effective RF range.
 function Commands.CanRelayCommand(record, player, definition)
     local gate = PNC.CommandRelayGate
     local radioGear
@@ -158,15 +169,17 @@ function Commands.CanRelayCommand(record, player, definition)
         return false, "relay_not_allowed"
     end
     radioGear = Equipment and Equipment.RadioGear or nil
+    local hasPlayerRadio = playerRadioActive(player)
     return gate.Evaluate({
         companion = Commands.IsCompanion(record) == true,
         owned = Commands.IsOwnedByPlayer(record, player) == true,
         dead = record ~= nil and record.alive == false,
         reachableDirectly = false,
         relayAllowed = true,
-        playerRadio = playerRadioActive(player),
+        playerRadio = hasPlayerRadio,
         npcRadio = radioGear and type(radioGear.HasEquipped) == "function"
             and radioGear.HasEquipped(record) == true or false,
+        inRadioRange = hasPlayerRadio and isWithinRadioRange(player, record) or false,
     })
 end
 

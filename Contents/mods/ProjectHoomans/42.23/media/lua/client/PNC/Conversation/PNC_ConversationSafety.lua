@@ -49,6 +49,19 @@ local function isAbstractConversation(spec, record)
     local context = spec and spec.context or {}
     local entry = context.entry or {}
     record = record or entry.record
+    if type(spec) == "table" and (tostring(spec.mode or "") == "radio"
+        or tostring(spec.surfaceProfile or "") == "radio"
+        or tostring(spec.surface or "") == "inline_radio"
+        or (type(spec.channel) == "table" and spec.channel.isRemote == true))
+    then
+        return true
+    end
+    if tostring(context.channel or "") == "radio"
+        or tostring(context.channelMedium or "") == "radio"
+        or context.channelRemote == true
+    then
+        return true
+    end
     return context.abstractConversation == true
         or entry.abstractOnly == true
         or type(record) == "table"

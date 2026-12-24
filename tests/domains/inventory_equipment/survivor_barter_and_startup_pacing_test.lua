@@ -249,6 +249,37 @@ T.suite("inventory_equipment.survivor_barter_and_startup_pacing", function()
 
         _G.getScriptManager = prevSM
     end)
+
+    T.test("companion_radio_relay_enforces_rf_range_and_radio_safety_allows_abstract", function()
+        T.addPackagePaths()
+        local Gate = require "PNC/Core/Commands/PNC_CompanionCommandRelayGate"
+        local okIn, modeIn = Gate.Evaluate({
+            companion = true, owned = true, dead = false,
+            reachableDirectly = false, relayAllowed = true,
+            playerRadio = true, npcRadio = true, inRadioRange = true,
+        })
+        T.equal(okIn, true, "companion in RF range passes CommandRelayGate")
+        T.equal(modeIn, Gate.RELAY, "returns radio_relay verdict")
+
+        local okOut, reasonOut = Gate.Evaluate({
+            companion = true, owned = true, dead = false,
+            reachableDirectly = false, relayAllowed = true,
+            playerRadio = true, npcRadio = true, inRadioRange = false,
+        })
+        T.equal(okOut, false, "companion beyond walkie RF EffectiveRange rejected cleanly")
+        T.equal(reasonOut, "out_of_radio_range", "clear out_of_radio_range reason")
+
+        -- Verify PNC_ConversationSafety treats radio mode as remote/abstract-safe
+        local safetySrc = T.read("ProjectHoomans", "client", "PNC/Conversation/PNC_ConversationSafety.lua")
+        T.contains(safetySrc, 'tostring(spec.mode or "") == "radio"',
+            "PNC_ConversationSafety allows remote radio conversations for abstract companions")
+
+        -- Verify PNC_CommercialMobilityService & AbstractTraversal honor Core ActorRendezvous holds
+        local mobSrc = T.read("ProjectHoomans", "server", "PNC/Director/PNC_CommercialMobilityService.lua")
+        T.contains(mobSrc, "rendezvous_waiting_hold", "CommercialMobilityService respects ActorRendezvous hold")
+        local travSrc = T.read("ProjectHoomans", "server", "PNC/Director/AbstractTraversal/PNC_AbstractTraversal_Travel.lua")
+        T.contains(travSrc, "MarkRendezvousArrived", "AbstractTraversal notifies DTCommon/Core on rendezvous arrival")
+    end)
 end)
 
 return T.finish("inventory_equipment.survivor_barter_and_startup_pacing")

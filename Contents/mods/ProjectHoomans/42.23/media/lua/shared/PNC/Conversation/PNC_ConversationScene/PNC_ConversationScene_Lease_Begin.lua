@@ -36,7 +36,9 @@ function Scene.Begin(record, zombie, player, token, options)
     local previousProcessedRequests
     local activeTravelHeartbeat
     options, maximumDistance, dangerRadius = sceneOptions(options)
-    local abstract = isAbstractRecord(record)
+    local remoteRadio = type(options) == "table"
+        and (options.remoteRadio == true or tostring(options.mode or "") == "radio")
+    local abstract = remoteRadio or isAbstractRecord(record)
     guardThreats = not abstract and options.guardThreats ~= false
     enforceDistance = not abstract and options.enforceDistance ~= false
     if not record or record.alive == false
@@ -48,7 +50,7 @@ function Scene.Begin(record, zombie, player, token, options)
     currentTime = Internal.Now()
     token = tostring(token or "")
     current = record.runtime.conversationLease
-    if abstract and not (
+    if abstract and not remoteRadio and not (
         current
         and tostring(current.token or "") == token
         and playerOwnsLease(player, current)
