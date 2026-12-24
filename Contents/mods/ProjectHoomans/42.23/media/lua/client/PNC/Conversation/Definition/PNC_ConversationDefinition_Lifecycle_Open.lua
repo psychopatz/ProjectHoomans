@@ -178,3 +178,60 @@ function Conversation.Open(entry, player, forcedTime)
     end
     return view
 end
+
+-- Unified Radio OS conversation entry point for ProjectHoomans contacts.
+-- Opens the EXACT same Core PsychopatzCore.Conversation.OpenInline(spec) shell
+-- anchored to the walkie-talkie/HAM device as DynamicTrading (zero split UI).
+function Conversation.OpenRadio(entry, player, radioOpts)
+    radioOpts = type(radioOpts) == "table" and radioOpts or {}
+    if type(entry) ~= "table" or entry.id == nil then
+        return nil, "npc_entry_required"
+    end
+    player = player
+        or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+        or (type(getPlayer) == "function" and getPlayer())
+        or nil
+    local npcID = tostring(entry.id)
+    local coreConv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    if not coreConv or type(coreConv.OpenInline) ~= "function" then
+        local ok, loaded = pcall(require, "PsychopatzCore/UI/Conversation/PsychopatzConversation")
+        coreConv = (ok and type(loaded) == "table" and loaded) or (PsychopatzCore and PsychopatzCore.Conversation)
+    end
+    if not coreConv or type(coreConv.OpenInline) ~= "function" then
+        return nil, "core_open_inline_unavailable"
+    end
+
+    local definition = Conversation.BuildDefinition(entry, player, nil, nil)
+    definition.mode = "radio"
+    definition.surface = "inline_radio"
+    definition.surfaceProfile = "radio"
+    definition.channelFreqKhz = tonumber(radioOpts.channelFreqKhz) or nil
+    definition.signalInfo = radioOpts.signalInfo
+    definition.maxTranscriptLines = 4
+    definition.draggable = false
+    definition.context = type(definition.context) == "table" and definition.context or {}
+    definition.context.channel = "radio"
+    definition.context.signalInfo = radioOpts.signalInfo
+    definition.onInlineSubmit = function(owner, value, widget)
+        local input = PNC.ConvoEngine and PNC.ConvoEngine.DialogueInput or nil
+        if input and type(input.Submit) == "function" then
+            return input.Submit(owner, value, widget)
+        end
+        return false, "semantic_input_unavailable"
+    end
+
+    local host, reason = coreConv.OpenInline(definition)
+    if host then
+        local input = PNC.ConvoEngine and PNC.ConvoEngine.DialogueInput or nil
+        local internal = input and input.Internal or nil
+        if input then input.ActiveView = host end
+        if internal and type(internal.RefreshRootSuggestions) == "function" then
+            pcall(internal.RefreshRootSuggestions, host)
+        end
+        Relationship.RequestPresentation(npcID)
+        if PNC.Client and PNC.Client.RequestNPCKnowledge then
+            PNC.Client.RequestNPCKnowledge(npcID)
+        end
+    end
+    return host, reason
+end
