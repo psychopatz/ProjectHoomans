@@ -8,7 +8,7 @@
 
 require "PsychopatzCore/Conversation/PsychopatzConversationMessage"
 require "PsychopatzCore/Voice/PsychopatzVoiceGateway"
-require "PNC/Audio/PNC_PlayerVoice"
+require "PsychopatzCore/Voice/PsychopatzVoiceProfile"
 
 PNC = PNC or {}
 PNC.PlayerSpeech = PNC.PlayerSpeech or {}

@@ -3,8 +3,8 @@
 -- body/profile into the compact binding understood by PBrainZ.
 
 require "PsychopatzCore/Voice/PsychopatzVoiceGateway"
+require "PsychopatzCore/Voice/PsychopatzVoiceProfile"
 require "PNC/Audio/PNC_NPCVoice"
-require "PNC/Audio/PNC_PlayerVoice"
 pcall(require, "PsychopatzCore/UI/PsychopatzAudioSettings")
 
 PNC = PNC or {}
@@ -81,9 +81,10 @@ local function profileFor(message)
 end
 
 local function playerProfileFor(message)
-    local voice = PNC and PNC.PlayerVoice or nil
-    if not voice or type(voice.GetProfile) ~= "function" then return nil end
-    local ok, profile = pcall(voice.GetProfile, message)
+    local coreProfile = PsychopatzCore and PsychopatzCore.Voice
+        and PsychopatzCore.Voice.Profile or nil
+    if not coreProfile or type(coreProfile.GetForPlayer) ~= "function" then return nil end
+    local ok, profile = pcall(coreProfile.GetForPlayer, message)
     if not ok or type(profile) ~= "table" then return nil end
     local playerID = trim(profile.player_uuid or profile.speaker_id)
     local slot = trim(profile.slot)

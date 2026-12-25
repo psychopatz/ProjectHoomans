@@ -10,6 +10,9 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Perf = PNC.ConvoEngine.SpeechPerformance or {}
 PNC.ConvoEngine.SpeechPerformance = Perf
 
+local okCat, CoreVoiceCatalog = pcall(require, "PsychopatzCore/Voice/PsychopatzVoiceCatalog")
+if not okCat or type(CoreVoiceCatalog) ~= "table" then CoreVoiceCatalog = nil end
+
 local DEFAULT_ANIM_DURATION_MS = 2800
 local MIN_ANIM_DURATION_MS = 600
 local MAX_ANIM_DURATION_MS = 8000
@@ -17,31 +20,6 @@ local VOICE_COOLDOWN_MS = 1800
 local ZOMBIE_DANGER_RADIUS = 5
 local SURRENDER_ZOMBIE_DANGER_RADIUS = 3
 local MAX_ACTIVE_ANIMS = 32
-
--- Verified Build 42 base-game VoiceMale*/VoiceFemale* sound cues (via pz-convo-assets).
-local VOICE_CUES = {
-    greet      = { male = "VoiceMaleShoutHey",          female = "VoiceFemaleShoutHey" },
-    farewell   = { male = "VoiceMaleShoutHey",          female = "VoiceFemaleShoutHey" },
-    shout      = { male = "VoiceMaleShoutHey",          female = "VoiceFemaleShoutHey" },
-    whisper    = { male = "VoiceMaleWhisperHey",        female = "VoiceFemaleWhisperHey" },
-    psst       = { male = "VoiceMaleWhisperPsst",       female = "VoiceFemaleWhisperPsst" },
-    relief     = { male = "VoiceMaleSighReliefed",      female = "VoiceFemaleSighReliefed" },
-    sigh       = { male = "VoiceMaleSighSad",           female = "VoiceFemaleSighSad" },
-    bored      = { male = "VoiceMaleSighBored",         female = "VoiceFemaleSighBored" },
-    shiver     = { male = "VoiceMaleFreezeShiver",      female = "VoiceFemaleFreezeShiver" },
-    beckon     = { male = "VoiceMaleLureCmon",          female = "VoiceFemaleLureCmon" },
-    startle    = { male = "VoiceMalePainFromFallLow",   female = "VoiceFemalePainFromFallLow" },
-    pain       = { male = "VoiceMalePainFromScratch",   female = "VoiceFemalePainFromScratch" },
-    surrender  = { male = "VoiceMaleShoutHey",          female = "VoiceFemaleShoutHey" },
-    attack     = { male = "VoiceMaleMeleeAttack",       female = "VoiceFemaleMeleeAttack" },
-    cough         = { male = "VoiceMaleCough",             female = "VoiceFemaleCough" },
-    cough_muffled = { male = "VoiceMaleMuffledCough",      female = "VoiceFemaleMuffledCough" },
-    sneeze        = { male = "VoiceMaleSneezeLight",       female = "VoiceFemaleSneezeLight" },
-    sneeze_heavy  = { male = "VoiceMaleSneezeHeavy",       female = "VoiceFemaleSneezeHeavy" },
-    pain_severe   = { male = "VoiceMalePainFromBite",      female = "VoiceFemalePainFromBite" },
-    zombie_growl  = { male = "MaleZombieVoiceA",           female = "FemaleZombieVoiceA" },
-    zombie_snarl  = { male = "MaleZombieVoiceB",           female = "FemaleZombieVoiceB" },
-}
 
 local activeAnims = {}
 local activeCount = 0
@@ -118,9 +96,13 @@ end
 
 function Perf.ResolveVoiceSound(voiceSpec, isFemale)
     if type(voiceSpec) == "string" and voiceSpec ~= "" then
-        local cue = VOICE_CUES[string.lower(voiceSpec)]
-        if cue then
-            return isFemale and cue.female or cue.male
+        if CoreVoiceCatalog and type(CoreVoiceCatalog.ResolveSoundName) == "function" then
+            local resolved = CoreVoiceCatalog.ResolveSoundName(voiceSpec, {
+                isFemale = isFemale == true,
+                gender = isFemale == true and "female" or "male",
+                prefix = isFemale == true and "VoiceFemale" or "VoiceMale",
+            })
+            if resolved and resolved ~= "" then return resolved end
         end
         return voiceSpec
     end
@@ -142,7 +124,21 @@ function Perf.PlayVoice(record, voiceSpec, opts, at)
         or (body and type(body.isFemale) == "function" and pcall(body.isFemale, body) and body:isFemale() == true)
     local soundName = Perf.ResolveVoiceSound(voiceSpec, isFemale)
     if not soundName or soundName == "" then return false, "unknown_voice" end
-    if body and type(body.playSound) == "function" then
+
+    -- Prefer Core parameterized client playback when a local client is present so
+    -- CharacterVoiceType & CharacterVoicePitch apply consistently across all speech beats.
+    local corePlayback = PsychopatzCore and PsychopatzCore.Voice
+        and PsychopatzCore.Voice.Playback or nil
+    local playedViaCore = false
+    if body and corePlayback and type(corePlayback.PlayLocal) == "function" then
+        local handle = corePlayback.PlayLocal(body, voiceSpec, {
+            snapshot = record,
+            actorID = npcID,
+            now = now,
+        })
+        if handle and handle ~= 0 then playedViaCore = true end
+    end
+    if not playedViaCore and body and type(body.playSound) == "function" then
         pcall(body.playSound, body, soundName)
     end
     if npcID ~= "" then lastVoiceByNPC[npcID] = now end
@@ -289,8 +285,16 @@ end
 function Perf.RegisterVoiceCue(name, maleSound, femaleSound)
     name = string.lower(tostring(name or ""))
     if name == "" or not maleSound then return false end
-    VOICE_CUES[name] = { male = tostring(maleSound), female = tostring(femaleSound or maleSound) }
-    return true
+    if CoreVoiceCatalog and type(CoreVoiceCatalog.RegisterEvent) == "function" then
+        CoreVoiceCatalog.RegisterEvent(name, {
+            male = tostring(maleSound),
+            female = tostring(femaleSound or maleSound),
+            mode = "local",
+            priority = CoreVoiceCatalog.PRIORITY_CONVERSATION,
+        })
+        return true
+    end
+    return false
 end
 
 function Perf.ResetRuntime()

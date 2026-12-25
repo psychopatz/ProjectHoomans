@@ -94,25 +94,8 @@ PsychopatzCore.DebugHub.RegisterTool({
     end,
 })
 
-PsychopatzCore.DebugHub.RegisterTool({
-    id = "pnc.audio",
-    source = "Project Hoomans",
-    order = 206,
-    title = translateHubText("UI_PNC_DebugHub_Audio_Title", "Audio Preview"),
-    description = translateHubText("UI_PNC_DebugHub_Audio_Description",
-        "Preview player voice aliases and registered game sound effects."),
-    available = function()
-        return PNC
-            and PNC.AudioDebugUI
-            and PNC.AudioDebugUI.Toggle
-            and PNC.Client
-            and PNC.Client.CanUseDebug
-            and PNC.Client.CanUseDebug()
-    end,
-    action = function()
-        PNC.AudioDebugUI.Toggle()
-    end,
-})
+-- Audio Preview is now owned by PsychopatzCore ("psychopatz.audioDebug")
+-- with Dialogues, SFX, and Performance & Portrait tabs shared across PH & DT.
 
 PsychopatzCore.DebugHub.RegisterTool({
     id = "pnc.animationStudio",

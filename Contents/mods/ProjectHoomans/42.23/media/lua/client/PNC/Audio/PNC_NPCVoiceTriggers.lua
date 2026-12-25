@@ -85,7 +85,19 @@ function Triggers.ObserveDeath(snapshot, body, now)
     if state and state.terminalPlayed then
         return false
     end
-    if playEvent(snapshot, body, "death.alone", nowMillis(now)) then
+    local deathCause = snapshot.deathCause or snapshot.cause
+    local coreCatalog = PsychopatzCore and PsychopatzCore.Voice
+        and PsychopatzCore.Voice.Catalog or nil
+    local deathEvent = coreCatalog and coreCatalog.ResolveDeathEvent
+        and coreCatalog.ResolveDeathEvent(deathCause)
+        or "death.alone"
+    local actorID = tostring(snapshot.id or "")
+    if Voice and Voice.Stop and body then Voice.Stop(body) end
+    local gw = PsychopatzCore and PsychopatzCore.VoiceGateway or nil
+    if gw and type(gw.Cancel) == "function" and actorID ~= "" then
+        pcall(gw.Cancel, actorID)
+    end
+    if playEvent(snapshot, body, deathEvent, nowMillis(now)) then
         if state then
             state.terminalPlayed = true
             state.lastAlive = false

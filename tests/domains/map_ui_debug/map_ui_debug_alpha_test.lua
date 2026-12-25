@@ -45,8 +45,8 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             stopPreview = function() end,
         }
 
-        local Model = T.load("ProjectHoomans", "client",
-            "PNC/UI/PNC_AudioDebugModel.lua")
+        local Model = T.load("PsychopatzCore", "client",
+            "PsychopatzCore/UI/AudioDebug/PsychopatzAudioDebugModel.lua")
 
         local voiceEvents = Model.GetVoiceEvents()
         T.truthy(#voiceEvents >= 40, "base voice event catalog is unexpectedly small")
@@ -1526,7 +1526,6 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
 
         local metadata = {
             { id = "pnc.conversations", name = "ConversationBlocks" },
-            { id = "pnc.audio", name = "Audio" },
             { id = "pnc.animationStudio", name = "AnimationStudio" },
             { id = "pnc.npcMonitor", name = "NPCMonitor" },
             { id = "pnc.uniqueNPCs", name = "UniqueNPCRegistry" },

@@ -39,17 +39,33 @@ local function playBodySound(body, sound)
     return false
 end
 
-local function playVoice(snapshot, body, suffix)
+local ATTACK_KIND_TO_EVENT = {
+    heavy       = "combat.attack_heavy",
+    twohanded   = "combat.attack_heavy",
+    shove       = "combat.shove",
+    push        = "combat.shove",
+    stab        = "combat.stab",
+    knife       = "combat.stab",
+    stab_ground = "combat.stab_ground",
+    stomp       = "combat.stomp",
+    attack      = "combat.attack",
+}
+
+local function playVoice(snapshot, body, suffix, attackKind)
     local fallback
-    if not suffix or suffix == "" then return false end
+    local target = suffix
+    if (not target or target == "") and attackKind then
+        target = ATTACK_KIND_TO_EVENT[string.lower(tostring(attackKind))] or "combat.attack"
+    end
+    if not target or target == "" then return false end
     if Voice and Voice.PlayLocal then
-        return Voice.PlayLocal(body, suffix, { snapshot = snapshot }) ~= nil
+        return Voice.PlayLocal(body, target, { snapshot = snapshot }) ~= nil
     end
     if not body or not body.playSound then return false end
     fallback = snapshot and snapshot.isFemale
         and "VoiceFemale"
         or "VoiceMale"
-    return pcall(body.playSound, body, fallback .. tostring(suffix))
+    return pcall(body.playSound, body, fallback .. tostring(target))
 end
 
 local function identityKey(snapshot, body)
@@ -78,7 +94,7 @@ function Audio.Observe(snapshot, body)
     if state.startKey ~= attackKey then
         state.startKey = attackKey
         playBodySound(body, audio.swingSound)
-        playVoice(snapshot, body, audio.voiceSuffix)
+        playVoice(snapshot, body, audio.voiceSuffix, audio.attackKind or visual.attackKind)
     end
     if audio.hitSequence ~= nil and tonumber(audio.hitSequence) > 0 then
         hitKey = attackKey .. ":hit:" .. tostring(audio.hitSequence)

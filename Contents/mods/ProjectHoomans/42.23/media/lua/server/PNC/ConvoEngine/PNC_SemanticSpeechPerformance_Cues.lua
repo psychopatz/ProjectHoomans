@@ -10,6 +10,9 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Perf = PNC.ConvoEngine.SpeechPerformance or {}
 PNC.ConvoEngine.SpeechPerformance = Perf
 
+local okCoreCues, CoreCues = pcall(require, "PsychopatzCore/Performance/PsychopatzPerformanceCues")
+if not okCoreCues or type(CoreCues) ~= "table" then CoreCues = nil end
+
 -- Role-specific cues (highest priority; exact or prefix match)
 local ROLE_CUES = {
     surrender_plea        = { anim = "surrender", animDurationMs = 5000, voice = "surrender", allowInCombat = true },
@@ -140,6 +143,9 @@ function Perf.ResolveCue(spec)
     if act ~= "" and ACT_CUES[act] then
         return ACT_CUES[act]
     end
+    if CoreCues and type(CoreCues.ResolveCue) == "function" then
+        return CoreCues.ResolveCue(spec)
+    end
     return nil
 end
 
@@ -147,6 +153,9 @@ function Perf.RegisterRoleCue(role, cue)
     role = tostring(role or "")
     if role == "" or type(cue) ~= "table" then return false end
     ROLE_CUES[role] = cue
+    if CoreCues and type(CoreCues.RegisterRoleCue) == "function" then
+        CoreCues.RegisterRoleCue(role, cue)
+    end
     return true
 end
 
@@ -154,6 +163,9 @@ function Perf.RegisterPoolCue(poolID, cue)
     poolID = tostring(poolID or "")
     if poolID == "" or type(cue) ~= "table" then return false end
     POOL_CUES[poolID] = cue
+    if CoreCues and type(CoreCues.RegisterPoolCue) == "function" then
+        CoreCues.RegisterPoolCue(poolID, cue)
+    end
     return true
 end
 
@@ -161,7 +173,18 @@ function Perf.RegisterActCue(act, cue)
     act = string.upper(tostring(act or ""))
     if act == "" or type(cue) ~= "table" then return false end
     ACT_CUES[act] = cue
+    if CoreCues and type(CoreCues.RegisterActCue) == "function" then
+        CoreCues.RegisterActCue(act, cue)
+    end
     return true
+end
+
+-- Seed PH domain-specific role cues into PsychopatzCore.Performance.Cues
+-- so Core portraits and live-body sinks share the exact same cue table.
+if CoreCues and type(CoreCues.RegisterRoleCue) == "function" then
+    for roleKey, cue in pairs(ROLE_CUES) do
+        CoreCues.RegisterRoleCue(roleKey, cue)
+    end
 end
 
 return Perf

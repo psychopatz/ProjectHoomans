@@ -1,182 +1,21 @@
 --[[
-    PNC NPC Voice Catalog
-    Semantic voice events and presentation policy only.
-
-    Keep engine aliases here as suffixes. PNC_NPCVoice resolves the
-    gendered VoiceFemale/VoiceMale prefix from the NPC identity profile.
+    PNC NPC Voice Catalog shim over PsychopatzCore.Voice.Catalog.
+    Semantic events live in Core so PH and DT share one catalog;
+    PH retains its snapshot/animation trigger rules here.
 ]]
+
+require "PsychopatzCore/Voice/PsychopatzVoiceCatalog"
 
 PNC = PNC or {}
 PNC.NPCVoice = PNC.NPCVoice or {}
 PNC.NPCVoice.Catalog = PNC.NPCVoice.Catalog or {}
 
 local Catalog = PNC.NPCVoice.Catalog
+local CoreCatalog = PsychopatzCore.Voice.Catalog
 
-Catalog.Events = {
-    ["injury.generic"] = {
-        suffix = "PainMoodle",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.blunt"] = {
-        suffix = "PainFromHitBlunt",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.bite"] = {
-        suffix = "PainFromBite",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.glass_cut"] = {
-        suffix = "PainFromGlassCut",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.fall_low"] = {
-        suffix = "PainFromFallLow",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.fall_high"] = {
-        suffix = "PainFromFallHigh",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.wall"] = {
-        suffix = "PainFromRunIntoWall",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.scratch"] = {
-        suffix = "PainFromScratch",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["injury.lacerate"] = {
-        suffix = "PainFromLacerate",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["effort.exhausted"] = {
-        suffix = "Exercise",
-        mode = "local",
-        cooldown = 3.0,
-    },
-    ["incapacitated.impact"] = {
-        suffix = "DeathAlone",
-        mode = "world",
-        radius = 16,
-        volume = 18,
-        stressHumans = false,
-        cooldown = 1.0,
-    },
-    ["death.alone"] = {
-        suffix = "DeathAlone",
-        mode = "world",
-        radius = 18,
-        volume = 20,
-        stressHumans = false,
-        cooldown = 1.0,
-    },
-    ["death.fall"] = {
-        suffix = "DeathFall",
-        mode = "world",
-        radius = 18,
-        volume = 20,
-        stressHumans = false,
-        cooldown = 1.0,
-    },
-    ["social.come_on"] = {
-        suffix = "LureCmon",
-        mode = "local",
-        cooldown = 0.5,
-    },
-    ["social.tsk"] = {
-        suffix = "LureTsk",
-        mode = "local",
-        cooldown = 0.5,
-    },
-    ["social.shout_hey"] = {
-        suffix = "ShoutHey",
-        mode = "world",
-        radius = 30,
-        volume = 30,
-        stressHumans = false,
-        cooldown = 0.5,
-    },
-    ["social.whisper_hey"] = {
-        suffix = "WhisperHey",
-        mode = "local",
-        cooldown = 0.5,
-    },
-    ["respiratory.cough"] = {
-        suffix = "Cough",
-        mode = "local",
-        cooldown = 2.0,
-    },
-    ["respiratory.sneeze_light"] = {
-        suffix = "SneezeLight",
-        mode = "local",
-        cooldown = 2.0,
-    },
-    ["respiratory.sneeze_heavy"] = {
-        suffix = "SneezeHeavy",
-        mode = "local",
-        cooldown = 2.0,
-    },
-    ["respiratory.muffled_cough"] = {
-        suffix = "MuffledCough",
-        mode = "local",
-        cooldown = 2.0,
-    },
-    ["action.bandage"] = {
-        suffix = "ApplyBandage",
-        mode = "local",
-        cooldown = 1.0,
-        chancePercent = 80,
-    },
-    ["action.vomit"] = {
-        suffix = "Vomit",
-        mode = "local",
-        cooldown = 2.0,
-    },
-    ["action.sleep"] = {
-        suffix = "Sleep",
-        mode = "local",
-        cooldown = 2.0,
-    },
-    ["effort.jump_low"] = {
-        suffix = "JumpLow",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["effort.jump_high"] = {
-        suffix = "JumpHigh",
-        mode = "local",
-        cooldown = 0.75,
-    },
-    ["effort.climb_window"] = {
-        suffix = "ClimbWindow",
-        mode = "local",
-        cooldown = 1.0,
-    },
-    ["effort.corpse_low"] = {
-        suffix = "CorpseLowEffort",
-        mode = "local",
-        cooldown = 1.0,
-    },
-    ["effort.corpse_high"] = {
-        suffix = "CorpseHighEffort",
-        mode = "local",
-        cooldown = 1.0,
-    },
-}
+Catalog.Events = CoreCatalog.Events
 
--- Trigger rules are intentionally data-driven. The observer knows how to
--- evaluate this shape, but does not know which state, sound, or percentage a
--- future trigger should use. Match fields may be dotted snapshot paths; the
--- short visual names remain supported for compatibility.
+-- Snapshot/animation trigger rules specific to ProjectHoomans presence sync.
 Catalog.TriggerRules = {
     {
         id = "animation.sneeze",
@@ -250,18 +89,59 @@ Catalog.TriggerRules = {
         },
         cooldown = 2.0,
     },
+    {
+        id = "effort.climb_window",
+        eventID = "effort.climb_window",
+        match = {
+            fields = { "visualState.anim", "visualState.specialAnim" },
+            values = { "climbwindow", "vaultwindow" },
+            mode = "contains",
+        },
+        chancePercent = 55,
+        cooldown = 2.0,
+    },
+    {
+        id = "effort.jump",
+        eventID = "effort.jump_low",
+        match = {
+            fields = { "visualState.anim", "visualState.specialAnim" },
+            values = { "climbfence", "jumpover" },
+            mode = "contains",
+        },
+        chancePercent = 45,
+        cooldown = 2.0,
+    },
+    {
+        id = "action.vomit",
+        eventID = "action.vomit",
+        match = {
+            fields = { "visualState.anim", "visualState.sceneBump", "visualState.specialAnim" },
+            values = { "vomit" },
+            mode = "contains",
+        },
+        cooldown = 4.0,
+    },
+    {
+        id = "action.smoke",
+        eventID = "action.smoke",
+        match = {
+            fields = { "visualState.anim", "visualState.sceneBump", "visualState.specialAnim" },
+            values = { "smoke" },
+            mode = "contains",
+        },
+        chancePercent = 35,
+        cooldown = 6.0,
+    },
 }
 
--- Compatibility aliases for callers/tests that used the first animation-only
--- name before the matcher became a general snapshot trigger system.
 Catalog.AnimationTriggers = Catalog.TriggerRules
 
 function Catalog.Get(eventID)
-    return Catalog.Events[tostring(eventID or "")]
+    return CoreCatalog.Get(eventID)
 end
 
 function Catalog.All()
-    return Catalog.Events
+    return CoreCatalog.All()
 end
 
 function Catalog.GetAnimationTriggers()

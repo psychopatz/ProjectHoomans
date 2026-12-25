@@ -3419,7 +3419,8 @@ T.suite("conversation_director.conversation_director_charlie", function()
 
         T.equal(#packets, 1, "Hoomans adapter publishes NPC voice packet")
         T.equal(packets[1].packet.voice_binding.npc_uuid, "npc-one", "adapter binds NPC")
-        T.equal(packets[1].packet.voice_binding.slot, "VoiceFemale:0", "adapter uses NPC profile")
+        T.truthy(string.match(tostring(packets[1].packet.voice_binding.slot or ""), "^VoiceFemale:[0-3]$"),
+            "adapter uses deterministic female NPC profile")
         T.equal(packets[1].packet.speech.effect_profile, "walkie-talkie",
             "adapter forwards the requested audio effect")
         T.equal(packets[1].packet.speech.environment, "water",

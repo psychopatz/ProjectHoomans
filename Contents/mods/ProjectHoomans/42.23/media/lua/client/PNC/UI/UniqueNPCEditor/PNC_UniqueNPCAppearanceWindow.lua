@@ -4,7 +4,7 @@ require "ISUI/ISComboBox"
 require "ISUI/ISTickBox"
 require "RadioCom/ISUIRadio/ISSliderPanel"
 require "PsychopatzCore/UI/PsychopatzUI"
-require "PNC/UI/PNC_AudioDebugModel"
+require "PsychopatzCore/UI/AudioDebug/PsychopatzAudioDebugModel"
 require "PNC/Identity/PNC_UniqueNPCDraft"
 require "PNC/Core/Identity/PNC_Identity_Appearance"
 require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringFields"
@@ -17,7 +17,7 @@ local Model = PNC.UniqueNPCEditorModel
 local Appearance = PNC.Identity and PNC.Identity.Appearance
 local UI = PsychopatzCore.UI
 local Layout = UI.Layout
-local AudioDebug = PNC.AudioDebug
+local AudioDebug = PsychopatzCore.AudioDebug
 
 local function clamp(value, minimum, maximum)
     value = tonumber(value) or minimum
