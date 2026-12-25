@@ -9,7 +9,8 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Beats = PNC.ConvoEngine.DialogueBeats or {}
 PNC.ConvoEngine.DialogueBeats = Beats
 
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local okUtil, _pcUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
+local PC_Util = (okUtil and type(_pcUtil) == "table") and _pcUtil or nil
 local EventsBus = PsychopatzCore and PsychopatzCore.Events or nil
 
 local BASE_BEAT_COOLDOWN_MS = 45000
@@ -58,6 +59,10 @@ local function safeSort(list, cmp)
     return list
 end
 
+local function fallbackCompareId(a, b)
+    return tostring(a.id or "") < tostring(b.id or "")
+end
+
 local function collectSpeakers(colonyId, factionId)
     local out = {}
     local records = PNC.Registry and PNC.Registry.Records or nil
@@ -70,7 +75,14 @@ local function collectSpeakers(colonyId, factionId)
             end
         end
     end
-    PC_Util.sort(out, PC_Util.compareIdSafeAsc)
+    local cmp = (PC_Util and PC_Util.compareIdSafeAsc)
+        or (PNC.Core and PNC.Core.CompareIdSafeAsc)
+        or fallbackCompareId
+    if PC_Util and type(PC_Util.sort) == "function" then
+        PC_Util.sort(out, cmp)
+    else
+        safeSort(out, cmp)
+    end
     return out
 end
 
