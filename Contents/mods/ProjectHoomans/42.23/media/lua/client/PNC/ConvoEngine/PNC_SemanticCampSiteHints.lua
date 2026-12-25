@@ -16,7 +16,7 @@ PNC.ConvoEngine.ClientCampSiteHints = Hints
 local CampSite = PNC.ConvoEngine.CampSite
     or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 local Geometry = PNC.ConvoEngine.CampSiteGeometry
-    or require "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry"
+    or require "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry"
 local WorldHints = PNC.ConvoEngine.ClientWorldTargetHints
     or require "PNC/ConvoEngine/PNC_SemanticWorldTargetHints"
 local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics

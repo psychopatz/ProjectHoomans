@@ -171,7 +171,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "Base queue does not preserve cancellation protocol")
         T.contains(queueSource, "resume_work",
             "Base queue does not preserve the resume action route")
-        T.contains(hubSource, "PNC/UI/Base/PNC_Base",
+        T.contains(hubSource, "PNC/UI/Base/PNC_BaseWindow",
             "Command Hub does not load the Base widget")
         T.contains(hubWindowSource, "function Hub.OpenBase",
             "Command Hub does not expose the Base branch opener")
@@ -1209,7 +1209,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "debug hub still targets the removed standalone needs window")
         T.falsy(hubSource:find("PNC.NeedsDebugUI.Toggle", 1, true),
             "debug hub still invokes the removed standalone needs window")
-        T.contains(compositionSource, "PNC/UI/Colonist/PNC_Colonist",
+        T.contains(compositionSource, "PNC/UI/Colonist/PNC_ColonistWindow",
             "colonist menu is missing from client composition")
         T.falsy(compositionSource:find("PNC/UI/Needs/PNC_NeedsDebugWindow", 1, true),
             "legacy needs debug window is still loaded in client composition")

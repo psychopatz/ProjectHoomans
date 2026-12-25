@@ -222,8 +222,9 @@ T.suite("farming_lumber_fishing.farming_lumber_fishing_bravo", function()
             LoadGridsquare = { Add = function(fn) loadGridSquare = fn end },
         }
 
-        local Service = T.load("ProjectHoomans", "server",
-            "PNC/Lumber/PNC_LumberService.lua")
+        T.load("ProjectHoomans", "server",
+            "PNC/Lumber/PNC_LumberRuntime.lua")
+        local Service = PNC.LumberService
         local zone, reason = Service.CreateZone({
             id = "lumber:test",
             minX = 0, minY = 0, maxX = 2, maxY = 2, z = 0,
@@ -798,8 +799,16 @@ T.suite("farming_lumber_fishing.farming_lumber_fishing_bravo", function()
             WorkRepository = { MarkDirty = function() end },
         }
 
-        local Adapter = T.load("ProjectHoomans", "server",
-            "PNC/Lumber/PNC_LumberWorkAdapter.lua")
+        local mockLumberService = {}
+        for key, value in pairs(PNC.LumberService) do
+            mockLumberService[key] = value
+        end
+        T.load("ProjectHoomans", "server",
+            "PNC/Lumber/PNC_LumberRuntime.lua")
+        for key, value in pairs(mockLumberService) do
+            PNC.LumberService[key] = value
+        end
+        local Adapter = PNC.LumberWorkAdapter
         T.equal(registrations.target[1], "LUMBER", "lumber target registration")
         T.equal(registrations.execution[1], "LUMBER", "lumber execution registration")
         T.equal(registrations.abstract[1], "LUMBER",

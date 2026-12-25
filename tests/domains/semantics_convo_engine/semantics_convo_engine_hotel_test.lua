@@ -148,7 +148,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
         local Service = T.load(
             "ProjectHoomans",
             "server",
-            "PNC/ConvoEngine/Inventory/PNC_SemanticInventoryQueryService.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRuntime.lua"
         )
 
         local result, reason = Service.Query({

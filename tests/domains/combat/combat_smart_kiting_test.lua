@@ -340,7 +340,10 @@ T.suite("combat.combat_smart_kiting", function()
         }
         PNC.Network = { BroadcastRecord = function() end }
         PNC.OrderSystem = { SetOrder = function() end }
-        T.load("ProjectHoomans", "shared", "PNC/Core/Commands/PNC_CompanionCommands.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Commands/PNC_CompanionCommandRelayGate.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Commands/PNC_CompanionCommandRegistry.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Commands/PNC_CompanionCommandDefinitions.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Commands/PNC_VanillaEmoteInteractions.lua")
         PNC.CompanionCommands.CanPlayerCommand = function() return true, "ok" end
         PNC.CompanionCommands.CanApply = function() return true, "ok" end
         local comp = env.makeRecord("toggle_comp", 120, 100)

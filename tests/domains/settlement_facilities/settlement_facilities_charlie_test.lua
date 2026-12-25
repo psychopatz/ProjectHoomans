@@ -1202,7 +1202,7 @@ T.suite("settlement_facilities.settlement_facilities_charlie", function()
 
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_SemanticCampSite.lua")
         T.load("ProjectHoomans", "shared",
-            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry.lua")
         T.load("ProjectHoomans", "server",
             "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver.lua")
         T.load("ProjectHoomans", "server",

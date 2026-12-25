@@ -14,7 +14,29 @@ require "PNC/Networking/Handlers/ServerDebugCommandHandler/PNC_ServerDebugComman
 require "PNC/Networking/Handlers/ServerDebugCommandHandler/PNC_ServerDebugCommandHandler_KnowledgeRecruitment"
 require "PNC/Networking/Handlers/ServerDebugCommandHandler/PNC_ServerDebugCommandHandler_Diagnostics"
 require "PNC/Networking/Handlers/ServerDebugCommandHandler/PNC_ServerDebugCommandHandler_ApiActions"
-require "PNC/Networking/Handlers/ServerDebugCommandHandler/PNC_ServerDebugCommandHandler_BodyAudit"
+-- [folded from PNC_ServerDebugCommandHandler_BodyAudit.lua]
+local Handler = PNC.ServerDebugCommandHandler
+local Router = PNC.ServerCommandRouter
+local Const = PNC.Const
+local H = Handler.Internal
+
+function H.HandleBodyAudit(player, args)
+    if args.action == "audit_bodies" then
+        local bodyLifecycle = PNC.BodyLifecycle
+        if bodyLifecycle and bodyLifecycle.AuditLoadedBodies then
+            bodyLifecycle.AuditLoadedBodies(PNC.Core.Now(), true)
+        end
+        PNC.Network.SendDebugRoster(
+            player,
+            bodyLifecycle and bodyLifecycle.BuildDebugRoster
+                and bodyLifecycle.BuildDebugRoster() or {},
+            true,
+            bodyLifecycle and bodyLifecycle.LastAudit or {}
+        )
+        return true
+    end
+    return false
+end
 require "PNC/Networking/Handlers/ServerDebugCommandHandler/PNC_ServerDebugCommandHandler_Routing"
 
 return PNC.ServerDebugCommandHandler

@@ -786,7 +786,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         }
 
         local Service = T.load("ProjectHoomans", "server",
-            "PNC/World/PNC_CampResourceService.lua")
+            "PNC/World/CampResourceService/PNC_CampResourceService.lua")
 
         T.equal(Service, PNC.CampResourceService,
             "the compatibility entry point returns the canonical service table")
@@ -1035,7 +1035,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         }
 
         local Geometry = T.load("ProjectHoomans", "shared",
-            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry.lua")
         PNC.ConvoEngine.CampSiteGeometry = Geometry
 
         local CampResources = T.load("ProjectHoomans", "server",
@@ -1266,7 +1266,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         getCell = function() return cell end
 
         local Geometry = T.load("ProjectHoomans", "shared",
-            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry.lua")
 
         -- 1. Standing in a tiny hallway prefers the large room in the same building.
         local playerInHall = {
@@ -1678,7 +1678,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         end
 
         local Service = T.load("ProjectHoomans", "server",
-            "PNC/World/PNC_CampResourceService.lua")
+            "PNC/World/CampResourceService/PNC_CampResourceService.lua")
 
         local record = {
             id = "npc:camp-sleep",
@@ -2245,7 +2245,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Health/PNC_Health_Incapacitation.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Health/PNC_Health_Death.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Health/PNC_Health_Damage.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Health/PNC_Health_FireDamage.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Health.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Health/PNC_Health_Update.lua")
 
         local WoundCodec = T.load("ProjectHoomans", "shared", "PNC/Core/Health/Repository/PNC_HealthWoundCodec.lua")

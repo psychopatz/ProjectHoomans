@@ -388,9 +388,21 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
             },
         }
 
-        T.load("ProjectHoomans", "client",
+        local controllerSrc = T.read(T.path("ProjectHoomans", "client",
             "PNC/PresenceSync/ClientNativePathController/"
-                .. "PNC_ClientNativePathController_Recovery.lua")
+                .. "PNC_ClientNativePathController.lua"))
+        local recoveryStart = controllerSrc:find(
+            "do -- [folded from PNC_ClientNativePathController_Recovery]", 1, true)
+        local recoveryStop = controllerSrc:find(
+            "\nrequire \"PNC/PresenceSync/ClientNativePathController/PNC_ClientNativePathController_Update\"",
+            recoveryStart or 1, true)
+        T.truthy(recoveryStart ~= nil and recoveryStop ~= nil,
+            "missing folded recovery block in PNC_ClientNativePathController.lua")
+        local recoveryChunk, recoveryErr = loadstring(
+            controllerSrc:sub(recoveryStart, recoveryStop - 1),
+            "PNC_ClientNativePathController_Recovery")
+        T.truthy(recoveryChunk ~= nil, recoveryErr)
+        recoveryChunk()
         T.load("ProjectHoomans", "client",
             "PNC/PresenceSync/ClientNativePathController/"
                 .. "PNC_ClientNativePathController_Update.lua")

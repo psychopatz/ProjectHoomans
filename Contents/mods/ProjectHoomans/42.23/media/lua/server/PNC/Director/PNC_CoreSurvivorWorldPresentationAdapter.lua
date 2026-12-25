@@ -10,7 +10,7 @@ PNC.CoreSurvivorWorldPresentationAdapter =
 
 local Adapter = PNC.CoreSurvivorWorldPresentationAdapter
 local World = require
-    "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
 local Policy = PNC.OptionalProviderPolicy
 
 Adapter.PROVIDER_ID = "ProjectHoomans.LiveBody"

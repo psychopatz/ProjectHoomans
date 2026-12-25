@@ -1604,12 +1604,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanPathProvider.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRuntime.lua"
         )
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanItemProvider.lua"
+            "PNC/ConvoEngine/PNC_SemanticItemTaskRuntime.lua"
         )
         local Requests = T.load(
             "ProjectHoomans",

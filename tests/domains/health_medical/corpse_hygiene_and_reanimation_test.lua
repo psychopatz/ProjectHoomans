@@ -294,7 +294,7 @@ T.suite("health_medical.corpse_hygiene_and_reanimation", function()
             },
         }
 
-        T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_Infection_Progression.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_Infection.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_Infection_Lifecycle.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Registry/PNC_DeathMarkers.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Health/PNC_Health/PNC_Health_Death.lua")

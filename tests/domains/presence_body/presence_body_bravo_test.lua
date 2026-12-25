@@ -363,30 +363,14 @@ T.suite("presence_body.presence_body_bravo", function()
 
         local ROOT = T.path("ProjectHoomans", "root", "")
 
-        local SHARED_SEGMENTS = {
-            ["PNC/Composition/PNC_SharedComposition_Foundation"] =
-                "shared/PNC/Composition/PNC_SharedComposition_Foundation.lua",
-            ["PNC/Composition/PNC_SharedComposition_IdentitySocial"] =
-                "shared/PNC/Composition/PNC_SharedComposition_IdentitySocial.lua",
-            ["PNC/Composition/PNC_SharedComposition_InventoryWorld"] =
-                "shared/PNC/Composition/PNC_SharedComposition_InventoryWorld.lua",
-            ["PNC/Composition/PNC_SharedComposition_CombatRuntime"] =
-                "shared/PNC/Composition/PNC_SharedComposition_CombatRuntime.lua",
-            ["PNC/Composition/PNC_SharedComposition_Final"] =
-                "shared/PNC/Composition/PNC_SharedComposition_Final.lua",
-        }
-
         local function capture(path, setup)
             local calls = {}
             local originalRequire = require
             require = function(name)
-                local segment = SHARED_SEGMENTS[name]
-                if not segment then
-                    -- Expand only policy-free domain registrations. Keep existing
-                    -- assertions about real providers and executable hooks unchanged.
-                    local layer = path:match('/(client)/') or path:match('/(server)/') or 'shared'
-                    segment = registrationPath(ROOT, layer, name)
-                end
+                -- Expand only policy-free domain registrations. Keep existing
+                -- assertions about real providers and executable hooks unchanged.
+                local layer = path:match('/(client)/') or path:match('/(server)/') or 'shared'
+                local segment = registrationPath(ROOT, layer, name)
                 if segment then
                     T.load(ROOT .. segment)
                 else
@@ -497,7 +481,7 @@ T.suite("presence_body.presence_body_bravo", function()
         local nearbyWaterIndex = indexOf(serverCalls,
             "PNC/World/PNC_NearbyWaterService")
         local campResourceIndex = indexOf(serverCalls,
-            "PNC/World/PNC_CampResourceService")
+            "PNC/World/CampResourceService/PNC_CampResourceService")
         local taskingIndex = indexOf(serverCalls, "PNC/Tasking/PNC_Tasking")
         local workFatigueGateIndex = indexOf(
             serverCalls,
@@ -2184,7 +2168,7 @@ T.suite("presence_body.presence_body_bravo", function()
         isServer = function() return false end
 
         local World = require
-            "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
         local registry = assert(World.NewRegistry({ worldSeed = 7007 }))
 
         local dirtyReasons = {}
@@ -2676,7 +2660,7 @@ T.suite("presence_body.presence_body_bravo", function()
 
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
         local World = require
-            "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
 
         local world = assert(World.NewRegistry({ worldSeed = 8181 }))
         local actorRegistry = Actors.NewRegistry()

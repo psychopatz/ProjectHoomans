@@ -10,7 +10,7 @@ PNC.CoreSurvivorWorldAuthority =
 
 local Authority = PNC.CoreSurvivorWorldAuthority
 local World = require
-    "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
 
 local function countMap(value)
     local count = 0

@@ -2995,10 +2995,11 @@ T.suite("tasking_work.tasking_work_charlie", function()
         }
         T.load("ProjectHoomans", "server", "PNC/Fishing/PNC_FishingWorkAdapter.lua")
 
-        local LumberService = T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberService.lua")
+        T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberRuntime.lua")
+        local LumberService = PNC.LumberService
         LumberService.Data = { zones = {}, zoneOrder = {}, trees = {}, jobs = {} }
         LumberService.Loaded = true
-        T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberWorkAdapter.lua")
+        T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberRuntime.lua")
 
         local tickHooksBeforeCorpse = #tickListeners
         local CorpseService = T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_CorpseHaulService.lua")
@@ -3806,12 +3807,13 @@ T.suite("tasking_work.tasking_work_charlie", function()
 
         local Agitation = T.load("ProjectHoomans", "server", "PNC/Agitation/PNC_AgitationService.lua")
         local Evaluator = T.load("ProjectHoomans", "server", "PNC/Tasking/Reactions/PNC_ReactionPolicyEvaluator.lua")
-        local ScenarioScheduler = T.load("ProjectHoomans", "server", "PNC/Tasking/Autonomy/PNC_ScenarioScheduler.lua")
 
         package.preload["PNC/Tasking/PNC_WorkTaskProvider"] = function() return {} end
         package.preload["PNC/Tasking/PNC_CorpseHaulService"] = function() return {} end
         package.preload["PNC/Tasking/PNC_TaskRequestService"] = function() return {} end
         package.preload["PNC/Needs/NeedFacilityTriggers/PNC_NeedFacilityTriggers"] = function() return {} end
+        T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_TaskProviders.lua")
+        local ScenarioScheduler = PNC.ScenarioScheduler
         T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_TaskPriority.lua")
         T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_TaskLeaseService.lua")
         T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_Tasking.lua")
@@ -4579,10 +4581,11 @@ T.suite("tasking_work.tasking_work_charlie", function()
         T.load("ProjectHoomans", "server", "PNC/Farming/PNC_FarmingWorkAdapter.lua")
         PNC.FishingService = { Data = { jobs = {}, zones = {} }, ValidateZone = function() return false end }
         T.load("ProjectHoomans", "server", "PNC/Fishing/PNC_FishingWorkAdapter.lua")
-        local LumberService = T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberService.lua")
+        T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberRuntime.lua")
+        local LumberService = PNC.LumberService
         LumberService.Data = { zones = {}, zoneOrder = {}, trees = {}, jobs = {} }
         LumberService.Loaded = true
-        T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberWorkAdapter.lua")
+        T.load("ProjectHoomans", "server", "PNC/Lumber/PNC_LumberRuntime.lua")
         local tickCountBeforeCorpse = #tickListeners
         local CorpseService = T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_CorpseHaulService.lua")
         T.equal(#tickListeners, tickCountBeforeCorpse,

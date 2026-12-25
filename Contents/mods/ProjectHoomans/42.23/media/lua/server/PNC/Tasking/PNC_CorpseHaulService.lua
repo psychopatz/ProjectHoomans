@@ -68,13 +68,28 @@ Service.Runtime.nextReconcileAt = Service.Runtime.nextReconcileAt or 0
 Service.MAX_CONFIGURED_REGION_TILES = 100000
 
 require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_Configuration"
-require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_World"
+-- [inlined from PNC_CorpseHaulService_World.lua]
+PNC = PNC or {}
+PNC.CorpseHaulService = PNC.CorpseHaulService or {}
+PNC.CorpseHaulService.Internal = PNC.CorpseHaulService.Internal or {}
+
+
+require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_World_Helpers"
+require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_World_Corpses"
+require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_World_Destinations"
 require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_Carry"
 if not PNC.WorldEffectService then
     require "PNC/Production/WorldEffects/PNC_WorldEffectService"
 end
 require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_WorkAdapter"
-require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_Reconciliation"
+-- [inlined from PNC_CorpseHaulService_Reconciliation.lua]
+-- Corpse haul reconciliation composition root.
+--
+-- Candidate discovery loads before active-order recovery so every durable
+-- reconciliation handoff crosses an explicit Service.Internal boundary.
+
+require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_Reconciliation_Candidates"
+require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_Reconciliation_Active"
 require "PNC/Tasking/CorpseHaulService/PNC_CorpseHaulService_Dispatch"
 
 Internal.bindWorkService()

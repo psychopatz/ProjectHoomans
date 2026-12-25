@@ -1961,7 +1961,7 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
         }
 
         local RoamingSeat = T.load("ProjectHoomans", "server",
-            "PNC/Tasking/Autonomy/Executors/PNC_AutonomyExecutor_RoamingSeat.lua")
+            "PNC/Tasking/Autonomy/Executors/PNC_AutonomyExecutors.lua").RoamingSeat
         T.equal(PNC.RoamingSeat, nil, "legacy PNC.RoamingSeat global must be retired")
         T.equal(RoamingSeat.TryStart, nil, "retired polling TryStart must not exist on RoamingSeat executor")
         T.equal(RoamingSeat.TryStartGuard, nil, "retired polling TryStartGuard must not exist on RoamingSeat executor")
@@ -2548,7 +2548,7 @@ T.suite("settlement_facilities.settlement_facilities_delta", function()
             end,
         }
         local Camp = T.load("ProjectHoomans", "server",
-            "PNC/World/PNC_CampResourceService.lua")
+            "PNC/World/CampResourceService/PNC_CampResourceService.lua")
         local campRecord = {
             id = "npc:camp-seat", alive = true, x = 10, y = 20, z = 0,
             runtime = {},

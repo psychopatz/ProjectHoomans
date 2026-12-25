@@ -117,6 +117,24 @@ Internal.FollowOwnerMovementHandoff = {
 require "PNC/Core/Behaviors/BehaviorCompanion/PNC_BehaviorCompanion_FollowOwner_MovementHandoff"
 require "PNC/Core/Behaviors/BehaviorCompanion/PNC_BehaviorCompanion_FollowOwner"
 require "PNC/Core/Behaviors/BehaviorCompanion/PNC_BehaviorCompanion_StaticOrders"
-require "PNC/Core/Behaviors/BehaviorCompanion/PNC_BehaviorCompanion_Api"
+do
+    -- Stable public dispatch surface for companion behavior.
+
+    local Companion = PNC.BehaviorCompanion
+    local Internal = Companion.Internal
+
+    function Companion.Tick(record, zombie, job)
+        if job == "FollowOwner" then
+            return Internal.TickFollowOwner(record, zombie)
+        end
+        if job == "GuardAnchor" then
+            return Internal.TickGuardAnchor(record, zombie)
+        end
+        if job == "PatrolRoute" then
+            return Internal.TickPatrolRoute(record, zombie)
+        end
+        return false
+    end
+end
 
 return Companion

@@ -29,8 +29,69 @@ require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugSt
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState_Context"
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState_TacticalPayload"
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState_AttackPayload"
-require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState_Payload"
-require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState"
+do
+    --[[
+        PNC Network Snapshots - Combat Debug State Payload
+        Composes the stable combat diagnostics projection.
+    ]]
+
+    local Network = PNC.Network
+    local Parts = Network.Internal.SnapshotParts
+
+    if not Parts.BuildCombatDebugTacticalPayload then
+        require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState_TacticalPayload"
+    end
+
+    if not Parts.BuildCombatDebugAttackPayload then
+        require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState_AttackPayload"
+    end
+
+    function Parts.BuildCombatDebugPayload(context)
+        local payload = {}
+        local tacticalPayload = Parts.BuildCombatDebugTacticalPayload(context)
+        local attackPayload = Parts.BuildCombatDebugAttackPayload(context)
+        local key
+
+        for key, value in pairs(tacticalPayload) do
+            payload[key] = value
+        end
+        for key, value in pairs(attackPayload) do
+            payload[key] = value
+        end
+        return payload
+    end
+end
+do
+    --[[
+        PNC Network Snapshots - Combat Debug State
+        Serializes tactical, defensive, aiming, and attack diagnostics.
+    ]]
+
+    local Network = PNC.Network
+    local Parts = Network.Internal.SnapshotParts
+    local Diagnostics = PNC.PerformanceScalingDiagnostics
+    if not Parts.BuildCombatDebugContext then
+        require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_CombatDebugState_Context"
+    end
+    local buildCombatDebugContext = Parts.BuildCombatDebugContext
+    local buildCombatDebugPayload = Parts.BuildCombatDebugPayload
+
+    function Parts.BuildCombatDebugState(record, combat, firearmState)
+        local timingName
+        local timingStart
+        if Diagnostics and Diagnostics.BeginTiming then
+            timingName, timingStart = Diagnostics.BeginTiming(
+                "Network.Snapshot.Part.CombatDebugState"
+            )
+        end
+        local context = buildCombatDebugContext(record, combat, firearmState)
+        local snapshot = buildCombatDebugPayload(context)
+        if Diagnostics and Diagnostics.EndTiming then
+            Diagnostics.EndTiming(timingName, timingStart)
+        end
+        return snapshot
+    end
+end
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_DetailedDebugState"
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_RosterPayloads"
 require "PNC/Core/Networking/NetworkSnapshots/PNC_NetworkSnapshots_DetailedPayloads"

@@ -14,7 +14,12 @@ require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Model"
 require "PNC/Core/Inventory/PNC_Inventory/Model/PNC_Inventory_FoodLifecycle"
 require "PNC/Core/Inventory/PNC_Inventory_NativeCapture"
 require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Templates"
-require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Equipment"
+-- PNC inventory/equipment bridge entry point.
+
+require "PNC/Core/Inventory/PNC_Inventory/Equipment/PNC_Inventory_Hydration"
+require "PNC/Core/Inventory/PNC_Inventory/Equipment/PNC_Inventory_EquipmentSync"
+require "PNC/Core/Inventory/PNC_Inventory/Equipment/PNC_Inventory_EquipmentImportPayloads"
+require "PNC/Core/Inventory/PNC_Inventory/Equipment/PNC_Inventory_EquipmentImport"
 require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Mutations"
 require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_WaterContainers"
 require "PNC/Core/Inventory/PNC_Inventory/PNC_Inventory_Payloads"

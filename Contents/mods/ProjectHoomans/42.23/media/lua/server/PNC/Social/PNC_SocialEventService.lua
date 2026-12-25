@@ -12,6 +12,14 @@ require "PNC/Social/SocialEventService/PNC_SocialEventService_Observers"
 require "PNC/Social/SocialEventService/PNC_SocialEventService_Process"
 require "PNC/Social/SocialEventService/PNC_SocialEventService_Process_Bridges"
 require "PNC/Social/SocialEventService/PNC_SocialEventService_Process_Transaction"
-require "PNC/Social/SocialEventService/PNC_SocialEventService_Emit"
+-- [folded from PNC_SocialEventService_Emit.lua]
+-- Public social-event emission facade.
+PNC = PNC or {}
+PNC.SocialEvents = PNC.SocialEvents or {}
+local SocialEvents = PNC.SocialEvents
+
+function SocialEvents.Emit(eventSpec)
+    return SocialEvents.Process(eventSpec)
+end
 
 return PNC.SocialEvents

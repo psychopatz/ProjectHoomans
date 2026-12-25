@@ -1541,7 +1541,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
             "command hub is not in the client composition")
         T.contains(composition, "PNC/UI/Research/PNC_ResearchWindow",
             "research widget is not in the client composition")
-        T.contains(composition, "PNC/UI/Workshop/PNC_Workshop",
+        T.contains(composition, "PNC/UI/Workshop/PNC_WorkshopWindow",
             "workshop widget is not in the client composition")
         T.falsy(string.find(composition, "PNC/UI/Building/PNC_Building", 1, true),
             "retired Building widget remains in the client composition")

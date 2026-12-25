@@ -11,7 +11,7 @@ local Const = PNC.Const or {}
 local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
     or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 local Geometry = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteGeometry
-    or require "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry"
+    or require "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry"
 local number = function(value, fallback)
     return Internal.Number(value, fallback)
 end

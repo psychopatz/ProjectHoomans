@@ -7,7 +7,21 @@ PNC = PNC or {}
 PNC.CraftingService = PNC.CraftingService or {}
 
 require "PNC/Production/PNC_WorkInputService"
-require "PNC/Production/CraftingService/PNC_CraftingService_Core"
+-- [folded from PNC_CraftingService_Core.lua]
+PNC = PNC or {}
+PNC.CraftingService = PNC.CraftingService or {}
+PNC.CraftingServiceInternal = PNC.CraftingServiceInternal or {}
+
+local Service = PNC.CraftingService
+local H = PNC.CraftingServiceInternal
+local Registry = PNC.RecipeKnowledgeRegistry
+
+Service.Commands = Service.Commands or {}
+Service.Queries = Service.Queries or {}
+
+function H.Context(player)
+    return PNC.ProductionContext.ForPlayer(player)
+end
 require "PNC/Production/CraftingService/PNC_CraftingService_Commands"
 require "PNC/Production/CraftingService/PNC_CraftingService_Completions"
 require "PNC/Production/CraftingService/PNC_CraftingService_Lifecycle"

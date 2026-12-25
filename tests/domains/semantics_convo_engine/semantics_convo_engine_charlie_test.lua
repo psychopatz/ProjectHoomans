@@ -1116,7 +1116,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
         getCell = function() return cell end
 
         local Geometry = T.load("ProjectHoomans", "shared",
-            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry.lua")
         local CampSite = T.load("ProjectHoomans", "shared",
             "PNC/ConvoEngine/PNC_SemanticCampSite.lua")
 
@@ -1242,7 +1242,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
             }
         end
 
-        T.load("ProjectHoomans", "server", "PNC/World/PNC_CampResourceService.lua")
+        T.load("ProjectHoomans", "server", "PNC/World/CampResourceService/PNC_CampResourceService.lua")
         local Service = PNC.CampResourceService
         local record = {
             id = "npc:room-camp", alive = true, x = 10.5, y = 10.5, z = 0,

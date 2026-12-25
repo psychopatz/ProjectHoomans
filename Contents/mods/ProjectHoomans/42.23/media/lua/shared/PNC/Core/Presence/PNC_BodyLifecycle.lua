@@ -16,7 +16,15 @@ require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_World"
 require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_BodyFactory"
 require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_IdentityAudit"
 require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_HuskLedger"
-require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseItems"
+-- Corpse-item composition root.
+PNC = PNC or {}
+PNC.BodyLifecycle = PNC.BodyLifecycle or {}
+PNC.BodyLifecycle.Internal = PNC.BodyLifecycle.Internal or {}
+
+require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseItems_Identity"
+require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseItems_Faction"
+require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseItems_Durability"
+require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseItems_Materialize"
 require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_LiveShellToken"
 require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseAwareness"
 require "PNC/Core/Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_CorpseWornItems"

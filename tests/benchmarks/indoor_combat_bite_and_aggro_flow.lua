@@ -489,7 +489,7 @@ do
 
     T.load("ProjectHoomans", "shared", "PNC/Core/Base/PNC_Constants.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_PathPolicy.lua")
-    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_State_Identity.lua")
+    T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_State.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_State_Pursuit.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_State_Targets.lua")
     T.load("ProjectHoomans", "shared", "PNC/Core/Zombies/PNC_ZombieAggro_State_Actions.lua")

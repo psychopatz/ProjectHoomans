@@ -754,7 +754,7 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
 
         local listAppearanceSource = T.read(
             "PsychopatzCore", "client",
-            "PsychopatzCore/UI/Inventory/List/_Appearance.lua"
+            "PsychopatzCore/UI/Inventory/PsychopatzInventoryList.lua"
         )
         local listLifecycleSource = T.read(
             "PsychopatzCore", "client",

@@ -5,7 +5,7 @@ local Internal = PNC.FacilityJobsBehaviorInternal
 local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
     or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 local Geometry = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteGeometry
-    or require "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry"
+    or require "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry"
 
 function Internal.RefreshCampActivity(record, zombie)
     local runtime = Internal.State(record)

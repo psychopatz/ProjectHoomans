@@ -1911,7 +1911,7 @@ T.suite("health_medical.health_medical_charlie", function()
         T.load(ROOT .. "Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_State.lua")
         T.load(ROOT .. "Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_World.lua")
         T.load(ROOT .. "Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_Startup/PNC_BodyLifecycle_Startup_Identity.lua")
-        T.load(ROOT .. "Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_Startup/PNC_BodyLifecycle_Startup_Removal.lua")
+        T.load(ROOT .. "Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_Startup.lua")
         T.load(ROOT .. "Presence/PNC_BodyLifecycle/PNC_BodyLifecycle_Startup/PNC_BodyLifecycle_Startup_RecordCleanup.lua")
 
         local liveRecord = {
@@ -2745,7 +2745,9 @@ T.suite("health_medical.health_medical_charlie", function()
 
         local Stat = T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Needs/PNC_DeterministicStat.lua"))
         local WorldNeeds = T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Needs/PNC_WorldHourNeeds.lua"))
-        T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Needs/PNC_NeedsSchema.lua"))
+        T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Needs/PNC_NeedsDefinitions.lua"))
+        T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Needs/PNC_MoraleModifierDefinitions.lua"))
+        T.load(T.path("ProjectHoomans", "shared", "PNC/Core/Needs/PNC_NeedsStateCodec.lua"))
         local Codec = PNC.NeedsStateCodec
 
         -- 1. DeterministicStat anchor-slope primitives

@@ -2393,7 +2393,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
         T.load(
             "ProjectHoomans",
             "server",
-            "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanPathProvider.lua"
+            "PNC/ConvoEngine/PNC_SemanticTaskRuntime.lua"
         )
         T.load(
             "ProjectHoomans",

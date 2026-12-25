@@ -3050,7 +3050,7 @@ T.suite("presence_body.presence_body_hotel", function()
         local Scenes = T.load("ProjectHoomans", "shared",
             "PNC/Core/Visuals/PNC_AnimationSceneDefinitions.lua")
         local Ambient = T.load("ProjectHoomans", "server",
-            "PNC/Tasking/Autonomy/Executors/PNC_AutonomyExecutor_RoamAmbient.lua")
+            "PNC/Tasking/Autonomy/Executors/PNC_AutonomyExecutors.lua").RoamAmbient
         T.equal(PNC.RoamAmbient, nil, "legacy PNC.RoamAmbient global must be retired")
         T.equal(Ambient.TryStart, nil, "retired polling TryStart must not exist on RoamAmbient executor")
         T.equal(Ambient.TryStartAmbient, nil, "retired polling TryStartAmbient must not exist on RoamAmbient executor")

@@ -1,7 +1,7 @@
 -- Project Hoomans custom catalogs.
 -- The loader belongs to PsychopatzCore; Hoomans only declares its catalog
 -- ownership and provides a small key-aware facade for its UI code.
-require "CustomTranslationManager"
+require "PsychopatzCore/Translation/PsychopatzCustomTranslationManager"
 
 local CoreTranslation
 if type(require) == "function" then

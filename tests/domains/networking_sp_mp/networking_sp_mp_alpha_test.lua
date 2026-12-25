@@ -2885,8 +2885,9 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
             },
         }
 
-        local replication = T.load("ProjectHoomans", "server",
-            "PNC/Server/ServerInventory/PNC_ServerInventory_Replication.lua")
+        T.load("ProjectHoomans", "server",
+            "PNC/Server/PNC_ServerInventory.lua")
+        local replication = PNC.InventoryReplication
 
         T.truthy(tickHandler, "inventory replication registers one native tick hook")
         local record = { id = "npc-replication", inventory = { revision = 2 } }

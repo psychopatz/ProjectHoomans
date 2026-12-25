@@ -132,8 +132,22 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         package.preload["PNC/Knowledge/PNC_NPCIdentityPresentation"] =
             function() return PNC.NPCIdentityPresentation end
         T.load(FILE .. "PNC_MapCommandRegistry.lua")
-        T.load(FILE .. "Commands/PNC_MapCommand_Travel.lua")
-        T.load(FILE .. "Commands/PNC_MapCommand_Lumber.lua")
+        local mapRuntimeSrc = T.read(FILE .. "PNC_MapRuntime.lua")
+        local function loadFoldedMapBlock(marker)
+            local startPos = mapRuntimeSrc:find(marker, 1, true)
+            T.truthy(startPos ~= nil, "missing folded block: " .. marker)
+            local nextBlock = mapRuntimeSrc:find("\ndo -- [folded from ", startPos + 1, true)
+            local nextRequire = mapRuntimeSrc:find("\nrequire ", startPos + 1, true)
+            local stopPos = nextBlock or nextRequire or (#mapRuntimeSrc + 1)
+            if nextBlock and nextRequire and nextRequire < nextBlock then
+                stopPos = nextRequire
+            end
+            local chunk, err = loadstring(mapRuntimeSrc:sub(startPos, stopPos - 1), marker)
+            T.truthy(chunk ~= nil, err)
+            chunk()
+        end
+        loadFoldedMapBlock("do -- [folded from PNC_MapCommand_Travel]")
+        loadFoldedMapBlock("do -- [folded from PNC_MapCommand_Lumber]")
 
         T.truthy(PNC.MapCommands.OpenForNPC({
             id = "npc:1",
@@ -689,7 +703,7 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         local SERVICE = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
             .. "PNC_MapTracking.lua"
         local UI = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
-            .. "PNC_MapTrackingUI.lua"
+            .. "PNC_MapTrackingRuntime.lua"
         local MENU = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
             .. "PNC_MapHoomansMenu.lua"
 
@@ -2484,7 +2498,7 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         T.load("ProjectHoomans", "shared",
             "PNC/ConvoEngine/PNC_SemanticCampSite.lua")
         T.load("ProjectHoomans", "shared",
-            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry.lua")
 
         SeatingManager = {
             getInstance = function()

@@ -469,7 +469,7 @@ T.suite("presence_body.presence_body_kilo", function()
         }
 
         local Geometry = T.load("ProjectHoomans", "shared",
-            "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry.lua")
+            "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry.lua")
         PNC.ConvoEngine.CampSiteGeometry = Geometry
 
         local Resources = T.load("ProjectHoomans", "server",

@@ -8,7 +8,37 @@ PNC.AbstractLocations = PNC.AbstractLocations or {}
 
 require "PNC/Director/AbstractLocationManager/PNC_AbstractLocationManager_Core"
 require "PNC/Director/AbstractLocationManager/PNC_AbstractLocationManager_Occupancy"
-require "PNC/Director/AbstractLocationManager/PNC_AbstractLocationManager_Queries"
+-- [folded from PNC_AbstractLocationManager_Queries.lua]
+PNC = PNC or {}
+PNC.AbstractLocations = PNC.AbstractLocations or {}
+PNC.AbstractLocationManagerInternal =
+    PNC.AbstractLocationManagerInternal or {}
+
+local Locations = PNC.AbstractLocations
+local H = PNC.AbstractLocationManagerInternal
+local Store = PNC.HoomansWorldView
+local Types = PNC.AbstractWorldTypes
+local Config = PNC.DirectorConfig
+local Core = PNC.Core
+
+function H.EnsureIndex()
+    if Locations.IndexedRevision < 0 then Locations.RebuildIndex() end
+end
+
+function Locations.Get(locationID)
+    Store.EnsureLoaded()
+    return Store.Registry.locationsByID[tostring(locationID or "")]
+end
+
+function Locations.List()
+    Store.EnsureLoaded()
+    local output = {}
+    for _, location in pairs(Store.Registry.locationsByID) do
+        output[#output + 1] = location
+    end
+    table.sort(output, function(a, b) return a.id < b.id end)
+    return output
+end
 require "PNC/Director/AbstractLocationManager/PNC_AbstractLocationManager_Registration"
 require "PNC/Director/AbstractLocationManager/PNC_AbstractLocationManager_LoadedDiscovery"
 require "PNC/Director/AbstractLocationManager/PNC_AbstractLocationManager_MetaDiscovery"

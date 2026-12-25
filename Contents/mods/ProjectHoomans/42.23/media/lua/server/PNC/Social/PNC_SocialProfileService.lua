@@ -14,6 +14,22 @@ SocialProfiles.RuntimePlayers = SocialProfiles.RuntimePlayers
 require "PNC/Social/SocialProfileService/PNC_SocialProfileService_Core"
 require "PNC/Social/SocialProfileService/PNC_SocialProfileService_Players"
 require "PNC/Social/SocialProfileService/PNC_SocialProfileService_NPCs"
-require "PNC/Social/SocialProfileService/PNC_SocialProfileService_Math"
+-- [folded from PNC_SocialProfileService_Math.lua]
+do
+local SocialProfiles = PNC.SocialProfiles
+local ProfileMath = PNC.SocialProfileMath
+
+function SocialProfiles.IsGenderCompatible(...)
+    return ProfileMath.IsGenderCompatible(...)
+end
+
+function SocialProfiles.AreMutuallyOrientationCompatible(...)
+    return ProfileMath.AreMutuallyOrientationCompatible(...)
+end
+
+function SocialProfiles.ModifySocialEvent(...)
+    return ProfileMath.ModifySocialEvent(...)
+end
+end
 
 return SocialProfiles

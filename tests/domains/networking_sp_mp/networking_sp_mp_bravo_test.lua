@@ -1622,17 +1622,16 @@ T.suite("networking_sp_mp.networking_sp_mp_bravo", function()
         local controllerSource = ""
         local controllerModules = {
             "PNC_ClientNativePathController.lua",
-            "PNC_ClientNativePathController_Constants.lua",
             "PNC_ClientNativePathController_State.lua",
             "PNC_ClientNativePathController_Goal.lua",
             "PNC_ClientNativePathController_Passage.lua",
-            "PNC_ClientNativePathController_Passage_Common.lua",
-            "PNC_ClientNativePathController_Passage_Fence.lua",
-            "PNC_ClientNativePathController_Passage_Window.lua",
+            "PNC_ClientNativePathController_Passage_Fence_Common.lua",
+            "PNC_ClientNativePathController_Passage_Fence_Start.lua",
+            "PNC_ClientNativePathController_Passage_Fence_Update.lua",
+            "PNC_ClientNativePathController_Passage_Window_Actions.lua",
+            "PNC_ClientNativePathController_Passage_Window_Update.lua",
             "PNC_ClientNativePathController_Passage_Routing.lua",
-            "PNC_ClientNativePathController_Binding.lua",
             "PNC_ClientNativePathController_Request.lua",
-            "PNC_ClientNativePathController_Recovery.lua",
             "PNC_ClientNativePathController_Update.lua",
             "PNC_ClientNativePathController_Lifecycle.lua",
         }
@@ -1666,7 +1665,8 @@ T.suite("networking_sp_mp.networking_sp_mp_bravo", function()
             true
         ), "client does not enter the engine PathFindState wrapper")
 
-        local visualSource = T.read(CLIENT_VISUALS)
+        local visualSource = T.read("ProjectHoomans", "client",
+            "PNC/PresenceSync/PresenceVisuals/PNC_ClientPresenceVisuals.lua")
         T.truthy(string.find(
                 visualSource,
                 "visualState.nativeMoveActive == true",
@@ -2617,7 +2617,7 @@ T.suite("networking_sp_mp.networking_sp_mp_bravo", function()
         -- object discovery and walkable approach helpers onto the shared WorldItemContext
         -- bucket cache (1106 files).
         -- Current server Lua inventory count (includes CarryService + MobileLooterTolls + CombatMoraleService + PNC_StoryActionHandlers + PNC_SemanticCombatTargetCallouts_Tactics, minus 3 retired DownedDistress forwarding shims, all guarded by RuntimeRole.AllowsServerCode).
-        T.equal(#serverOnlyFiles, 1176,
+        T.equal(#serverOnlyFiles, 1042,
             "server Lua inventory changed without updating the MP loader gate")
         T.truthy(true, "facility-state reconciler is covered by the loader gate")
 

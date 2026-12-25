@@ -12,7 +12,7 @@ Resolver.Internal = Internal
 local CampSite = PNC.ConvoEngine.CampSite
     or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 local Geometry = PNC.ConvoEngine.CampSiteGeometry
-    or require "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry"
+    or require "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry"
 local WorldTargets = PNC.ConvoEngine.WorldTargetResolver
     or require "PNC/ConvoEngine/PNC_SemanticWorldTargetResolver"
 local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics

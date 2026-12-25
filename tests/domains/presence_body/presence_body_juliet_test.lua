@@ -100,7 +100,7 @@ T.suite("presence_body.presence_body_juliet", function()
         require "PNC/Core/Director/PNC_AbstractWorldTypes"
 
         local World = require
-            "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
         World.RuntimeStore.ResetForTests()
         local core = assert(World.ActivateRuntime({ worldSeed = 7070 }))
         assert(core:UpsertFaction({
@@ -248,7 +248,7 @@ T.suite("presence_body.presence_body_juliet", function()
         require "PNC/Core/Director/PNC_AbstractWorldTypes"
 
         local World = require
-            "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
         World.RuntimeStore.ResetForTests()
         local core = assert(World.ActivateRuntime({ worldSeed = 5150 }))
 

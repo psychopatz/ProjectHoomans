@@ -214,7 +214,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
 
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
         local SWTraversal = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldTraversal"
-        local SW = require "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+        local SW = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
 
         -- 1. Core ProjectMemberPosition prefers actorWorld.location when ACTIVE/paused & revision > 0
         local grpAct = { id = "g:1", state = "ACTIVE", location = { x = 100, y = 100, z = 0 }, memberActorIDs = { "a1" } }
@@ -463,7 +463,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
 
         -- 5. PresentationAdapter preserves displaced abstract positions
         local Actors = require "PsychopatzCore/Actors/PsychopatzActors"
-        local World = require "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+        local World = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
         local world = assert(World.NewRegistry({ worldSeed = 4242 }))
         local actorReg = Actors.NewRegistry()
         local fac = assert(world:UpsertFaction({ id = "fac:p", name = "P", archetypeID = "neutral" }))
@@ -2296,7 +2296,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
 
         local Types = PNC.WorldDiscoveryTypes
         local World = require
-            "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+            "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
         World.RuntimeStore.ResetForTests()
         local core = assert(World.NewRegistry({
             worldSeed = 9191,

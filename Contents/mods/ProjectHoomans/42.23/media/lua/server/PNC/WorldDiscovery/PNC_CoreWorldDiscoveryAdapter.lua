@@ -12,7 +12,7 @@ local Adapter = PNC.CoreWorldDiscoveryAdapter
 local Discovery = PNC.WorldDiscovery
 local Types = PNC.WorldDiscoveryTypes
 local World = require
-    "PsychopatzCore/SurvivorWorld/PsychopatzSurvivorWorld"
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
 
 local function copy(value)
     if PNC.Core and PNC.Core.DeepCopy then

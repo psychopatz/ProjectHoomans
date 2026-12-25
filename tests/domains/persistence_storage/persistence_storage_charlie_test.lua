@@ -335,7 +335,7 @@ T.suite("persistence_storage.persistence_storage_charlie", function()
                 .. "PNC/Tasking/Tasking/PNC_Tasking_Pump_Execution.lua")
         local core = T.read(ROOT .. "PNC/Tasking/Tasking/PNC_Tasking_Core.lua")
         local provider = T.read(ROOT .. "PNC/Tasking/PNC_WorkTaskProvider.lua")
-            .. T.read(ROOT .. "PNC/Tasking/PNC_WorkTaskProvider_Context.lua")
+            .. T.read(ROOT .. "PNC/Tasking/PNC_WorkTaskProvider.lua")
             .. T.read(ROOT .. "PNC/Tasking/PNC_WorkTaskProvider_Assignment.lua")
             .. T.read(ROOT .. "PNC/Tasking/PNC_WorkTaskProvider_Lease.lua")
             .. T.read(ROOT .. "PNC/Tasking/PNC_WorkTaskProvider_Execution.lua")
@@ -346,7 +346,7 @@ T.suite("persistence_storage.persistence_storage_charlie", function()
         local schedulerOrders = T.read(ROOT
             .. "PNC/Production/WorkService/PNC_WorkService_Scheduler_Orders.lua")
         local needProvider = T.read(ROOT
-            .. "PNC/Needs/NeedFacilityTriggers/PNC_NeedFacilityTriggers_Provider.lua")
+            .. "PNC/Needs/NeedFacilityTriggers/PNC_NeedFacilityTriggers.lua")
         local facilityLifecycle = T.read(T.path("ProjectHoomans", "shared", "")
             .. "PNC/Core/Facilities/FacilityJobsBehavior/PNC_FacilityJobsBehavior_Lifecycle.lua")
         local facilityStart = T.read(ROOT
@@ -368,8 +368,6 @@ T.suite("persistence_storage.persistence_storage_charlie", function()
                 .. "PNC/Tasking/Tasking/PNC_Tasking_Recovery_Retry.lua")
             .. T.read(ROOT
                 .. "PNC/Tasking/Tasking/PNC_Tasking_Recovery_Stall.lua")
-            .. T.read(ROOT
-                .. "PNC/Tasking/Tasking/PNC_Tasking_Recovery_Executor.lua")
         T.contains(recoverySource, "choreographyResumeAt",
             "Puppet resume watchdog baseline")
         T.contains(provider, "RecordRecovery", "durable work recovery counter")

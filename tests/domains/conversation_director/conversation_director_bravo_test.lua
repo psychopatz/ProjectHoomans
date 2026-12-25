@@ -3425,7 +3425,7 @@ print("PY_VOICE_GUARD_OK")
             { id = "reply", line = "Good to hear, {listener.name}. Let's get what we can jarred." },
         })
 
-        require "PNC/ConvoEngine/Foundation"
+        require "PNC/Composition/PNC_SharedComposition"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require("tests.dialogue_test_loader").loadAll()
         local Reactions = require "PNC/ConvoEngine/Social/Reaction"

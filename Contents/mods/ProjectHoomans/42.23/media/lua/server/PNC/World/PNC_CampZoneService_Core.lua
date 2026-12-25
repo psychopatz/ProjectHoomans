@@ -9,7 +9,7 @@ local Service = PNC.CampZoneService
 local CampSite = PNC.ConvoEngine and PNC.ConvoEngine.CampSite
     or require "PNC/ConvoEngine/PNC_SemanticCampSite"
 local Geometry = PNC.ConvoEngine and PNC.ConvoEngine.CampSiteGeometry
-    or require "PNC/ConvoEngine/PNC_SemanticCampSiteGeometry"
+    or require "PNC/ConvoEngine/CampSiteGeometry/PNC_SemanticCampSiteGeometry"
 local Internal = Service.Internal or {}
 Service.Internal = Internal
 

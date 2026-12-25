@@ -1981,7 +1981,6 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         local RUNTIME = "PsychopatzCore/Profiler/PsychopatzProfilerBootstrap"
         local TRANSPORT = "PsychopatzCore/Bridge/PsychopatzBridgeFileTransport"
         local BRIDGE = "PsychopatzCore/Bridge/PsychopatzBridge"
-        local PROFILER_BRIDGE = "PsychopatzCore/Profiler/PsychopatzProfilerBridge"
         local originalRequire = require
 
         local cases = {
@@ -2016,7 +2015,6 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
                 GetRuntimeMetadata = function() return { id = case.name } end,
             }
             local transport = {}
-            local profilerBridge = { Register = function() return true end }
 
             PsychopatzCore = {}
             isClient = function() return case.client end
@@ -2028,7 +2026,6 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
                 [RUNTIME] = runtime,
                 [TRANSPORT] = transport,
                 [BRIDGE] = bridge,
-                [PROFILER_BRIDGE] = profilerBridge,
             }
             require = function(name)
                 return fakeModules[name] or originalRequire(name)

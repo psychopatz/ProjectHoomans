@@ -1618,7 +1618,7 @@ T.suite("combat_zombies.combat_zombies_bravo", function()
         T.load("ProjectHoomans", "shared", "PNC/Core/Combat/PNC_Combat_Unarmed.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Networking/PNC_Network_CombatEvents.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Combat/CombatResolution/PNC_CombatResolution_Zombie.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/AttackExecution/PNC_AttackExecution_Damage.lua")
+        T.load("ProjectHoomans", "shared", "PNC/Core/Combat/AttackExecution/PNC_AttackExecution.lua")
 
         local ZR = PNC.CombatZombieReaction
         local Unarmed = PNC.CombatUnarmed

@@ -14,7 +14,7 @@ local Registry = CoreHub.Registry
 require "PNC/UI/CommandHub/PNC_CommandHub_CorpseHaulUI"
 require "PNC/UI/CommandHub/PNC_CommandHub_ZoneOverlay"
 require "PNC/UI/CommandHub/PNC_CommandHub_ZoneWindow"
-require "PNC/UI/Base/PNC_Base"
+require "PNC/UI/Base/PNC_BaseWindow"
 require "PNC/UI/CommandHub/PNC_CommandHub_BaseTerritoryActions"
 require "PNC/UI/CommandHub/PNC_CommandHub_Registry"
 require "PNC/UI/CommandHub/PNC_CommandHub_Window"

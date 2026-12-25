@@ -2231,7 +2231,7 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         T.load(
             "PsychopatzCore",
             "client",
-            "PsychopatzCore/UI/Inventory/Model/_Grouping.lua"
+            "PsychopatzCore/UI/Inventory/PsychopatzInventoryModel.lua"
         )
 
         local rows = PNC.InventoryUIModel.BuildNPCRows({

@@ -34,6 +34,23 @@ Tasking.WATCHDOG_DOMAINS.reaction = true
 require "PNC/Tasking/Tasking/PNC_Tasking_Recovery_Context"
 require "PNC/Tasking/Tasking/PNC_Tasking_Recovery_Retry"
 require "PNC/Tasking/Tasking/PNC_Tasking_Recovery_Stall"
-require "PNC/Tasking/Tasking/PNC_Tasking_Recovery_Executor"
+-- [inlined from PNC_Tasking_Recovery_Executor.lua]
+-- Executor-failure recovery provider.
+
+local isNonInterruptible = H.RecoveryIsNonInterruptible
+local retryOrQuarantine = H.RecoveryRetryOrQuarantine
+
+function H.RecoverExecutorFailure(lease, at, reason)
+    at = tonumber(at) or PNC.Core.Now()
+    if not lease or lease.cancellationRequested == true
+        or isNonInterruptible(lease)
+    then
+        return false, "NOT_APPLICABLE"
+    end
+    return retryOrQuarantine(lease, at, reason or "task_executor_failed",
+        "TASK_EXECUTOR_RECOVERY_FAILED", "TASK_EXECUTOR_RECOVERED",
+        "executorRecoveries", "executorRecoveryFailures",
+        "executorQuarantines")
+end
 
 return Tasking

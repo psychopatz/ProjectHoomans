@@ -1436,7 +1436,7 @@ T.suite("combat_zombies.combat_zombies_delta", function()
         local FILE = T.path(
             "ProjectHoomans",
             "shared",
-            "PNC/Core/Zombies/PNC_ZombieAggro_Stimulus.lua"
+            "PNC/Core/Zombies/PNC_ZombieAggro.lua"
         )
 
         local calls = {}
