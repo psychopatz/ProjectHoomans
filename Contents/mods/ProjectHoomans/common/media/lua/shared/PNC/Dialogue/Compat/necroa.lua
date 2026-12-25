@@ -5,7 +5,8 @@ local Compat = require "PsychopatzCore/ConvoEngine/DialogueCompat"
 if not Compat.AnyModActive({ "Necroa", "Susceptible" }) then return end
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
-local Reactions = PNC and PNC.ConvoEngine and PNC.ConvoEngine.SocialReactions or nil
+local Reactions = (PNC and PNC.ConvoEngine and PNC.ConvoEngine.SocialReactions)
+    or require "PNC/ConvoEngine/Social/Reaction"
 
 Dialogue.Define({
     owner = "compat:necroa",

@@ -597,6 +597,7 @@ T.suite("presence_body.presence_body_bravo", function()
             "PNC/Conversation/PNC_ConversationLLMTools",
             "PNC/Conversation/Memory/PNC_ConversationMemory",
             "PNC/Conversation/Composition/PNC_ConversationAdopterDefinitions",
+            "PNC/ConvoEngine/Topics/RootChoices",
         }
         for index = 1, #expectedConversationShared do
             T.equal(
@@ -879,6 +880,26 @@ T.suite("presence_body.presence_body_bravo", function()
 
         -- 3. Contextual Lexicon expansion: personality style + optional night/rain clauses + variety
         Lexicon.ResetHistory()
+        Lexicon.Register("EN", "opener.relief", {
+            { when = { speakerStyle = "tactical" }, priority = 10, words = { "clear", "perimeter clear", "all down", "area secure" } },
+            { when = { speakerStyle = "shaken" }, priority = 10, words = { "whew", "god", "jesus", "damn" } },
+            { words = { "alright", "okay" } },
+        })
+        Lexicon.Register("EN", "adj.fight", {
+            { words = { "ugly", "rough", "nasty", "brutal", "tight", "wild" } },
+        })
+        Lexicon.Register("EN", "noun.pack", {
+            { words = { "pack", "cluster", "mob", "horde", "group" } },
+        })
+        Lexicon.Register("EN", "noun.zombie", {
+            { words = { "walker", "zed", "rotter", "biter" } },
+        })
+        Lexicon.Register("EN", "clause.thanks_backup", {
+            { words = { "Appreciate the backup, {listener.name}.", "Good looking out, {listener.name}.", "Glad you had my back." } },
+        })
+        Lexicon.Register("EN", "clause.night_warning", {
+            { when = { isNightOrDusk = true }, priority = 10, words = { "Too dark out here to linger.", "Night's closing in - stay sharp." } },
+        })
         local hordeTpl = "{opener.relief|cap}, that was {adj.fight|a} {noun.pack} of {noun.zombie|plural}. {clause.thanks_backup} {?clause.night_warning}"
         local seen = {}
         local uniqueCount = 0

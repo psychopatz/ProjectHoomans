@@ -225,7 +225,7 @@ T.suite("presence_body.presence_body_golf", function()
         local record = { runtime = { pathing = { phase = "active" } } }
         Diagnostics.BeginFrame()
         Diagnostics.RecordPathPump(record, "scheduler")
-        Diagnostics.RecordPathPump(record, "zombie_update")
+        Diagnostics.RecordPathPump(record, "scheduler")
         Diagnostics.RecordLogicalAdvance(record, "engine")
         Diagnostics.RecordLogicalAdvance(record, "engine")
         Diagnostics.RecordDirtyMark("PATH_FAILED")
@@ -1962,8 +1962,10 @@ T.suite("presence_body.presence_body_golf", function()
             T.truthy((tonumber(bodyModData.PNC_PlayerHitReactionUntil) or 0) > now,
                 "MP shove grants bounded hit-reaction grace lease")
 
-            -- 2. Unarmed stomp (Base.BareHands, damage > 0) applies damage cleanly
+            -- 2. Unarmed stomp (Base.BareHands, damage > 0) against downed/prone target applies damage cleanly
             now = 3200
+            local savedIsOnFloor = body.isOnFloor
+            body.isOnFloor = function() return true end
             local hpBeforeStomp = records.neutral_1.health.current
             local stompOK, stompReason = PNC.PlayerDamage.HandleClientReport(unarmedPlayer, {
                 id = "neutral_1",
@@ -1975,6 +1977,7 @@ T.suite("presence_body.presence_body_golf", function()
                 damage = 1.0,
                 isShove = true,
             })
+            body.isOnFloor = savedIsOnFloor
             T.equal(stompOK, true, "MP unarmed stomp admitted: " .. tostring(stompReason))
             T.truthy(records.neutral_1.health.current < hpBeforeStomp, "MP unarmed stomp deals damage")
 

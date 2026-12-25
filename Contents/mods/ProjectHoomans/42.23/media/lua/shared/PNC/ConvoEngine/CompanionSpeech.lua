@@ -169,6 +169,14 @@ end
 local function resolve(poolID, spec, context)
     spec = type(spec) == "table" and spec or {}
     context = type(context) == "table" and context or {}
+    local rt = type(context.renderTokens) == "table" and context.renderTokens or nil
+    local listenerName = (type(context.tokens) == "table" and context.tokens["listener.name"])
+        or (rt and (rt["listener.name"] or rt.names or rt.name))
+        or nil
+    if type(listenerName) == "string" and listenerName ~= "" then
+        context.tokens = type(context.tokens) == "table" and context.tokens or {}
+        context.tokens["listener.name"] = TokenFormatter.CleanName(listenerName)
+    end
     local realization
     local reason
     if not Authority or type(Authority.Resolve) ~= "function" then
@@ -257,6 +265,14 @@ function Speech.ResolvePlayerEmote(emoteID, context)
     emoteID = tostring(emoteID or "")
     context.action = emoteID
     context.eventType = context.eventType or "player_emote_" .. emoteID
+    local rt = type(context.renderTokens) == "table" and context.renderTokens or nil
+    local listenerName = (type(context.tokens) == "table" and context.tokens["listener.name"])
+        or (rt and (rt["listener.name"] or rt.names or rt.name))
+        or nil
+    if type(listenerName) == "string" and listenerName ~= "" then
+        context.tokens = type(context.tokens) == "table" and context.tokens or {}
+        context.tokens["listener.name"] = TokenFormatter.CleanName(listenerName)
+    end
     return resolve("semantic.emote.player", {
         act = EMOTE_ACTS[emoteID] or "REACT",
         topic = context.topic or "social_emote",

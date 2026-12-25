@@ -1593,6 +1593,7 @@ T.suite("combat_zombies.combat_zombies_charlie", function()
         }
 
         local H = PNC.SocialEventHooksInternal
+        require("tests.dialogue_test_loader").loadAll({ includeCompat = true })
         T.load("ProjectHoomans", "server",
             "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_DamageAdapter.lua")
 
@@ -1685,9 +1686,9 @@ T.suite("combat_zombies.combat_zombies_charlie", function()
             "teammate hurt flavor uses the existing presentation transport")
         T.equal(presentations[3].reason, "witnessed_teammate_hurt",
             "teammate hurt flavor reason is preserved")
-        T.equal(
-            presentations[3].context.ambientFlavor.speechEventID,
-            "semantic.medical.distress.teammate.default",
+        T.truthy(
+            presentations[3].context.ambientFlavor.speechEventID == "hk_mdt_def"
+                or presentations[3].context.ambientFlavor.speechEventID == "semantic.medical.distress.teammate.default",
             "teammate hurt semantic realization ID is reusable")
         T.equal(
             presentations[3].context.ambientFlavor.context.victimNPCID,

@@ -30,7 +30,10 @@ end
 
 function Types.NormalizeGroup(value, groupID)
     local source = type(value) == "table" and value or {}
-    local id = Internal.SafeID(groupID or source.id, "agroup_")
+    local rawID = groupID or source.id
+    local id = Internal.SafeID(rawID, "agroup_")
+        or Internal.SafeID(rawID, "gr_")
+        or Internal.SafeID(rawID, "group_")
     local location = Types.NormalizeLocationRef(source.location)
     local groupType
     local state

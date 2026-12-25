@@ -49,7 +49,8 @@ Dialogue.Define({
             } },
         },
         ["semantic.combat.assault.react"] = {
-            { id = "ph_ca_default", tier = "override", lines = { "Watch it! Stop swinging!", "Hey! Back off before someone drops!" } },
+            { id = "ph_ca_betrayal", when = { assaultKind = "neutral_turned_hostile" }, lines = { "You backstabbing bastard! I wasn't even after you!", "What the hell?! You turned on me - now you're going down!" } },
+            { id = "ph_ca_default", tier = "fallback", lines = { "Watch it! Stop swinging!", "Hey! Back off before someone drops!" } },
         },
         ["semantic.threat"] = {
             { id = "ph_th_fed", tier = "override", when = { fed_up = true }, lines = {
@@ -122,10 +123,17 @@ Dialogue.Define({
             } },
         },
         ["semantic.combat.assault.friendly_fire"] = {
-            { id = "ph_ff_default", tier = "override", lines = { "Whoa - watch your aim! I'm on your side!", "Friendly! Hold your fire!" } },
+            { id = "ph_ff_first", when = { friendlyPushTier = "first" }, lines = { "Whoa - watch your step! I'm on your side.", "Easy! Careful where you're shoving." } },
+            { id = "ph_ff_warn", when = { friendlyPushTier = "warn" }, lines = { "Hey! Quit shoving me - I mean it!", "Back off! Do that again and we're going to have a problem." } },
+            { id = "ph_ff_penalty", when = { friendlyPushTier = "penalty" }, lines = { "That's enough! Keep your hands off me!", "I told you to stop - I'm done putting up with this!" } },
+            { id = "ph_ff_default", tier = "fallback", lines = { "Whoa - watch your aim! I'm on your side!", "Friendly! Hold your fire!" } },
         },
         ["semantic.combat.assault.hostile_taunt"] = {
-            { id = "ph_ht_default", tier = "override", lines = { "Come on then!", "You picked the wrong fight!" } },
+            { id = "ph_ht_backpack", when = { lootCategory = "backpack", requiresTokens = { "lootItemName" } }, lines = { "Drop that {lootItemName} and walk away - or I'll take it off your body!" } },
+            { id = "ph_ht_weapon", when = { lootCategory = "weapon", requiresTokens = { "lootItemName" } }, lines = { "Nice {lootItemName} you've got there - hand it over right now!" } },
+            { id = "ph_ht_money", when = { lootCategory = "money" }, lines = { "Empty your pockets - hand over that cash before I drop you!" } },
+            { id = "ph_ht_general", when = { lootCategory = "general" }, lines = { "Hand over your gear right now! You picked the wrong fight!" } },
+            { id = "ph_ht_default", tier = "fallback", lines = { "Come on then!", "You picked the wrong fight!" } },
         },
         ["semantic.combat.assault.fleeing_scared"] = {
             { id = "ph_fs_default", tier = "override", lines = {
@@ -144,12 +152,16 @@ Dialogue.Define({
         },
 
         ["semantic.leader_loss.reaction"] = {
-            { id = "ph_ll_close", when = { relBond = { "friend", "lover", "spouse", "family" } }, lines = { "No... not them. Who's going to hold us together now?" } },
-            { id = "ph_ll_dissent", when = { stance = "negative" }, lines = { "Tough break. Still, we keep moving or we drop next." } },
-            { id = "ph_ll_default", tier = "fallback", lines = { "Damn it - we lost our leader. Stay tight and figure out the next move." } },
+            { id = "ph_ll_devoted", when = { leaderGrief = "devoted" }, lines = { "No... they held all of us together. I don't know how we go on without them.", "Not them... they kept every one of us alive. Stay close." } },
+            { id = "ph_ll_close", when = { leaderGrief = "close" }, lines = { "No... not them. Who's going to hold us together now?" } },
+            { id = "ph_ll_close_bond", when = { relBond = { "friend", "lover", "spouse", "family" } }, lines = { "I can't believe they're gone... they meant too much to us." } },
+            { id = "ph_ll_dissent", when = { leaderGrief = "dissent" }, lines = { "Tough break. Still, we keep moving or we drop next." } },
+            { id = "ph_ll_dissent_neg", when = { stance = "negative" }, lines = { "Rough loss, sure - doesn't change that we have to keep moving." } },
+            { id = "ph_ll_default", tier = "fallback", lines = { "Damn it - we lost our leader. Stay tight and figure out the next move.", "Our leader's gone. Regroup and watch the perimeter.", "We lost who was calling the shots. Keep your heads together." } },
         },
 
         ["semantic.companion.reaction"] = {
+            { id = "ph_cr_camp_rej", when = { eventType = "companion_command_rejection", commandID = "camp" }, lines = { "Can't find a safe room or campfire nearby." } },
             { id = "ph_cr_warm", when = { stance = "positive" }, lines = { "Right behind you.", "Count on me." } },
             { id = "ph_cr_neg", when = { stance = "negative" }, lines = { "Fine. Whatever gets this done." } },
             { id = "ph_cr_default", tier = "fallback", lines = { "Got it.", "Staying sharp." } },
@@ -161,6 +173,7 @@ Dialogue.Define({
         },
         ["semantic.conversation.safety"] = {
             { id = "ph_cs_danger", tier = "override", when = { mood = "panicked" }, lines = { "Not safe here - keep moving!" } },
+            { id = "ph_cs_alert", when = { eventType = "conversation_safety" }, lines = { "Not safe to talk here - too much danger nearby, keep moving!" } },
             { id = "ph_cs_default", tier = "fallback", lines = { "Looks steady enough for a quick word." } },
         },
         ["semantic.corpse.reaction"] = {
@@ -274,14 +287,24 @@ Dialogue.Define({
 
         ["semantic.emote.player"] = {
             { id = "ph_em_insult", when = { action = "insult", requiresTokens = { "listener.name" } }, lines = { "Back off, {listener.name}!" } },
+            { id = "ph_em_insult_u", when = { action = "insult" }, lines = { "Back off!" } },
             { id = "ph_em_down", when = { action = "thumbsdown", requiresTokens = { "listener.name" } }, lines = { "No. That's not good enough, {listener.name}." } },
+            { id = "ph_em_down_u", when = { action = "thumbsdown" }, lines = { "No. That's not good enough." } },
             { id = "ph_em_hi", when = { action = "wavehi", requiresTokens = { "listener.name" } }, lines = { "Hey, {listener.name}!" } },
+            { id = "ph_em_hi_u", when = { action = "wavehi" }, lines = { "Hey there!" } },
             { id = "ph_em_bye", when = { action = "wavebye", requiresTokens = { "listener.name" } }, lines = { "Take care, {listener.name}." } },
+            { id = "ph_em_bye_u", when = { action = "wavebye" }, lines = { "Take care out there." } },
             { id = "ph_em_thx", when = { action = "thankyou", requiresTokens = { "listener.name" } }, lines = { "Thanks, {listener.name}." } },
+            { id = "ph_em_thx_u", when = { action = "thankyou" }, lines = { "Thanks." } },
             { id = "ph_em_up", when = { action = "thumbsup", requiresTokens = { "listener.name" } }, lines = { "Good work, {listener.name}." } },
+            { id = "ph_em_up_u", when = { action = "thumbsup" }, lines = { "Good work." } },
             { id = "ph_em_clap", when = { action = "clap", requiresTokens = { "listener.name" } }, lines = { "Well done, {listener.name}!" } },
+            { id = "ph_em_clap_u", when = { action = "clap" }, lines = { "Well done!" } },
             { id = "ph_em_salute", when = { action = "salute", requiresTokens = { "listener.name" } }, lines = { "Respect, {listener.name}." } },
+            { id = "ph_em_salute_u", when = { action = "salute" }, lines = { "Respect." } },
             { id = "ph_em_surr", when = { action = "surrender", requiresTokens = { "listener.name" } }, lines = { "Hands up, {listener.name}! Don't shoot!" } },
+            { id = "ph_em_surr_u", when = { action = "surrender" }, lines = { "Hands up! Don't shoot!" } },
+            { id = "ph_em_default", tier = "fallback", lines = { "Hey!" } },
         },
 
         ["semantic.stance.exchange"] = {

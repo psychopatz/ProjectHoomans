@@ -216,8 +216,8 @@ Dialogue.Define({
             { id = "hk_mdr_def", tier = "fallback", lines = { "Hey! Still need help over here!" } },
         },
         ["semantic.medical.distress.teammate"] = {
-            { id = "hk_mdt_mis", tier = "override", when = { bandageStatus = "missing" }, lines = { "They're hurt and I'm out of bandages - anyone got medical supplies?" } },
-            { id = "hk_mdt_fnd", when = { bandageStatus = "found" }, lines = { "Found bandages - cover me while I patch them up!" } },
+            { id = "hk_mdt_mis", tier = "override", when = { medicalBandageStatus = "missing" }, lines = { "They're hurt and I'm out of bandages - anyone got medical supplies?" } },
+            { id = "hk_mdt_fnd", when = { medicalBandageStatus = "found" }, lines = { "Found bandages - cover me while I patch them up!" } },
             { id = "hk_mdt_def", tier = "fallback", lines = { "They're hurt! Stay with them while I cover you." } },
         },
         ["semantic.medical.distress.treatment"] = {

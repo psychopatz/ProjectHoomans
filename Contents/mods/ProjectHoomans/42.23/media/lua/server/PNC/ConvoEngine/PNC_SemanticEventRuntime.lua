@@ -48,10 +48,13 @@ local function onServerKill(killer, zombie, context)
     })
 end
 
-local registered, reason = Detector.RegisterConsumer(
-    "ProjectHoomans.Semantics.EngineFacts",
-    { onServerKill = onServerKill }
-)
+local registered, reason = false, "detector_unavailable"
+if type(Detector) == "table" and type(Detector.RegisterConsumer) == "function" then
+    registered, reason = Detector.RegisterConsumer(
+        "ProjectHoomans.Semantics.EngineFacts",
+        { onServerKill = onServerKill }
+    )
+end
 
 if PNC.Core and PNC.Core.LogInfo then
     PNC.Core.LogInfo(

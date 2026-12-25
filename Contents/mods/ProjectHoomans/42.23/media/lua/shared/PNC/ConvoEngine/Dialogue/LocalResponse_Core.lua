@@ -114,6 +114,12 @@ local selectorContext = Response.Internal.SelectorContext
 local function catalogResponse(poolID, ir, state, context, args)
     if not Catalog or type(Catalog.Select) ~= "function" then return nil end
     local selCtx = selectorContext(ir, state, context)
+    if type(args) == "table" then
+        selCtx.tokens = type(selCtx.tokens) == "table" and selCtx.tokens or {}
+        for k, v in pairs(args) do
+            if selCtx.tokens[k] == nil then selCtx.tokens[k] = v end
+        end
+    end
     local salt = tostring(state and state.sequence or 0) .. ":"
         .. tostring(ir and ir.rawText or "")
     local selected = Catalog.Select(poolID, selCtx, salt)

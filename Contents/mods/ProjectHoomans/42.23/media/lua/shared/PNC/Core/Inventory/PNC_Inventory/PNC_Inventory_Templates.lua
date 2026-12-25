@@ -235,7 +235,11 @@ function Internal.buildTemplateSnapshot(record, options)
         -- before nesting `containerId` / `preferredContainer == "bag"` items.
         local deferredNested = {}
         local appearanceHandled = false
-        if appearance and type(appearance.outfitItems) == "table" and #appearance.outfitItems > 0 then
+        local hasOutfitItems = type(appearance) == "table" and (
+            (type(appearance.outfitItems) == "table" and #appearance.outfitItems > 0)
+            or (type(appearance.outfitItemSpecs) == "table" and #appearance.outfitItemSpecs > 0)
+        )
+        if hasOutfitItems then
             -- Use Hoomans appearance conflict resolution so authored slots stay consistent.
             local appSpecs = AppearanceItems.Build({ appearance = appearance })
             local lookCounts = {}

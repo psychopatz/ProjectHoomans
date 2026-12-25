@@ -583,6 +583,7 @@ T.suite("presence_body.presence_body_echo", function()
         }
 
         local Observers = T.load(OBSERVERS_FILE)
+        require("tests.dialogue_test_loader").loadAll({ includeCompat = true })
         local Exposure = {
             RADIUS = 14,
             State = {

@@ -2265,6 +2265,7 @@ T.suite("map_ui_debug.map_ui_debug_charlie", function()
         T.equal(DiscoveryPresentation.Population(4), "Populasyon: 4",
             "world discovery formatted values preserve arguments")
 
+        require("tests.dialogue_test_loader").loadAll()
         local ToolResultRealization = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/ToolResultRealization.lua")

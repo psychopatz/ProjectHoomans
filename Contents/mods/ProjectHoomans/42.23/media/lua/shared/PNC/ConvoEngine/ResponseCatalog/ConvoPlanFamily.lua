@@ -286,6 +286,21 @@ local function collectFromLegacyResponse(stylesMap, plan, installAs, language, o
     return #stylesMap[destStyle] > before
 end
 
+-- Player-prompt pools in Dialogue/*/exchanges.lua share bare "question.<x>"
+-- IDs; never map NPC answer templateIDs ("semantic.question.<x>") onto them.
+local PLAYER_PROMPT_POOLS = {
+    ["question.time"] = true,
+    ["question.date"] = true,
+    ["question.weather"] = true,
+    ["question.wellbeing_detail"] = true,
+    ["question.identity_faction"] = true,
+    ["question.identity_nickname"] = true,
+    ["question.identity_surname"] = true,
+    ["question.gossip"] = true,
+    ["question.health"] = true,
+    ["question.needs"] = true,
+}
+
 local function rawCatalogPool(catalog, id)
     if type(catalog) ~= "table" or type(id) ~= "string" or id == "" then
         return nil
@@ -300,9 +315,11 @@ local function rawCatalogPool(catalog, id)
         if type(pool) == "table" then return pool, prefixed end
     else
         local stripped = string.sub(id, 10)
-        pool = type(catalog.GetRaw) == "function" and catalog.GetRaw(stripped)
-            or (type(catalog.POOLS) == "table" and catalog.POOLS[stripped] or nil)
-        if type(pool) == "table" then return pool, stripped end
+        if not PLAYER_PROMPT_POOLS[stripped] then
+            pool = type(catalog.GetRaw) == "function" and catalog.GetRaw(stripped)
+                or (type(catalog.POOLS) == "table" and catalog.POOLS[stripped] or nil)
+            if type(pool) == "table" then return pool, stripped end
+        end
     end
     return nil, nil
 end

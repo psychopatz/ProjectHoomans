@@ -4612,6 +4612,24 @@ T.suite("factions_communities.factions_communities_bravo", function()
 
     T.test("population_director", function()
         -- uses shared kernel T
+        T.addPackagePaths({
+            { "ProjectHoomans", "shared" },
+            { "ProjectHoomans", "server" },
+            { "PsychopatzCore", "shared" },
+            { "PsychopatzCore", "common" },
+        })
+        PsychopatzCore = PsychopatzCore or {}
+        PsychopatzCore.RuntimeRole = PsychopatzCore.RuntimeRole or {
+            AllowsServerCode = function() return true end,
+        }
+        local PopReg = require "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzPopulationRegistry"
+        PsychopatzCore.SurvivorWorld = PsychopatzCore.SurvivorWorld or {}
+        PsychopatzCore.SurvivorWorld.PopulationRegistry = PopReg
+        require "PsychopatzCore/Definitions/PopulationEntries/LooterBand"
+        require "PsychopatzCore/Definitions/PopulationEntries/RefugeeGroup"
+        require "PsychopatzCore/Definitions/PopulationEntries/ScavengerCrew"
+        require "PsychopatzCore/Definitions/PopulationEntries/SettlerCommunity"
+
         local SHARED = T.path("ProjectHoomans", "shared", "PNC/Core/")
         local DIRECTOR = T.path("ProjectHoomans", "server", "PNC/Director/")
         local POP = DIRECTOR .. "Population/"

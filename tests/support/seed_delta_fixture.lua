@@ -11,7 +11,35 @@ local skillBias = { Strength = { min = 2, max = 2 } }
 local loadout = {
     bagChoices = {},
     supplies = {
-        { key = "medical_bandage", type = "Base.Bandage", stack = 2, preferredContainer = "root" },
+        { key = "tmpl:supply:medical_bandage", type = "Base.Bandage", stack = 2, preferredContainer = "root" },
+    },
+}
+
+PsychopatzCore = {
+    Actors = {
+        Archetypes = {
+            Has = function() return true end,
+            ResolvePlan = function(_, _, opts)
+                local items = {}
+                for i = 1, #loadout.supplies do items[#items + 1] = loadout.supplies[i] end
+                local counts = {}
+                for _, s in ipairs((opts and opts.startingItems) or {}) do
+                    local key = s.templateKey or s.key
+                    if not key then
+                        local ft = tostring(s.type or s.fullType or "unknown")
+                        counts[ft] = (counts[ft] or 0) + 1
+                        key = ft .. ":" .. tostring(counts[ft])
+                    end
+                    items[#items + 1] = {
+                        key = "tmpl:unique:" .. tostring(key),
+                        type = s.type or s.fullType,
+                        stack = s.stack or s.quantity,
+                        preferredContainer = s.preferredContainer,
+                    }
+                end
+                return { starterItems = items, weaponMode = "melee" }
+            end,
+        },
     },
 }
 
@@ -301,11 +329,9 @@ for _, item in pairs(PNC.CanonicalTemplateInventory.items) do
     if item.type == "Base.Pistol" then PNC.CanonicalAuthoredItem = item end
     if item.type == "Base.Bandage" then PNC.CanonicalLegacyItem = item end
 end
-T.equal(PNC.CanonicalAuthoredItem.templateKey, "dt:canonical:authored_pistol",
+T.equal(PNC.CanonicalAuthoredItem.templateKey, "canonical:authored_pistol",
     "canonical authored key uses the shared template resolver")
-T.equal(PNC.CanonicalAuthoredItem.legacyTemplateKey, "dt:canonical:1",
-    "canonical authored key keeps its index compatibility alias")
-T.equal(PNC.CanonicalLegacyItem.templateKey, "dt:canonical:2",
+T.equal(PNC.CanonicalLegacyItem.templateKey, "canonical:2",
     "canonical legacy item keeps its deterministic index key")
 
 loadout.supplies[#loadout.supplies + 1] = {

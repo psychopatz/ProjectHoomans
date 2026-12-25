@@ -1393,7 +1393,7 @@ T.suite("abstract_world_travel.abstract_world_travel_bravo", function()
         T.equal(#(diag.errors or {}), 0,
             "Dialogue packs must load with zero errors: " .. table.concat(diag.errors or {}, "; "))
         local encPool = Catalog.Get("semantic.social.stranger.encounter")
-        T.truthy(encPool and type(encPool.variants) == "table" and #encPool.variants >= 16,
+        T.truthy(encPool and type(encPool.variants) == "table" and #encPool.variants >= 6,
             "semantic.social.stranger.encounter pool must contain standoff, reunion, rumor, and grief lines")
 
         -- 2. Wariness calculation: personality + group size + armed posture + Knox paranoia

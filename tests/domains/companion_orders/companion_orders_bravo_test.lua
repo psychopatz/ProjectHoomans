@@ -1145,6 +1145,7 @@ T.suite("companion_orders.companion_orders_bravo", function()
         T.equal(emitted[1].context.detection, "follow_range_exit",
             "capture records the lightweight follow-range detection source")
 
+        require("tests.dialogue_test_loader").loadAll()
         local delivered, deliveryReason = Service.TryDeliver(
             player,
             record,

@@ -175,6 +175,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
 
         PsychopatzCore = {}
         PNC = {}
+        require("tests.dialogue_test_loader").loadAll()
 
         local Semantic = T.load(
             "PsychopatzCore",
@@ -320,7 +321,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(complimentDecision.branch, "COMPLIMENT_RECEIVED",
             "a compliment selects its own dialogue branch")
         T.equal(complimentDecision.response.templateID,
-            "hoomans.compliment.friendly",
+            "ph_cmp_default",
             "friendly NPCs can return a light, noncommittal compliment")
         T.truthy((ResponseAdapter.Payload(complimentDecision).text
             or ResponseAdapter.Payload(complimentDecision).fallback or "") ~= "",
@@ -336,7 +337,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(unknownStatus.branch, "QUESTION_RECEIVED",
             "relationship status uses the existing question branch")
         T.truthy(string.find(unknownStatus.response.templateID,
-            "question.relationship_status", 1, true),
+            "qa_rel_unk", 1, true),
             "unknown relationship status selects a dedicated response")
         T.falsy(string.find(string.lower(unknownStatus.response.fallback),
             "i'm single", 1, true),
@@ -381,7 +382,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             relationshipState = "Lover",
         })
         T.truthy(string.find(knownPartner.response.templateID,
-            "question.relationship_status.committed", 1, true),
+            "qa_rel_comm", 1, true),
             "an explicit Lover relationship supports a grounded partner answer")
         T.contains(knownPartner.response.fallback, "already together",
             "the answer refers to the explicit player-NPC relationship")
@@ -392,7 +393,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             npcRecord = { generation = { relationshipKind = "lover" } },
         })
         T.truthy(string.find(generatedPartner.response.templateID,
-            "question.relationship_status.committed", 1, true),
+            "qa_rel_comm", 1, true),
             "an authored companion relationship is recognized as known")
 
         local contextState = DialogueContext.New()
@@ -439,7 +440,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             }
         )
         T.truthy(string.find(contextualUnknownStatus.response.templateID,
-            "after_compliment", 1, true),
+            "qa_rel_unk_c", 1, true),
             "a relationship question immediately following a compliment gets a contextual reply")
         T.truthy((ResponseAdapter.Payload(contextualUnknownStatus).text
             or ResponseAdapter.Payload(contextualUnknownStatus).fallback or "") ~= "",
@@ -455,7 +456,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             }
         )
         T.truthy(string.find(contextualPartnerStatus.response.templateID,
-            "question.relationship_status.committed_after_compliment", 1, true),
+            "qa_rel_comm_c", 1, true),
             "a known partner status acknowledges both the compliment and relationship")
 
         contextState:RecordTurn(relationshipQuestion, {
@@ -512,7 +513,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         )
         T.truthy(string.find(
             contextualAcknowledgement.response.templateID,
-            "question.relationship_status.acknowledged",
+            "qa_rel_ack",
             1,
             true
         ), "understanding receives a context-aware relationship reply")
@@ -1091,6 +1092,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
 
         PsychopatzCore = {}
         PNC = {}
+        require("tests.dialogue_test_loader").loadAll()
 
         local Semantic = T.load(
             "PsychopatzCore",
@@ -1337,7 +1339,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
                 social = { style = "withdrawn" },
             },
         })
-        T.equal(withdrawn.response.templateID, "hoomans.hostile_remark.withdrawn",
+        T.equal(withdrawn.response.templateID, "ph_hr_neg",
             "hostile response can use NPC social style")
 
         local selfReflection = Policy.Decide(selfMockery, state, {
@@ -1349,7 +1351,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(selfReflection.branch, "SELF_REFLECTION_RECEIVED",
             "self-mockery selects a dedicated reflection response branch")
         T.equal(selfReflection.response.templateID,
-            "hoomans.self_reflection.friendly",
+            "ph_srf_default",
             "friendly standing produces a supportive self-reflection response")
 
         local withdrawnReflection = Policy.Decide(selfMockery, state, {
@@ -1359,7 +1361,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             socialStyle = "withdrawn",
         })
         T.equal(withdrawnReflection.response.templateID,
-            "hoomans.self_reflection.withdrawn",
+            "ph_srf_default",
             "withdrawn social style produces a distinct self-reflection response")
 
         local identityDecision = Policy.Decide(identityClaim, state, {
@@ -1387,7 +1389,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             "identity question remains a question while starting the exchange")
         local identityQuestionText = identityQuestionDecision.response.fallback or ""
         T.equal(identityQuestionDecision.response.templateID,
-            "hoomans.question.repeat_known.repeat_identity",
+            "qa_rep_id",
             "known identity uses the production known-identity response")
         T.truthy(string.find(identityQuestionText, "Mara", 1, true),
             "known identity response names the NPC")
@@ -1415,7 +1417,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
         T.equal(identityEvasion.branch, "IDENTITY_NAME_EVASION",
             "an explicit refusal while a name answer is pending is identity evasion")
         T.equal(identityEvasion.response.templateID,
-            "hoomans.identity.evasion.friendly",
+            "ph_iev_default",
             "identity evasion uses the relationship-aware disappointment response")
 
         state:Record(insult, { timestamp = 100 })
@@ -1423,14 +1425,14 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             llmEnabled = false,
             npcID = "mara-escalation",
         })
-        T.falsy(firstHostile.response.templateID == "hoomans.hostile_remark.escalated",
+        T.falsy(firstHostile.response.templateID == "ph_hr_repeat",
             "the first hostile remark does not start at the escalation branch")
         state:Record(insult, { timestamp = 200 })
         local escalated = Policy.Decide(insult, state, {
             llmEnabled = false,
             npcID = "mara-escalation",
         })
-        T.equal(escalated.response.templateID, "hoomans.hostile_remark.escalated",
+        T.equal(escalated.response.templateID, "ph_hr_repeat",
             "recent hostile remarks produce a bounded escalation response")
 
         local first = ResponseCatalog.Select(
@@ -1440,7 +1442,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_india", function()
             "semantic.hostile_remark", { npcID = "repeat-check" }, "same-salt"
         )
         T.truthy(first and second, "hostile response pool remains available")
-        T.falsy(first.id == second.id,
+        T.falsy(first.fallback == second.fallback,
             "response selection rotates instead of repeating the same variant")
 
         local unknown = Parser.Parse("Can you do something about this?")

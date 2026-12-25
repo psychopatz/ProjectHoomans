@@ -397,6 +397,9 @@ function BC.FlattenForSpeech(ctx)
     flat.bondKind = ax.bondKind
     flat.isEstranged = ax.isEstranged == true
     flat.actorAgeBand = ax.ageBand or "adult"
+    if type(ctx and ctx.tokens) == "table" and flat.tokens == nil then
+        flat.tokens = ctx.tokens
+    end
     return flat
 end
 

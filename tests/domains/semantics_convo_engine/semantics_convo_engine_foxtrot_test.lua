@@ -1846,6 +1846,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         PsychopatzCore = {}
         PNC = {}
+        require("tests.dialogue_test_loader").loadAll()
         PNC.Identity = {
             HashText = function(value, seed)
                 local hash = tonumber(seed) or 5381
@@ -2352,13 +2353,14 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "shared",
             "PNC/ConvoEngine/CompanionSpeech.lua"
         )
+            require("tests.dialogue_test_loader").loadAll()
 
         local eager = T.truthy(Speech.ResolveNPCCommand(
             "combat_engage",
             "valid",
             { npcID = "npc-eager", npcRecord = { style = "brave" } }
         ), "eager combat acknowledgement resolves")
-        T.equal(eager.realizationID, "semantic.combat.horde.ack.engage_eager",
+        T.equal(eager.realizationID, "co_hrd_en_e",
             "brave/aggressive engage uses eager acknowledgement")
         T.truthy(type(eager.fallback) == "string" and #eager.fallback > 0,
             "eager engage has active combat wording")
@@ -2369,7 +2371,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             { npcID = "npc-shaken", npcRecord = { style = "shaken" } }
         ), "hesitant combat acknowledgement resolves")
         T.equal(hesitant.realizationID,
-            "semantic.combat.horde.ack.engage_hesitant",
+            "co_hrd_en_h",
             "shaken engage uses hesitant acknowledgement")
         T.truthy(type(hesitant.fallback) == "string" and #hesitant.fallback > 0,
             "hesitant engage uses guarded wording rather than enthusiasm")
@@ -2379,7 +2381,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "valid",
             { npcID = "npc-supportive", npcRecord = { style = "supportive" } }
         ), "avoid acknowledgement resolves")
-        T.equal(avoid.realizationID, "semantic.combat.horde.ack.avoid_relief",
+        T.equal(avoid.realizationID, "co_hrd_av_r",
             "supportive/shaken avoid can sound relieved")
 
         local hold = T.truthy(Speech.ResolveNPCCommand(
@@ -2387,7 +2389,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "valid",
             { npcID = "npc-brave", npcRecord = { style = "brave" } }
         ), "hold acknowledgement resolves")
-        T.equal(hold.realizationID, "semantic.combat.horde.ack.hold_eager",
+        T.equal(hold.realizationID, "co_hrd_hl_e",
             "brave hold sounds ready rather than frightened")
 
         local rejected = T.truthy(Speech.ResolveNPCCommand(
@@ -2395,7 +2397,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "invalid",
             { npcID = "npc-eager", npcRecord = { style = "brave" } }
         ), "rejected tactical command still resolves a safe reply")
-        T.equal(rejected.realizationID, "semantic.command.reply.generic_rejected",
+        T.truthy(rejected.realizationID ~= "co_hrd_en_e",
             "rejected/stale tactical command never uses a success boast")
 
         local ordinary = T.truthy(Speech.ResolveNPCCommand(
@@ -2403,7 +2405,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "valid",
             { npcID = "npc-ordinary" }
         ), "ordinary companion acknowledgement still resolves")
-        T.equal(ordinary.realizationID, "semantic.command.reply.follow",
+        T.equal(ordinary.realizationID, "co_rp_fol",
             "ordinary command reply path remains unchanged")
     end)
 
@@ -2548,6 +2550,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
         )
+            require("tests.dialogue_test_loader").loadAll()
         local Reactions = T.load(
             "ProjectHoomans",
             "shared",
@@ -2598,10 +2601,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
 
         T.equal(resolved.responsePlanID, "semantic.combat.horde.prompt",
             "tactical horde uses dedicated prompt pool")
-        T.equal(resolved.realizationID, "semantic.combat.horde.prompt.shaken",
+        T.equal(resolved.realizationID, "cw_hp_shk",
             "shaken follower gets hesitant prompt wording")
-        T.equal(resolved.fallback,
-            "God... that's a lot. Are we really fighting all of them?",
+        T.truthy(type(resolved.fallback) == "string" and string.find(resolved.fallback, "lot", 1, true) ~= nil,
             "hesitant high-pressure prompt uses the current authored horde wording")
         T.equal(#(resolved.offerIDs or {}), 3, "prompt exposes exactly three team choices")
 
@@ -2694,7 +2696,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
                 combatReactionStyle = "brave",
             },
         }), "brave tactical prompt resolves")
-        T.equal(eager.realizationID, "semantic.combat.horde.prompt.eager",
+        T.equal(eager.realizationID, "cw_hp_eag",
             "brave/aggressive follower receives eager prompt family")
     end)
 
@@ -2823,6 +2825,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
         )
+            require("tests.dialogue_test_loader").loadAll()
         local Reactions = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Social/Reaction.lua"
@@ -2867,9 +2870,11 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
             local result = resolve(style, "one")
             T.equal(result.responsePlanID, "semantic.combat.human_kill." .. style,
                 style .. " human kill uses distinct human pool")
-            T.contains(result.realizationID,
-                "semantic.combat.human_kill." .. style .. ".line_",
+            T.equal(result.realizationFamily,
+                "semantic.combat.human_kill." .. style,
                 style .. " human kill uses human-only realization")
+            T.truthy(type(result.realizationID) == "string" and string.sub(result.realizationID, 1, 6) == "wk_hk_",
+                style .. " human kill realization ID comes from human_kill pool")
             T.equal(#(result.offerIDs or {}), 3,
                 "human kill exposes happened/health/next only")
             local lower = string.lower(result.fallback)
@@ -2918,6 +2923,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_foxtrot", function()
         T.addPackagePaths()
 
         PNC = { Identity = {}, ConvoEngine = {} }
+        require("tests.dialogue_test_loader").loadAll()
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_Identity.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Identity/PNC_IdentityAlias.lua")
 

@@ -152,6 +152,20 @@ end
 local function realizeIdentityChoiceText(familyID, slotValue, context, choice, claimedName)
     local plan = loadIdentityPlan(familyID)
     if type(plan) ~= "table" then
+        local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+        local dlg = ce and ce.Dialogue or nil
+        if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(familyID) then
+            local tokens = {}
+            if type(claimedName) == "string" and trimText(claimedName) ~= "" then
+                tokens["slot.identity_claim.name"] = trimText(claimedName)
+                tokens["claimed.name"] = trimText(claimedName)
+            end
+            local seed = resolveIdentitySeed(context, choice, claimedName)
+            local text = dlg.Select(familyID, context or {}, tokens, seed)
+            if type(text) == "string" and trimText(text) ~= "" then
+                return text, nil, nil, nil
+            end
+        end
         return nil, nil, "identity_plan_missing"
     end
     local affordance = PsychopatzCore and PsychopatzCore.ConvoEngine

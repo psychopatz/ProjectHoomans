@@ -57,6 +57,9 @@ end
 local function selectPool(poolID, selCtx, tokens, salt)
     local catalog = getCatalog()
     if not catalog or type(catalog.Select) ~= "function" then return nil end
+    if type(selCtx) == "table" and type(tokens) == "table" and selCtx.tokens == nil then
+        selCtx.tokens = tokens
+    end
     local selected = catalog.Select(poolID, selCtx, salt)
     if type(selected) ~= "table" then return nil end
     local text = selected.fallback
@@ -142,6 +145,9 @@ function RepeatAsk.BuildKnownRepeatResponse(facetKey, displayValue, context, sta
             topic = key,
             npcAnnoyed = count == 2,
             npcFedUp = count >= 3,
+            annoyed = count == 2,
+            fed_up = count >= 3,
+            askCount = count,
         },
         tokens,
         "repeat_known:" .. key .. ":" .. tostring(count)

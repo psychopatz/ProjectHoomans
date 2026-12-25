@@ -180,6 +180,7 @@
     "UI_PNC_Tasks_Unassigned": "HINDI NAKATALAGA",
     "UI_PNC_Tasks_Worker": "MANGGAGAWA",
     "UI_PNC_ToolFeedback_AttackDisabled": "Hindi pinagana ang pag-atake",
+    "UI_PNC_ToolFeedback_AttackEnabled": "Pinayagan ang atake",
     "UI_PNC_ToolFeedback_AttackMelee": "Paraan ng malapitang pag-atake",
     "UI_PNC_ToolFeedback_AttackMode": "Paraan ng Pag-atake",
     "UI_PNC_ToolFeedback_AttackRanged": "Paraan ng malayuang pag-atake",

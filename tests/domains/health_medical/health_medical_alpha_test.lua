@@ -339,7 +339,9 @@ T.suite("health_medical.health_medical_alpha", function()
             T.equal(bodies["medic-fa3"].anim, "Loot", "medic plays bedside Loot animation on player forearm")
             T.equal(bodies["medic-fa3"].lastSound, "FirstAidApplyBandage", "medic plays bandaging SFX")
             T.truthy(#deliveredSpeech >= 1, "medic speaks when beginning player dirty-bandage swap")
-            T.contains(deliveredSpeech[1].speechEventID, "start_change_dirty", "selects start_change_dirty dialogue variant")
+            T.truthy(deliveredSpeech[1].speechEventID == "hk_mca_scd"
+                or string.find(tostring(deliveredSpeech[1].speechEventID), "start_change_dirty", 1, true),
+                "selects start_change_dirty dialogue variant")
 
             -- Step 3: finish treatment after duration
             nowMs = nowMs + 10000
@@ -348,7 +350,9 @@ T.suite("health_medical.health_medical_alpha", function()
             T.truthy(#syncBodyPartCalls == 1, "syncs player bodyPart in MP")
             T.equal(dirtyPartState.dirty, false, "player bandage is now clean")
             T.truthy(#deliveredSpeech >= 2, "medic speaks completion line for player dirty-bandage swap")
-            T.contains(deliveredSpeech[2].speechEventID, "complete_change_dirty", "selects complete_change_dirty variant")
+            T.truthy(deliveredSpeech[2].speechEventID == "hk_mca_ccd"
+                or string.find(tostring(deliveredSpeech[2].speechEventID), "complete_change_dirty", 1, true),
+                "selects complete_change_dirty variant")
 
             -- 4. Non-companion same-faction NPC patches another factionmate + patient thanks reply.
             local raiderDoc = {
@@ -383,7 +387,9 @@ T.suite("health_medical.health_medical_alpha", function()
             Executor.Tick(npcLease)
             T.equal(raiderPat.health.body.wounds.Hand_L.bandaged, true, "same-faction helper bandages teammate wound")
             T.truthy(#deliveredSpeech >= 3, "emits start, completion, and patient_thanks speech for NPC patient")
-            T.contains(deliveredSpeech[3].speechEventID, "patient_thanks", "patient NPC emits thank-you reply")
+            T.truthy(deliveredSpeech[3].speechEventID == "hk_mca_thx"
+                or string.find(tostring(deliveredSpeech[3].speechEventID), "patient_thanks", 1, true),
+                "patient NPC emits thank-you reply")
         end
     end)
 
@@ -1292,6 +1298,18 @@ T.suite("health_medical.health_medical_alpha", function()
                         x = 0.5, y = 0.08,
                     },
                 },
+                DescribeWoundHealing = function(wound)
+                    local initial = tonumber(wound and wound.initialDamage) or 20
+                    local rem = tonumber(wound and wound.damage) or 10
+                    return {
+                        status = "healing",
+                        healed = math.max(0, initial - rem),
+                        initial = initial,
+                        remaining = rem,
+                        ratePerHour = 1.5,
+                        etaHours = rem / 1.5,
+                    }
+                end,
             },
             NeedsDefinitions = {
                 CONSEQUENCES = { criticalThreshold = 0.84 },
@@ -1419,7 +1437,7 @@ T.suite("health_medical.health_medical_alpha", function()
         T.contains(text, "Medical Activity", "health details show medical activity")
         T.contains(text, "Self-bandaging | Head | Bandage: Bandage",
             "health details show self-treatment target")
-        T.contains(text, "DEBUG Healed:",
+        T.contains(text, "DEBUG Cure:",
             "health details render debug healing text")
         for i = 1, #drawCalls do
             T.equal(type(drawCalls[i].a), "number",
@@ -2044,6 +2062,7 @@ T.suite("health_medical.health_medical_alpha", function()
             records.neutral,
         }
 
+        require("tests.dialogue_test_loader").loadAll()
         T.load(ROOT .. "PNC_BodyLifecycle_CorpseAwareness.lua")
 
         local corpse, corpseData = makeCorpse(

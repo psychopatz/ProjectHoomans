@@ -195,29 +195,26 @@ T.suite("conversation_director.conversation_director_delta", function()
         T.truthy(#(outCtx.npcGossip.factRefs or {}) >= 2 and #(farCtx.npcGossip.factRefs or {}) == 0,
             "outdoor NPC carries grounded facts while unexposed distant NPC stays ignorant before telling")
 
-        -- 2. Verify ConvoDSL thematic story branchOffers on knowledge.gossip.exchange and wellbeing.needs.checkin.
-        local function filterOffers(flowID)
-            local flow = FlowByID[flowID]
-            local nodeID = flow and flow.initial
-            T.truthy(flow and flow.nodes and nodeID and flow.nodes[nodeID], flowID .. " initial node exists")
-            local offers = flow.nodes[nodeID].branchOffers or {}
-            T.truthy(#offers <= 8, flowID .. " never exceeds MAX_OFFERS=8")
+        -- 2. Verify DialogueStories thematic choices on gossip and colony exchanges.
+        local function storyChoices(storyID)
+            local story = FlowByID[storyID]
+            T.truthy(story and type(story.choices) == "table" and #story.choices > 0, storyID .. " story exists with choices")
+            local offers = story.choices
+            T.truthy(#offers <= 8, storyID .. " never exceeds MAX_OFFERS=8")
             local allowedIDs = {}
             for _, bo in ipairs(offers) do
                 allowedIDs[bo.id] = true
-                local short = string.match(tostring(bo.id or ""), "([^%.]+)$")
-                if short then allowedIDs[short] = true end
             end
             return allowedIDs, #offers
         end
 
-        local gossipOffers, gossipCount = filterOffers("knowledge.gossip.exchange")
-        T.truthy(gossipOffers["corroborated"] == true and gossipOffers["contradicted"] == true and gossipOffers["uncertain"] == true,
-            "gossip story exposes corroborated, contradicted, and uncertain player branchOffers")
+        local gossipOffers, gossipCount = storyChoices("convo.gossip.media")
+        T.truthy(gossipOffers["positive"] == true,
+            "gossip media story exposes bounded player choices")
         T.truthy(gossipCount >= 3 and gossipCount <= 8, "gossip hub preserves 3-8 candidate range")
 
-        local checkinOffers, checkinCount = filterOffers("wellbeing.needs.checkin")
-        T.truthy(checkinCount >= 3 and checkinCount <= 8, "wellbeing checkin story exposes bounded player branchOffers")
+        local checkinOffers, checkinCount = storyChoices("colony.work.status_exchange")
+        T.truthy(checkinCount >= 3 and checkinCount <= 8, "colony work exchange story exposes bounded player choices")
 
         -- 4. GeneratedAffordanceProvider produces bounded semantic affordances (<= 8) with grounded epistemic realizations.
         local gaCandidates = GeneratedAffordances.collectForResponder({

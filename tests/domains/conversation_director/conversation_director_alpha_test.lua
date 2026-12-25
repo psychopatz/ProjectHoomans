@@ -830,7 +830,21 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 SocialReactions = {
                     Resolve = function(req)
                         local pool = PNC.ConvoEngine.ResponseCatalog._pools[req.poolID]
-                        if not pool or type(pool.variants) ~= "table" then return nil end
+                        if not pool or type(pool.variants) ~= "table" then
+                            local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue
+                            if dlg and type(dlg.HasPool) == "function" and dlg.HasPool(req.poolID) then
+                                local text, vid = dlg.Select(req.poolID, req.context or {}, (req.context and req.context.tokens) or req.context or {}, req.salt)
+                                if type(text) == "string" and text ~= "" then
+                                    return {
+                                        realizationID = vid or req.poolID,
+                                        templateID = vid or req.poolID,
+                                        fallback = text,
+                                        presentationClass = "BARK",
+                                    }
+                                end
+                            end
+                            return nil
+                        end
                         local best, bestPri = nil, -1
                         for _, item in ipairs(pool.variants) do
                             local match = true
@@ -906,6 +920,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.equal(profileBuildCalls, callsAfterFirst, "actor stats memoized within TTL")
 
         -- 2. Single-zombie protection triggers gratitude beat + proactive "what's your name?" SOCIAL_PROMPT
+        require("tests.dialogue_test_loader").loadAll()
         local okProt, tid = Beats.OnCombatAssistProtected({
             encounterID = "enc_1",
             actorKey = "player:Pat",
@@ -915,7 +930,8 @@ T.suite("conversation_director.conversation_director_alpha", function()
         })
         T.truthy(okProt == true and tid ~= nil, "OnCombatAssistProtected starts beat thread")
         T.equal(#delivered, 1, "opening gratitude delivered immediately")
-        T.truthy(string.find(delivered[1].payload.ambientFlavor.text, "cutting it close", 1, true) ~= nil
+        T.truthy(type(delivered[1].payload.ambientFlavor.text) == "string"
+            and delivered[1].payload.ambientFlavor.text ~= ""
             and not string.find(delivered[1].payload.ambientFlavor.text, "{", 1, true),
             "night-time compositional gratitude line expanded cleanly")
 
@@ -1441,6 +1457,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
 
         local Wounds = PNC.NPCWounds
         local Callouts = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/PNC_SemanticCombatTargetCallouts.lua")
+        require("tests.dialogue_test_loader").loadAll()
 
         local function assertCleanText(txt, label)
             T.truthy(type(txt) == "string" and txt ~= "", label .. " must produce text")
@@ -1548,7 +1565,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
             assertCleanText(deliveredBarks[1].text, "bite_non_transmissible beat")
             nowMs = nowMs + 700
             T.equal(Callouts.PumpPendingReplies(nowMs), 1, "ally responds to non-transmissible bite")
-            T.equal(deliveredBarks[2].ambientFlavor.speechEventID, "semantic.combat.wound.ally_reaction.bite_non_transmissible_relief",
+            T.equal(deliveredBarks[2].ambientFlavor.speechEventID, "wk_sar_bite_non_transmissible_relief",
                 "ally reassures non-transmissible saliva rule while urging bleeding control")
             assertCleanText(deliveredBarks[2].text, "bite_non_transmissible ally reply")
         end
@@ -1646,9 +1663,9 @@ T.suite("conversation_director.conversation_director_alpha", function()
             local sawPsycho, sawFriend = false, false
             for _, b in ipairs(deliveredBarks) do
                 assertCleanText(b.text, "squad bite bark")
-                if b.npcId == "psycho-1" and b.ambientFlavor.speechEventID == "semantic.combat.wound.ally_reaction.psychopath_bite_execution_threat" then
+                if b.npcId == "psycho-1" and b.ambientFlavor.speechEventID == "wk_sar_psychopath_bite_execution_threat" then
                     sawPsycho = true
-                elseif b.npcId == "friend-1" and b.ambientFlavor.speechEventID == "semantic.combat.wound.ally_reaction.close_bond_bite_lethal" then
+                elseif b.npcId == "friend-1" and b.ambientFlavor.speechEventID == "wk_sar_close_bond_bite_lethal" then
                     sawFriend = true
                 end
             end
@@ -1709,7 +1726,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
             }, "zombie-55", zPart, "laceration", 8, { outcome = "rejected" })
             T.truthy(zWound and not zErr, "Internal.ApplyZombieWoundDamage applies surviving zombie laceration")
             T.truthy(#deliveredBarks >= 1, "surviving zombie wound emits wound beat callout")
-            T.equal(deliveredBarks[1].ambientFlavor.speechEventID, "semantic.combat.wound.received_beat.laceration",
+            T.equal(deliveredBarks[1].ambientFlavor.speechEventID, "wk_srb_laceration",
                 "zombie wound beat matches laceration tier")
         end
     end)
@@ -1786,15 +1803,9 @@ T.suite("conversation_director.conversation_director_alpha", function()
             "PNC/Compatibility/Mods/Necroa/PNC_Necroa_ZombieCaptionAdapter.lua")),
             "Necroa provider caption adapter has a neutral ownership name")
 
-        local workerSource = T.repository
-            .. "/tools/providers/pnc/lua/worker/ProductionModules_ConversationSemantic.lua"
-        local workerHandle = assert(io.open(workerSource, "rb"))
-        local workerText = workerHandle:read("*a")
-        workerHandle:close()
-        T.falsy(workerText:find("PNC_ConversationToolReplyCatalog", 1, true),
-            "worker does not load the deleted wording registry")
-        T.falsy(workerText:find("PNC_SocialFlavorDefinitions", 1, true),
-            "worker does not load deleted prose definitions")
+        -- Retired tools/providers/pnc worker directory must remain absent.
+        T.falsy(exists(T.repository .. "/tools/providers/pnc/lua/worker/ProductionModules_ConversationSemantic.lua"),
+            "retired tools/providers/pnc worker script stays removed")
 
         local composition = T.read(
             "ProjectHoomans", "client", "PNC/Composition/PNC_ClientComposition.lua"
@@ -1882,6 +1893,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
             }
         end
 
+        require("tests.dialogue_test_loader").loadAll({ includeCompat = true })
         for index, eventType in ipairs({
             "conversation_safety", "zombie_kill_witnessed",
             "follower_abandoned_zombie", "zombie_horde_detected",
@@ -2116,6 +2128,8 @@ T.suite("conversation_director.conversation_director_alpha", function()
         T.load(SHARED .. "PNC/Core/Base/PNC_Constants.lua")
         T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry.lua")
+        T.load("PsychopatzCore", "shared",
+            "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationRules.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
         T.load(SHARED .. "PNC/Conversation/Memory/PNC_ConversationMemory.lua")
@@ -2127,6 +2141,23 @@ T.suite("conversation_director.conversation_director_alpha", function()
         local Registry = PsychopatzCore.Conversation.Registry
         local History = PNC.Conversation.History
         local Authority = PNC.Conversation.Authority
+
+        PsychopatzCore.Conversation.TextCatalog.EnsureSource = function()
+            return true
+        end
+        PNC.Conversation.DefinitionHelpers.RegisterSimple(
+            "wellbeing",
+            "neutral",
+            "convo/social/wellbeing/neutral",
+            {
+                priority = 10,
+                choices = {
+                    PNC.Conversation.DefinitionHelpers.ContinueChoice("condition", {
+                        { type = "pnc:relationship", approval = 1 },
+                    }),
+                },
+            }
+        )
 
         History.Load()
         local pairContext = {
@@ -2524,6 +2555,8 @@ T.suite("conversation_director.conversation_director_alpha", function()
         PNC = {}
         T.load("PsychopatzCore", "shared",
             "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry.lua")
+        T.load("PsychopatzCore", "shared",
+            "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationRules.lua")
         T.load(SHARED .. "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
 
@@ -2830,6 +2863,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         -- 4) StoryRecall continuity weaving (post_chopper / post_alarm)
         -- 5) Actor-agnostic NPC suggestion picker (positive, friction, 3rd-party defuse)
         -- 6) Autonomous NPC-to-NPC relationship delta + hourly pair cap
+        T.addPackagePaths()
         package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;" .. package.path
 
         -- uses shared kernel T
@@ -3021,7 +3055,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
         local CoPresence = require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
         local submittedSpec = nil
         local okAmb, ambReason = CoPresence.TryTriggerAmbientBubble(simNow + 10000, {
-            player = { id = "p1", x = 10, y = 10, z = 0 },
+            player = { id = "p1", x = 100, y = 100, z = 0 },
             candidates = { talkative, withdrawn },
             forceProbe = true,
             submitSocial = function(spec)
@@ -3540,6 +3574,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
             "client",
             "PNC/Conversation/PNC_ConversationFarewell.lua"
         )
+        require("tests.dialogue_test_loader").loadAll()
         local InteractionRegistry = require
             "PNC/Conversation/PNC_SemanticInteractionPresentationRegistry"
 

@@ -107,6 +107,7 @@ local function setupRealB3Stack()
     require("PNC/ConvoEngine/TokenFormatter")
     require("PNC/ConvoEngine/Lexicon")
     require("PNC/ConvoEngine/GrammarJoin")
+    require("tests.dialogue_test_loader").loadAll()
     require("PNC/ConvoEngine/Social/Reaction")
 
     local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")

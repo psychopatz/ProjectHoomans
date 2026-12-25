@@ -2410,6 +2410,7 @@ T.suite("companion_orders.companion_orders_charlie", function()
             "shared",
             "PNC/ConvoEngine/Dialogue/LocalResponse.lua"
         )
+        require("tests.dialogue_test_loader").loadAll()
 
         local selected = Catalog.Select(
             "semantic.combat.reaction",
@@ -2418,7 +2419,7 @@ T.suite("companion_orders.companion_orders_charlie", function()
         )
         T.equal(
             selected.id,
-            "semantic.combat.reaction.threat",
+            "cw_rx_thr",
             "horde event selects the semantic combat reaction"
         )
         local selectedOffers = Catalog.OffersForSelection(

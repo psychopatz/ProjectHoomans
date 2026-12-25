@@ -904,14 +904,15 @@ T.suite("health_medical.health_medical_charlie", function()
             local view = { spec = { npcID = "triage-vic", context = ctx }, semanticSuggestions = built }
             local ir = Suggestions.FrameToIR(checkBite.frame, view)
             T.truthy(ir ~= nil, "FrameToIR constructs valid click IR")
-            local flowState = { sequence = 1, flowSessions = {}, flowOrder = {} }
-            local decision = Policy.Decide(ir, flowState, ctx)
-            T.truthy(decision and decision.flow and decision.flow.matched == true, "triage flow matched")
-            T.truthy(decision.response and type(decision.response.fallback) == "string" and decision.response.fallback ~= "",
-                "triage node responsePool resolves deterministic NPC reply")
-            local committed = Policy.CommitFlow(decision, ir, flowState, ctx)
+            local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueStories
+            local opened = Stories and Stories.Open("combat.injury.triage_exchange", ctx)
+            T.truthy(opened and opened.storyID == "combat.injury.triage_exchange" and #(opened.choices or {}) > 0,
+                "triage story opens with deterministic choices")
+            local resolvedChoice = Stories.ResolveChoice("combat.injury.triage_exchange", opened.choices[1], ctx)
+            T.truthy(resolvedChoice and type(resolvedChoice.reply) == "string" and resolvedChoice.reply ~= "",
+                "triage story choice resolves deterministic NPC reply")
             Callouts.HandoffInjuryBeatToScene(injured, beatFlavor.threadID, {
-                context = ctx, flow = committed, ir = ir, stateValue = "bite_psychopath_threatened", nodeId = "triage_resolution",
+                context = ctx, flow = { flowId = "combat.injury.triage_exchange" }, ir = ir, stateValue = "bite_psychopath_threatened", nodeId = "triage_resolution",
             })
             T.equal(Callouts.PendingReplyCount, 0, "pending transient Beat replies cancelled on Scene promotion")
             T.truthy(injured.runtime.activeInjuryTriageState ~= nil, "activeInjuryTriageState stored on injured NPC")
@@ -2397,6 +2398,7 @@ T.suite("health_medical.health_medical_charlie", function()
             "shared",
             "PNC/ConvoEngine/Social/Reaction.lua"
         )
+        require("tests.dialogue_test_loader").loadAll()
 
         T.falsy(PNC.SocialFlavorDefinitions,
             "semantic medical selection does not require first-party definitions")
@@ -2484,7 +2486,7 @@ T.suite("health_medical.health_medical_charlie", function()
             }),
         })
         T.equal(teammate.realizationID,
-            "semantic.medical.distress.teammate.missing",
+            "hk_mdt_mis",
             "teammate medical supply wording is selected semantically")
         T.equal(#(teammate.offerIDs or {}), 3,
             "teammate hurt exposes only grounded medical follow-ups")

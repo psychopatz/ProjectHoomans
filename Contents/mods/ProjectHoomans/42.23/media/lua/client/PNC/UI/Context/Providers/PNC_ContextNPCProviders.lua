@@ -41,7 +41,9 @@ function Provider.addOptions(menu, entry)
     end
 end
 
-PNC.ContextHub.RegisterProvider(Provider)
+if PNC.ContextHub and type(PNC.ContextHub.RegisterProvider) == "function" then
+    PNC.ContextHub.RegisterProvider(Provider)
+end
 end
 do -- [folded from PNC_ContextProvider_Revive]
 PNC = PNC or {}
@@ -49,7 +51,7 @@ PNC.ContextHub = PNC.ContextHub or {}
 
 local ContextHub = PNC.ContextHub
 local Const = PNC.Const
-local ClientState = PNC.Network.ClientState
+local ClientState = PNC.Network and PNC.Network.ClientState or nil
 
 local Provider = {
     id = "revive",
@@ -94,7 +96,9 @@ function Provider.addOptions(menu, entry, player)
     end
 end
 
-ContextHub.RegisterProvider(Provider)
+if ContextHub and type(ContextHub.RegisterProvider) == "function" then
+    ContextHub.RegisterProvider(Provider)
+end
 end
 require "PNC/UI/Context/Providers/PNC_ContextProvider_Bandage"
 require "PNC/UI/Context/Providers/PNC_ContextProvider_Carry"

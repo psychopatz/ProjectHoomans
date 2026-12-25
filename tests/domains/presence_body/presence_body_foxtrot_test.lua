@@ -1011,6 +1011,11 @@ T.suite("presence_body.presence_body_foxtrot", function()
                     return { fullType = fullType, quantity = quantity }
                 end,
             },
+            StockGenerator = {
+                GenerateCandidates = function()
+                    return { { fullType = "Base.Bandage", quantity = 2 } }
+                end,
+            },
             DEFAULT_STOCK = {},
         }
         pcall(dofile, dtRepository

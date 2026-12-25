@@ -990,7 +990,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_juliet", function()
 
         local thanks = router:Process("Thanks", nil, { timestamp = 300 })
         T.truthy(thanks.decision.response.templateID
-            and (string.find(thanks.decision.response.templateID, "thanks", 1, true) ~= nil),
+            and (string.find(thanks.decision.response.templateID, "thanks", 1, true) ~= nil
+                or string.find(thanks.decision.response.templateID, "ph_thx", 1, true) ~= nil),
             "thanks receives a generated local social response")
         T.truthy(thanks.decision.response.fallback ~= nil
             and thanks.decision.response.fallback ~= "",

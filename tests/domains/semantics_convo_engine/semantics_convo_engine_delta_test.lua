@@ -8,6 +8,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         T.addPackagePaths()
 
         PNC = { ConvoEngine = {} }
+        require("tests.dialogue_test_loader").loadAll()
         require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemantic"
         T.load(
             "ProjectHoomans",
@@ -59,7 +60,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         )
         T.equal(
             horde.realizationID,
-            "semantic.combat.horde.started",
+            "cw_h_str",
             "runtime horde start selects the dedicated start realization"
         )
         T.equal(
@@ -90,7 +91,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         }), "horde escalation resolves")
         T.equal(
             escalation.realizationID,
-            "semantic.combat.horde.escalated",
+            "cw_h_esc",
             "material horde escalation has dedicated wording"
         )
 
@@ -306,6 +307,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
         )
+            require("tests.dialogue_test_loader").loadAll()
         local Moment = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/PNC_SemanticCombatMoment.lua"
@@ -389,7 +391,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             moment = tactical,
             eventRef = "horde:two",
             responsePlanID = "semantic.combat.horde.prompt",
-            realizationID = "semantic.combat.horde.prompt.default",
+            realizationID = "cw_hp_def",
             presentationClass = "TACTICAL_PROMPT",
             offerIDs = offerIDs,
         })
@@ -526,6 +528,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
         )
+            require("tests.dialogue_test_loader").loadAll()
         T.load(
             "ProjectHoomans", "shared",
             "PNC/Core/Identity/PNC_Identity.lua"
@@ -543,8 +546,13 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local pools, variants = 0, 0
         local sawPrompt, sawBark = false, false
 
-        for poolID, pool in pairs(Catalog.POOLS or {}) do
-            if string.sub(tostring(poolID), 1, 16) == "semantic.combat." then
+        local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue
+        local allPools = {}
+        for poolID in pairs(Catalog.POOLS or {}) do allPools[poolID] = true end
+        for poolID in pairs((dlg and dlg._pools) or {}) do allPools[poolID] = true end
+        for poolID in pairs(allPools) do
+            local pool = Catalog.Get(poolID)
+            if type(pool) == "table" and string.sub(tostring(poolID), 1, 16) == "semantic.combat." then
                 pools = pools + 1
                 for _, variant in ipairs(pool.variants or {}) do
                     variants = variants + 1
@@ -629,7 +637,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         local eventRef = "combat:horde:typed-parity"
         local promptOffers = Catalog.OffersForSelection(
             "semantic.combat.horde.prompt",
-            "semantic.combat.horde.prompt.default"
+            "cw_hp_def"
         )
         local promptOfferIDs = {}
         for index, offer in ipairs(promptOffers or {}) do
@@ -646,7 +654,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
                 eventRef = eventRef,
                 eventType = "zombie_horde_encounter",
                 responsePlanID = "semantic.combat.horde.prompt",
-                realizationID = "semantic.combat.horde.prompt.default",
+                realizationID = "cw_hp_def",
                 factRefs = { eventRef },
                 offerIDs = promptOfferIDs,
             },
@@ -731,9 +739,9 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         ), "second named firearm variant selects")
         T.truthy(first.id ~= second.id,
             "equal-priority combat variants rotate instead of repeating")
-        T.contains(first.id, "firearm_high_named_",
+        T.contains(first.id, "wk_kk_agg_fn_",
             "first anti-repeat selection stays in grounded firearm family")
-        T.contains(second.id, "firearm_high_named_",
+        T.contains(second.id, "wk_kk_agg_fn_",
             "second anti-repeat selection stays in grounded firearm family")
     end)
 
@@ -746,6 +754,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
         })
 
         PNC = { ConvoEngine = {} }
+        require("tests.dialogue_test_loader").loadAll()
         local Reactions = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Social/Reaction.lua"
@@ -808,18 +817,16 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
                 local eventID = "event:kill:" .. role .. ":" .. style
                 local first = resolve(role, style, eventID)
                 local repeated = resolve(role, style, eventID)
-                T.truthy(
-                    string.find(first.realizationID,
-                        "semantic.combat.kill." .. role .. "." .. style, 1, true)
-                    and string.find(repeated.realizationID,
-                        "semantic.combat.kill." .. role .. "." .. style, 1, true),
-                    role .. "/" .. style .. " stays in one semantic family"
-                )
+                T.equal(first.realizationFamily,
+                    "semantic.combat.kill." .. role .. "." .. style,
+                    role .. "/" .. style .. " stays in one semantic family")
+                T.equal(repeated.realizationFamily, first.realizationFamily,
+                    role .. "/" .. style .. " repeat stays in same semantic family")
                 firstTextByStyle[role .. ":" .. style] = first.fallback
 
-                local variants = {
-                    [first.realizationID] = true,
-                    [repeated.realizationID] = true,
+                local texts = {
+                    [first.fallback] = true,
+                    [repeated.fallback] = true,
                 }
                 for index = 1, 18 do
                     local varied = resolve(
@@ -827,10 +834,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
                         style,
                         eventID .. ":" .. tostring(index)
                     )
-                    variants[varied.realizationID] = true
+                    texts[varied.fallback] = true
                 end
                 local count = 0
-                for _ in pairs(variants) do count = count + 1 end
+                for _ in pairs(texts) do count = count + 1 end
                 T.truthy(count >= 2,
                     role .. "/" .. style .. " exposes more than one deterministic variant")
             end
@@ -1312,6 +1319,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
         )
+            require("tests.dialogue_test_loader").loadAll()
         local Reactions = T.load(
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Social/Reaction.lua"
@@ -1600,6 +1608,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             "ProjectHoomans", "shared",
             "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua"
         )
+            require("tests.dialogue_test_loader").loadAll()
 
         local function explain(pool, context, salt)
             local result = Catalog.ExplainSelection(pool, context, salt or "b5")
@@ -1615,7 +1624,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             combatWeaponNamed = true,
         }, "blade-head")
         T.equal(blade.selectedID,
-            "semantic.combat.kill.killer.aggressive.blade_head_01",
+            "wk_kk_agg_bh",
             "aggressive head blade kill selects grounded gore family")
 
         local torsoBlade = explain("semantic.combat.kill.killer.aggressive", {
@@ -1625,7 +1634,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             combatSkillBand = "trained",
             combatWeaponNamed = true,
         }, "blade-torso")
-        T.falsy(string.find(tostring(torsoBlade.selectedID), "blade_head", 1, true),
+        T.falsy(string.find(tostring(torsoBlade.selectedID), "_bh", 1, true),
             "torso blade kill cannot select head/teeth family")
 
         local firearm = explain("semantic.combat.kill.killer.brave", {
@@ -1636,7 +1645,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             combatWeaponNamed = true,
         }, "gun-high")
         T.equal(firearm.selectedID,
-            "semantic.combat.kill.killer.brave.firearm_high_01",
+            "wk_kk_brv_fh",
             "high-skill brave firearm kill selects sharpshooting family")
         T.falsy(string.find(firearm.selectedID, "blade", 1, true),
             "firearm kill cannot select blade family")
@@ -1649,7 +1658,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             combatWeaponNamed = true,
         }, "gun-low")
         T.equal(nervous.selectedID,
-            "semantic.combat.kill.killer.shaken.firearm_low_01",
+            "wk_kk_shk_fl",
             "low-skill shaken firearm kill selects relief/surprise family")
 
         local unarmed = explain("semantic.combat.kill.killer.practical", {
@@ -1660,7 +1669,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             combatWeaponNamed = false,
         }, "hands")
         T.equal(unarmed.selectedID,
-            "semantic.combat.kill.killer.practical.unarmed_01",
+            "wk_kk_prc_un",
             "unarmed kill has a distinct grounded family")
 
         local unknown = explain("semantic.combat.kill.killer.practical", {
@@ -1670,7 +1679,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             combatSkillBand = "low",
             combatWeaponNamed = false,
         }, "unknown")
-        T.contains(unknown.selectedID, "semantic.combat.kill.killer.practical.default",
+        T.equal(unknown.selectedID, "wk_kk_prc_def",
             "unknown/modded melee degrades to existing generic safe fallback")
     end)
 
@@ -2128,6 +2137,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
     end)
 
     T.test("semantic_concept_conflict", function()
+        T.addPackagePaths(); require("tests.dialogue_test_loader").loadAll()
         -- Dynamic semantic concept & pattern conflict detector.
         -- Loads every semantic catalog and pack together, detects equal-priority alias
         -- collisions across distinct concepts, and verifies every single-concept pattern

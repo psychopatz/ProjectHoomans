@@ -15,7 +15,7 @@ require "PNC/Knowledge/PNC_NPCIdentityPresentation"
 local Selection = PNC.NPCSelection
 local Const = PNC.Const
 local Registry = PNC.Registry
-local ClientState = PNC.Network.ClientState
+local ClientState = PNC.Network and PNC.Network.ClientState or nil
 local Identity = PNC.NPCIdentityPresentation
 
 local function getWorldSquare(worldObjects)

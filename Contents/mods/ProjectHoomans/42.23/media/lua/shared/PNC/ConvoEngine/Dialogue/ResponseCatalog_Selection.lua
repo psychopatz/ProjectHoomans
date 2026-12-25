@@ -11,8 +11,18 @@ return function(Catalog, Core)
                 if type(text) == "string" and text ~= "" then
                     local owner = (string.find(id, "semantic.tool_reply.", 1, true) == 1)
                         and "projecthoomans.dialogue_content.tool_replies"
-                        or "projecthoomans.dialogue_content"
+                        or ((string.find(id, "semantic.compat.", 1, true) == 1)
+                            and "projecthoomans.dialogue_content.compatibility"
+                            or (((string.find(id, "semantic.command.", 1, true) == 1)
+                                or (string.find(id, "semantic.emote.", 1, true) == 1))
+                                and "projecthoomans.dialogue_content.commands_emotes"
+                                or "projecthoomans.dialogue_content"))
                     local chosenID = vid or (id .. ".default")
+                    local poolOffers = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalogPoolOffers or nil
+                    if type(poolOffers) ~= "table" then
+                        local okPo, modPo = pcall(require, "PNC/ConvoEngine/Dialogue/ResponseCatalog_PoolOffers")
+                        if okPo and type(modPo) == "table" then poolOffers = modPo end
+                    end
                     return {
                         id = chosenID,
                         templateID = chosenID,
@@ -21,6 +31,7 @@ return function(Catalog, Core)
                         fallback = text,
                         contentOwner = owner,
                         dialogueResolved = true,
+                        plan = poolOffers and poolOffers.BuildPlanForPool(id, chosenID, text) or nil,
                     }, 1
                 end
                 return nil, "dialogue_variant_unmatched"

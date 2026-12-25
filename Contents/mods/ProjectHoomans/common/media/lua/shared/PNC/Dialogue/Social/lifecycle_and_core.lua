@@ -99,6 +99,9 @@ Dialogue.Define({
         },
 
         ["semantic.social.farewell.depart"] = {
+            { id = "ph_dep_p_neg", when = { farewellSpeaker = "player", stance = "negative" }, lines = { "We're done talking. Stay out of my way." } },
+            { id = "ph_dep_p_warm", when = { farewellSpeaker = "player", stance = "positive" }, lines = { "Take care of yourself - catch you soon." } },
+            { id = "ph_dep_p_def", when = { farewellSpeaker = "player" }, lines = { "I'd better get moving. Stay safe." } },
             { id = "ph_dep_neg", when = { stance = "negative" }, lines = { "I'm out. Watch yourself." } },
             { id = "ph_dep_warm", when = { stance = "positive" }, lines = { "Heading out now - catch you when I get back." } },
             { id = "ph_dep_default", tier = "fallback", lines = { "Time to move. Stay safe out here." } },

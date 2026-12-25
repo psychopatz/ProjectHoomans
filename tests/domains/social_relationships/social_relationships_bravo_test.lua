@@ -1224,7 +1224,7 @@ T.suite("social_relationships.social_relationships_bravo", function()
         T.equal(flat.moodBored, true, "BeatContext flattens moodBored")
 
         local vBored = Catalog.Select("semantic.question.activity", flat, "bored1")
-        T.equal(vBored and vBored.id, "semantic.question.activity.idle_bored", "bored NPC answers activity with bored line")
+        T.equal(vBored and vBored.id, "qa_act_bored", "bored NPC answers activity with bored line")
 
         local expanded = Lex.Expand("{?mood.opener} Right now I'm {state.job}{end}", {
             moodTired = true,

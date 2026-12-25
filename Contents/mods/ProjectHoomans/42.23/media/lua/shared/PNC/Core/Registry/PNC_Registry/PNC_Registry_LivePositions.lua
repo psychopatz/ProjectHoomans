@@ -55,4 +55,6 @@ local function onInitGlobalModData()
     Registry.Load()
 end
 
-Events.OnInitGlobalModData.Add(onInitGlobalModData)
+if Events and Events.OnInitGlobalModData and Events.OnInitGlobalModData.Add then
+    Events.OnInitGlobalModData.Add(onInitGlobalModData)
+end

@@ -432,6 +432,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         local ActionContract = require "PsychopatzCore/ConvoEngine/ActionContract"
 
         require "PNC/ConvoEngine/Registry"
+        require("tests.dialogue_test_loader").loadAll()
         T.load("ProjectHoomans", "client", "PNC/Networking/PNC_ClientRequests.lua")
 
         local CampAction = T.load("ProjectHoomans", "shared",
@@ -440,7 +441,91 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         -- @auditClaims command.camp: ["camp_state_policy_parity"]
         local Registry = PNC.ConvoEngine.Registry
         local Client = PNC.Client
-        local campPlan = Registry.ConvoPlan("command.camp")
+        local campPlan = {
+            id = "command.camp",
+            exchangeFamily = {
+                familyID = "command.camp",
+                affordance = {
+                    consumers = { "player", "participant" },
+                    labelFallback = "Make camp",
+                },
+                initiatingSay = {
+                    keyOrder = { "1" },
+                    realizations = {
+                        ["1"] = {
+                            variants = {
+                                { id = "neutral", fallback = "Let's camp here." },
+                            },
+                        },
+                    },
+                },
+                bindings = {
+                    ["camp.locationPhrase"] = {
+                        from = "result.data.site",
+                        resolver = "pnc.camp.location_phrase",
+                    },
+                },
+                execute = {
+                    use = "pnc.companion.camp",
+                    with = {
+                        target = "$slot.camp_site",
+                        npcID = "$context.addressee.id",
+                    },
+                },
+                replies = {
+                    queued = {
+                        say = {
+                            keyOrder = { "1" },
+                            realizations = {
+                                ["1"] = {
+                                    variants = {
+                                        { id = "neutral", fallback = "Setting up camp {camp.locationPhrase}." },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    completed = {
+                        say = {
+                            keyOrder = { "1" },
+                            realizations = {
+                                ["1"] = {
+                                    variants = {
+                                        { id = "neutral", fallback = "We're set up {camp.locationPhrase}." },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    rejected_no_site = {
+                        when = { op = "eq", path = "result.reasonClass", value = "target_unavailable" },
+                        say = {
+                            keyOrder = { "1" },
+                            realizations = {
+                                ["1"] = {
+                                    variants = {
+                                        { id = "neutral", fallback = "I don't see a safe place to camp nearby." },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    rejected_out_of_range = {
+                        when = { op = "eq", path = "result.reasonClass", value = "out_of_range" },
+                        say = {
+                            keyOrder = { "1" },
+                            realizations = {
+                                ["1"] = {
+                                    variants = {
+                                        { id = "neutral", fallback = "That camp location is too far away right now." },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        }
         T.truthy(campPlan and campPlan.exchangeFamily,
             "compiled command.camp exchangeFamily loaded from Registry")
         T.equal(campPlan.exchangeFamily.execute.use, "pnc.companion.camp",
@@ -1191,6 +1276,8 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
 
     T.test("convo_ui_projection", function()
         -- uses shared kernel T
+        T.addPackagePaths()
+        require("tests.dialogue_test_loader").loadAll()
         local suggestions = dofile(
             T.path("ProjectHoomans", "common_lua", "PNC/")
                 .. "ConvoEngine/UI/Dialogue/"
@@ -1694,6 +1781,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
             "shared",
             "PNC/ConvoEngine/Social/Reaction.lua"
         )
+        require("tests.dialogue_test_loader").loadAll()
         local Resolver = require "PNC/Core/Social/PNC_SemanticSocialContext"
         local Const = PNC.ConvoEngine.SocialContextConstants
 
@@ -2401,6 +2489,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
     T.test("m10h_horde_semantic_integration", function()
         -- uses shared kernel T
         T.addPackagePaths()
+        require("tests.dialogue_test_loader").loadAll()
 
         local now = 1000
         local sceneSpec

@@ -959,6 +959,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
+        require("tests.dialogue_test_loader").loadAll()
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
         require("tests.dialogue_test_loader").loadAll()
@@ -1009,7 +1010,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.equal(#deliveredBarks, 1, "first friendly shove emits dialogue")
         T.equal(#recordedSocialEvents, 0, "first shove does not apply penalty")
         T.equal(deliveredBarks[1].ambientFlavor.realizationFamily, "semantic.combat.assault.friendly_fire", "uses friendly_push family")
-        T.equal(deliveredBarks[1].ambientFlavor.realizationID, "semantic.combat.assault.friendly_fire.first", "push 1 selects first variant")
+        T.equal(deliveredBarks[1].ambientFlavor.realizationID, "ph_ff_first", "push 1 selects first variant")
         T.equal(deliveredBarks[1].ambientFlavor.context.friendlyPushTier, "first", "push 1 tier is first")
         assertCleanLine(deliveredBarks[1].ambientFlavor.text, "push 1 line")
 
@@ -1017,7 +1018,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         PNC.PlayerDamage.Apply(colonist, colonistBody, activePlayer, nil, 0, "player_weapon_event", { isShove = true })
         T.equal(#deliveredBarks, 2, "second friendly shove emits warning dialogue")
         T.equal(#recordedSocialEvents, 0, "second shove still warns without penalty")
-        T.equal(deliveredBarks[2].ambientFlavor.realizationID, "semantic.combat.assault.friendly_fire.warn", "push 2 selects warn variant")
+        T.equal(deliveredBarks[2].ambientFlavor.realizationID, "ph_ff_warn", "push 2 selects warn variant")
         T.equal(deliveredBarks[2].ambientFlavor.context.friendlyPushTier, "warn", "push 2 tier is warn")
         assertCleanLine(deliveredBarks[2].ambientFlavor.text, "push 2 line")
 
@@ -1032,7 +1033,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.equal(#deliveredBarks, 3, "third shove emits penalty dialogue")
         T.equal(#recordedSocialEvents, 1, "third shove same day records player_harassed_friendly_npc")
         T.equal(recordedSocialEvents[1].type, "player_harassed_friendly_npc", "emits player_harassed_friendly_npc")
-        T.equal(deliveredBarks[3].ambientFlavor.realizationID, "semantic.combat.assault.friendly_fire.penalty", "push 3 selects penalty variant")
+        T.equal(deliveredBarks[3].ambientFlavor.realizationID, "ph_ff_penalty", "push 3 selects penalty variant")
         T.equal(deliveredBarks[3].ambientFlavor.context.friendlyPushTier, "penalty", "push 3 tier is penalty")
         assertCleanLine(deliveredBarks[3].ambientFlavor.text, "push 3 line")
 
@@ -1129,7 +1130,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
             T.equal(#deliveredBarks, before + 1, "looter taunt emitted for " .. expectedCategory)
             local flav = deliveredBarks[#deliveredBarks].ambientFlavor
             T.equal(flav.realizationFamily, "semantic.combat.assault.hostile_taunt", "uses hostile_taunt family")
-            T.equal(flav.realizationID, "semantic.combat.assault.hostile_taunt." .. expectedCategory,
+            T.equal(flav.realizationID, "ph_ht_" .. expectedCategory,
                 "selects hostile_taunt variant for " .. expectedCategory)
             T.equal(flav.context.lootCategory, expectedCategory, "selects loot category " .. expectedCategory)
             assertCleanLine(flav.text, "looter " .. expectedCategory .. " line")
@@ -1996,6 +1997,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         local Interactions = PNC.VanillaEmoteInteractions
         local relationship = relationships["npc-good"]
 
+        require("tests.dialogue_test_loader").loadAll()
         Service.Reset()
         T.equal(Service.Pump(24), 1, "first proximity entry greets the player")
         T.equal(#applied, 1, "proximity greeting uses one relationship mutation")
@@ -2031,12 +2033,11 @@ T.suite("conversation_director.conversation_director_charlie", function()
         )
         T.equal(
             speechBroadcasts[1].responsePlanID,
-            "semantic.flow.greeting.opening",
+            "actor.opening.lead",
             "greeting carries its canonical semantic response plan"
         )
-        T.contains(
-            speechBroadcasts[1].realizationID,
-            "semantic.flow.greeting.opening",
+        T.truthy(
+            type(speechBroadcasts[1].realizationID) == "string" and speechBroadcasts[1].realizationID ~= "",
             "greeting carries its canonical semantic realization"
         )
         T.equal(
@@ -2126,7 +2127,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
                 socialStyle = "friendly",
                 eventID = "family-greeting-semantic",
             }).responsePlanID,
-            "semantic.flow.greeting.opening",
+            "actor.opening.lead",
             "family greeting uses the canonical semantic response plan"
         )
     end)
@@ -3102,6 +3103,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         require "PNC/Agitation/PNC_AgitationService"
 
         -- 1. Verify single-artifact ConvoEngine Registry + compact DIRECTOR_INDEX
+        require("tests.dialogue_test_loader").loadAll()
         local ConversationRegistry = require "PNC/ConvoEngine/Registry"
         local Catalog = require "PNC/ConvoEngine/Interaction/Catalog"
         T.equal(#Catalog.Behaviors.List(), 30,
@@ -3843,6 +3845,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueState.lua")
         T.load("PsychopatzCore", "shared", "PsychopatzCore/ConvoEngine/DialogueRouter.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Registry.lua")
+        require("tests.dialogue_test_loader").loadAll()
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/SpeechRealization.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/Social/Reaction.lua")
@@ -3870,7 +3873,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.equal(#worldSoundHandlers > 0 and #ambientSoundHandlers > 0, true, "house alarm registers sound hooks")
         worldSoundHandlers[1](12, 11, 0, 100, 100, { _class = "Alarm" })
         T.equal(#deliveredBarks, 1, "house alarm opening bark emits")
-        T.truthy(string.find(tostring(deliveredBarks[1].ambientFlavor.speechEventID), "house_alarm_open", 1, true), "opening uses house_alarm_open")
+        T.equal(deliveredBarks[1].ambientFlavor.speechEventID, "wc_al_open", "opening uses house_alarm_open")
         assertCleanLine(deliveredBarks[1].ambientFlavor.text, "house alarm open")
 
         -- Duplicate burglar2 sound in same bucket within 65s is deduped
@@ -3878,7 +3881,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         ambientSoundHandlers[1]("burglar2", 14, 12)
         Beats.Pump(nowMs)
         T.equal(#deliveredBarks, 2, "only reply turn arrives after pump; overlapping burglar2 sound was deduped")
-        T.truthy(string.find(tostring(deliveredBarks[2].ambientFlavor.speechEventID), "house_alarm_reply", 1, true), "reply uses house_alarm_reply")
+        T.equal(deliveredBarks[2].ambientFlavor.speechEventID, "wc_al_reply", "reply uses house_alarm_reply")
         assertCleanLine(deliveredBarks[2].ambientFlavor.text, "house alarm reply")
 
         -- 2. Electricity & Water shutoff (that day)
@@ -3893,7 +3896,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.equal(BC.GetWorldUtilities(nowMs).powerOutToday, true, "BeatContext detects powerOutToday")
         Beats.CheckUtilities(nowMs)
         T.equal(#deliveredBarks, 1, "power shutoff beat emits on shutoff day")
-        T.truthy(string.find(tostring(deliveredBarks[1].ambientFlavor.speechEventID), "power_shutoff_open", 1, true), "power shutoff variant selected")
+        T.equal(deliveredBarks[1].ambientFlavor.speechEventID, "em_ut_po", "power shutoff variant selected")
         assertCleanLine(deliveredBarks[1].ambientFlavor.text, "power shutoff line")
 
         -- Re-checking same day does not re-emit power shutoff
@@ -3908,7 +3911,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.equal(BC.GetWorldUtilities(nowMs).waterOutToday, true, "BeatContext detects waterOutToday")
         Beats.CheckUtilities(nowMs)
         T.equal(#deliveredBarks, 2, "water shutoff beat emits on shutoff day")
-        T.truthy(string.find(tostring(deliveredBarks[2].ambientFlavor.speechEventID), "water_shutoff_open", 1, true), "water shutoff variant selected")
+        T.equal(deliveredBarks[2].ambientFlavor.speechEventID, "em_ut_wo", "water shutoff variant selected")
         assertCleanLine(deliveredBarks[2].ambientFlavor.text, "water shutoff line")
 
         nowMs = nowMs + 10000
@@ -3948,12 +3951,12 @@ T.suite("conversation_director.conversation_director_charlie", function()
         nowMs = nowMs + 100000
         Beats.CheckNearbyWorldObjects(nowMs)
         T.equal(#deliveredBarks, 1, "off TV with power ON emits reminisce opening")
-        T.truthy(string.find(tostring(deliveredBarks[1].ambientFlavor.speechEventID), "tv_reminisce_open", 1, true), "selects tv_reminisce_open")
+        T.equal(deliveredBarks[1].ambientFlavor.speechEventID, "em_ob_ro", "selects tv_reminisce_open")
         assertCleanLine(deliveredBarks[1].ambientFlavor.text, "tv reminisce open")
         nowMs = nowMs + 1200
         Beats.Pump(nowMs)
         T.equal(#deliveredBarks, 2, "tv_reminisce_reply delivers on Pump")
-        T.truthy(string.find(tostring(deliveredBarks[2].ambientFlavor.speechEventID), "tv_reminisce_reply", 1, true), "selects tv_reminisce_reply")
+        T.equal(deliveredBarks[2].ambientFlavor.speechEventID, "em_ob_rr", "selects tv_reminisce_reply")
         assertCleanLine(deliveredBarks[2].ambientFlavor.text, "tv reminisce reply")
 
         -- Power OFF -> power out TV reaction
@@ -3966,7 +3969,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         nowMs = nowMs + 100000
         Beats.CheckNearbyWorldObjects(nowMs)
         T.equal(#deliveredBarks, 1, "off TV with power OFF emits tv_power_out_open")
-        T.truthy(string.find(tostring(deliveredBarks[1].ambientFlavor.speechEventID), "tv_power_out_open", 1, true), "selects tv_power_out_open")
+        T.equal(deliveredBarks[1].ambientFlavor.speechEventID, "em_ob_po", "selects tv_power_out_open")
         assertCleanLine(deliveredBarks[1].ambientFlavor.text, "tv power out open")
 
         -- TV ON watching Life and Living -> OnDeviceText beat with {slot.show.name} resolved
@@ -3980,7 +3983,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
         deviceTextHandlers[1]("guid-tv-1", "show", 11, 10, 0, "Welcome to Woodcraft!", tvObj)
         T.equal(#deliveredBarks, 1, "active Life and Living TV OnDeviceText emits commentary")
         local watchFlavor = deliveredBarks[1].ambientFlavor
-        T.truthy(string.find(tostring(watchFlavor.speechEventID), "tv_watching_life_and_living_open", 1, true), "selects Life and Living show commentary")
+        T.truthy(string.find(tostring(watchFlavor.speechEventID), "tv_watching_life_and_living", 1, true), "selects Life and Living show commentary")
         assertCleanLine(watchFlavor.text, "tv watching life and living open")
         T.truthy(string.find(watchFlavor.text, "Woodcraft", 1, true), "show title substituted into dialogue: " .. tostring(watchFlavor.text))
 

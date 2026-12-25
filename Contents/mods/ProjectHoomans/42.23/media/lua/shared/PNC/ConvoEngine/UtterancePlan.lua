@@ -8,6 +8,7 @@ PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local ClausePlan = require "PsychopatzCore/ConvoEngine/ClausePlan"
+local BuiltinCatalog = require "PNC/ConvoEngine/UtterancePlan_Catalog"
 
 local UtterancePlan = PNC.ConvoEngine.UtterancePlan or {}
 PNC.ConvoEngine.UtterancePlan = UtterancePlan
@@ -118,6 +119,8 @@ local function _sortCmp1(left, right)
     return tostring(left.id or "") < tostring(right.id or "")
 end
 
+local parseTemplateTokens
+
 local function loadCatalog()
     local store = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.Realizations or nil
@@ -129,6 +132,9 @@ local function loadCatalog()
     lexemesByConcept = {}
     aliasToConcept = {}
     constructions = {}
+    if type(BuiltinCatalog) == "table" and type(BuiltinCatalog.Register) == "function" then
+        BuiltinCatalog.Register(registerRecord, parseTemplateTokens)
+    end
     if type(store) == "table" and type(store.list) == "table" and #store.list > 0 then
         for _, record in ipairs(store.list) do
             registerRecord(record)
@@ -272,7 +278,7 @@ local function externalConvoText(key, fallback, owner)
     return nil
 end
 
-local function parseTemplateTokens(pattern)
+parseTemplateTokens = function(pattern)
     local tokens = {}
     local pos = 1
     while pos <= #pattern do

@@ -84,6 +84,7 @@ PNC = PNC or {}
 
 local Commands = PNC.MapCommands
 
+if Commands and type(Commands.RegisterProvider) == "function" then
 Commands.RegisterProvider("travel", {
     order = 10,
     label = function(selection)
@@ -118,12 +119,14 @@ Commands.RegisterProvider("travel", {
     end,
 })
 end
+end
 do -- [folded from PNC_MapCommand_Lumber]
 -- Client map provider for selecting a lumber work region on the world map.
 PNC = PNC or {}
 
 local Commands = PNC.MapCommands
 
+if Commands and type(Commands.RegisterProvider) == "function" then
 Commands.RegisterProvider("lumber_zone", {
     order = 20,
     region = true,
@@ -144,6 +147,7 @@ Commands.RegisterProvider("lumber_zone", {
         })
     end,
 })
+end
 end
 require "PNC/UI/Map/PNC_MapActorPresentation"
 require "PNC/UI/Map/Layers/PNC_MapLayer_Communities"

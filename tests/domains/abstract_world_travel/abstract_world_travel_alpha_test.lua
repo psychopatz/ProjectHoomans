@@ -1360,6 +1360,7 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         T.addPackagePaths({
             { "ProjectHoomans", "shared" },
             { "ProjectHoomans", "server" },
+            { "PsychopatzCore", "shared" },
             { "PsychopatzCore", "common" },
         })
 
@@ -1386,6 +1387,13 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         local EventBus = require "PsychopatzCore/Events/PC_EventBus"
         local ScopedWorldEvents = require "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
         local CoreWKG = require "PsychopatzCore/WorldKnowledge/PsychopatzWorldKnowledge"
+        local PopReg = require "PsychopatzCore/World/SurvivorWorld/Generation/PsychopatzPopulationRegistry"
+        PsychopatzCore.SurvivorWorld = PsychopatzCore.SurvivorWorld or {}
+        PsychopatzCore.SurvivorWorld.PopulationRegistry = PopReg
+        require "PsychopatzCore/Definitions/PopulationEntries/LooterBand"
+        require "PsychopatzCore/Definitions/PopulationEntries/RefugeeGroup"
+        require "PsychopatzCore/Definitions/PopulationEntries/ScavengerCrew"
+        require "PsychopatzCore/Definitions/PopulationEntries/SettlerCommunity"
 
         local records = {}
         local factions = {}
@@ -2885,8 +2893,8 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
         steering = PNC.EnginePathPlanner.GetSteeringTarget(record, body, target)
         T.truthy(steering == target, "pending native request changed the target")
         T.truthy(requestCount == 1, "building transition did not request native path")
-        T.equal(body.actionState, "walktoward",
-            "native request changed follow before a native route was published")
+        T.equal(body.actionState, "idle",
+            "native request releases stale WalkTowardState so Behavior2 owns movement")
         T.truthy(updateCount == 0,
             "Bandits-style request advanced PathFindBehavior2 during startup")
         T.truthy(wrapperRequestCount == 0,

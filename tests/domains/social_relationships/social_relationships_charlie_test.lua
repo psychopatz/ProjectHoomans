@@ -4242,7 +4242,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
                 factRefs = { "event:social:safety" },
             }
         )
-        T.equal(safety.realizationID, "semantic.conversation.safety.danger",
+        T.equal(safety.realizationID, "ph_cs_alert",
             "safety selects the semantic danger variant")
 
         local playerSpoke = resolve("player_spoke", "event:social:player", {
@@ -4271,12 +4271,11 @@ T.suite("social_relationships.social_relationships_charlie", function()
                 }),
             }
         )
-        T.truthy(string.find(
-            witness.realizationID,
+        T.equal(
+            witness.realizationFamily,
             "semantic.combat.kill.witness.practical",
-            1,
-            true
-        ), "witnessed kill selects the practical witness reaction family")
+            "witnessed kill selects the practical witness reaction family"
+        )
         T.equal(#(witness.offerIDs or {}), 4,
             "witnessed kill exposes the four grounded event follow-ups")
 
@@ -4316,7 +4315,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
                 }),
             }
         )
-        T.equal(horde.realizationID, "semantic.combat.horde.default",
+        T.equal(horde.realizationFamily, "semantic.combat.horde",
             "legacy horde event uses the dedicated semantic horde authority")
         T.equal(#horde.offerIDs, 3,
             "horde exposes its bounded grounded follow-up set")
@@ -4331,7 +4330,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
                 }),
             }
         )
-        T.equal(retreat.realizationID, "semantic.combat.reaction.retreat",
+        T.equal(retreat.realizationID, "cw_rx_ret",
             "stamina retreat has a dedicated semantic realization")
 
         local leader = resolve(
@@ -4351,7 +4350,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
                 }),
             }
         )
-        T.equal(leader.realizationID, "semantic.leader_loss.reaction.devoted",
+        T.equal(leader.realizationID, "ph_ll_devoted",
             "leader loss uses the semantic grief realization")
         T.equal(#leader.offerIDs, 3,
             "leader loss exposes its bounded grounded follow-up set")

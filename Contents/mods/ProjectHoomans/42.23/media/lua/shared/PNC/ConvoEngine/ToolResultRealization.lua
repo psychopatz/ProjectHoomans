@@ -202,6 +202,13 @@ local function formatText(realization, args)
         end
     end
     if args and args[1] ~= nil then
+        if string.find(fallback, "%%[1-9]") then
+            local replaced = string.gsub(fallback, "%%([1-9])", function(idx)
+                local v = args[tonumber(idx)]
+                return v ~= nil and tostring(v) or ("%" .. idx)
+            end)
+            return replaced
+        end
         local ok, value = pcall(string.format, fallback, unpackValues(args))
         if ok then return value end
     end

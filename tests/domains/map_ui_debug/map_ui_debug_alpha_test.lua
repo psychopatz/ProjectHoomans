@@ -2316,6 +2316,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
                 IsEnabled = function() return true end,
             },
         }
+        require("tests.dialogue_test_loader").loadAll()
         PNC = {
             Network = { ClientState = { playerContext = { characterUUID = "player-one" } } },
             Client = {

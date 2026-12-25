@@ -49,6 +49,7 @@ Translation.Internal.SegmentSystems = {
     CommandAttackNone = "CommandHub",
     CommandAttackRanged = "CommandHub",
     CommandAttackType = "CommandHub",
+    CommandEnableAttack = "CommandHub",
     CommandCamp = "CommandHub",
     CommandCorpseHaul = "CommandHub",
     CommandDrink = "Needs",

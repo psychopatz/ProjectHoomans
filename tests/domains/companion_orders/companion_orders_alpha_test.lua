@@ -613,6 +613,8 @@ T.suite("companion_orders.companion_orders_alpha", function()
             companion({ presenceState = "abstract" }), nearPlayer, "follow"), false,
             "abstract Follow Me bypassed the unavailable relay gate")
         PNC.CommandRelayGate = {
+            PlayerRadioActive = function() return true end,
+            IsWithinRadioRange = function() return true end,
             Evaluate = function(facts)
                 return facts.playerRadio == true and facts.npcRadio == true,
                     facts.playerRadio == true and facts.npcRadio == true
@@ -2208,6 +2210,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
         end, "companion-command-interaction-message")
 
         T.load(SHARED .. "PNC/ConvoEngine/Dialogue/ResponseCatalog.lua")
+        require("tests.dialogue_test_loader").loadAll()
         T.load(SHARED .. "PNC/ConvoEngine/Dialogue/RealizationAuthority.lua")
         T.load(SHARED .. "PNC/ConvoEngine/CompanionSpeech.lua")
         T.load(CLIENT .. "PNC/Commands/PNC_CompanionCommandPresentation.lua")
@@ -2517,6 +2520,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
         ), "camp command site metadata is registered")
         T.equal(PNC.CompanionCommands.Get("manual_sleep").contextOnly, true,
             "manual sleep stays out of the radial command list")
+        require("tests.dialogue_test_loader").loadAll()
         local playerCommand = PNC.ConvoEngine.CompanionSpeech.ResolvePlayerCommand(
             "follow",
             "valid",
@@ -2526,7 +2530,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
             }
         )
         T.truthy(playerCommand, "built-in player semantic realization missing")
-        T.equal(playerCommand.realizationID, "semantic.command.player.follow",
+        T.equal(playerCommand.realizationID, "co_pl_fol_n",
             "player command meaning is selected by the semantic pool")
         T.equal(playerCommand.responsePlanID, "semantic.command.player",
             "player command carries its semantic response plan")
@@ -2539,7 +2543,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
         local campNone = PNC.ConvoEngine.CompanionSpeech.ResolvePlayerCommand(
             "camp", "none", { requestID = "command-semantic-2" }
         )
-        T.equal(campNone.realizationID, "semantic.command.player.camp_none",
+        T.equal(campNone.realizationID, "co_pl_cmp_none",
             "camp without a site keeps the semantic none outcome")
         T.equal(campNone.fallback, "...",
             "camp without an NPC retains the accepted ellipsis wording")
@@ -2547,7 +2551,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
         local npcReply = PNC.ConvoEngine.CompanionSpeech.ResolveNPCCommand(
             "camp", "invalid", { requestID = "command-semantic-3" }
         )
-        T.equal(npcReply.realizationID, "semantic.command.reply.camp_rejected",
+        T.equal(npcReply.realizationID, "co_rp_cmp_inv",
             "NPC command rejection uses the semantic rejection variant")
         local campReplyText = string.lower(tostring(npcReply.fallback or ""))
         T.truthy(
@@ -2916,12 +2920,14 @@ T.suite("companion_orders.companion_orders_alpha", function()
 
         PNC.CommandRelayGate = {
             RELAY = "radio_relay",
+            PlayerRadioActive = function() return true end,
+            IsWithinRadioRange = function() return true end,
             Evaluate = function() return true, "radio_relay" end,
         }
-        PsychopatzCore = {
-            RadioDeviceState = {
-                FindActivePlayerDevice = function() return {} end,
-            },
+        local savedRadioDeviceState = PsychopatzCore and PsychopatzCore.RadioDeviceState or nil
+        PsychopatzCore = PsychopatzCore or {}
+        PsychopatzCore.RadioDeviceState = {
+            FindActivePlayerDevice = function() return {} end,
         }
         Equipment = {
             RadioGear = {
@@ -2940,7 +2946,7 @@ T.suite("companion_orders.companion_orders_alpha", function()
         T.equal(records.abstract.orderSpec.kind, "follow",
             "radio-relayed abstract Follow Me did not install a follow order")
         PNC.CommandRelayGate = nil
-        PsychopatzCore = nil
+        PsychopatzCore.RadioDeviceState = savedRadioDeviceState
         Equipment = nil
 
         -- Group camp consumes the client-discovered candidate ids, then applies the
@@ -3268,7 +3274,9 @@ T.suite("companion_orders.companion_orders_alpha", function()
         getCell = function()
             return { getGridSquare = function() return nil end }
         end
-        T.load(CLIENT_ROOT .. "UI/Context/PNC_NPCSelection.lua")
+        T.stubClientUI()
+        package.loaded["ISUI/ISContextMenu"] = package.loaded["ISUI/ISContextMenu"] or {}
+        T.load(CLIENT_ROOT .. "UI/Context/PNC_ContextSurfaces.lua")
         local selectedEntries = PNC.NPCSelection.CollectNearbyNPCs(
             player,
             { { getSquare = function() return selectedSquare end } },
@@ -3849,12 +3857,13 @@ T.suite("companion_orders.companion_orders_alpha", function()
         T.truthy(interactionBridge.IsDogHungry(dog), "pump dog is hungry")
         T.truthy(interactionBridge.IsNPCNotHungry(record), "pump NPC is fed")
         T.equal(interactionBridge.GetDogKey(dog), "dog-one", "pump dog key")
+        require("tests.dialogue_test_loader").loadAll({ includeCompat = true })
         T.equal(interactionBridge.Pump(true), 1, "pumps one dog interaction")
         T.equal(sent, 1, "sends one semantic speech event")
         T.equal(barked, 1, "barks once for the interaction")
         T.equal(
             lastPayload.realizationID,
-            "semantic.compat.companion_dogs.feed.male",
+            "cmb_dog_fm",
             "feed event uses the semantic male realization"
         )
         T.truthy(lastPayload.semanticOwned,

@@ -1,4 +1,4 @@
--- Domain registration: UI. Ordered startup only; no gameplay policy.
+-- Character window runtime composition & skills tab handler.
 require "PNC/UI/CharacterWindow/PNC_CharacterWindow_Shared"
 require "PNC/UI/CharacterWindow/PNC_CharacterWindow_Info"
 require "PNC/UI/CharacterWindow/PNC_CharacterWindow_Dossier"

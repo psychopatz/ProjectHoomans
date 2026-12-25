@@ -1,4 +1,4 @@
--- Domain registration: UI. Ordered startup only; no gameplay policy.
+-- Map tracking runtime composition & modal handler.
 require "PNC/UI/Map/PNC_MapRawEntityDebug"
 require "PNC/UI/Map/PNC_MapTracking"
 do -- [folded from PNC_MapTrackingUI]

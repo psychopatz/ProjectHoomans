@@ -1444,6 +1444,7 @@ T.suite("presence_body.presence_body_delta", function()
         -- ---------------------------------------------------------------------------
 
         local function mournerPacket(npcID, grief, succession)
+            require("tests.dialogue_test_loader").loadAll()
             local eventID = "leader_loss:F1:1000:" .. npcID
             local semantic = Reactions.Resolve({
                 eventType = "witnessed_leader_death",
@@ -1613,7 +1614,7 @@ T.suite("presence_body.presence_body_delta", function()
                 leaderGrief = "devoted",
                 leaderDied = true,
             },
-            source = { kind = "semantic_speech", eventType = "witnessed_leader_death" },
+            source = { kind = "client_flavor", eventType = "witnessed_leader_death" },
         })
         T.falsy(readmitted,
             "the same mourner cannot replay its line inside the speaker cooldown")

@@ -231,6 +231,11 @@ return function(Catalog, Core)
         if type(pool) ~= "table" or type(pool.variants) ~= "table" or #pool.variants == 0 then
             return nil
         end
+        local poolOffers = PNC.ConvoEngine and PNC.ConvoEngine.ResponseCatalogPoolOffers or nil
+        if type(poolOffers) ~= "table" then
+            local okPo, modPo = pcall(require, "PNC/ConvoEngine/Dialogue/ResponseCatalog_PoolOffers")
+            if okPo and type(modPo) == "table" then poolOffers = modPo end
+        end
         local viewVariants = {}
         local viewByID = {}
         for i = 1, #pool.variants do
@@ -244,22 +249,26 @@ return function(Catalog, Core)
                 end
             end
             local firstLine = unwrappedLines and unwrappedLines[1] or nil
+            local entryID = type(v) == "table" and v.id or ("v" .. tostring(i))
             local entry = {
-                id = type(v) == "table" and v.id or ("v" .. tostring(i)),
+                id = entryID,
                 text = firstLine,
                 fallback = firstLine,
                 lines = unwrappedLines,
                 when = type(v) == "table" and v.when or nil,
                 priority = type(v) == "table" and v.autoScore or 0,
+                plan = poolOffers and poolOffers.BuildPlanForPool(key, entryID, firstLine) or nil,
             }
             viewVariants[i] = entry
             if entry.id then viewByID[tostring(entry.id)] = entry end
         end
-        return {
+        local view = {
             id = key,
             variants = viewVariants,
             byID = viewByID,
         }
+        rebuildPoolIndices(view)
+        return view
     end
 
     function Catalog.GetRaw(id)

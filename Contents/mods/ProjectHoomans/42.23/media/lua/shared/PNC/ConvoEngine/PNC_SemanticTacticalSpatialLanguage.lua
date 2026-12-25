@@ -84,6 +84,25 @@ function Language.SelectMode(record, profile, spatial, options)
     return "coarse", "civilian_fallback"
 end
 
+local TACTICAL_SPATIAL_FALLBACKS = {
+    ["combat.tactical_spatial.zombie.clock"] = {
+        key = "convo.combat.tactical_spatial.zombie.clock",
+        fallback = "Zombies, {scene.clock}!",
+    },
+    ["combat.tactical_spatial.zombie.coarse"] = {
+        key = "convo.combat.tactical_spatial.zombie.coarse",
+        fallback = "Zombies {scene.relative}!",
+    },
+    ["combat.tactical_spatial.hostile.clock"] = {
+        key = "convo.combat.tactical_spatial.hostile.clock",
+        fallback = "Hostiles at {scene.clock}!",
+    },
+    ["combat.tactical_spatial.hostile.coarse"] = {
+        key = "convo.combat.tactical_spatial.hostile.coarse",
+        fallback = "Hostiles {scene.relative}!",
+    },
+}
+
 local function localizedPhrase(templateID)
     local family, phrases = Registry.FamilyFor(templateID, "neutral")
     if type(family) ~= "table" or type(phrases) ~= "table" then
@@ -104,6 +123,9 @@ local function localizedPhrase(templateID)
     end
     local phrase = type(family) == "table"
         and type(phrases) == "table" and phrases[1] or nil
+    if type(phrase) ~= "table" then
+        phrase = TACTICAL_SPATIAL_FALLBACKS[tostring(templateID or "")]
+    end
     if type(phrase) ~= "table" then
         return nil, "phrase_unavailable"
     end

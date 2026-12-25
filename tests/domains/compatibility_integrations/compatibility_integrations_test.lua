@@ -3070,6 +3070,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
             "shared",
             "PNC/ConvoEngine/Social/Reaction.lua"
         )
+        require("tests.dialogue_test_loader").loadAll({ includeCompat = true })
 
         T.falsy(PNC.SocialFlavorDefinitions,
             "compatibility selection does not require first-party Flavor definitions")
@@ -3127,8 +3128,6 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.equal(bandit.realizationFamily,
             "semantic.compat.bandits.hooman_hurt",
             "Bandits damage uses the explicit compatibility semantic pool")
-        T.equal(#(bandit.offerIDs or {}), 2,
-            "Bandits exposes only grounded event and attacker follow-ups")
 
         local mask = resolve("necroa_mask_removed", "event:compatibility:mask", {
             socialRole = "family",
@@ -3140,8 +3139,6 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.equal(mask.realizationFamily,
             "semantic.compat.necroa.mask_warning",
             "Necroa NPC exposure uses the explicit semantic safety pool")
-        T.equal(#(mask.offerIDs or {}), 1,
-            "Necroa warning exposes one grounded follow-up")
 
         local playerMask = resolve(
             "necroa_player_mask_removed",
@@ -3169,8 +3166,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.equal(meta.realizationFamily,
             "semantic.compat.projectalife.meta",
             "Project A-Life meta speech uses the explicit semantic pool")
-        T.equal(meta.realizationID,
-            "semantic.compat.projectalife.meta.gunfire",
+        T.equal(meta.realizationID, "cmb_al_gun",
             "Project A-Life meta kind selects the matching semantic variant")
 
         local encounter = resolve("projectalife_encounter", "event:compatibility:encounter", {
@@ -3181,8 +3177,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
                 location = "nearby",
             }),
         })
-        T.equal(encounter.realizationID,
-            "semantic.compat.projectalife.encounter.hostile",
+        T.equal(encounter.realizationID, "cmb_al_eh",
             "Project A-Life encounter stance selects the matching variant")
 
         local faction = resolve(
@@ -3197,8 +3192,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
                 }),
             }
         )
-        T.equal(faction.realizationID,
-            "semantic.compat.projectalife.faction.outgoing",
+        T.equal(faction.realizationID, "cmb_al_fo",
             "Project A-Life faction direction selects the matching variant")
 
         local dog = resolve("companion_dog_feed", "event:compatibility:dog", {
@@ -3212,8 +3206,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.equal(dog.realizationFamily,
             "semantic.compat.companion_dogs.feed",
             "Companion Dogs feed speech uses the explicit semantic pool")
-        T.equal(dog.realizationID,
-            "semantic.compat.companion_dogs.feed.male",
+        T.equal(dog.realizationID, "cmb_dog_fm",
             "Companion Dogs sex selects the matching semantic variant")
 
         T.truthy(PNC.ConvoEngine.ResponseCatalog.Get(

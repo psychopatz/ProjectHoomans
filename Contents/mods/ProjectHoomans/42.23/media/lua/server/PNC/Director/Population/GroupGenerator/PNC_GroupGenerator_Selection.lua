@@ -49,7 +49,8 @@ function Generator.GetArchetypeWeights(sectorID, worldAge)
     local popReg = populationRegistry()
     if popReg and type(popReg.ComputeWeights) == "function" then
         local globalCounts = {}
-        for _, g in ipairs(Groups.List() or {}) do
+        local groupList = Groups and type(Groups.List) == "function" and Groups.List() or {}
+        for _, g in ipairs(groupList) do
             if g and g.groupType then
                 globalCounts[g.groupType] = (globalCounts[g.groupType] or 0) + 1
             end

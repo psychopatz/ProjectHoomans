@@ -180,6 +180,7 @@
     "UI_PNC_Tasks_Unassigned": "UNASSIGNED",
     "UI_PNC_Tasks_Worker": "WORKER",
     "UI_PNC_ToolFeedback_AttackDisabled": "Attack disabled",
+    "UI_PNC_ToolFeedback_AttackEnabled": "Attack enabled",
     "UI_PNC_ToolFeedback_AttackMelee": "Melee attack mode",
     "UI_PNC_ToolFeedback_AttackMode": "Attack mode",
     "UI_PNC_ToolFeedback_AttackRanged": "Ranged attack mode",
