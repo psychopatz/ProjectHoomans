@@ -19,7 +19,7 @@
 - `PNC_Inventory_EquipmentGeneration`: generic categorized equipment pools and deterministic starting-equipment policy
 - `PNC_DeathMarkers`: compact post-death identity/location persistence after full NPC retirement
 - `PNC/EquipmentDefinitions/PNC_EquipmentPools`: version-independent built-in equipment catalog
-- `PNC_Persistence`: versioned Core-extension / legacy record save schema,
+- `PNC_Persistence`: versioned Core-extension save schema (`PNC_Persistence_CoreProvider` decomposed across `_LeaseSync`, `_Materialize`, `_Projection`, `_Promotion`, `_Scheduler`, `_SyncDemotion`; `PNC_Persistence_CoreSocial` across `_Codec`, `_Sync`),
   explicit outcome classification (`WRITTEN`/`TERMINAL_OR_NOT_APPLICABLE`/`RETRYABLE_FAILURE`),
   coalesced `PersistenceCoordinator.Pump` deferred flushing, and compact relog body hints
 - `PNC_Registry`: authoritative NPC records, lazy Core promotion/demotion, and live body lookup
@@ -58,7 +58,7 @@
 - `PNC_Perception`: target selection, zombie lookup, and nearby threat counting
 - `PNC_Perception_Frame`: short-lived per-NPC zombie candidate, LOS, and
   multi-radius threat-count cache
-- `PNC_PerceptionService` and `PNC_PerceptionRuntime`: activity-sensitive
+- `PNC_PerceptionService`: activity-sensitive
   `100/250/1000 ms` perception cadence, squared-distance + cosine azimuth cone
   pre-filter (`PassesBodyVisionCone` used by `PNC_Perception_Frame`,
   `Visibility`, and `ActorSearch` with `2.5m` peripheral ring + engaged-threat
@@ -249,9 +249,9 @@
   corpses), `TREE_REMOVE`, and dedicated-MP server-authoritative `BUILD_OBJECT_SPAWN`
   with conflict material refunds
 - `PNC_AutonomyScorer`, `PNC_AutonomyTaskProvider`, `PNC.AutonomyExecutors`
-  (`server/PNC/Tasking/Autonomy/Executors/`, 16 modular files folding retired
+  (`server/PNC/Tasking/Autonomy/Executors/`, consolidated modular files folding retired
   `Settlement/FacilityJobs` ambient/seat loops into `PNC.Tasking` with zero
-  polling bypasses), `PNC_CoPresenceService`, and `PNC_ScenarioScheduler`:
+  polling bypasses), `PNC_CoPresenceService` (`_Topics`, `_Ambient`), and `PNC_TaskProviders` (hosting `PNC.ScenarioScheduler`):
   compiled-IR `OPTIONAL`/`IDLE` autonomy scoring, hysteresis, co-presence
   situations, and time-of-day scenario chaining (with canonical Core-backed
   persistence, SurvivorWorld, and social adapters without pre-publication
@@ -302,7 +302,12 @@
   including panic, sleep, and single-player fast-forward side effects;
   preserves all ordinary-zombie threat behavior
 - `PNC_LiveBodyControl`: pre-AI `OnZombieUpdate` safety plus world-ready scans
-  ensure persisted and legacy NPC bodies cannot target or bite during relog
+  ensure persisted NPC bodies cannot target or bite during relog
+
+## Architecture Hygiene Invariants (Post-A1–A6 Refactor)
+- **Zero runtime monoliths:** All 58 runtime `>600 LOC` files decomposed behind frozen public facades into cohesive `<= 480 LOC` role submodules (remaining 4 `>600 LOC` files are pure generated/static catalogs).
+- **Zero bare `table.sort` / inline sort closures:** All runtime sorting routes through `PsychopatzCore.Util.sort` (`PC_Util.sort`) or `PNC.Core.Sort` with module-level static comparators.
+- **Zero pre-publication shims / dead leftovers:** Retired forwarding barrels, `PNC_FactionTollWindow`, `PNC_InventoryUI_{List,Model}` leftovers, `PNC_StartingCompanionSanitizer`, and stray `media/` artifacts purged; completed historical job docs archived under `docs/Archive/Jobs/`.
 - `PNC_HumanNPCSleepPatch`: refreshes corrected threat counters immediately
   before delegating to the unmodified vanilla sleep decision
 - `PNC_VehicleSeatPatch`: prevents vanilla seat-item movement from extracting
