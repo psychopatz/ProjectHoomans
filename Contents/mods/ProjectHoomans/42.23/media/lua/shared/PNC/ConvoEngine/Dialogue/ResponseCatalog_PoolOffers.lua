@@ -342,6 +342,19 @@ function PoolOffers.OffersForPool(poolID)
             end
         end
     end
+    local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    local dlg = ce and ce.Dialogue or nil
+    local pMeta = dlg and type(dlg.PoolMeta) == "function" and dlg.PoolMeta(key) or nil
+    if type(pMeta) == "table" and type(pMeta.offers) == "table" then
+        for i = 1, #pMeta.offers do
+            local item = pMeta.offers[i]
+            if type(item) == "string" then
+                appendList(BLUEPRINTS[item])
+            elseif type(item) == "table" then
+                appendList({ item.frame and item or makeOffer(item) })
+            end
+        end
+    end
     appendList(DIRECT_OFFERS[key])
     local uses = POOL_USES[key]
     if type(uses) == "table" then
@@ -361,8 +374,51 @@ function PoolOffers.OffersForPool(poolID)
     return out
 end
 
+function PoolOffers.DefineBlueprint(id, rawOffers)
+    local key = tostring(id or "")
+    if key == "" or type(rawOffers) ~= "table" then return false end
+    local list = BLUEPRINTS[key] or {}
+    for i = 1, #rawOffers do
+        local item = rawOffers[i]
+        if type(item) == "table" then
+            list[#list + 1] = item.frame and item or makeOffer(item)
+        end
+    end
+    BLUEPRINTS[key] = list
+    return true
+end
+
+function PoolOffers.BindPool(poolID, spec)
+    local key = tostring(poolID or "")
+    if key == "" or type(spec) ~= "table" then return false end
+    if type(spec.blueprints) == "table" then
+        local uses = POOL_USES[key] or {}
+        for i = 1, #spec.blueprints do
+            uses[#uses + 1] = tostring(spec.blueprints[i])
+        end
+        POOL_USES[key] = uses
+    end
+    if type(spec.offers) == "table" then
+        local direct = DIRECT_OFFERS[key] or {}
+        for i = 1, #spec.offers do
+            local item = spec.offers[i]
+            if type(item) == "table" then
+                direct[#direct + 1] = item.frame and item or makeOffer(item)
+            end
+        end
+        DIRECT_OFFERS[key] = direct
+    end
+    return true
+end
+
 function PoolOffers.PresentationClassForPool(poolID)
     local key = tostring(poolID or "")
+    local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    local dlg = ce and ce.Dialogue or nil
+    local pMeta = dlg and type(dlg.PoolMeta) == "function" and dlg.PoolMeta(key) or nil
+    if type(pMeta) == "table" and type(pMeta.presentationClass) == "string" then
+        return pMeta.presentationClass
+    end
     if key == "semantic.combat.horde.prompt" then
         return "TACTICAL_PROMPT"
     end

@@ -194,6 +194,7 @@ return function(Catalog, Core)
             tone = variant.tone,
             personalityStyle = variant.personalityStyle,
             contentOwner = variant.contentOwner,
+            meta = variant.meta and Core.copy(variant.meta) or nil,
             translationArgs = variant.translationArgs and Core.copy(variant.translationArgs) or nil,
         }, selectedIndex
     end

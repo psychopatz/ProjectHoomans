@@ -58,7 +58,7 @@ Dialogue.Define({
 
         ["semantic.offer"] = {
             { id = "ph_off_stressed", tier = "override", when = { mood = "stressed" }, lines = { "Appreciate it, just need a minute before thinking about food." } },
-            { id = "ph_off_hungry", when = { needType = "hunger" }, lines = { "I'd really like that. Could I have it?" } },
+            { id = "ph_off_hungry", when = { needType = "hunger" }, meta = { acceptsGift = true }, lines = { "I'd really like that. Could I have it?" } },
             { id = "ph_off_trusted", when = { stance = "positive" }, lines = { "Thanks. Know I can count on you." } },
             { id = "ph_off_withdrawn", when = { traits = { "Withdrawn" } }, lines = { "No thanks. I'd rather handle it myself." } },
             { id = "ph_off_default", tier = "fallback", lines = { "No thanks, I'm alright for now." } },

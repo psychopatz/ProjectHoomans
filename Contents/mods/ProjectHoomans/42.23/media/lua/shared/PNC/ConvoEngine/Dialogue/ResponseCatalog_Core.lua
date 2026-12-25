@@ -48,39 +48,42 @@ Core.CONDITION_FIELDS = {
     "actorRole", "actorVoiceRegister", "relBond", "actorAgeBand",
 }
 
-local PASSTHROUGH_FIELDS = {
-    "previousTopic", "previousAction", "lastIntent", "lastAction", "lastSpeaker",
-    "intent", "action", "subject", "pattern", "eventType",
-    "commandID", "commandReason", "commandOutcome",
-    "toolStatus", "toolReason", "toolReaction", "toolSubtype", "toolOutcome",
-    "relationshipState", "identityTrust", "npcID",
-    "medicalBandageRequired", "medicalBandageStatus", "medicalSupplyRequestStatus",
-    "downedAudience", "downedNeed", "downedThreat",
-    "leaderGrief", "leaderSuccession", "corpseRevenge",
-    "projectALifeKind", "projectALifeStance", "projectALifeConflictDirection", "projectALifeConflictDamage",
-    "companionDogSex", "companionDogFed", "npcType", "relationshipTier",
-    "greetingState", "combatReactionRole", "combatReactionStyle", "combatReactionMood",
-    "combatPressure", "killerActorKind", "combatAttackType", "combatWeaponFamily",
-    "combatWeaponSkill", "combatSkillBand", "combatHitZone", "combatWoundType",
-    "combatWeaponNamed", "combatTagTeamStomp", "assaultKind", "friendlyPushTier", "lootCategory",
-    "hordePhase", "farewellSpeaker", "milestoneStage", "worldEventType",
-    "stateValue", "knoxExposure", "salivaTransmissible", "isBitten", "hasOpenWounds",
-    "speakerStyle", "partnerStyle", "speakerInjured", "anyInjured", "anyExhausted",
-    "isNightOrDusk", "isCrossGroup", "playerTone", "playerRude", "playerShouting", "playerPolite",
-    "memHasAny", "memSavedMe", "memFoughtTogether", "memTreatedMe", "memBetrayed",
-    "worldPowerOff", "worldWaterOff", "worldHasEvent", "worldFoodCrisis", "worldRaiderSurge",
-    "knowHasGossip", "placeInSettlement",
-    "statePosture", "stateJob", "stateOrderKind", "stateAlreadyFollowing",
-    "stateSitting", "stateSleeping", "stateWorking",
-    "moodPrimary", "moodPanicked", "moodInPain", "moodStressed", "moodTired",
-    "moodUnhappy", "moodBored", "moodHungry", "moodCheerful",
-    "npcAnnoyance", "npcAnnoyed", "npcFedUp", "convoRepeatCount", "commandRedundant",
-    "groupSize", "groupBroadcast", "floorSpeakerIsNPC", "floorInterjectionKind",
-    "floorSideWithSpeaker", "floorSpeakerAnnoyed", "floorSpeakerInjured",
-    "personalityCompassion", "personalitySociability", "personalityForgiveness",
-    "personalityBravery", "personalityMaterialism", "personalityAggression", "personalityLoyalty",
-    "actorRole", "actorVoiceRegister", "relBond", "actorAgeBand",
+local COMPUTED_CONDITION_FIELDS = {
+    topic = true, timeBand = true, raining = true, foggy = true, snowing = true,
+    indoors = true, hasPendingRequest = true, activity = true, busy = true,
+    memoryAvailable = true, needType = true, needUrgency = true,
+    emotionType = true, emotionUrgency = true, relationshipAttitude = true,
+    healthState = true, socialStyle = true, hostilityCount = true,
+    insultCount = true, lastSpeechAct = true, socialRole = true,
+    epistemicProvenance = true,
 }
+
+local KNOWN_FIELD_SET = {}
+local PASSTHROUGH_FIELDS = {}
+for i = 1, #Core.CONDITION_FIELDS do
+    local f = Core.CONDITION_FIELDS[i]
+    KNOWN_FIELD_SET[f] = true
+    if not COMPUTED_CONDITION_FIELDS[f] then
+        PASSTHROUGH_FIELDS[#PASSTHROUGH_FIELDS + 1] = f
+    end
+end
+
+local function syncDialogueConditionFields()
+    local ce = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    local dlg = ce and ce.Dialogue or nil
+    local dynamic = dlg and dlg._conditionFields or nil
+    if type(dynamic) ~= "table" then return end
+    for field in pairs(dynamic) do
+        if type(field) == "string" and not KNOWN_FIELD_SET[field] then
+            KNOWN_FIELD_SET[field] = true
+            Core.CONDITION_FIELDS[#Core.CONDITION_FIELDS + 1] = field
+            if not COMPUTED_CONDITION_FIELDS[field] then
+                PASSTHROUGH_FIELDS[#PASSTHROUGH_FIELDS + 1] = field
+            end
+        end
+    end
+end
+Core.syncDialogueConditionFields = syncDialogueConditionFields
 
 local function scalarMatches(expected, actual)
     if expected == nil then return true end
@@ -142,6 +145,7 @@ function Core.conditionContext(context)
         socialRole = context.socialRole or social.role,
         epistemicProvenance = context.epistemicProvenance or context.provenance,
     }
+    syncDialogueConditionFields()
     for i = 1, #PASSTHROUGH_FIELDS do
         local f = PASSTHROUGH_FIELDS[i]
         out[f] = context[f]
@@ -151,6 +155,7 @@ end
 
 local function compileWhenKeys(when)
     if type(when) ~= "table" then return nil end
+    syncDialogueConditionFields()
     local keys = {}
     for index = 1, #Core.CONDITION_FIELDS do
         local field = Core.CONDITION_FIELDS[index]

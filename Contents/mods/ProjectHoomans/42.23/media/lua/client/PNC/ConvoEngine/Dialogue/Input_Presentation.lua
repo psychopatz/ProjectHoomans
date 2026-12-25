@@ -37,7 +37,10 @@ local function stageGiftConsent(view, result, decision, group, session, options)
         and tostring(response.id or "") or ""
     local responseTemplateID = type(response) == "table"
         and tostring(response.templateID or "") or ""
-    local interestedOffer = responseTemplateID == "hoomans.offer.hungry"
+    local metaAccepts = type(response) == "table" and type(response.meta) == "table"
+        and response.meta.acceptsGift == true
+    local interestedOffer = metaAccepts
+        or responseTemplateID == "hoomans.offer.hungry"
         or responseID == "semantic.offer.hungry"
         or responseID == "ph_off_hungry"
         or responseTemplateID == "ph_off_hungry"

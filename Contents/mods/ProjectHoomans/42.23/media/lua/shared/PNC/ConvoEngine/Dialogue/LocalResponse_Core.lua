@@ -161,6 +161,7 @@ local function catalogResponse(poolID, ir, state, context, args)
         uncertainty = selected.uncertainty,
         tone = selected.tone,
         personalityStyle = selected.personalityStyle,
+        meta = copyArgs(selected.meta),
         translationArgs = copyArgs(selected.translationArgs),
         selectionSource = "catalog",
         selectionID = selected.id,

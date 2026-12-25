@@ -256,6 +256,7 @@ return function(Catalog, Core)
                 fallback = firstLine,
                 lines = unwrappedLines,
                 when = type(v) == "table" and v.when or nil,
+                meta = type(v) == "table" and v.meta or nil,
                 priority = type(v) == "table" and v.autoScore or 0,
                 plan = poolOffers and poolOffers.BuildPlanForPool(key, entryID, firstLine) or nil,
             }
