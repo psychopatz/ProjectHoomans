@@ -16,8 +16,6 @@ local Resolver = PNC.CommunitySiteResolver
 local Core = PNC.Core
 local Const = PNC.Const
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Director.Pump(now)
     now = tonumber(now) or (Core.Now and Core.Now()) or 0
     if Director.LastPumpAt
@@ -44,7 +42,7 @@ function Director.Pump(now)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    PC_Util.sort(factionIDs, compareStringAsc)
+    PC_Util.sort(factionIDs, PC_Util.compareMixedAsc)
     local moved = 0
     for _, factionID in ipairs(factionIDs) do
         local ok = Director.RelocateFaction(factionID, at, false)

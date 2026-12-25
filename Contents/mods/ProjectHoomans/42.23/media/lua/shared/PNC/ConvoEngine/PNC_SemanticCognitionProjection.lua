@@ -113,8 +113,6 @@ local function scopeIncludes(fact, rawScope)
     return true
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Projection.BuildClientProjection(raw, npcID, options)
     local normalized = Projection.Normalize(raw, npcID)
     local output = {
@@ -152,7 +150,7 @@ function Projection.BuildClientProjection(raw, npcID, options)
         subjectCount = subjectCount + 1
         scopeSubjects[#scopeSubjects + 1] = requestedSubject
     end
-    PC_Util.sort(scopeSubjects, _sortCmp1)
+    PC_Util.sort(scopeSubjects, PC_Util.compareMixedAsc)
     output.scope = {
         targetID = targetID,
     }

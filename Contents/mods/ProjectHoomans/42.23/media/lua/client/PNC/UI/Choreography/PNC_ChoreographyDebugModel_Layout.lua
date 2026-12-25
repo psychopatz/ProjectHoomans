@@ -351,8 +351,6 @@ function Model.AddActorContainer()
     return true, actorID
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Model.RemoveActor(actorID)
     local draft = currentDraft()
     actorID = tostring(actorID or "")
@@ -364,7 +362,7 @@ function Model.RemoveActor(actorID)
         if id ~= actorID then remaining[#remaining + 1] = id end
     end
     if #remaining < 2 then return false, "at_least_two_actors_required" end
-    PC_Util.sort(remaining, _compareSort1)
+    PC_Util.sort(remaining, PC_Util.compareMixedAsc)
     local removed = draft.actors[actorID]
     local removedBinding = actorBinding(actorID, removed)
     draft.actors[actorID] = nil

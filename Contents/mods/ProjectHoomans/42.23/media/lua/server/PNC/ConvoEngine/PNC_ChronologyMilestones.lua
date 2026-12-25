@@ -25,13 +25,7 @@ Milestones._metrics = Milestones._metrics or {
     factsPublished = 0,
 }
 
-local function finite(value, fallback)
-    local num = tonumber(value)
-    if num == nil or num ~= num or num == math.huge or num == -math.huge then
-        return fallback
-    end
-    return num
-end
+local finite = PC_Util.finite
 
 local function clamp(value, low, high)
     local num = finite(value, low)
@@ -520,8 +514,6 @@ function Milestones.EvaluateActor(record, nowWorldAgeHours, opts)
     return results, #results > 0 and "triggered" or "none"
 end
 
-local function compareStringAsc2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Milestones.PumpBatch(nowWorldAgeHours, budget, opts)
     local reg = PNC.Registry
     local data = reg and reg.Data
@@ -533,7 +525,7 @@ function Milestones.PumpBatch(nowWorldAgeHours, budget, opts)
             ids[#ids + 1] = tostring(id)
         end
     end
-    PC_Util.sort(ids, compareStringAsc2)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     if #ids == 0 then
         Milestones._pumpCursor = 1
         return 0, 0

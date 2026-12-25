@@ -133,8 +133,6 @@ local function decodeScope(scope)
     return output
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function compactNormalized(
     projection,
     replace,
@@ -155,7 +153,7 @@ local function compactNormalized(
     for key, _ in pairs(projection.facts) do
         keys[#keys + 1] = key
     end
-    PC_Util.sort(keys, _sortCmp1)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     for index = 1, #keys do
         output.f[index] = encodeFact(projection.facts[keys[index]])
     end
@@ -173,7 +171,6 @@ local function compactNormalized(
     end
     return output
 end
-
 
 Internal.compactNormalized = compactNormalized
 Internal.decodeFact = decodeFact

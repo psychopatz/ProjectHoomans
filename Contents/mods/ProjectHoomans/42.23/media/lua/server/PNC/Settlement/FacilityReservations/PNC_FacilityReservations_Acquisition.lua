@@ -40,8 +40,6 @@ function H.LaborTarget(facility, capability)
     return nil
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function H.RegionTarget(component)
     local zKeys = {}
     local z
@@ -54,7 +52,7 @@ function H.RegionTarget(component)
     do
         zKeys[#zKeys + 1] = z
     end
-    PC_Util.sort(zKeys, compareStringAsc)
+    PC_Util.sort(zKeys, PC_Util.compareMixedAsc)
     local zIndex
     local yIndex
     for zIndex = 1, #zKeys do
@@ -62,7 +60,7 @@ function H.RegionTarget(component)
         level = component.region.levels[z]
         yKeys = {}
         for y, _ in pairs(level.rows or {}) do yKeys[#yKeys + 1] = y end
-        PC_Util.sort(yKeys, compareStringAsc)
+        PC_Util.sort(yKeys, PC_Util.compareMixedAsc)
         for yIndex = 1, #yKeys do
             y = yKeys[yIndex]
             spans = level.rows[y]

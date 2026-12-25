@@ -125,8 +125,6 @@ local function markSnapshotChanges()
     end
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Registry.PumpPhysicalCheckpoints(now, options)
     if not Core or not Core.IsAuthority or not Core.IsAuthority() then
         return 0, 0
@@ -161,7 +159,7 @@ function Registry.PumpPhysicalCheckpoints(now, options)
         end
         return 0, 0
     end
-    PC_Util.sort(ids, _sortCmp1)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
 
     local budget = math.max(1, math.floor(tonumber(
         options.maxRecords

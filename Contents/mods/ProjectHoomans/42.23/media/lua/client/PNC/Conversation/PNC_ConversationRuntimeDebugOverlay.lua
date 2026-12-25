@@ -126,8 +126,6 @@ function PNCConversationRuntimeDebugOverlay:update()
     self:refreshPosition()
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function PNCConversationRuntimeDebugOverlay:buildLines()
     local owner = self.owner
     if not owner then return {} end
@@ -163,7 +161,7 @@ function PNCConversationRuntimeDebugOverlay:buildLines()
     for id in pairs(owner.extensionParts or {}) do extensionIDs[id] = true end
     local orderedIDs = {}
     for id in pairs(extensionIDs) do orderedIDs[#orderedIDs + 1] = id end
-    PC_Util.sort(orderedIDs, _compareSort1)
+    PC_Util.sort(orderedIDs, PC_Util.compareMixedAsc)
     for _, id in ipairs(orderedIDs) do
         lines[#lines + 1] = partLine(
             owner, id, definitions[id], (owner.extensionParts or {})[id]

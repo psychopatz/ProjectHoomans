@@ -53,8 +53,6 @@ function Interest.Acknowledge(npcID)
     return true
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Interest.CollectNPCIDs(onlyMissing)
     local ids = {}
     local seen = {}
@@ -79,7 +77,7 @@ function Interest.CollectNPCIDs(onlyMissing)
             addID(ids, seen, npcID, onlyMissing)
         end
     end
-    PC_Util.sort(ids, _compareSort1)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     return ids
 end
 

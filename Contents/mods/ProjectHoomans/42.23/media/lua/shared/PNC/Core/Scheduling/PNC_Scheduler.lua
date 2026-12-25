@@ -209,7 +209,6 @@ end
 -- Register a lightweight periodic system job. Strategic jobs use world hours;
 -- callers provide the current value to PumpJobs so no wall-clock conversion is
 -- hidden in the scheduler. Re-registering a name updates it in place.
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Scheduler.RegisterJob(name, interval, callback, options)
     name = tostring(name or "")
@@ -223,7 +222,7 @@ function Scheduler.RegisterJob(name, interval, callback, options)
         job = { name = name, runs = 0, errors = 0 }
         Scheduler.Jobs[name] = job
         Scheduler.JobOrder[#Scheduler.JobOrder + 1] = name
-        PC_Util.sort(Scheduler.JobOrder, _sortCmp1)
+        PC_Util.sort(Scheduler.JobOrder, PC_Util.compareMixedAsc)
     end
     job.interval = interval
     job.callback = callback

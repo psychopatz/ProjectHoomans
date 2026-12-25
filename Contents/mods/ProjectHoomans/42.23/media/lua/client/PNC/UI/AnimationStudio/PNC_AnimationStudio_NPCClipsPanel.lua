@@ -92,8 +92,6 @@ function ISPNCNPCPresentationDebugAnimationTab:initialise()
     self:noBackground()
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function ISPNCNPCPresentationDebugAnimationTab:createChildren()
     ISPanel.createChildren(self)
     self.search = UI.CreateSearchEntry(self, {
@@ -111,7 +109,7 @@ function ISPNCNPCPresentationDebugAnimationTab:createChildren()
     for state in pairs(Catalog.stateCounts or {}) do
         self.states[#self.states + 1] = state
     end
-    PC_Util.sort(self.states, _compareSort1)
+    PC_Util.sort(self.states, PC_Util.compareMixedAsc)
     for _, state in ipairs(self.states) do
         self.stateFilter:addOption(state .. " ("
             .. tostring(Catalog.stateCounts[state]) .. ")")

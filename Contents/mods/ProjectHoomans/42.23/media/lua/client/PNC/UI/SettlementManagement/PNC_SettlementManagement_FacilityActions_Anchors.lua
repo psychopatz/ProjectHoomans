@@ -8,8 +8,6 @@ local ANCHOR_LABELS = Internal.AnchorLabels
 local ANCHOR_SELECT_TITLES = Internal.AnchorSelectTitles
 local ANCHOR_ASSIGN_TITLES = Internal.AnchorAssignTitles
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Facility.NextAnchorRole(facility)
     local level = facility and PNC.FacilityDefinitions.GetLevel(
         facility.definitionId, facility.level) or nil
@@ -18,7 +16,7 @@ function Facility.NextAnchorRole(facility)
     for role, limit in pairs(limits) do
         if limit.kind == "anchor" then roles[#roles + 1] = role end
     end
-    PC_Util.sort(roles, _compareSort1)
+    PC_Util.sort(roles, PC_Util.compareMixedAsc)
     for _, role in ipairs(roles) do
         if not Support.ComponentForRole(facility, role) then return role end
     end

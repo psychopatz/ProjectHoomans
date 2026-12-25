@@ -119,10 +119,6 @@ function Scenes.Get(sceneId)
     return Scenes.Definitions[tostring(sceneId or "")]
 end
 
-local function _sortCmp1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function Scenes.List()
     local entries = {}
     local sceneId
@@ -130,11 +126,9 @@ function Scenes.List()
     for sceneId, definition in pairs(Scenes.Definitions) do
         entries[#entries + 1] = definition
     end
-    PC_Util.sort(entries, _sortCmp1)
+    PC_Util.sort(entries, PC_Util.compareIdAsc)
     return entries
 end
-
-local function _sortCmp2(a, b) return tostring(a) < tostring(b) end
 
 function Scenes.ListPools()
     local names = {}
@@ -142,7 +136,7 @@ function Scenes.ListPools()
     for poolName in pairs(Scenes.Pools) do
         names[#names + 1] = poolName
     end
-    PC_Util.sort(names, _sortCmp2)
+    PC_Util.sort(names, PC_Util.compareStringAsc)
     return names
 end
 

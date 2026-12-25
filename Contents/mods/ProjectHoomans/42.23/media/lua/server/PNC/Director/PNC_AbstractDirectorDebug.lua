@@ -121,14 +121,12 @@ function H.GroupSummary(group, selected)
     }
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function H.LocationSummary(location)
     local occupants = {}
     for groupID in pairs(location.occupants.groups or {}) do
         occupants[#occupants + 1] = groupID
     end
-    PC_Util.sort(occupants, compareStringAsc)
+    PC_Util.sort(occupants, PC_Util.compareMixedAsc)
     return { id = location.id, type = location.type,
         x = location.x, y = location.y, z = location.z,
         tags = H.Copy(location.tags), resourcePotential = H.Copy(location.resourcePotential),

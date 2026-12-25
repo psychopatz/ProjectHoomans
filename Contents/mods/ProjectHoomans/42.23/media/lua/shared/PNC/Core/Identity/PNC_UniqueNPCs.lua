@@ -304,14 +304,12 @@ function Unique.Unregister(id)
     return true
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Unique.List()
     local ids = {}
     local output = {}
     local index
     for id in pairs(Unique.Definitions) do ids[#ids + 1] = id end
-    PC_Util.sort(ids, _sortCmp1)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     for index = 1, #ids do
         output[index] = copy(Unique.Definitions[ids[index]])
     end

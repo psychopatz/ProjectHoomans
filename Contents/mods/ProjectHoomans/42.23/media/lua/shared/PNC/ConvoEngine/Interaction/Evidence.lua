@@ -5,11 +5,6 @@ local Evidence = { MAX_ROWS = 16, MAX_ADAPTERS = 16, MAX_TERMS = 8 }
 local adapters = {}
 local tiers = { SESSION = 1, TODAY = 2, DURABLE = 3 }
 
-local function compareTerms(a, b)
-    if type(a) == "number" and type(b) == "number" then return a < b end
-    return tostring(a) < tostring(b)
-end
-
 local function compareAdapters(a, b)
     if a.sourceTier == b.sourceTier then return a.id < b.id end
     return tiers[a.sourceTier] < tiers[b.sourceTier]
@@ -48,7 +43,7 @@ local function terms(value)
             output[#output + 1], seen[term] = term, true
         end
     end
-    PC_Util.sort(output, compareTerms)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

@@ -9,9 +9,6 @@ local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 local Reset = PNC.Storage
     or require "PNC/Core/Persistence/PNC_Storage"
 
-local function compareValuesAsc(left, right)
-    return left < right
-end
 Repository.SCHEMA_VERSION = 1
 Repository.MODDATA_KEY = "PNC_Research_V1"
 Repository.ByColony = Repository.ByColony or {}
@@ -32,7 +29,7 @@ local function denseUnique(source, numeric)
             seen[value] = true; output[#output + 1] = value
         end
     end
-    PCUtil.sort(output, compareValuesAsc)
+    PCUtil.sort(output)
     return output
 end
 

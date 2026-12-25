@@ -337,8 +337,6 @@ function LeaseService.GetForNPC(npcId)
     return LeaseService.LeasesById[leaseId]
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function LeaseService.SweepExpired(at)
     local hasAny = false
     for _ in pairs(LeaseService.LeasesById) do
@@ -353,7 +351,7 @@ function LeaseService.SweepExpired(at)
             expiredIds[#expiredIds + 1] = id
         end
     end
-    PC_Util.sort(expiredIds, compareStringAsc)
+    PC_Util.sort(expiredIds, PC_Util.compareMixedAsc)
     for i = 1, #expiredIds do
         LeaseService.Stats.expired = LeaseService.Stats.expired + 1
         closeLease(expiredIds[i], "lease_expired", true, current)
@@ -395,7 +393,7 @@ function LeaseService.Reset()
     for id in pairs(LeaseService.LeasesById) do
         ids[#ids + 1] = id
     end
-    PC_Util.sort(ids, compareStringAsc)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     for i = 1, #ids do
         closeLease(ids[i], "reset", false, 0)
     end

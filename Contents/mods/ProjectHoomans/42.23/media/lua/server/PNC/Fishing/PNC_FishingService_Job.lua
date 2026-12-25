@@ -55,16 +55,12 @@ local function usableFishingItem(item)
     return true, fullType
 end
 
-local function compareSortEntry1(left, right)
-    return tostring(left) < tostring(right)
-end
-
 local function sortedItemIDs(items)
     local ids = {}
     for itemID, _ in pairs(items or {}) do
         ids[#ids + 1] = itemID
     end
-    PC_Util.sort(ids, compareSortEntry1)
+    PC_Util.sort(ids, PC_Util.compareStringAsc)
     return ids
 end
 

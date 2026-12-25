@@ -73,8 +73,6 @@ function Core.identitySource(context)
     return type(record) == "table" and record or {}
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Core.sortedIDs(value, limit)
     local output = {}
     local seen = {}
@@ -96,7 +94,7 @@ function Core.sortedIDs(value, limit)
             end
         end
     end
-    PC_Util.sort(output, _sortCmp1)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

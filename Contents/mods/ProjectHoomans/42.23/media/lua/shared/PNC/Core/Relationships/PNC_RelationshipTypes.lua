@@ -133,8 +133,6 @@ local function normalizeInteractionJournal(value)
     return output
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function memorySignature(memory)
     local tagNames = {}
     local encodedTags = {}
@@ -146,7 +144,7 @@ local function memorySignature(memory)
     for tag, _ in pairs(memory.tags) do
         tagNames[#tagNames + 1] = tag
     end
-    PC_Util.sort(tagNames, _sortCmp1)
+    PC_Util.sort(tagNames, PC_Util.compareMixedAsc)
     for index = 1, #tagNames do
         encodedTags[index] = encode(tagNames[index])
     end
@@ -169,7 +167,6 @@ local function memorySignature(memory)
         encode(table.concat(encodedTags, "")),
     }, "")
 end
-
 
 Internal.NormalizeRelationshipSnapshot = normalizeRelationshipSnapshot
 Internal.NormalizeInteraction = normalizeInteraction

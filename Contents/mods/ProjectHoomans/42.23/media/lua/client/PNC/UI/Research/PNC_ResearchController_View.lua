@@ -30,15 +30,13 @@ function View.LoadCollapsedGroups()
     return result
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function saveCollapsedGroups(groups)
     if not ResearchStore then return end
     local ids = {}
     for groupID, collapsed in pairs(groups or {}) do
         if collapsed == true then ids[#ids + 1] = tostring(groupID) end
     end
-    PC_Util.sort(ids, _compareSort1)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     ResearchStore:Set("collapsedGroups", table.concat(ids, ","), true)
 end
 

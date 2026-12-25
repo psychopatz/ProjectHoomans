@@ -71,8 +71,6 @@ local function appendCategorical(lines, profile)
         .. tostring(profile.socialStyle)
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Debug.FormatPlayer(characterUUID)
     local record = PNC.PlayerCharacters
         and PNC.PlayerCharacters.GetRegistryRecord
@@ -98,7 +96,7 @@ function Debug.FormatPlayer(characterUUID)
     for trait, _ in pairs(profile.sourceTraits) do
         traits[#traits + 1] = trait
     end
-    PC_Util.sort(traits, compareStringAsc)
+    PC_Util.sort(traits, PC_Util.compareMixedAsc)
     for _, trait in ipairs(traits) do
         lines[#lines + 1] = "  " .. trait
     end

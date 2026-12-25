@@ -9,6 +9,7 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Beats = PNC.ConvoEngine.DialogueBeats or {}
 PNC.ConvoEngine.DialogueBeats = Beats
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local EventsBus = PsychopatzCore and PsychopatzCore.Events or nil
 
 local BASE_BEAT_COOLDOWN_MS = 45000
@@ -41,10 +42,6 @@ local function isAvailableColonist(record, colonyId, factionId)
     return false
 end
 
-local function compareRecID(a, b)
-    return tostring(a.id or "") < tostring(b.id or "")
-end
-
 local function safeSort(list, cmp)
     if PNC.Core and type(PNC.Core.Sort) == "function" then return PNC.Core.Sort(list, cmp) end
     local pcUtil = PsychopatzCore and PsychopatzCore.Util or nil
@@ -73,7 +70,7 @@ local function collectSpeakers(colonyId, factionId)
             end
         end
     end
-    safeSort(out, compareRecID)
+    PC_Util.sort(out, PC_Util.compareIdSafeAsc)
     return out
 end
 

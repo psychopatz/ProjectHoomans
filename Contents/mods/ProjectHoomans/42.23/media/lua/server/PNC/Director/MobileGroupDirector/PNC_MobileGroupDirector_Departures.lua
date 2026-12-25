@@ -13,20 +13,7 @@ local Factions = PNC.Factions
 
 local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 
-local function sortIDsAsc(a, b)
-    if type(a) == "number" and type(b) == "number" then return a < b end
-    return tostring(a) < tostring(b)
-end
-
-local function finite(value, fallback)
-    value = tonumber(value)
-    if value == nil or value ~= value
-        or value == math.huge or value == -math.huge
-    then
-        return fallback
-    end
-    return value
-end
+local finite = PCUtil.finite
 
 function H.IsStreetRoaming(faction)
     local mobile = faction and faction.mobile or nil
@@ -322,7 +309,7 @@ function Director.PumpDepartures(at, budget)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    PCUtil.sort(factionIDs, sortIDsAsc)
+    PCUtil.sort(factionIDs, PCUtil.compareMixedAsc)
     for _, factionID in ipairs(factionIDs) do
         local faction = Factions.Get(factionID)
         if faction

@@ -162,8 +162,6 @@ end
 
 Internal.invalidateBaseScanCache = invalidateBaseScanCache
 
-local function compareStringAsc(a, b) return tostring(a.id) < tostring(b.id) end
-
 local function stockpileFacilities(base)
     local output = {}
     for facilityId, present in pairs(base and base.facilityIds or {}) do
@@ -178,10 +176,9 @@ local function stockpileFacilities(base)
             output[#output + 1] = facility
         end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareIdAsc)
     return output
 end
-
 
 Internal.findDropPoint = findDropPoint
 Internal.scanBaseCorpses = scanBaseCorpses

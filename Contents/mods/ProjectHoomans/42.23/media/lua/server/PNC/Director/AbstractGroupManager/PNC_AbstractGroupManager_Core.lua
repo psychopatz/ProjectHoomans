@@ -64,8 +64,6 @@ function H.GroupTypeForFaction(faction)
     return "WANDERER"
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function H.MemberIDs(faction)
     local output = {}
     local coreReg = PsychopatzCore and PsychopatzCore.Actors
@@ -88,7 +86,7 @@ function H.MemberIDs(faction)
             end
         end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

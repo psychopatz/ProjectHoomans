@@ -30,8 +30,6 @@ local function localPlayer(view, source)
         or getSpecificPlayer and getSpecificPlayer(0)
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function boundedPlayerTraits(player)
     local output = {}
     local seen = {}
@@ -75,7 +73,7 @@ local function boundedPlayerTraits(player)
         end
     end
 
-    PC_Util.sort(output, _compareSort1)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

@@ -193,8 +193,6 @@ function Factions.MarkTerritorialTollFaction(factionID, reason)
     return true, "territorial_toll_enabled", Internal.copy(faction)
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Factions.ReconcileTerritorialLooterFactions()
     if not Internal.authority() then return 0, "not_authority" end
     Factions.EnsureLoaded()
@@ -241,7 +239,7 @@ function Factions.ReconcileTerritorialLooterFactions()
             end
         end
     end
-    PC_Util.sort(candidates, compareStringAsc)
+    PC_Util.sort(candidates, PC_Util.compareMixedAsc)
     for _, factionID in ipairs(candidates) do
         Factions.MarkTerritorialTollFaction(
             factionID,

@@ -87,10 +87,6 @@ local function spotID(x, y, z)
     return tostring(x) .. ":" .. tostring(y) .. ":" .. tostring(z)
 end
 
-local function compareSortEntry1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function H.DeriveFishingSpots(zone)
     local bounds = H.ZoneBounds(zone)
     local waters = {}
@@ -131,7 +127,7 @@ function H.DeriveFishingSpots(zone)
             end
         end
     end
-    PC_Util.sort(zone.fishingSpots, compareSortEntry1)
+    PC_Util.sort(zone.fishingSpots, PC_Util.compareIdAsc)
     zone.valid = zone.waterCount > 0 and zone.landCount > 0
         and #zone.fishingSpots > 0
     if not zone.valid then

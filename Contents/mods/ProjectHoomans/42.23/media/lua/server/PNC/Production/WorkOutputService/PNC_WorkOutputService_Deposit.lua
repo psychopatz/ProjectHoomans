@@ -7,10 +7,6 @@ local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Service = PNC.WorkOutputService
 local Internal = Service.Internal
 
-local function compareSortEntry1(left, right)
-    return tostring(left.id or "") < tostring(right.id or "")
-end
-
 local function compactItemsForType(record, fullType)
     local inventory = PNC.Inventory and PNC.Inventory.EnsureRecordInventory
         and PNC.Inventory.EnsureRecordInventory(record) or record.inventory
@@ -20,7 +16,7 @@ local function compactItemsForType(record, fullType)
             output[#output + 1] = item
         end
     end
-    PC_Util.sort(output, compareSortEntry1)
+    PC_Util.sort(output, PC_Util.compareIdSafeAsc)
     return output
 end
 

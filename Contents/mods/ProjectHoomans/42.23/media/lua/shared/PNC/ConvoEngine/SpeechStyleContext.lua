@@ -71,8 +71,6 @@ local function variant(values)
     return "neutral"
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Style.Resolve(source)
     local context = type(source) == "table" and source or {}
     local actor = context.actorConversationContext
@@ -153,7 +151,7 @@ function Style.Resolve(source)
                         tostring(axis)
                 end
             end
-            PC_Util.sort(provenance.temporaryDemeanor, _sortCmp1)
+            PC_Util.sort(provenance.temporaryDemeanor, PC_Util.compareMixedAsc)
         end
     else
         provenance.personality[#provenance.personality + 1] = "social_profile"

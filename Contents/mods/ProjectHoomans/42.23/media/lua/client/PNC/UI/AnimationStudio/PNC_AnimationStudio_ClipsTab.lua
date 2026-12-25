@@ -216,8 +216,6 @@ local function playerCatalogEntries(source)
     return out
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function ISPNCAnimationStudioClipsTab:rebuildPlayerCategories()
     local p = self.playerPanel
     if not p or not p.categoryCombo then return end
@@ -233,7 +231,7 @@ function ISPNCAnimationStudioClipsTab:rebuildPlayerCategories()
         end
         seen[st] = seen[st] + 1
     end
-    PC_Util.sort(states, _compareSort1)
+    PC_Util.sort(states, PC_Util.compareMixedAsc)
     p.categoryCombo:addOptionWithData("All (" .. tostring(#all) .. ")", "__all__")
     for _, st in ipairs(states) do
         p.categoryCombo:addOptionWithData(st .. " (" .. tostring(seen[st]) .. ")", st)

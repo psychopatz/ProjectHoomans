@@ -11,7 +11,6 @@ local Constants = PNC.FactionConstants
 local Types = PNC.FactionTypes
 local Archetypes = PNC.FactionArchetypes
 local EntityRef = PNC.EntityRef
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Factions.Archive(factionID, reason, worldAgeHours)
     local faction
@@ -35,7 +34,7 @@ function Factions.Archive(factionID, reason, worldAgeHours)
     for npcID, _ in pairs(faction.memberIDs or {}) do
         memberIDs[#memberIDs + 1] = npcID
     end
-    PC_Util.sort(memberIDs, compareStringAsc)
+    PC_Util.sort(memberIDs, PC_Util.compareMixedAsc)
     for _, npcID in ipairs(memberIDs) do
         local record = PNC.Registry.Get(npcID)
         if record and record.affiliation

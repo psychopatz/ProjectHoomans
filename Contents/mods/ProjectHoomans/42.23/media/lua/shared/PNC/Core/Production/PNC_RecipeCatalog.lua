@@ -71,8 +71,6 @@ local function itemFullType(item)
     return value ~= "" and value or nil
 end
 
-local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
-
 local function normalizeResource(script, output)
     if bool(script, "isAutomationOnly") then return nil end
     local candidates = call(script, output and "getPossibleResultItems"
@@ -89,7 +87,7 @@ local function normalizeResource(script, output)
         end
     end
     if #types == 0 then return nil, "NON_ITEM_OR_EMPTY_RESOURCE" end
-    PC_Util.sort(types, _sortCmp1)
+    PC_Util.sort(types, PC_Util.compareStringAsc)
     local amount = call(script, "getIntAmount")
         or call(script, "getAmount") or 1
     return {
@@ -158,8 +156,6 @@ local function primaryProductionSkill(xpAwards, requiredSkills)
     return nil
 end
 
-local function _sortCmp4(a, b) return tostring(a) < tostring(b) end
-
 local function normalizeTags(recipe)
     -- CraftRecipe tags are runtime Java collections. Keep only primitive,
     -- lower-case values so the recipe descriptor remains safe to cache and
@@ -173,7 +169,7 @@ local function normalizeTags(recipe)
             output[#output + 1] = tag
         end
     end
-    PC_Util.sort(output, _sortCmp4)
+    PC_Util.sort(output, PC_Util.compareStringAsc)
     return output
 end
 
@@ -255,8 +251,6 @@ local function addIndex(index, key, recipeKey)
     bucket[#bucket + 1] = recipeKey
 end
 
-local function _sortCmp5(a, b) return tostring(a) < tostring(b) end
-
 function Catalog.Commands.Rebuild(recipes)
     local started = getTimeInMillis and getTimeInMillis() or 0
     local source, reason = listValues(recipes)
@@ -292,7 +286,7 @@ function Catalog.Commands.Rebuild(recipes)
             }
         end
     end
-    PC_Util.sort(order, _sortCmp5)
+    PC_Util.sort(order, PC_Util.compareStringAsc)
     Catalog.ByKey, Catalog.ByResult, Catalog.ByIngredient = byKey, byResult, byIngredient
     Catalog.Unsupported, Catalog.Order = unsupported, order
     Catalog.Generation = Catalog.Generation + 1

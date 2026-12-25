@@ -44,8 +44,6 @@ local function reconciliationKey(firstFactionID, secondFactionID)
         .. tostring(secondFactionID)
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function collectMembers(firstFactionID, secondFactionID)
     local found = {}
     local output = {}
@@ -63,7 +61,7 @@ local function collectMembers(firstFactionID, secondFactionID)
             end
         end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

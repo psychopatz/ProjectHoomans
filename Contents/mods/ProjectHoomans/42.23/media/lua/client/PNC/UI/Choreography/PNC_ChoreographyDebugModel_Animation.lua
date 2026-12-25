@@ -158,8 +158,6 @@ local State = Internal.State or Model.State
 local actorDefinition = Internal.actorDefinition
 local trackForBeat = Internal.trackForBeat
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Model.GetSelectionSummary(actorID)
     local beat = Model.GetSelectedBeat()
     actorID = tostring(actorID or State.selectedActorID or "")
@@ -179,7 +177,7 @@ function Model.GetSelectionSummary(actorID)
             variants[#variants + 1] = tostring(kind) .. ":"
                 .. tostring(variant.bump or variant.action or "-")
         end
-        PC_Util.sort(variants, _compareSort1)
+        PC_Util.sort(variants, PC_Util.compareMixedAsc)
         return table.concat(variants, " | ")
     end
     return tostring(track.bump or "-") .. " / " .. tostring(track.anim or "-")

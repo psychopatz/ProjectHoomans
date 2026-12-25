@@ -60,8 +60,6 @@ function Needs.GetRates(factionOrID, nowHours)
     return ratesFor(state, faction, nowHours or Utils.WorldAgeHours())
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function applyMemberConsequences(faction, beforeState, state, rates, elapsedHours)
     local consequences = PNC.NeedHealthConsequences
     local reg = PNC.Registry
@@ -76,7 +74,7 @@ local function applyMemberConsequences(faction, beforeState, state, rates, elaps
             memberIDs[#memberIDs + 1] = tostring(npcID)
         end
     end
-    PC_Util.sort(memberIDs, compareStringAsc)
+    PC_Util.sort(memberIDs, PC_Util.compareMixedAsc)
     local individual = PNC.IndividualNeeds
     for i = 1, #memberIDs do
         local record = reg.Get(memberIDs[i])

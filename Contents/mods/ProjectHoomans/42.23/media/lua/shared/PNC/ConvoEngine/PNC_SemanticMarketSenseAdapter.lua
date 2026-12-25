@@ -284,8 +284,6 @@ local function derive(classification, details, role)
     return semantic, capabilityEvidence, tags
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Adapter.EnrichClassification(fullType, classification, options)
     fullType = boundedText(fullType, 160)
     if fullType == "" then return classification end
@@ -321,7 +319,7 @@ function Adapter.EnrichClassification(fullType, classification, options)
         output.marketSenseTags[index] = boundedText(tag, 64)
         if index >= Adapter.MAX_TAGS then break end
     end
-    PC_Util.sort(output.marketSenseTags, _sortCmp1)
+    PC_Util.sort(output.marketSenseTags, PC_Util.compareMixedAsc)
     output.semanticClassificationSource = detailsSource
     output.semanticCapabilitiesReady = details ~= nil or semanticCount > 0
     return output

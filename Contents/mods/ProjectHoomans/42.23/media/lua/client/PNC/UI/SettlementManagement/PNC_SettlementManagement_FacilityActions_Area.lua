@@ -6,8 +6,6 @@ local Facility = PNC.SettlementManagementFacilityActions
 local Farming = PNC.Farming
 local Internal = Facility.Internal
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function areaRole(facility)
     local level = facility and PNC.FacilityDefinitions.GetLevel(
         facility.definitionId, facility.level or 1) or nil
@@ -17,7 +15,7 @@ local function areaRole(facility)
             roles[#roles + 1] = role
         end
     end
-    PC_Util.sort(roles, _compareSort1)
+    PC_Util.sort(roles, PC_Util.compareMixedAsc)
     return roles[1]
 end
 
@@ -134,7 +132,6 @@ local function areaOptions(window, facility, existing, onConfirm, requestedRole)
         onConfirm = onConfirm,
     }
 end
-
 
 Internal.AreaRole = areaRole
 Internal.AreaOptions = areaOptions

@@ -76,14 +76,12 @@ local function pointFromRegion(region)
     return nil
 end
 
-local function compareStringAsc(a, b) return tostring(a) < tostring(b) end
-
 local function stockpilePoint(facility)
     local componentIds = {}
     for componentId, present in pairs(facility and facility.componentIds or {}) do
         if present == true then componentIds[#componentIds + 1] = componentId end
     end
-    PC_Util.sort(componentIds, compareStringAsc)
+    PC_Util.sort(componentIds, PC_Util.compareStringAsc)
     for _, componentId in ipairs(componentIds) do
         local component = Repository.GetComponent(componentId)
         if component and component.role == "storage.stockpile"

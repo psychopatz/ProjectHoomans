@@ -91,8 +91,6 @@ local function matches(item, allowed, query)
     return query == '' or string.find(item.search, query, 1, true) ~= nil
 end
 
-local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Catalog.Collect(query, allowed, items)
     local rows, sources, categories, categoriesBySource = {}, {}, {}, {}
     query = string.lower(tostring(query or ''))
@@ -109,21 +107,19 @@ function Catalog.Collect(query, allowed, items)
             end
         end
     end
-    PC_Util.sort(sources, _compareSort2)
+    PC_Util.sort(sources, PC_Util.compareMixedAsc)
     return {
         rows = rows, sources = sources, categories = categories,
         categoriesBySource = categoriesBySource,
     }
 end
 
-local function _compareSort3(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Catalog.Categories(view, source)
     local values = {}
     local categories = view.categories
     if source then categories = view.categoriesBySource[source] or {} end
     for name in pairs(categories) do values[#values + 1] = name end
-    PC_Util.sort(values, _compareSort3)
+    PC_Util.sort(values, PC_Util.compareMixedAsc)
     return values
 end
 

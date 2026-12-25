@@ -84,8 +84,6 @@ function API.GetForPlayer(player, npcID)
     return snapshot, nil, context
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function compareSortEntry2(left, right)
     return left.topicID < right.topicID
 end
@@ -115,7 +113,7 @@ function API.ListTopics()
     }
     local output = {}
     for _, topic in pairs(topics) do
-        PC_Util.sort(topic.descriptorIDs, compareStringAsc)
+        PC_Util.sort(topic.descriptorIDs, PC_Util.compareMixedAsc)
         output[#output + 1] = topic
     end
     PC_Util.sort(output, compareSortEntry2)

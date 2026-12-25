@@ -61,14 +61,12 @@ local COMMAND_ACTIONS = {
     COMBAT_HOLD = true,
 }
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Policy.GetCommandActions()
     local actions = {}
     for action in pairs(COMMAND_ACTIONS) do
         actions[#actions + 1] = action
     end
-    PC_Util.sort(actions, _sortCmp1)
+    PC_Util.sort(actions, PC_Util.compareMixedAsc)
     return actions
 end
 
@@ -227,7 +225,6 @@ function Policy.RegisterTextFallbacks()
     end
     return count
 end
-
 
 Policy.Internal = Policy.Internal or {}
 local Internal = Policy.Internal

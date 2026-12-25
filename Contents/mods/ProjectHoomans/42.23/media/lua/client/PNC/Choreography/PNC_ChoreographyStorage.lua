@@ -110,10 +110,6 @@ function Storage.LoadFile(fileName)
     return readDefinition(fileName)
 end
 
-local function _compareSort1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function Storage.List()
     local result = {}
     for _, entry in ipairs(Database.List(KIND)) do
@@ -134,7 +130,7 @@ function Storage.List()
             }
         end
     end
-    PC_Util.sort(result, _compareSort1)
+    PC_Util.sort(result, PC_Util.compareIdAsc)
     return result
 end
 

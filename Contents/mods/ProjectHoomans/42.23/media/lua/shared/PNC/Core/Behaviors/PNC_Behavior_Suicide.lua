@@ -86,11 +86,7 @@ local function safeCall(obj, methodName, ...)
     return nil
 end
 
-local function clamp(val, lo, hi)
-    if val < lo then return lo end
-    if val > hi then return hi end
-    return val
-end
+local clamp = PC_Util.clamp
 
 local function distanceSq(ax, ay, bx, by)
     local dx = (tonumber(ax) or 0) - (tonumber(bx) or 0)
@@ -261,7 +257,6 @@ local function findNearbyWitnesses(rec, now)
     end)
     return primary, secondary
 end
-
 
 Internal.Const = {
     EVAL_COOLDOWN_MS = EVAL_COOLDOWN_MS,

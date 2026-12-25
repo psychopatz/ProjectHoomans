@@ -15,7 +15,6 @@ local Types = PNC.CommunityTypes
 local CommunityMath = PNC.CommunityMath
 local FactionTypes = PNC.FactionTypes
 
-
 Communities.Registry = Communities.Registry or Types.NewRegistry()
 Communities.Loaded = Communities.Loaded or false
 Communities.Ready = Communities.Ready == true
@@ -233,14 +232,12 @@ local function releaseSiteOccupancy(community, at)
     return true
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function sortedMemberIDs(community)
     local ids = {}
     for npcID, present in pairs(community.memberIDs or {}) do
         if present == true then ids[#ids + 1] = npcID end
     end
-    PC_Util.sort(ids, compareStringAsc)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     return ids
 end
 
@@ -267,7 +264,6 @@ local function clearMembers(community)
     community.leaderNPCID = nil
     return changed
 end
-
 
 Internal.authority = authority
 Internal.copy = copy

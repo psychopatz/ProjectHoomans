@@ -27,8 +27,6 @@ local function signed(value)
     return string.format("%+.2f", tonumber(value) or 0)
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function mapValue(value)
     local parts = {}
     local keys = {}
@@ -39,7 +37,7 @@ local function mapValue(value)
     for key, _ in pairs(value) do
         keys[#keys + 1] = tostring(key)
     end
-    PC_Util.sort(keys, _compareSort1)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     for _, name in ipairs(keys) do
         parts[#parts + 1] = name .. "="
             .. tostring(value[name])
@@ -47,15 +45,13 @@ local function mapValue(value)
     return #parts > 0 and table.concat(parts, ", ") or "(empty)"
 end
 
-local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function appendMap(rows, prefix, values)
     local keys = {}
     local key
     for key, _ in pairs(values or {}) do
         keys[#keys + 1] = tostring(key)
     end
-    PC_Util.sort(keys, _compareSort2)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     for _, name in ipairs(keys) do
         rows[#rows + 1] = row(
             prefix .. " " .. name,
@@ -67,8 +63,6 @@ local function appendMap(rows, prefix, values)
     end
 end
 
-local function _compareSort3(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function enabledKeys(values)
     local keys = {}
     local key
@@ -77,7 +71,7 @@ local function enabledKeys(values)
             keys[#keys + 1] = tostring(key)
         end
     end
-    PC_Util.sort(keys, _compareSort3)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     return #keys > 0 and table.concat(keys, ", ") or "(none)"
 end
 
@@ -343,7 +337,6 @@ function Model.BuildGraph(snapshot, actionID, context)
         }
     )
 end
-
 
 Model.Internal = Model.Internal or {}
 Model.Internal.row = row

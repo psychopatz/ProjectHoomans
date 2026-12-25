@@ -93,8 +93,6 @@ function Resources.GetDetector(id)
     return Resources.Detectors[tostring(id or "")]
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Resources.ListDetectors(filter)
     local keys = {}
     local output = {}
@@ -102,7 +100,7 @@ function Resources.ListDetectors(filter)
     for key, _ in pairs(Resources.Detectors) do
         keys[#keys + 1] = tostring(key)
     end
-    PC_Util.sort(keys, compareStringAsc)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     for index = 1, #keys do
         local detector = Resources.Detectors[keys[index]]
         if detector then

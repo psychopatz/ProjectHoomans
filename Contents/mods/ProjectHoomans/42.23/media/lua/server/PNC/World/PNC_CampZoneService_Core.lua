@@ -194,8 +194,6 @@ local function zoneID(site)
         "room:" .. tostring(site and site.roomID or "unknown"), 160)
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function providerIDs(resources)
     local output = {}
     local seen = {}
@@ -219,7 +217,7 @@ local function providerIDs(resources)
             output[#output + 1] = tostring(id)
         end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

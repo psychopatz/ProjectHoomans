@@ -187,8 +187,6 @@ function Model.GetPlayerCatalogEntries()
     return result
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Model.GetNPCStates()
     local result = {}
     local seen = {}
@@ -196,7 +194,7 @@ function Model.GetNPCStates()
         result[#result + 1] = state
         seen[state] = true
     end
-    PC_Util.sort(result, _compareSort1)
+    PC_Util.sort(result, PC_Util.compareMixedAsc)
     if not seen.bumped then table.insert(result, 1, "bumped") end
     return result
 end

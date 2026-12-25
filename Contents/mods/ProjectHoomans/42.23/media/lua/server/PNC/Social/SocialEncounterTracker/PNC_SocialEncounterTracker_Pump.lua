@@ -40,8 +40,6 @@ local function anyLiveNPCInCombat()
     return false
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Tracker.Pump(occurredAt)
     local encounterID
     local encounter
@@ -196,7 +194,7 @@ function Tracker.Pump(occurredAt)
             toEnd[#toEnd + 1] = encounterID
         end
     end
-    PC_Util.sort(toEnd, compareStringAsc)
+    PC_Util.sort(toEnd, PC_Util.compareMixedAsc)
     for _, encounterID in ipairs(toEnd) do
         Tracker.EndEncounter(encounterID, occurredAt, { deferPairs = true })
     end

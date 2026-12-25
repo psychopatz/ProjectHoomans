@@ -39,12 +39,10 @@ local function copyValue(value, depth)
     return output
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function sortedItemIDs(items)
     local ids = {}
     for id in pairs(items or {}) do ids[#ids + 1] = tostring(id) end
-    PC_Util.sort(ids, compareStringAsc)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     return ids
 end
 
@@ -181,15 +179,14 @@ local function compactClassification(details)
         if #output.tags >= 16 then break end
         output.tags[#output.tags + 1] = text(tag, 64)
     end
-    PC_Util.sort(output.tags, compareStringAsc)
+    PC_Util.sort(output.tags, PC_Util.compareMixedAsc)
     for index = 1, math.min(#(details.marketSenseTags or {}), 32) do
         output.marketSenseTags[index] = text(
             details.marketSenseTags[index], 64)
     end
-    PC_Util.sort(output.marketSenseTags, compareStringAsc)
+    PC_Util.sort(output.marketSenseTags, PC_Util.compareMixedAsc)
     return output
 end
-
 
 Internal.CopyValue = copyValue
 Internal.Text = text

@@ -21,8 +21,6 @@ local MAX_KEY_LENGTH = 160
 Knowledge.SCHEMA_VERSION = SCHEMA_VERSION
 Knowledge.MODDATA_KEY = "PNC_RecipeKnowledge"
 
-local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
-
 local function cleanList(source, limit, maxLength)
     local output, seen = {}, {}
     if type(source) ~= "table" then return output end
@@ -34,7 +32,7 @@ local function cleanList(source, limit, maxLength)
             if #output >= limit then break end
         end
     end
-    PC_Util.sort(output, _sortCmp1)
+    PC_Util.sort(output, PC_Util.compareStringAsc)
     return output
 end
 
@@ -90,8 +88,6 @@ end
 
 Knowledge.Internal.StateFor = stateFor
 
-local function _sortCmp2(a, b) return tostring(a) < tostring(b) end
-
 local function appendUnique(list, value, limit, maxLength)
     value = tostring(value or "")
     if value == "" or #value > maxLength then return false end
@@ -100,7 +96,7 @@ local function appendUnique(list, value, limit, maxLength)
     end
     if #list >= limit then return false end
     list[#list + 1] = value
-    PC_Util.sort(list, _sortCmp2)
+    PC_Util.sort(list, PC_Util.compareStringAsc)
     return true
 end
 

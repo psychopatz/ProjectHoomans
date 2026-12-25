@@ -30,10 +30,6 @@ local function sceneSearchText(scene)
     return lower(table.concat(values, " "))
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
-local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Model.GetGroups()
     local pools = {}
     local categories = {}
@@ -58,7 +54,7 @@ function Model.GetGroups()
     for name in pairs(pools) do
         names[#names + 1] = name
     end
-    PC_Util.sort(names, _compareSort1)
+    PC_Util.sort(names, PC_Util.compareMixedAsc)
     for _, poolName in ipairs(names) do
         groups[#groups + 1] = {
             key = "pool:" .. poolName,
@@ -71,7 +67,7 @@ function Model.GetGroups()
     for name in pairs(categories) do
         names[#names + 1] = name
     end
-    PC_Util.sort(names, _compareSort2)
+    PC_Util.sort(names, PC_Util.compareMixedAsc)
     for _, categoryName in ipairs(names) do
         groups[#groups + 1] = {
             key = "category:" .. categoryName,

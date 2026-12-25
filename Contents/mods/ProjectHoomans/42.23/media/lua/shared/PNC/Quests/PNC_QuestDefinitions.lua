@@ -68,16 +68,12 @@ function Definitions.Get(questID)
     return definition and copy(definition) or nil
 end
 
-local function _sortCmp1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function Definitions.List()
     local output = {}
     for _, definition in pairs(Definitions.BY_ID) do
         output[#output + 1] = copy(definition)
     end
-    PC_Util.sort(output, _sortCmp1)
+    PC_Util.sort(output, PC_Util.compareIdAsc)
     return output
 end
 

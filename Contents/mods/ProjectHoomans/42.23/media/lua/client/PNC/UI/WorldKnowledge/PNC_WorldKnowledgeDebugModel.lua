@@ -200,12 +200,10 @@ local function addDetail(rows, label, item)
     rows[#rows + 1] = { label = label, value = value(item) }
 end
 
-local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function formatFactKinds(kinds)
     local names = {}
     for kind in pairs(kinds or {}) do names[#names + 1] = tostring(kind) end
-    PC_Util.sort(names, _compareSort2)
+    PC_Util.sort(names, PC_Util.compareMixedAsc)
     local values = {}
     for _, kind in ipairs(names) do
         values[#values + 1] = kind .. "=" .. tostring(kinds[kind])

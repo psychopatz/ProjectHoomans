@@ -50,14 +50,10 @@ local function candidateAllowed(item, requirement, record, body)
     return true
 end
 
-local function _sortCmp1(left, right)
-    return tostring(left) < tostring(right)
-end
-
 local function sortedItemIDs(items)
     local ids = {}
     for id in pairs(items or {}) do ids[#ids + 1] = id end
-    PC_Util.sort(ids, _sortCmp1)
+    PC_Util.sort(ids, PC_Util.compareStringAsc)
     return ids
 end
 

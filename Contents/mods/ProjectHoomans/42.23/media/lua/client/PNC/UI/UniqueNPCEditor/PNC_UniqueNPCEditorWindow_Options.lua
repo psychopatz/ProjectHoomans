@@ -181,8 +181,6 @@ local function addOptions(combo, options)
     end
 end
 
-local function _compareSort5(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function collectionIDs(source, valueEntries)
     local output = {}
     local seen = {}
@@ -206,7 +204,7 @@ local function collectionIDs(source, valueEntries)
             end
         end
     end
-    PC_Util.sort(output, _compareSort5)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 
@@ -225,7 +223,6 @@ local function removeCollection(source, id)
     for _, _ in pairs(output) do return output end
     return nil
 end
-
 
 Internal.addOptions = addOptions
 Internal.archetypeOptions = archetypeOptions

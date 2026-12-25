@@ -69,14 +69,12 @@ function Internal.StringSet(value)
     return output
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Internal.IDArray(value)
     local set = Internal.StringSet(value)
     local output = {}
     local id
     for id in pairs(set) do output[#output + 1] = id end
-    PC_Util.sort(output, _sortCmp1)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

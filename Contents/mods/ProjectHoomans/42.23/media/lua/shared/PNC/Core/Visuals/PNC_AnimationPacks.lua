@@ -92,8 +92,6 @@ local function matchesCondition(when, context)
     return true
 end
 
-local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function _sortCmp3(left, right)
     if left.priority ~= right.priority then
         return left.priority > right.priority
@@ -132,7 +130,7 @@ function Packs.Recompile()
                 for sceneId, _ in pairs(pack.scenes) do
                     sceneIds[#sceneIds + 1] = tostring(sceneId)
                 end
-                PC_Util.sort(sceneIds, _sortCmp2)
+                PC_Util.sort(sceneIds, PC_Util.compareMixedAsc)
                 for sIdx = 1, #sceneIds do
                     local sceneId = sceneIds[sIdx]
                     local spec = pack.scenes[sceneId]

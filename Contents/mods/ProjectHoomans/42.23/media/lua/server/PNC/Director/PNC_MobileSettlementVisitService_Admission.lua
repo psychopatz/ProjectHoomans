@@ -41,8 +41,6 @@ local function aiJoinChance()
     return math.max(0, math.min(1, configured / 100))
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function memberIDs(faction, group)
     local output = {}
     local seen = {}
@@ -60,7 +58,7 @@ local function memberIDs(faction, group)
             output[#output + 1] = tostring(npcID)
         end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 
@@ -230,7 +228,6 @@ function Service.AdmitPlayer(player, npcID, visitID, at)
         factionID = destination.id,
     }
 end
-
 
 Internal.deterministicRoll = deterministicRoll
 Internal.aiJoinChance = aiJoinChance

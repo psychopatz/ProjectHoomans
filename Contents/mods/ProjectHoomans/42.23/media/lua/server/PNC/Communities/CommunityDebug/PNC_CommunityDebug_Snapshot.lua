@@ -14,10 +14,6 @@ local CommunityMath = PNC.CommunityMath
 local Constants = PNC.CommunityConstants
 local Core = PNC.Core
 
-local function compareSortEntry1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 local function compareSortEntry2(left, right)
     return left.name < right.name
 end
@@ -103,7 +99,7 @@ function Debug.BuildSnapshot(
                 and tostring(leader.name or leader.id) or nil,
         }
     end
-    PC_Util.sort(mobileGroups, compareSortEntry1)
+    PC_Util.sort(mobileGroups, PC_Util.compareIdAsc)
     for _, community in ipairs(communities) do
         if community.id == selectedCommunityID then
             selected = community

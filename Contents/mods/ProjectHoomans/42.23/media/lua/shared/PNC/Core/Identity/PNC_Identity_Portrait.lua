@@ -96,10 +96,6 @@ local function normalizeEquipment(source)
     return output
 end
 
-local function _sortCmp1(left, right)
-    return tostring(left) < tostring(right)
-end
-
 local function stableSignature(value, depth)
     local keys = {}
     local parts = {}
@@ -109,7 +105,7 @@ local function stableSignature(value, depth)
     if type(value) ~= "table" then return tostring(value or "") end
     if depth > 4 then return "[depth]" end
     for key, _ in pairs(value) do keys[#keys + 1] = key end
-    PC_Util.sort(keys, _sortCmp1)
+    PC_Util.sort(keys, PC_Util.compareStringAsc)
     for index = 1, #keys do
         key = keys[index]
         parts[#parts + 1] = tostring(key) .. "="

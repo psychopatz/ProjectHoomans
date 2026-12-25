@@ -15,10 +15,6 @@ local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
 local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 local WorkRepository = PNC.WorkRepository
 
-local function compareNumbersAsc(left, right)
-    return left < right
-end
-
 local function pointKey(x, y, z)
     return tostring(math.floor(tonumber(x) or 0)) .. ":"
         .. tostring(math.floor(tonumber(y) or 0)) .. ":"
@@ -52,7 +48,7 @@ local function numericKeys(source)
         local value = tonumber(key)
         if value then keys[#keys + 1] = value end
     end
-    PCUtil.sort(keys, compareNumbersAsc)
+    PCUtil.sort(keys)
     return keys
 end
 
@@ -152,7 +148,6 @@ local function clearCorpseHaulToken(corpse, expectedToken)
     return true
 end
 
-
 local function hasCorpse(square)
     local result = false
     if not square or not Lifecycle or not Lifecycle.Corpses
@@ -215,7 +210,6 @@ function Service.GetDestinationTileStats(baseOrId)
     Service.Runtime.destinationStatsByBase[baseId] = stats
     return stats
 end
-
 
 Internal.pointKey = pointKey
 Internal.squareAt = squareAt

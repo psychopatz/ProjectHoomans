@@ -11,7 +11,6 @@ local Constants = PNC.FactionConstants
 local Types = PNC.FactionTypes
 local Archetypes = PNC.FactionArchetypes
 local EntityRef = PNC.EntityRef
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Internal.convertPlayerFactionToRefugees(
     faction,
@@ -26,7 +25,7 @@ function Internal.convertPlayerFactionToRefugees(
             livingMembers[#livingMembers + 1] = npcID
         end
     end
-    PC_Util.sort(livingMembers, compareStringAsc)
+    PC_Util.sort(livingMembers, PC_Util.compareMixedAsc)
 
     Factions.Registry.byArchetype[previousArchetypeID] =
         Factions.Registry.byArchetype[previousArchetypeID]

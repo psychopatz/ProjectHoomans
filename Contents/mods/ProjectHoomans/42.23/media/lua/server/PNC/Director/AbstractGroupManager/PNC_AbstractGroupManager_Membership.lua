@@ -17,8 +17,6 @@ local Locations = PNC.AbstractLocations
 local Core = PNC.Core
 local Const = PNC.Const
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function recoverMembersFromCoreActors(group)
     local coreActors = PsychopatzCore and PsychopatzCore.Actors or nil
     local coreReg = coreActors and coreActors.DefaultRegistry or nil
@@ -44,7 +42,7 @@ local function recoverMembersFromCoreActors(group)
             end
         end
     end
-    PC_Util.sort(recovered, compareStringAsc)
+    PC_Util.sort(recovered, PC_Util.compareMixedAsc)
     return recovered
 end
 
@@ -79,7 +77,7 @@ function Groups.ReconcileMembers(groupOrID, faction)
         if #ids == 0 then
             ids = recoverMembersFromCoreActors(group)
         end
-        PC_Util.sort(ids, compareStringAsc)
+        PC_Util.sort(ids, PC_Util.compareMixedAsc)
     else
         ids = faction and H.MemberIDs(faction) or {}
         if #ids == 0 then

@@ -27,15 +27,7 @@ local function sortTargetsHostile(left, right)
     return tostring(left.locationID) < tostring(right.locationID)
 end
 
-local function finite(value, fallback)
-    value = tonumber(value)
-    if value == nil or value ~= value
-        or value == math.huge or value == -math.huge
-    then
-        return fallback
-    end
-    return value
-end
+local finite = PCUtil.finite
 
 local function distanceSq(origin, target)
     local dx = finite(target.x, 0) - finite(origin.x, 0)

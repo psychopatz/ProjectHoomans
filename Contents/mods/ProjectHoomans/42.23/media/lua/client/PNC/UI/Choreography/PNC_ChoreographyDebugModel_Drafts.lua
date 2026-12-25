@@ -25,10 +25,6 @@ local touch = Internal.touch
 local currentDraft = Internal.currentDraft
 local blueprintLabel = Internal.blueprintLabel
 
-local function _compareSort1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function Model.GetBlueprints()
     loadPersistentBlueprints()
     local result = {}
@@ -57,7 +53,7 @@ function Model.GetBlueprints()
             }
         end
     end
-    PC_Util.sort(result, _compareSort1)
+    PC_Util.sort(result, PC_Util.compareIdAsc)
     return result
 end
 

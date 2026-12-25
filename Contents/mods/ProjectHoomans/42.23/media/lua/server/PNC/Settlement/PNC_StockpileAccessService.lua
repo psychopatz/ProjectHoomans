@@ -13,15 +13,13 @@ local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
 local FacilityState = require "PNC/Core/Settlement/PNC_FacilityState"
 local ACCESS_SCHEMA_VERSION = 1
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function numericKeys(source)
     local keys = {}
     for key, _ in pairs(type(source) == "table" and source or {}) do
         local number = tonumber(key)
         if number then keys[#keys + 1] = number end
     end
-    PC_Util.sort(keys, compareStringAsc)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     return keys
 end
 

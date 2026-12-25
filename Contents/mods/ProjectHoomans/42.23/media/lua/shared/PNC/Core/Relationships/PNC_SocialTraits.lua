@@ -92,8 +92,6 @@ local function normalizedTraitSet(traitSet)
     return output
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function SocialTraits.Fingerprint(traitSet)
     local normalized = normalizedTraitSet(traitSet)
     local ids = {}
@@ -101,7 +99,7 @@ function SocialTraits.Fingerprint(traitSet)
     for id, _ in pairs(normalized) do
         ids[#ids + 1] = id
     end
-    PC_Util.sort(ids, _sortCmp1)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     return table.concat(ids, "|")
 end
 

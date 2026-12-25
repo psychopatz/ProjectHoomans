@@ -64,8 +64,6 @@ local function graphTopic(block)
         and topicCatalog.AuthoredTopic(block) or block.topic
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function graphOutcomes(block, nodeID, choice)
     local outcomes = {}
     local targets = {}
@@ -98,7 +96,7 @@ local function graphOutcomes(block, nodeID, choice)
         targetRows[target].weight = targetRows[target].weight
             + (tonumber(outcome.weight) or 1)
     end
-    PC_Util.sort(targets, _compareSort1)
+    PC_Util.sort(targets, PC_Util.compareMixedAsc)
     return outcomes, targets, targetRows
 end
 
@@ -331,11 +329,6 @@ end
 -- player-facing surface must remain bounded to the current node.  The graph
 -- is derived from the authoritative registry and live context on demand and
 -- carries no state of its own.
-local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
-local function _compareSort3(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
 
 function Composer.BuildSemanticConversationGraphProjection(view)
     local spec = view and view.spec or nil
@@ -360,7 +353,7 @@ function Composer.BuildSemanticConversationGraphProjection(view)
     local visited = session.semanticConversationVisitedNodes or {}
     local nodeIDs = {}
     for nodeID in pairs(block.nodes) do nodeIDs[#nodeIDs + 1] = nodeID end
-    PC_Util.sort(nodeIDs, _compareSort2)
+    PC_Util.sort(nodeIDs, PC_Util.compareMixedAsc)
 
     local nodes = {}
     local edges = {}
@@ -387,7 +380,7 @@ function Composer.BuildSemanticConversationGraphProjection(view)
     assignGraphNodeStates(
         nodes, currentNodeID, availableTargets, lockedTargets
     )
-    PC_Util.sort(edges, _compareSort3)
+    PC_Util.sort(edges, PC_Util.compareIdAsc)
     return {
         schema = "semantic_lab.graph.v1",
         schemaVersion = 1,

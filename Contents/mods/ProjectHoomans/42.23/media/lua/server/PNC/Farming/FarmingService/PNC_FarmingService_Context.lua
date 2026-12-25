@@ -35,15 +35,13 @@ local function plotFor(facility, plotId)
         and plot.role == Farming.PLOT_ROLE and plot or nil
 end
 
-local function compareStringAsc(a, b) return tostring(a.id) < tostring(b.id) end
-
 local function plotsFor(facility)
     local output = {}
     for id, present in pairs(facility and facility.componentIds or {}) do
         local plot = present == true and Repository.GetComponent(id) or nil
         if plot and plot.role == Farming.PLOT_ROLE then output[#output + 1] = plot end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareIdAsc)
     return output
 end
 

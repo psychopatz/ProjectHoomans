@@ -45,14 +45,12 @@ local function now()
     return 0
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function sortedKeys(value)
     local keys = {}
     for key in pairs(value or {}) do
         keys[#keys + 1] = tostring(key)
     end
-    PC_Util.sort(keys, _sortCmp1)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     return keys
 end
 

@@ -49,14 +49,12 @@ local function copyFilters(raw)
     return out
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function TriggerRegistry.KnownEvents()
     local list = {}
     for name in pairs(VALID_EVENTS) do
         list[#list + 1] = name
     end
-    PC_Util.sort(list, _sortCmp1)
+    PC_Util.sort(list, PC_Util.compareMixedAsc)
     return list
 end
 

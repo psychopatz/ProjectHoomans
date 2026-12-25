@@ -78,7 +78,6 @@ local function descriptorTexture(descriptor)
         or nil
 end
 
-
 local function recipeFor(definition, descriptor)
     if descriptor and type(descriptor.requirements) == "table" then
         return descriptor.requirements
@@ -125,7 +124,6 @@ local function productionCategory(definition, descriptor, primarySkill)
     end
     return tostring(definition and definition.category or "production")
 end
-
 
 local function technologyKnown(research, technologyId)
     if not technologyId then return true end
@@ -179,8 +177,6 @@ local function facilitySkillProfile(definition)
     return definition and definition.specializationSkills or {}
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function _compareSort2(left, right)
     local leftSkill = PNC.WorkDefinitions and PNC.WorkDefinitions.CRAFTING_SKILL_ORDER
         or {}
@@ -205,7 +201,7 @@ local function buildOptions(settlement, storage, research)
     local values = {}
     local ids = {}
     for id, _ in pairs(PNC.FacilityDefinitions.ByID or {}) do ids[#ids + 1] = id end
-    PC_Util.sort(ids, _compareSort1)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     local stockpileExists, stockpileBuilt = stockpileState(settlement)
     for _, id in ipairs(ids) do
         local definition = PNC.FacilityDefinitions.Get(id)
@@ -300,6 +296,5 @@ local function buildOptions(settlement, storage, research)
 end
 
 BuildUI.BuildOptions = buildOptions
-
 
 return BuildUI

@@ -21,10 +21,6 @@ local function compareRows(left, right)
     return tostring(left.effectId) < tostring(right.effectId)
 end
 
-local function compareKindAsc(a, b)
-    return a < b
-end
-
 local function compareChunkGroup(a, b)
     if a.pendingCount ~= b.pendingCount then
         return a.pendingCount > b.pendingCount
@@ -233,7 +229,7 @@ function Service.BuildSnapshot(options)
             end
         end
         if count > 0 then
-            PCUtil.sort(kinds, compareKindAsc)
+            PCUtil.sort(kinds)
             chunkMap[#chunkMap + 1] = {
                 chunkKey = tostring(cKey),
                 pendingCount = count,

@@ -149,8 +149,6 @@ local function factionRelation(record, other)
     return nil
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function knowledgeRefs(record)
     local world = PNC.WorldKnowledge
     if world and type(world.BuildConversationContext) == "function" then
@@ -176,7 +174,7 @@ local function knowledgeRefs(record)
                 refs[#refs + 1] = key
             end
         end
-        PC_Util.sort(refs, _sortCmp1)
+        PC_Util.sort(refs, PC_Util.compareMixedAsc)
         return refs
     end
     return {}

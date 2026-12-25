@@ -23,12 +23,10 @@ local function integer(value, fallback)
     return math.floor(number)
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function sortedKeys(source)
     local keys = {}
     for key, _ in pairs(source or {}) do keys[#keys + 1] = tostring(key) end
-    PC_Util.sort(keys, compareStringAsc)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     return keys
 end
 
@@ -237,7 +235,6 @@ function Resources.GetResources(facility, detectorId, force)
     end
     return resources, scan.status, scan
 end
-
 
 Resources.RegionCache = Resources.RegionCache or {}
 Resources.REGION_SCAN_TTL_MS = Resources.REGION_SCAN_TTL_MS or 60000

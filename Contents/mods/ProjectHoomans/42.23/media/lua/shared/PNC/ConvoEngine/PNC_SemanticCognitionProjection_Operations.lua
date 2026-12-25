@@ -28,8 +28,6 @@ function Projection.Compact(raw, npcID)
     return compactNormalized(normalized, replace, scope, true)
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Projection.Normalize(raw, npcID)
     local source = type(raw) == "table" and raw or {}
     local compact = source.c == Projection.COMPACT_VERSION
@@ -76,7 +74,7 @@ function Projection.Normalize(raw, npcID)
         end
     end
     for key, _ in pairs(output.facts) do keys[#keys + 1] = key end
-    PC_Util.sort(keys, _sortCmp1)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     while #keys > Projection.MAX_FACTS do
         output.facts[keys[#keys]] = nil
         table.remove(keys)
@@ -155,6 +153,5 @@ function Projection.Remove(raw, rawSubject, rawTargetID, npcID)
     projection.revision = projection.revision + 1
     return true, "removed", projection
 end
-
 
 return Projection

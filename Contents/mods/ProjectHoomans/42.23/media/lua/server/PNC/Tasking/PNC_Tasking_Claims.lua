@@ -43,17 +43,13 @@ local function copyShallow(tbl)
     return out
 end
 
-local function compareStringAsc(a, b)
-    return tostring(a) < tostring(b)
-end
-
 local function snapshotKeys(tbl)
     local keys = {}
     if type(tbl) ~= "table" then return keys end
     for key in pairs(tbl) do
         keys[#keys + 1] = key
     end
-    PC_Util.sort(keys, compareStringAsc)
+    PC_Util.sort(keys, PC_Util.compareStringAsc)
     return keys
 end
 

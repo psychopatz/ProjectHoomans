@@ -9,10 +9,6 @@ local Catalog = PNC.BuildRecipeCatalog
 
 local _sortByObject = nil
 
-local function compareStringsAsc(a, b)
-    return tostring(a) < tostring(b)
-end
-
 local function compareSkillIdAsc(left, right)
     return left.skillId < right.skillId
 end
@@ -79,7 +75,7 @@ local function normalizeRequirements(recipe)
             end
         end
         if #types > 0 then
-            PC_Util.sort(types, compareStringsAsc)
+            PC_Util.sort(types, PC_Util.compareStringAsc)
             local itemCount = call(input, "isItemCount") == true
             local amount = itemCount and call(input, "getIntAmount")
                 or call(input, "getAmount")

@@ -257,8 +257,6 @@ require "PNC/Communities/CommunityExcursionService/PNC_CommunityExcursionService
 require "PNC/Communities/CommunityExcursionService/PNC_CommunityExcursionService_Lifecycle"
 require "PNC/Communities/CommunityExcursionService/PNC_CommunityExcursionService_Travel"
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Service.PumpPolicies(at, budget)
     local factionIDs = {}
     local processed = 0
@@ -276,7 +274,7 @@ function Service.PumpPolicies(at, budget)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    PC_Util.sort(factionIDs, compareStringAsc)
+    PC_Util.sort(factionIDs, PC_Util.compareMixedAsc)
     for index = 1, #factionIDs do
         if processed >= budget then break end
         local faction = factionRecord(factionIDs[index])

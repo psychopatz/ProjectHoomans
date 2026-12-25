@@ -88,17 +88,7 @@ local SOURCE_ALIASES = {
 
 local SEED_MOD = 2147483646
 
-local function finite(value, fallback)
-    value = tonumber(value)
-    if value == nil
-        or value ~= value
-        or value == math.huge
-        or value == -math.huge
-    then
-        return fallback
-    end
-    return value
-end
+local finite = PC_Util.finite
 
 local function clamp(value, minimum, maximum)
     value = finite(value, minimum)
@@ -237,8 +227,6 @@ local function collectTraitMap(actor, opts)
     return collected
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function deriveBaselineFromContext(actor, opts)
     local base = {}
     local seed = (type(opts) == "table" and (opts.identitySeed or opts.seed))
@@ -263,7 +251,7 @@ local function deriveBaselineFromContext(actor, opts)
             traitIDs[#traitIDs + 1] = traitID
         end
     end
-    PC_Util.sort(traitIDs, _sortCmp1)
+    PC_Util.sort(traitIDs, PC_Util.compareMixedAsc)
 
     local applied = {}
     local registry = PNC and PNC.NPCTraits or nil

@@ -238,8 +238,6 @@ function Budget.Estimate(payload, limit)
     return bytes, sections, bytes > limit
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function sectionText(sections, maximum)
     local parts = {}
     local count = 0
@@ -248,7 +246,7 @@ local function sectionText(sections, maximum)
         count = count + 1
         parts[#parts + 1] = tostring(key) .. ":" .. tostring(value)
     end
-    PC_Util.sort(parts, _sortCmp1)
+    PC_Util.sort(parts, PC_Util.compareMixedAsc)
     if #parts == 0 then return "-" end
     return table.concat(parts, ",")
 end
@@ -290,7 +288,6 @@ function Budget.BuildOversizeReply(command, args, bytes, limit, sections)
 end
 
 local lastRejectLogAt = {}
-
 
 function Budget.RecordRejection(command, bytes, limit, sections)
     incrementCounter("Network.PayloadBudgetRejected")
@@ -353,8 +350,6 @@ local MAX_TRANSPORT_CHUNKS = 64
 -- the refusal estimate. At the cost model below this covers payloads well past
 -- 20 MB; anything larger is refused explicitly rather than mis-measured.
 local SPLIT_NODE_BUDGET = 2000000
-
-
 
 -- Shared dependencies for the ordered chunking and guard providers.
 Internal.PayloadBudgetCore = {

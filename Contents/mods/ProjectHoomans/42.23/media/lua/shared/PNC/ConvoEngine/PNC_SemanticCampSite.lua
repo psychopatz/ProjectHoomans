@@ -254,16 +254,12 @@ function CampSite.ResolveRoomType(value)
     return nil
 end
 
-local function _sortCmp1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function CampSite.RoomTypesList()
     local output = {}
     for _, definition in pairs(CampSite.RoomTypes) do
         output[#output + 1] = definition
     end
-    PC_Util.sort(output, _sortCmp1)
+    PC_Util.sort(output, PC_Util.compareIdAsc)
     return output
 end
 

@@ -17,15 +17,7 @@ Service.MAX_HEARSAY_HOPS = 2
 Service.HEARSAY_STRENGTH_DECAY = 0.5
 Service.MAX_HEARSAY_PER_EXCHANGE = 1
 
-local function finite(value, fallback)
-    value = tonumber(value)
-    if value == nil or value ~= value
-        or value == math.huge or value == -math.huge
-    then
-        return fallback
-    end
-    return value
-end
+local finite = PC_Util.finite
 
 local function worldAgeHours(explicit)
     local v = finite(explicit, nil)
@@ -195,10 +187,6 @@ function Service.CanWitness(observerRecord, eventX, eventY, eventZ, opts)
     return false, "OUT_OF_VISION"
 end
 
-local function compareStringAsc(a, b)
-    return tostring(a.id or "") < tostring(b.id or "")
-end
-
 local function resolveCandidates(candidateRecords, x, y, radius)
     if type(candidateRecords) == "table" then
         return candidateRecords
@@ -220,7 +208,7 @@ local function resolveCandidates(candidateRecords, x, y, radius)
                 out[#out + 1] = rec
             end
         end
-        PC_Util.sort(out, compareStringAsc)
+        PC_Util.sort(out, PC_Util.compareIdSafeAsc)
     end
     return out
 end

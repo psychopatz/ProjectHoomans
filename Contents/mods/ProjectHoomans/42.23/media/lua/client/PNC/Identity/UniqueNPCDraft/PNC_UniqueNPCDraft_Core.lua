@@ -18,10 +18,6 @@ local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 local _authoredOrderCtx = nil
 
-local function compareItemIDs(left, right)
-    return tostring(left) < tostring(right)
-end
-
 local function compareAuthoredItems(left, right)
     local leftBag = (tonumber(left.maxWeight) or 0) > 0
     local rightBag = (tonumber(right.maxWeight) or 0) > 0
@@ -131,7 +127,7 @@ end
 local function sortedItemIDs(items)
     local output = {}
     for id, _ in pairs(items or {}) do output[#output + 1] = id end
-    PC_Util.sort(output, compareItemIDs)
+    PC_Util.sort(output, PC_Util.compareStringAsc)
     return output
 end
 
@@ -377,6 +373,5 @@ Model.Internal.nextSeed = nextSeed
 Model.Internal.nameParts = nameParts
 Model.Internal.exportItems = exportItems
 Model.Internal.captureAppearanceItems = captureAppearanceItems
-
 
 return Model

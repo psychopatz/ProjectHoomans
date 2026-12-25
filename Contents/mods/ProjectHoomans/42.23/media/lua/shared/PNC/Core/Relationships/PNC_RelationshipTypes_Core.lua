@@ -130,8 +130,6 @@ local function normalizeSaturationMap(value)
     return output
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function normalizeStringList(value, maximum)
     local seen = {}
     local output = {}
@@ -163,7 +161,7 @@ local function normalizeStringList(value, maximum)
             end
         end
     end
-    PC_Util.sort(extras, _sortCmp1)
+    PC_Util.sort(extras, PC_Util.compareMixedAsc)
     for index = 1, #extras do
         item = extras[index]
         item = normalizeRequiredString(item)
@@ -184,7 +182,6 @@ local function boundedString(value, maximum)
     if not value then return nil end
     return string.sub(value, 1, maximum or 256)
 end
-
 
 Types.Internal = Types.Internal or {}
 local Internal = Types.Internal

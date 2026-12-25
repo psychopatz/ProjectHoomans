@@ -72,11 +72,6 @@ local function phraseActorID(context)
     )
 end
 
-local function _sortCmp1(a, b)
-    if type(a) == "number" and type(b) == "number" then return a < b end
-    return tostring(a) < tostring(b)
-end
-
 function Selector.attach(Realization)
     local phraseHistory = Realization.phraseHistory or {}
     Realization.phraseHistory = phraseHistory
@@ -220,7 +215,7 @@ function Selector.attach(Realization)
                 keys[#keys + 1] = tostring(k)
             end
         end
-        PC_Util.sort(keys, _sortCmp1)
+        PC_Util.sort(keys, PC_Util.compareMixedAsc)
         return keys
     end
 

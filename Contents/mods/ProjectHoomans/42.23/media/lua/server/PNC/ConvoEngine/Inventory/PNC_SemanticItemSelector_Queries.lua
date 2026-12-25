@@ -6,12 +6,10 @@ local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Selector = PNC.ConvoEngine.ItemSelector
 local Internal = Selector.Internal
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function sortedItemIDs(items)
     local ids = {}
     for id in pairs(items or {}) do ids[#ids + 1] = tostring(id) end
-    PC_Util.sort(ids, compareStringAsc)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     return ids
 end
 

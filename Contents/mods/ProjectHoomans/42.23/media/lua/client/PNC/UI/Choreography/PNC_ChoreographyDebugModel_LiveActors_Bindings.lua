@@ -79,8 +79,6 @@ local function _compareSort1(a, b)
     return (tonumber(a.distSq) or 999999) < (tonumber(b.distSq) or 999999)
 end
 
-local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Model.AutoBindLiveActors()
     local draft = currentDraft()
     if not draft or type(draft.actors) ~= "table" then
@@ -98,7 +96,7 @@ function Model.AutoBindLiveActors()
     for actorID in pairs(draft.actors) do
         slotIDs[#slotIDs + 1] = tostring(actorID)
     end
-    PC_Util.sort(slotIDs, _compareSort2)
+    PC_Util.sort(slotIDs, PC_Util.compareMixedAsc)
 
     local used = {}
     for _, boundID in pairs(bindingMap()) do

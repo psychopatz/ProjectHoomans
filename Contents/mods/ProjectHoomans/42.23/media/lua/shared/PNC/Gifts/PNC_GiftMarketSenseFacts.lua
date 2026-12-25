@@ -66,17 +66,13 @@ local function collect(value, output, seen, depth)
     end
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function values(value)
     local output = {}
     local seen = {}
     collect(value, output, seen, 0)
-    PC_Util.sort(output, _sortCmp1)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
-
-local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function merge(first, second)
     local output = {}
@@ -94,7 +90,7 @@ local function merge(first, second)
             output[#output + 1] = second[index]
         end
     end
-    PC_Util.sort(output, _sortCmp2)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

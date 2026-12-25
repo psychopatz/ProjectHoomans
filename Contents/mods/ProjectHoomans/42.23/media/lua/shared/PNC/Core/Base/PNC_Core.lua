@@ -143,14 +143,58 @@ function Core.Now()
     return nowMillis()
 end
 
+function Core.NowMs(override)
+    if override ~= nil then
+        return tonumber(override) or 0
+    end
+    return nowMillis()
+end
+
 function Core.Clamp(value, minValue, maxValue)
-    if value < minValue then
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.clamp) == "function" then
+        return util.clamp(value, minValue, maxValue)
+    end
+    local n = tonumber(value)
+    if n == nil or n ~= n or n < minValue then
         return minValue
     end
-    if value > maxValue then
+    if n > maxValue then
         return maxValue
     end
-    return value
+    return n
+end
+
+function Core.Finite(value, fallback)
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.finite) == "function" then
+        return util.finite(value, fallback)
+    end
+    local n = tonumber(value)
+    if n == nil or n ~= n or n == math.huge or n == -math.huge then
+        return fallback
+    end
+    return n
+end
+
+function Core.Trim(value)
+    local util = PsychopatzCore and PsychopatzCore.Util or nil
+    if util and type(util.trim) == "function" then
+        return util.trim(value)
+    end
+    return string.match(tostring(value or ""), "^%s*(.-)%s*$") or ""
+end
+
+function Core.CompareStringAsc(a, b)
+    return tostring(a) < tostring(b)
+end
+
+function Core.CompareIdAsc(a, b)
+    return tostring(a.id) < tostring(b.id)
+end
+
+function Core.CompareIdSafeAsc(a, b)
+    return tostring(a.id or "") < tostring(b.id or "")
 end
 
 function Core.Round(value)

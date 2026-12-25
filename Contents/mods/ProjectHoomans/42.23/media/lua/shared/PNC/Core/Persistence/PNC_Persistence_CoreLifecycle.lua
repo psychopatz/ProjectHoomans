@@ -59,14 +59,12 @@ local function resolveRegistry(core)
     return actors and actors.DefaultRegistry or nil, c
 end
 
-local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
-
 local function sortedKeys(tbl)
     local keys = {}
     for k in pairs(tbl or {}) do
         keys[#keys + 1] = k
     end
-    PC_Util.sort(keys, _sortCmp1)
+    PC_Util.sort(keys, PC_Util.compareStringAsc)
     return keys
 end
 

@@ -25,8 +25,6 @@ local function peekFaction(factionID)
     return Factions and Factions.Get and Factions.Get(factionID) or nil
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function cachedMobileFactionIDs()
     local registry = Factions and Factions.Registry or nil
     local rev = tonumber(registry and registry.revision) or -1
@@ -43,7 +41,7 @@ local function cachedMobileFactionIDs()
             ids[#ids + 1] = factionID
         end
     end
-    PC_Util.sort(ids, compareStringAsc)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     H._mobileFactionIDCache = {
         registryRef = registry,
         revision = rev,

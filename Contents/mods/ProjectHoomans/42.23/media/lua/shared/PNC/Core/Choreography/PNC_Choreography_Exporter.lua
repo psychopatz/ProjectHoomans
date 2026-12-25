@@ -45,10 +45,6 @@ end
 
 local serializeValue
 
-local function _sortCmp1(a, b)
-    return tostring(a) < tostring(b)
-end
-
 serializeValue = function(value, indent, depth)
     depth = depth or 0
     if depth > 12 then return "nil" end
@@ -82,7 +78,7 @@ serializeValue = function(value, indent, depth)
         end
     end
     if #keys == 0 then return "{}" end
-    PC_Util.sort(keys, _sortCmp1)
+    PC_Util.sort(keys, PC_Util.compareStringAsc)
 
     local lines = { "{" }
     for _, k in ipairs(keys) do

@@ -80,8 +80,6 @@ function Registry.Unregister(id)
     return true
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Registry.List(phase)
     if phase ~= nil then
         phase = normalizePhase(phase)
@@ -93,7 +91,7 @@ function Registry.List(phase)
     end
     local out = {}
     for id, _ in pairs(Registry.Pumps) do out[#out + 1] = id end
-    PC_Util.sort(out, compareStringAsc)
+    PC_Util.sort(out, PC_Util.compareMixedAsc)
     return out
 end
 

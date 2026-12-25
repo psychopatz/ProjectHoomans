@@ -131,15 +131,13 @@ local function countSummary(counts, maximum)
     return table.concat(output, ", ")
 end
 
-local function _compareSort2(a, b) return tostring(a) < tostring(b) end
-
 local function addProviderDiagnosticRows(rows, brain)
     local reports = brain and brain.providerDiagnostics or {}
     local providerIDs = {}
     for providerID in pairs(reports) do
         providerIDs[#providerIDs + 1] = tostring(providerID)
     end
-    PC_Util.sort(providerIDs, _compareSort2)
+    PC_Util.sort(providerIDs, PC_Util.compareStringAsc)
     for _, providerID in ipairs(providerIDs) do
         local report = reports[providerID] or {}
         local total = tonumber(report.totalOrders) or 0

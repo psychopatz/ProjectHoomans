@@ -20,8 +20,6 @@ local Validation = PNC.FactionValidation
 local Factions = PNC.Factions
 local Types = PNC.FactionTypes
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Validation.RepairSecondaryIndexes()
     if PNC.Core and PNC.Core.IsAuthority
         and PNC.Core.IsAuthority() ~= true
@@ -39,7 +37,7 @@ function Validation.RepairSecondaryIndexes()
         factionIDs[#factionIDs + 1] = factionID
         memberIDs[factionID] = {}
     end
-    PC_Util.sort(factionIDs, compareStringAsc)
+    PC_Util.sort(factionIDs, PC_Util.compareMixedAsc)
     for _, factionID in ipairs(factionIDs) do
         local faction = registry.byID[factionID]
         byArchetype[faction.archetypeID] =

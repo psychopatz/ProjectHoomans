@@ -48,10 +48,6 @@ local function isBandageReserveCandidate(item)
         or string.find(fullType, "adhesivebandage", 1, true) ~= nil
 end
 
-local function compareStringAsc(a, b)
-    return tostring(a.id or "") < tostring(b.id or "")
-end
-
 local function buildSurvivalReserveSet(inventory)
     local reserved = {}
     if type(inventory) ~= "table" or type(inventory.items) ~= "table" then
@@ -69,7 +65,7 @@ local function buildSurvivalReserveSet(inventory)
             end
         end
     end
-    PC_Util.sort(ordered, compareStringAsc)
+    PC_Util.sort(ordered, PC_Util.compareIdSafeAsc)
     local keptWater = false
     local keptBandage = false
     for i = 1, #ordered do

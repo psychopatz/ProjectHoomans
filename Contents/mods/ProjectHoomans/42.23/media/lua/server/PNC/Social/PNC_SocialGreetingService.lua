@@ -40,15 +40,7 @@ Service.MAX_GREETING_EVENTS_PER_PLAYER = 4
 Service.LastPumpAt = Service.LastPumpAt
 Service.PresenceByPlayer = Service.PresenceByPlayer or {}
 
-local function finite(value, fallback)
-    value = tonumber(value)
-    if value == nil or value ~= value
-        or value == math.huge or value == -math.huge
-    then
-        return fallback
-    end
-    return value
-end
+local finite = PC_Util.finite
 
 local function worldAgeHours(value)
     value = finite(value, nil)

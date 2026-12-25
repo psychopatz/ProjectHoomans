@@ -28,7 +28,6 @@ local SCHEMA = Internal.SCHEMA
 -- Login/full-sync hydration is deliberately sparse: only NPCs this character
 -- already knows are sent back to that player. This restores client-side name
 -- presentation after a reload without exposing an all-NPC knowledge matrix.
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Knowledge.BuildKnownSnapshotsForPlayer(player, requestedNPCIDs)
     local characterUUID, identityReason = characterUUIDForPlayer(
@@ -58,7 +57,7 @@ function Knowledge.BuildKnownSnapshotsForPlayer(player, requestedNPCIDs)
             ids[#ids + 1] = tostring(npcID)
         end
     end
-    PC_Util.sort(ids, compareStringAsc)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     for _, npcID in ipairs(ids) do
         local snapshot = Knowledge.BuildPlayerSnapshotForPlayer(player, npcID)
         if snapshot then snapshots[#snapshots + 1] = snapshot end
@@ -121,7 +120,6 @@ function Knowledge.ForceRevealForPlayer(player, npcID, descriptorID, at, sourceT
         sourceType = sourceType or "debug", strength = 1, reliability = 1, direction = 0,
         payload = { observedValue = truth }, worldAgeHours = at })
 end
-
 
 -- Trusted initialization path for NPCs the character knew before the game
 -- began. It reveals every descriptor that currently has authoritative truth;

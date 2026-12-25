@@ -68,8 +68,6 @@ local function normalizeCoupling(rawCoupling, actorID)
     }
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function normalizeActors(rawActors, rawAnchors)
     if type(rawActors) ~= "table" then
         return nil, "actors_required"
@@ -126,7 +124,7 @@ local function normalizeActors(rawActors, rawAnchors)
         for allowedKind in pairs(allowedKinds) do
             allowedList[#allowedList + 1] = allowedKind
         end
-        PC_Util.sort(allowedList, _sortCmp1)
+        PC_Util.sort(allowedList, PC_Util.compareMixedAsc)
         normalized = {
             id = actorID,
             kind = kind,

@@ -8,8 +8,6 @@ local Types = PNC.FactionTypes
 local Internal = Types.Internal
 local Constants = PNC.FactionConstants
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function normalizeFactions(source, output)
     local faction
     local factionIDs = {}
@@ -25,7 +23,7 @@ local function normalizeFactions(source, output)
             output.byArchetype[faction.archetypeID][id] = true
         end
     end
-    PC_Util.sort(factionIDs, _sortCmp1)
+    PC_Util.sort(factionIDs, PC_Util.compareMixedAsc)
     return factionIDs
 end
 

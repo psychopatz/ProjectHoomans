@@ -54,19 +54,13 @@ local function threshold(value)
     return ">= " .. number(value)
 end
 
-local function _compareSort1(left, right)
-    return tostring(left) < tostring(right)
-end
-
 local function keys(value)
     local output = {}
     if type(value) ~= "table" then return output end
     for key, _ in pairs(value) do output[#output + 1] = key end
-    PC_Util.sort(output, _compareSort1)
+    PC_Util.sort(output, PC_Util.compareStringAsc)
     return output
 end
-
-local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function listText(value)
     local output = {}
@@ -79,7 +73,7 @@ local function listText(value)
         for key, enabled in pairs(value) do
             if enabled then output[#output + 1] = text(key) end
         end
-        PC_Util.sort(output, _compareSort2)
+        PC_Util.sort(output, PC_Util.compareMixedAsc)
     end
     return #output > 0 and table.concat(output, ", ") or "none"
 end
@@ -356,10 +350,6 @@ local function definitions()
     return registry.GetDefinitions()
 end
 
-local function _compareSort3(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function Model.BuildItems()
     local output = {}
     for _, definition in ipairs(definitions()) do
@@ -380,7 +370,7 @@ function Model.BuildItems()
             definition = definition,
         }
     end
-    PC_Util.sort(output, _compareSort3)
+    PC_Util.sort(output, PC_Util.compareIdAsc)
     return output
 end
 

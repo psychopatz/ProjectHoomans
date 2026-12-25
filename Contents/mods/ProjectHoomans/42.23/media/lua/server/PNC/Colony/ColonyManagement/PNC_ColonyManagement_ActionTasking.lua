@@ -44,8 +44,6 @@ local function ownedZone(service, player, zoneID)
     return selected
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function authorizedNPCs(player, job)
     local output = {}
     local commands = PNC.CompanionCommands
@@ -60,7 +58,7 @@ local function authorizedNPCs(player, job)
             output[#output + 1] = tostring(record.id)
         end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

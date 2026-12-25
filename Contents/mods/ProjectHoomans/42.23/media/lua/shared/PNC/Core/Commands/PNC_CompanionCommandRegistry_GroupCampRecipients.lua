@@ -84,10 +84,6 @@ local function requestedTargetIDs(commandContext)
     return output, true
 end
 
-local function _sortCmp1(left, right)
-    return tostring(left.id or "") < tostring(right.id or "")
-end
-
 local function collectGroupCampRecipients(player, radius, commandContext)
     local requested
     local explicit
@@ -123,7 +119,7 @@ local function collectGroupCampRecipients(player, radius, commandContext)
         -- group-camp behavior.
         Registry.ForEach(consider)
     end
-    PC_Util.sort(output, _sortCmp1)
+    PC_Util.sort(output, PC_Util.compareIdSafeAsc)
     return output, explicit
 end
 

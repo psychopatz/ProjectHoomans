@@ -16,15 +16,13 @@ local Telemetry = PNC.Choreography.Telemetry
 
 Telemetry.Enabled = true
 
-local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
-
 local function emit(tag, fields)
     if Telemetry.Enabled == false then return end
     local parts = { "[PNC][OPERA] " .. tostring(tag) }
     if type(fields) == "table" then
         local keys = {}
         for k in pairs(fields) do keys[#keys + 1] = k end
-        PC_Util.sort(keys, _sortCmp1)
+        PC_Util.sort(keys, PC_Util.compareStringAsc)
         for _, k in ipairs(keys) do
             local v = fields[k]
             if v ~= nil then

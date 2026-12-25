@@ -18,10 +18,6 @@ local removeEntry = Internal.RemoveEntry
 local listProviderOwners = Internal.ListProviderOwners
 local squareAt = Internal.SquareAt
 
-local function compareKeysAsc(left, right)
-    return tostring(left) < tostring(right)
-end
-
 local function recordRecentTerminal(entry, state, reason, at, currentHours)
     Service.Runtime.recentHistory = Service.Runtime.recentHistory or {}
     local history = Service.Runtime.recentHistory
@@ -255,7 +251,7 @@ local function candidateKeys(point, at, currentHours)
             if due(entry, at, currentHours) then keys[#keys + 1] = key end
         end
     end
-    PCUtil.sort(keys, compareKeysAsc)
+    PCUtil.sort(keys, PCUtil.compareStringAsc)
     return keys
 end
 
@@ -293,7 +289,7 @@ function Service.DrainDirtyChunks(at, limit)
         return 0, 0
     end
     if not Service.Runtime.indexed then Service.RebuildIndex() end
-    PCUtil.sort(chunkKeys, compareKeysAsc)
+    PCUtil.sort(chunkKeys, PCUtil.compareStringAsc)
     local applied, visited = 0, 0
     local visitedKeys = {}
     for chunkIdx = 1, #chunkKeys do
@@ -307,7 +303,7 @@ function Service.DrainDirtyChunks(at, limit)
             for key in pairs(bucket) do
                 if not visitedKeys[key] then keys[#keys + 1] = key end
             end
-            PCUtil.sort(keys, compareKeysAsc)
+            PCUtil.sort(keys, PCUtil.compareStringAsc)
             local completedChunk = true
             for keyIdx = 1, #keys do
                 if visited >= limit then
@@ -401,7 +397,7 @@ function Service.ForceReconcileLoaded(at, limit)
             end
         end
     end
-    PCUtil.sort(keys, compareKeysAsc)
+    PCUtil.sort(keys, PCUtil.compareStringAsc)
     local applied, visited = 0, 0
     for i = 1, math.min(#keys, limit) do
         local entry = Service.Runtime.entries[keys[i]]

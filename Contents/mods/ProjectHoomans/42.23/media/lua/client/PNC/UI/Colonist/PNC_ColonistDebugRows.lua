@@ -19,10 +19,6 @@ local function getComponent(window, component)
     return component or (window and window.debugComponent)
 end
 
-local function _compareSort1(left, right)
-    return tostring(left.id or "") < tostring(right.id or "")
-end
-
 function Rows.SyncFacilities(window, snapshot, component)
     component = getComponent(window, component)
     local combo = component and component.facilityCombo
@@ -42,7 +38,7 @@ function Rows.SyncFacilities(window, snapshot, component)
         for _, component in ipairs(facility.components or {}) do
             components[#components + 1] = component
         end
-        PC_Util.sort(components, _compareSort1)
+        PC_Util.sort(components, PC_Util.compareIdSafeAsc)
         for _, component in ipairs(components) do
             optionIndex = optionIndex + 1
             local key = tostring(facility.id or "") .. ":"

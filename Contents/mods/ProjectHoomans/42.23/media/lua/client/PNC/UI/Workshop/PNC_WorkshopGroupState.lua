@@ -13,8 +13,6 @@ local function decodeKey(value)
     return decoded:gsub("%%25", "%%")
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function State.Encode(groups)
     local keys = {}
     for key, collapsed in pairs(groups or {}) do
@@ -22,7 +20,7 @@ function State.Encode(groups)
             keys[#keys + 1] = encodeKey(key)
         end
     end
-    PC_Util.sort(keys, _compareSort1)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     return table.concat(keys, "|")
 end
 

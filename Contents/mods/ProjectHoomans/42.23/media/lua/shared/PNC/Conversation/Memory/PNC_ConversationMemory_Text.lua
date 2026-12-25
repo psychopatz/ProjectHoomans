@@ -108,8 +108,6 @@ function Memory.GetText(source, key, language)
     return nil, reason or ("missing_text_key:" .. key)
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Memory.ValidateTextSources()
     local report = {}
     if not Loader or type(Loader.EnsureSource) ~= "function" then
@@ -117,7 +115,7 @@ function Memory.ValidateTextSources()
     end
     for i = 1, #Data.textSources do
         local group = Data.textSources[i]
-        PC_Util.sort(group.keys, _sortCmp1)
+        PC_Util.sort(group.keys, PC_Util.compareMixedAsc)
         local ok, result = Loader.EnsureSource(group.source, group.keys)
         local domain = group.source.domain
         report[domain] = { valid = ok == true }

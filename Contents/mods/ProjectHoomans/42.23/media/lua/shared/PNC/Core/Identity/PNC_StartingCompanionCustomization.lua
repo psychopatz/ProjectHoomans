@@ -328,10 +328,6 @@ local function removeField(blueprint, fieldID)
     return output
 end
 
-local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
-local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Customization.SanitizeBlueprint(blueprint, spec)
     local normalized
     local reason
@@ -367,8 +363,8 @@ function Customization.SanitizeBlueprint(blueprint, spec)
     -- Family policy binds the human skin and hair fields. The outfit,
     -- makeup and other worn item visuals are editable for every companion.
     normalized.id = "starter:" .. tostring(spec.id)
-    PC_Util.sort(report.rebound, _sortCmp1)
-    PC_Util.sort(report.removed, _sortCmp2)
+    PC_Util.sort(report.rebound, PC_Util.compareMixedAsc)
+    PC_Util.sort(report.removed, PC_Util.compareMixedAsc)
     return normalized, report
 end
 

@@ -30,12 +30,8 @@ local function normalizeID(value)
     return string.lower(tostring(value))
 end
 
-local function _sortAsc(a, b)
-    return tostring(a) < tostring(b)
-end
-
 local function sortList(list)
-    return PC_Util.sort(list, _sortAsc)
+    return PC_Util.sort(list, PC_Util.compareStringAsc)
 end
 
 local function coreRegistry()

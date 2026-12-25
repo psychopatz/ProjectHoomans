@@ -25,10 +25,6 @@ local function compareTerminalDesc(a, b)
         > (tonumber(b.completedAt or b.cancelledAt) or 0)
 end
 
-local function compareStringAsc(left, right)
-    return tostring(left) < tostring(right)
-end
-
 local function compareOrderPriority(left, right)
     local a, b = Repository.State.byId[left], Repository.State.byId[right]
     if a.priority ~= b.priority then return a.priority > b.priority end
@@ -157,7 +153,7 @@ function Internal.Tick(at)
                 cachedReconcileIds[#cachedReconcileIds + 1] = id
             end
         end
-        PCUtil.sort(cachedReconcileIds, compareStringAsc)
+        PCUtil.sort(cachedReconcileIds, PCUtil.compareStringAsc)
         cachedReconcileCount = handlerCount
     end
     if handlerDue then

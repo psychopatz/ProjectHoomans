@@ -35,8 +35,6 @@ function Internal.Row(label, value, tone)
     }
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Internal.EnabledKeys(values)
     local keys = {}
     for key, value in pairs(values or {}) do
@@ -47,7 +45,7 @@ function Internal.EnabledKeys(values)
                 .. "=" .. value
         end
     end
-    PC_Util.sort(keys, _compareSort1)
+    PC_Util.sort(keys, PC_Util.compareMixedAsc)
     return #keys > 0 and table.concat(keys, ", ") or "(none)"
 end
 

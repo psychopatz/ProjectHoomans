@@ -24,15 +24,13 @@ local function safeFileName(value)
     return Database.SafeFileName(value)
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Storage.LoadIndex()
     local output = {}
     for _, entry in ipairs(Database.List("npc")) do
         local fileName = safeFileName(entry.fileName)
         if fileName then output[#output + 1] = fileName end
     end
-    PC_Util.sort(output, _compareSort1)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 
@@ -99,8 +97,6 @@ function Storage.LoadFile(fileName)
     return draft
 end
 
-local function _compareSort2(a, b) return tostring(a) < tostring(b) end
-
 function Storage.SaveCharacter(draft, fileName)
     local collection = require "PNC/Core/Definitions/PNC_LocalNPCCollection"
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
@@ -127,7 +123,7 @@ function Storage.SaveCharacter(draft, fileName)
     snapshot.startingItems = {}
     local ids = {}
     for id in pairs(record.inventory and record.inventory.items or {}) do ids[#ids + 1] = id end
-    PC_Util.sort(ids, _compareSort2)
+    PC_Util.sort(ids, PC_Util.compareStringAsc)
     for _, id in ipairs(ids) do
         local item = record.inventory.items[id]
         if item.wornSlot and not item.equipSlot and not item.maxWeight and not item.bagContainer then

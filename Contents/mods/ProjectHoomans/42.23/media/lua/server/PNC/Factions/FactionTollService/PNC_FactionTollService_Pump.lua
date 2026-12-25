@@ -36,7 +36,6 @@ local LINGER_HOSTILE_DELAY_MS = 16000
 
 Tolls.PostRobberyByPlayerKey = Tolls.PostRobberyByPlayerKey or {}
 
-
 require "PNC/Factions/FactionTollService/PNC_FactionTollService_Pump_Banter"
 require "PNC/Factions/FactionTollService/PNC_FactionTollService_Pump_Ambush"
 
@@ -125,10 +124,6 @@ local function pumpPostRobberyAndLinger(player, key, at, now)
     end
 end
 
-local function compareSortEntry1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function Tolls.Pump(now)
     now = tonumber(now) or (Core.Now and Core.Now()) or 0
     if Tolls.LastPumpAt
@@ -144,7 +139,7 @@ function Tolls.Pump(now)
     local communitiesApi = PNC.Communities or Communities
     local communities = communitiesApi
         and communitiesApi.List and communitiesApi.List() or {}
-    PC_Util.sort(communities, compareSortEntry1)
+    PC_Util.sort(communities, PC_Util.compareIdAsc)
     local created = 0
     local mobileInsideByPlayer = {}
     if type(Tolls.PumpMobileAndNPCEncounters) == "function" then

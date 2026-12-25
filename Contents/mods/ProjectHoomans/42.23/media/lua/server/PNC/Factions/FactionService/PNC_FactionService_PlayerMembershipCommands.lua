@@ -28,8 +28,6 @@ function Internal.playerCharacterRecord(playerKey)
         ] or nil
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Internal.activePlayerMemberKeys(faction)
     local output = {}
     for playerKey, enabled in pairs(
@@ -41,7 +39,7 @@ function Internal.activePlayerMemberKeys(faction)
             output[#output + 1] = playerKey
         end
     end
-    PC_Util.sort(output, compareStringAsc)
+    PC_Util.sort(output, PC_Util.compareMixedAsc)
     return output
 end
 

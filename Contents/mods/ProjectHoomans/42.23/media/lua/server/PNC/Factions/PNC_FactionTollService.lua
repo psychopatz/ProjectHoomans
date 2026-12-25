@@ -29,8 +29,6 @@ local DEMAND_LIFETIME_HOURS = 0.05
 local DEPARTURE_GRACE_HOURS = 0.02
 local PAID_PACIFICATION_HOURS = 24
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function H.RepresentativeNPCID(factionID)
     local faction = Factions.Registry.byID[factionID]
     if not faction then return nil end
@@ -48,7 +46,7 @@ function H.RepresentativeNPCID(factionID)
             members[#members + 1] = npcID
         end
     end
-    PC_Util.sort(members, compareStringAsc)
+    PC_Util.sort(members, PC_Util.compareMixedAsc)
     return members[1]
 end
 

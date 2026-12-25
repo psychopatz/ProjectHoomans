@@ -460,8 +460,6 @@ function Service.Requeue(id, reason, retryDelayMs)
     return true, copy(task)
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Service.OnNPCDeath(npcID)
     local key = tostring(npcID or "")
     if key == "" or type(Repository.State) ~= "table"
@@ -473,7 +471,7 @@ function Service.OnNPCDeath(npcID)
     for id in pairs(Repository.State.byId) do
         ids[#ids + 1] = id
     end
-    PC_Util.sort(ids, compareStringAsc)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     local affected = 0
     for _, id in ipairs(ids) do
         local task = Repository.State.byId[id]

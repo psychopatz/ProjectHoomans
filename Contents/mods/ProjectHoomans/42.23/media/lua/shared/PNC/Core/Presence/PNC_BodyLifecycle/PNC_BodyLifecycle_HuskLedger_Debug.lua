@@ -91,8 +91,6 @@ local function _sortCmp1(left, right)
     return tostring(left.key) < tostring(right.key)
 end
 
-local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Lifecycle.BuildHuskDebugSnapshot(options)
     local ledger = ensureLoaded()
     local reaper = Lifecycle.HuskReaper
@@ -177,7 +175,7 @@ function Lifecycle.BuildHuskDebugSnapshot(options)
     for outfitId in pairs(ledger.shellOutfitIds) do
         outfitIds[#outfitIds + 1] = tostring(outfitId)
     end
-    PC_Util.sort(outfitIds, _sortCmp2)
+    PC_Util.sort(outfitIds, PC_Util.compareMixedAsc)
     while #outfitIds > outfitLimit do
         outfitIds[#outfitIds] = nil
     end

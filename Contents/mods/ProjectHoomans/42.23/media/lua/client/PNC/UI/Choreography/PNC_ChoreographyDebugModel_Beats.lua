@@ -40,8 +40,6 @@ local function trackForBeat(beat, actorID, actorKind)
     return track
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function beatTrackSummary(beat)
     local ids = {}
     local tracks = beat and beat.tracks or nil
@@ -51,7 +49,7 @@ local function beatTrackSummary(beat)
         if beat and beat.player then ids[#ids + 1] = "player" end
         if beat and beat.npc then ids[#ids + 1] = "npc" end
     end
-    PC_Util.sort(ids, _compareSort1)
+    PC_Util.sort(ids, PC_Util.compareMixedAsc)
     local parts = {}
     for _, actorID in ipairs(ids) do
         local definition = actorDefinition(actorID)

@@ -288,8 +288,6 @@ function Service.ObserveInventoryTransfer(_, event)
     return Service.ApplyObjectiveEvent(event)
 end
 
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 function Service.OnNPCDeath(npcID, worldAgeHours)
     local key = text(npcID)
     if not key or type(Repository.State) ~= "table"
@@ -302,7 +300,7 @@ function Service.OnNPCDeath(npcID, worldAgeHours)
     for sKey in pairs(Repository.State.byKey) do
         scopeKeys[#scopeKeys + 1] = sKey
     end
-    PC_Util.sort(scopeKeys, compareStringAsc)
+    PC_Util.sort(scopeKeys, PC_Util.compareMixedAsc)
     local failedCount = 0
     for _, sKey in ipairs(scopeKeys) do
         local instance = Repository.State.byKey[sKey]

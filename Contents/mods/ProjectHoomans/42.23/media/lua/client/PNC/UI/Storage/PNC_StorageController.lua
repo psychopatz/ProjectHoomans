@@ -282,8 +282,6 @@ local function restoreListScroll(list, saved)
     end
 end
 
-local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function buildRenderSignature(window, snapshot)
     local storage = snapshot and snapshot.storage or nil
     local activity = storage and storage.activity or nil
@@ -302,7 +300,7 @@ local function buildRenderSignature(window, snapshot)
     for key, isCollapsed in pairs(window.storageCollapsedGroups or {}) do
         if isCollapsed == true then collapsed[#collapsed + 1] = tostring(key) end
     end
-    PC_Util.sort(collapsed, _compareSort1)
+    PC_Util.sort(collapsed, PC_Util.compareMixedAsc)
     return table.concat({
         tostring(storage and storage.storageId or "none"),
         tostring(storage and storage.revision or 0),

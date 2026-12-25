@@ -72,10 +72,6 @@ function H.SetRecordAtSite(record, point, site, faction, mobile)
     end
 end
 
-local function compareSortEntry1(left, right)
-    return tostring(left.id) < tostring(right.id)
-end
-
 function H.ActiveMembers(faction)
     local output = {}
     for npcID, _ in pairs(faction.memberIDs or {}) do
@@ -85,7 +81,7 @@ function H.ActiveMembers(faction)
             output[#output + 1] = record
         end
     end
-    PC_Util.sort(output, compareSortEntry1)
+    PC_Util.sort(output, PC_Util.compareIdAsc)
     return output
 end
 

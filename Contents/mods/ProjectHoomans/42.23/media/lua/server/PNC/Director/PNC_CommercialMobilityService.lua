@@ -24,26 +24,13 @@ local function sortCommercialCandidates(left, right)
     return tostring(left.locationID) < tostring(right.locationID)
 end
 
-local function sortFactionIDsAsc(a, b)
-    if type(a) == "number" and type(b) == "number" then return a < b end
-    return tostring(a) < tostring(b)
-end
-
 local MAX_SCORERS = 8
 local MAX_DIAGNOSTICS = 32
 
 Service.OpportunityScorers = Service.OpportunityScorers or {}
 Service.Diagnostics = Service.Diagnostics or {}
 
-local function finite(value, fallback)
-    value = tonumber(value)
-    if value == nil or value ~= value
-        or value == math.huge or value == -math.huge
-    then
-        return fallback
-    end
-    return value
-end
+local finite = PCUtil.finite
 
 local function clamp(value, low, high, fallback)
     value = finite(value, fallback)
@@ -499,7 +486,7 @@ function Service.Pump(at, budget)
         local eligible = isEligibleFaction(faction, now)
         if eligible then factionIDs[#factionIDs + 1] = factionID end
     end
-    PCUtil.sort(factionIDs, sortFactionIDsAsc)
+    PCUtil.sort(factionIDs, PCUtil.compareMixedAsc)
     for _, factionID in ipairs(factionIDs) do
         if moved >= budget then break end
         local target = Service.SelectDestination(factionID, now)

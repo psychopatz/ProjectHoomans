@@ -64,15 +64,13 @@ function Knowledge.Queries.BookDetails(item, fallbackFullType)
         relevant = #keys > 0 or skillID ~= "" }
 end
 
-local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
-
 local function appendUnique(list, value, limit, maxLength)
     value = tostring(value or "")
     if value == "" or #value > maxLength then return false end
     for index = 1, #list do if list[index] == value then return false end end
     if #list >= limit then return false end
     list[#list + 1] = value
-    PC_Util.sort(list, _sortCmp1)
+    PC_Util.sort(list, PC_Util.compareStringAsc)
     return true
 end
 

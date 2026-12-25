@@ -115,10 +115,6 @@ local function compareStringAsc(a, b)
     return first < second
 end
 
-local function compareStringAsc2(a, b)
-    return tostring(a.id or "") < tostring(b.id or "")
-end
-
 local function enrichSettlement(settlement, base, tasks)
     if not settlement then return end
     settlement.facilities = {}
@@ -137,7 +133,7 @@ local function enrichSettlement(settlement, base, tasks)
         end
     end
     PC_Util.sort(settlement.facilities, compareStringAsc)
-    PC_Util.sort(settlement.stockpileNodes, compareStringAsc2)
+    PC_Util.sort(settlement.stockpileNodes, PC_Util.compareIdSafeAsc)
     local taskByFacility = {}
     for _, task in ipairs(tasks) do
         if task.facilityId then
@@ -197,7 +193,6 @@ end
 -- Base claim and the Command Hub only need identity plus settlement state.
 -- Keep this projection separate from the much heavier colony-management
 -- payload so it remains safe to send through the MP command buffer.
-
 
 Internal.SnapshotDeps = {
     playerKey = playerKey,

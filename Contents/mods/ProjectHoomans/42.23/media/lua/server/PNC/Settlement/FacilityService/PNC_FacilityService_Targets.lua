@@ -24,18 +24,15 @@ local function facilityRequiresWorkZone(facility)
     return false
 end
 
-
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
 local function pointFromRegion(region)
     local zKeys = {}
     for z, _ in pairs(region and region.levels or {}) do zKeys[#zKeys + 1] = z end
-    PC_Util.sort(zKeys, compareStringAsc)
+    PC_Util.sort(zKeys, PC_Util.compareMixedAsc)
     for _, z in ipairs(zKeys) do
         local level = region.levels[z]
         local yKeys = {}
         for y, _ in pairs(level.rows or {}) do yKeys[#yKeys + 1] = y end
-        PC_Util.sort(yKeys, compareStringAsc)
+        PC_Util.sort(yKeys, PC_Util.compareMixedAsc)
         for _, y in ipairs(yKeys) do
             local spans = level.rows[y]
             if spans and spans[1] ~= nil then
@@ -95,12 +92,12 @@ local function standablePointFromRegion(region)
     local scanned = 0
     local zKeys = {}
     for z, _ in pairs(region and region.levels or {}) do zKeys[#zKeys + 1] = z end
-    PC_Util.sort(zKeys, compareStringAsc)
+    PC_Util.sort(zKeys, PC_Util.compareMixedAsc)
     for _, z in ipairs(zKeys) do
         local level = region.levels[z]
         local yKeys = {}
         for y, _ in pairs(level.rows or {}) do yKeys[#yKeys + 1] = y end
-        PC_Util.sort(yKeys, compareStringAsc)
+        PC_Util.sort(yKeys, PC_Util.compareMixedAsc)
         for _, y in ipairs(yKeys) do
             local spans = level.rows[y] or {}
             for index = 1, #spans, 2 do
@@ -135,7 +132,7 @@ function Service.ResolveWorkTarget(facilityOrId)
     for componentId, _ in pairs(facility.componentIds or {}) do
         componentIds[#componentIds + 1] = componentId
     end
-    PC_Util.sort(componentIds, compareStringAsc)
+    PC_Util.sort(componentIds, PC_Util.compareMixedAsc)
     if facilityRequiresWorkZone(facility) then
         -- A labor zone is an explicit standing area for facilities such as
         -- farms. It is never inferred from an unrelated room component.
@@ -193,6 +190,5 @@ function Service.ResolveWorkTarget(facilityOrId)
     end
     return nil, "FACILITY_HAS_NO_WORK_TARGET"
 end
-
 
 return Service
