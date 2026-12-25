@@ -5,6 +5,8 @@
 -- `conversation_beat`, `manual`). Gameplay systems query this registry by event
 -- name in O(1) without hardcoding scene IDs.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
 PNC.Choreography.TriggerRegistry = PNC.Choreography.TriggerRegistry or {}
@@ -47,12 +49,14 @@ local function copyFilters(raw)
     return out
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function TriggerRegistry.KnownEvents()
     local list = {}
     for name in pairs(VALID_EVENTS) do
         list[#list + 1] = name
     end
-    table.sort(list, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(list, _sortCmp1)
     return list
 end
 
@@ -100,6 +104,13 @@ function TriggerRegistry.Unregister(blueprintID)
     TriggerRegistry.ByBlueprint[blueprintID] = nil
 end
 
+local function _sortCmp2(a, b)
+    if a.priority ~= b.priority then
+        return a.priority > b.priority
+    end
+    return tostring(a.blueprintId) < tostring(b.blueprintId)
+end
+
 function TriggerRegistry.IndexBlueprint(blueprint)
     if type(blueprint) ~= "table" or not blueprint.id then return end
     local id = tostring(blueprint.id)
@@ -122,12 +133,7 @@ function TriggerRegistry.IndexBlueprint(blueprint)
                 cooldownSec = tonumber(trigger.cooldownSec) or 0,
                 filters = copyFilters(trigger.filters),
             }
-            table.sort(bucket, function(a, b)
-                if a.priority ~= b.priority then
-                    return a.priority > b.priority
-                end
-                return tostring(a.blueprintId) < tostring(b.blueprintId)
-            end)
+            PC_Util.sort(bucket, _sortCmp2)
             indexedEvents[#indexedEvents + 1] = eventName
         end
     end

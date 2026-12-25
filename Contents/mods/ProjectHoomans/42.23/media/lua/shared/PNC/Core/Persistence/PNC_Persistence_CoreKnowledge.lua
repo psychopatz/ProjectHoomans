@@ -1,6 +1,8 @@
 -- Read-only bridge from the Hoomans player dossier into the portable Core actor
 -- Knowledge contract; this module never writes directly to persistence.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}
 
@@ -163,6 +165,14 @@ end
 -- Project a Core actor's already-authorized Knowledge into the existing
 -- Hoomans dossier snapshot shape. This is a read-only presentation adapter;
 -- the Hoomans Knowledge service remains the writer for its ModData schema.
+local function _sortCmp1(left, right)
+    return left.descriptorID < right.descriptorID
+end
+
+local function _sortCmp2(left, right)
+    return left.id < right.id
+end
+
 function Adapter.BuildDossierSnapshot(core, actor, characterUUID)
     local knowledge = coreKnowledge(core)
     if not knowledge or type(knowledge.GetPlayer) ~= "function"
@@ -208,13 +218,9 @@ function Adapter.BuildDossierSnapshot(core, actor, characterUUID)
         end
     end
     for _, category in ipairs(output.categories) do
-        table.sort(category.descriptors, function(left, right)
-            return left.descriptorID < right.descriptorID
-        end)
+        PC_Util.sort(category.descriptors, _sortCmp1)
     end
-    table.sort(output.categories, function(left, right)
-        return left.id < right.id
-    end)
+    PC_Util.sort(output.categories, _sortCmp2)
     output.categoriesByID = nil
     return output
 end

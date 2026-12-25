@@ -3,6 +3,8 @@
 -- Command Hub UI, overlay rendering, server persistence, and NPC activity
 -- routing all consume this registry dynamically.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.RoomZoneDefinitions = PNC.RoomZoneDefinitions or {}
 
@@ -10,17 +12,19 @@ local Registry = PNC.RoomZoneDefinitions
 Registry.ById = Registry.ById or {}
 Registry.Ordered = Registry.Ordered or {}
 
+local function _sortCmp1(a, b)
+    local ao = tonumber(a.order) or 100
+    local bo = tonumber(b.order) or 100
+    if ao == bo then return tostring(a.id) < tostring(b.id) end
+    return ao < bo
+end
+
 local function rebuildOrder()
     local list = {}
     for _, def in pairs(Registry.ById) do
         list[#list + 1] = def
     end
-    table.sort(list, function(a, b)
-        local ao = tonumber(a.order) or 100
-        local bo = tonumber(b.order) or 100
-        if ao == bo then return tostring(a.id) < tostring(b.id) end
-        return ao < bo
-    end)
+    PC_Util.sort(list, _sortCmp1)
     Registry.Ordered = list
 end
 

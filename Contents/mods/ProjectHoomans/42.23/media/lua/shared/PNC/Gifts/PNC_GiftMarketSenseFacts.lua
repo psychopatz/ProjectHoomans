@@ -1,5 +1,7 @@
 -- Bounded extraction of MarketSense taxonomy and price facts.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Gifts = PNC.Gifts or {}
 PNC.Gifts.Foundation = PNC.Gifts.Foundation or {}
@@ -64,13 +66,17 @@ local function collect(value, output, seen, depth)
     end
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function values(value)
     local output = {}
     local seen = {}
     collect(value, output, seen, 0)
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
+
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function merge(first, second)
     local output = {}
@@ -88,7 +94,7 @@ local function merge(first, second)
             output[#output + 1] = second[index]
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp2)
     return output
 end
 

@@ -1,6 +1,7 @@
 -- Faction debug window action payload construction.
 
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.FactionDebugUI = PNC.FactionDebugUI or {}
 
@@ -8,12 +9,14 @@ local FactionUI = PNC.FactionDebugUI
 local Internal = FactionUI.Internal or {}
 FactionUI.Internal = Internal
 local ClientState = Internal.ClientState
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function nextValue(values, current)
     local ordered = {}
     for key, enabled in pairs(values or {}) do
         if enabled == true then ordered[#ordered + 1] = key end
     end
-    table.sort(ordered, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ordered, _compareSort1)
     if #ordered == 0 then return nil end
     for index, value in ipairs(ordered) do
         if value == current then

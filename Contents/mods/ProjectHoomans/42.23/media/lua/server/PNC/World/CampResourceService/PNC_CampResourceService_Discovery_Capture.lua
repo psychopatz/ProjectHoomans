@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CampResourceService = PNC.CampResourceService or {}
 
@@ -179,15 +181,17 @@ local function newCapture(entry, record, order, radius, campRadius)
     }
 end
 
+local function compareSortEntry1(left, right)
+    return tostring(left.resourceKey or "")
+        < tostring(right.resourceKey or "")
+end
+
 local function finishCapture(capture)
     local entry = capture and capture.entry or nil
     local state = capture and capture.state or nil
     local maximum
     if not entry or not state then return nil end
-    table.sort(state.resources, function(left, right)
-        return tostring(left.resourceKey or "")
-            < tostring(right.resourceKey or "")
-    end)
+    PC_Util.sort(state.resources, compareSortEntry1)
     maximum = math.max(1, math.floor(number(
         Const.CAMP_RESOURCE_MAX, 32)))
     while #state.resources > maximum do table.remove(state.resources) end

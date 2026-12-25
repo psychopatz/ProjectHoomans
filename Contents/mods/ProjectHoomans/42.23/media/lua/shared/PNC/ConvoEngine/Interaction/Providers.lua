@@ -1,4 +1,6 @@
 -- Bounded interaction provider/adaptor projections.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -60,6 +62,8 @@ local function booleanOrNil(value)
     return nil
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function boundedTags(value)
     local output = {}
     if type(value) ~= "table" then return output end
@@ -75,7 +79,7 @@ local function boundedTags(value)
             output[#output + 1] = tag
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 
@@ -340,6 +344,11 @@ function Providers.ProjectDialogue(context, evidenceQuery)
     }
 end
 
+local function _sortCmp2(left, right)
+    if left.priority == right.priority then return left.id < right.id end
+    return left.priority > right.priority
+end
+
 function Providers.RegisterActorAdapter(spec)
     if type(spec) ~= "table" then return false, "adapter_invalid" end
     local id = text(spec.id, 128)
@@ -366,10 +375,7 @@ function Providers.RegisterActorAdapter(spec)
         ProjectRelationship = spec.ProjectRelationship,
         ProjectKnowledge = spec.ProjectKnowledge,
     }
-    table.sort(adapters, function(left, right)
-        if left.priority == right.priority then return left.id < right.id end
-        return left.priority > right.priority
-    end)
+    PC_Util.sort(adapters, _sortCmp2)
     return true, id
 end
 

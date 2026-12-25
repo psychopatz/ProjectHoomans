@@ -1,5 +1,7 @@
 -- 16-bucket hot/cold binary shard store for Hoomans NPC records and death markers.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}
 
@@ -87,7 +89,7 @@ function S.PruneDeathMarkers(markers)
         end
     end
     if #list <= S.MAX_DEATH_MARKERS then return markers, 0 end
-    table.sort(list, _sortDeathMarkers)
+    PC_Util.sort(list, _sortDeathMarkers)
     local drop = #list - S.MAX_DEATH_MARKERS
     for i = 1, drop do markers[list[i].id] = nil end
     return markers, drop

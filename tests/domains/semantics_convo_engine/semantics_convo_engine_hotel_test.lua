@@ -145,11 +145,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
             Core = { IsAuthority = function() return true end },
         }
 
-        local Service = T.load(
+        T.load(
             "ProjectHoomans",
             "server",
             "PNC/ConvoEngine/PNC_SemanticTaskRuntime.lua"
         )
+        local Service = PNC.ConvoEngine.InventoryQueryService
 
         local result, reason = Service.Query({
             id = "npc-test",

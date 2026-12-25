@@ -2,6 +2,8 @@
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AbstractCasualtyResolver = PNC.AbstractCasualtyResolver or {}
 
@@ -38,6 +40,10 @@ local function abstractDeathImmune(record)
         and faction.tags.abstractDeathImmune == true
 end
 
+local function compareByTieAsc(a, b)
+    return a.exposure == b.exposure and a.tie < b.tie or a.exposure > b.exposure
+end
+
 local function candidates(group, seed)
     local output = {}
     for _, npcID in ipairs(group.memberIds or {}) do
@@ -49,9 +55,7 @@ local function candidates(group, seed)
                 tie = PNC.AbstractScavengeResolver.Hash(tostring(seed) .. ":" .. npcID) }
         end
     end
-    table.sort(output, function(a, b)
-        return a.exposure == b.exposure and a.tie < b.tie or a.exposure > b.exposure
-    end)
+    PC_Util.sort(output, compareByTieAsc)
     return output
 end
 

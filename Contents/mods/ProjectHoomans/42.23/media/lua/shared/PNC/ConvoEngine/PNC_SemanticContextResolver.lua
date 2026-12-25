@@ -4,6 +4,8 @@
 -- queries inventory, or performs gameplay actions. Authoritative providers
 -- supply candidate mentions and downstream systems revalidate the selected
 -- entity before creating an action plan.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -345,7 +347,7 @@ function Resolver.ResolveReference(value, store, ir, options)
         end
     end
 
-    table.sort(ranked, sortCandidates)
+    PC_Util.sort(ranked, sortCandidates)
     local top = ranked[1]
     local second = ranked[2]
     local margin = top and top.score - (second and second.score or 0) or 0

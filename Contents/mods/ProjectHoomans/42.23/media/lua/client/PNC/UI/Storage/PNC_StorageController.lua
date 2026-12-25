@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/UI/Inventory/PNC_InventoryUI_List"
 
 local Controller = {}
@@ -281,6 +282,8 @@ local function restoreListScroll(list, saved)
     end
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function buildRenderSignature(window, snapshot)
     local storage = snapshot and snapshot.storage or nil
     local activity = storage and storage.activity or nil
@@ -299,7 +302,7 @@ local function buildRenderSignature(window, snapshot)
     for key, isCollapsed in pairs(window.storageCollapsedGroups or {}) do
         if isCollapsed == true then collapsed[#collapsed + 1] = tostring(key) end
     end
-    table.sort(collapsed, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(collapsed, _compareSort1)
     return table.concat({
         tostring(storage and storage.storageId or "none"),
         tostring(storage and storage.revision or 0),

@@ -2,6 +2,8 @@
 --
 -- This module ranks already-eligible projections. It does not discover facts,
 -- decide authority, change click frames, or execute gameplay effects.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -212,7 +214,7 @@ local function applyRankOrder(candidates, actor, style, currentTopic)
             candidate, actor, style, currentTopic, candidate.rank or index
         )
     end
-    table.sort(rows, before)
+    PC_Util.sort(rows, before)
     local output = {}
     for index, row in ipairs(rows) do
         row.candidate.rank = index

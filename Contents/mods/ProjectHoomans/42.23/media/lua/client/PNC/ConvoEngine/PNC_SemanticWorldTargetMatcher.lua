@@ -1,4 +1,5 @@
 -- Pure target-query and observed-object matching for client world hints.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -224,14 +225,16 @@ function Matcher.AddCandidate(candidates, profile, observation,
     }
 end
 
+local function _compareSort1(left, right)
+    if left.score ~= right.score then return left.score > right.score end
+    if left.distanceSq ~= right.distanceSq then
+        return left.distanceSq < right.distanceSq
+    end
+    return candidateKey(left) < candidateKey(right)
+end
+
 function Matcher.SortCandidates(candidates)
-    table.sort(candidates, function(left, right)
-        if left.score ~= right.score then return left.score > right.score end
-        if left.distanceSq ~= right.distanceSq then
-            return left.distanceSq < right.distanceSq
-        end
-        return candidateKey(left) < candidateKey(right)
-    end)
+    PC_Util.sort(candidates, _compareSort1)
 end
 
 

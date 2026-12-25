@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CoPresenceService = PNC.CoPresenceService or {}
 
@@ -419,6 +421,13 @@ local function isParticipantEligible(candidate, at)
     return true
 end
 
+local function compareByDistSqAsc(a, b)
+    if math.abs(a.distSq - b.distSq) > 1e-6 then
+        return a.distSq < b.distSq
+    end
+    return a.id < b.id
+end
+
 local function collectNearbyPeers(record, maxRadius, at, opts)
     local npcId = tostring(record.id or "")
     local originX = tonumber(record.x)
@@ -471,12 +480,7 @@ local function collectNearbyPeers(record, maxRadius, at, opts)
         end
     end
 
-    table.sort(matches, function(a, b)
-        if math.abs(a.distSq - b.distSq) > 1e-6 then
-            return a.distSq < b.distSq
-        end
-        return a.id < b.id
-    end)
+    PC_Util.sort(matches, compareByDistSqAsc)
 
     if #matches > Service.MAX_NEIGHBORS then
         local trimmed = {}
@@ -514,19 +518,14 @@ local function matchesSituationContext(record, sitId, opts)
     return true
 end
 
-local okUtil, PCUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
-PCUtil = okUtil and PCUtil or nil
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 
 local function compareStringAsc(a, b)
     return tostring(a or "") < tostring(b or "")
 end
 
 local function sortStrings(list)
-    if PCUtil and type(PCUtil.sort) == "function" then
-        PCUtil.sort(list, compareStringAsc)
-    else
-        table.sort(list, compareStringAsc)
-    end
+    PCUtil.sort(list, compareStringAsc)
 end
 
 local function pairKey(sitId, participantIds)

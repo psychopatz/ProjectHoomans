@@ -2,6 +2,8 @@
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AbstractEncounters = PNC.AbstractEncounters or {}
 
@@ -67,13 +69,15 @@ local function append(report)
     Store.Emit("ABSTRACT_ENCOUNTER_STARTED", report)
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Encounters.Create(location, firstGroup, secondGroup, at)
     if not location or not firstGroup or not secondGroup
         or firstGroup.id == secondGroup.id
     then return nil, "invalid_participants" end
     at = tonumber(at) or Store.WorldAgeHours()
     local participants = { firstGroup.id, secondGroup.id }
-    table.sort(participants, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(participants, compareStringAsc)
     local pairKey = location.id .. ":" .. table.concat(participants, ":")
     local playerNearby = Encounters.IsPlayerNearby(location)
     local cooldownUntil = Store.Registry.encounterCooldowns[pairKey] or 0

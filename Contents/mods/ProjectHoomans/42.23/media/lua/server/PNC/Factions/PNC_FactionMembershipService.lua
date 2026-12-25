@@ -6,6 +6,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeR
     return
 end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionMembership = PNC.FactionMembership or {}
 
@@ -94,6 +96,30 @@ local function npcSummary(member)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.leader ~= right.leader then
+        return left.leader == true
+    end
+    if left.displayName ~= right.displayName then
+        return left.displayName < right.displayName
+    end
+    return left.key < right.key
+end
+
+local function compareSortEntry2(left, right)
+    if left.displayName ~= right.displayName then
+        return left.displayName < right.displayName
+    end
+    return left.key < right.key
+end
+
+local function compareSortEntry3(left, right)
+    if left.name ~= right.name then
+        return left.name < right.name
+    end
+    return left.id < right.id
+end
+
 function Membership.BuildSnapshot(player, actionResult)
     local key, reason = actorKey(player)
     if not key then return nil, reason end
@@ -125,15 +151,7 @@ function Membership.BuildSnapshot(player, actionResult)
             playerMembers[#playerMembers + 1] = summary
         end
     end
-    table.sort(playerMembers, function(left, right)
-        if left.leader ~= right.leader then
-            return left.leader == true
-        end
-        if left.displayName ~= right.displayName then
-            return left.displayName < right.displayName
-        end
-        return left.key < right.key
-    end)
+    PC_Util.sort(playerMembers, compareSortEntry1)
 
     local availablePlayers = {}
     for uuid, runtime in pairs(
@@ -163,12 +181,7 @@ function Membership.BuildSnapshot(player, actionResult)
             end
         end
     end
-    table.sort(availablePlayers, function(left, right)
-        if left.displayName ~= right.displayName then
-            return left.displayName < right.displayName
-        end
-        return left.key < right.key
-    end)
+    PC_Util.sort(availablePlayers, compareSortEntry2)
 
     local npcMembers = {}
     for _, member in ipairs(
@@ -176,12 +189,7 @@ function Membership.BuildSnapshot(player, actionResult)
     ) do
         npcMembers[#npcMembers + 1] = npcSummary(member)
     end
-    table.sort(npcMembers, function(left, right)
-        if left.name ~= right.name then
-            return left.name < right.name
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(npcMembers, compareSortEntry3)
 
     return {
         currentPlayerKey = key,

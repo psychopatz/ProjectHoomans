@@ -3,6 +3,7 @@
 -- The Work window only renders this registry. Adding a new colony job requires
 -- a definition here (or a later Register call), not another UI branch.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.CommandHub = PNC.CommandHub or {}
 PNC.CommandHub.WorkRegistry = PNC.CommandHub.WorkRegistry or {}
@@ -11,19 +12,21 @@ local Registry = PNC.CommandHub.WorkRegistry
 Registry.Definitions = Registry.Definitions or {}
 Registry.Ordered = Registry.Ordered or {}
 
+local function _compareSort1(left, right)
+    local leftOrder = tonumber(left.order) or 100
+    local rightOrder = tonumber(right.order) or 100
+    if leftOrder == rightOrder then
+        return tostring(left.id) < tostring(right.id)
+    end
+    return leftOrder < rightOrder
+end
+
 local function rebuild()
     local output = {}
     for _, definition in pairs(Registry.Definitions) do
         output[#output + 1] = definition
     end
-    table.sort(output, function(left, right)
-        local leftOrder = tonumber(left.order) or 100
-        local rightOrder = tonumber(right.order) or 100
-        if leftOrder == rightOrder then
-            return tostring(left.id) < tostring(right.id)
-        end
-        return leftOrder < rightOrder
-    end)
+    PC_Util.sort(output, _compareSort1)
     Registry.Ordered = output
 end
 

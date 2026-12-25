@@ -1,4 +1,6 @@
 -- Bounded per-conversation dialogue-director state.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -10,6 +12,8 @@ local function copy(value)
     local fn = Context.Internal.CopyValue
     return type(fn) == "function" and fn(value) or value
 end
+
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function boundedState(value)
     value = type(value) == "table" and value or {}
@@ -31,7 +35,7 @@ local function boundedState(value)
         for key in pairs(value.cooldowns) do
             if type(key) == "string" then keys[#keys + 1] = key end
         end
-        table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(keys, _sortCmp1)
         for index = 1, #keys do
             if count >= Context.DEFAULT_DIRECTOR_COOLDOWN_LIMIT then break end
             local key = keys[index]

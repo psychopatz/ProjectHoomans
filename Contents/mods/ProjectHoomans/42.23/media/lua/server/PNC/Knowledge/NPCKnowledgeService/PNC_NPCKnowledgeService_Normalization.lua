@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NPCKnowledge = PNC.NPCKnowledge or {}
 PNC.NPCKnowledge.Internal = PNC.NPCKnowledge.Internal or {}
@@ -94,6 +96,13 @@ local function normalizeGiftPreference(itemType, raw)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt > right.createdAt
+    end
+    return left.fullType < right.fullType
+end
+
 local function normalizeGiftPreferences(raw)
     local entries = {}
     local output = {}
@@ -101,12 +110,7 @@ local function normalizeGiftPreferences(raw)
         local normalized = normalizeGiftPreference(itemType, preference)
         if normalized then entries[#entries + 1] = normalized end
     end
-    table.sort(entries, function(left, right)
-        if left.createdAt ~= right.createdAt then
-            return left.createdAt > right.createdAt
-        end
-        return left.fullType < right.fullType
-    end)
+    PC_Util.sort(entries, compareSortEntry1)
     for index = 1, math.min(#entries, MAX_GIFT_PREFERENCES) do
         output[entries[index].fullType] = entries[index]
     end

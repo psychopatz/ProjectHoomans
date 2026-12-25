@@ -1,4 +1,5 @@
 -- Client-side bounded query parsing and candidate scoring for gifts.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -117,6 +118,13 @@ local function scoreCandidate(candidate, query)
     return best
 end
 
+local function _compareSort1(first, second)
+    if first.score == second.score then
+        return tostring(first.fullType) < tostring(second.fullType)
+    end
+    return first.score > second.score
+end
+
 local function grouped(candidates)
     local groups = {}
     local order = {}
@@ -140,12 +148,7 @@ local function grouped(candidates)
             group.facts = candidate.facts
         end
     end
-    table.sort(order, function(first, second)
-        if first.score == second.score then
-            return tostring(first.fullType) < tostring(second.fullType)
-        end
-        return first.score > second.score
-    end)
+    PC_Util.sort(order, _compareSort1)
     return order
 end
 

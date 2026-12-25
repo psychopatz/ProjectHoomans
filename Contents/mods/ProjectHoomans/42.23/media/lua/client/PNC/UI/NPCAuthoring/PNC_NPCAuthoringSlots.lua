@@ -1,4 +1,5 @@
 -- Human presentation over native/modded slot identities; storage IDs stay exact.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC.NPCAuthoringSlots = PNC.NPCAuthoringSlots or {}
 local Slots = PNC.NPCAuthoringSlots
 local Catalog = PNC.NPCAuthoringCatalog
@@ -35,6 +36,8 @@ function Slots.Label(location)
     end
     return label
 end
+local function _compareSort1(a, b) return a.label < b.label end
+
 function Slots.Build(draft, record)
     local rows, seen = {}, {}
     local effective = record and record.inventory and record.inventory.items or {}
@@ -71,7 +74,7 @@ function Slots.Build(draft, record)
     for _, location in ipairs(PNC.UniqueNPCAppearanceUI.Internal.locations()) do add(location) end
     for _, item in pairs(effective) do if item.wornSlot then add(item.wornSlot) end end
     for _, item in ipairs(draft.startingItems or {}) do if item.wornSlot then add(item.wornSlot) end end
-    table.sort(rows, function(a, b) return a.label < b.label end)
+    PC_Util.sort(rows, _compareSort1)
     local visible = {}
     local appearance = PNC.Identity.Appearance
     for _, row in ipairs(rows) do

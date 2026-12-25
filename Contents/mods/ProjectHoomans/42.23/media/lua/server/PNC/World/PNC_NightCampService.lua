@@ -5,6 +5,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NightCampService = PNC.NightCampService or {}
 
@@ -235,6 +237,11 @@ function Service.RemoveTemporaryCampfire(key)
     return true
 end
 
+local function compareStringAsc(a, b)
+    if a.priority ~= b.priority then return a.priority > b.priority end
+    return tostring(a.name) < tostring(b.name)
+end
+
 local function cachedBuildingRooms(building, at)
     local def = building and building.getDef and building:getDef() or nil
     local bId = def and def.getID and tostring(def:getID()) or tostring(building)
@@ -264,10 +271,7 @@ local function cachedBuildingRooms(building, at)
             }
         end
     end
-    table.sort(rooms, function(a, b)
-        if a.priority ~= b.priority then return a.priority > b.priority end
-        return tostring(a.name) < tostring(b.name)
-    end)
+    PC_Util.sort(rooms, compareStringAsc)
     if not Service.BuildingCache[bId] then
         Service.BuildingCacheOrder[#Service.BuildingCacheOrder + 1] = bId
         while #Service.BuildingCacheOrder > Service.MAX_BUILDING_CACHE do

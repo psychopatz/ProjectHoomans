@@ -1,5 +1,7 @@
 -- Stable static semantic suggestion provider entry point.
 -- Definitions and eligibility routing load behind the same Provider object.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -52,6 +54,13 @@ local function foundationContext(context)
     }
 end
 
+local function _sortCmp1(left, right)
+    local leftOrder = tonumber(left.order) or 100
+    local rightOrder = tonumber(right.order) or 100
+    if leftOrder ~= rightOrder then return leftOrder < rightOrder end
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Provider.GetDefinitions(context)
     context = type(context) == "table" and context or {}
     local output = SemanticFoundation.GetStaticSuggestions(
@@ -70,12 +79,7 @@ function Provider.GetDefinitions(context)
             output[#output + 1] = definition
         end
     end
-    table.sort(output, function(left, right)
-        local leftOrder = tonumber(left.order) or 100
-        local rightOrder = tonumber(right.order) or 100
-        if leftOrder ~= rightOrder then return leftOrder < rightOrder end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

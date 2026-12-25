@@ -1,6 +1,7 @@
 -- Community map layer composition root.
 -- Site geometry, rendering/hover, and claim/registration providers load in order.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "ISUI/Maps/ISWorldMap"
 require "ISUI/ISContextMenu"
 require "PNC/Presentation/PNC_NPCTypePalette"
@@ -42,6 +43,19 @@ local function contains(site, x, y)
     return dx * dx + dy * dy <= radius * radius
 end
 
+local function _compareSort1(left, right)
+    local leftRadius = tonumber(
+        left.home and left.home.radius
+    ) or 0
+    local rightRadius = tonumber(
+        right.home and right.home.radius
+    ) or 0
+    if leftRadius ~= rightRadius then
+        return leftRadius < rightRadius
+    end
+    return left.id < right.id
+end
+
 local function vacantSiteAt(x, y)
     local snapshot = ClientState.communityDebug or {}
     local candidates = {}
@@ -50,18 +64,7 @@ local function vacantSiteAt(x, y)
             candidates[#candidates + 1] = site
         end
     end
-    table.sort(candidates, function(left, right)
-        local leftRadius = tonumber(
-            left.home and left.home.radius
-        ) or 0
-        local rightRadius = tonumber(
-            right.home and right.home.radius
-        ) or 0
-        if leftRadius ~= rightRadius then
-            return leftRadius < rightRadius
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(candidates, _compareSort1)
     return candidates[1]
 end
 

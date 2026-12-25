@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/UI/Components/PsychopatzPortraitPanel"
 require "PNC/Knowledge/PNC_NPCIdentityPresentation"
 require "ISUI/ISToolTip"
@@ -16,6 +17,10 @@ local TRAIT_ICON_SIZE = 18
 local function knowledgeSnapshot(npcID)
     local state = PNC.Network and PNC.Network.ClientState or nil
     return state and state.npcKnowledge and state.npcKnowledge[tostring(npcID)] or nil
+end
+
+local function _compareSort1(left, right)
+    return tostring(left.label) < tostring(right.label)
 end
 
 local function traitEntries(npcID)
@@ -67,9 +72,7 @@ local function traitEntries(npcID)
             end
         end
     end
-    table.sort(entries, function(left, right)
-        return tostring(left.label) < tostring(right.label)
-    end)
+    PC_Util.sort(entries, _compareSort1)
     return entries, known
 end
 

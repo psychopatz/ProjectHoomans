@@ -1,5 +1,7 @@
 -- Engine-independent conduct decay, score derivation, and pruning.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConductMath = PNC.ConductMath or {}
 
@@ -54,6 +56,17 @@ function Math.Recalculate(value, at)
     return record, not Types.AreEqual(value, record)
 end
 
+local function _sortCmp1(left, right)
+    if left.strength ~= right.strength then
+        return left.strength < right.strength
+    end
+    if left.evidence.createdAt ~= right.evidence.createdAt then
+        return left.evidence.createdAt
+            < right.evidence.createdAt
+    end
+    return left.evidence.id < right.evidence.id
+end
+
 function Math.PruneEvidence(value, at, maximum)
     local record = Types.NormalizeConductRecord(value)
     local kept = {}
@@ -78,16 +91,7 @@ function Math.PruneEvidence(value, at, maximum)
             removed = removed + 1
         end
     end
-    table.sort(removable, function(left, right)
-        if left.strength ~= right.strength then
-            return left.strength < right.strength
-        end
-        if left.evidence.createdAt ~= right.evidence.createdAt then
-            return left.evidence.createdAt
-                < right.evidence.createdAt
-        end
-        return left.evidence.id < right.evidence.id
-    end)
+    PC_Util.sort(removable, _sortCmp1)
     local remove = {}
     local index = 1
     while #kept - selectedForRemoval > maximum

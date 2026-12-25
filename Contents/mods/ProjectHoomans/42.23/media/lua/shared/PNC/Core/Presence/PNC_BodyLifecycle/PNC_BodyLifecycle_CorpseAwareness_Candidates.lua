@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Awareness = PNC and PNC.CorpseAwareness
 if not Awareness then return end
 
@@ -54,6 +56,16 @@ local function candidateRelation(observer, deceased, identity)
         sameFaction
     ) == true or false
     return targetKey, relationship, category, sameFaction, knowsSubject
+end
+
+local function _sortCmp1(left, right)
+    if left.priority ~= right.priority then
+        return left.priority > right.priority
+    end
+    if left.distanceSq ~= right.distanceSq then
+        return left.distanceSq < right.distanceSq
+    end
+    return tostring(left.record.id) < tostring(right.record.id)
 end
 
 local function collectCandidates(record, corpse, corpseData, identity)
@@ -133,15 +145,7 @@ local function collectCandidates(record, corpse, corpseData, identity)
     end
     corpseData.PNC_CorpseAwarenessCandidateCursor =
         (cursor + scanCount) % indexedCount
-    table.sort(candidates, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority > right.priority
-        end
-        if left.distanceSq ~= right.distanceSq then
-            return left.distanceSq < right.distanceSq
-        end
-        return tostring(left.record.id) < tostring(right.record.id)
-    end)
+    PC_Util.sort(candidates, _sortCmp1)
     return candidates
 end
 

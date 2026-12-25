@@ -7,6 +7,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -36,15 +38,17 @@ local function liveFactProviderSupports(provider, subject)
     return type(subjects) ~= "table" or subjects[subject] == true
 end
 
+local function compareSortEntry1(left, right)
+    local leftPriority = tonumber(left.priority) or 0
+    local rightPriority = tonumber(right.priority) or 0
+    if leftPriority == rightPriority then
+        return left.id < right.id
+    end
+    return leftPriority > rightPriority
+end
+
 local function sortLiveFactProviders()
-    table.sort(Service.LiveFactProviders, function(left, right)
-        local leftPriority = tonumber(left.priority) or 0
-        local rightPriority = tonumber(right.priority) or 0
-        if leftPriority == rightPriority then
-            return left.id < right.id
-        end
-        return leftPriority > rightPriority
-    end)
+    PC_Util.sort(Service.LiveFactProviders, compareSortEntry1)
 end
 
 function Service.RegisterLiveFactProvider(id, provider, priority)

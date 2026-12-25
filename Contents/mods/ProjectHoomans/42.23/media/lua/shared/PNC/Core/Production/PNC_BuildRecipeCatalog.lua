@@ -4,7 +4,26 @@
 PNC = PNC or {}
 PNC.BuildRecipeCatalog = PNC.BuildRecipeCatalog or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Catalog = PNC.BuildRecipeCatalog
+
+local _sortByObject = nil
+
+local function compareStringsAsc(a, b)
+    return tostring(a) < tostring(b)
+end
+
+local function compareSkillIdAsc(left, right)
+    return left.skillId < right.skillId
+end
+
+local function compareObjectInfoOrder(left, right)
+    local a, b = _sortByObject[left], _sortByObject[right]
+    if tostring(a.category) ~= tostring(b.category) then
+        return tostring(a.category) < tostring(b.category)
+    end
+    return tostring(a.displayName) < tostring(b.displayName)
+end
 Catalog.ByObject = Catalog.ByObject or {}
 Catalog.Order = Catalog.Order or {}
 Catalog.Generation = tonumber(Catalog.Generation) or 0
@@ -60,7 +79,7 @@ local function normalizeRequirements(recipe)
             end
         end
         if #types > 0 then
-            table.sort(types, function(a, b) return tostring(a) < tostring(b) end)
+            PC_Util.sort(types, compareStringsAsc)
             local itemCount = call(input, "isItemCount") == true
             local amount = itemCount and call(input, "getIntAmount")
                 or call(input, "getAmount")
@@ -92,9 +111,7 @@ local function normalizeSkills(recipe)
             output[#output + 1] = { skillId = id, level = level }
         end
     end
-    table.sort(output, function(left, right)
-        return left.skillId < right.skillId
-    end)
+    PC_Util.sort(output, compareSkillIdAsc)
     return output
 end
 
@@ -234,13 +251,9 @@ function Catalog.Build(force)
             order[#order + 1] = row.objectInfoName
         end
     end
-    table.sort(order, function(left, right)
-        local a, b = byObject[left], byObject[right]
-        if tostring(a.category) ~= tostring(b.category) then
-            return tostring(a.category) < tostring(b.category)
-        end
-        return tostring(a.displayName) < tostring(b.displayName)
-    end)
+    _sortByObject = byObject
+    PC_Util.sort(order, compareObjectInfoOrder)
+    _sortByObject = nil
     Catalog.ByObject, Catalog.Order = byObject, order
     Catalog.Generation = Catalog.Generation + 1
     Catalog.Initialized = true

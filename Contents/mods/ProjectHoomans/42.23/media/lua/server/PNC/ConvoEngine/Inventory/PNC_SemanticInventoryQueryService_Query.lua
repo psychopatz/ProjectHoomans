@@ -3,6 +3,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Service = PNC.ConvoEngine.InventoryQueryService
 local Internal = Service.Internal
 local Diagnostics = Internal.Diagnostics
@@ -53,6 +55,14 @@ local function traceQuery(record, query, status, reason, result, options)
 end
 
 
+local function compareSortEntry1(left, right)
+    if left.score ~= right.score then return left.score > right.score end
+    if left.fullType ~= right.fullType then
+        return left.fullType < right.fullType
+    end
+    return left.itemID < right.itemID
+end
+
 function Service.Query(record, query, options)
     options = type(options) == "table" and options or {}
     query = type(query) == "table" and query or {}
@@ -75,13 +85,7 @@ function Service.Query(record, query, options)
         }, options)
     end
 
-    table.sort(candidates, function(left, right)
-        if left.score ~= right.score then return left.score > right.score end
-        if left.fullType ~= right.fullType then
-            return left.fullType < right.fullType
-        end
-        return left.itemID < right.itemID
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
 
     local totalCount = 0
     local index

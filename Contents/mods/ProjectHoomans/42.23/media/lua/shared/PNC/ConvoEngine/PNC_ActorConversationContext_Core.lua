@@ -1,5 +1,7 @@
 -- Bounded source normalization helpers for actor conversation context.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Core = {}
 
 Core.PERSONALITY_FIELDS = {
@@ -71,6 +73,8 @@ function Core.identitySource(context)
     return type(record) == "table" and record or {}
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Core.sortedIDs(value, limit)
     local output = {}
     local seen = {}
@@ -92,7 +96,7 @@ function Core.sortedIDs(value, limit)
             end
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

@@ -1,4 +1,5 @@
 -- Domain registration: UI. Ordered startup only; no gameplay policy.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 do -- [folded from PNC_NPCSelection]
 --[[
     PNC NPC Selection
@@ -76,6 +77,13 @@ end
 
 function Selection.GetWorldSquare(worldObjects)
     return getWorldSquare(worldObjects)
+end
+
+local function _compareSort1(left, right)
+    if left.distSq ~= right.distSq then
+        return left.distSq < right.distSq
+    end
+    return tostring(left.name) < tostring(right.name)
 end
 
 function Selection.CollectNearbyNPCs(player, worldObjects, radius)
@@ -160,12 +168,7 @@ function Selection.CollectNearbyNPCs(player, worldObjects, radius)
         end
     end
 
-    table.sort(entries, function(left, right)
-        if left.distSq ~= right.distSq then
-            return left.distSq < right.distSq
-        end
-        return tostring(left.name) < tostring(right.name)
-    end)
+    PC_Util.sort(entries, _compareSort1)
 
     return entries, square
 end

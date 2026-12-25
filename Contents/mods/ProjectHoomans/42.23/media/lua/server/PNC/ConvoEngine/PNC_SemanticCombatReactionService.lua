@@ -5,6 +5,10 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local _sortCtx = nil
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -399,30 +403,38 @@ local function sendReaction(
             or "transport_error"
 end
 
+local function compareStringAsc(a, b)
+    local ad = distanceSq(_sortCtx.x, _sortCtx.y, tonumber(a.x) or _sortCtx.x, tonumber(a.y) or _sortCtx.y)
+    local bd = distanceSq(_sortCtx.x, _sortCtx.y, tonumber(b.x) or _sortCtx.x, tonumber(b.y) or _sortCtx.y)
+    if ad == bd then return tostring(a.id or "") < tostring(b.id or "") end
+    return ad < bd
+end
+
 local function sortedNearbyNPCs(x, y)
     if not Spatial or type(Spatial.QueryNPCs) ~= "function" then return {} end
     local rows = Spatial.QueryNPCs(x, y, Service.REACTION_RADIUS)
     rows = type(rows) == "table" and rows or {}
-    table.sort(rows, function(a, b)
-        local ad = distanceSq(x, y, tonumber(a.x) or x, tonumber(a.y) or y)
-        local bd = distanceSq(x, y, tonumber(b.x) or x, tonumber(b.y) or y)
-        if ad == bd then return tostring(a.id or "") < tostring(b.id or "") end
-        return ad < bd
-    end)
+    _sortCtx = { x = x, y = y }
+    PC_Util.sort(rows, compareStringAsc)
+    _sortCtx = nil
     return rows
+end
+
+local function compareSortEntry2(a, b)
+    local ad = distanceSq(_sortCtx.x, _sortCtx.y,
+        coordinate(a, "getX", _sortCtx.x), coordinate(a, "getY", _sortCtx.y))
+    local bd = distanceSq(_sortCtx.x, _sortCtx.y,
+        coordinate(b, "getX", _sortCtx.x), coordinate(b, "getY", _sortCtx.y))
+    return ad < bd
 end
 
 local function sortedNearbyPlayers(x, y)
     if Spatial and type(Spatial.QueryPlayers) == "function" then
         local rows = Spatial.QueryPlayers(x, y, Service.REACTION_RADIUS)
         rows = type(rows) == "table" and rows or {}
-        table.sort(rows, function(a, b)
-            local ad = distanceSq(x, y,
-                coordinate(a, "getX", x), coordinate(a, "getY", y))
-            local bd = distanceSq(x, y,
-                coordinate(b, "getX", x), coordinate(b, "getY", y))
-            return ad < bd
-        end)
+        _sortCtx = { x = x, y = y }
+        PC_Util.sort(rows, compareSortEntry2)
+        _sortCtx = nil
         return rows
     end
     local rows = {}

@@ -2,6 +2,8 @@
 -- PZ/mod recipe objects are an external boundary; descriptors are primitive
 -- snapshots and are never persisted by this domain.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.RecipeCatalog = PNC.RecipeCatalog or {}
 
@@ -69,6 +71,8 @@ local function itemFullType(item)
     return value ~= "" and value or nil
 end
 
+local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
+
 local function normalizeResource(script, output)
     if bool(script, "isAutomationOnly") then return nil end
     local candidates = call(script, output and "getPossibleResultItems"
@@ -85,7 +89,7 @@ local function normalizeResource(script, output)
         end
     end
     if #types == 0 then return nil, "NON_ITEM_OR_EMPTY_RESOURCE" end
-    table.sort(types, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(types, _sortCmp1)
     local amount = call(script, "getIntAmount")
         or call(script, "getAmount") or 1
     return {
@@ -96,6 +100,10 @@ local function normalizeResource(script, output)
         consumed = not output and not bool(script, "isKeep")
             and not bool(script, "isTool") or false,
     }
+end
+
+local function _sortCmp2(left, right)
+    return left.skillId < right.skillId
 end
 
 local function normalizeSkills(recipe)
@@ -112,10 +120,13 @@ local function normalizeSkills(recipe)
             output[#output + 1] = { skillId = tostring(id), level = level }
         end
     end
-    table.sort(output, function(left, right)
-        return left.skillId < right.skillId
-    end)
+    PC_Util.sort(output, _sortCmp2)
     return output
+end
+
+local function _sortCmp3(left, right)
+    if left.amount ~= right.amount then return left.amount > right.amount end
+    return left.skillId < right.skillId
 end
 
 local function normalizeXPAwards(recipe)
@@ -133,10 +144,7 @@ local function normalizeXPAwards(recipe)
             output[#output + 1] = { skillId = id, amount = amount }
         end
     end
-    table.sort(output, function(left, right)
-        if left.amount ~= right.amount then return left.amount > right.amount end
-        return left.skillId < right.skillId
-    end)
+    PC_Util.sort(output, _sortCmp3)
     return output
 end
 
@@ -149,6 +157,8 @@ local function primaryProductionSkill(xpAwards, requiredSkills)
     end
     return nil
 end
+
+local function _sortCmp4(a, b) return tostring(a) < tostring(b) end
 
 local function normalizeTags(recipe)
     -- CraftRecipe tags are runtime Java collections. Keep only primitive,
@@ -163,7 +173,7 @@ local function normalizeTags(recipe)
             output[#output + 1] = tag
         end
     end
-    table.sort(output, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp4)
     return output
 end
 
@@ -245,6 +255,8 @@ local function addIndex(index, key, recipeKey)
     bucket[#bucket + 1] = recipeKey
 end
 
+local function _sortCmp5(a, b) return tostring(a) < tostring(b) end
+
 function Catalog.Commands.Rebuild(recipes)
     local started = getTimeInMillis and getTimeInMillis() or 0
     local source, reason = listValues(recipes)
@@ -280,7 +292,7 @@ function Catalog.Commands.Rebuild(recipes)
             }
         end
     end
-    table.sort(order, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(order, _sortCmp5)
     Catalog.ByKey, Catalog.ByResult, Catalog.ByIngredient = byKey, byResult, byIngredient
     Catalog.Unsupported, Catalog.Order = unsupported, order
     Catalog.Generation = Catalog.Generation + 1

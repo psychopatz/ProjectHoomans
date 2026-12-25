@@ -4,6 +4,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.API = PNC.API or {}
 PNC.NPCKnowledgeAPI = PNC.NPCKnowledgeAPI or {}
@@ -82,6 +84,12 @@ function API.GetForPlayer(player, npcID)
     return snapshot, nil, context
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function compareSortEntry2(left, right)
+    return left.topicID < right.topicID
+end
+
 function API.ListTopics()
     local topics = {}
     local descriptors = PNC.KnowledgeDescriptors
@@ -107,12 +115,10 @@ function API.ListTopics()
     }
     local output = {}
     for _, topic in pairs(topics) do
-        table.sort(topic.descriptorIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(topic.descriptorIDs, compareStringAsc)
         output[#output + 1] = topic
     end
-    table.sort(output, function(left, right)
-        return left.topicID < right.topicID
-    end)
+    PC_Util.sort(output, compareSortEntry2)
     return output
 end
 

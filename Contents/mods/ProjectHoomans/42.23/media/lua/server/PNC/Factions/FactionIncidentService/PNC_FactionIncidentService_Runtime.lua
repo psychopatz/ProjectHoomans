@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionIncidentService = PNC.FactionIncidentService or {}
 PNC.FactionIncidentService.Internal =
@@ -102,6 +104,10 @@ function Service.CleanupEntity(entityKey, worldAgeHours, reason)
     return removed, "cleaned"
 end
 
+local function compareSortEntry1(left, right)
+    return tostring(left.key) < tostring(right.key)
+end
+
 function Service.GetActiveEpisodes()
     local output = {}
     for _, episode in pairs(Service.RuntimeEpisodes) do
@@ -125,8 +131,6 @@ function Service.GetActiveEpisodes()
             intentionality = episode.intentionality,
         }
     end
-    table.sort(output, function(left, right)
-        return tostring(left.key) < tostring(right.key)
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end

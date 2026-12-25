@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.TaskRequestService = PNC.TaskRequestService or {}
 
@@ -126,6 +128,13 @@ local function medicalTaskSnapshot(task, at)
         cancelAction = "cancel_medical",
         cancelRequestId = task.id,
     }
+end
+
+local function compareStringAsc(a, b)
+    local first = tonumber(a.createdAt) or math.huge
+    local second = tonumber(b.createdAt) or math.huge
+    if first ~= second then return first < second end
+    return tostring(a.requestId) < tostring(b.requestId)
 end
 
 function Service.Queries.BuildSnapshot(colonyId, at)
@@ -284,12 +293,7 @@ function Service.Queries.BuildSnapshot(colonyId, at)
             }
         end)
     end
-    table.sort(output, function(a, b)
-        local first = tonumber(a.createdAt) or math.huge
-        local second = tonumber(b.createdAt) or math.huge
-        if first ~= second then return first < second end
-        return tostring(a.requestId) < tostring(b.requestId)
-    end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

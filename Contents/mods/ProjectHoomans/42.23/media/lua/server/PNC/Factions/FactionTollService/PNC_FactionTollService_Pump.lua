@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionTolls = PNC.FactionTolls or {}
 PNC.FactionTollServiceInternal =
@@ -713,6 +715,10 @@ local function pumpPostRobberyAndLinger(player, key, at, now)
     end
 end
 
+local function compareSortEntry1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Tolls.Pump(now)
     now = tonumber(now) or (Core.Now and Core.Now()) or 0
     if Tolls.LastPumpAt
@@ -728,9 +734,7 @@ function Tolls.Pump(now)
     local communitiesApi = PNC.Communities or Communities
     local communities = communitiesApi
         and communitiesApi.List and communitiesApi.List() or {}
-    table.sort(communities, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(communities, compareSortEntry1)
     local created = 0
     local mobileInsideByPlayer = {}
     if type(Tolls.PumpMobileAndNPCEncounters) == "function" then

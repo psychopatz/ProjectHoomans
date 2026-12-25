@@ -1,5 +1,7 @@
 -- Canonical current-activity pipeline for networking and presentation.
 -- Providers are ordered so specific runtime ownership wins over generic jobs.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ActivityStatus = PNC.ActivityStatus or {}
 
@@ -9,15 +11,17 @@ local Core = PNC.Core
 Status.Providers = Status.Providers or {}
 Status.Ordered = Status.Ordered or {}
 
+local function _sortCmp1(a, b)
+    if a.priority ~= b.priority then return a.priority > b.priority end
+    return a.id < b.id
+end
+
 local function rebuildOrder()
     Status.Ordered = {}
     for _, provider in pairs(Status.Providers) do
         Status.Ordered[#Status.Ordered + 1] = provider
     end
-    table.sort(Status.Ordered, function(a, b)
-        if a.priority ~= b.priority then return a.priority > b.priority end
-        return a.id < b.id
-    end)
+    PC_Util.sort(Status.Ordered, _sortCmp1)
 end
 
 function Status.Register(id, priority, resolver)

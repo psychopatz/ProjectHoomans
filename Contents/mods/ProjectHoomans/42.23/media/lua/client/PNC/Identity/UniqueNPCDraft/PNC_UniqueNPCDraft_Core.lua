@@ -14,6 +14,27 @@ local Identity = PNC.Identity
 local Appearance = Identity and Identity.Appearance
 local Inventory = PNC.Inventory
 local OutfitCapture = require "PNC/Identity/PNC_UniqueNPCOutfitCapture"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local _authoredOrderCtx = nil
+
+local function compareItemIDs(left, right)
+    return tostring(left) < tostring(right)
+end
+
+local function compareAuthoredItems(left, right)
+    local leftBag = (tonumber(left.maxWeight) or 0) > 0
+    local rightBag = (tonumber(right.maxWeight) or 0) > 0
+    if leftBag ~= rightBag then return leftBag end
+    return _authoredOrderCtx[left] < _authoredOrderCtx[right]
+end
+
+local function compareExportedItems(left, right)
+    local leftBag = tonumber(left.maxWeight) and tonumber(left.maxWeight) > 0
+    local rightBag = tonumber(right.maxWeight) and tonumber(right.maxWeight) > 0
+    if leftBag ~= rightBag then return leftBag end
+    return tostring(left.key) < tostring(right.key)
+end
 
 local function copy(value)
     if PNC.Core and PNC.Core.DeepCopy then return PNC.Core.DeepCopy(value) end
@@ -110,9 +131,7 @@ end
 local function sortedItemIDs(items)
     local output = {}
     for id, _ in pairs(items or {}) do output[#output + 1] = id end
-    table.sort(output, function(left, right)
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(output, compareItemIDs)
     return output
 end
 
@@ -127,12 +146,9 @@ local function exportItems(draft, fromRuntime)
         for index, item in ipairs(authored) do order[item] = index end
         -- Template construction resolves a bag destination as bags appear.
         -- Emit containers before contents even if the author added the bag last.
-        table.sort(authored, function(left, right)
-            local leftBag = (tonumber(left.maxWeight) or 0) > 0
-            local rightBag = (tonumber(right.maxWeight) or 0) > 0
-            if leftBag ~= rightBag then return leftBag end
-            return order[left] < order[right]
-        end)
+        _authoredOrderCtx = order
+        PC_Util.sort(authored, compareAuthoredItems)
+        _authoredOrderCtx = nil
         return authored
     end
     local record = draft.runtimeRecord
@@ -170,12 +186,7 @@ local function exportItems(draft, fromRuntime)
             if spec then output[#output + 1] = spec end
         end
     end
-    table.sort(output, function(left, right)
-        local leftBag = tonumber(left.maxWeight) and tonumber(left.maxWeight) > 0
-        local rightBag = tonumber(right.maxWeight) and tonumber(right.maxWeight) > 0
-        if leftBag ~= rightBag then return leftBag end
-        return tostring(left.key) < tostring(right.key)
-    end)
+    PC_Util.sort(output, compareExportedItems)
     return output
 end
 

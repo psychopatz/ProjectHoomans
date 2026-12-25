@@ -1,4 +1,6 @@
 -- Player-like secondary NPC stats plus Project Hoomans trait dynamics.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConditionStats = PNC.ConditionStats or {}
 
@@ -67,6 +69,10 @@ function Stats.NormalizeTraits(source)
     return output
 end
 
+local function _sortCmp1(left, right)
+    return left[1] < right[1]
+end
+
 local function generationGroups()
     local output = {}
     local definitions = NPCTraits and (NPCTraits.GetDefinitionsView
@@ -92,9 +98,7 @@ local function generationGroups()
                 }
             end
         end
-        table.sort(candidates, function(left, right)
-            return left[1] < right[1]
-        end)
+        PC_Util.sort(candidates, _sortCmp1)
         for candidateIndex = 1, #candidates do
             group.choices[#group.choices + 1] = candidates[candidateIndex]
         end

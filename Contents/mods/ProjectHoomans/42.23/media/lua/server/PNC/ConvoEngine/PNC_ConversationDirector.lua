@@ -5,6 +5,27 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local function sortList(list, comp)
+    local u = PsychopatzCore and PsychopatzCore.Util
+    if u and u.sort then return u.sort(list, comp) end
+    local ok, mod = pcall(require, "PsychopatzCore/Collections/PC_Util")
+    if ok and mod and mod.sort then return mod.sort(list, comp) end
+    if PNC and PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, comp)
+    end
+    local n = type(list) == "table" and #list or 0
+    for i = 2, n do
+        local v = list[i]
+        local j = i - 1
+        while j >= 1 and (comp and comp(v, list[j]) or (not comp and v < list[j])) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = v
+    end
+    return list
+end
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -576,12 +597,14 @@ function Director.GetTopicPolicy(topic)
     return topicPolicies[tostring(topic or "")]
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Director.RegisterStoryRecallProvider(id, fn)
     id = tostring(id or "")
     if id == "" or type(fn) ~= "function" then return false end
     if storyRecallProviders[id] == nil then
         storyRecallProviderOrder[#storyRecallProviderOrder + 1] = id
-        table.sort(storyRecallProviderOrder, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        sortList(storyRecallProviderOrder, compareStringAsc)
     end
     storyRecallProviders[id] = fn
     return true

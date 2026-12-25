@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ResearchService = PNC.ResearchService or {}
 local Service = PNC.ResearchService
@@ -29,6 +31,18 @@ local function researchTarget(order, worker, live)
             workOrderId = order.id })
 end
 
+local function compareSortEntry1(left, right)
+    local leftProgress = tonumber(left.progress) or 0
+    local rightProgress = tonumber(right.progress) or 0
+    if leftProgress ~= rightProgress then
+        return leftProgress > rightProgress
+    end
+    local leftCreated = tonumber(left.createdAt) or 0
+    local rightCreated = tonumber(right.createdAt) or 0
+    if leftCreated ~= rightCreated then return leftCreated < rightCreated end
+    return tostring(left.id or "") < tostring(right.id or "")
+end
+
 local function activeTechnologyOrders(colonyId, technologyId)
     local output = {}
     colonyId, technologyId = tostring(colonyId or ""),
@@ -43,17 +57,7 @@ local function activeTechnologyOrders(colonyId, technologyId)
             output[#output + 1] = order
         end
     end
-    table.sort(output, function(left, right)
-        local leftProgress = tonumber(left.progress) or 0
-        local rightProgress = tonumber(right.progress) or 0
-        if leftProgress ~= rightProgress then
-            return leftProgress > rightProgress
-        end
-        local leftCreated = tonumber(left.createdAt) or 0
-        local rightCreated = tonumber(right.createdAt) or 0
-        if leftCreated ~= rightCreated then return leftCreated < rightCreated end
-        return tostring(left.id or "") < tostring(right.id or "")
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 
@@ -75,17 +79,7 @@ function Service.Commands.ReconcileDuplicates()
     end
     local removed = 0
     for _, bucket in pairs(groups) do
-        table.sort(bucket, function(left, right)
-            local leftProgress = tonumber(left.progress) or 0
-            local rightProgress = tonumber(right.progress) or 0
-            if leftProgress ~= rightProgress then
-                return leftProgress > rightProgress
-            end
-            local leftCreated = tonumber(left.createdAt) or 0
-            local rightCreated = tonumber(right.createdAt) or 0
-            if leftCreated ~= rightCreated then return leftCreated < rightCreated end
-            return tostring(left.id or "") < tostring(right.id or "")
-        end)
+        PC_Util.sort(bucket, compareSortEntry1)
         for index = 2, #bucket do
             local cancelled = PNC.WorkService.Commands.Cancel(
                 bucket[index].id, "duplicate_research_order")

@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "ISUI/ISScrollingListBox"
 require "PsychopatzCore/UI/PsychopatzUI"
 
@@ -29,13 +30,15 @@ function View.LoadCollapsedGroups()
     return result
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function saveCollapsedGroups(groups)
     if not ResearchStore then return end
     local ids = {}
     for groupID, collapsed in pairs(groups or {}) do
         if collapsed == true then ids[#ids + 1] = tostring(groupID) end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _compareSort1)
     ResearchStore:Set("collapsedGroups", table.concat(ids, ","), true)
 end
 

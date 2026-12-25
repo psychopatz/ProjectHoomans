@@ -1,4 +1,5 @@
 -- Object labels, detail rows, and hover tooltip rows for perception debug.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.PerceptionDebug = PNC.PerceptionDebug or {}
 
@@ -98,7 +99,7 @@ function Model.ObjectRows(snapshot, settings)
             }
         end
     end
-    table.sort(rows, compareObjectRows)
+    PC_Util.sort(rows, compareObjectRows)
     return rows
 end
 

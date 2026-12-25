@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionDebug = PNC.FactionDebug or {}
 PNC.FactionDebug.Internal = PNC.FactionDebug.Internal or {}
@@ -34,6 +36,15 @@ local function resolvePlayerContext(player, at)
     return playerKey, playerFaction, diplomacyFaction
 end
 
+local function compareSortEntry1(left, right)
+    if left.name ~= right.name then return left.name < right.name end
+    return left.id < right.id
+end
+
+local function compareSortEntry2(left, right)
+    return tostring(left.npcID) < tostring(right.npcID)
+end
+
 local function buildRoster(player, playerKey, diplomacyFaction, at)
     local roster = {}
     local diagnostics = {}
@@ -47,14 +58,13 @@ local function buildRoster(player, playerKey, diplomacyFaction, at)
                 record, player, playerKey, diplomacyFaction, at)
         end
     end
-    table.sort(roster, function(left, right)
-        if left.name ~= right.name then return left.name < right.name end
-        return left.id < right.id
-    end)
-    table.sort(diagnostics, function(left, right)
-        return tostring(left.npcID) < tostring(right.npcID)
-    end)
+    PC_Util.sort(roster, compareSortEntry1)
+    PC_Util.sort(diagnostics, compareSortEntry2)
     return roster, diagnostics
+end
+
+local function compareSortEntry3(left, right)
+    return left.targetFactionID < right.targetFactionID
 end
 
 local function buildSelection(
@@ -72,9 +82,7 @@ local function buildSelection(
         item.targetFactionID = targetID
         output.diplomacy[#output.diplomacy + 1] = item
     end
-    table.sort(output.diplomacy, function(left, right)
-        return left.targetFactionID < right.targetFactionID
-    end)
+    PC_Util.sort(output.diplomacy, compareSortEntry3)
     local targetID = Types.IsValidFactionID(selectedTargetFactionID)
         and selectedTargetFactionID or nil
     if not targetID and diplomacyFaction

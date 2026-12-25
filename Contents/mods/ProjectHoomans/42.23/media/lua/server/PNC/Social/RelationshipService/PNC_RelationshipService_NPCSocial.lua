@@ -7,6 +7,8 @@ then
     return
 end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Relationships = PNC.Relationships or {}
 PNC.Relationships.Internal = PNC.Relationships.Internal or {}
@@ -62,6 +64,16 @@ end
 
 ---Bounds per-NPC npc:* relationship edges to MAX_NPC_RELATIONSHIPS by evicting
 ---the stalest, lowest-familiarity neutral/unknown acquaintances first.
+local function compareStringAsc(a, b)
+    if a.familiarity ~= b.familiarity then
+        return a.familiarity < b.familiarity
+    end
+    if a.lastAt ~= b.lastAt then
+        return a.lastAt < b.lastAt
+    end
+    return tostring(a.key) < tostring(b.key)
+end
+
 function Relationships.PruneNPCRelationships(social, protectedKey, maxEdges)
     if type(social) ~= "table" or type(social.relationships) ~= "table" then
         return 0
@@ -86,15 +98,7 @@ function Relationships.PruneNPCRelationships(social, protectedKey, maxEdges)
     end
     local excess = npcCount - cap
     if excess <= 0 or #evictable == 0 then return 0 end
-    table.sort(evictable, function(a, b)
-        if a.familiarity ~= b.familiarity then
-            return a.familiarity < b.familiarity
-        end
-        if a.lastAt ~= b.lastAt then
-            return a.lastAt < b.lastAt
-        end
-        return tostring(a.key) < tostring(b.key)
-    end)
+    PC_Util.sort(evictable, compareStringAsc)
     local removed = 0
     local index
     for index = 1, math.min(excess, #evictable) do

@@ -3,6 +3,7 @@
 -- snapshot/debug actions use Core; Hoomans-only radio/contact actions remain
 -- on the adopter-owned command surface.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.CoreWorldDiscoveryClientAdapter =
     PNC.CoreWorldDiscoveryClientAdapter or {}
@@ -29,6 +30,13 @@ local function copy(value)
         output[copy(key)] = copy(child)
     end
     return output
+end
+
+local function _compareSort1(left, right)
+    if tostring(left.kind) ~= tostring(right.kind) then
+        return tostring(left.kind) < tostring(right.kind)
+    end
+    return tostring(left.entityID) < tostring(right.entityID)
 end
 
 function Adapter.ToPNC(payload)
@@ -61,12 +69,7 @@ function Adapter.ToPNC(payload)
         entity.kind = pncKind(raw.kind)
         output.entities[#output.entities + 1] = entity
     end
-    table.sort(output.entities, function(left, right)
-        if tostring(left.kind) ~= tostring(right.kind) then
-            return tostring(left.kind) < tostring(right.kind)
-        end
-        return tostring(left.entityID) < tostring(right.entityID)
-    end)
+    PC_Util.sort(output.entities, _compareSort1)
     return output
 end
 

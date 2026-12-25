@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionValidation = PNC.FactionValidation or {}
 
@@ -17,6 +19,8 @@ PNC.FactionValidation = PNC.FactionValidation or {}
 local Validation = PNC.FactionValidation
 local Factions = PNC.Factions
 local Types = PNC.FactionTypes
+
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Validation.RepairSecondaryIndexes()
     if PNC.Core and PNC.Core.IsAuthority
@@ -35,7 +39,7 @@ function Validation.RepairSecondaryIndexes()
         factionIDs[#factionIDs + 1] = factionID
         memberIDs[factionID] = {}
     end
-    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(factionIDs, compareStringAsc)
     for _, factionID in ipairs(factionIDs) do
         local faction = registry.byID[factionID]
         byArchetype[faction.archetypeID] =

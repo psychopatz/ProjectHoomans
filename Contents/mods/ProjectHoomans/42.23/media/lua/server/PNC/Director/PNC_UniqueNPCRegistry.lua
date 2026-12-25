@@ -4,6 +4,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.UniqueNPCRegistry = PNC.UniqueNPCRegistry or {}
 
@@ -123,6 +125,13 @@ local chooseWeighted = Internal.ChooseWeighted
 
 local buildDefinitionDiagnostic = Internal.BuildDefinitionDiagnostic
 
+local function compareSortEntry1(left, right)
+    local leftName = tostring(left.displayName or left.definitionId)
+    local rightName = tostring(right.displayName or right.definitionId)
+    if leftName ~= rightName then return leftName < rightName end
+    return tostring(left.definitionId) < tostring(right.definitionId)
+end
+
 function Registry.BuildDebugSnapshot()
     local states
     local definitions
@@ -171,12 +180,7 @@ function Registry.BuildDebugSnapshot()
                 nil, entry, errors)
         end
     end
-    table.sort(rows, function(left, right)
-        local leftName = tostring(left.displayName or left.definitionId)
-        local rightName = tostring(right.displayName or right.definitionId)
-        if leftName ~= rightName then return leftName < rightName end
-        return tostring(left.definitionId) < tostring(right.definitionId)
-    end)
+    PC_Util.sort(rows, compareSortEntry1)
     for _, row in ipairs(rows) do
         counts.total = counts.total + 1
         if row.registered then counts.registered = counts.registered + 1 end

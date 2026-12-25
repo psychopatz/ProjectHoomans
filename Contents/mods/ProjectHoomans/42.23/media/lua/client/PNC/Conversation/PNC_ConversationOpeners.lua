@@ -5,6 +5,7 @@
 -- The registry keeps that handoff explicit without making PNC depend on any
 -- provider mod.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 
@@ -20,15 +21,17 @@ local function appendUnique(value)
     Openers.ProviderOrder[#Openers.ProviderOrder + 1] = value
 end
 
+local function _compareSort1(left, right)
+    local a = Openers.Providers[left] or {}
+    local b = Openers.Providers[right] or {}
+    local pa = tonumber(a.priority) or 50
+    local pb = tonumber(b.priority) or 50
+    if pa ~= pb then return pa > pb end
+    return tostring(left) < tostring(right)
+end
+
 local function sortProviders()
-    table.sort(Openers.ProviderOrder, function(left, right)
-        local a = Openers.Providers[left] or {}
-        local b = Openers.Providers[right] or {}
-        local pa = tonumber(a.priority) or 50
-        local pb = tonumber(b.priority) or 50
-        if pa ~= pb then return pa > pb end
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(Openers.ProviderOrder, _compareSort1)
 end
 
 function Openers.Register(spec)

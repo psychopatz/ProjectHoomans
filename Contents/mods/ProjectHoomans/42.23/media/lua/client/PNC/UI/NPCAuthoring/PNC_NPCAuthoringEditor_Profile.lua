@@ -5,6 +5,7 @@
 -- ordering, labels, and control families. Relationship policies may further
 -- restrict a profile entry at runtime.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.NPCAuthoringEditorProfile = PNC.NPCAuthoringEditorProfile or {}
 
@@ -134,6 +135,11 @@ function Profile.Help(fieldID)
     return field and field.helpKey and tr(field.helpKey, nil) or nil
 end
 
+local function _compareSort1(left, right)
+    if left.order == right.order then return left.id < right.id end
+    return left.order < right.order
+end
+
 function Profile.List(mode, options)
     mode = mode == "companion" and "companion" or "debug"
     options = type(options) == "table" and options or {}
@@ -149,10 +155,7 @@ function Profile.List(mode, options)
             output[#output + 1] = field
         end
     end
-    table.sort(output, function(left, right)
-        if left.order == right.order then return left.id < right.id end
-        return left.order < right.order
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

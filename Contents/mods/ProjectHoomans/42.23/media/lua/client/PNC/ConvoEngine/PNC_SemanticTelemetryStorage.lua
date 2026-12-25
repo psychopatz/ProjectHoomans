@@ -1,4 +1,5 @@
 -- Local, client-only JSON reports for semantic clarification outcomes.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -77,6 +78,11 @@ local function writeNextIndex(index)
     return true
 end
 
+local function _compareSort1(a, b)
+    if a.seq == b.seq then return a.name < b.name end
+    return a.seq < b.seq
+end
+
 local function pruneTelemetryCap()
     local files = StoreManager.listLocal("hoomans", ROOT)
     if type(files) ~= "table" or #files <= MAX_TELEMETRY_FILES then return end
@@ -86,10 +92,7 @@ local function pruneTelemetryCap()
         local seq = tonumber(string.match(name, "^Telemetry_(%d+)_")) or 0
         numbered[#numbered + 1] = { name = name, seq = seq }
     end
-    table.sort(numbered, function(a, b)
-        if a.seq == b.seq then return a.name < b.name end
-        return a.seq < b.seq
-    end)
+    PC_Util.sort(numbered, _compareSort1)
     local removeCount = #numbered - MAX_TELEMETRY_FILES
     for i = 1, removeCount do
         StoreManager.deleteLocal("hoomans", pathFor(numbered[i].name))

@@ -2,6 +2,8 @@
 --
 -- The provider declares the choice contract only.  CapabilityCatalog and the
 -- existing action adapters remain authoritative for dispatch and effects.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -134,6 +136,10 @@ function Provider.Find(id)
     return Provider.Definitions[id]
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left.action) < tostring(right.action)
+end
+
 function Provider.collect()
     local output = {}
     for action, definition in pairs(Provider.Definitions) do
@@ -144,9 +150,7 @@ function Provider.collect()
             source = { kind = Provider.sourceKind },
         }
     end
-    table.sort(output, function(left, right)
-        return tostring(left.action) < tostring(right.action)
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

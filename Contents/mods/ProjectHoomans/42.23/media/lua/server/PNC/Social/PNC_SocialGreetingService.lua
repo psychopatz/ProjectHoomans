@@ -8,6 +8,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SocialGreeting = PNC.SocialGreeting or {}
 PNC.SocialGreeting.Internal = PNC.SocialGreeting.Internal or {}
@@ -143,6 +145,13 @@ local function effectFor(definition)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.distSq ~= right.distSq then
+        return left.distSq < right.distSq
+    end
+    return left.id < right.id
+end
+
 local function nearbyTargets(player)
     local output = {}
     local seen = {}
@@ -207,12 +216,7 @@ local function nearbyTargets(player)
             add(record, id)
         end)
     end
-    table.sort(output, function(left, right)
-        if left.distSq ~= right.distSq then
-            return left.distSq < right.distSq
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 

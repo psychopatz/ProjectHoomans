@@ -8,6 +8,7 @@
 PNC = PNC or {}
 PNC.Archetypes = PNC.Archetypes or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Archetypes = PNC.Archetypes
 local Core = PNC.Core
 local EXT_KEY = "pnc.role"
@@ -34,13 +35,7 @@ local function _sortAsc(a, b)
 end
 
 local function sortList(list)
-    local util = PsychopatzCore and PsychopatzCore.Util or nil
-    if util and type(util.sort) == "function" then
-        util.sort(list, _sortAsc)
-    else
-        table.sort(list, _sortAsc)
-    end
-    return list
+    return PC_Util.sort(list, _sortAsc)
 end
 
 local function coreRegistry()

@@ -1,6 +1,8 @@
 -- Audience-aware interaction metadata for vanilla player emotes.
 -- The radial menu owns animation; the server owns the social consequence.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.VanillaEmoteInteractions = PNC.VanillaEmoteInteractions or {}
 
@@ -107,13 +109,15 @@ function Interactions.Get(emote)
     return DEFINITIONS[id]
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Interactions.List()
     local output = {}
     local id
     for id, _ in pairs(DEFINITIONS) do
         output[#output + 1] = id
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NeedsDebug = PNC.NeedsDebug or {
     groupHistory = {},
@@ -23,6 +25,10 @@ local Debug = PNC.NeedsDebug
 local H = Debug.Internal
 local Definitions = PNC.NeedsDefinitions
 local Utils = PNC.NeedsUtils
+
+local function compareByIdAsc(a, b) return a.id < b.id end
+
+local function compareByNameAsc(a, b) return a.name < b.name end
 
 function Debug.BuildSnapshot(selectedGroupID, selectedNPCID, action)
     local groups, individuals = {}, {}
@@ -47,8 +53,8 @@ function Debug.BuildSnapshot(selectedGroupID, selectedNPCID, action)
             if summary then individuals[#individuals + 1] = summary end
         end
     end
-    table.sort(groups, function(a, b) return a.id < b.id end)
-    table.sort(individuals, function(a, b) return a.name < b.name end)
+    PC_Util.sort(groups, compareByIdAsc)
+    PC_Util.sort(individuals, compareByNameAsc)
     local selectedGroup, selectedNPC
     for _, value in ipairs(groups) do if value.id == selectedGroupID then selectedGroup = value end end
     for _, value in ipairs(individuals) do if value.id == selectedNPCID then selectedNPC = value end end

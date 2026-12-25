@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Audio/PNC_NPCVoice"
 require "PNC/Audio/PNC_NPCVoiceCatalog"
 
@@ -138,6 +139,10 @@ local function readStyle(style)
     }
 end
 
+local function _compareSort1(left, right)
+    return lower(left.name) < lower(right.name)
+end
+
 function Model.GetVoiceStyles()
     if Model.voiceStyles then return Model.voiceStyles end
     local styles = {}
@@ -159,11 +164,16 @@ function Model.GetVoiceStyles()
             }
         end
     end
-    table.sort(styles, function(left, right)
-        return lower(left.name) < lower(right.name)
-    end)
+    PC_Util.sort(styles, _compareSort1)
     Model.voiceStyles = styles
     return styles
+end
+
+local function _compareSort2(left, right)
+    if left.category == right.category then
+        return left.suffix < right.suffix
+    end
+    return left.category < right.category
 end
 
 function Model.GetVoiceEvents()
@@ -189,12 +199,7 @@ function Model.GetVoiceEvents()
             end
         end
     end
-    table.sort(events, function(left, right)
-        if left.category == right.category then
-            return left.suffix < right.suffix
-        end
-        return left.category < right.category
-    end)
+    PC_Util.sort(events, _compareSort2)
     Model.voiceEvents = events
     return events
 end
@@ -293,6 +298,10 @@ function Model.InvalidateSFXCatalog()
     Model.sfxCategories = nil
 end
 
+local function _compareSort3(left, right)
+    return lower(left.name) < lower(right.name)
+end
+
 function Model.GetSFXCatalog()
     if Model.sfxCatalog then return Model.sfxCatalog end
     local sounds = {}
@@ -314,11 +323,16 @@ function Model.GetSFXCatalog()
             end
         end
     end
-    table.sort(sounds, function(left, right)
-        return lower(left.name) < lower(right.name)
-    end)
+    PC_Util.sort(sounds, _compareSort3)
     Model.sfxCatalog = sounds
     return sounds
+end
+
+local function _compareSort4(left, right)
+    if left == right then return false end
+    if left == "ALL" then return true end
+    if right == "ALL" then return false end
+    return lower(left) < lower(right)
 end
 
 function Model.GetSFXCategories()
@@ -332,12 +346,7 @@ function Model.GetSFXCategories()
             categories[#categories + 1] = category
         end
     end
-    table.sort(categories, function(left, right)
-        if left == right then return false end
-        if left == "ALL" then return true end
-        if right == "ALL" then return false end
-        return lower(left) < lower(right)
-    end)
+    PC_Util.sort(categories, _compareSort4)
     Model.sfxCategories = categories
     return categories
 end

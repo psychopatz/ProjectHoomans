@@ -4,7 +4,17 @@ PNC.CharacterWindowHealth = PNC.CharacterWindowHealth or {}
 
 local Health = PNC.CharacterWindowHealth
 local Shared = PNC.CharacterWindowShared
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local BODY_PART_TEXT = Health.BodyPartText or {}
+local _woundOrderCtx = nil
+
+local function compareWounds(left, right)
+    local leftIndex = _woundOrderCtx[left.partId] or 999
+    local rightIndex = _woundOrderCtx[right.partId] or 999
+    if leftIndex ~= rightIndex then return leftIndex < rightIndex end
+    if left.label ~= right.label then return left.label < right.label end
+    return tostring(left.partId) < tostring(right.partId)
+end
 
 local function woundLabel(wound)
     local woundType = tostring(wound and wound.type or "wound")
@@ -172,12 +182,9 @@ local function sortedWounds(wounds)
     for partId, wound in pairs(wounds or {}) do
         rows[#rows + 1] = { partId = partId, label = parts[partId] and parts[partId].label or tostring(partId), wound = wound }
     end
-    table.sort(rows, function(left, right)
-        local leftIndex = order[left.partId] or 999
-        local rightIndex = order[right.partId] or 999
-        if leftIndex ~= rightIndex then return leftIndex < rightIndex end
-        return left.label < right.label
-    end)
+    _woundOrderCtx = order
+    PC_Util.sort(rows, compareWounds)
+    _woundOrderCtx = nil
     return rows
 end
 

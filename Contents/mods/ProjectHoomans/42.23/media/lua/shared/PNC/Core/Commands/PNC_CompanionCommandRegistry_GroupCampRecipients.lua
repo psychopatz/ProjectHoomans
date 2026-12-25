@@ -1,6 +1,8 @@
 -- Bounded recipient admission for group-camp commands.
 -- This provider owns candidate filtering and deterministic ordering only.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CompanionCommands = PNC.CompanionCommands or {}
 
@@ -82,6 +84,10 @@ local function requestedTargetIDs(commandContext)
     return output, true
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left.id or "") < tostring(right.id or "")
+end
+
 local function collectGroupCampRecipients(player, radius, commandContext)
     local requested
     local explicit
@@ -117,9 +123,7 @@ local function collectGroupCampRecipients(player, radius, commandContext)
         -- group-camp behavior.
         Registry.ForEach(consider)
     end
-    table.sort(output, function(left, right)
-        return tostring(left.id or "") < tostring(right.id or "")
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output, explicit
 end
 

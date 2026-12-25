@@ -1,5 +1,7 @@
 -- Read-only lifecycle diagnostics used by server and client debug surfaces.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.BodyLifecycle = PNC.BodyLifecycle or {}
 PNC.BodyLifecycle.Internal = PNC.BodyLifecycle.Internal or {}
@@ -112,6 +114,11 @@ function Lifecycle.BuildDeathMarkerDiagnostics(marker)
     }
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left and (left.name or left.id) or "")
+        < tostring(right and (right.name or right.id) or "")
+end
+
 function Lifecycle.BuildDebugRoster()
     local list = {}
     local registry = Internal.registry()
@@ -132,9 +139,6 @@ function Lifecycle.BuildDebugRoster()
             if diagnostic then list[#list + 1] = diagnostic end
         end)
     end
-    table.sort(list, function(left, right)
-        return tostring(left and (left.name or left.id) or "")
-            < tostring(right and (right.name or right.id) or "")
-    end)
+    PC_Util.sort(list, _sortCmp1)
     return list
 end

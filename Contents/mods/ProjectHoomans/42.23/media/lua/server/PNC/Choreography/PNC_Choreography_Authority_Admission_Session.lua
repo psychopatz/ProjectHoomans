@@ -8,6 +8,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
 
@@ -39,16 +41,18 @@ local supportedActors = Internal.supportedActors
 local actorAllowsKind = Internal.actorAllowsKind
 local requestedBinding = Internal.requestedBinding
 
+local function compareSortEntry1(left, right)
+    if left == "player" then return right ~= "player" end
+    if right == "player" then return false end
+    return left < right
+end
+
 local function orderedActorIDs(blueprint)
     local ids = {}
     for actorID in pairs(blueprint and blueprint.actors or {}) do
         ids[#ids + 1] = tostring(actorID)
     end
-    table.sort(ids, function(left, right)
-        if left == "player" then return right ~= "player" end
-        if right == "player" then return false end
-        return left < right
-    end)
+    PC_Util.sort(ids, compareSortEntry1)
     return ids
 end
 

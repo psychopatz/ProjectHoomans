@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.WorkService = PNC.WorkService or {}
 PNC.WorkService.Internal = PNC.WorkService.Internal or {}
@@ -28,6 +30,15 @@ local function releaseAssignment(order, reason)
     return releaseClaim(order, reason, false, true)
 end
 
+local function compareSortEntry1(left, right)
+    local a, b = Repository.State.byId[left], Repository.State.byId[right]
+    local ap, bp = tonumber(a.priority) or 0, tonumber(b.priority) or 0
+    if ap ~= bp then return ap > bp end
+    local ac, bc = tonumber(a.createdAt) or 0, tonumber(b.createdAt) or 0
+    if ac ~= bc then return ac < bc end
+    return tostring(left) < tostring(right)
+end
+
 local function rebuildWorkerClaims()
     local orderIds = {}
     local workers = {}
@@ -38,14 +49,7 @@ local function rebuildWorkerClaims()
             orderIds[#orderIds + 1] = id
         end
     end
-    table.sort(orderIds, function(left, right)
-        local a, b = Repository.State.byId[left], Repository.State.byId[right]
-        local ap, bp = tonumber(a.priority) or 0, tonumber(b.priority) or 0
-        if ap ~= bp then return ap > bp end
-        local ac, bc = tonumber(a.createdAt) or 0, tonumber(b.createdAt) or 0
-        if ac ~= bc then return ac < bc end
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(orderIds, compareSortEntry1)
     for _, id in ipairs(orderIds) do
         local order = Repository.State.byId[id]
         local workerId = tostring(order.workerId or "")

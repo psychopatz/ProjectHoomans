@@ -1,6 +1,7 @@
 -- Client read model for Hoomans travel queries and supplemental actor records.
 -- Core owns the canonical actor-map projection and rendering engine.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.TravelDirectory = PNC.TravelDirectory or {}
 
@@ -316,6 +317,10 @@ function Directory.GetProjected(npcId, atWorldHour)
     }
 end
 
+local function _compareSort1(left, right)
+    return tostring(left.name) < tostring(right.name)
+end
+
 function Directory.ListSupplementalActors(atWorldHour)
     local output = {}
     local seen = {}
@@ -351,9 +356,7 @@ function Directory.ListSupplementalActors(atWorldHour)
         end
     end
 
-    table.sort(output, function(left, right)
-        return tostring(left.name) < tostring(right.name)
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

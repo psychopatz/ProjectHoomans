@@ -2,6 +2,14 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
 local InvUtil = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
+
+local _activeDoctorFA = nil
+local function compareDoctorsByFirstAid(left, right)
+    local lfa = _activeDoctorFA and _activeDoctorFA[left] or 0
+    local rfa = _activeDoctorFA and _activeDoctorFA[right] or 0
+    if lfa ~= rfa then return lfa > rfa end
+    return tostring(left.id) < tostring(right.id)
+end
 local Executor = PNC.MedicalCareExecutor
 local Internal = Executor.Internal
 local Service = PNC.MedicalCareService
@@ -517,12 +525,9 @@ local function groupDoctors(task, patient)
         end
     end)
     if #output > 1 then
-        InvUtil.sort(output, function(left, right)
-            local lfa = faById[left] or 0
-            local rfa = faById[right] or 0
-            if lfa ~= rfa then return lfa > rfa end
-            return tostring(left.id) < tostring(right.id)
-        end)
+        _activeDoctorFA = faById
+        InvUtil.sort(output, compareDoctorsByFirstAid)
+        _activeDoctorFA = nil
     end
     if taskId ~= "" then
         groupDoctorsCache[taskId] = {

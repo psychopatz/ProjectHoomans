@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionTypes = PNC.FactionTypes or {}
 PNC.FactionTypes.Internal = PNC.FactionTypes.Internal or {}
@@ -5,6 +7,8 @@ PNC.FactionTypes.Internal = PNC.FactionTypes.Internal or {}
 local Types = PNC.FactionTypes
 local Internal = Types.Internal
 local Constants = PNC.FactionConstants
+
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function normalizeFactions(source, output)
     local faction
@@ -21,7 +25,7 @@ local function normalizeFactions(source, output)
             output.byArchetype[faction.archetypeID][id] = true
         end
     end
-    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(factionIDs, _sortCmp1)
     return factionIDs
 end
 

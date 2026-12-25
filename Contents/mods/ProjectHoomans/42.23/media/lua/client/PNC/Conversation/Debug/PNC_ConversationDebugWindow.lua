@@ -1,5 +1,6 @@
 -- Stable conversation debugger entry point.
 -- Keep this path and ConversationDebugUI namespace compatible with callers.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/UI/PsychopatzUI"
 require "PsychopatzCore/UI/Conversation/PsychopatzConversationText"
 require "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"
@@ -188,6 +189,12 @@ function ISPNCConversationDebugWindow:refreshBlocks()
     self:refreshDetails()
 end
 
+local function _compareSort1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function ISPNCConversationDebugWindow:refreshDetails(sandbox)
     self.details:clear()
     local item = Internal.selected(self.blocks)
@@ -226,9 +233,7 @@ function ISPNCConversationDebugWindow:refreshDetails(sandbox)
         self:addField(tr("UI_PsychopatzConversation_Debugger_Detail_Label_TextError"), errorValue, { tone = "danger" })
     end
     local nodes = inspection and inspection.nodes or {}
-    table.sort(nodes, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(nodes, _compareSort1)
     for _, node in ipairs(nodes) do
         self:addField(tr("UI_PsychopatzConversation_Debugger_Detail_Label_Node"), node.id, { tone = "accent" })
         self:addField(tr("UI_PsychopatzConversation_Debugger_Detail_Label_NodeText"),
@@ -283,7 +288,7 @@ function ISPNCConversationDebugWindow:refreshDetails(sandbox)
         for key in pairs(sandbox.after.relationship or {}) do
             axes[#axes + 1] = key
         end
-        table.sort(axes, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(axes, _compareSort2)
         for _, key in ipairs(axes) do
             self:addField(tr("UI_PsychopatzConversation_Debugger_Detail_Label_Relationship"), key)
             self:addField(tr("UI_PsychopatzConversation_Debugger_Detail_Label_BeforeAfter"), table.concat({

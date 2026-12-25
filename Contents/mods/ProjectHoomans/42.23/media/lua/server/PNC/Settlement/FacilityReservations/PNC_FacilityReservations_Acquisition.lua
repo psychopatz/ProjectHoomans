@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Reservations = PNC.FacilityReservations
 local H = Reservations.Internal
 local Definitions = PNC.FacilityDefinitions
@@ -38,6 +40,8 @@ function H.LaborTarget(facility, capability)
     return nil
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function H.RegionTarget(component)
     local zKeys = {}
     local z
@@ -50,7 +54,7 @@ function H.RegionTarget(component)
     do
         zKeys[#zKeys + 1] = z
     end
-    table.sort(zKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(zKeys, compareStringAsc)
     local zIndex
     local yIndex
     for zIndex = 1, #zKeys do
@@ -58,7 +62,7 @@ function H.RegionTarget(component)
         level = component.region.levels[z]
         yKeys = {}
         for y, _ in pairs(level.rows or {}) do yKeys[#yKeys + 1] = y end
-        table.sort(yKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(yKeys, compareStringAsc)
         for yIndex = 1, #yKeys do
             y = yKeys[yIndex]
             spans = level.rows[y]

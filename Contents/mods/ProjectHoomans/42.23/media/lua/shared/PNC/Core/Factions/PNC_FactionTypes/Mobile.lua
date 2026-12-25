@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionTypes = PNC.FactionTypes or {}
 
@@ -20,6 +22,14 @@ local function normalizeMobilityIntent(value)
         value,
         Constants.MOBILE_MOBILITY_INTENT_MAX_LENGTH or 96
     )
+end
+
+local function _sortCmp1(left, right)
+    if left.visitedAt ~= right.visitedAt then
+        return left.visitedAt > right.visitedAt
+    end
+    return tostring(left.communityID or left.locationID or "")
+        < tostring(right.communityID or right.locationID or "")
 end
 
 local function normalizeSettlementHistory(value)
@@ -56,13 +66,7 @@ local function normalizeSettlementHistory(value)
             end
         end
     end
-    table.sort(output, function(left, right)
-        if left.visitedAt ~= right.visitedAt then
-            return left.visitedAt > right.visitedAt
-        end
-        return tostring(left.communityID or left.locationID or "")
-            < tostring(right.communityID or right.locationID or "")
-    end)
+    PC_Util.sort(output, _sortCmp1)
     while #output > limit do table.remove(output) end
     return output
 end
@@ -226,6 +230,16 @@ function Types.NormalizePlayerPacification(value, playerKey)
     }
 end
 
+local function _sortCmp2(left, right)
+    if left.untilWorldAgeHours
+        ~= right.untilWorldAgeHours
+    then
+        return left.untilWorldAgeHours
+            > right.untilWorldAgeHours
+    end
+    return left.playerKey < right.playerKey
+end
+
 function Types.NormalizePlayerPacifications(value)
     local output = {}
     local ordered = {}
@@ -240,15 +254,7 @@ function Types.NormalizePlayerPacifications(value)
             ordered[#ordered + 1] = entry
         end
     end
-    table.sort(ordered, function(left, right)
-        if left.untilWorldAgeHours
-            ~= right.untilWorldAgeHours
-        then
-            return left.untilWorldAgeHours
-                > right.untilWorldAgeHours
-        end
-        return left.playerKey < right.playerKey
-    end)
+    PC_Util.sort(ordered, _sortCmp2)
     while #ordered
         > Constants.PLAYER_PACIFICATION_LIMIT
     do

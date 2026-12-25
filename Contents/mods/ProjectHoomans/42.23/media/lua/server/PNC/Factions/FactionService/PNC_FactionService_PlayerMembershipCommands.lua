@@ -2,6 +2,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Factions = PNC.Factions
 local Internal = Factions.Internal
 local Core = PNC.Core
@@ -26,6 +28,8 @@ function Internal.playerCharacterRecord(playerKey)
         ] or nil
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Internal.activePlayerMemberKeys(faction)
     local output = {}
     for playerKey, enabled in pairs(
@@ -37,7 +41,7 @@ function Internal.activePlayerMemberKeys(faction)
             output[#output + 1] = playerKey
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

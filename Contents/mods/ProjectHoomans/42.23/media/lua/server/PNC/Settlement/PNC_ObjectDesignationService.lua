@@ -5,6 +5,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ObjectDesignationService = PNC.ObjectDesignationService or {}
 
@@ -118,6 +120,8 @@ local function collectReservationsForKey(resourceKey)
     return out
 end
 
+local function compareByNameAsc(a, b) return a.name < b.name end
+
 function Service.GetActiveUsers(resourceKey)
     local list = collectReservationsForKey(resourceKey)
     local out = {}
@@ -132,7 +136,7 @@ function Service.GetActiveUsers(resourceKey)
             out[#out + 1] = { id = npcId, name = tostring(name) }
         end
     end
-    table.sort(out, function(a, b) return a.name < b.name end)
+    PC_Util.sort(out, compareByNameAsc)
     return out
 end
 

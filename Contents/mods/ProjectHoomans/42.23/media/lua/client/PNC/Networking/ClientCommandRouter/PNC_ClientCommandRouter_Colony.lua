@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Internal = PNC.Client.Internal
 local Const = PNC.Const
 local Core = PNC.Core
@@ -151,6 +152,8 @@ end
 
 Internal.NotifyBuildResult = notifyBuildResult
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function applySnapshot(scopeKey, incoming, sectioned)
     local current = ClientState[scopeKey]
     if sectioned == true and type(current) == "table"
@@ -243,7 +246,7 @@ Internal.RegisterServerCommand(Const.CMD_COLONY_KNOWLEDGE_DELTA, function(args)
     if delta.recipeId then
         research.learnedRecipeIds = research.learnedRecipeIds or {}
         research.learnedRecipeIds[#research.learnedRecipeIds + 1] = delta.recipeId
-        table.sort(research.learnedRecipeIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(research.learnedRecipeIds, _compareSort1)
         snapshot.workshop = snapshot.workshop or {}
         snapshot.workshop.knownRecipes = snapshot.workshop.knownRecipes or {}
         if delta.recipe then

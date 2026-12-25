@@ -2,6 +2,10 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local _sortCtx = nil
+
 PNC = PNC or {}
 PNC.FacilityInteractionTargets = PNC.FacilityInteractionTargets or {}
 
@@ -63,6 +67,37 @@ local function fallbackSeatSpots(resource)
     return spots
 end
 
+local function compareSortEntry1(left, right)
+    local leftRequested = _sortCtx.requestedApproachKey ~= ""
+        and tostring(left.approachKey or "") == _sortCtx.requestedApproachKey
+    local rightRequested = _sortCtx.requestedApproachKey ~= ""
+        and tostring(right.approachKey or "") == _sortCtx.requestedApproachKey
+    if leftRequested ~= rightRequested then
+        return leftRequested
+    end
+    local leftDistance = (left.x - _sortCtx.character:getX())
+        * (left.x - _sortCtx.character:getX())
+        + (left.y - _sortCtx.character:getY())
+        * (left.y - _sortCtx.character:getY())
+    local rightDistance = (right.x - _sortCtx.character:getX())
+        * (right.x - _sortCtx.character:getX())
+        + (right.y - _sortCtx.character:getY())
+        * (right.y - _sortCtx.character:getY())
+    return leftDistance < rightDistance
+end
+
+local function compareSortEntry2(left, right)
+    local leftRequested = tostring(left.approachKey or "")
+        == _sortCtx.requestedApproachKey
+    local rightRequested = tostring(right.approachKey or "")
+        == _sortCtx.requestedApproachKey
+    if leftRequested ~= rightRequested then
+        return leftRequested
+    end
+    return tostring(left.approachKey or "")
+        < tostring(right.approachKey or "")
+end
+
 local function resourceSeatTargets(resource, context)
     context = type(context) == "table" and context or {}
     local object = resource.object
@@ -98,36 +133,13 @@ local function resourceSeatTargets(resource, context)
     local includeInvalid = context.includeInvalid == true
     local allowDeferred = context.abstract == true
     if character and character.getX and character.getY then
-        table.sort(spots, function(left, right)
-            local leftRequested = requestedApproachKey ~= ""
-                and tostring(left.approachKey or "") == requestedApproachKey
-            local rightRequested = requestedApproachKey ~= ""
-                and tostring(right.approachKey or "") == requestedApproachKey
-            if leftRequested ~= rightRequested then
-                return leftRequested
-            end
-            local leftDistance = (left.x - character:getX())
-                * (left.x - character:getX())
-                + (left.y - character:getY())
-                * (left.y - character:getY())
-            local rightDistance = (right.x - character:getX())
-                * (right.x - character:getX())
-                + (right.y - character:getY())
-                * (right.y - character:getY())
-            return leftDistance < rightDistance
-        end)
+        _sortCtx = { requestedApproachKey = requestedApproachKey, character = character }
+        PC_Util.sort(spots, compareSortEntry1)
+        _sortCtx = nil
     elseif requestedApproachKey ~= "" then
-        table.sort(spots, function(left, right)
-            local leftRequested = tostring(left.approachKey or "")
-                == requestedApproachKey
-            local rightRequested = tostring(right.approachKey or "")
-                == requestedApproachKey
-            if leftRequested ~= rightRequested then
-                return leftRequested
-            end
-            return tostring(left.approachKey or "")
-                < tostring(right.approachKey or "")
-        end)
+        _sortCtx = { requestedApproachKey = requestedApproachKey }
+        PC_Util.sort(spots, compareSortEntry2)
+        _sortCtx = nil
     end
     local targets = {}
     for index = 1, #spots do

@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Rows = {}
 
 local function text(key, fallback)
@@ -233,13 +234,15 @@ local function appendRoleRows(rows, facility, level, role)
     end
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function buildRoleRows(facility, level)
     local rows = {}
     local roles = {}
     for role, limit in pairs(level and level.componentLimits or {}) do
         if not limit.legacy then roles[#roles + 1] = role end
     end
-    table.sort(roles, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(roles, _compareSort1)
     for roleIndex = 1, #roles do
         appendRoleRows(rows, facility, level, roles[roleIndex])
     end

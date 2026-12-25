@@ -21,6 +21,8 @@
 -- Default/unmodified promoted bystanders return `nil` from Encode() so zero
 -- extra bytes are stored on canonical Core actors.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Codec = require "PNC/Core/Base/PNC_RecordCodec"
 local HealthRepository = require "PNC/Core/Health/PNC_HealthRepository"
 local SkillsRepository = require "PNC/Core/Skills/PNC_SkillsRepository"
@@ -107,6 +109,8 @@ local function pointDiffers(x1, y1, z1, x2, y2, z2)
         or math.abs((tonumber(z1) or 0) - (tonumber(z2) or 0)) > 0.01
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function boundedBooleanOrNumberMap(source, valueKind, maxEntries)
     if type(source) ~= "table" then return nil end
     local keys = {}
@@ -120,7 +124,7 @@ local function boundedBooleanOrNumberMap(source, valueKind, maxEntries)
         end
     end
     if #keys == 0 then return nil end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _sortCmp1)
     local out = {}
     local limit = math.min(#keys, tonumber(maxEntries) or MAX_MAP_ENTRIES)
     for i = 1, limit do
@@ -143,6 +147,8 @@ local function defaultAllowedJobs(record)
     return arch and type(arch.allowedJobs) == "table" and arch.allowedJobs or nil
 end
 
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function sanitizeGeneration(generation)
     if type(generation) ~= "table" then return nil end
     local keys = {}
@@ -155,7 +161,7 @@ local function sanitizeGeneration(generation)
         end
     end
     if #keys == 0 then return nil end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _sortCmp2)
     local out = {}
     local limit = math.min(#keys, MAX_GENERATION_KEYS)
     for i = 1, limit do

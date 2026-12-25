@@ -1,4 +1,6 @@
 -- Declarative participation of semantic acts; no parser or gameplay policy.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Relations = {}
 local acts, compact, count = {}, {}, 0
 local relationPolicies, relationCount = {}, 0
@@ -44,22 +46,28 @@ function Relations.GetCompactType(id)
         semantic = Relations.GetAct(id), sourceTypes = { spec.id } }
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Relations.CompactTypes()
     local ids, output = {}, {}
     for id in pairs(compact) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _sortCmp1)
     for _, id in ipairs(ids) do output[#output + 1] = Relations.GetCompactType(id) end
     return output
 end
+
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Relations.ContextualActs()
     local ids = {}
     for id, metadata in pairs(acts) do
         if #metadata.relations.addresses > 0 then ids[#ids + 1] = id end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _sortCmp2)
     return ids
 end
+
+local function _sortCmp3(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Relations.ContextualRelations()
     local ids, seen = {}, {}
@@ -70,7 +78,7 @@ function Relations.ContextualRelations()
             end
         end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _sortCmp3)
     while #ids > 8 do table.remove(ids) end
     return ids
 end

@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FarmingResearch = PNC.FarmingResearch or {}
 
@@ -46,12 +48,14 @@ function Research.Get(effect)
     return id and Research.EFFECTS[id] or nil
 end
 
+local function _sortCmp1(a, b) return a.id < b.id end
+
 function Research.List()
     local output = {}
     for _, effect in pairs(Research.EFFECTS) do
         output[#output + 1] = effect
     end
-    table.sort(output, function(a, b) return a.id < b.id end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

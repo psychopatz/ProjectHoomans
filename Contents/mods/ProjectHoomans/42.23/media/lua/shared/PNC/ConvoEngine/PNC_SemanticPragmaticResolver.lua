@@ -4,6 +4,17 @@
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local _sortTierOrder = nil
+
+local function comparePragmaticCandidates(a, b)
+    if a.sourceTier ~= b.sourceTier then return _sortTierOrder[a.sourceTier] < _sortTierOrder[b.sourceTier] end
+    if a.sequence ~= b.sequence then return (a.sequence or 0) > (b.sequence or 0) end
+    if a.contextualRelevance ~= b.contextualRelevance then return a.contextualRelevance > b.contextualRelevance end
+    return a.sourceRef < b.sourceRef
+end
+
 local ValueBounds = require "PNC/ConvoEngine/PNC_SemanticValueBounds"
 local Relations = require "PNC/ConvoEngine/Interaction/Relations"
 
@@ -257,12 +268,9 @@ function Resolver.ResolveEvidence(stimulus, evidence)
         end
         if sessionClosed then result.reason = "relation_already_addressed" end
     end
-    table.sort(result.candidates, function(a, b)
-        if a.sourceTier ~= b.sourceTier then return tierOrder[a.sourceTier] < tierOrder[b.sourceTier] end
-        if a.sequence ~= b.sequence then return (a.sequence or 0) > (b.sequence or 0) end
-        if a.contextualRelevance ~= b.contextualRelevance then return a.contextualRelevance > b.contextualRelevance end
-        return a.sourceRef < b.sourceRef
-    end)
+    _sortTierOrder = tierOrder
+    PC_Util.sort(result.candidates, comparePragmaticCandidates)
+    _sortTierOrder = nil
     local selected = result.candidates[1]
     if selected then
         local second = result.candidates[2]

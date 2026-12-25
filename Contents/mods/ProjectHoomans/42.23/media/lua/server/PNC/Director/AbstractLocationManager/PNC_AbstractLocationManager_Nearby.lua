@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AbstractLocations = PNC.AbstractLocations or {}
 PNC.AbstractLocationManagerInternal =
@@ -12,6 +14,11 @@ local Store = PNC.HoomansWorldView
 local Types = PNC.AbstractWorldTypes
 local Config = PNC.DirectorConfig
 local Core = PNC.Core
+
+local function compareByDistanceAsc(a, b)
+    return a.distance == b.distance and a.location.id < b.location.id
+        or a.distance < b.distance
+end
 
 function Locations.GetNearby(x, y, radius, limit)
     Store.EnsureLoaded()
@@ -37,10 +44,7 @@ function Locations.GetNearby(x, y, radius, limit)
             end
         end
     end
-    table.sort(output, function(a, b)
-        return a.distance == b.distance and a.location.id < b.location.id
-            or a.distance < b.distance
-    end)
+    PC_Util.sort(output, compareByDistanceAsc)
     while #output > limit do table.remove(output) end
     return output
 end

@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Service = PNC.FishingService
 local H = Service.Internal
 
@@ -85,6 +87,10 @@ local function spotID(x, y, z)
     return tostring(x) .. ":" .. tostring(y) .. ":" .. tostring(z)
 end
 
+local function compareSortEntry1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function H.DeriveFishingSpots(zone)
     local bounds = H.ZoneBounds(zone)
     local waters = {}
@@ -125,9 +131,7 @@ function H.DeriveFishingSpots(zone)
             end
         end
     end
-    table.sort(zone.fishingSpots, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(zone.fishingSpots, compareSortEntry1)
     zone.valid = zone.waterCount > 0 and zone.landCount > 0
         and #zone.fishingSpots > 0
     if not zone.valid then

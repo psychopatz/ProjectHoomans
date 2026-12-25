@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Discovery = PNC.WorldDiscovery
 Discovery.WorldEntityCache = Discovery.WorldEntityCache or {
     list = nil,
@@ -24,6 +26,11 @@ function Internal.ApproximateCoordinate(value, entityID, axis)
         hash = (hash * 33 + string.byte(token, index)) % 9973
     end
     return tonumber(value) + ((hash % 161) - 80)
+end
+
+local function compareSortEntry1(left, right)
+    if left.kind ~= right.kind then return left.kind < right.kind end
+    return left.entityID < right.entityID
 end
 
 function Discovery.BuildSnapshot(player, result)
@@ -111,10 +118,7 @@ function Discovery.BuildSnapshot(player, result)
             }
         end
     end
-    table.sort(entities, function(left, right)
-        if left.kind ~= right.kind then return left.kind < right.kind end
-        return left.entityID < right.entityID
-    end)
+    PC_Util.sort(entities, compareSortEntry1)
     return {
         state = "known",
         characterUUID = uuid,

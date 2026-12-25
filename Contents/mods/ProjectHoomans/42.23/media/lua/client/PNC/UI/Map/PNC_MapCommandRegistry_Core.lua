@@ -12,6 +12,7 @@ require "PNC/Knowledge/PNC_NPCIdentityPresentation"
 
 local SurvivorWorldClient = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldClient"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 PNC = PNC or {}
 PNC.MapCommands = PNC.MapCommands or {}
@@ -91,20 +92,22 @@ local function setFailure(commandID, reason)
     return false
 end
 
+local function compareProviders(left, right)
+    local leftOrder = tonumber(left.order) or 100
+    local rightOrder = tonumber(right.order) or 100
+    if leftOrder == rightOrder then
+        return tostring(left.id) < tostring(right.id)
+    end
+    return leftOrder < rightOrder
+end
+
 local function rebuildOrder()
     local output = {}
     local _, provider
     for _, provider in pairs(Commands.Providers) do
         output[#output + 1] = provider
     end
-    table.sort(output, function(left, right)
-        local leftOrder = tonumber(left.order) or 100
-        local rightOrder = tonumber(right.order) or 100
-        if leftOrder == rightOrder then
-            return tostring(left.id) < tostring(right.id)
-        end
-        return leftOrder < rightOrder
-    end)
+    PC_Util.sort(output, compareProviders)
     Commands.Ordered = output
 end
 

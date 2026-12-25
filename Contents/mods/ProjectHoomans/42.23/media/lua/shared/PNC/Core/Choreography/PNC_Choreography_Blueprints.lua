@@ -7,6 +7,8 @@
     copy.
 ]]
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
 PNC.Choreography.Blueprints = PNC.Choreography.Blueprints or {}
@@ -252,6 +254,10 @@ function Registry.Get(id)
     return id ~= nil and Registry.Definitions[tostring(id)] or nil
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Registry.List()
     local entries = {}
     local id
@@ -259,9 +265,7 @@ function Registry.List()
     for id, definition in pairs(Registry.Definitions) do
         entries[#entries + 1] = definition
     end
-    table.sort(entries, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(entries, _sortCmp1)
     return entries
 end
 

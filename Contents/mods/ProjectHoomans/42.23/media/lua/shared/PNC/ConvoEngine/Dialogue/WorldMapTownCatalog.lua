@@ -6,6 +6,8 @@
 --   3) Vanilla Knox County coordinate bounds as a lightweight fallback.
 -- Zero ModData persistence, zero per-tick cost, O(1) lookup after first scan.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -136,6 +138,8 @@ local function discoverFromMetaGrid(list, byID, world)
     end
 end
 
+local function _sortCmp1(a, b) return a.id < b.id end
+
 function Catalog.EnsureDiscovered(worldOverride)
     if discovered ~= nil then return discovered, discoveredByID end
     local list = {}
@@ -150,7 +154,7 @@ function Catalog.EnsureDiscovered(worldOverride)
         addTown(list, byID, vt.name, vt, "vanilla")
     end
 
-    table.sort(list, function(a, b) return a.id < b.id end)
+    PC_Util.sort(list, _sortCmp1)
     discovered = list
     discoveredByID = byID
     return discovered, discoveredByID

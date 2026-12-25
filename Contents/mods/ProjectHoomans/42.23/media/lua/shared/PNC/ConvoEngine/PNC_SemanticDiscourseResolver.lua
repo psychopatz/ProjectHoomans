@@ -3,6 +3,8 @@
 -- This layer never reparses raw text. Core owns surface understanding and
 -- candidate generation; Hoomans uses bounded conversation state to select and
 -- annotate the most contextually coherent semantic interpretation.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -458,7 +460,7 @@ function Resolver.Select(bundle, state, context, options, contextResolver)
         end
     end
 
-    table.sort(rows, sortRows)
+    PC_Util.sort(rows, sortRows)
     for index = 1, math.min(#rows, Resolver.MAX_CANDIDATES) do
         local row = rows[index]
         diagnostics.rows[#diagnostics.rows + 1] = {

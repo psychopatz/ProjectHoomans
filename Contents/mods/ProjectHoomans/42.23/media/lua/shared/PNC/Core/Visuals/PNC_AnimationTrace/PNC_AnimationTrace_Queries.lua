@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Trace = PNC.AnimationTrace
 local Internal = Trace.Internal
 
@@ -47,6 +49,10 @@ function Trace.DumpNPC(npcId)
     return lines
 end
 
+local function _sortCmp1(left, right)
+    return left.sequence < right.sequence
+end
+
 function Trace.DumpAll()
     local traces = {}
     local seen = {}
@@ -60,9 +66,7 @@ function Trace.DumpAll()
             traces[#traces + 1] = trace
         end
     end
-    table.sort(traces, function(left, right)
-        return left.sequence < right.sequence
-    end)
+    PC_Util.sort(traces, _sortCmp1)
     for i = 1, #traces do
         traceLines = Internal.DumpLines(traces[i])
         for _, line in ipairs(traceLines) do

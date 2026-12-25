@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Discovery = PNC.WorldDiscovery
 local Internal = Discovery.RadioBroadcastsInternal
 local Types = PNC.WorldDiscoveryTypes
@@ -198,6 +200,14 @@ local function conflictRoll()
         < Discovery.RADIO_CONFLICT_CHANCE
 end
 
+local function compareSortEntry1(left, right)
+    if left.score ~= right.score then return left.score > right.score end
+    if left.entity.kind ~= right.entity.kind then
+        return left.entity.kind < right.entity.kind
+    end
+    return left.entity.entityID < right.entity.entityID
+end
+
 local function pickConflictParticipant(player, entity, primarySpeaker)
     local playerFaction = playerFactionID(player)
     local candidates = {}
@@ -226,13 +236,7 @@ local function pickConflictParticipant(player, entity, primarySpeaker)
         end
     end
     if #candidates == 0 then return nil end
-    table.sort(candidates, function(left, right)
-        if left.score ~= right.score then return left.score > right.score end
-        if left.entity.kind ~= right.entity.kind then
-            return left.entity.kind < right.entity.kind
-        end
-        return left.entity.entityID < right.entity.entityID
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     local bestScore = candidates[1].score
     local best = {}
     for _, candidate in ipairs(candidates) do

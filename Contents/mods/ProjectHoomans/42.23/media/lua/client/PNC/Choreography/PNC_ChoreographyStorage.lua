@@ -4,6 +4,7 @@
 -- maintained by PNC_DefinitionDatabase so NPC and Opera editors share one
 -- discoverable database without sharing a filename namespace.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Core/Definitions/PNC_DefinitionDatabase"
 require "PNC/Core/Choreography/PNC_Choreography_Blueprints"
 
@@ -109,6 +110,10 @@ function Storage.LoadFile(fileName)
     return readDefinition(fileName)
 end
 
+local function _compareSort1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Storage.List()
     local result = {}
     for _, entry in ipairs(Database.List(KIND)) do
@@ -129,9 +134,7 @@ function Storage.List()
             }
         end
     end
-    table.sort(result, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(result, _compareSort1)
     return result
 end
 

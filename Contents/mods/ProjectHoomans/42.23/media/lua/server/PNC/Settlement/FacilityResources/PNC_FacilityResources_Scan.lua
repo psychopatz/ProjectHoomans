@@ -6,6 +6,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FacilityResources = PNC.FacilityResources or {}
 
@@ -21,10 +23,12 @@ local function integer(value, fallback)
     return math.floor(number)
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function sortedKeys(source)
     local keys = {}
     for key, _ in pairs(source or {}) do keys[#keys + 1] = tostring(key) end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, compareStringAsc)
     return keys
 end
 
@@ -62,6 +66,10 @@ end
 
 Resources.Internal = Internal
 Resources.Internal.DescriptorKey = descriptorKey
+
+local function compareStringAsc2(a, b)
+    return tostring(a.resourceKey or "") < tostring(b.resourceKey or "")
+end
 
 local function scanRegion(region, ids)
     local result = { status = "READY", resources = {}, scannedAt = PNC.Core
@@ -158,9 +166,7 @@ local function scanRegion(region, ids)
             end
         end
     end
-    table.sort(result.resources, function(a, b)
-        return tostring(a.resourceKey or "") < tostring(b.resourceKey or "")
-    end)
+    PC_Util.sort(result.resources, compareStringAsc2)
     return result
 end
 

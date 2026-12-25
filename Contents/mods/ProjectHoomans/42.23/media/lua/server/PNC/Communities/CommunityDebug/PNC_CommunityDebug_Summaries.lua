@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CommunityDebug = PNC.CommunityDebug or {}
 PNC.CommunityDebugInternal = PNC.CommunityDebugInternal or {}
@@ -115,6 +117,10 @@ function H.NPCSummary(record)
     }
 end
 
+local function compareSortEntry1(left, right)
+    return left.name < right.name
+end
+
 function H.SelectedMembers(community)
     local output = {}
     if not community then return output end
@@ -125,9 +131,7 @@ function H.SelectedMembers(community)
             output[#output + 1] = H.NPCSummary(record)
         end
     end
-    table.sort(output, function(left, right)
-        return left.name < right.name
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 

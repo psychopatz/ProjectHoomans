@@ -1,5 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FacilityInteractionTargets = PNC.FacilityInteractionTargets or {}
 
@@ -153,6 +155,14 @@ local function facingToward(fromX, fromY, toX, toY)
     return dy >= 0 and "S" or "N"
 end
 
+local function compareSortEntry1(left, right)
+    if left.distance ~= right.distance then
+        return left.distance < right.distance
+    end
+    if left.order ~= right.order then return left.order < right.order end
+    return left.approachKey < right.approachKey
+end
+
 local function workstationEdgeTargets(component, context)
     context = type(context) == "table" and context or {}
     local occupied = workstationOccupiedRegion(component, context)
@@ -201,13 +211,7 @@ local function workstationEdgeTargets(component, context)
         end
         return true
     end)
-    table.sort(candidates, function(left, right)
-        if left.distance ~= right.distance then
-            return left.distance < right.distance
-        end
-        if left.order ~= right.order then return left.order < right.order end
-        return left.approachKey < right.approachKey
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     for _, target in ipairs(candidates) do
         target.distance, target.order = nil, nil
     end

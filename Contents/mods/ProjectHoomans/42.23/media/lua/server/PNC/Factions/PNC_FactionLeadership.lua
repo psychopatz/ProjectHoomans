@@ -8,6 +8,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeR
     return
 end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionLeadership = PNC.FactionLeadership or {}
 
@@ -68,6 +70,16 @@ local function candidateFor(faction, npcID)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.rank ~= right.rank then
+        return left.rank > right.rank
+    end
+    if left.joinedAt ~= right.joinedAt then
+        return left.joinedAt < right.joinedAt
+    end
+    return left.id < right.id
+end
+
 function Leadership.SelectSuccessor(factionID)
     if not Factions or not Factions.Get then return nil end
     local faction = Factions.Get(factionID)
@@ -81,15 +93,7 @@ function Leadership.SelectSuccessor(factionID)
             end
         end
     end
-    table.sort(candidates, function(left, right)
-        if left.rank ~= right.rank then
-            return left.rank > right.rank
-        end
-        if left.joinedAt ~= right.joinedAt then
-            return left.joinedAt < right.joinedAt
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     return candidates[1] and candidates[1].id or nil
 end
 

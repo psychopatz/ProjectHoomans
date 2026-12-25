@@ -1,5 +1,6 @@
 -- Ordered entry point for the faction debug presentation model.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.FactionDebugModel = PNC.FactionDebugModel or {}
 
@@ -34,6 +35,8 @@ function Internal.Row(label, value, tone)
     }
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Internal.EnabledKeys(values)
     local keys = {}
     for key, value in pairs(values or {}) do
@@ -44,7 +47,7 @@ function Internal.EnabledKeys(values)
                 .. "=" .. value
         end
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _compareSort1)
     return #keys > 0 and table.concat(keys, ", ") or "(none)"
 end
 

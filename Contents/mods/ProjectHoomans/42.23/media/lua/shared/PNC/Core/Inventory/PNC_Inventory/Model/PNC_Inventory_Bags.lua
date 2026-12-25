@@ -1,4 +1,6 @@
 -- Equipped-container detection and smart auto-packing into worn/held bags.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Inventory = PNC.Inventory or {}
 PNC.Inventory.Internal = PNC.Inventory.Internal or {}
@@ -26,6 +28,16 @@ end
 
 function Internal.isHandHeldContainer(inv, item)
     return isEquippedHandBag(inv, item)
+end
+
+local function _sortCmp1(a, b)
+    if a.weightReduction ~= b.weightReduction then
+        return a.weightReduction > b.weightReduction
+    end
+    if a.maxWeight ~= b.maxWeight then
+        return a.maxWeight > b.maxWeight
+    end
+    return tostring(a.item.id or "") < tostring(b.item.id or "")
 end
 
 function Internal.getEquippedContainers(inv)
@@ -59,15 +71,7 @@ function Internal.getEquippedContainers(inv)
             end
         end
     end
-    table.sort(output, function(a, b)
-        if a.weightReduction ~= b.weightReduction then
-            return a.weightReduction > b.weightReduction
-        end
-        if a.maxWeight ~= b.maxWeight then
-            return a.maxWeight > b.maxWeight
-        end
-        return tostring(a.item.id or "") < tostring(b.item.id or "")
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

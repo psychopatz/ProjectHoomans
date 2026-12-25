@@ -6,6 +6,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FacilityResources = PNC.FacilityResources or {}
 
@@ -19,6 +21,12 @@ local function firstRegionPoint(region)
     if not bounds then return nil end
     return { x = bounds.minX + 0.5, y = bounds.minY + 0.5,
         z = bounds.minZ }
+end
+
+local function compareSortEntry1(left, right)
+    if left.z ~= right.z then return left.z < right.z end
+    if left.y ~= right.y then return left.y < right.y end
+    return left.x < right.x
 end
 
 local function floorRegionPoint(region, npcId)
@@ -39,11 +47,7 @@ local function floorRegionPoint(region, npcId)
         end
     end
     if #candidates == 0 then return nil end
-    table.sort(candidates, function(left, right)
-        if left.z ~= right.z then return left.z < right.z end
-        if left.y ~= right.y then return left.y < right.y end
-        return left.x < right.x
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     local candidate = candidates[(hash % #candidates) + 1]
     return {
         x = candidate.x + 0.5, y = candidate.y + 0.5, z = candidate.z,
@@ -256,6 +260,16 @@ function Resources.IsValidSleepTarget(resource, target)
         and (resourceKind == "" or resourceKind == "sleep_surface")
 end
 
+local function compareSortEntry2(left, right)
+    local leftPriority = tonumber(left.sleepPriority) or 0
+    local rightPriority = tonumber(right.sleepPriority) or 0
+    if leftPriority ~= rightPriority then
+        return leftPriority > rightPriority
+    end
+    return tostring(left.resourceKey or "")
+        < tostring(right.resourceKey or "")
+end
+
 function Resources.Select(facility, capability, options)
     options = type(options) == "table" and options or {}
     local bindingData = binding(facility, capability)
@@ -263,15 +277,7 @@ function Resources.Select(facility, capability, options)
     local resources, scanStatus = Resources.GetResources(
         facility, bindingData.detectorIds or bindingData.detectorId)
     if tostring(capability or "") == "sleep" then
-        table.sort(resources, function(left, right)
-            local leftPriority = tonumber(left.sleepPriority) or 0
-            local rightPriority = tonumber(right.sleepPriority) or 0
-            if leftPriority ~= rightPriority then
-                return leftPriority > rightPriority
-            end
-            return tostring(left.resourceKey or "")
-                < tostring(right.resourceKey or "")
-        end)
+        PC_Util.sort(resources, compareSortEntry2)
     end
     local requestedKey = tostring(options.resourceKey or "")
     for index = 1, #resources do

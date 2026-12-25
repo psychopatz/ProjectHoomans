@@ -1,6 +1,8 @@
 -- Unified deterministic disposition and affect projection for ConvoEngine.
 -- Read-only: never mutates actor.social.personality, traits, or persistent storage.
 -- Pure Kahlua2-safe Lua 5.1 (no protected calls, zero per-tick loops).
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -235,6 +237,8 @@ local function collectTraitMap(actor, opts)
     return collected
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function deriveBaselineFromContext(actor, opts)
     local base = {}
     local seed = (type(opts) == "table" and (opts.identitySeed or opts.seed))
@@ -259,7 +263,7 @@ local function deriveBaselineFromContext(actor, opts)
             traitIDs[#traitIDs + 1] = traitID
         end
     end
-    table.sort(traitIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(traitIDs, _sortCmp1)
 
     local applied = {}
     local registry = PNC and PNC.NPCTraits or nil

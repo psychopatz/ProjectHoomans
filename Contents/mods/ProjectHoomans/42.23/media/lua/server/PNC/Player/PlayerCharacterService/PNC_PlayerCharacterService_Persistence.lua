@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.PlayerCharacters = PNC.PlayerCharacters or {}
 PNC.PlayerContext = PNC.PlayerContext or {}
@@ -20,6 +22,11 @@ local Reset = PNC.Storage
 
 local MAX_RETIRED_CHARACTERS = 256
 
+local function compareStringAsc(a, b)
+    if a.at ~= b.at then return a.at < b.at end
+    return tostring(a.uuid) < tostring(b.uuid)
+end
+
 local function compactRegistryForSave(reg)
     local normalized = Types.NormalizeRegistry(reg)
     local retired = {}
@@ -34,10 +41,7 @@ local function compactRegistryForSave(reg)
         end
     end
     if #retired > MAX_RETIRED_CHARACTERS then
-        table.sort(retired, function(a, b)
-            if a.at ~= b.at then return a.at < b.at end
-            return tostring(a.uuid) < tostring(b.uuid)
-        end)
+        PC_Util.sort(retired, compareStringAsc)
         local drop = #retired - MAX_RETIRED_CHARACTERS
         for i = 1, drop do
             local deadId = retired[i].uuid

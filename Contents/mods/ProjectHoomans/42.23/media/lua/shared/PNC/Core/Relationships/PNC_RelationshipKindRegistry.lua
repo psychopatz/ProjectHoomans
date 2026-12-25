@@ -3,6 +3,8 @@
 -- This registry is deliberately not a persistence owner. Starting Companion
 -- records continue to store their detailed relationshipKind; dialogue derives
 -- a transient bond class and localized term keys from this metadata.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.RelationshipKinds = PNC.RelationshipKinds or {}
 
@@ -92,6 +94,10 @@ function Registry.GetDefinition(kind)
     return copyDefinition(definitions[normalized(kind)])
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left.kind) < tostring(right.kind)
+end
+
 function Registry.GetDefinitions()
     local output = {}
     for kind, definition in pairs(definitions) do
@@ -99,15 +105,17 @@ function Registry.GetDefinitions()
             output[#output + 1] = copyDefinition(definition)
         end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.kind) < tostring(right.kind)
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 
 -- Normal production catalogs must describe kinds that a live producer can
 -- actually create. Keep GetDefinitions extensible for diagnostics and addon
 -- registration, but give consumers a truthful normal-mode projection.
+local function _sortCmp2(left, right)
+    return tostring(left.kind) < tostring(right.kind)
+end
+
 function Registry.GetProductionDefinitions()
     local output = {}
     for kind, definition in pairs(definitions) do
@@ -117,9 +125,7 @@ function Registry.GetProductionDefinitions()
             output[#output + 1] = copyDefinition(definition)
         end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.kind) < tostring(right.kind)
-    end)
+    PC_Util.sort(output, _sortCmp2)
     return output
 end
 

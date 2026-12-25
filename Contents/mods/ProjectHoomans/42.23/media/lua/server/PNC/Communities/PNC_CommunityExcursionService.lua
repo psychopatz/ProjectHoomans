@@ -6,6 +6,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CommunityExcursionService = PNC.CommunityExcursionService or {}
 
@@ -501,6 +503,10 @@ end
 -- Bounded community-level social projection for local knowledge systems. It
 -- reports only active excursions whose persisted home is this community; it
 -- never scans settlements or resolves routes on behalf of the caller.
+local function compareSortEntry1(left, right)
+    return tostring(left.factionID) < tostring(right.factionID)
+end
+
 function Service.GetCommunityAbsences(communityID, viewer, limit)
     local output = {}
     local requested = math.max(1, math.min(
@@ -526,9 +532,7 @@ function Service.GetCommunityAbsences(communityID, viewer, limit)
             end
         end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.factionID) < tostring(right.factionID)
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 
@@ -1423,6 +1427,8 @@ function Service.RegisterTravelHandlers()
     return true
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Service.PumpPolicies(at, budget)
     local factionIDs = {}
     local processed = 0
@@ -1440,7 +1446,7 @@ function Service.PumpPolicies(at, budget)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(factionIDs, compareStringAsc)
     for index = 1, #factionIDs do
         if processed >= budget then break end
         local faction = factionRecord(factionIDs[index])

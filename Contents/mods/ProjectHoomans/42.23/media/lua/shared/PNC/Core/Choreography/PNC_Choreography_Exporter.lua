@@ -4,6 +4,8 @@
 -- `PNC.Choreography.Blueprints`, plus optional starter AnimSet XML templates
 -- for `anim_vars` tracks using `<m_TrackTimeToVariable>PNC_AnimProgress`.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
 PNC.Choreography.Exporter = PNC.Choreography.Exporter or {}
@@ -43,6 +45,10 @@ end
 
 local serializeValue
 
+local function _sortCmp1(a, b)
+    return tostring(a) < tostring(b)
+end
+
 serializeValue = function(value, indent, depth)
     depth = depth or 0
     if depth > 12 then return "nil" end
@@ -76,9 +82,7 @@ serializeValue = function(value, indent, depth)
         end
     end
     if #keys == 0 then return "{}" end
-    table.sort(keys, function(a, b)
-        return tostring(a) < tostring(b)
-    end)
+    PC_Util.sort(keys, _sortCmp1)
 
     local lines = { "{" }
     for _, k in ipairs(keys) do

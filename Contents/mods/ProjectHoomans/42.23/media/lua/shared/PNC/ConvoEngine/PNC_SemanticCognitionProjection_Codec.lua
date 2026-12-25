@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Projection = require "PNC/ConvoEngine/PNC_SemanticCognitionProjection_Core"
 local Internal = Projection.Internal or {}
 local safeCopy = Internal.safeCopy
@@ -131,6 +133,8 @@ local function decodeScope(scope)
     return output
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function compactNormalized(
     projection,
     replace,
@@ -151,7 +155,7 @@ local function compactNormalized(
     for key, _ in pairs(projection.facts) do
         keys[#keys + 1] = key
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _sortCmp1)
     for index = 1, #keys do
         output.f[index] = encodeFact(projection.facts[keys[index]])
     end

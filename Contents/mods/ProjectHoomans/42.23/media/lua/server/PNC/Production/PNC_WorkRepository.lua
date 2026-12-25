@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.WorkRepository = PNC.WorkRepository or {}
 
@@ -197,6 +199,11 @@ local function checkpointConstructionInputs()
     end
 end
 
+local function compareStringAsc(a, b)
+    if a.at ~= b.at then return a.at < b.at end
+    return tostring(a.id) < tostring(b.id)
+end
+
 function Repository.Save()
     Repository.Load()
     checkpointConstructionInputs()
@@ -219,10 +226,7 @@ function Repository.Save()
         end
     end
     if #terminal > MAX_TERMINAL_WORK_ORDERS then
-        table.sort(terminal, function(a, b)
-            if a.at ~= b.at then return a.at < b.at end
-            return tostring(a.id) < tostring(b.id)
-        end)
+        PC_Util.sort(terminal, compareStringAsc)
         for i = 1, #terminal - MAX_TERMINAL_WORK_ORDERS do
             local dropId = terminal[i].id
             payload.byId[dropId] = nil

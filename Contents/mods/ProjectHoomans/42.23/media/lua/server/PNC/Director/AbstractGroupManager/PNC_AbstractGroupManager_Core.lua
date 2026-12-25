@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AbstractGroups = PNC.AbstractGroups or {}
 PNC.AbstractGroupManagerInternal =
@@ -62,6 +64,8 @@ function H.GroupTypeForFaction(faction)
     return "WANDERER"
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function H.MemberIDs(faction)
     local output = {}
     local coreReg = PsychopatzCore and PsychopatzCore.Actors
@@ -84,7 +88,7 @@ function H.MemberIDs(faction)
             end
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 
@@ -97,13 +101,15 @@ function Groups.Get(groupID)
     return Store.Registry.groupsByID[tostring(groupID or "")]
 end
 
+local function compareByIdAsc(a, b) return a.id < b.id end
+
 function Groups.List()
     Store.EnsureLoaded()
     local output = {}
     for _, group in pairs(Store.Registry.groupsByID) do
         output[#output + 1] = group
     end
-    table.sort(output, function(a, b) return a.id < b.id end)
+    PC_Util.sort(output, compareByIdAsc)
     return output
 end
 

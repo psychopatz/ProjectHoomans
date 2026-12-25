@@ -1,8 +1,32 @@
 -- Runtime read model and bounded adapter seam for InteractionProviders.
 -- Owns no facts, storage, gameplay mutations or text interpretation.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Evidence = { MAX_ROWS = 16, MAX_ADAPTERS = 16, MAX_TERMS = 8 }
 local adapters = {}
 local tiers = { SESSION = 1, TODAY = 2, DURABLE = 3 }
+
+local function compareTerms(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
+end
+
+local function compareAdapters(a, b)
+    if a.sourceTier == b.sourceTier then return a.id < b.id end
+    return tiers[a.sourceTier] < tiers[b.sourceTier]
+end
+
+local function compareEvidenceNewer(a, b)
+    if (a.occurredAt or 0) ~= (b.occurredAt or 0) then return (a.occurredAt or 0) > (b.occurredAt or 0) end
+    if (a.sequence or 0) ~= (b.sequence or 0) then return (a.sequence or 0) > (b.sequence or 0) end
+    if (a.ageHours or math.huge) ~= (b.ageHours or math.huge) then return (a.ageHours or math.huge) < (b.ageHours or math.huge) end
+    return a.sourceRef < b.sourceRef
+end
+
+local function compareEvidenceOutput(a, b)
+    if a.sourceTier ~= b.sourceTier then return tiers[a.sourceTier] < tiers[b.sourceTier] end
+    if a.providerID ~= b.providerID then return a.providerID < b.providerID end
+    return compareEvidenceNewer(a, b)
+end
 
 local function text(value)
     if type(value) ~= "string" or value == "" then return nil end
@@ -24,7 +48,7 @@ local function terms(value)
             output[#output + 1], seen[term] = term, true
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, compareTerms)
     return output
 end
 
@@ -85,10 +109,7 @@ function Evidence.Register(spec)
     end
     if #adapters >= Evidence.MAX_ADAPTERS then return false, "evidence_adapter_limit" end
     adapters[#adapters + 1] = { id = text(spec.id), sourceTier = spec.sourceTier, Query = spec.Query }
-    table.sort(adapters, function(a, b)
-        if a.sourceTier == b.sourceTier then return a.id < b.id end
-        return tiers[a.sourceTier] < tiers[b.sourceTier]
-    end)
+    PC_Util.sort(adapters, compareAdapters)
     return true
 end
 
@@ -100,12 +121,6 @@ function Evidence.Query(context, query)
         relations = terms(query.relations), limit = Evidence.MAX_ROWS }
     local output, diagnostics, seen, buckets = {}, {}, {}, {}
     local matched = 0
-    local function newer(a, b)
-        if (a.occurredAt or 0) ~= (b.occurredAt or 0) then return (a.occurredAt or 0) > (b.occurredAt or 0) end
-        if (a.sequence or 0) ~= (b.sequence or 0) then return (a.sequence or 0) > (b.sequence or 0) end
-        if (a.ageHours or math.huge) ~= (b.ageHours or math.huge) then return (a.ageHours or math.huge) < (b.ageHours or math.huge) end
-        return a.sourceRef < b.sourceRef
-    end
     for index = 1, #adapters do
         local adapter = adapters[index]
         -- Addon-owned callbacks are an external failure boundary. A failed
@@ -128,7 +143,7 @@ function Evidence.Query(context, query)
                 end
             end
         end
-        table.sort(bucket, newer)
+        PC_Util.sort(bucket, compareEvidenceNewer)
         buckets[#buckets + 1] = bucket
         matched = matched + #bucket
         diagnostics[#diagnostics].rowsMatched = #bucket
@@ -143,11 +158,7 @@ function Evidence.Query(context, query)
         end
         if #output >= limit then break end
     end
-    table.sort(output, function(a, b)
-        if a.sourceTier ~= b.sourceTier then return tiers[a.sourceTier] < tiers[b.sourceTier] end
-        if a.providerID ~= b.providerID then return a.providerID < b.providerID end
-        return newer(a, b)
-    end)
+    PC_Util.sort(output, compareEvidenceOutput)
     return { schemaVersion = 1, rows = output, providers = diagnostics, limit = limit,
         truncated = matched > #output, matched = matched }
 end

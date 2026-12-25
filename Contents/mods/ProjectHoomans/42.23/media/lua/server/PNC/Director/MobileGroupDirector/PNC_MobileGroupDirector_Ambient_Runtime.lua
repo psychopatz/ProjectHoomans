@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Director = PNC.MobileGroupDirector
 local H = PNC.MobileGroupDirectorInternal
 local Internal = H.Internal
@@ -23,6 +25,8 @@ local function peekFaction(factionID)
     return Factions and Factions.Get and Factions.Get(factionID) or nil
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function cachedMobileFactionIDs()
     local registry = Factions and Factions.Registry or nil
     local rev = tonumber(registry and registry.revision) or -1
@@ -39,7 +43,7 @@ local function cachedMobileFactionIDs()
             ids[#ids + 1] = factionID
         end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, compareStringAsc)
     H._mobileFactionIDCache = {
         registryRef = registry,
         revision = rev,

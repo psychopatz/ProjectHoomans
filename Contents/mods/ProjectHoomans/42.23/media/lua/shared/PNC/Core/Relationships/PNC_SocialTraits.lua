@@ -1,5 +1,7 @@
 -- Build 42 social-trait catalog, registration, and pure profile resolution.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 if not PsychopatzCore or not PsychopatzCore.Traits then
     require "PsychopatzCore/Traits/PsychopatzTraitRegistry"
 end
@@ -90,6 +92,8 @@ local function normalizedTraitSet(traitSet)
     return output
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function SocialTraits.Fingerprint(traitSet)
     local normalized = normalizedTraitSet(traitSet)
     local ids = {}
@@ -97,7 +101,7 @@ function SocialTraits.Fingerprint(traitSet)
     for id, _ in pairs(normalized) do
         ids[#ids + 1] = id
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _sortCmp1)
     return table.concat(ids, "|")
 end
 

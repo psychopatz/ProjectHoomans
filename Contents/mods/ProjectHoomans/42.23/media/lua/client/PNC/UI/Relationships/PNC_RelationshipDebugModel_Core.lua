@@ -1,5 +1,6 @@
 -- Pure presentation model for the developer relationship inspector.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.RelationshipDebugModel = PNC.RelationshipDebugModel or {}
 
@@ -26,6 +27,8 @@ local function signed(value)
     return string.format("%+.2f", tonumber(value) or 0)
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function mapValue(value)
     local parts = {}
     local keys = {}
@@ -36,7 +39,7 @@ local function mapValue(value)
     for key, _ in pairs(value) do
         keys[#keys + 1] = tostring(key)
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _compareSort1)
     for _, name in ipairs(keys) do
         parts[#parts + 1] = name .. "="
             .. tostring(value[name])
@@ -44,13 +47,15 @@ local function mapValue(value)
     return #parts > 0 and table.concat(parts, ", ") or "(empty)"
 end
 
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function appendMap(rows, prefix, values)
     local keys = {}
     local key
     for key, _ in pairs(values or {}) do
         keys[#keys + 1] = tostring(key)
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _compareSort2)
     for _, name in ipairs(keys) do
         rows[#rows + 1] = row(
             prefix .. " " .. name,
@@ -62,6 +67,8 @@ local function appendMap(rows, prefix, values)
     end
 end
 
+local function _compareSort3(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function enabledKeys(values)
     local keys = {}
     local key
@@ -70,7 +77,7 @@ local function enabledKeys(values)
             keys[#keys + 1] = tostring(key)
         end
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _compareSort3)
     return #keys > 0 and table.concat(keys, ", ") or "(none)"
 end
 
@@ -225,6 +232,13 @@ local function conversationDeltaFor(snapshot, conversationDelta, deltas)
     return nil
 end
 
+local function _compareSort4(left, right)
+    if left.kind ~= right.kind then
+        return left.kind == "current_player"
+    end
+    return left.label < right.label
+end
+
 function Model.BuildTargets(roster, observerNPCID)
     local targets = {
         {
@@ -249,12 +263,7 @@ function Model.BuildTargets(roster, observerNPCID)
             }
         end
     end
-    table.sort(targets, function(left, right)
-        if left.kind ~= right.kind then
-            return left.kind == "current_player"
-        end
-        return left.label < right.label
-    end)
+    PC_Util.sort(targets, _compareSort4)
     return targets
 end
 

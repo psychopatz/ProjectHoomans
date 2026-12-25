@@ -2,6 +2,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Factions = PNC.Factions
 local Internal = Factions.Internal
 local Core = PNC.Core
@@ -191,6 +193,8 @@ function Factions.MarkTerritorialTollFaction(factionID, reason)
     return true, "territorial_toll_enabled", Internal.copy(faction)
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Factions.ReconcileTerritorialLooterFactions()
     if not Internal.authority() then return 0, "not_authority" end
     Factions.EnsureLoaded()
@@ -237,7 +241,7 @@ function Factions.ReconcileTerritorialLooterFactions()
             end
         end
     end
-    table.sort(candidates, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(candidates, compareStringAsc)
     for _, factionID in ipairs(candidates) do
         Factions.MarkTerritorialTollFaction(
             factionID,

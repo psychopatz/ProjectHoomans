@@ -1,5 +1,6 @@
 -- Presentation-neutral model for the authority-owned unique NPC registry.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.UniqueNPCDebugModel = PNC.UniqueNPCDebugModel or {}
 
@@ -18,13 +19,15 @@ local function scalar(value)
     return tostring(value)
 end
 
+local function _compareSort1(left, right)
+    return tostring(left) < tostring(right)
+end
+
 local function sortedKeys(values)
     local keys = {}
     if type(values) ~= "table" then return keys end
     for key in pairs(values) do keys[#keys + 1] = key end
-    table.sort(keys, function(left, right)
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(keys, _compareSort1)
     return keys
 end
 

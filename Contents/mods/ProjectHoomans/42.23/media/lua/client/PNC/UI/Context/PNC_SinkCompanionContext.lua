@@ -2,6 +2,7 @@
 -- validity, ownership, combat state, and approach geometry are rechecked by
 -- the authoritative action handler.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.SinkCompanionContext = PNC.SinkCompanionContext or {}
 
@@ -66,6 +67,11 @@ local function companionName(record)
     return tostring(record and (record.name or record.id) or "Companion")
 end
 
+local function _compareSort1(a, b)
+    if a.name ~= b.name then return a.name < b.name end
+    return a.id < b.id
+end
+
 local function commandableCompanions(player)
     local commands = PNC.CompanionCommands
     local authority = PNC.ClientCompanionAuthority
@@ -89,10 +95,7 @@ local function commandableCompanions(player)
             }
         end
     end
-    table.sort(output, function(a, b)
-        if a.name ~= b.name then return a.name < b.name end
-        return a.id < b.id
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

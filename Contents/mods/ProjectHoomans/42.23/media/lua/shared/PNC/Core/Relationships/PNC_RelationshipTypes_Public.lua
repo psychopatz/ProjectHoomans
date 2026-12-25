@@ -1,5 +1,7 @@
 -- Relationship and social-state public constructors.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.RelationshipTypes = PNC.RelationshipTypes or {}
 local Types = PNC.RelationshipTypes
@@ -83,6 +85,13 @@ local function normalizeBond(value)
     }
 end
 
+local function _sortCmp1(left, right)
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt < right.createdAt
+    end
+    return left.id < right.id
+end
+
 local function normalizeMemories(value)
     local byID = {}
     local output = {}
@@ -106,12 +115,7 @@ local function normalizeMemories(value)
     for _, memory in pairs(byID) do
         output[#output + 1] = memory
     end
-    table.sort(output, function(left, right)
-        if left.createdAt ~= right.createdAt then
-            return left.createdAt < right.createdAt
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

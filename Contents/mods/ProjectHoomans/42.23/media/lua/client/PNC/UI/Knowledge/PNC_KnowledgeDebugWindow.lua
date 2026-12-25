@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/UI/PsychopatzUI"
 require "ISUI/ISComboBox"
 require "PNC/UI/Knowledge/PNC_KnowledgePresentation"
@@ -92,13 +93,15 @@ function ISPNCKnowledgeDebugWindow:getFilter()
         providerID = self.providerCombo and self.providerCombo:getOptionData(self.providerCombo.selected) or "all",
         showTruth = self.showTruth }
 end
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function ISPNCKnowledgeDebugWindow:rebuildFilters(snapshot)
     local categories, providers = { all = true }, { all = true }
     for _, row in ipairs(snapshot and snapshot.rows or {}) do categories[row.category or "other"] = true; providers[row.providerID or "unknown"] = true end
     for _, spec in ipairs({ { combo = self.categoryCombo, values = categories }, { combo = self.providerCombo, values = providers } }) do
         local current = spec.combo:getOptionData(spec.combo.selected) or "all"
         spec.combo:clear()
-        local values = {}; for value in pairs(spec.values) do values[#values + 1] = value end; table.sort(values, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        local values = {}; for value in pairs(spec.values) do values[#values + 1] = value end; PC_Util.sort(values, _compareSort1)
         for _, value in ipairs(values) do spec.combo:addOptionWithData(value, value) end
         spec.combo:selectData(spec.values[current] and current or "all")
     end
@@ -116,6 +119,8 @@ function ISPNCKnowledgeDebugWindow:refresh()
     if #self.currentRows > 0 then self.rows.selected = 1 end
     self:refreshDetails()
 end
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function ISPNCKnowledgeDebugWindow:refreshDetails()
     local row = self:getSelected()
     clearList(self.details)
@@ -126,7 +131,7 @@ function ISPNCKnowledgeDebugWindow:refreshDetails()
         { "Value type", raw.valueType or "unknown" }, { "Privacy", row.privacy }, { "Truth", self.showTruth and row.truth or "Hidden" },
         { "Player knows", row.known }, { "Status", row.status }, { "Evidence", tostring(row.evidenceCount) },
         { "Familiarity minimum", tostring(raw.discovery and raw.discovery.minimumFamiliarity or 0) },
-        { "Capabilities", table.concat((function() local keys = {}; for key, enabled in pairs(raw.capabilities or {}) do if enabled then keys[#keys + 1] = key end end; table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end); return keys end)(), ", ") },
+        { "Capabilities", table.concat((function() local keys = {}; for key, enabled in pairs(raw.capabilities or {}) do if enabled then keys[#keys + 1] = key end end; PC_Util.sort(keys, _compareSort2); return keys end)(), ", ") },
     }) do self.details:addItem(item[1], { label = item[1], value = item[2] }) end
     for _, evidence in ipairs(raw.evidence or {}) do
         local direction = (tonumber(evidence.direction) or 0) > 0 and "+" or (tonumber(evidence.direction) or 0) < 0 and "-" or "0"

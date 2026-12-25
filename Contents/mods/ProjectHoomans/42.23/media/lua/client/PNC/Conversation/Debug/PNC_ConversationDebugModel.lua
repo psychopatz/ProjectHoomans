@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 PNC.ConversationDebugModel = PNC.ConversationDebugModel or {}
@@ -115,6 +116,8 @@ local function blockUsesGate(block, wanted)
     return false
 end
 
+local function _compareSort1(a, b) return a.id < b.id end
+
 function Model.List(filters, context)
     filters = type(filters) == "table" and filters or {}
     context = Model.NormalizeContext(context)
@@ -193,9 +196,11 @@ function Model.List(filters, context)
             }
         end
     end
-    table.sort(output, function(a, b) return a.id < b.id end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
+
+local function _compareSort2(a, b) return a.id < b.id end
 
 function Model.Inspect(blockID, context)
     local block = Registry.GetBlock(blockID)
@@ -241,7 +246,7 @@ function Model.Inspect(blockID, context)
         end
         nodes[#nodes + 1] = nodeValue
     end
-    table.sort(nodes, function(a, b) return a.id < b.id end)
+    PC_Util.sort(nodes, _compareSort2)
     return {
         block = block,
         eligible = eligible == true,

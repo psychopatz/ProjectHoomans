@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.RelationshipDebug = PNC.RelationshipDebug or {}
 PNC.RelationshipDebug.Internal = PNC.RelationshipDebug.Internal or {}
@@ -20,6 +22,13 @@ local personalitySnapshot = Internal.personalitySnapshot
 local factionSnapshot = Internal.factionSnapshot
 local playerFactionSnapshot = Internal.playerFactionSnapshot
 local actionSnapshot = Internal.actionSnapshot
+
+local function compareSortEntry1(left, right)
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt > right.createdAt
+    end
+    return tostring(left.id) < tostring(right.id)
+end
 
 function Debug.BuildSnapshot(
     observerNPCID,
@@ -68,12 +77,7 @@ function Debug.BuildSnapshot(
         memories[#memories + 1] =
             memorySnapshot(relationship.memories[index], at)
     end
-    table.sort(memories, function(left, right)
-        if left.createdAt ~= right.createdAt then
-            return left.createdAt > right.createdAt
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(memories, compareSortEntry1)
     local journal = relationship.interactionJournal or {}
     local journalStart = math.max(1, #journal - 79)
     for index = journalStart, #journal do

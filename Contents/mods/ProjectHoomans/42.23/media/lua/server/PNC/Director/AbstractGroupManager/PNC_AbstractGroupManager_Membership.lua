@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AbstractGroups = PNC.AbstractGroups or {}
 PNC.AbstractGroupManagerInternal =
@@ -14,6 +16,8 @@ local Config = PNC.DirectorConfig
 local Locations = PNC.AbstractLocations
 local Core = PNC.Core
 local Const = PNC.Const
+
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function recoverMembersFromCoreActors(group)
     local coreActors = PsychopatzCore and PsychopatzCore.Actors or nil
@@ -40,7 +44,7 @@ local function recoverMembersFromCoreActors(group)
             end
         end
     end
-    table.sort(recovered, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(recovered, compareStringAsc)
     return recovered
 end
 
@@ -75,7 +79,7 @@ function Groups.ReconcileMembers(groupOrID, faction)
         if #ids == 0 then
             ids = recoverMembersFromCoreActors(group)
         end
-        table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(ids, compareStringAsc)
     else
         ids = faction and H.MemberIDs(faction) or {}
         if #ids == 0 then

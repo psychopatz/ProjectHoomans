@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ContextHub = PNC.ContextHub or {}
 
@@ -30,6 +31,8 @@ local function woundsFor(entry)
     return body and body.wounds or {}
 end
 
+local function _compareSort1(left, right) return left.label < right.label end
+
 local function openWounds(entry)
     local output = {}
     local partId
@@ -44,7 +47,7 @@ local function openWounds(entry)
             }
         end
     end
-    table.sort(output, function(left, right) return left.label < right.label end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

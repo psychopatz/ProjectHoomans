@@ -4,6 +4,8 @@
 -- orders. It gives the client, server, and dialogue layer one small shape for
 -- describing a room or a campfire without retaining Java objects.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -252,14 +254,16 @@ function CampSite.ResolveRoomType(value)
     return nil
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function CampSite.RoomTypesList()
     local output = {}
     for _, definition in pairs(CampSite.RoomTypes) do
         output[#output + 1] = definition
     end
-    table.sort(output, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

@@ -1,6 +1,10 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local _sortCtx = nil
+
 -- Need profiling and deterministic zone assignment scoring.
 local Service = PNC.CampZoneService
 local Internal = Service.Internal
@@ -36,6 +40,15 @@ local function evaluateNeed(definitions, record, id)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.critical ~= right.critical then return left.critical end
+    if left.urgency ~= right.urgency then
+        return left.urgency > right.urgency
+    end
+    if left.value ~= right.value then return left.value > right.value end
+    return tostring(left.id) < tostring(right.id)
+end
+
 local function needProfile(record)
     local definitions = PNC.NeedFacilityTriggerDefinitions
     local candidates = {}
@@ -45,14 +58,7 @@ local function needProfile(record)
         candidate = evaluateNeed(definitions, record, NEED_ORDER[index])
         if candidate then candidates[#candidates + 1] = candidate end
     end
-    table.sort(candidates, function(left, right)
-        if left.critical ~= right.critical then return left.critical end
-        if left.urgency ~= right.urgency then
-            return left.urgency > right.urgency
-        end
-        if left.value ~= right.value then return left.value > right.value end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     best = candidates[1]
     if best then
         best.reason = "need_" .. tostring(best.kind)
@@ -137,18 +143,22 @@ local function bestZone(profile, directory, occupancy, rootSite)
     return best, bestScore, hasMatch
 end
 
+local function compareSortEntry2(left, right)
+    local leftProfile = _sortCtx.profiles[tostring(left.id or "")]
+    local rightProfile = _sortCtx.profiles[tostring(right.id or "")]
+    if leftProfile.critical ~= rightProfile.critical then
+        return leftProfile.critical
+    end
+    if leftProfile.urgency ~= rightProfile.urgency then
+        return leftProfile.urgency > rightProfile.urgency
+    end
+    return tostring(left.id or "") < tostring(right.id or "")
+end
+
 local function sortRecords(records, profiles)
-    table.sort(records, function(left, right)
-        local leftProfile = profiles[tostring(left.id or "")]
-        local rightProfile = profiles[tostring(right.id or "")]
-        if leftProfile.critical ~= rightProfile.critical then
-            return leftProfile.critical
-        end
-        if leftProfile.urgency ~= rightProfile.urgency then
-            return leftProfile.urgency > rightProfile.urgency
-        end
-        return tostring(left.id or "") < tostring(right.id or "")
-    end)
+    _sortCtx = { profiles = profiles }
+    PC_Util.sort(records, compareSortEntry2)
+    _sortCtx = nil
 end
 
 Internal.evaluateNeed = evaluateNeed

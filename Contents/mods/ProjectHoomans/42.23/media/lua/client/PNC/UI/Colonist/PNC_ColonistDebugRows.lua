@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Shared = require "PNC/UI/Shared/PNC_ColonyUIShared"
 
 local Rows = {}
@@ -16,6 +17,10 @@ local function getComponent(window, component)
         component = window.tabComponents.debug
     end
     return component or (window and window.debugComponent)
+end
+
+local function _compareSort1(left, right)
+    return tostring(left.id or "") < tostring(right.id or "")
 end
 
 function Rows.SyncFacilities(window, snapshot, component)
@@ -37,9 +42,7 @@ function Rows.SyncFacilities(window, snapshot, component)
         for _, component in ipairs(facility.components or {}) do
             components[#components + 1] = component
         end
-        table.sort(components, function(left, right)
-            return tostring(left.id or "") < tostring(right.id or "")
-        end)
+        PC_Util.sort(components, _compareSort1)
         for _, component in ipairs(components) do
             optionIndex = optionIndex + 1
             local key = tostring(facility.id or "") .. ":"

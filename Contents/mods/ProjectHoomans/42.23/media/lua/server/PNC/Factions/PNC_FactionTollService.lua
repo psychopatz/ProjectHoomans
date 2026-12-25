@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionTolls = PNC.FactionTolls or {}
 
@@ -27,6 +29,8 @@ local DEMAND_LIFETIME_HOURS = 0.05
 local DEPARTURE_GRACE_HOURS = 0.02
 local PAID_PACIFICATION_HOURS = 24
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function H.RepresentativeNPCID(factionID)
     local faction = Factions.Registry.byID[factionID]
     if not faction then return nil end
@@ -44,7 +48,7 @@ function H.RepresentativeNPCID(factionID)
             members[#members + 1] = npcID
         end
     end
-    table.sort(members, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(members, compareStringAsc)
     return members[1]
 end
 

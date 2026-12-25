@@ -6,6 +6,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Server = PNC.Server or {}
 PNC.Server.TickRegistry = PNC.Server.TickRegistry or {}
@@ -23,6 +25,13 @@ local function normalizePhase(phase)
     return "finish"
 end
 
+local function compareSortEntry1(left, right)
+    if left.priority ~= right.priority then
+        return left.priority < right.priority
+    end
+    return left.id < right.id
+end
+
 local function rebuildOrder(phase)
     local list = {}
     for _, entry in pairs(Registry.Pumps) do
@@ -30,12 +39,7 @@ local function rebuildOrder(phase)
             list[#list + 1] = entry
         end
     end
-    table.sort(list, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority < right.priority
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(list, compareSortEntry1)
     Registry.Order[phase] = list
     Registry._dirty[phase] = false
     return list
@@ -76,6 +80,8 @@ function Registry.Unregister(id)
     return true
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Registry.List(phase)
     if phase ~= nil then
         phase = normalizePhase(phase)
@@ -87,7 +93,7 @@ function Registry.List(phase)
     end
     local out = {}
     for id, _ in pairs(Registry.Pumps) do out[#out + 1] = id end
-    table.sort(out, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(out, compareStringAsc)
     return out
 end
 

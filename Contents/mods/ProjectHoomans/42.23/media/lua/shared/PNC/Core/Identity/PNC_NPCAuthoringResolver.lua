@@ -4,6 +4,29 @@
 -- consumers.  Its trace is intentionally data-only so normal UI and debug
 -- inspection can consume the same bounded explanation.
 
+local function sortList(list, comp)
+    local u = PsychopatzCore and PsychopatzCore.Util
+    if u and type(u.sort) == "function" then return u.sort(list, comp) end
+    local ok, mod = pcall(require, "PsychopatzCore/Collections/PC_Util")
+    if ok and type(mod) == "table" and type(mod.sort) == "function" then
+        return mod.sort(list, comp)
+    end
+    if PNC and PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, comp)
+    end
+    local n = type(list) == "table" and #list or 0
+    for i = 2, n do
+        local v = list[i]
+        local j = i - 1
+        while j >= 1 and (comp and comp(v, list[j]) or (not comp and v < list[j])) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = v
+    end
+    return list
+end
+
 PNC = PNC or {}
 PNC.NPCAuthoringResolver = PNC.NPCAuthoringResolver or {}
 
@@ -544,13 +567,15 @@ function Resolver.AttachIdentityTrace(trace, identity)
     return output
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Resolver.BuildResolutionSummary(trace, limit)
     local output = {}
     local fields = trace and trace.fields or {}
     local ids = {}
     local maximum = math.max(1, math.floor(tonumber(limit) or 64))
     for fieldID in pairs(fields) do ids[#ids + 1] = fieldID end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    sortList(ids, _sortCmp1)
     for index = 1, math.min(#ids, maximum) do
         output[#output + 1] = copy(fields[ids[index]])
     end

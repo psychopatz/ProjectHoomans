@@ -185,12 +185,7 @@ local function selectSpacedSlots(tiles, maxSlots)
     sortCenterX = sumX / #tiles
     sortCenterY = sumY / #tiles
 
-    local util = PsychopatzCore and PsychopatzCore.Util or nil
-    if util and type(util.sort) == "function" then
-        util.sort(tiles, compareSlotTiles)
-    else
-        table.sort(tiles, compareSlotTiles)
-    end
+    PCUtil.sort(tiles, compareSlotTiles)
 
     local selected = {}
     local pickedIdx = {}

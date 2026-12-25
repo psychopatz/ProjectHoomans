@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Tasking = PNC.Tasking or {}
 PNC.Tasking.Claims = PNC.Tasking.Claims or {}
@@ -41,15 +43,17 @@ local function copyShallow(tbl)
     return out
 end
 
+local function compareStringAsc(a, b)
+    return tostring(a) < tostring(b)
+end
+
 local function snapshotKeys(tbl)
     local keys = {}
     if type(tbl) ~= "table" then return keys end
     for key in pairs(tbl) do
         keys[#keys + 1] = key
     end
-    table.sort(keys, function(a, b)
-        return tostring(a) < tostring(b)
-    end)
+    PC_Util.sort(keys, compareStringAsc)
     return keys
 end
 

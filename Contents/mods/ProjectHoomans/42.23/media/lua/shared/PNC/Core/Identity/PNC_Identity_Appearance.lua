@@ -8,6 +8,8 @@
     itemState visual metadata.
 ]]
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Identity = PNC.Identity or {}
 PNC.Identity.Appearance = PNC.Identity.Appearance or {}
@@ -382,6 +384,8 @@ function Appearance.CaptureItemSpec(item, fallbackSlot)
     }
 end
 
+local function _sortCmp1(left, right) return left.text < right.text end
+
 local function signatureValue(value, output, seen)
     output = output or {}
     seen = seen or {}
@@ -398,7 +402,7 @@ local function signatureValue(value, output, seen)
     for key in pairs(value) do
         keys[#keys + 1] = { raw = key, text = tostring(key) }
     end
-    table.sort(keys, function(left, right) return left.text < right.text end)
+    PC_Util.sort(keys, _sortCmp1)
     for _, entry in ipairs(keys) do
         output[#output + 1] = entry.text
         signatureValue(value[entry.raw], output, seen)

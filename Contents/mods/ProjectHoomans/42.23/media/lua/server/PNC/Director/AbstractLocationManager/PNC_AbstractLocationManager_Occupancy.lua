@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AbstractLocations = PNC.AbstractLocations or {}
 PNC.AbstractLocationManagerInternal =
@@ -76,6 +78,8 @@ function Locations.Arrive(group, at, plannedDepartureAt)
     return location, "arrived"
 end
 
+local function compareByGroupIdAsc(a, b) return a.groupId < b.groupId end
+
 function Locations.GetGroupOccupants(locationOrID, excludeGroupID)
     local location = type(locationOrID) == "table" and locationOrID
         or Locations.Get(locationOrID)
@@ -85,7 +89,7 @@ function Locations.GetGroupOccupants(locationOrID, excludeGroupID)
             output[#output + 1] = { groupId = groupID, visit = visit }
         end
     end
-    table.sort(output, function(a, b) return a.groupId < b.groupId end)
+    PC_Util.sort(output, compareByGroupIdAsc)
     return output
 end
 

@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.MedicalCareService = PNC.MedicalCareService or {}
 
@@ -236,6 +238,13 @@ function Service.Get(id)
     return copy(Repository.Get(id))
 end
 
+local function compareSortEntry1(left, right)
+    if left.priority ~= right.priority then
+        return left.priority > right.priority
+    end
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Service.List(includeTerminal)
     Repository.Load()
     local output = {}
@@ -244,12 +253,7 @@ function Service.List(includeTerminal)
             output[#output + 1] = copy(task)
         end
     end
-    table.sort(output, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority > right.priority
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 
@@ -456,6 +460,8 @@ function Service.Requeue(id, reason, retryDelayMs)
     return true, copy(task)
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Service.OnNPCDeath(npcID)
     local key = tostring(npcID or "")
     if key == "" or type(Repository.State) ~= "table"
@@ -467,7 +473,7 @@ function Service.OnNPCDeath(npcID)
     for id in pairs(Repository.State.byId) do
         ids[#ids + 1] = id
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, compareStringAsc)
     local affected = 0
     for _, id in ipairs(ids) do
         local task = Repository.State.byId[id]

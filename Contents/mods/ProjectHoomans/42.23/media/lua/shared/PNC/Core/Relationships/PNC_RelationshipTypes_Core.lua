@@ -1,5 +1,7 @@
 -- Relationship type primitive sanitizers.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.RelationshipTypes = PNC.RelationshipTypes or {}
 
@@ -128,6 +130,8 @@ local function normalizeSaturationMap(value)
     return output
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function normalizeStringList(value, maximum)
     local seen = {}
     local output = {}
@@ -159,7 +163,7 @@ local function normalizeStringList(value, maximum)
             end
         end
     end
-    table.sort(extras, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(extras, _sortCmp1)
     for index = 1, #extras do
         item = extras[index]
         item = normalizeRequiredString(item)

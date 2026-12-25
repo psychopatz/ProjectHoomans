@@ -1,5 +1,6 @@
 -- Compatibility and load-order hub for animation assignment and summaries.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ChoreographyDebugModel = PNC.ChoreographyDebugModel or {}
 
@@ -157,6 +158,8 @@ local State = Internal.State or Model.State
 local actorDefinition = Internal.actorDefinition
 local trackForBeat = Internal.trackForBeat
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Model.GetSelectionSummary(actorID)
     local beat = Model.GetSelectedBeat()
     actorID = tostring(actorID or State.selectedActorID or "")
@@ -176,7 +179,7 @@ function Model.GetSelectionSummary(actorID)
             variants[#variants + 1] = tostring(kind) .. ":"
                 .. tostring(variant.bump or variant.action or "-")
         end
-        table.sort(variants, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(variants, _compareSort1)
         return table.concat(variants, " | ")
     end
     return tostring(track.bump or "-") .. " / " .. tostring(track.anim or "-")

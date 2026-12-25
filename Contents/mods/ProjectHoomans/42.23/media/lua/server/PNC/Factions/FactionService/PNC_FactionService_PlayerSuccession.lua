@@ -2,6 +2,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Factions = PNC.Factions
 local Internal = Factions.Internal
 local Core = PNC.Core
@@ -9,6 +11,8 @@ local Constants = PNC.FactionConstants
 local Types = PNC.FactionTypes
 local Archetypes = PNC.FactionArchetypes
 local EntityRef = PNC.EntityRef
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Internal.convertPlayerFactionToRefugees(
     faction,
     formerOwnerKey,
@@ -22,7 +26,7 @@ function Internal.convertPlayerFactionToRefugees(
             livingMembers[#livingMembers + 1] = npcID
         end
     end
-    table.sort(livingMembers, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(livingMembers, compareStringAsc)
 
     Factions.Registry.byArchetype[previousArchetypeID] =
         Factions.Registry.byArchetype[previousArchetypeID]
@@ -195,6 +199,13 @@ function Internal.AnnounceLeaderLost(
     return true
 end
 
+local function compareSortEntry2(left, right)
+    if left.factionID ~= right.factionID then
+        return left.factionID < right.factionID
+    end
+    return left.playerKey < right.playerKey
+end
+
 function Factions.ReconcilePlayerMemberships(worldAgeHours)
     if not Internal.authority() then return 0, "not_authority" end
     if not Factions.Loaded then Factions.EnsureLoaded() end
@@ -218,12 +229,7 @@ function Factions.ReconcilePlayerMemberships(worldAgeHours)
             end
         end
     end
-    table.sort(removals, function(left, right)
-        if left.factionID ~= right.factionID then
-            return left.factionID < right.factionID
-        end
-        return left.playerKey < right.playerKey
-    end)
+    PC_Util.sort(removals, compareSortEntry2)
     local changed = 0
     for _, item in ipairs(removals) do
         local ok = Factions.HandlePlayerCharacterDeath(

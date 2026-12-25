@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Communities = PNC.Communities or {}
 PNC.Communities.Internal = PNC.Communities.Internal or {}
@@ -231,12 +233,14 @@ local function releaseSiteOccupancy(community, at)
     return true
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function sortedMemberIDs(community)
     local ids = {}
     for npcID, present in pairs(community.memberIDs or {}) do
         if present == true then ids[#ids + 1] = npcID end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, compareStringAsc)
     return ids
 end
 

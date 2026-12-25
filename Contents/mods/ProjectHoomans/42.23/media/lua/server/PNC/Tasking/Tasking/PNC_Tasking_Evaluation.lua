@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Tasking = PNC.Tasking
 local Priority = PNC.TaskPriority
 local Leases = PNC.TaskLeaseService
@@ -116,6 +118,13 @@ local cachedDomainList = nil
 local cachedDomainCount = -1
 local cachedProvidersRef = nil
 
+local function compareStringAsc(a, b)
+    local ra = EMERGENCY_DOMAINS[a] or 100
+    local rb = EMERGENCY_DOMAINS[b] or 100
+    if ra ~= rb then return ra < rb end
+    return tostring(a) < tostring(b)
+end
+
 local function sortedProviderDomains(providers)
     local count = 0
     for _ in pairs(providers) do count = count + 1 end
@@ -128,12 +137,7 @@ local function sortedProviderDomains(providers)
     for domain in pairs(providers) do
         domains[#domains + 1] = domain
     end
-    table.sort(domains, function(a, b)
-        local ra = EMERGENCY_DOMAINS[a] or 100
-        local rb = EMERGENCY_DOMAINS[b] or 100
-        if ra ~= rb then return ra < rb end
-        return tostring(a) < tostring(b)
-    end)
+    PC_Util.sort(domains, compareStringAsc)
     cachedDomainList = domains
     cachedDomainCount = count
     cachedProvidersRef = providers
@@ -213,7 +217,7 @@ function H.Collect(record)
         if coreUtil and type(coreUtil.sort) == "function" then
             coreUtil.sort(candidates, H._compareCandidateIntents)
         else
-            table.sort(candidates, H._compareCandidateIntents)
+            PC_Util.sort(candidates, H._compareCandidateIntents)
         end
     end
     return candidates, failures

@@ -8,6 +8,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CarryService = PNC.CarryService or {}
 
@@ -128,7 +130,7 @@ local function sortList(list, cmp)
     if PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort then
         PsychopatzCore.Util.sort(list, cmp)
     else
-        table.sort(list, cmp)
+        PC_Util.sort(list, cmp)
     end
 end
 

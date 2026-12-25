@@ -3,6 +3,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.WorldKnowledgeDebug = PNC.WorldKnowledgeDebug or {}
 
@@ -101,6 +103,16 @@ end
 local function addConsumerEvidence(output, maximum, entry)
     if #output >= maximum or type(entry) ~= "table" then return end
     output[#output + 1] = entry
+end
+
+local function compareSortEntry1(left, right)
+    if left.factID ~= right.factID then
+        return tostring(left.factID) < tostring(right.factID)
+    end
+    if left.role ~= right.role then
+        return tostring(left.role) < tostring(right.role)
+    end
+    return tostring(left.system) < tostring(right.system)
 end
 
 local function buildConsumerEvidence(knowledgeState, facts, context, trace, maximum)
@@ -210,16 +222,12 @@ local function buildConsumerEvidence(knowledgeState, facts, context, trace, maxi
         end
     end
 
-    table.sort(output, function(left, right)
-        if left.factID ~= right.factID then
-            return tostring(left.factID) < tostring(right.factID)
-        end
-        if left.role ~= right.role then
-            return tostring(left.role) < tostring(right.role)
-        end
-        return tostring(left.system) < tostring(right.system)
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
+end
+
+local function compareSortEntry2(left, right)
+    return tostring(left.actorID) < tostring(right.actorID)
 end
 
 local function buildActorRows(state, selectedID, maximum)
@@ -231,9 +239,7 @@ local function buildActorRows(state, selectedID, maximum)
             referenceCount = entry and entry.order and #entry.order or 0,
         }
     end
-    table.sort(rows, function(left, right)
-        return tostring(left.actorID) < tostring(right.actorID)
-    end)
+    PC_Util.sort(rows, compareSortEntry2)
     while #rows > maximum do table.remove(rows) end
     return rows
 end

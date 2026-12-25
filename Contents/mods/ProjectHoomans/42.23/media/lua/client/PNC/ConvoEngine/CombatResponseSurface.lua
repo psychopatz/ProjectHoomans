@@ -2,6 +2,7 @@
 -- conversation UI is closed. The surface owns no semantic/action decisions:
 -- rows come from DialogueSuggestions and clicks return through
 -- DialogueInput.SubmitSemanticFrame.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -204,6 +205,10 @@ local function buildTransientView(receive, lifecycle)
     return view, context
 end
 
+local function _compareSort1(a, b)
+    return (a.rank or 0) < (b.rank or 0)
+end
+
 local function rowsForProjection(projection, wanted, eventRef, identityPrompt)
     local rows = {}
     for _, candidate in ipairs(
@@ -234,9 +239,7 @@ local function rowsForProjection(projection, wanted, eventRef, identityPrompt)
             }
         end
     end
-    table.sort(rows, function(a, b)
-        return (a.rank or 0) < (b.rank or 0)
-    end)
+    PC_Util.sort(rows, _compareSort1)
     return rows
 end
 

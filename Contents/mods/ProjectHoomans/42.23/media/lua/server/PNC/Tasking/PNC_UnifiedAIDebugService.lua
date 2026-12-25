@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.UnifiedAIDebugService = PNC.UnifiedAIDebugService or {}
 
@@ -23,6 +25,11 @@ local function resolveShockBus()
         end
     end
     return nil
+end
+
+local function compareByDistSqAsc(a, b)
+    if a.distSq ~= b.distSq then return a.distSq < b.distSq end
+    return a.id < b.id
 end
 
 local function collectLiveNPCs(player)
@@ -51,10 +58,7 @@ local function collectLiveNPCs(player)
             }
         end
     end
-    table.sort(out, function(a, b)
-        if a.distSq ~= b.distSq then return a.distSq < b.distSq end
-        return a.id < b.id
-    end)
+    PC_Util.sort(out, compareByDistSqAsc)
     return out
 end
 
@@ -170,8 +174,7 @@ local function buildSelectedDetail(record, now)
     }
 end
 
-local okUtil, PCUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
-PCUtil = okUtil and PCUtil or nil
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 
 local function compareStringAsc(a, b)
     return tostring(a or "") < tostring(b or "")
@@ -186,11 +189,7 @@ local function listWorkReconcilers()
     for op in pairs(work.ReconcileHandlers) do
         names[#names + 1] = tostring(op)
     end
-    if PCUtil and type(PCUtil.sort) == "function" then
-        PCUtil.sort(names, compareStringAsc)
-    else
-        table.sort(names, compareStringAsc)
-    end
+    PCUtil.sort(names, compareStringAsc)
     return #names > 0 and table.concat(names, ", ") or "none"
 end
 

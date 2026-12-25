@@ -2,6 +2,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 
 local Feed = PNC.ColonyJournalFeed or {}
@@ -169,6 +171,10 @@ local function queueHistorical(pending, source, subjectID, label,
     }
 end
 
+local function compareSortEntry1(left, right)
+    return (tonumber(left.at) or 0) < (tonumber(right.at) or 0)
+end
+
 local function seedForPlayer(player)
     local faction, onlineID, username = playerScope(player)
     local scope = table.concat({ tostring(faction and faction.id or ""), onlineID,
@@ -212,9 +218,7 @@ local function seedForPlayer(player)
         end
     end
 
-    table.sort(pending, function(left, right)
-        return (tonumber(left.at) or 0) < (tonumber(right.at) or 0)
-    end)
+    PC_Util.sort(pending, compareSortEntry1)
     for _, spec in ipairs(pending) do appendEntry(spec, true) end
     Feed._seeded[scope] = true
     return faction, onlineID, username

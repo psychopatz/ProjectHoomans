@@ -1,5 +1,7 @@
 -- Definitions provide stable event metadata; unregistered social event types
 -- receive bounded deterministic fallback codes.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 
@@ -175,7 +177,9 @@ end
 local socialDefinitions = require "PNC/Core/Relationships/PNC_SocialEventDefinitions"
 local socialIDs = {}
 for id in pairs(socialDefinitions) do socialIDs[#socialIDs + 1] = id end
-table.sort(socialIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+PC_Util.sort(socialIDs, _sortCmp1)
 for _, id in ipairs(socialIDs) do
     Events.RegisterSocialType(id)
     local memory = socialDefinitions[id].actorMemory

@@ -1,5 +1,6 @@
 -- Live-actor placement into scene slots for the Puppet Opera layout model.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ChoreographyDebugModel = PNC.ChoreographyDebugModel or {}
 
@@ -35,7 +36,7 @@ local function findDropSlot(draft, liveKind)
     for actorID in pairs(draft.actors or {}) do
         ids[#ids + 1] = tostring(actorID)
     end
-    table.sort(ids, actorIDOrder)
+    PC_Util.sort(ids, actorIDOrder)
     for _, actorID in ipairs(ids) do
         local definition = draft.actors[actorID]
         if definition

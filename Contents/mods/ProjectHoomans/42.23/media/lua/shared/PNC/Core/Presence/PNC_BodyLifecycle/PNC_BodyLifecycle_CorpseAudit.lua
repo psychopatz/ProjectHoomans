@@ -1,5 +1,7 @@
 -- Pending corpse finalization and bounded lightweight death-marker audits.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.BodyLifecycle = PNC.BodyLifecycle or {}
 PNC.BodyLifecycle.Internal = PNC.BodyLifecycle.Internal or {}
@@ -231,6 +233,10 @@ function Internal.auditCorpseRecord(record)
     end
 end
 
+local function _sortCmp1(a, b)
+    return tostring(a.id or "") < tostring(b.id or "")
+end
+
 function Internal.auditCorpseBatch(reg)
     local dead = {}
     local batchSize = math.max(1, tonumber(Const.CORPSE_AUDIT_BATCH_SIZE) or 12)
@@ -250,9 +256,7 @@ function Internal.auditCorpseBatch(reg)
         Lifecycle.CorpseAuditCursor = 1
         return
     end
-    table.sort(dead, function(a, b)
-        return tostring(a.id or "") < tostring(b.id or "")
-    end)
+    PC_Util.sort(dead, _sortCmp1)
     startAt = math.max(1, math.min(#dead, tonumber(Lifecycle.CorpseAuditCursor) or 1))
     count = math.min(batchSize, #dead)
     for i = 0, count - 1 do

@@ -4,6 +4,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 pcall(require, "PNC/ConvoEngine/Interaction/Lifecycle")
@@ -85,6 +87,13 @@ local function rejected(player, requestID, emote, reason)
     return result
 end
 
+local function compareSortEntry1(left, right)
+    if left.distSq ~= right.distSq then
+        return left.distSq < right.distSq
+    end
+    return left.id < right.id
+end
+
 local function liveTargets(player, definition)
     local output = {}
     local px = player:getX()
@@ -125,12 +134,7 @@ local function liveTargets(player, definition)
             }
         end
     end)
-    table.sort(output, function(left, right)
-        if left.distSq ~= right.distSq then
-            return left.distSq < right.distSq
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     while #output > maxTargets do
         table.remove(output)
     end

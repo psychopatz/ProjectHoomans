@@ -1,4 +1,5 @@
 -- Loaded game/mod scripts, with bounded pages and lazy native validation.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC.NPCAuthoringCatalog = PNC.NPCAuthoringCatalog or {}
 local Catalog = PNC.NPCAuthoringCatalog
 local Cosmetics = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringCosmetics"
@@ -53,6 +54,8 @@ function Catalog.Clothing(location, isFemale)
     return rows
 end
 
+local function _compareSort1(a, b) return a.search < b.search end
+
 function Catalog.Items()
     if entries then return entries end
     local items = getAllItems and getAllItems()
@@ -79,7 +82,7 @@ function Catalog.Items()
             entries[#entries + 1], byID[id] = entry, entry
         end
     end
-    table.sort(entries, function(a, b) return a.search < b.search end)
+    PC_Util.sort(entries, _compareSort1)
     return entries
 end
 
@@ -87,6 +90,8 @@ local function matches(item, allowed, query)
     if (allowed or item.cosmeticLocation) and not (allowed and allowed[item.id]) then return false end
     return query == '' or string.find(item.search, query, 1, true) ~= nil
 end
+
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Catalog.Collect(query, allowed, items)
     local rows, sources, categories, categoriesBySource = {}, {}, {}, {}
@@ -104,19 +109,21 @@ function Catalog.Collect(query, allowed, items)
             end
         end
     end
-    table.sort(sources, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(sources, _compareSort2)
     return {
         rows = rows, sources = sources, categories = categories,
         categoriesBySource = categoriesBySource,
     }
 end
 
+local function _compareSort3(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Catalog.Categories(view, source)
     local values = {}
     local categories = view.categories
     if source then categories = view.categoriesBySource[source] or {} end
     for name in pairs(categories) do values[#values + 1] = name end
-    table.sort(values, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(values, _compareSort3)
     return values
 end
 

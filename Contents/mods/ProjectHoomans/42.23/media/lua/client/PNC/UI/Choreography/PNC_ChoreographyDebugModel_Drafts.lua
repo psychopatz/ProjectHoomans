@@ -4,6 +4,7 @@
 -- persistence, and validation contracts are loaded in explicit order while
 -- continuing to attach the same public methods to the shared Model table.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ChoreographyDebugModel = PNC.ChoreographyDebugModel or {}
 
@@ -23,6 +24,10 @@ local loadPersistentBlueprints = Internal.loadPersistentBlueprints
 local touch = Internal.touch
 local currentDraft = Internal.currentDraft
 local blueprintLabel = Internal.blueprintLabel
+
+local function _compareSort1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
 
 function Model.GetBlueprints()
     loadPersistentBlueprints()
@@ -52,9 +57,7 @@ function Model.GetBlueprints()
             }
         end
     end
-    table.sort(result, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(result, _compareSort1)
     return result
 end
 

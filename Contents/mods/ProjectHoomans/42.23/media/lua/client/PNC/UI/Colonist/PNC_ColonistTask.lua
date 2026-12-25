@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Shared = require "PNC/UI/Shared/PNC_ColonyUIShared"
 
 local Task = {}
@@ -104,6 +105,11 @@ local function taskRow(task, label, rank, pending)
     return row
 end
 
+local function _compareSort1(left, right)
+    if left.count ~= right.count then return left.count > right.count end
+    return left.key < right.key
+end
+
 local function sortedCountEntries(counts)
     local output = {}
     for key, value in pairs(counts or {}) do
@@ -111,10 +117,7 @@ local function sortedCountEntries(counts)
             key = tostring(key), count = tonumber(value) or 0,
         }
     end
-    table.sort(output, function(left, right)
-        if left.count ~= right.count then return left.count > right.count end
-        return left.key < right.key
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 
@@ -128,13 +131,15 @@ local function countSummary(counts, maximum)
     return table.concat(output, ", ")
 end
 
+local function _compareSort2(a, b) return tostring(a) < tostring(b) end
+
 local function addProviderDiagnosticRows(rows, brain)
     local reports = brain and brain.providerDiagnostics or {}
     local providerIDs = {}
     for providerID in pairs(reports) do
         providerIDs[#providerIDs + 1] = tostring(providerID)
     end
-    table.sort(providerIDs, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(providerIDs, _compareSort2)
     for _, providerID in ipairs(providerIDs) do
         local report = reports[providerID] or {}
         local total = tonumber(report.totalOrders) or 0

@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FacilityService = PNC.FacilityService or {}
 PNC.FacilityService.Internal = PNC.FacilityService.Internal or {}
@@ -16,6 +18,19 @@ local calculatedState = Internal.calculatedState
 local emit = Internal.emit
 local updateState = Internal.updateState
 local FacilityState = require "PNC/Core/Settlement/PNC_FacilityState"
+
+local function compareSortEntry1(left, right)
+    local leftDefinition = Definitions.Get(left.definitionId)
+    local rightDefinition = Definitions.Get(right.definitionId)
+    local leftPriority = tonumber(leftDefinition
+        and leftDefinition.sleepPriority) or 0
+    local rightPriority = tonumber(rightDefinition
+        and rightDefinition.sleepPriority) or 0
+    if leftPriority ~= rightPriority then
+        return leftPriority > rightPriority
+    end
+    return tostring(left.id or "") < tostring(right.id or "")
+end
 
 function Service.ListByCapability(baseId, capability, stationId)
     local output = {}
@@ -64,18 +79,7 @@ function Service.ListByCapability(baseId, capability, stationId)
         end
     end
     if tostring(capability or "") == "sleep" then
-        table.sort(output, function(left, right)
-            local leftDefinition = Definitions.Get(left.definitionId)
-            local rightDefinition = Definitions.Get(right.definitionId)
-            local leftPriority = tonumber(leftDefinition
-                and leftDefinition.sleepPriority) or 0
-            local rightPriority = tonumber(rightDefinition
-                and rightDefinition.sleepPriority) or 0
-            if leftPriority ~= rightPriority then
-                return leftPriority > rightPriority
-            end
-            return tostring(left.id or "") < tostring(right.id or "")
-        end)
+        PC_Util.sort(output, compareSortEntry1)
     end
     return output
 end

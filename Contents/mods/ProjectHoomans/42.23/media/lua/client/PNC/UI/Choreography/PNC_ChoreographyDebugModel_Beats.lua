@@ -1,5 +1,6 @@
 -- Compatibility and load-order hub for Puppet Opera beat editing.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ChoreographyDebugModel = PNC.ChoreographyDebugModel or {}
 
@@ -39,6 +40,8 @@ local function trackForBeat(beat, actorID, actorKind)
     return track
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function beatTrackSummary(beat)
     local ids = {}
     local tracks = beat and beat.tracks or nil
@@ -48,7 +51,7 @@ local function beatTrackSummary(beat)
         if beat and beat.player then ids[#ids + 1] = "player" end
         if beat and beat.npc then ids[#ids + 1] = "npc" end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _compareSort1)
     local parts = {}
     for _, actorID in ipairs(ids) do
         local definition = actorDefinition(actorID)

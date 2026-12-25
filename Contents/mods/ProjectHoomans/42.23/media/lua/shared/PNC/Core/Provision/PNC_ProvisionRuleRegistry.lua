@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ProvisionRuleRegistry = PNC.ProvisionRuleRegistry or {}
 
@@ -71,25 +73,32 @@ function Registry.Get(ruleID)
     return definition and copy(definition) or nil
 end
 
+local function _sortCmp1(left, right)
+    local leftCategory = Registry.Categories[left.category] or {}
+    local rightCategory = Registry.Categories[right.category] or {}
+    local leftOrder = tonumber(leftCategory.order) or 999
+    local rightOrder = tonumber(rightCategory.order) or 999
+    if leftOrder ~= rightOrder then return leftOrder < rightOrder end
+    local leftRuleOrder = tonumber(left.order) or 999
+    local rightRuleOrder = tonumber(right.order) or 999
+    if leftRuleOrder ~= rightRuleOrder then
+        return leftRuleOrder < rightRuleOrder
+    end
+    return left.id < right.id
+end
+
 function Registry.List()
     local output = {}
     for _, definition in pairs(Registry.ByID) do
         output[#output + 1] = copy(definition)
     end
-    table.sort(output, function(left, right)
-        local leftCategory = Registry.Categories[left.category] or {}
-        local rightCategory = Registry.Categories[right.category] or {}
-        local leftOrder = tonumber(leftCategory.order) or 999
-        local rightOrder = tonumber(rightCategory.order) or 999
-        if leftOrder ~= rightOrder then return leftOrder < rightOrder end
-        local leftRuleOrder = tonumber(left.order) or 999
-        local rightRuleOrder = tonumber(right.order) or 999
-        if leftRuleOrder ~= rightRuleOrder then
-            return leftRuleOrder < rightRuleOrder
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
+end
+
+local function _sortCmp2(left, right)
+    if left.order ~= right.order then return left.order < right.order end
+    return left.id < right.id
 end
 
 function Registry.ListCategories()
@@ -97,10 +106,7 @@ function Registry.ListCategories()
     for _, definition in pairs(Registry.Categories) do
         output[#output + 1] = copy(definition)
     end
-    table.sort(output, function(left, right)
-        if left.order ~= right.order then return left.order < right.order end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, _sortCmp2)
     return output
 end
 

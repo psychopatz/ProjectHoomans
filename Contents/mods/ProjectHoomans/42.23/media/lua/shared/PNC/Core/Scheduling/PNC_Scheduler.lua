@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Scheduler = PNC.Scheduler or {}
 
@@ -207,6 +209,8 @@ end
 -- Register a lightweight periodic system job. Strategic jobs use world hours;
 -- callers provide the current value to PumpJobs so no wall-clock conversion is
 -- hidden in the scheduler. Re-registering a name updates it in place.
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Scheduler.RegisterJob(name, interval, callback, options)
     name = tostring(name or "")
     interval = tonumber(interval)
@@ -219,7 +223,7 @@ function Scheduler.RegisterJob(name, interval, callback, options)
         job = { name = name, runs = 0, errors = 0 }
         Scheduler.Jobs[name] = job
         Scheduler.JobOrder[#Scheduler.JobOrder + 1] = name
-        table.sort(Scheduler.JobOrder, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(Scheduler.JobOrder, _sortCmp1)
     end
     job.interval = interval
     job.callback = callback

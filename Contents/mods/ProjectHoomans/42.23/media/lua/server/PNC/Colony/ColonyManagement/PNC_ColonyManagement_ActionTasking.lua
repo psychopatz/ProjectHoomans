@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ColonyManagement = PNC.ColonyManagement or {}
 PNC.ColonyManagement.Internal = PNC.ColonyManagement.Internal or {}
@@ -42,6 +44,8 @@ local function ownedZone(service, player, zoneID)
     return selected
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function authorizedNPCs(player, job)
     local output = {}
     local commands = PNC.CompanionCommands
@@ -56,7 +60,7 @@ local function authorizedNPCs(player, job)
             output[#output + 1] = tostring(record.id)
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

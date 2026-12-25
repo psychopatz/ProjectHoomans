@@ -24,6 +24,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.SocialEventHooks = PNC.SocialEventHooks or {}
@@ -200,6 +202,13 @@ end
 
 -- Pick the speakers.  Deterministic: sort by grief priority, then by npc id so
 -- the same death always produces the same few voices.
+local function compareSortEntry1(left, right)
+    if left.priority ~= right.priority then
+        return left.priority > right.priority
+    end
+    return left.id < right.id
+end
+
 local function selectMourners(faction, deadPlayerKey)
     local members = {}
     local memberIDs = faction and faction.memberIDs or {}
@@ -226,12 +235,7 @@ local function selectMourners(faction, deadPlayerKey)
             }
         end
     end
-    table.sort(members, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority > right.priority
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(members, compareSortEntry1)
     return members
 end
 

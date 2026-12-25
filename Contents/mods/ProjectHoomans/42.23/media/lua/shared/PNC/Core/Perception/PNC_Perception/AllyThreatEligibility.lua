@@ -1,5 +1,7 @@
 -- Shared field extractors and multi-tier ally eligibility rules.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Perception = PNC.Perception or {}
 PNC.Perception.Internal = PNC.Perception.Internal or {}
@@ -120,6 +122,11 @@ function Perception.AreWarningAllies(caller, candidate)
     return false, "unrelated"
 end
 
+local function _sortCmp1(a, b)
+    if a.distSq ~= b.distSq then return a.distSq < b.distSq end
+    return tostring(a.record.id or "") < tostring(b.record.id or "")
+end
+
 function Internal.CollectWarningAllies(caller, raw, cx, cy, baseRadius, desc, now, opts, checkBlindside)
     local sorted, blindsideAlly, firstAlly = {}, nil, nil
     local includeAware = opts.includeAware == true
@@ -149,10 +156,7 @@ function Internal.CollectWarningAllies(caller, raw, cx, cy, baseRadius, desc, no
         end
     end
     if #sorted > 1 then
-        table.sort(sorted, function(a, b)
-            if a.distSq ~= b.distSq then return a.distSq < b.distSq end
-            return tostring(a.record.id or "") < tostring(b.record.id or "")
-        end)
+        PC_Util.sort(sorted, _sortCmp1)
     end
     return sorted, blindsideAlly, firstAlly
 end

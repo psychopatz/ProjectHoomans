@@ -1,9 +1,18 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Equipment = PNC.Equipment or {}
 PNC.Equipment.Internal = PNC.Equipment.Internal or {}
 
 local Equipment = PNC.Equipment
 local Internal = Equipment.Internal
+
+local function _sortCmp1(left, right)
+    if left.priority ~= right.priority then
+        return left.priority < right.priority
+    end
+    return tostring(left.bodyLocation) < tostring(right.bodyLocation)
+end
 
 function Equipment.GetOrderedWornEntries(equipment)
     local entries = {}
@@ -18,13 +27,12 @@ function Equipment.GetOrderedWornEntries(equipment)
             priority = priority[bodyLocation] or 999,
         }
     end
-    table.sort(entries, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority < right.priority
-        end
-        return tostring(left.bodyLocation) < tostring(right.bodyLocation)
-    end)
+    PC_Util.sort(entries, _sortCmp1)
     return entries
+end
+
+local function _sortCmp2(left, right)
+    return tostring(left.location) < tostring(right.location)
 end
 
 function Equipment.GetOrderedAttachedEntries(equipment)
@@ -39,9 +47,7 @@ function Equipment.GetOrderedAttachedEntries(equipment)
             slotType = Equipment.ResolveAttachedSlotType(location),
         }
     end
-    table.sort(entries, function(left, right)
-        return tostring(left.location) < tostring(right.location)
-    end)
+    PC_Util.sort(entries, _sortCmp2)
     return entries
 end
 PNC = PNC or {}

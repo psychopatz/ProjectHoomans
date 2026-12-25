@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Locator = PNC.NearbyResourceLocator
 local H = Locator.Internal
 
@@ -60,6 +62,11 @@ function H.ScanSquareObjects(output, seen, square, originX, originY,
                 originY, originZ)
         end
     end
+end
+
+local function compareStringAsc(a, b)
+    if a.distSq ~= b.distSq then return a.distSq < b.distSq end
+    return tostring(a.key) < tostring(b.key)
 end
 
 function Locator.FindObject(origin, options)
@@ -124,10 +131,7 @@ function Locator.FindObject(origin, options)
                 end
             end
         end
-        table.sort(output, function(a, b)
-            if a.distSq ~= b.distSq then return a.distSq < b.distSq end
-            return tostring(a.key) < tostring(b.key)
-        end)
+        PC_Util.sort(output, compareStringAsc)
         for index = 1, #output do
             if not options.accept or options.accept(output[index]) then
                 accepted = output[index]

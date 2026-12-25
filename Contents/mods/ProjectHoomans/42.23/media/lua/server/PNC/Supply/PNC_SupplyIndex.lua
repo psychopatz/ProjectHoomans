@@ -2,6 +2,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SupplyIndex = PNC.SupplyIndex or {}
 
@@ -47,10 +49,10 @@ local function rebuild(storage)
         end
         return left.typeId < right.typeId
     end
-    table.sort(index.FOOD, byExpiry)
-    table.sort(index.HYDRATION, byExpiry)
-    table.sort(index.MEDICAL, byExpiry)
-    table.sort(index.BANDAGE, byExpiry)
+    PC_Util.sort(index.FOOD, byExpiry)
+    PC_Util.sort(index.HYDRATION, byExpiry)
+    PC_Util.sort(index.MEDICAL, byExpiry)
+    PC_Util.sort(index.BANDAGE, byExpiry)
     Index.ByStorage[storage.id] = index
     return index
 end

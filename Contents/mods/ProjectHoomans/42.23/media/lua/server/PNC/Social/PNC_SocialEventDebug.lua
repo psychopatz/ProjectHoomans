@@ -4,6 +4,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeR
     return
 end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SocialEventDebug = PNC.SocialEventDebug or {}
 
@@ -18,6 +20,8 @@ local function debugEnabled()
         and PNC.Config.Relationships
         and PNC.Config.Relationships.DebugSocialEvents == true
 end
+
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Debug.FormatProcessed(processed, definition)
     local lines = {
@@ -89,7 +93,7 @@ function Debug.FormatProcessed(processed, definition)
         ) do
             modifierNames[#modifierNames + 1] = modifierName
         end
-        table.sort(modifierNames, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(modifierNames, compareStringAsc)
         for _, modifierName in ipairs(modifierNames) do
             lines[#lines + 1] = "Profile modifier "
                 .. modifierName .. ": x"

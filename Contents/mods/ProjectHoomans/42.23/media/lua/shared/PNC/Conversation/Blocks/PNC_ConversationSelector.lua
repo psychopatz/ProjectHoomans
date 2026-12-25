@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 require "PNC/Conversation/Blocks/PNC_ConversationRules"
 
 PNC = PNC or {}
@@ -101,6 +103,8 @@ local function weighted(values, seed)
     return values[#values], roll, total
 end
 
+local function _sortCmp1(a, b) return a.id < b.id end
+
 function Selector.SelectBlock(categoryID, context)
     local eligible = {}
     local diagnostics = {}
@@ -123,7 +127,7 @@ function Selector.SelectBlock(categoryID, context)
             end
         end
     end
-    table.sort(eligible, function(a, b) return a.id < b.id end)
+    PC_Util.sort(eligible, _sortCmp1)
     local selected, roll, total = weighted(
         eligible,
         Selector.Seed(context, "category:" .. tostring(categoryID))
@@ -193,13 +197,15 @@ function Selector.IsChoiceEligible(block, nodeID, choice, context)
     return Rules.EvaluateAll(choice.gates, context)
 end
 
+local function _sortCmp2(a, b) return a.id < b.id end
+
 function Selector.SelectOutcome(block, nodeID, choice, context)
     local eligible = {}
     for _, outcome in ipairs(choice and choice.outcomes or {}) do
         local passed = Rules.EvaluateAll(outcome.gates, context)
         if passed then eligible[#eligible + 1] = outcome end
     end
-    table.sort(eligible, function(a, b) return a.id < b.id end)
+    PC_Util.sort(eligible, _sortCmp2)
     return weighted(eligible, Selector.Seed(
         context,
         table.concat({ "outcome", block.id, nodeID, choice.id }, ":")

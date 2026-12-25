@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Items = require "PNC/UI/Research/PNC_ResearchModel_Items"
 local Shared = require
     "PNC/UI/Shared/PNC_ColonyUIShared"
@@ -124,11 +125,11 @@ function Model.Build(snapshot, options)
         end
     end
     for _, group in ipairs(groups) do
-        table.sort(group.items, sortItems)
+        PC_Util.sort(group.items, sortItems)
         group.collapsed = collapsed[group.id] == true
         group.totalCount = #group.items
     end
-    table.sort(groups, sortGroups)
+    PC_Util.sort(groups, sortGroups)
 
     local activeQueue = {}
     for _, order in ipairs(orders) do

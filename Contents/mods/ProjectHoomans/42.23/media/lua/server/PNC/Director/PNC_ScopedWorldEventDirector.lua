@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local ScopedWorldEvents = require "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
 
 PNC = PNC or {}
@@ -77,6 +79,8 @@ end
 
 Director.CATALOG = Director.CATALOG or {}
 Director.CATALOG_ORDER = Director.CATALOG_ORDER or {}
+
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function registerBuiltIn(def)
     if type(def) ~= "table" or not def.id then return end
@@ -235,7 +239,7 @@ registerBuiltIn({
     factSummary = "Trade routes have been disrupted, driving up scarcity and risk.",
 })
 
-table.sort(Director.CATALOG_ORDER, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+PC_Util.sort(Director.CATALOG_ORDER, compareStringAsc)
 
 function Director.RegisterEventDefinition(def)
     if type(def) ~= "table" or type(def.id) ~= "string" or def.id == "" then
@@ -252,7 +256,7 @@ function Director.RegisterEventDefinition(def)
     end
     if not Director.CATALOG[copy.id] then
         Director.CATALOG_ORDER[#Director.CATALOG_ORDER + 1] = copy.id
-        table.sort(Director.CATALOG_ORDER, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(Director.CATALOG_ORDER, compareStringAsc)
     end
     Director.CATALOG[copy.id] = copy
     return true, copy
@@ -546,6 +550,11 @@ function Director.Pump(nowHours, _, opts)
     return prunedCount + (ev and 1 or 0), ev, reason
 end
 
+local function compareByEventIDAsc(a, b)
+    if a.startsAt == b.startsAt then return a.eventID < b.eventID end
+    return a.startsAt < b.startsAt
+end
+
 local function collectUniqueEvents(scopes, nowHours)
     local byID = {}
     local ordered = {}
@@ -576,10 +585,7 @@ local function collectUniqueEvents(scopes, nowHours)
         addBatch({ localAreaID = scopes.localAreaID, includeGlobal = false })
     end
 
-    table.sort(ordered, function(a, b)
-        if a.startsAt == b.startsAt then return a.eventID < b.eventID end
-        return a.startsAt < b.startsAt
-    end)
+    PC_Util.sort(ordered, compareByEventIDAsc)
     return ordered
 end
 

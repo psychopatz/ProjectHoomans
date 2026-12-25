@@ -8,6 +8,8 @@
 --     witnesses halt, intervene, reluctantly comply, and mourn even after the
 --     victim's record is retired at death.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.BehaviorSuicide = PNC.BehaviorSuicide or {}
 
@@ -49,18 +51,20 @@ local DEFAULT_ROLES = {
 Suicide.Causes = Suicide.Causes or {}
 local sortedCauseIds = {}
 
+local function _sortCmp1(a, b)
+    local ca, cb = Suicide.Causes[a], Suicide.Causes[b]
+    local pa = tonumber(ca and ca.priority) or 50
+    local pb = tonumber(cb and cb.priority) or 50
+    if pa ~= pb then return pa > pb end
+    return a < b
+end
+
 local function rebuildCauseOrder()
     sortedCauseIds = {}
     for id in pairs(Suicide.Causes) do
         sortedCauseIds[#sortedCauseIds + 1] = id
     end
-    table.sort(sortedCauseIds, function(a, b)
-        local ca, cb = Suicide.Causes[a], Suicide.Causes[b]
-        local pa = tonumber(ca and ca.priority) or 50
-        local pb = tonumber(cb and cb.priority) or 50
-        if pa ~= pb then return pa > pb end
-        return a < b
-    end)
+    PC_Util.sort(sortedCauseIds, _sortCmp1)
 end
 
 local function nowMs(at)

@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Inventory = PNC.Inventory
 local Internal = Inventory.Internal
 local Portable = require "PsychopatzCore/Inventory/PsychopatzPortableItemState"
@@ -91,6 +93,10 @@ function Internal.sanitizeItemStateScalar(value)
     return nil
 end
 
+local function _sortCmp1(left, right)
+    return left.key < right.key
+end
+
 local function collectSortedModData(raw)
     local entries = {}
     local key
@@ -101,9 +107,7 @@ local function collectSortedModData(raw)
             value = value,
         }
     end
-    table.sort(entries, function(left, right)
-        return left.key < right.key
-    end)
+    PC_Util.sort(entries, _sortCmp1)
     return entries
 end
 

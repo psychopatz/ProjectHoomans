@@ -1,5 +1,6 @@
 -- Ordered mobile presentation modules.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.FactionDebugModel = PNC.FactionDebugModel or {}
 
@@ -169,6 +170,20 @@ function Model.BuildMobilePoolCounts(snapshot)
     return counts
 end
 
+local function _compareSort1(left, right)
+    local leftOrder = MOBILE_CATEGORY_ORDER[left.category]
+        or MOBILE_POOL_ORDER[left.pool] or 99
+    local rightOrder = MOBILE_CATEGORY_ORDER[right.category]
+        or MOBILE_POOL_ORDER[right.pool] or 99
+    if leftOrder ~= rightOrder then
+        return leftOrder < rightOrder
+    end
+    if left.label ~= right.label then
+        return left.label < right.label
+    end
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Model.BuildMobileItems(snapshot, requestedFilter)
     local output = {}
     local filter = Model.NormalizeMobileFilter(requestedFilter)
@@ -206,19 +221,7 @@ function Model.BuildMobileItems(snapshot, requestedFilter)
             end
         end
     end
-    table.sort(output, function(left, right)
-        local leftOrder = MOBILE_CATEGORY_ORDER[left.category]
-            or MOBILE_POOL_ORDER[left.pool] or 99
-        local rightOrder = MOBILE_CATEGORY_ORDER[right.category]
-            or MOBILE_POOL_ORDER[right.pool] or 99
-        if leftOrder ~= rightOrder then
-            return leftOrder < rightOrder
-        end
-        if left.label ~= right.label then
-            return left.label < right.label
-        end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 end

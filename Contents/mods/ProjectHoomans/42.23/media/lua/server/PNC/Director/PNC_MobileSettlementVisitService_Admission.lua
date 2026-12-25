@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 -- Member admission transfer, rollback, and player admission.
 local Service = PNC.MobileSettlementVisitService
 local Internal = Service.Internal
@@ -39,6 +41,8 @@ local function aiJoinChance()
     return math.max(0, math.min(1, configured / 100))
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function memberIDs(faction, group)
     local output = {}
     local seen = {}
@@ -56,7 +60,7 @@ local function memberIDs(faction, group)
             output[#output + 1] = tostring(npcID)
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

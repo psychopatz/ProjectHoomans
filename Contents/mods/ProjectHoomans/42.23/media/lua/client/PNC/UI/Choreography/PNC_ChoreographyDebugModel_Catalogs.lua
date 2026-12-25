@@ -1,5 +1,6 @@
 -- Compatibility and load-order hub for animation catalog access.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ChoreographyDebugModel = PNC.ChoreographyDebugModel or {}
 
@@ -186,6 +187,8 @@ function Model.GetPlayerCatalogEntries()
     return result
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Model.GetNPCStates()
     local result = {}
     local seen = {}
@@ -193,7 +196,7 @@ function Model.GetNPCStates()
         result[#result + 1] = state
         seen[state] = true
     end
-    table.sort(result, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(result, _compareSort1)
     if not seen.bumped then table.insert(result, 1, "bumped") end
     return result
 end

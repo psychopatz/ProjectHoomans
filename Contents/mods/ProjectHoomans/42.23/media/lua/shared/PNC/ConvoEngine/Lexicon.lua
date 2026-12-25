@@ -2,6 +2,29 @@
 -- Language-pack native (Lexicon.Packs[lang]), Kahlua2-safe Lua 5.1, O(1) lookup,
 -- bounded recursion (MAX_DEPTH=3), and O(1) ring-buffer anti-repeat.
 
+local function sortList(list, comp)
+    local u = PsychopatzCore and PsychopatzCore.Util
+    if u and type(u.sort) == "function" then return u.sort(list, comp) end
+    local ok, mod = pcall(require, "PsychopatzCore/Collections/PC_Util")
+    if ok and type(mod) == "table" and type(mod.sort) == "function" then
+        return mod.sort(list, comp)
+    end
+    if PNC and PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, comp)
+    end
+    local n = type(list) == "table" and #list or 0
+    for i = 2, n do
+        local v = list[i]
+        local j = i - 1
+        while j >= 1 and (comp and comp(v, list[j]) or (not comp and v < list[j])) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = v
+    end
+    return list
+end
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -52,6 +75,11 @@ local function matchesWhen(when, ctx)
     return true, spec
 end
 
+local function _sortCmp1(a, b)
+    if a._maxScore ~= b._maxScore then return a._maxScore > b._maxScore end
+    return a._idx < b._idx
+end
+
 function Lexicon.Register(lang, key, entries)
     lang = string.upper(tostring(lang or "EN"))
     key = tostring(key or "")
@@ -73,12 +101,14 @@ function Lexicon.Register(lang, key, entries)
         end
     end
     if #normalized == 0 then return false end
-    table.sort(normalized, function(a, b)
-        if a._maxScore ~= b._maxScore then return a._maxScore > b._maxScore end
-        return a._idx < b._idx
-    end)
+    sortList(normalized, _sortCmp1)
     Lexicon.Packs[lang][key] = normalized
     return true
+end
+
+local function _sortCmp2(a, b)
+    if a._maxScore ~= b._maxScore then return a._maxScore > b._maxScore end
+    return a._idx < b._idx
 end
 
 function Lexicon.Extend(lang, key, entries)
@@ -112,10 +142,7 @@ function Lexicon.Extend(lang, key, entries)
         end
     end
     if added == 0 then return false end
-    table.sort(merged, function(a, b)
-        if a._maxScore ~= b._maxScore then return a._maxScore > b._maxScore end
-        return a._idx < b._idx
-    end)
+    sortList(merged, _sortCmp2)
     Lexicon.Packs[lang][key] = merged
     return true
 end

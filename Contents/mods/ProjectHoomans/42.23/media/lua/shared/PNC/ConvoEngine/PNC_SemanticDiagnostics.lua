@@ -5,6 +5,8 @@
 -- semantic service.  When disabled, Record returns before inspecting or
 -- copying the payload supplied by a hot-path caller.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -43,12 +45,14 @@ local function now()
     return 0
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function sortedKeys(value)
     local keys = {}
     for key in pairs(value or {}) do
         keys[#keys + 1] = tostring(key)
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _sortCmp1)
     return keys
 end
 

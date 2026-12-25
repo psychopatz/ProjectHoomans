@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Lifecycle = PNC and PNC.BodyLifecycle
 if not Lifecycle then
     return
@@ -79,6 +81,18 @@ local function estimateEntryBytes(entry)
     return bytes
 end
 
+local function _sortCmp1(left, right)
+    if left.shell ~= right.shell then
+        return left.shell == true
+    end
+    if left.count ~= right.count then
+        return left.count > right.count
+    end
+    return tostring(left.key) < tostring(right.key)
+end
+
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Lifecycle.BuildHuskDebugSnapshot(options)
     local ledger = ensureLoaded()
     local reaper = Lifecycle.HuskReaper
@@ -154,15 +168,7 @@ function Lifecycle.BuildHuskDebugSnapshot(options)
             end
         end
     end
-    table.sort(outfitRows, function(left, right)
-        if left.shell ~= right.shell then
-            return left.shell == true
-        end
-        if left.count ~= right.count then
-            return left.count > right.count
-        end
-        return tostring(left.key) < tostring(right.key)
-    end)
+    PC_Util.sort(outfitRows, _sortCmp1)
     while #outfitRows > outfitLimit do
         outfitRows[#outfitRows] = nil
     end
@@ -171,7 +177,7 @@ function Lifecycle.BuildHuskDebugSnapshot(options)
     for outfitId in pairs(ledger.shellOutfitIds) do
         outfitIds[#outfitIds + 1] = tostring(outfitId)
     end
-    table.sort(outfitIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(outfitIds, _sortCmp2)
     while #outfitIds > outfitLimit do
         outfitIds[#outfitIds] = nil
     end

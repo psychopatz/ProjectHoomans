@@ -1,9 +1,12 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Shared = require "PNC/UI/Shared/PNC_ColonyUIShared"
 local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
 local Support = require "PNC/UI/SettlementManagement/PNC_SettlementManagement_SelectorSupport"
 local Facility = PNC.SettlementManagementFacilityActions
 local Farming = PNC.Farming
 local Internal = Facility.Internal
+
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function areaRole(facility)
     local level = facility and PNC.FacilityDefinitions.GetLevel(
@@ -14,7 +17,7 @@ local function areaRole(facility)
             roles[#roles + 1] = role
         end
     end
-    table.sort(roles, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(roles, _compareSort1)
     return roles[1]
 end
 

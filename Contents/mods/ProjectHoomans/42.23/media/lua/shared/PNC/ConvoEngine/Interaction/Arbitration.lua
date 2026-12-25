@@ -1,4 +1,6 @@
 -- Shared situation/behavior eligibility and scoring over projected context.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -182,12 +184,14 @@ local function scoredBehavior(behavior, root, beatRelevance)
     }
 end
 
+local function _sortCmp1(left, right)
+    if left.eligible ~= right.eligible then return left.eligible == true end
+    if left.score == right.score then return left.id < right.id end
+    return left.score > right.score
+end
+
 local function sortRows(rows)
-    table.sort(rows, function(left, right)
-        if left.eligible ~= right.eligible then return left.eligible == true end
-        if left.score == right.score then return left.id < right.id end
-        return left.score > right.score
-    end)
+    PC_Util.sort(rows, _sortCmp1)
     return rows
 end
 

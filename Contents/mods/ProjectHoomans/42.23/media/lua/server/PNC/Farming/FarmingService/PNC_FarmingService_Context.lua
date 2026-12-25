@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FarmingService = PNC.FarmingService or {}
 PNC.FarmingService.Internal = PNC.FarmingService.Internal or {}
@@ -33,13 +35,15 @@ local function plotFor(facility, plotId)
         and plot.role == Farming.PLOT_ROLE and plot or nil
 end
 
+local function compareStringAsc(a, b) return tostring(a.id) < tostring(b.id) end
+
 local function plotsFor(facility)
     local output = {}
     for id, present in pairs(facility and facility.componentIds or {}) do
         local plot = present == true and Repository.GetComponent(id) or nil
         if plot and plot.role == Farming.PLOT_ROLE then output[#output + 1] = plot end
     end
-    table.sort(output, function(a, b) return tostring(a.id) < tostring(b.id) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

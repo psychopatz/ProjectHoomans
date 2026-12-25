@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 -- Furniture sleep surfaces and wall-safe, room-matched approach target resolution.
 local Targets = PNC.FacilityInteractionTargets
 local Internal = Targets.Internal
@@ -122,6 +124,14 @@ local function collectBedFootprintSquares(surface, originX, originY, originZ)
     return squares, occupiedSet, width, height
 end
 
+local function compareStringAsc(a, b)
+    if a.distSq ~= b.distSq then return a.distSq < b.distSq end
+    if a.approachOrder ~= b.approachOrder then
+        return a.approachOrder < b.approachOrder
+    end
+    return tostring(a.approachKey) < tostring(b.approachKey)
+end
+
 local function sleepApproachCandidates(surface, originX, originY, originZ,
     context)
     context = type(context) == "table" and context or {}
@@ -204,13 +214,7 @@ local function sleepApproachCandidates(surface, originX, originY, originZ,
         candidates = fallbackCandidates
     end
     if refX and refY and #candidates > 1 then
-        table.sort(candidates, function(a, b)
-            if a.distSq ~= b.distSq then return a.distSq < b.distSq end
-            if a.approachOrder ~= b.approachOrder then
-                return a.approachOrder < b.approachOrder
-            end
-            return tostring(a.approachKey) < tostring(b.approachKey)
-        end)
+        PC_Util.sort(candidates, compareStringAsc)
     end
     return candidates, width, height
 end

@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Service = PNC.FishingService
 local H = Service.Internal
 
@@ -53,14 +55,16 @@ local function usableFishingItem(item)
     return true, fullType
 end
 
+local function compareSortEntry1(left, right)
+    return tostring(left) < tostring(right)
+end
+
 local function sortedItemIDs(items)
     local ids = {}
     for itemID, _ in pairs(items or {}) do
         ids[#ids + 1] = itemID
     end
-    table.sort(ids, function(left, right)
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(ids, compareSortEntry1)
     return ids
 end
 

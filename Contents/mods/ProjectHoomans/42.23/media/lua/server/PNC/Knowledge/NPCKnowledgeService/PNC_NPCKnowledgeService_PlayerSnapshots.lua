@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NPCKnowledge = PNC.NPCKnowledge or {}
 PNC.NPCKnowledge.Internal = PNC.NPCKnowledge.Internal or {}
@@ -21,6 +23,10 @@ local deepCopy = Internal.deepCopy
 local characterUUIDForPlayer = Internal.characterUUIDForPlayer
 local mutableNote = Internal.mutableNote
 local SCHEMA = Internal.SCHEMA
+
+local function compareByDescriptorIDAsc(a, b) return a.descriptorID < b.descriptorID end
+
+local function compareByIdAsc(a, b) return a.id < b.id end
 
 function Knowledge.BuildPlayerSnapshot(characterUUID, npcID)
     local note = mutableNote(characterUUID, npcID, false)
@@ -50,10 +56,10 @@ function Knowledge.BuildPlayerSnapshot(characterUUID, npcID)
     end
     local ordered = {}
     for _, category in pairs(output.categories) do
-        table.sort(category.descriptors, function(a, b) return a.descriptorID < b.descriptorID end)
+        PC_Util.sort(category.descriptors, compareByDescriptorIDAsc)
         ordered[#ordered + 1] = category
     end
-    table.sort(ordered, function(a, b) return a.id < b.id end)
+    PC_Util.sort(ordered, compareByIdAsc)
     output.categories = ordered
     output.journalEntries = deepCopy(note.journalEntries)
     output.manualNotes = deepCopy(note.manualNotes)
@@ -97,6 +103,13 @@ local function knownStartingFamily(record, characterUUID)
     if name == "" then return nil end
     local deceased = PlayerCharacters.IsCharacterDead and PlayerCharacters.IsCharacterDead(relativeID)
     return { kind = kind, name = name, deceased = deceased == true }
+end
+
+local function compareStringAsc(a, b)
+    if tostring(a.bondClass) ~= tostring(b.bondClass) then
+        return tostring(a.bondClass) < tostring(b.bondClass)
+    end
+    return tostring(a.name) < tostring(b.name)
 end
 
 local function collectKnownBonds(record, characterUUID)
@@ -155,12 +168,7 @@ local function collectKnownBonds(record, characterUUID)
             end
         end
     end
-    table.sort(out, function(a, b)
-        if tostring(a.bondClass) ~= tostring(b.bondClass) then
-            return tostring(a.bondClass) < tostring(b.bondClass)
-        end
-        return tostring(a.name) < tostring(b.name)
-    end)
+    PC_Util.sort(out, compareStringAsc)
     return out
 end
 

@@ -2,6 +2,8 @@
 -- existing record, presence, and body lifecycle ownership; this adapter maps
 -- the canonical Core projection into that lifecycle and back to a lease.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}
 
@@ -1745,6 +1747,8 @@ function Adapter.DemoteCoreActor(recordOrID, core, options)
     }
 end
 
+local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
+
 function Adapter.RestoreActiveCoreActors(core)
     core = core or PsychopatzCore
     if type(core) ~= "table" then return 0, "core_required" end
@@ -1773,7 +1777,7 @@ function Adapter.RestoreActiveCoreActors(core)
         end
     end
 
-    table.sort(orderedIDs, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(orderedIDs, _sortCmp1)
     local restored = 0
     for _, id in ipairs(orderedIDs) do
         local actor = candidatesByID[id]
@@ -1791,6 +1795,13 @@ function Adapter.RestoreActiveCoreActors(core)
     Adapter.Metrics.startupRestores =
         (tonumber(Adapter.Metrics.startupRestores) or 0) + restored
     return restored, "restored"
+end
+
+local function _sortCmp2(left, right)
+    if left.distSq == right.distSq then
+        return left.actorId < right.actorId
+    end
+    return left.distSq < right.distSq
 end
 
 function Adapter.QueryPromotionCandidates(players, radius, now, core)
@@ -2077,12 +2088,7 @@ function Adapter.QueryPromotionCandidates(players, radius, now, core)
     for _, entry in pairs(byID) do
         ordered[#ordered + 1] = entry
     end
-    table.sort(ordered, function(left, right)
-        if left.distSq == right.distSq then
-            return left.actorId < right.actorId
-        end
-        return left.distSq < right.distSq
-    end)
+    PC_Util.sort(ordered, _sortCmp2)
     if auditEnabled then
         local nowMs = tonumber(now) or (PNC.Core and PNC.Core.Now and PNC.Core.Now()) or 0
         if (nowMs - (tonumber(Adapter._lastPromoAuditAt) or 0)) >= 2000 or #ordered > 0 then
@@ -2101,6 +2107,8 @@ function Adapter.QueryPromotionCandidates(players, radius, now, core)
     end
     return ordered
 end
+
+local function _sortCmp3(a, b) return tostring(a) < tostring(b) end
 
 function Adapter.PumpDemotions(now, core, options)
     options = type(options) == "table" and options or {}
@@ -2133,7 +2141,7 @@ function Adapter.PumpDemotions(now, core, options)
         end
     end
     if #ids == 0 then return 0 end
-    table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _sortCmp3)
 
     local demoted = 0
     for i = 1, #ids do

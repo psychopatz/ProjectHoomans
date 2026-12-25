@@ -1,9 +1,14 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local AppearanceUI = PNC.UniqueNPCAppearanceUI
 local Internal = AppearanceUI.Internal or {}
 local Appearance = Internal.Appearance
 local AudioDebug = Internal.AudioDebug
 local tr = Internal.tr
 local listValues = Internal.listValues
+
+local function _compareSort1(left, right)
+    return string.lower(left.label) < string.lower(right.label)
+end
 
 local function voiceOptions(isFemale)
     local output = {}
@@ -28,9 +33,7 @@ local function voiceOptions(isFemale)
             }
         end
     end
-    table.sort(output, function(left, right)
-        return string.lower(left.label) < string.lower(right.label)
-    end)
+    PC_Util.sort(output, _compareSort1)
     if #output == 0 and AudioDebug and AudioDebug.GetVoiceStyles then
         for _, style in ipairs(AudioDebug.GetVoiceStyles() or {}) do
             if tostring(style.prefix or "") ~= ""
@@ -120,6 +123,10 @@ local function labelFor(location)
     return tr("UI_ClothingType_" .. tostring(location), tostring(location))
 end
 
+local function _compareSort2(left, right)
+    return string.lower(labelFor(left)) < string.lower(labelFor(right))
+end
+
 local function locations()
     local output = {}
     local seen = {}
@@ -135,10 +142,12 @@ local function locations()
             end
         end
     end
-    table.sort(output, function(left, right)
-        return string.lower(labelFor(left)) < string.lower(labelFor(right))
-    end)
+    PC_Util.sort(output, _compareSort2)
     return output
+end
+
+local function _compareSort3(left, right)
+    return string.lower(left.label) < string.lower(right.label)
 end
 
 local function itemOptions(location)
@@ -158,9 +167,7 @@ local function itemOptions(location)
                 and tostring(scriptItem:getDisplayName()) or fullType,
         }
     end
-    table.sort(output, function(left, right)
-        return string.lower(left.label) < string.lower(right.label)
-    end)
+    PC_Util.sort(output, _compareSort3)
     return output
 end
 

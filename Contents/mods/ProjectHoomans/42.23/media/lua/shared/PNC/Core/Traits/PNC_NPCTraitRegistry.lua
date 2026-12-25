@@ -2,6 +2,8 @@
 -- leak into this catalog: NPC traits are owned by Project Hoomans and may
 -- affect simulation, behavior, personality, and presentation together.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NPCTraits = PNC.NPCTraits or {}
 
@@ -82,6 +84,15 @@ function Traits.RegisterGenerationGroup(definition, options)
     return true, id
 end
 
+local function _sortCmp1(left, right)
+    local leftPriority = tonumber(left.priority) or 100
+    local rightPriority = tonumber(right.priority) or 100
+    if leftPriority ~= rightPriority then
+        return leftPriority < rightPriority
+    end
+    return left.id < right.id
+end
+
 function Traits.GetGenerationGroups()
     local output = {}
     local seen = {}
@@ -96,14 +107,7 @@ function Traits.GetGenerationGroups()
             seen[id] = true
         end
     end
-    table.sort(output, function(left, right)
-        local leftPriority = tonumber(left.priority) or 100
-        local rightPriority = tonumber(right.priority) or 100
-        if leftPriority ~= rightPriority then
-            return leftPriority < rightPriority
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

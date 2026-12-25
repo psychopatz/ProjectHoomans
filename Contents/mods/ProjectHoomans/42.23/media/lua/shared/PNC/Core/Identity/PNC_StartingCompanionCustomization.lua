@@ -4,6 +4,8 @@
 -- it is not a companion-specific authoring schema.  Durable intent remains in
 -- string-keyed blueprints while MP uses the registry's explicit wire codes.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 require "PNC/Core/Traits/PNC_StartingCompanionTraits"
 require "PNC/Core/Identity/PNC_NPCAuthoring"
 
@@ -326,6 +328,10 @@ local function removeField(blueprint, fieldID)
     return output
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Customization.SanitizeBlueprint(blueprint, spec)
     local normalized
     local reason
@@ -361,8 +367,8 @@ function Customization.SanitizeBlueprint(blueprint, spec)
     -- Family policy binds the human skin and hair fields. The outfit,
     -- makeup and other worn item visuals are editable for every companion.
     normalized.id = "starter:" .. tostring(spec.id)
-    table.sort(report.rebound, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
-    table.sort(report.removed, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(report.rebound, _sortCmp1)
+    PC_Util.sort(report.removed, _sortCmp2)
     return normalized, report
 end
 

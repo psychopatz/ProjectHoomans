@@ -3,7 +3,29 @@
 PNC = PNC or {}
 PNC.RelationshipMath = PNC.RelationshipMath or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Math = PNC.RelationshipMath
+
+local _sortStrengthByID = nil
+
+local function compareRemovableMemory(left, right)
+    local leftStrength = _sortStrengthByID[left.id] or 0
+    local rightStrength = _sortStrengthByID[right.id] or 0
+    if leftStrength ~= rightStrength then
+        return leftStrength < rightStrength
+    end
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt < right.createdAt
+    end
+    return left.id < right.id
+end
+
+local function compareMemoryChrono(left, right)
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt < right.createdAt
+    end
+    return left.id < right.id
+end
 local Constants = PNC.RelationshipConstants
 local Types = PNC.RelationshipTypes
 local States = PNC.RelationshipStates
@@ -182,17 +204,9 @@ function Math.PruneMemories(value, targetKey, worldAgeHours, maximum, alreadyNor
             removed = removed + 1
         end
     end
-    table.sort(removable, function(left, right)
-        local leftStrength = strengthByID[left.id] or 0
-        local rightStrength = strengthByID[right.id] or 0
-        if leftStrength ~= rightStrength then
-            return leftStrength < rightStrength
-        end
-        if left.createdAt ~= right.createdAt then
-            return left.createdAt < right.createdAt
-        end
-        return left.id < right.id
-    end)
+    _sortStrengthByID = strengthByID
+    PC_Util.sort(removable, compareRemovableMemory)
+    _sortStrengthByID = nil
     removeCount = math.max(0, #kept - maximum)
     local removeIDs = {}
     for index = 1, math.min(removeCount, #removable) do
@@ -227,12 +241,7 @@ function Math.PruneMemories(value, targetKey, worldAgeHours, maximum, alreadyNor
         end
         relationship.baselineRespect = math.floor(nextR * 100 + 0.5) / 100
     end
-    table.sort(relationship.memories, function(left, right)
-        if left.createdAt ~= right.createdAt then
-            return left.createdAt < right.createdAt
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(relationship.memories, compareMemoryChrono)
 
     -- Future consolidation may replace weak temporary memories with baseline
     -- traits here. Phase 1 only performs deterministic pruning.

@@ -1,6 +1,7 @@
 -- Descriptor-driven presentation helpers. This module intentionally receives
 -- no provider access and never formats or requests authoritative truth.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.KnowledgePresentation = PNC.KnowledgePresentation or {}
 PNC.KnowledgeUIRenderers = PNC.KnowledgeUIRenderers or {}
@@ -177,6 +178,8 @@ function Presentation.BuildDossierRows(snapshot)
     return rows
 end
 
+local function _compareSort1(a, b) return a.id < b.id end
+
 function Presentation.BuildFullProfileRows(snapshot)
     local sections, byCategory = {}, {}
     for _, fact in ipairs(snapshot and snapshot.rows or {}) do
@@ -198,7 +201,7 @@ function Presentation.BuildFullProfileRows(snapshot)
             }
         end
     end
-    table.sort(sections, function(a, b) return a.id < b.id end)
+    PC_Util.sort(sections, _compareSort1)
     return sections
 end
 
@@ -214,6 +217,10 @@ local function knownFacts(snapshot)
     return output
 end
 
+local function _compareSort2(left, right)
+    return tostring(left.descriptorID) < tostring(right.descriptorID)
+end
+
 function Presentation.GetNewFacts(previous, current)
     local output = {}
     if type(previous) ~= "table" or type(current) ~= "table" then
@@ -225,9 +232,7 @@ function Presentation.GetNewFacts(previous, current)
             output[#output + 1] = descriptor
         end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.descriptorID) < tostring(right.descriptorID)
-    end)
+    PC_Util.sort(output, _compareSort2)
     return output
 end
 

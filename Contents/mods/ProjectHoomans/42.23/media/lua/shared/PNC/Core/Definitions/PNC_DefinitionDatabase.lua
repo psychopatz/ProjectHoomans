@@ -4,6 +4,8 @@
 -- definitions are separated by kind so NPC, starter-preset, and Puppet Opera
 -- editors can never collide on filenames.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.DefinitionDatabase = PNC.DefinitionDatabase or {}
 
@@ -131,6 +133,12 @@ local function emptyIndex()
     }
 end
 
+local function _sortCmp1(left, right)
+    local leftKey = entryKey(left.definitionType, left.fileName)
+    local rightKey = entryKey(right.definitionType, right.fileName)
+    return leftKey < rightKey
+end
+
 local function loadIndex()
     local content = readText(INDEX_PATH)
     local payload = decode(content)
@@ -149,11 +157,7 @@ local function loadIndex()
         end
     end
 
-    table.sort(index.entries, function(left, right)
-        local leftKey = entryKey(left.definitionType, left.fileName)
-        local rightKey = entryKey(right.definitionType, right.fileName)
-        return leftKey < rightKey
-    end)
+    PC_Util.sort(index.entries, _sortCmp1)
     for _, item in ipairs(index.entries) do
         if item.definitionType == "npc" then
             index.files[#index.files + 1] = item.fileName
@@ -221,6 +225,11 @@ function Database.WriteFile(kind, fileName, content)
     return true, path
 end
 
+local function _sortCmp2(left, right)
+    return entryKey(left.definitionType, left.fileName)
+        < entryKey(right.definitionType, right.fileName)
+end
+
 function Database.Upsert(kind, fileName, metadata)
     kind = validKind(kind)
     fileName = validFileName(fileName)
@@ -240,10 +249,7 @@ function Database.Upsert(kind, fileName, metadata)
         end
     end
     if not found then index.entries[#index.entries + 1] = replacement end
-    table.sort(index.entries, function(left, right)
-        return entryKey(left.definitionType, left.fileName)
-            < entryKey(right.definitionType, right.fileName)
-    end)
+    PC_Util.sort(index.entries, _sortCmp2)
     return saveIndex(index)
 end
 
@@ -263,6 +269,11 @@ function Database.Delete(kind, fileName)
     if not ok then return false, reason end
     index.entries = retained
     return saveIndex(index)
+end
+
+local function _sortCmp3(left, right)
+    return entryKey(left.definitionType, left.fileName)
+        < entryKey(right.definitionType, right.fileName)
 end
 
 function Database.ReplaceKind(kind, fileNames)
@@ -285,10 +296,7 @@ function Database.ReplaceKind(kind, fileNames)
         end
     end
     index.entries = retained
-    table.sort(index.entries, function(left, right)
-        return entryKey(left.definitionType, left.fileName)
-            < entryKey(right.definitionType, right.fileName)
-    end)
+    PC_Util.sort(index.entries, _sortCmp3)
     return saveIndex(index)
 end
 

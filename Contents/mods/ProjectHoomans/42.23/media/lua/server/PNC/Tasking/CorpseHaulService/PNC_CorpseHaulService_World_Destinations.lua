@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CorpseHaulService = PNC.CorpseHaulService or {}
 PNC.CorpseHaulService.Internal = PNC.CorpseHaulService.Internal or {}
@@ -160,6 +162,8 @@ end
 
 Internal.invalidateBaseScanCache = invalidateBaseScanCache
 
+local function compareStringAsc(a, b) return tostring(a.id) < tostring(b.id) end
+
 local function stockpileFacilities(base)
     local output = {}
     for facilityId, present in pairs(base and base.facilityIds or {}) do
@@ -174,7 +178,7 @@ local function stockpileFacilities(base)
             output[#output + 1] = facility
         end
     end
-    table.sort(output, function(a, b) return tostring(a.id) < tostring(b.id) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

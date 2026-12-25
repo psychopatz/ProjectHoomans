@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ResearchService = PNC.ResearchService or {}
 local Service = PNC.ResearchService
@@ -10,6 +12,11 @@ local Repository = PNC.ResearchRepository
 local Registry = PNC.RecipeKnowledgeRegistry
 local Definitions = PNC.ColonyResearchDefinitions
 local CoreInventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
+
+local function compareSortEntry1(left, right)
+    if left.mode ~= right.mode then return left.mode < right.mode end
+    return left.displayName < right.displayName
+end
 
 function Service.Queries.BuildSnapshot(colonyId)
     local state = Repository.Get(colonyId)
@@ -104,10 +111,7 @@ function Service.Queries.BuildSnapshot(colonyId)
             end
         end
     end
-    table.sort(candidates, function(left, right)
-        if left.mode ~= right.mode then return left.mode < right.mode end
-        return left.displayName < right.displayName
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     return { entries = entries,
         candidates = candidates,
         books = books,

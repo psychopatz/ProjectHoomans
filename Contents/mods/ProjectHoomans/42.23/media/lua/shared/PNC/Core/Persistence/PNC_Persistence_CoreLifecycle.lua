@@ -1,6 +1,8 @@
 -- Project Hoomans bridge to PsychopatzCore's canonical actor lifecycle and GC.
 -- Stores zero duplicate tombstones or GC databases inside Hoomans.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}
 
@@ -57,12 +59,14 @@ local function resolveRegistry(core)
     return actors and actors.DefaultRegistry or nil, c
 end
 
+local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
+
 local function sortedKeys(tbl)
     local keys = {}
     for k in pairs(tbl or {}) do
         keys[#keys + 1] = k
     end
-    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _sortCmp1)
     return keys
 end
 
@@ -256,6 +260,10 @@ function Adapter.HardDeleteRollback(recordOrID, reason, options)
     return true, deleteReason or "hard_deleted"
 end
 
+local function _sortCmp2(a, b)
+    return tostring(a and a.id or "") < tostring(b and b.id or "")
+end
+
 local function collectStrongRefs(_, emit)
     -- 1. Active corpses / colony death markers awaiting burial/decay or reanimation.
     if PNC.Registry and type(PNC.Registry.DeathMarkers) == "table" then
@@ -334,9 +342,7 @@ local function collectStrongRefs(_, emit)
             end
         elseif type(PNC.Registry.List) == "function" then
             liveRecords = PNC.Registry.List() or {}
-            table.sort(liveRecords, function(a, b)
-                return tostring(a and a.id or "") < tostring(b and b.id or "")
-            end)
+            PC_Util.sort(liveRecords, _sortCmp2)
         end
         for _, record in ipairs(liveRecords) do
             if type(record) == "table" and record.alive ~= false

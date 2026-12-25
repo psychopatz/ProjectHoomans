@@ -6,6 +6,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Service = PNC.CorpseHaulService
 local Internal = Service.Internal
 local Core = PNC.Core
@@ -137,6 +139,13 @@ local function manualResult(record, ok, reason, order, details)
     return ok, reason, order, diagnostic
 end
 
+local function compareSortEntry1(left, right)
+    local leftCreated = tonumber(left.createdAt) or 0
+    local rightCreated = tonumber(right.createdAt) or 0
+    if leftCreated ~= rightCreated then return leftCreated < rightCreated end
+    return tostring(left.id or "") < tostring(right.id or "")
+end
+
 local function findManualOrder(base, record)
     if not WorkRepository or not WorkRepository.Load then return nil end
     WorkRepository.Load()
@@ -161,12 +170,7 @@ local function findManualOrder(base, record)
             orders[#orders + 1] = order
         end
     end
-    table.sort(orders, function(left, right)
-        local leftCreated = tonumber(left.createdAt) or 0
-        local rightCreated = tonumber(right.createdAt) or 0
-        if leftCreated ~= rightCreated then return leftCreated < rightCreated end
-        return tostring(left.id or "") < tostring(right.id or "")
-    end)
+    PC_Util.sort(orders, compareSortEntry1)
     return orders[1]
 end
 

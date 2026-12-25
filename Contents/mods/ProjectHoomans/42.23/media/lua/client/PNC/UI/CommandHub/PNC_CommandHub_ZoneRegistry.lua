@@ -1,6 +1,7 @@
 -- Data-driven zone editor catalog. The window only renders these definitions;
 -- adding a new colony zone should not require another UI branch.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/UI/World/PsychopatzGridRegionSelector"
 
 PNC = PNC or {}
@@ -20,16 +21,18 @@ Registry.Definitions = Registry.Definitions or {}
 Registry.Ordered = Registry.Ordered or {}
 Registry.Revision = tonumber(Registry.Revision) or 0
 
+local function _compareSort1(left, right)
+    local a, b = tonumber(left.order) or 100, tonumber(right.order) or 100
+    if a == b then return tostring(left.id) < tostring(right.id) end
+    return a < b
+end
+
 local function rebuild()
     local output = {}
     for _, definition in pairs(Registry.Definitions) do
         output[#output + 1] = definition
     end
-    table.sort(output, function(left, right)
-        local a, b = tonumber(left.order) or 100, tonumber(right.order) or 100
-        if a == b then return tostring(left.id) < tostring(right.id) end
-        return a < b
-    end)
+    PC_Util.sort(output, _compareSort1)
     Registry.Ordered = output
 end
 

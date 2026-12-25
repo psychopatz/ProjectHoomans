@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CommunitySiteResolver = PNC.CommunitySiteResolver or {}
 PNC.CommunitySiteResolverInternal =
@@ -11,6 +13,10 @@ local H = PNC.CommunitySiteResolverInternal
 local Constants = PNC.CommunityConstants
 local Types = PNC.CommunityTypes
 local CommunityMath = PNC.CommunityMath
+
+local function compareSortEntry1(left, right)
+    return left.id < right.id
+end
 
 function Resolver.FindRandomHouse(options)
     options = type(options) == "table" and options or {}
@@ -39,9 +45,7 @@ function Resolver.FindRandomHouse(options)
             options
         )
     end
-    table.sort(candidates, function(left, right)
-        return left.id < right.id
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     if #candidates == 0 then
         return nil, "no_available_house"
     end

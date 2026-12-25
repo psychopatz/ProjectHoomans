@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.ConvoEngine.CombatTargetCalloutsInternal = PNC.ConvoEngine.CombatTargetCalloutsInternal or {}
@@ -91,6 +93,11 @@ local function shouldAddSecondResponder(first, second, profile)
         and ((first.isBond and second.isMedic) or (second.isBond and first.isMedic))
 end
 
+local function compareStringAsc(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return tostring(a.ally.id or "") < tostring(b.ally.id or "")
+end
+
 function I.SelectWoundResponders(mates, record, profile, now, opts)
     now = tonumber(now) or 0
     if type(mates) ~= "table" or #mates == 0 then return {} end
@@ -104,10 +111,7 @@ function I.SelectWoundResponders(mates, record, profile, now, opts)
             candidates[#candidates + 1] = scored
         end
     end
-    table.sort(candidates, function(a, b)
-        if a.score ~= b.score then return a.score > b.score end
-        return tostring(a.ally.id or "") < tostring(b.ally.id or "")
-    end)
+    PC_Util.sort(candidates, compareStringAsc)
     local selected = {}
     local first = candidates[1]
     if not first or first.score < 0 then return selected end

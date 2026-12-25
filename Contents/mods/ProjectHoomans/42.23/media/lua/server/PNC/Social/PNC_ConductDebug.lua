@@ -4,11 +4,20 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeR
     return
 end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConductDebug = PNC.ConductDebug or {}
 
 local Debug = PNC.ConductDebug
 local Constants = PNC.ConductConstants
+
+local function compareSortEntry1(left, right)
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt > right.createdAt
+    end
+    return left.id < right.id
+end
 
 function Debug.BuildSnapshot(entityKey, at)
     local conduct, reason = PNC.Conduct.GetForEntity(entityKey)
@@ -26,12 +35,7 @@ function Debug.BuildSnapshot(entityKey, at)
             )
         evidence[#evidence + 1] = copy
     end
-    table.sort(evidence, function(left, right)
-        if left.createdAt ~= right.createdAt then
-            return left.createdAt > right.createdAt
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(evidence, compareSortEntry1)
     return {
         entityKey = entityKey,
         entityKind = parsed.kind,

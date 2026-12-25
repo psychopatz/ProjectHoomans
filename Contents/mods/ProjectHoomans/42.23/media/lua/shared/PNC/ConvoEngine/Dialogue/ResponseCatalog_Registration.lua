@@ -1,5 +1,16 @@
 -- Response-pool registration and bounded extension operations.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local _sortVariants = nil
+
+local function compareVariantEvalOrder(a, b)
+    local sa = _sortVariants[a]._maxScore or 0
+    local sb = _sortVariants[b]._maxScore or 0
+    if sa ~= sb then return sa > sb end
+    return a < b
+end
+
 return function(Catalog, Core)
     -- Registration call-site instrumentation is optional on game runtimes
     -- without debug.getinfo. It never changes selection or depends on paths
@@ -39,12 +50,9 @@ return function(Catalog, Core)
             if v.id ~= nil then byID[tostring(v.id)] = v end
             evalOrder[index] = index
         end
-        table.sort(evalOrder, function(a, b)
-            local sa = variants[a]._maxScore or 0
-            local sb = variants[b]._maxScore or 0
-            if sa ~= sb then return sa > sb end
-            return a < b
-        end)
+        _sortVariants = variants
+        PC_Util.sort(evalOrder, compareVariantEvalOrder)
+        _sortVariants = nil
 
         -- Pre-index single-string role & topic predicates in _evalOrder so
         -- hot-path Select() scans only matching buckets + fallback variants.

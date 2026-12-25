@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.CharacterWindowShared = PNC.CharacterWindowShared or {}
 
@@ -27,6 +28,11 @@ local function itemStats(fullType)
     }
     itemStatsCache[fullType] = cached
     return cached
+end
+
+local function _compareSort1(left, right)
+    if left.location ~= right.location then return left.location < right.location end
+    return tostring(left.fullType) < tostring(right.fullType)
 end
 
 function Shared.BuildClothingRows(snapshot, payload, npcId)
@@ -73,10 +79,7 @@ function Shared.BuildClothingRows(snapshot, payload, npcId)
             coveredParts = coveredParts(item, location),
         }
     end
-    table.sort(rows, function(left, right)
-        if left.location ~= right.location then return left.location < right.location end
-        return tostring(left.fullType) < tostring(right.fullType)
-    end)
+    PC_Util.sort(rows, _compareSort1)
     return rows
 end
 

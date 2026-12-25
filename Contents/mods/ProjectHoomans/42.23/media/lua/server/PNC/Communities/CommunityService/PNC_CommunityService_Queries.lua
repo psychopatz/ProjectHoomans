@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Communities = PNC.Communities or {}
 PNC.Communities.Internal = PNC.Communities.Internal or {}
@@ -24,19 +26,25 @@ function Communities.Get(communityID)
         community and nil or "community_not_found"
 end
 
+local function compareSortEntry1(left, right)
+    if left.name ~= right.name then
+        return left.name < right.name
+    end
+    return left.id < right.id
+end
+
 function Communities.List()
     local output = {}
     Communities.EnsureLoaded()
     for _, community in pairs(Communities.Registry.byID) do
         output[#output + 1] = publicCommunity(community)
     end
-    table.sort(output, function(left, right)
-        if left.name ~= right.name then
-            return left.name < right.name
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
+end
+
+local function compareSortEntry2(left, right)
+    return left.id < right.id
 end
 
 function Communities.GetForFaction(factionID)
@@ -56,9 +64,7 @@ function Communities.GetForFaction(factionID)
             )
         end
     end
-    table.sort(output, function(left, right)
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareSortEntry2)
     return output
 end
 
@@ -99,9 +105,7 @@ function Communities.ListSites()
     for _, site in pairs(Communities.Registry.sitesByID) do
         output[#output + 1] = publicSite(site)
     end
-    table.sort(output, function(left, right)
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareSortEntry2)
     return output
 end
 

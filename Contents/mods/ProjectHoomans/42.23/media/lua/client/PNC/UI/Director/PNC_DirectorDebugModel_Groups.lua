@@ -1,4 +1,5 @@
 -- Sector, population-detail, and group detail rows.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.DirectorDebugModel = PNC.DirectorDebugModel or {}
 
@@ -24,6 +25,10 @@ local function appendSelectedSectorRows(rows, sector)
         .. tostring(sector.settlementSuppressionReason or 'NONE'))
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function appendPopulationDetailRows(rows, population)
     for _, sector in ipairs(population.sectors or {}) do
         rows[#rows + 1] = row('SECTOR ' .. sector.id, string.format(
@@ -41,7 +46,7 @@ local function appendPopulationDetailRows(rows, population)
             componentText[#componentText + 1] = tostring(name) .. '='
                 .. string.format('%.1f', tonumber(value) or 0)
         end
-        table.sort(componentText, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(componentText, _compareSort1)
         rows[#rows + 1] = row('CANDIDATE ' .. tostring(candidate.locationId),
             candidate.eligible and ('score=' .. string.format('%.1f', candidate.score or 0)
                 .. ' ' .. table.concat(componentText, ' '))
@@ -78,7 +83,7 @@ local function appendPopulationDetailRows(rows, population)
             for key, value in pairs(entry.fields or {}) do
                 fields[#fields + 1] = tostring(key) .. '=' .. tostring(value)
             end
-            table.sort(fields, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+            PC_Util.sort(fields, _compareSort2)
             rows[#rows + 1] = row('POP LOG ' .. tostring(entry.level or 'INFO'),
                 string.format('%.3f %s %s', tonumber(entry.at) or 0,
                     tostring(entry.event), table.concat(fields, ' ')),

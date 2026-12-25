@@ -1,4 +1,5 @@
 -- Build a bounded, read-only context snapshot for semantic routing.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -28,6 +29,8 @@ local function localPlayer(view, source)
         and view.spec.context.player
         or getSpecificPlayer and getSpecificPlayer(0)
 end
+
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 local function boundedPlayerTraits(player)
     local output = {}
@@ -72,7 +75,7 @@ local function boundedPlayerTraits(player)
         end
     end
 
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

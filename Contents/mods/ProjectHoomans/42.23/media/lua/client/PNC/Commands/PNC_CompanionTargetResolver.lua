@@ -1,6 +1,7 @@
 -- Shared companion recipient resolution for emotes, conversations, and
 -- other player-to-NPC interactions. This keeps live/ownership/radius rules in
 -- one place so each feature addresses the same NPCs.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Knowledge/PNC_NPCIdentityPresentation"
 
 PNC = PNC or {}
@@ -121,6 +122,16 @@ local function pushCandidate(output, seen, player, source, radius, scope)
     }
 end
 
+local function _compareSort1(left, right)
+    if left.distSq ~= right.distSq then
+        return left.distSq < right.distSq
+    end
+    if left.name ~= right.name then
+        return left.name < right.name
+    end
+    return left.id < right.id
+end
+
 function Resolver.CollectNearbyTargets(player, radius, scope)
     local output = {}
     local seen = {}
@@ -144,15 +155,7 @@ function Resolver.CollectNearbyTargets(player, radius, scope)
             output, seen, player, snapshot, commandRadius, scope
         )
     end
-    table.sort(output, function(left, right)
-        if left.distSq ~= right.distSq then
-            return left.distSq < right.distSq
-        end
-        if left.name ~= right.name then
-            return left.name < right.name
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 
@@ -201,6 +204,16 @@ local function pushSpeechRecipient(output, seen, player, source)
     }
 end
 
+local function _compareSort2(left, right)
+    if left.distSq ~= right.distSq then
+        return left.distSq < right.distSq
+    end
+    if left.name ~= right.name then
+        return left.name < right.name
+    end
+    return left.id < right.id
+end
+
 function Resolver.CollectOwnedCompanions(player)
     local output = {}
     local seen = {}
@@ -219,15 +232,7 @@ function Resolver.CollectOwnedCompanions(player)
     ) do
         pushSpeechRecipient(output, seen, player, snapshot)
     end
-    table.sort(output, function(left, right)
-        if left.distSq ~= right.distSq then
-            return left.distSq < right.distSq
-        end
-        if left.name ~= right.name then
-            return left.name < right.name
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, _compareSort2)
     return output
 end
 

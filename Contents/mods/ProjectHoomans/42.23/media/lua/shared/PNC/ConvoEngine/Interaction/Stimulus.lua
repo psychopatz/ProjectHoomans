@@ -1,4 +1,6 @@
 -- Typed semantic interaction stimuli.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -105,10 +107,12 @@ function Stimulus.FromIR(ir, context)
     return value
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Stimulus.Types()
     local output = {}
     for key in pairs(TYPES) do output[#output + 1] = key end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

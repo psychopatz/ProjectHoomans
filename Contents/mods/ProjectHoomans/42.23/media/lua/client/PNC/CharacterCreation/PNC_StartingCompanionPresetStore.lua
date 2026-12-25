@@ -3,6 +3,7 @@
 -- This store uses the Hoomans definition database's dedicated starter kind;
 -- it never reads vanilla saved_builds.txt or the Unique NPC namespace.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Core/Definitions/PNC_DefinitionDatabase"
 require "PNC/CharacterCreation/PNC_StartingCompanionPresets"
 
@@ -84,6 +85,10 @@ function Store.Load(fileName)
     return preset
 end
 
+local function _compareSort1(left, right)
+    return tostring(left.label) < tostring(right.label)
+end
+
 function Store.List()
     local output = {}
     for _, entry in ipairs(Database.List(Store.KIND)) do
@@ -95,9 +100,7 @@ function Store.List()
             kind = preset.kind,
         } end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.label) < tostring(right.label)
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

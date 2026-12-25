@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ModDataProfilerContent = PNC.ModDataProfilerContent or {}
 
@@ -94,6 +96,12 @@ local function captureRecord(entry)
     }
 end
 
+local function _sortCmp1(left, right)
+    if left.live ~= right.live then return left.live == true end
+    if left.name == right.name then return left.id < right.id end
+    return left.name < right.name
+end
+
 function Content.Scan(options)
     local explicitOptions = options ~= nil
     options = options or {}
@@ -108,11 +116,7 @@ function Content.Scan(options)
             live = record and record.presenceState == "live",
         }
     end
-    table.sort(ordered, function(left, right)
-        if left.live ~= right.live then return left.live == true end
-        if left.name == right.name then return left.id < right.id end
-        return left.name < right.name
-    end)
+    PC_Util.sort(ordered, _sortCmp1)
     local output = { totalRecords = #ordered, records = {}, roster = {} }
     local rosterLimit = math.min(#ordered, MAX_ROSTER)
     for index = 1, rosterLimit do

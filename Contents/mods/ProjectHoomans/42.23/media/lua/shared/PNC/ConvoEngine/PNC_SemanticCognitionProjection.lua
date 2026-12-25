@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Projection = require "PNC/ConvoEngine/PNC_SemanticCognitionProjection_Core"
 require "PNC/ConvoEngine/PNC_SemanticCognitionProjection_Codec"
 require "PNC/ConvoEngine/PNC_SemanticCognitionProjection_Operations"
@@ -111,6 +113,8 @@ local function scopeIncludes(fact, rawScope)
     return true
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Projection.BuildClientProjection(raw, npcID, options)
     local normalized = Projection.Normalize(raw, npcID)
     local output = {
@@ -148,7 +152,7 @@ function Projection.BuildClientProjection(raw, npcID, options)
         subjectCount = subjectCount + 1
         scopeSubjects[#scopeSubjects + 1] = requestedSubject
     end
-    table.sort(scopeSubjects, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(scopeSubjects, _sortCmp1)
     output.scope = {
         targetID = targetID,
     }

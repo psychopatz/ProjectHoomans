@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Relationships = PNC.Relationships or {}
 PNC.Relationships.Internal = PNC.Relationships.Internal or {}
@@ -48,6 +50,12 @@ function Relationships.Get(observerNPCID, targetKey)
 end
 
 -- Bounded read API: never copies journals or exposes mutable owner tables.
+local function compareByOccurredAtDesc(a, b)
+    if a.occurredAt ~= b.occurredAt then return a.occurredAt > b.occurredAt end
+    if a.sequence ~= b.sequence then return a.sequence > b.sequence end
+    return a.sourceRef < b.sourceRef
+end
+
 function Relationships.QuerySemanticEvidence(observerNPCID, targetKey, actorID, worldAgeHours, query)
     local Evidence = require "PNC/ConvoEngine/Interaction/Evidence"
     worldAgeHours = finiteNumber(worldAgeHours)
@@ -101,11 +109,7 @@ function Relationships.QuerySemanticEvidence(observerNPCID, targetKey, actorID, 
                 visibility = memory.knowledgeSource }
         end
     end
-    table.sort(rows, function(a, b)
-        if a.occurredAt ~= b.occurredAt then return a.occurredAt > b.occurredAt end
-        if a.sequence ~= b.sequence then return a.sequence > b.sequence end
-        return a.sourceRef < b.sourceRef
-    end)
+    PC_Util.sort(rows, compareByOccurredAtDesc)
     while #rows > 16 do table.remove(rows) end
     return rows
 end

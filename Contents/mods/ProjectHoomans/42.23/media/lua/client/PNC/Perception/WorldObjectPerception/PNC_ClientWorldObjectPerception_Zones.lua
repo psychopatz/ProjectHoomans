@@ -1,6 +1,7 @@
 -- Client-visible camp zones and the same room-first camp policy used by the
 -- dialogue hint path. This is diagnostic projection only; the server still
 -- validates the selected site before creating a task.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and PsychopatzCore.RuntimeRole.AllowsClientCode
     and not PsychopatzCore.RuntimeRole.AllowsClientCode()
@@ -56,6 +57,13 @@ local function roomZone(site, distance)
         distance = distance,
         source = "client_loaded_rooms",
     }
+end
+
+local function _compareSort1(left, right)
+    local ld = tonumber(left.distance) or math.huge
+    local rd = tonumber(right.distance) or math.huge
+    if ld ~= rd then return ld < rd end
+    return tostring(left.siteID or "") < tostring(right.siteID or "")
 end
 
 local function collectZones(cell, origin, originX, originY, originZ, radius,
@@ -170,12 +178,7 @@ local function collectZones(cell, origin, originX, originY, originZ, radius,
             }
         end
     end
-    table.sort(zones, function(left, right)
-        local ld = tonumber(left.distance) or math.huge
-        local rd = tonumber(right.distance) or math.huge
-        if ld ~= rd then return ld < rd end
-        return tostring(left.siteID or "") < tostring(right.siteID or "")
-    end)
+    PC_Util.sort(zones, _compareSort1)
     return zones, diagnostics
 end
 

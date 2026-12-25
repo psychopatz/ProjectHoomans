@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Helpers = require "PNC/UI/Inventory/PNC_InventoryUI_Model/_Native"
 local probe = Helpers.probe
 local isNPCDepositForbidden = Helpers.isNPCDepositForbidden
@@ -73,6 +74,13 @@ local function appendVirtualIdentityRows(rows, inventory, containerID, snapshot)
     end
 end
 
+local function _compareSort1(a, b)
+    local aRoot = a.id == "root"
+    local bRoot = b.id == "root"
+    if aRoot ~= bRoot then return aRoot end
+    return string.lower(a.label) < string.lower(b.label)
+end
+
 function Model.BuildNPCContainers(inventory)
     local output = {
         { id = "root", label = "Inventory", texture = ROOT_INVENTORY_TEXTURE },
@@ -90,13 +98,14 @@ function Model.BuildNPCContainers(inventory)
             }
         end
     end
-    table.sort(output, function(a, b)
-        local aRoot = a.id == "root"
-        local bRoot = b.id == "root"
-        if aRoot ~= bRoot then return aRoot end
-        return string.lower(a.label) < string.lower(b.label)
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
+end
+
+local function _compareSort2(a, b)
+    if a.currency ~= b.currency then return a.currency == true end
+    if a.equipped ~= b.equipped then return a.equipped == true end
+    return string.lower(a.name) < string.lower(b.name)
 end
 
 function Model.BuildNPCRows(
@@ -155,11 +164,7 @@ function Model.BuildNPCRows(
     if currencyRow and currencyRow.currencyUnits > 0 then
         rows[#rows + 1] = currencyRow
     end
-    table.sort(rows, function(a, b)
-        if a.currency ~= b.currency then return a.currency == true end
-        if a.equipped ~= b.equipped then return a.equipped == true end
-        return string.lower(a.name) < string.lower(b.name)
-    end)
+    PC_Util.sort(rows, _compareSort2)
     return Model.GroupRows(rows, expandedGroups)
 end
 

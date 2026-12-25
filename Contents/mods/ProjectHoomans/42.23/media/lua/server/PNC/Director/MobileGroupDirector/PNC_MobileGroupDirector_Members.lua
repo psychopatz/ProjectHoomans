@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.MobileGroupDirector = PNC.MobileGroupDirector or {}
 PNC.MobileGroupDirectorInternal = PNC.MobileGroupDirectorInternal or {}
@@ -70,6 +72,10 @@ function H.SetRecordAtSite(record, point, site, faction, mobile)
     end
 end
 
+local function compareSortEntry1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function H.ActiveMembers(faction)
     local output = {}
     for npcID, _ in pairs(faction.memberIDs or {}) do
@@ -79,9 +85,7 @@ function H.ActiveMembers(faction)
             output[#output + 1] = record
         end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 

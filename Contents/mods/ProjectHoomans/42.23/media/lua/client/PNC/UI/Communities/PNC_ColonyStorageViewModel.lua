@@ -5,10 +5,29 @@ local ViewModel = PNC.ColonyStorageViewModel
 local InventoryModel = PNC.InventoryUIModel
     or require "PNC/UI/Inventory/PNC_InventoryUI_Model"
 local SearchIndex = require "PsychopatzCore/UI/PsychopatzSearchIndex"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local SEARCH_INDEXES = setmetatable({}, { __mode = "k" })
+local _visibleRowSortCtx = nil
 
 local function lower(value)
     return string.lower(tostring(value or ""))
+end
+
+local function compareVisibleRows(left, right)
+    if _visibleRowSortCtx == "quantity" and left.quantity ~= right.quantity then
+        return left.quantity > right.quantity
+    end
+    if _visibleRowSortCtx == "weight" and left.totalWeight ~= right.totalWeight then
+        return left.totalWeight > right.totalWeight
+    end
+    local leftName = lower(left.name)
+    local rightName = lower(right.name)
+    if leftName ~= rightName then return leftName < rightName end
+    return tostring(left.recordIndex or "") < tostring(right.recordIndex or "")
+end
+
+local function compareCategoryBuckets(a, b)
+    return lower(a.name) < lower(b.name)
 end
 
 function ViewModel.GetVisibleRows(storage, search, sort, revision)
@@ -27,15 +46,9 @@ function ViewModel.GetVisibleRows(storage, search, sort, revision)
     index:SetSource(storage.rows or {}, revision or storage.inventoryRevision
         or storage.revision)
     local rows = index:Query(search)
-    table.sort(rows, function(left, right)
-        if sort == "quantity" and left.quantity ~= right.quantity then
-            return left.quantity > right.quantity
-        end
-        if sort == "weight" and left.totalWeight ~= right.totalWeight then
-            return left.totalWeight > right.totalWeight
-        end
-        return lower(left.name) < lower(right.name)
-    end)
+    _visibleRowSortCtx = sort
+    PC_Util.sort(rows, compareVisibleRows)
+    _visibleRowSortCtx = nil
     return rows
 end
 
@@ -77,7 +90,7 @@ function ViewModel.BuildInventoryRows(storage, search, sort, collapsedGroups,
             groupChild = true,
         }
     end
-    table.sort(order, function(a, b) return lower(a.name) < lower(b.name) end)
+    PC_Util.sort(order, compareCategoryBuckets)
     local output = {}
     for _, bucket in ipairs(order) do
         local key = "storage-category:" .. lower(bucket.name)

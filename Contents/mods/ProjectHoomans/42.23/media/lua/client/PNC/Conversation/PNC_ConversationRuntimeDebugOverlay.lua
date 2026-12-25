@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local isPanelLoaded = pcall(require, "ISUI/ISPanel")
 if not isPanelLoaded or type(ISPanel) ~= "table"
     or type(ISPanel.derive) ~= "function"
@@ -125,6 +126,8 @@ function PNCConversationRuntimeDebugOverlay:update()
     self:refreshPosition()
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function PNCConversationRuntimeDebugOverlay:buildLines()
     local owner = self.owner
     if not owner then return {} end
@@ -160,7 +163,7 @@ function PNCConversationRuntimeDebugOverlay:buildLines()
     for id in pairs(owner.extensionParts or {}) do extensionIDs[id] = true end
     local orderedIDs = {}
     for id in pairs(extensionIDs) do orderedIDs[#orderedIDs + 1] = id end
-    table.sort(orderedIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(orderedIDs, _compareSort1)
     for _, id in ipairs(orderedIDs) do
         lines[#lines + 1] = partLine(
             owner, id, definitions[id], (owner.extensionParts or {})[id]

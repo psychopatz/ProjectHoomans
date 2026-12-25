@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NPCKnowledge = PNC.NPCKnowledge or {}
 PNC.NPCKnowledge.Internal = PNC.NPCKnowledge.Internal or {}
@@ -26,6 +28,8 @@ local SCHEMA = Internal.SCHEMA
 -- Login/full-sync hydration is deliberately sparse: only NPCs this character
 -- already knows are sent back to that player. This restores client-side name
 -- presentation after a reload without exposing an all-NPC knowledge matrix.
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Knowledge.BuildKnownSnapshotsForPlayer(player, requestedNPCIDs)
     local characterUUID, identityReason = characterUUIDForPlayer(
         player,
@@ -54,13 +58,15 @@ function Knowledge.BuildKnownSnapshotsForPlayer(player, requestedNPCIDs)
             ids[#ids + 1] = tostring(npcID)
         end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, compareStringAsc)
     for _, npcID in ipairs(ids) do
         local snapshot = Knowledge.BuildPlayerSnapshotForPlayer(player, npcID)
         if snapshot then snapshots[#snapshots + 1] = snapshot end
     end
     return snapshots
 end
+
+local function compareByDescriptorIDAsc(a, b) return a.descriptorID < b.descriptorID end
 
 function Knowledge.BuildDebugSnapshot(characterUUID, npcID, showTruth, detailDescriptorID)
     local note = mutableNote(characterUUID, npcID, false)
@@ -86,7 +92,7 @@ function Knowledge.BuildDebugSnapshot(characterUUID, npcID, showTruth, detailDes
             end
         end
     end
-    table.sort(rows, function(a, b) return a.descriptorID < b.descriptorID end)
+    PC_Util.sort(rows, compareByDescriptorIDAsc)
     return { schemaVersion = SCHEMA, characterUUID = characterUUID, npcID = tostring(npcID or ""), rows = rows,
         detailDescriptorID = detailDescriptorID, revision = note and note.revision or 0 }
 end

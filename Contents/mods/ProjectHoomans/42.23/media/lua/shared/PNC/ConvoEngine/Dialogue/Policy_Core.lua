@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -59,12 +61,14 @@ local COMMAND_ACTIONS = {
     COMBAT_HOLD = true,
 }
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Policy.GetCommandActions()
     local actions = {}
     for action in pairs(COMMAND_ACTIONS) do
         actions[#actions + 1] = action
     end
-    table.sort(actions, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(actions, _sortCmp1)
     return actions
 end
 

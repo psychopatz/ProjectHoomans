@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 -- Shared state and engine-safe helpers for camp zone allocation.
 PNC = PNC or {}
 PNC.CampZoneService = PNC.CampZoneService or {}
@@ -192,6 +194,8 @@ local function zoneID(site)
         "room:" .. tostring(site and site.roomID or "unknown"), 160)
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function providerIDs(resources)
     local output = {}
     local seen = {}
@@ -215,7 +219,7 @@ local function providerIDs(resources)
             output[#output + 1] = tostring(id)
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

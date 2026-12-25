@@ -5,6 +5,27 @@
 -- between those representations.  This keeps the field vocabulary in one
 -- place without making the compact transport a second authoring schema.
 
+local function sortList(list, comp)
+    local u = PsychopatzCore and PsychopatzCore.Util
+    if u and u.sort then return u.sort(list, comp) end
+    local ok, mod = pcall(require, "PsychopatzCore/Collections/PC_Util")
+    if ok and mod and mod.sort then return mod.sort(list, comp) end
+    if PNC and PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, comp)
+    end
+    local n = type(list) == "table" and #list or 0
+    for i = 2, n do
+        local v = list[i]
+        local j = i - 1
+        while j >= 1 and (comp and comp(v, list[j]) or (not comp and v < list[j])) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = v
+    end
+    return list
+end
+
 PNC = PNC or {}
 PNC.NPCAuthoringFieldRegistry = PNC.NPCAuthoringFieldRegistry or {}
 
@@ -580,10 +601,12 @@ local DESCRIPTORS = {
     }),
 }
 
+local function _sortCmp1(left, right) return left.id < right.id end
+
 local function descriptorList()
     local output = {}
     for _, value in pairs(Registry._fields) do output[#output + 1] = value end
-    table.sort(output, function(left, right) return left.id < right.id end)
+    sortList(output, _sortCmp1)
     return output
 end
 
@@ -591,6 +614,10 @@ local function stableKey(value)
     if type(value) == "number" then return "n:" .. tostring(value) end
     if type(value) == "boolean" then return value and "b:1" or "b:0" end
     return "s:" .. tostring(value)
+end
+
+local function _sortCmp2(left, right)
+    return stableKey(left) < stableKey(right)
 end
 
 local function stableEncode(value, depth)
@@ -611,9 +638,7 @@ local function stableEncode(value, depth)
     end
     if type(value) ~= "table" then return "x:" .. tostring(value) .. ";" end
     for key in pairs(value) do keys[#keys + 1] = key end
-    table.sort(keys, function(left, right)
-        return stableKey(left) < stableKey(right)
-    end)
+    sortList(keys, _sortCmp2)
     for index = 1, #keys do
         local key = keys[index]
         parts[#parts + 1] = stableEncode(key, depth + 1)

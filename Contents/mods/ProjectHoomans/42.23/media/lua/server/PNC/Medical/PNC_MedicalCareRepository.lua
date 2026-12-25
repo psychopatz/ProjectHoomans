@@ -4,6 +4,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.MedicalCareRepository = PNC.MedicalCareRepository or {}
 
@@ -235,6 +237,11 @@ function Repository.MarkDirty()
     Repository.Dirty = true
 end
 
+local function compareStringAsc(a, b)
+    if a.at ~= b.at then return a.at < b.at end
+    return tostring(a.id) < tostring(b.id)
+end
+
 function Repository.Save()
     Repository.Load()
     if not Repository.Dirty then return false, "not_dirty" end
@@ -260,10 +267,7 @@ function Repository.Save()
         end
     end
     if #terminal > MAX_TERMINAL_MEDICAL_TASKS then
-        table.sort(terminal, function(a, b)
-            if a.at ~= b.at then return a.at < b.at end
-            return tostring(a.id) < tostring(b.id)
-        end)
+        PC_Util.sort(terminal, compareStringAsc)
         for i = 1, #terminal - MAX_TERMINAL_MEDICAL_TASKS do
             local dropId = terminal[i].id
             payload.byId[dropId] = nil

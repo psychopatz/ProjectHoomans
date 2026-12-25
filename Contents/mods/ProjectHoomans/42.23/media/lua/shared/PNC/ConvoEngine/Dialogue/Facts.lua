@@ -4,6 +4,8 @@
 -- searches the world, mutates simulation state, or chooses a gameplay action.
 -- It gives deterministic dialogue a stable seam for roster, knowledge,
 -- perception, and future NPC-cognition providers.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -100,13 +102,15 @@ local function providerSupports(provider, subject)
     return subjects[subject] == true
 end
 
+local function _sortCmp1(left, right)
+    local leftPriority = tonumber(left.priority) or 0
+    local rightPriority = tonumber(right.priority) or 0
+    if leftPriority == rightPriority then return left.id < right.id end
+    return leftPriority > rightPriority
+end
+
 local function sortProviders()
-    table.sort(Facts.PROVIDERS, function(left, right)
-        local leftPriority = tonumber(left.priority) or 0
-        local rightPriority = tonumber(right.priority) or 0
-        if leftPriority == rightPriority then return left.id < right.id end
-        return leftPriority > rightPriority
-    end)
+    PC_Util.sort(Facts.PROVIDERS, _sortCmp1)
 end
 
 local function normalizeFact(result, subject, providerID)

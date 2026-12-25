@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CraftingService = PNC.CraftingService or {}
 PNC.CraftingServiceInternal = PNC.CraftingServiceInternal or {}
@@ -75,6 +77,10 @@ function Service.Queries.KnownRecipes(colonyId, storageId)
     return output
 end
 
+local function compareSortEntry1(left, right)
+    return left.fullType < right.fullType
+end
+
 function Service.Queries.DisassemblyCandidates(storage)
     local output, grouped = {}, {}
     for recordIndex = 1, #(storage and storage.inventory
@@ -136,9 +142,7 @@ function Service.Queries.DisassemblyCandidates(storage)
             end
         end
     end
-    table.sort(output, function(left, right)
-        return left.fullType < right.fullType
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 function Service.Queries.BuildSnapshot(colonyId)

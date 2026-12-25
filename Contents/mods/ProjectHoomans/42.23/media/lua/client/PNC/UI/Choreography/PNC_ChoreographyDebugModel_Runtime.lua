@@ -1,5 +1,6 @@
 -- Read-only runtime status and preflight access for the Puppet Opera model.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ChoreographyDebugModel = PNC.ChoreographyDebugModel or {}
 
@@ -30,6 +31,10 @@ function Model.GetPreflight()
     return Client and Client.GetPreflight and Client.GetPreflight() or nil
 end
 
+local function _compareSort1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 local function preflightActorRows(preflight)
     local rows = {}
     if Model.GetActorRows then
@@ -42,9 +47,7 @@ local function preflightActorRows(preflight)
         for actorID in pairs(preflight and preflight.actors or {}) do
             rows[#rows + 1] = { id = actorID, label = actorID }
         end
-        table.sort(rows, function(left, right)
-            return tostring(left.id) < tostring(right.id)
-        end)
+        PC_Util.sort(rows, _compareSort1)
     end
     return rows
 end

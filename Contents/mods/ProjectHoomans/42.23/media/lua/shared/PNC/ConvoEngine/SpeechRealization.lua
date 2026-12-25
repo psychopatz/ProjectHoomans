@@ -2,6 +2,8 @@
 --
 -- Built-in phrase content lives in cohesive domain packs. This file owns the
 -- one registry and the one application path used by semantic responses.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -217,6 +219,8 @@ function Realization.PhraseCoverage()
     })
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Realization.GetFamilyKeys()
     local phraseRegistry = activeRegistry()
     local keys = {}
@@ -225,7 +229,7 @@ function Realization.GetFamilyKeys()
             keys[#keys + 1] = tostring(k)
         end
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _sortCmp1)
     return keys
 end
 

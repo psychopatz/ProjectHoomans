@@ -2,6 +2,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Factions = PNC.Factions
 local Internal = Factions.Internal
 local Core = PNC.Core
@@ -56,6 +58,11 @@ function Factions.GetPresentation(factionID)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.name ~= right.name then return left.name < right.name end
+    return left.id < right.id
+end
+
 function Factions.List(options)
     local output = {}
     options = type(options) == "table" and options or {}
@@ -67,11 +74,12 @@ function Factions.List(options)
             output[#output + 1] = Internal.copy(faction)
         end
     end
-    table.sort(output, function(left, right)
-        if left.name ~= right.name then return left.name < right.name end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
+end
+
+local function compareSortEntry2(left, right)
+    return left.id < right.id
 end
 
 function Factions.GetByArchetype(archetypeID)
@@ -92,9 +100,7 @@ function Factions.GetByArchetype(archetypeID)
                 Internal.copy(Factions.Registry.byID[factionID])
         end
     end
-    table.sort(output, function(left, right)
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareSortEntry2)
     return output
 end
 
@@ -130,6 +136,10 @@ function Factions.IsMember(factionID, npcID)
         and record.affiliation.factionID == factionID
 end
 
+local function compareSortEntry3(left, right)
+    return left.npcID < right.npcID
+end
+
 function Factions.GetMembers(factionID)
     local output = {}
     Factions.EnsureLoaded()
@@ -146,9 +156,7 @@ function Factions.GetMembers(factionID)
             }
         end
     end
-    table.sort(output, function(left, right)
-        return left.npcID < right.npcID
-    end)
+    PC_Util.sort(output, compareSortEntry3)
     return output
 end
 

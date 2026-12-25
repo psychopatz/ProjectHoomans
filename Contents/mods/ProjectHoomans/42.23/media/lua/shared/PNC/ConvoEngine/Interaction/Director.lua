@@ -1,4 +1,6 @@
 -- Explainable generic interaction arbitration.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -27,6 +29,11 @@ local function pragmaticFrame(stimulus, state, context, root)
     frame.immediateDanger = root.world and root.world.immediateDanger
     frame.providers = copy(root.providers) or {}
     return frame
+end
+
+local function _sortCmp1(left, right)
+    if left.score == right.score then return left.id < right.id end
+    return left.score > right.score
 end
 
 local function selectBeat(snapshot, root, sequence)
@@ -139,10 +146,7 @@ local function selectBeat(snapshot, root, sequence)
                 eligible[#eligible + 1] = row
             end
         end
-        table.sort(eligible, function(left, right)
-            if left.score == right.score then return left.id < right.id end
-            return left.score > right.score
-        end)
+        PC_Util.sort(eligible, _sortCmp1)
         if eligible[1] then
             selectedBeat = Catalog.Beats.Get(eligible[1].id)
         end

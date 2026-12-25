@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.StockpileVisualService = PNC.StockpileVisualService or {}
 
@@ -48,19 +50,21 @@ local function isBuilt(facility)
     return FacilityState.IsBuilt(facility)
 end
 
+local function compareSortEntry1(a, b) return tonumber(a) < tonumber(b) end
+
 local function pointFromRegion(region)
     local zKeys = {}
     for z in pairs(region and region.levels or {}) do
         zKeys[#zKeys + 1] = z
     end
-    table.sort(zKeys, function(a, b) return tonumber(a) < tonumber(b) end)
+    PC_Util.sort(zKeys, compareSortEntry1)
     for _, z in ipairs(zKeys) do
         local level = region.levels[z]
         local yKeys = {}
         for y in pairs(level and level.rows or {}) do
             yKeys[#yKeys + 1] = y
         end
-        table.sort(yKeys, function(a, b) return tonumber(a) < tonumber(b) end)
+        PC_Util.sort(yKeys, compareSortEntry1)
         for _, y in ipairs(yKeys) do
             local spans = level.rows[y]
             if spans and spans[1] ~= nil then
@@ -72,12 +76,14 @@ local function pointFromRegion(region)
     return nil
 end
 
+local function compareStringAsc(a, b) return tostring(a) < tostring(b) end
+
 local function stockpilePoint(facility)
     local componentIds = {}
     for componentId, present in pairs(facility and facility.componentIds or {}) do
         if present == true then componentIds[#componentIds + 1] = componentId end
     end
-    table.sort(componentIds, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(componentIds, compareStringAsc)
     for _, componentId in ipairs(componentIds) do
         local component = Repository.GetComponent(componentId)
         if component and component.role == "storage.stockpile"

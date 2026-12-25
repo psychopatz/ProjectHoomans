@@ -2,6 +2,8 @@
 --
 -- Plans are semantic/presentation artifacts only. They never authorize
 -- gameplay effects and never splice arbitrary raw player text into output.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -112,6 +114,10 @@ end
 
 local loadedRevision = -1
 
+local function _sortCmp1(left, right)
+    return tostring(left.id or "") < tostring(right.id or "")
+end
+
 local function loadCatalog()
     local store = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.Realizations or nil
@@ -130,9 +136,7 @@ local function loadCatalog()
     end
     for _, byStrategy in pairs(constructions) do
         for _, values in pairs(byStrategy) do
-            table.sort(values, function(left, right)
-                return tostring(left.id or "") < tostring(right.id or "")
-            end)
+            PC_Util.sort(values, _sortCmp1)
         end
     end
 end
@@ -486,11 +490,13 @@ function UtterancePlan.FromInteraction(ir, interactionPlan, spec)
     return plan, "interaction_plan_mapped"
 end
 
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function UtterancePlan.CatalogSnapshot()
     loadCatalog()
     local ids = {}
     for id in pairs(recordsByID) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _sortCmp2)
     return {
         recordCount = #ids,
         ids = ids,

@@ -3,6 +3,8 @@
 -- Job modules register semantic validators. This service owns selection and
 -- equipment intent, while Inventory remains authoritative for item state.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.WorkItemService = PNC.WorkItemService or {}
 
@@ -48,12 +50,14 @@ local function candidateAllowed(item, requirement, record, body)
     return true
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left) < tostring(right)
+end
+
 local function sortedItemIDs(items)
     local ids = {}
     for id in pairs(items or {}) do ids[#ids + 1] = id end
-    table.sort(ids, function(left, right)
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(ids, _sortCmp1)
     return ids
 end
 

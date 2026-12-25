@@ -2,6 +2,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SupplySelector = PNC.SupplySelector or {}
 
@@ -60,6 +62,14 @@ local function exactQuery(record)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.score ~= right.score then return left.score > right.score end
+    if left.descriptor.expiry ~= right.descriptor.expiry then
+        return left.descriptor.expiry > right.descriptor.expiry
+    end
+    return left.descriptor.fullType < right.descriptor.fullType
+end
+
 function Selector.SelectFromStorage(storage, request)
     Metrics.Increment("candidateQueries")
     local candidates = Index.Query(storage, request)
@@ -80,13 +90,7 @@ function Selector.SelectFromStorage(storage, request)
             }
         end
     end
-    table.sort(scored, function(left, right)
-        if left.score ~= right.score then return left.score > right.score end
-        if left.descriptor.expiry ~= right.descriptor.expiry then
-            return left.descriptor.expiry > right.descriptor.expiry
-        end
-        return left.descriptor.fullType < right.descriptor.fullType
-    end)
+    PC_Util.sort(scored, compareSortEntry1)
     local selected = {}
     local selectedUnits = 0
     local maxSelections = math.max(1, math.floor(tonumber(

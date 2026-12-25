@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.ConvoEngine.CombatTargetCalloutsInternal = PNC.ConvoEngine.CombatTargetCalloutsInternal or {}
@@ -94,6 +96,8 @@ function I.FindNearbyPlayerAddressee(rec, radius)
     return found
 end
 
+local function compareByDistSqAsc(a, b) return a.distSq < b.distSq end
+
 function I.FindSquadmates(rec, radius)
     local perc, sp, reg = PNC.Perception, PNC.SpatialIndex, PNC.Registry
     if not perc or type(perc.AreWarningAllies) ~= "function" then return {} end
@@ -112,10 +116,15 @@ function I.FindSquadmates(rec, radius)
             if d <= rSq then out[#out + 1] = { record = c, distSq = d } end
         end
     end
-    if #out > 1 then table.sort(out, function(a, b) return a.distSq < b.distSq end) end
+    if #out > 1 then PC_Util.sort(out, compareByDistSqAsc) end
     local list = {}
     for i = 1, math.min(8, #out) do list[i] = out[i].record end
     return list
+end
+
+local function compareStringAsc(a, b)
+    if a.distance ~= b.distance then return a.distance < b.distance end
+    return tostring(a.record.id) < tostring(b.record.id)
 end
 
 local function injuryNeighbors(rec, radius)
@@ -132,10 +141,7 @@ local function injuryNeighbors(rec, radius)
             if distance <= radiusSq then out[#out + 1] = { record = candidate, distance = distance } end
         end
     end
-    table.sort(out, function(a, b)
-        if a.distance ~= b.distance then return a.distance < b.distance end
-        return tostring(a.record.id) < tostring(b.record.id)
-    end)
+    PC_Util.sort(out, compareStringAsc)
     return out
 end
 

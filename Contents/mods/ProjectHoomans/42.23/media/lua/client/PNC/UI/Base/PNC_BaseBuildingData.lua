@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local InventoryModel = require "PNC/UI/Inventory/PNC_InventoryUI_Model"
 local SearchIndex = require "PsychopatzCore/UI/PsychopatzSearchIndex"
 
@@ -170,6 +171,22 @@ function Data.CatalogOptions(options, catalogKind)
     return output
 end
 
+local function _compareSort1(left, right)
+    local leftRank, rightRank = 1000, 1000
+    for index, value in ipairs(Data.CATEGORY_ORDER) do
+        if value == left then leftRank = index end
+        if value == right then rightRank = index end
+    end
+    local skillOrder = PNC.WorkDefinitions
+        and PNC.WorkDefinitions.CRAFTING_SKILL_ORDER or {}
+    for index, value in ipairs(skillOrder) do
+        if value == left then leftRank = 100 + index end
+        if value == right then rightRank = 100 + index end
+    end
+    if leftRank ~= rightRank then return leftRank < rightRank end
+    return tostring(left) < tostring(right)
+end
+
 function Data.Categories(options)
     local seen = {}
     local categories = {}
@@ -180,21 +197,7 @@ function Data.Categories(options)
             categories[#categories + 1] = category
         end
     end
-    table.sort(categories, function(left, right)
-        local leftRank, rightRank = 1000, 1000
-        for index, value in ipairs(Data.CATEGORY_ORDER) do
-            if value == left then leftRank = index end
-            if value == right then rightRank = index end
-        end
-        local skillOrder = PNC.WorkDefinitions
-            and PNC.WorkDefinitions.CRAFTING_SKILL_ORDER or {}
-        for index, value in ipairs(skillOrder) do
-            if value == left then leftRank = 100 + index end
-            if value == right then rightRank = 100 + index end
-        end
-        if leftRank ~= rightRank then return leftRank < rightRank end
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(categories, _compareSort1)
     return categories, seen
 end
 

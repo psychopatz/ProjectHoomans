@@ -1,5 +1,7 @@
 -- Relative tile-anchor planning for Puppet Opera.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
 PNC.Choreography.Anchors = PNC.Choreography.Anchors or {}
@@ -138,6 +140,8 @@ local function isPlanWalkable(plan, cell, originSq)
     return true
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function projectPlan(blueprint, originX, originY, originZ,
     forwardX, forwardY, rightX, rightY)
     local frame = blueprint.anchorFrame or {}
@@ -196,7 +200,7 @@ local function projectPlan(blueprint, originX, originY, originZ,
     end
     local actorIDs = {}
     for actorID in pairs(plan.actors) do actorIDs[#actorIDs + 1] = actorID end
-    table.sort(actorIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(actorIDs, _sortCmp1)
     applyInteractionDistance(plan, actorIDs, plan.interactionDistance)
     return plan
 end
@@ -359,6 +363,10 @@ function Anchors.IsFacing(actor, target, tolerance)
     return dot >= (tonumber(tolerance) or 0.70), dot
 end
 
+local function _sortCmp2(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Anchors.GetGridPreview(blueprint)
     local result = {}
     local frame = blueprint and blueprint.anchorFrame or {}
@@ -374,9 +382,7 @@ function Anchors.GetGridPreview(blueprint)
             faceTarget = anchor.faceTarget,
         }
     end
-    table.sort(result, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(result, _sortCmp2)
     return result
 end
 

@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Internal = PNC.Combat.Internal
 local Inventory = PNC.Inventory
 
@@ -60,6 +62,8 @@ local function ensureMagazine(record, descriptor, weaponItem)
     }
 end
 
+local function _sortCmp1(left, right) return tostring(left) < tostring(right) end
+
 local function looseAmmoEntries(inv, ammoType, weaponItemID)
     local ids = {}
     local id
@@ -69,7 +73,7 @@ local function looseAmmoEntries(inv, ammoType, weaponItemID)
             ids[#ids + 1] = id
         end
     end
-    table.sort(ids, function(left, right) return tostring(left) < tostring(right) end)
+    PC_Util.sort(ids, _sortCmp1)
     return ids
 end
 

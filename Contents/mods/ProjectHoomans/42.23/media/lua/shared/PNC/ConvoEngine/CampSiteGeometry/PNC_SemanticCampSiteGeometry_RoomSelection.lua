@@ -6,6 +6,8 @@
 -- few finalists and re-scores them by real usable, door-reachable floor.
 -- Large open rooms in the current building win over hallways, vestibules,
 -- and rooms too small for the group; distance still breaks near-ties.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Geometry = PNC and PNC.ConvoEngine and PNC.ConvoEngine.CampSiteGeometry
 local Internal = Geometry and Geometry.Internal
 if type(Internal) ~= "table"
@@ -183,6 +185,18 @@ local function siteDistance(search, site)
 end
 
 -- Full floor analysis on the cheapest-ranked finalists only.
+local function _sortCmp1(left, right)
+    if left.cheapScore ~= right.cheapScore then
+        return left.cheapScore < right.cheapScore
+    end
+    return left.siteID < right.siteID
+end
+
+local function _sortCmp2(a, b)
+    if a.score ~= b.score then return a.score < b.score end
+    return tostring(a.site.siteID) < tostring(b.site.siteID)
+end
+
 local function chooseRanked(search, limit)
     local candidates = search.candidates
     local ranked = {}
@@ -190,12 +204,7 @@ local function chooseRanked(search, limit)
     local attempts = 0
     local maxDetailed = math.max(Geometry.MAX_DETAILED_ROOMS, tonumber(limit) or 1)
     local maxAttempts = math.max(Geometry.MAX_DETAIL_ATTEMPTS, maxDetailed * 2)
-    table.sort(candidates, function(left, right)
-        if left.cheapScore ~= right.cheapScore then
-            return left.cheapScore < right.cheapScore
-        end
-        return left.siteID < right.siteID
-    end)
+    PC_Util.sort(candidates, _sortCmp1)
     for index = 1, #candidates do
         if described >= maxDetailed or attempts >= maxAttempts then
             break
@@ -226,10 +235,7 @@ local function chooseRanked(search, limit)
             end
         end
     end
-    table.sort(ranked, function(a, b)
-        if a.score ~= b.score then return a.score < b.score end
-        return tostring(a.site.siteID) < tostring(b.site.siteID)
-    end)
+    PC_Util.sort(ranked, _sortCmp2)
     local out = {}
     local cap = math.min(#ranked, tonumber(limit) or #ranked)
     for i = 1, cap do

@@ -3,6 +3,8 @@
 -- Feature modules continue to own registration and execution. This catalog
 -- only observes the live registries so tools can discover newly loaded
 -- capabilities without maintaining a second hardcoded list.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -143,6 +145,8 @@ end
 
 local triggerFrame
 
+local function _sortCmp1(left, right) return left.id < right.id end
+
 function Catalog.ListActions()
     local rows = {}
     local byID = {}
@@ -205,7 +209,7 @@ function Catalog.ListActions()
         end
     end
 
-    table.sort(rows, function(left, right) return left.id < right.id end)
+    PC_Util.sort(rows, _sortCmp1)
     return rows
 end
 
@@ -255,6 +259,8 @@ triggerFrame = function(emit)
     return frame
 end
 
+local function _sortCmp2(left, right) return left.id < right.id end
+
 function Catalog.ListTriggers(options)
     local registry = semanticRegistry()
     if not registry or type(registry.GetPatterns) ~= "function" then
@@ -282,7 +288,7 @@ function Catalog.ListTriggers(options)
             output[#output + 1] = row
         end
     end
-    table.sort(output, function(left, right) return left.id < right.id end)
+    PC_Util.sort(output, _sortCmp2)
     return output
 end
 

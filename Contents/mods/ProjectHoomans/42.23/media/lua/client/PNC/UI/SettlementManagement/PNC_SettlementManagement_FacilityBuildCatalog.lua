@@ -4,6 +4,7 @@
 -- metadata, and technology prerequisites.  The modal retains window layout,
 -- card rendering, and user interaction while consuming BuildUI.BuildOptions.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/UI/PsychopatzUI"
 local FacilityState = require "PNC/Core/Settlement/PNC_FacilityState"
 local FacilityBuildTarget = require
@@ -178,6 +179,25 @@ local function facilitySkillProfile(definition)
     return definition and definition.specializationSkills or {}
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _compareSort2(left, right)
+    local leftSkill = PNC.WorkDefinitions and PNC.WorkDefinitions.CRAFTING_SKILL_ORDER
+        or {}
+    local function rank(option)
+        for index, skill in ipairs(leftSkill) do
+            if skill == option.productionSkillId then return index end
+        end
+        return #leftSkill + 1
+    end
+    local leftRank, rightRank = rank(left), rank(right)
+    if leftRank ~= rightRank then return leftRank < rightRank end
+    if tostring(left.category) ~= tostring(right.category) then
+        return tostring(left.category) < tostring(right.category)
+    end
+    return tostring(left.name) < tostring(right.name)
+end
+
 local function buildOptions(settlement, storage, research)
     -- Legacy definitions remain save-compatibility data and are never normal
     -- build or search results. Workshop station handoff must target a direct
@@ -185,7 +205,7 @@ local function buildOptions(settlement, storage, research)
     local values = {}
     local ids = {}
     for id, _ in pairs(PNC.FacilityDefinitions.ByID or {}) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _compareSort1)
     local stockpileExists, stockpileBuilt = stockpileState(settlement)
     for _, id in ipairs(ids) do
         local definition = PNC.FacilityDefinitions.Get(id)
@@ -275,22 +295,7 @@ local function buildOptions(settlement, storage, research)
         }
         end
     end
-    table.sort(values, function(left, right)
-        local leftSkill = PNC.WorkDefinitions and PNC.WorkDefinitions.CRAFTING_SKILL_ORDER
-            or {}
-        local function rank(option)
-            for index, skill in ipairs(leftSkill) do
-                if skill == option.productionSkillId then return index end
-            end
-            return #leftSkill + 1
-        end
-        local leftRank, rightRank = rank(left), rank(right)
-        if leftRank ~= rightRank then return leftRank < rightRank end
-        if tostring(left.category) ~= tostring(right.category) then
-            return tostring(left.category) < tostring(right.category)
-        end
-        return tostring(left.name) < tostring(right.name)
-    end)
+    PC_Util.sort(values, _compareSort2)
     return values
 end
 

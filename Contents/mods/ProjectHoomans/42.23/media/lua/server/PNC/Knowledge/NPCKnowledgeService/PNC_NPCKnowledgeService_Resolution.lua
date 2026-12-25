@@ -1,6 +1,10 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local _sortCtx = nil
+
 PNC = PNC or {}
 PNC.NPCKnowledge = PNC.NPCKnowledge or {}
 PNC.NPCKnowledge.Internal = PNC.NPCKnowledge.Internal or {}
@@ -40,6 +44,12 @@ local function evidenceFor(note, descriptorID)
     return output
 end
 
+local function compareStringAsc(a, b)
+    local pa, pb = _sortCtx.priority(a.entry), _sortCtx.priority(b.entry)
+    if pa == pb then return tostring(a.entry.id) < tostring(b.entry.id) end
+    return pa < pb
+end
+
 local function pruneEvidence(note)
     local function priority(entry)
         local source = Sources.Get(entry.sourceType) or {}
@@ -48,11 +58,9 @@ local function pruneEvidence(note)
     local function prune(predicate, limit)
         local entries = {}
         for index, entry in ipairs(note.evidence) do if predicate(entry) then entries[#entries + 1] = { index = index, entry = entry } end end
-        table.sort(entries, function(a, b)
-            local pa, pb = priority(a.entry), priority(b.entry)
-            if pa == pb then return tostring(a.entry.id) < tostring(b.entry.id) end
-            return pa < pb
-        end)
+        _sortCtx = { priority = priority }
+        PC_Util.sort(entries, compareStringAsc)
+        _sortCtx = nil
         local remove = #entries - limit
         if remove <= 0 then return end
         local ids = {}

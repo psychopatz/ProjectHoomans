@@ -1,6 +1,8 @@
 -- Compact server-authoritative repeat/cooldown history.
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 
@@ -66,6 +68,11 @@ function History.EnsureLoaded()
     return true
 end
 
+local function compareStringAsc(a, b)
+    if a.at ~= b.at then return a.at < b.at end
+    return tostring(a.key) < tostring(b.key)
+end
+
 local function capHistoryEntries(entries)
     local out = copy(entries or {})
     local rows = {}
@@ -74,10 +81,7 @@ local function capHistoryEntries(entries)
         rows[#rows + 1] = { key = k, at = ts }
     end
     if #rows > MAX_HISTORY_ENTRIES then
-        table.sort(rows, function(a, b)
-            if a.at ~= b.at then return a.at < b.at end
-            return tostring(a.key) < tostring(b.key)
-        end)
+        PC_Util.sort(rows, compareStringAsc)
         for i = 1, #rows - MAX_HISTORY_ENTRIES do
             out[rows[i].key] = nil
         end

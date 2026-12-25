@@ -1,4 +1,5 @@
 -- Bounded tab-scoped generation over the existing draft/blueprint pipeline.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Identity/PNC_UniqueNPCDraft"
 require "PNC/Core/Identity/PNC_Identity_Names"
 PNC.NPCAuthoringVariation = PNC.NPCAuthoringVariation or {}
@@ -36,6 +37,8 @@ local function materialize(source, seed)
     if not spec or not spec.appearance then return nil, "preview_unavailable" end
     return { draft = draft, record = record, look = spec.appearance }
 end
+local function _compareSort1(a, b) return tostring(a) < tostring(b) end
+
 local function wardrobe(generated, original)
     local appearance = copy(original or {})
     appearance.outfit = copy(generated.draft.appearance.outfit)
@@ -43,7 +46,7 @@ local function wardrobe(generated, original)
     local items = generated.record.inventory and generated.record.inventory.items or {}
     local ids = {}
     for id in pairs(items) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _compareSort1)
     for _, id in ipairs(ids) do
         local item = items[id]
         if item.wornSlot and not item.equipSlot and not item.maxWeight and not item.bagContainer then
@@ -61,6 +64,14 @@ local function companionTrait(id)
     for _, spec in ipairs(traits.DEFINITIONS or {}) do if spec.resource == id then return true end end
     return false
 end
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _compareSort3(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _compareSort4(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _compareSort5(a, b) return tostring(a) < tostring(b) end
+
 function V.Generate(source, scope, seed)
     if scope == "relations" then return nil, "backstory_pending" end
     if not scopes[scope] and scope ~= "appearance" then return nil, "unknown_variation_scope" end
@@ -103,7 +114,7 @@ function V.Generate(source, scope, seed)
                 if id and not companionTrait(id) then vanilla[#vanilla + 1] = id end
             end
         end
-        table.sort(skills, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end); table.sort(npc, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end); table.sort(vanilla, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(skills, _compareSort2); PC_Util.sort(npc, _compareSort3); PC_Util.sort(vanilla, _compareSort4)
         for index, id in ipairs(rotated(skills, seed, "skills")) do
             if index > 6 then break end
             Model.TryAddSkill(out, id, Identity.Range(seed, "level:" .. id, 0, 8))
@@ -146,7 +157,7 @@ function V.Generate(source, scope, seed)
             local inventory = generated.record.inventory
             local ids = {}
             for id in pairs(inventory and inventory.items or {}) do ids[#ids + 1] = id end
-            table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
+            PC_Util.sort(ids, _compareSort5)
             for _, id in ipairs(ids) do
                 local item = inventory.items[id]
                 local clothing = item.wornSlot and not item.equipSlot and not item.maxWeight and not item.bagContainer

@@ -3,6 +3,7 @@
 PNC = PNC or {}
 PNC.ConductTypes = PNC.ConductTypes or {}
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Types = PNC.ConductTypes
 local Constants = PNC.ConductConstants
 local EntityRef = PNC.EntityRef
@@ -155,6 +156,30 @@ local function effectiveStrength(evidence, at)
         * math.max(0, (at - evidence.createdAt) / 24))
 end
 
+local _sortEvidenceAt = nil
+
+local function compareEvidencePriority(left, right)
+    if left.permanent ~= right.permanent then
+        return left.permanent
+    end
+    local leftStrength = effectiveStrength(left, _sortEvidenceAt)
+    local rightStrength = effectiveStrength(right, _sortEvidenceAt)
+    if leftStrength ~= rightStrength then
+        return leftStrength > rightStrength
+    end
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt > right.createdAt
+    end
+    return left.id > right.id
+end
+
+local function compareEvidenceChrono(left, right)
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt < right.createdAt
+    end
+    return left.id < right.id
+end
+
 local function normalizeEvidence(value, at)
     local output = {}
     local seen = {}
@@ -171,32 +196,16 @@ local function normalizeEvidence(value, at)
         end
     end
     if #output > Constants.EVIDENCE_LIMIT then
-        table.sort(output, function(left, right)
-            if left.permanent ~= right.permanent then
-                return left.permanent
-            end
-            local leftStrength = effectiveStrength(left, at)
-            local rightStrength = effectiveStrength(right, at)
-            if leftStrength ~= rightStrength then
-                return leftStrength > rightStrength
-            end
-            if left.createdAt ~= right.createdAt then
-                return left.createdAt > right.createdAt
-            end
-            return left.id > right.id
-        end)
+        _sortEvidenceAt = at
+        PC_Util.sort(output, compareEvidencePriority)
+        _sortEvidenceAt = nil
         while #output > Constants.EVIDENCE_LIMIT
             and output[#output].permanent ~= true
         do
             table.remove(output)
         end
     end
-    table.sort(output, function(left, right)
-        if left.createdAt ~= right.createdAt then
-            return left.createdAt < right.createdAt
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, compareEvidenceChrono)
     return output
 end
 

@@ -4,6 +4,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.QuestService = PNC.QuestService or {}
 
@@ -573,6 +575,8 @@ function Service.ObserveInventoryTransfer(_, event)
     return Service.ApplyObjectiveEvent(event)
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Service.OnNPCDeath(npcID, worldAgeHours)
     local key = text(npcID)
     if not key or type(Repository.State) ~= "table"
@@ -585,7 +589,7 @@ function Service.OnNPCDeath(npcID, worldAgeHours)
     for sKey in pairs(Repository.State.byKey) do
         scopeKeys[#scopeKeys + 1] = sKey
     end
-    table.sort(scopeKeys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(scopeKeys, compareStringAsc)
     local failedCount = 0
     for _, sKey in ipairs(scopeKeys) do
         local instance = Repository.State.byKey[sKey]

@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionTypes = PNC.FactionTypes or {}
 PNC.FactionTypes.Internal = PNC.FactionTypes.Internal or {}
@@ -119,6 +121,13 @@ function Internal.NormalizeRecentIncidentIDs(value)
     return output
 end
 
+local function _sortCmp1(left, right)
+    if left.occurredAt ~= right.occurredAt then
+        return left.occurredAt < right.occurredAt
+    end
+    return left.id < right.id
+end
+
 function Internal.NormalizeIncidents(
     value,
     sourceFactionID,
@@ -137,12 +146,7 @@ function Internal.NormalizeIncidents(
             output[#output + 1] = incident
         end
     end
-    table.sort(output, function(left, right)
-        if left.occurredAt ~= right.occurredAt then
-            return left.occurredAt < right.occurredAt
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(output, _sortCmp1)
     while #output > Internal.Tuning(
         "incidentHistoryLimit", Constants.INCIDENT_LIMIT
     ) do

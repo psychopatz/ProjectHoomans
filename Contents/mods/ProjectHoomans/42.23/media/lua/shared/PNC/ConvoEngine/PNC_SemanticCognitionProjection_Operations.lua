@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Projection = require "PNC/ConvoEngine/PNC_SemanticCognitionProjection_Core"
 require "PNC/ConvoEngine/PNC_SemanticCognitionProjection_Codec"
 
@@ -25,6 +27,8 @@ function Projection.Compact(raw, npcID)
     -- for client-side derived identity context. Persistence omits this copy.
     return compactNormalized(normalized, replace, scope, true)
 end
+
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Projection.Normalize(raw, npcID)
     local source = type(raw) == "table" and raw or {}
@@ -72,7 +76,7 @@ function Projection.Normalize(raw, npcID)
         end
     end
     for key, _ in pairs(output.facts) do keys[#keys + 1] = key end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _sortCmp1)
     while #keys > Projection.MAX_FACTS do
         output.facts[keys[#keys]] = nil
         table.remove(keys)

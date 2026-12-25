@@ -9,6 +9,11 @@ PNC.ClientPresenceSync.Internal =
 
 local Sync = PNC.ClientPresenceSync
 local Internal = Sync.Internal
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
+local function compareSignatureEntries(left, right)
+    return left.keySignature < right.keySignature
+end
 
 local function stableValueSignature(value, seen)
     local valueType = type(value)
@@ -30,9 +35,7 @@ local function stableValueSignature(value, seen)
             keySignature = type(key) .. ":" .. tostring(key),
         }
     end
-    table.sort(entries, function(left, right)
-        return left.keySignature < right.keySignature
-    end)
+    PC_Util.sort(entries, compareSignatureEntries)
     for i = 1, #entries do
         entry = entries[i]
         entries[i] = entry.keySignature

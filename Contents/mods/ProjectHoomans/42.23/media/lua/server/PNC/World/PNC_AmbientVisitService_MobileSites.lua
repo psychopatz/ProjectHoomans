@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Service = PNC and PNC.AmbientVisitService
 if not Service then return end
 local Internal = Service.Internal or {}
@@ -10,6 +12,13 @@ local primitiveCopy = Internal.primitiveCopy
 local recordID = Internal.recordID
 local mobileShelterKey = Internal.mobileShelterKey
 local boundsOverlap = Internal.boundsOverlap
+
+local function compareSortEntry1(left, right)
+    if left.touchedAt == right.touchedAt then
+        return tostring(left.key) < tostring(right.key)
+    end
+    return left.touchedAt < right.touchedAt
+end
 
 local function trimMobileSiteCache()
     local cache = Service.Runtime.mobileSites
@@ -21,12 +30,7 @@ local function trimMobileSiteCache()
         }
     end
     if #entries <= Service.MAX_MOBILE_SITE_CACHE then return end
-    table.sort(entries, function(left, right)
-        if left.touchedAt == right.touchedAt then
-            return tostring(left.key) < tostring(right.key)
-        end
-        return left.touchedAt < right.touchedAt
-    end)
+    PC_Util.sort(entries, compareSortEntry1)
     for index = 1, #entries - Service.MAX_MOBILE_SITE_CACHE do
         cache[entries[index].key] = nil
     end

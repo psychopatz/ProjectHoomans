@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.WorkService = PNC.WorkService or {}
 PNC.WorkService.Internal = PNC.WorkService.Internal or {}
@@ -35,6 +37,11 @@ function Service.Queries.CanAssign(orderId, workerId)
     end
     return true
 end
+local function compareSortEntry1(left, right)
+    if left.priority ~= right.priority then return left.priority > right.priority end
+    return left.createdAt < right.createdAt
+end
+
 function Service.Queries.List(colonyId)
     local output = {}
     Repository.Load()
@@ -43,10 +50,7 @@ function Service.Queries.List(colonyId)
             output[#output + 1] = copy(order)
         end
     end
-    table.sort(output, function(left, right)
-        if left.priority ~= right.priority then return left.priority > right.priority end
-        return left.createdAt < right.createdAt
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 
@@ -62,10 +66,7 @@ function Service.Queries.ListAssignableForWorker(workerId, limit)
             output[#output + 1] = order
         end
     end
-    table.sort(output, function(left, right)
-        if left.priority ~= right.priority then return left.priority > right.priority end
-        return left.createdAt < right.createdAt
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     while #output > limit do output[#output] = nil end
     return output
 end
@@ -73,6 +74,18 @@ end
 -- Read-only assignment diagnostics for the task-brain UI. This deliberately
 -- reports the durable queue separately from worker eligibility: a repository
 -- can contain many orders without having any order that this worker may claim.
+local function compareSortEntry2(left, right)
+    local leftOperation = tostring(left.operation or "")
+    local rightOperation = tostring(right.operation or "")
+    if leftOperation ~= rightOperation then
+        return leftOperation < rightOperation
+    end
+    local leftStatus = tostring(left.status or "")
+    local rightStatus = tostring(right.status or "")
+    if leftStatus ~= rightStatus then return leftStatus < rightStatus end
+    return tostring(left.orderId or "") < tostring(right.orderId or "")
+end
+
 function Service.Queries.BuildAssignmentDiagnostics(workerId)
     local output = {
         workerId = tostring(workerId or ""),
@@ -123,17 +136,7 @@ function Service.Queries.BuildAssignmentDiagnostics(workerId)
             end
         end
     end
-    table.sort(output.samples, function(left, right)
-        local leftOperation = tostring(left.operation or "")
-        local rightOperation = tostring(right.operation or "")
-        if leftOperation ~= rightOperation then
-            return leftOperation < rightOperation
-        end
-        local leftStatus = tostring(left.status or "")
-        local rightStatus = tostring(right.status or "")
-        if leftStatus ~= rightStatus then return leftStatus < rightStatus end
-        return tostring(left.orderId or "") < tostring(right.orderId or "")
-    end)
+    PC_Util.sort(output.samples, compareSortEntry2)
     return output
 end
 

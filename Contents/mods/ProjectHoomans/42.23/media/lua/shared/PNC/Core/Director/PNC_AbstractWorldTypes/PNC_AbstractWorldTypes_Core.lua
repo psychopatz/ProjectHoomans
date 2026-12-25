@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Types = PNC.AbstractWorldTypes
 local Internal = Types.Internal
 
@@ -67,12 +69,14 @@ function Internal.StringSet(value)
     return output
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Internal.IDArray(value)
     local set = Internal.StringSet(value)
     local output = {}
     local id
     for id in pairs(set) do output[#output + 1] = id end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

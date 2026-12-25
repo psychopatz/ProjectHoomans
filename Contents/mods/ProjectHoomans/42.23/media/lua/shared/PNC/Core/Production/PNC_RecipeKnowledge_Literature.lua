@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Knowledge = PNC.RecipeKnowledge
 local stateFor = Knowledge.Internal.StateFor
 local MAX_RECIPES, MAX_BOOKS, MAX_KEY_LENGTH = 4096, 512, 160
@@ -62,13 +64,15 @@ function Knowledge.Queries.BookDetails(item, fallbackFullType)
         relevant = #keys > 0 or skillID ~= "" }
 end
 
+local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
+
 local function appendUnique(list, value, limit, maxLength)
     value = tostring(value or "")
     if value == "" or #value > maxLength then return false end
     for index = 1, #list do if list[index] == value then return false end end
     if #list >= limit then return false end
     list[#list + 1] = value
-    table.sort(list, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(list, _sortCmp1)
     return true
 end
 

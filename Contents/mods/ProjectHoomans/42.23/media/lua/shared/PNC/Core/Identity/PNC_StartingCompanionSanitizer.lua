@@ -4,6 +4,8 @@
 -- sparse blueprint that a starter slot uses.  It never copies resolved
 -- relationship bindings or runtime authority into the result.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 require "PNC/Core/Traits/PNC_StartingCompanionTraits"
 require "PNC/Core/Identity/PNC_NPCAuthoring"
 
@@ -75,6 +77,14 @@ local function preserveField(output, source, fieldID)
     if not nextBlueprint then return nil, reason end
     return nextBlueprint
 end
+
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _sortCmp3(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _sortCmp4(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Sanitizer.SanitizeDefinition(definition, traitID, options)
     local id = normalizeTraitID(traitID)
@@ -156,10 +166,10 @@ function Sanitizer.SanitizeDefinition(definition, traitID, options)
         end
     end
 
-    table.sort(report.preserved, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
-    table.sort(report.removed, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
-    table.sort(report.rebound, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
-    table.sort(report.regenerated, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(report.preserved, _sortCmp1)
+    PC_Util.sort(report.removed, _sortCmp2)
+    PC_Util.sort(report.rebound, _sortCmp3)
+    PC_Util.sort(report.regenerated, _sortCmp4)
     report.blueprintFingerprint = Blueprint.Fingerprint(output)
     return output, report
 end

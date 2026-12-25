@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SocialWitness = PNC.SocialWitness or {}
 
@@ -193,6 +195,10 @@ function Service.CanWitness(observerRecord, eventX, eventY, eventZ, opts)
     return false, "OUT_OF_VISION"
 end
 
+local function compareStringAsc(a, b)
+    return tostring(a.id or "") < tostring(b.id or "")
+end
+
 local function resolveCandidates(candidateRecords, x, y, radius)
     if type(candidateRecords) == "table" then
         return candidateRecords
@@ -214,9 +220,7 @@ local function resolveCandidates(candidateRecords, x, y, radius)
                 out[#out + 1] = rec
             end
         end
-        table.sort(out, function(a, b)
-            return tostring(a.id or "") < tostring(b.id or "")
-        end)
+        PC_Util.sort(out, compareStringAsc)
     end
     return out
 end

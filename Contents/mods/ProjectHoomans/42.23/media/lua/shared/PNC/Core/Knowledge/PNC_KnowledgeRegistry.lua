@@ -5,6 +5,8 @@
     and primitive values, never definition tables, providers, or engine data.
 ]]
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.KnowledgeDescriptors = PNC.KnowledgeDescriptors or {}
 PNC.KnowledgeProviders = PNC.KnowledgeProviders or {}
@@ -128,13 +130,15 @@ function Categories.Get(id)
     return Categories.byID[tostring(id or "")]
 end
 
+local function _sortCmp1(a, b)
+    if a.sortOrder == b.sortOrder then return a.id < b.id end
+    return a.sortOrder < b.sortOrder
+end
+
 function Categories.List()
     local output = {}
     for _, definition in pairs(Categories.byID) do output[#output + 1] = copy(definition) end
-    table.sort(output, function(a, b)
-        if a.sortOrder == b.sortOrder then return a.id < b.id end
-        return a.sortOrder < b.sortOrder
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 
@@ -252,15 +256,17 @@ function Descriptors.Get(id)
     return nil
 end
 
+local function _sortCmp2(a, b)
+    local categoryA = Categories.Get(a.category) or {}
+    local categoryB = Categories.Get(b.category) or {}
+    if categoryA.sortOrder == categoryB.sortOrder then return a.id < b.id end
+    return (categoryA.sortOrder or 999) < (categoryB.sortOrder or 999)
+end
+
 function Descriptors.List()
     local output = {}
     for _, descriptor in pairs(Descriptors.byID) do output[#output + 1] = copy(descriptor) end
-    table.sort(output, function(a, b)
-        local categoryA = Categories.Get(a.category) or {}
-        local categoryB = Categories.Get(b.category) or {}
-        if categoryA.sortOrder == categoryB.sortOrder then return a.id < b.id end
-        return (categoryA.sortOrder or 999) < (categoryB.sortOrder or 999)
-    end)
+    PC_Util.sort(output, _sortCmp2)
     return output
 end
 

@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Equipment = PNC.Equipment or {}
 PNC.Equipment.Internal = PNC.Equipment.Internal or {}
@@ -10,6 +12,16 @@ function Equipment.ResolveAttachedSlotType(location)
         return nil
     end
     return Internal.GetAttachmentLocationToType()[tostring(location)]
+end
+
+local function _sortCmp1(left, right)
+    if left.preferred ~= right.preferred then
+        return left.preferred < right.preferred
+    end
+    if left.fallback ~= right.fallback then
+        return left.fallback < right.fallback
+    end
+    return tostring(left.location) < tostring(right.location)
 end
 
 function Equipment.ResolveAttachedLocation(item, preferredSlotType, occupiedLocations)
@@ -53,15 +65,7 @@ function Equipment.ResolveAttachedLocation(item, preferredSlotType, occupiedLoca
         end
     end
 
-    table.sort(entries, function(left, right)
-        if left.preferred ~= right.preferred then
-            return left.preferred < right.preferred
-        end
-        if left.fallback ~= right.fallback then
-            return left.fallback < right.fallback
-        end
-        return tostring(left.location) < tostring(right.location)
-    end)
+    PC_Util.sort(entries, _sortCmp1)
 
     if entries[1] then
         return entries[1].location, entries[1].slotType

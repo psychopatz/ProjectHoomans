@@ -2,6 +2,8 @@
 -- Routes all persistence through PsychopatzCore's StoreManager under
 -- worlds/<worldUuid>/hoomans/ (world) or local/hoomans/ (client-local).
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}
 
@@ -88,7 +90,7 @@ function Storage.ListKnownStores()
     for key, spec in pairs(STORE_MAP) do
         list[#list + 1] = { key = key, storeId = spec[1], baseName = spec[2], scope = spec[3] }
     end
-    table.sort(list, _sortByStoreId)
+    PC_Util.sort(list, _sortByStoreId)
     return list
 end
 

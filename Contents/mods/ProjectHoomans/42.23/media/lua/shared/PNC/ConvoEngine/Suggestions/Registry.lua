@@ -3,6 +3,8 @@
 -- Providers contribute declarative candidates.  This module owns only the
 -- reusable registration, normalization, ordering, and dedupe mechanism; it
 -- does not evaluate gameplay authority or execute a choice.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -145,7 +147,7 @@ function Registry.ListProviders()
             output[#output + 1] = copyProvider(provider)
         end
     end
-    table.sort(output, providerOrder)
+    PC_Util.sort(output, providerOrder)
     return output
 end
 

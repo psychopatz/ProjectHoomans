@@ -4,6 +4,8 @@
 -- an action queue: commands use the existing authority adapters and never
 -- enter this bus. Producers may be server adapters, client observers, or
 -- deterministic harness fixtures without changing consumers.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -113,13 +115,15 @@ function Events.Publish(eventType, payload)
     return true, event
 end
 
+local function _sortCmp1(left, right) return left.type < right.type end
+
 function Events.ListTypes()
     local output = {}
     local eventType
     for eventType in pairs(Events.TYPES) do
         output[#output + 1] = Events.TYPES[eventType]
     end
-    table.sort(output, function(left, right) return left.type < right.type end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

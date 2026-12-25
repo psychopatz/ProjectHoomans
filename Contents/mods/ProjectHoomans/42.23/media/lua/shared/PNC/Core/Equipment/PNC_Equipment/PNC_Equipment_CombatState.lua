@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Equipment = PNC.Equipment or {}
 PNC.Equipment.Internal = PNC.Equipment.Internal or {}
@@ -153,6 +155,11 @@ local function clearTemporaryFallback(runtime)
     runtime.weaponFallbackRange = nil
 end
 
+local function _sortCmp1(left, right)
+    if left.reserve ~= right.reserve then return left.reserve < right.reserve end
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Equipment.ActivateMeleeFallback(record, zombie, fallbackReason)
     local invModule = PNC.Inventory or Inventory
     local inv = invModule and invModule.EnsureRecordInventory
@@ -191,10 +198,7 @@ function Equipment.ActivateMeleeFallback(record, zombie, fallbackReason)
             end
         end
     end
-    table.sort(candidates, function(left, right)
-        if left.reserve ~= right.reserve then return left.reserve < right.reserve end
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(candidates, _sortCmp1)
     selectedID = candidates[1] and candidates[1].id or nil
     if Equipment.AcquirePrimaryLease then
         ok, reason = Equipment.AcquirePrimaryLease(

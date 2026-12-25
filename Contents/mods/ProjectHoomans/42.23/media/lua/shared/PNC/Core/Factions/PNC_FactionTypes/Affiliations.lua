@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionTypes = PNC.FactionTypes or {}
 PNC.FactionTypes.Internal = PNC.FactionTypes.Internal or {}
@@ -26,6 +28,19 @@ local function normalizeFormerFaction(value)
     }
 end
 
+local function _sortCmp1(left, right)
+    if left.leftAt ~= right.leftAt then
+        return left.leftAt < right.leftAt
+    end
+    if left.joinedAt ~= right.joinedAt then
+        return left.joinedAt < right.joinedAt
+    end
+    if left.factionID ~= right.factionID then
+        return left.factionID < right.factionID
+    end
+    return left.reason < right.reason
+end
+
 local function normalizeFormerFactions(value)
     local output = {}
     local seen = {}
@@ -43,18 +58,7 @@ local function normalizeFormerFactions(value)
             end
         end
     end
-    table.sort(output, function(left, right)
-        if left.leftAt ~= right.leftAt then
-            return left.leftAt < right.leftAt
-        end
-        if left.joinedAt ~= right.joinedAt then
-            return left.joinedAt < right.joinedAt
-        end
-        if left.factionID ~= right.factionID then
-            return left.factionID < right.factionID
-        end
-        return left.reason < right.reason
-    end)
+    PC_Util.sort(output, _sortCmp1)
     while #output > Constants.FORMER_FACTION_LIMIT do
         table.remove(output, 1)
     end

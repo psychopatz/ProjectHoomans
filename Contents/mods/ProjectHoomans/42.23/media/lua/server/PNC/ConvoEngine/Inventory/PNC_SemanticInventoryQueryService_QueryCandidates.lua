@@ -3,6 +3,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Service = PNC.ConvoEngine.InventoryQueryService
 local Internal = Service.Internal
 local Selector = Internal.Selector
@@ -37,10 +39,12 @@ local function copyValue(value, depth)
     return output
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function sortedItemIDs(items)
     local ids = {}
     for id in pairs(items or {}) do ids[#ids + 1] = tostring(id) end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, compareStringAsc)
     return ids
 end
 
@@ -177,12 +181,12 @@ local function compactClassification(details)
         if #output.tags >= 16 then break end
         output.tags[#output.tags + 1] = text(tag, 64)
     end
-    table.sort(output.tags, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output.tags, compareStringAsc)
     for index = 1, math.min(#(details.marketSenseTags or {}), 32) do
         output.marketSenseTags[index] = text(
             details.marketSenseTags[index], 64)
     end
-    table.sort(output.marketSenseTags, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output.marketSenseTags, compareStringAsc)
     return output
 end
 

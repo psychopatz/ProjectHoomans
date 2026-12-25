@@ -2,6 +2,7 @@ PNC = PNC or {}
 PNC.ColonyStorageQuery = PNC.ColonyStorageQuery or {}
 
 local Query = PNC.ColonyStorageQuery
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Definitions = require "PNC/Core/Colony/Storage/PNC_ColonyStorageDefinitions"
 local Journal = require "PNC/Core/Colony/Storage/PNC_ColonyStorageJournal"
 local Inventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
@@ -37,6 +38,21 @@ local function rowFor(record, index)
     }
 end
 
+local _sortMode = nil
+
+local function compareVisibleRows(left, right)
+    if _sortMode == "weight" then
+        if left.totalWeight ~= right.totalWeight then
+            return left.totalWeight > right.totalWeight
+        end
+    elseif _sortMode == "quantity" then
+        if left.quantity ~= right.quantity then
+            return left.quantity > right.quantity
+        end
+    end
+    return lower(left.name) < lower(right.name)
+end
+
 function Query.GetVisibleRows(storage, options)
     options = type(options) == "table" and options or {}
     local search = lower(options.search)
@@ -50,18 +66,9 @@ function Query.GetVisibleRows(storage, options)
             rows[#rows + 1] = row
         end
     end
-    table.sort(rows, function(left, right)
-        if options.sort == "weight" then
-            if left.totalWeight ~= right.totalWeight then
-                return left.totalWeight > right.totalWeight
-            end
-        elseif options.sort == "quantity" then
-            if left.quantity ~= right.quantity then
-                return left.quantity > right.quantity
-            end
-        end
-        return lower(left.name) < lower(right.name)
-    end)
+    _sortMode = options.sort
+    PC_Util.sort(rows, compareVisibleRows)
+    _sortMode = nil
     return rows
 end
 

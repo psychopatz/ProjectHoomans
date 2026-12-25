@@ -7,6 +7,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.Conversation = PNC.Conversation or {}
@@ -142,6 +144,11 @@ function Persistence.Metrics()
     return Lifecycle.Metrics(Persistence.EnsureLoaded())
 end
 
+local function compareStringAsc(a, b)
+    if a.at ~= b.at then return a.at < b.at end
+    return tostring(a.key) < tostring(b.key)
+end
+
 local function compactLifecyclePayload(exported)
     if type(exported) ~= "table" or type(exported.pairs) ~= "table" then return exported end
     local reg = PNC.Registry
@@ -164,10 +171,7 @@ local function compactLifecyclePayload(exported)
         end
     end
     if #rows > MAX_PERSISTED_PAIRS then
-        table.sort(rows, function(a, b)
-            if a.at ~= b.at then return a.at < b.at end
-            return tostring(a.key) < tostring(b.key)
-        end)
+        PC_Util.sort(rows, compareStringAsc)
         for i = 1, #rows - MAX_PERSISTED_PAIRS do
             exported.pairs[rows[i].key] = nil
         end

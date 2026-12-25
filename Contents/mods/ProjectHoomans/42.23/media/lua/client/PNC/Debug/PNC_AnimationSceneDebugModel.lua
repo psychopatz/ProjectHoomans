@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.AnimationSceneDebugModel =
     PNC.AnimationSceneDebugModel or {}
@@ -29,6 +30,10 @@ local function sceneSearchText(scene)
     return lower(table.concat(values, " "))
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Model.GetGroups()
     local pools = {}
     local categories = {}
@@ -53,7 +58,7 @@ function Model.GetGroups()
     for name in pairs(pools) do
         names[#names + 1] = name
     end
-    table.sort(names, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(names, _compareSort1)
     for _, poolName in ipairs(names) do
         groups[#groups + 1] = {
             key = "pool:" .. poolName,
@@ -66,7 +71,7 @@ function Model.GetGroups()
     for name in pairs(categories) do
         names[#names + 1] = name
     end
-    table.sort(names, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(names, _compareSort2)
     for _, categoryName in ipairs(names) do
         groups[#groups + 1] = {
             key = "category:" .. categoryName,

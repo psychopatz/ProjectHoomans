@@ -4,6 +4,7 @@
 -- PNC.ColonistUI.RegisterTab(definition).  The window observes Revision so a
 -- tab injected after the window was opened is added on the next layout pass.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ColonistUI = PNC.ColonistUI or {}
 
@@ -20,16 +21,18 @@ Registry.byID = Registry.byID or {}
 Registry.nextSequence = Registry.nextSequence or 0
 Registry.Revision = tonumber(Registry.Revision) or 0
 
+local function _compareSort1(left, right)
+    local leftOrder = tonumber(left.order) or 1000
+    local rightOrder = tonumber(right.order) or 1000
+    if leftOrder == rightOrder then
+        return (tonumber(left._sequence) or 0)
+            < (tonumber(right._sequence) or 0)
+    end
+    return leftOrder < rightOrder
+end
+
 local function sortTabs()
-    table.sort(Registry.ordered, function(left, right)
-        local leftOrder = tonumber(left.order) or 1000
-        local rightOrder = tonumber(right.order) or 1000
-        if leftOrder == rightOrder then
-            return (tonumber(left._sequence) or 0)
-                < (tonumber(right._sequence) or 0)
-        end
-        return leftOrder < rightOrder
-    end)
+    PC_Util.sort(Registry.ordered, _compareSort1)
 end
 
 function Registry.Register(definition)

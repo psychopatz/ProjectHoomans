@@ -14,6 +14,10 @@ local PhysicalAdapter = require "PNC/Core/Inventory/PNC_Inventory/Persistence/PN
 local Bridge = {}
 local NPC_SCHEMA = 1
 
+local function compareStringAsc(a, b)
+    return tostring(a) < tostring(b)
+end
+
 function Bridge.refreshCanonical(record, suppliedInventory)
     local inv = suppliedInventory or Inventory.EnsureRecordInventory(record)
     if not inv then return nil end
@@ -25,7 +29,7 @@ function Bridge.refreshCanonical(record, suppliedInventory)
     local metadataByRecord = {}
     local ids = {}
     for id, _ in pairs(inv.items or {}) do ids[#ids + 1] = id end
-    Util.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
+    Util.sort(ids, compareStringAsc)
     for i = 1, #ids do
         local item = inv.items[ids[i]]
         local encoded, reason = CoreInventory.encodeItem(StateCodec.pseudoItem(item), item.stack)

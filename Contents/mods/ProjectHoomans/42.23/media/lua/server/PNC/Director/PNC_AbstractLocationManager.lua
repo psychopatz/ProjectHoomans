@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AbstractLocations = PNC.AbstractLocations or {}
 
@@ -30,13 +32,15 @@ function Locations.Get(locationID)
     return Store.Registry.locationsByID[tostring(locationID or "")]
 end
 
+local function compareByIdAsc(a, b) return a.id < b.id end
+
 function Locations.List()
     Store.EnsureLoaded()
     local output = {}
     for _, location in pairs(Store.Registry.locationsByID) do
         output[#output + 1] = location
     end
-    table.sort(output, function(a, b) return a.id < b.id end)
+    PC_Util.sort(output, compareByIdAsc)
     return output
 end
 require "PNC/Director/AbstractLocationManager/PNC_AbstractLocationManager_Registration"

@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 -- Bounded room discovery and resource enrichment for camp zones.
 local Service = PNC.CampZoneService
 local Internal = Service.Internal
@@ -175,6 +177,13 @@ local function sameBuilding(rootBuilding, rootBuildingID,
     return true
 end
 
+local function compareSortEntry1(left, right)
+    if number(left.distance, 0) ~= number(right.distance, 0) then
+        return number(left.distance, 0) < number(right.distance, 0)
+    end
+    return tostring(left.siteID or "") < tostring(right.siteID or "")
+end
+
 local function discoverZones(rootSite, options)
     local directory = {
         zones = {},
@@ -224,12 +233,7 @@ local function discoverZones(rootSite, options)
         end, { maxRooms = Service.MAX_ROOM_CANDIDATES })
     end
     directory.zoneByID = nil
-    table.sort(directory.zones, function(left, right)
-        if number(left.distance, 0) ~= number(right.distance, 0) then
-            return number(left.distance, 0) < number(right.distance, 0)
-        end
-        return tostring(left.siteID or "") < tostring(right.siteID or "")
-    end)
+    PC_Util.sort(directory.zones, compareSortEntry1)
     return directory, roomsByID, cell, rootRoom
 end
 

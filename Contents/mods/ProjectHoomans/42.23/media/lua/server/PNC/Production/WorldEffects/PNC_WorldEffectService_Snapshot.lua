@@ -21,6 +21,17 @@ local function compareRows(left, right)
     return tostring(left.effectId) < tostring(right.effectId)
 end
 
+local function compareKindAsc(a, b)
+    return a < b
+end
+
+local function compareChunkGroup(a, b)
+    if a.pendingCount ~= b.pendingCount then
+        return a.pendingCount > b.pendingCount
+    end
+    return a.chunkKey < b.chunkKey
+end
+
 local function endpointSnapshot(point)
     local loaded, reason = Service.IsPointLoaded(point.x, point.y, point.z)
     return {
@@ -222,7 +233,7 @@ function Service.BuildSnapshot(options)
             end
         end
         if count > 0 then
-            PCUtil.sort(kinds, function(a, b) return a < b end)
+            PCUtil.sort(kinds, compareKindAsc)
             chunkMap[#chunkMap + 1] = {
                 chunkKey = tostring(cKey),
                 pendingCount = count,
@@ -231,12 +242,7 @@ function Service.BuildSnapshot(options)
             }
         end
     end
-    PCUtil.sort(chunkMap, function(a, b)
-        if a.pendingCount ~= b.pendingCount then
-            return a.pendingCount > b.pendingCount
-        end
-        return a.chunkKey < b.chunkKey
-    end)
+    PCUtil.sort(chunkMap, compareChunkGroup)
     return {
         schemaVersion = Service.SCHEMA_VERSION, serverTime = now(),
         summary = summary, rows = rows, chunkGroups = chunkMap,

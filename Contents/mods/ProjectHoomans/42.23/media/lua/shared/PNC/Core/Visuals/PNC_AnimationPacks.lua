@@ -9,6 +9,8 @@
 --
 -- Packs compile on registration/unregistration into flat O(1) lookup tables
 -- so runtime per-tick cost is near zero.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AnimationPacks = PNC.AnimationPacks or {}
 
@@ -31,6 +33,13 @@ local function normalizeStateKey(state)
     return string.lower(tostring(state or ""))
 end
 
+local function _sortCmp1(left, right)
+    if left.priority ~= right.priority then
+        return left.priority < right.priority
+    end
+    return left.id < right.id
+end
+
 local function sortedEnabledPacks()
     local list = {}
     for _, pack in pairs(Packs.Packs) do
@@ -38,12 +47,7 @@ local function sortedEnabledPacks()
             list[#list + 1] = pack
         end
     end
-    table.sort(list, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority < right.priority
-        end
-        return left.id < right.id
-    end)
+    PC_Util.sort(list, _sortCmp1)
     return list
 end
 
@@ -88,6 +92,21 @@ local function matchesCondition(when, context)
     return true
 end
 
+local function _sortCmp2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _sortCmp3(left, right)
+    if left.priority ~= right.priority then
+        return left.priority > right.priority
+    end
+    local leftCond = left.when ~= nil
+    local rightCond = right.when ~= nil
+    if leftCond ~= rightCond then return leftCond end
+    if left.packId ~= right.packId then
+        return left.packId > right.packId
+    end
+    return left.order < right.order
+end
+
 function Packs.Recompile()
     local scenes = PNC.AnimationScenes
     local ordered = sortedEnabledPacks()
@@ -113,7 +132,7 @@ function Packs.Recompile()
                 for sceneId, _ in pairs(pack.scenes) do
                     sceneIds[#sceneIds + 1] = tostring(sceneId)
                 end
-                table.sort(sceneIds, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+                PC_Util.sort(sceneIds, _sortCmp2)
                 for sIdx = 1, #sceneIds do
                     local sceneId = sceneIds[sIdx]
                     local spec = pack.scenes[sceneId]
@@ -167,18 +186,7 @@ function Packs.Recompile()
         end
     end
     for _, bucket in pairs(compiledLoco) do
-        table.sort(bucket, function(left, right)
-            if left.priority ~= right.priority then
-                return left.priority > right.priority
-            end
-            local leftCond = left.when ~= nil
-            local rightCond = right.when ~= nil
-            if leftCond ~= rightCond then return leftCond end
-            if left.packId ~= right.packId then
-                return left.packId > right.packId
-            end
-            return left.order < right.order
-        end)
+        PC_Util.sort(bucket, _sortCmp3)
     end
     Packs.CompiledLocomotion = compiledLoco
     return true

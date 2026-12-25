@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.CommunityDebug = PNC.CommunityDebug or {}
 PNC.CommunityDebugInternal = PNC.CommunityDebugInternal or {}
@@ -11,6 +13,18 @@ local Communities = PNC.Communities
 local CommunityMath = PNC.CommunityMath
 local Constants = PNC.CommunityConstants
 local Core = PNC.Core
+
+local function compareSortEntry1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
+local function compareSortEntry2(left, right)
+    return left.name < right.name
+end
+
+local function compareSortEntry3(left, right)
+    return left.id < right.id
+end
 
 function Debug.BuildSnapshot(
     selectedCommunityID,
@@ -89,9 +103,7 @@ function Debug.BuildSnapshot(
                 and tostring(leader.name or leader.id) or nil,
         }
     end
-    table.sort(mobileGroups, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(mobileGroups, compareSortEntry1)
     for _, community in ipairs(communities) do
         if community.id == selectedCommunityID then
             selected = community
@@ -117,12 +129,8 @@ function Debug.BuildSnapshot(
             end
         end
     end
-    table.sort(roster, function(left, right)
-        return left.name < right.name
-    end)
-    table.sort(diagnostics, function(left, right)
-        return left.id < right.id
-    end)
+    PC_Util.sort(roster, compareSortEntry2)
+    PC_Util.sort(diagnostics, compareSortEntry3)
     return {
         registry = {
             schemaVersion =

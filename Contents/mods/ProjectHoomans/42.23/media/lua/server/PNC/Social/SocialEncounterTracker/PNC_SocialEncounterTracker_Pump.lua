@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SocialEncounterTracker = PNC.SocialEncounterTracker or {}
 PNC.SocialEncounterTracker.Internal =
@@ -37,6 +39,8 @@ local function anyLiveNPCInCombat()
     end
     return false
 end
+
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Tracker.Pump(occurredAt)
     local encounterID
@@ -192,7 +196,7 @@ function Tracker.Pump(occurredAt)
             toEnd[#toEnd + 1] = encounterID
         end
     end
-    table.sort(toEnd, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(toEnd, compareStringAsc)
     for _, encounterID in ipairs(toEnd) do
         Tracker.EndEncounter(encounterID, occurredAt, { deferPairs = true })
     end

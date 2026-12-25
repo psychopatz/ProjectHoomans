@@ -3,6 +3,8 @@
 -- Style is presentation-only. It never creates a semantic action, changes a
 -- response plan, or authorizes a gameplay effect. Gender and private Social
 -- Profile fields are intentionally absent from every calculation here.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -68,6 +70,8 @@ local function variant(values)
     end
     return "neutral"
 end
+
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Style.Resolve(source)
     local context = type(source) == "table" and source or {}
@@ -149,7 +153,7 @@ function Style.Resolve(source)
                         tostring(axis)
                 end
             end
-            table.sort(provenance.temporaryDemeanor, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+            PC_Util.sort(provenance.temporaryDemeanor, _sortCmp1)
         end
     else
         provenance.personality[#provenance.personality + 1] = "social_profile"

@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/UI/PsychopatzUI"
 
 local Components = require
@@ -82,6 +83,10 @@ function Queue.Apply(window, active)
     if window.baseQueuePane then window.baseQueuePane:setVisible(active) end
 end
 
+local function _compareSort1(left, right)
+    return tostring(left.title) < tostring(right.title)
+end
+
 function Queue.Rebuild(window, snapshot)
     local list = window.baseQueueList
     if not list then return end
@@ -121,9 +126,7 @@ function Queue.Rebuild(window, snapshot)
             }
         end
     end
-    table.sort(rows, function(left, right)
-        return tostring(left.title) < tostring(right.title)
-    end)
+    PC_Util.sort(rows, _compareSort1)
     Components.SetRowsStable(list, rows)
     local selected = 0
     for index, row in ipairs(rows) do

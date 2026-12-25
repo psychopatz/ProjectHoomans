@@ -2471,21 +2471,17 @@ T.suite("semantics_convo_engine.semantics_convo_engine_delta", function()
             end,
         })
 
-        T.load(
-            "ProjectHoomans",
-            "server",
-            "PNC/ConvoEngine/PNC_SemanticItemTaskRuntime.lua"
-        )
         local Requests = T.load(
             "ProjectHoomans",
             "server",
             "PNC/ConvoEngine/PNC_SemanticTaskRequestService.lua"
         )
-        local Handler = T.load(
+        T.load(
             "ProjectHoomans",
             "server",
-            "PNC/ConvoEngine/SemanticConsumptionTaskHandler/PNC_SemanticConsumptionTaskHandler.lua"
+            "PNC/ConvoEngine/PNC_SemanticItemTaskRuntime.lua"
         )
+        local Handler = PNC.ConvoEngine.ConsumptionTaskHandler
 
         local function request(action, npcID, object, requestID)
             return {

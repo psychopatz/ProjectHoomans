@@ -6,6 +6,8 @@
     live in the matching subfolder so their load order remains explicit.
 ]]
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AnimationScenes = PNC.AnimationScenes or {}
 PNC.AnimationScenes.Internal = PNC.AnimationScenes.Internal or {}
@@ -117,6 +119,10 @@ function Scenes.Get(sceneId)
     return Scenes.Definitions[tostring(sceneId or "")]
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Scenes.List()
     local entries = {}
     local sceneId
@@ -124,11 +130,11 @@ function Scenes.List()
     for sceneId, definition in pairs(Scenes.Definitions) do
         entries[#entries + 1] = definition
     end
-    table.sort(entries, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(entries, _sortCmp1)
     return entries
 end
+
+local function _sortCmp2(a, b) return tostring(a) < tostring(b) end
 
 function Scenes.ListPools()
     local names = {}
@@ -136,7 +142,7 @@ function Scenes.ListPools()
     for poolName in pairs(Scenes.Pools) do
         names[#names + 1] = poolName
     end
-    table.sort(names, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(names, _sortCmp2)
     return names
 end
 

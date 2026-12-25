@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Discovery = PNC.WorldDiscovery
 local H = Discovery.Internal
 local Types = PNC.WorldDiscoveryTypes
@@ -137,6 +139,11 @@ function H.MobileGroupEntity(group)
     }
 end
 
+local function compareSortEntry1(left, right)
+    if left.kind ~= right.kind then return left.kind < right.kind end
+    return left.entityID < right.entityID
+end
+
 function Discovery.ListWorldEntities()
     local output = {}
     local communities = PNC.Communities and PNC.Communities.List
@@ -151,10 +158,7 @@ function Discovery.ListWorldEntities()
         local entity = H.MobileGroupEntity(group)
         if entity then output[#output + 1] = entity end
     end
-    table.sort(output, function(left, right)
-        if left.kind ~= right.kind then return left.kind < right.kind end
-        return left.entityID < right.entityID
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 

@@ -3,6 +3,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -111,15 +113,17 @@ addBuiltIn({
     summary = "Survived a full year since the outbreak.",
 })
 
+local function compareSortEntry1(a, b)
+    local da = Milestones.DEFINITIONS[a]
+    local db = Milestones.DEFINITIONS[b]
+    local aa = tonumber(da and da.ageHours) or 0
+    local ab = tonumber(db and db.ageHours) or 0
+    if aa == ab then return a < b end
+    return aa < ab
+end
+
 local function sortDefinitions()
-    table.sort(Milestones.DEFINITION_ORDER, function(a, b)
-        local da = Milestones.DEFINITIONS[a]
-        local db = Milestones.DEFINITIONS[b]
-        local aa = tonumber(da and da.ageHours) or 0
-        local ab = tonumber(db and db.ageHours) or 0
-        if aa == ab then return a < b end
-        return aa < ab
-    end)
+    PC_Util.sort(Milestones.DEFINITION_ORDER, compareSortEntry1)
 end
 sortDefinitions()
 
@@ -144,6 +148,13 @@ function Milestones.RegisterDefinition(def)
     return true, copy
 end
 
+local function compareStringAsc(a, b)
+    local aa = tonumber(a.ageHours) or 0
+    local ab = tonumber(b.ageHours) or 0
+    if aa == ab then return tostring(a.id) < tostring(b.id) end
+    return aa < ab
+end
+
 function Milestones.GetDefinitions(customDefs)
     local out = {}
     if type(customDefs) == "table" then
@@ -152,12 +163,7 @@ function Milestones.GetDefinitions(customDefs)
                 out[#out + 1] = customDefs[i]
             end
         end
-        table.sort(out, function(a, b)
-            local aa = tonumber(a.ageHours) or 0
-            local ab = tonumber(b.ageHours) or 0
-            if aa == ab then return tostring(a.id) < tostring(b.id) end
-            return aa < ab
-        end)
+        PC_Util.sort(out, compareStringAsc)
         return out
     end
     for i = 1, #Milestones.DEFINITION_ORDER do
@@ -514,6 +520,8 @@ function Milestones.EvaluateActor(record, nowWorldAgeHours, opts)
     return results, #results > 0 and "triggered" or "none"
 end
 
+local function compareStringAsc2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Milestones.PumpBatch(nowWorldAgeHours, budget, opts)
     local reg = PNC.Registry
     local data = reg and reg.Data
@@ -525,7 +533,7 @@ function Milestones.PumpBatch(nowWorldAgeHours, budget, opts)
             ids[#ids + 1] = tostring(id)
         end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, compareStringAsc2)
     if #ids == 0 then
         Milestones._pumpCursor = 1
         return 0, 0

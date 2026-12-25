@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local State = {}
 
 local function encodeKey(value)
@@ -12,6 +13,8 @@ local function decodeKey(value)
     return decoded:gsub("%%25", "%%")
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function State.Encode(groups)
     local keys = {}
     for key, collapsed in pairs(groups or {}) do
@@ -19,7 +22,7 @@ function State.Encode(groups)
             keys[#keys + 1] = encodeKey(key)
         end
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, _compareSort1)
     return table.concat(keys, "|")
 end
 

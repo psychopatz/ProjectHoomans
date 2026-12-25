@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local PNC = _G.PNC or {}
 local Opera = PNC.Choreography or {}
 local Normalization = Opera.BlueprintNormalization
@@ -66,6 +68,8 @@ local function normalizeCoupling(rawCoupling, actorID)
     }
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function normalizeActors(rawActors, rawAnchors)
     if type(rawActors) ~= "table" then
         return nil, "actors_required"
@@ -122,7 +126,7 @@ local function normalizeActors(rawActors, rawAnchors)
         for allowedKind in pairs(allowedKinds) do
             allowedList[#allowedList + 1] = allowedKind
         end
-        table.sort(allowedList, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(allowedList, _sortCmp1)
         normalized = {
             id = actorID,
             kind = kind,

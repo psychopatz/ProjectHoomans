@@ -21,6 +21,10 @@ local function isLooseMeta(meta)
     return meta[10] == nil and meta[11] == nil and meta[12] == nil
 end
 
+local function compareStringAsc(a, b)
+    return tostring(a) < tostring(b)
+end
+
 function Adapter.materializeLoose(record, body, bridge)
     local inv = Inventory.EnsureRecordInventory(record)
     local container = body and body.getInventory and body:getInventory() or nil
@@ -108,7 +112,7 @@ function Adapter.captureLoose(record, body)
             removeIds[#removeIds + 1] = itemId
         end
     end
-    Util.sort(removeIds, function(a, b) return tostring(a) < tostring(b) end)
+    Util.sort(removeIds, compareStringAsc)
     local ops = {}
     for i = 1, #removeIds do
         ops[#ops + 1] = { op = "remove", itemID = removeIds[i] }

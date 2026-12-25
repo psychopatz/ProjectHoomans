@@ -1,8 +1,13 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local EditorUI = PNC.UniqueNPCEditorUI
 local Internal = EditorUI.Internal or {}
 local Archetypes = Internal.Archetypes
 local tr = Internal.tr
 local clearCombo = Internal.clearCombo
+
+local function _compareSort1(left, right)
+    return string.lower(left.label) < string.lower(right.label)
+end
 
 local function archetypeOptions()
     local output = {}
@@ -22,10 +27,12 @@ local function archetypeOptions()
     if not seen.general then
         output[#output + 1] = { id = "general", label = "General" }
     end
-    table.sort(output, function(left, right)
-        return string.lower(left.label) < string.lower(right.label)
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
+end
+
+local function _compareSort2(left, right)
+    return string.lower(left.label) < string.lower(right.label)
 end
 
 local function skillOptions()
@@ -40,10 +47,12 @@ local function skillOptions()
             }
         end
     end
-    table.sort(output, function(left, right)
-        return string.lower(left.label) < string.lower(right.label)
-    end)
+    PC_Util.sort(output, _compareSort2)
     return output
+end
+
+local function _compareSort3(left, right)
+    return string.lower(left.label) < string.lower(right.label)
 end
 
 local function npcTraitOptions()
@@ -56,10 +65,12 @@ local function npcTraitOptions()
             label = tr(definition.labelKey, definition.label or definition.id),
         }
     end
-    table.sort(output, function(left, right)
-        return string.lower(left.label) < string.lower(right.label)
-    end)
+    PC_Util.sort(output, _compareSort3)
     return output
+end
+
+local function _compareSort4(left, right)
+    return string.lower(left.label) < string.lower(right.label)
 end
 
 local function vanillaTraitOptions()
@@ -89,9 +100,7 @@ local function vanillaTraitOptions()
             end
         end
     end
-    table.sort(output, function(left, right)
-        return string.lower(left.label) < string.lower(right.label)
-    end)
+    PC_Util.sort(output, _compareSort4)
     return output
 end
 
@@ -172,6 +181,8 @@ local function addOptions(combo, options)
     end
 end
 
+local function _compareSort5(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function collectionIDs(source, valueEntries)
     local output = {}
     local seen = {}
@@ -195,7 +206,7 @@ local function collectionIDs(source, valueEntries)
             end
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _compareSort5)
     return output
 end
 

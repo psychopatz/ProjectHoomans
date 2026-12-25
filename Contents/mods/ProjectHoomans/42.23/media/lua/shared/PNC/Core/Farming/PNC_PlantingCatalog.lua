@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FarmingCatalog = PNC.FarmingCatalog or {}
 
@@ -46,6 +48,10 @@ local function titleFallback(value)
     return string.upper(first) .. string.sub(value, 2)
 end
 
+local function _sortCmp1(a, b)
+    return tostring(a.displayName) < tostring(b.displayName)
+end
+
 local function build()
     local output, byId = {}, {}
     local props = farming_vegetableconf and farming_vegetableconf.props or {}
@@ -91,9 +97,7 @@ local function build()
             end
         end
     end
-    table.sort(output, function(a, b)
-        return tostring(a.displayName) < tostring(b.displayName)
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output, byId
 end
 

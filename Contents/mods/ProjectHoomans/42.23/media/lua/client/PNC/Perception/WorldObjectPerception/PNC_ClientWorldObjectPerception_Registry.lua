@@ -1,10 +1,20 @@
 -- Provider registry for client-local world-object perception.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and PsychopatzCore.RuntimeRole.AllowsClientCode
     and not PsychopatzCore.RuntimeRole.AllowsClientCode()
 then return end
 
 local Perception = PNC.Perception.WorldObjects
+
+local function _compareSort1(left, right)
+    local a = Perception.Providers[left] or {}
+    local b = Perception.Providers[right] or {}
+    local ao = tonumber(a.order) or 1000
+    local bo = tonumber(b.order) or 1000
+    if ao ~= bo then return ao < bo end
+    return tostring(left) < tostring(right)
+end
 
 function Perception.RegisterProvider(id, definition)
     id = tostring(id or "")
@@ -19,14 +29,7 @@ function Perception.RegisterProvider(id, definition)
     if not existing then
         Perception.ProviderOrder[#Perception.ProviderOrder + 1] = id
     end
-    table.sort(Perception.ProviderOrder, function(left, right)
-        local a = Perception.Providers[left] or {}
-        local b = Perception.Providers[right] or {}
-        local ao = tonumber(a.order) or 1000
-        local bo = tonumber(b.order) or 1000
-        if ao ~= bo then return ao < bo end
-        return tostring(left) < tostring(right)
-    end)
+    PC_Util.sort(Perception.ProviderOrder, _compareSort1)
     Perception.ProviderVersion = Perception.ProviderVersion + 1
     Perception.SnapshotCache = {}
     return true, definition

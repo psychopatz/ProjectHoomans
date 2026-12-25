@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NearbyWaterService = PNC.NearbyWaterService or {}
 PNC.NearbyWaterServiceInternal =
@@ -47,6 +49,11 @@ function H.CanOccupy(x, y, z, square)
         return square:isFree(false) == true
     end
     return true
+end
+
+local function compareByDistSqAsc(a, b)
+    if a.distSq ~= b.distSq then return a.distSq < b.distSq end
+    return a.approachKey < b.approachKey
 end
 
 function Service.BuildApproach(record, entry)
@@ -96,10 +103,7 @@ function Service.BuildApproach(record, entry)
             }
         end
     end
-    table.sort(candidates, function(a, b)
-        if a.distSq ~= b.distSq then return a.distSq < b.distSq end
-        return a.approachKey < b.approachKey
-    end)
+    PC_Util.sort(candidates, compareByDistSqAsc)
     if #candidates == 0 then return nil, "WATER_APPROACH_UNAVAILABLE" end
     for _, candidate in ipairs(candidates) do candidate.distSq = nil end
     return candidates[1], candidates

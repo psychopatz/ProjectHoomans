@@ -1,4 +1,5 @@
 -- Stable base-building catalog entry point.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.BaseBuildingCatalog = PNC.BaseBuildingCatalog or {}
 
@@ -22,6 +23,13 @@ local RecipeState = Internal.RecipeState
 local QueueActions = Internal.QueueActions
 local SearchIndex = require "PsychopatzCore/UI/PsychopatzSearchIndex"
 
+local function _compareSort1(left, right)
+    if left == right then return false end
+    if left == "ALL" then return true end
+    if right == "ALL" then return false end
+    return left < right
+end
+
 local function categories(recipes)
     local output, seen = { "ALL" }, { ALL = true }
     for _, recipe in ipairs(recipes or {}) do
@@ -31,12 +39,7 @@ local function categories(recipes)
             output[#output + 1] = category
         end
     end
-    table.sort(output, function(left, right)
-        if left == right then return false end
-        if left == "ALL" then return true end
-        if right == "ALL" then return false end
-        return left < right
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

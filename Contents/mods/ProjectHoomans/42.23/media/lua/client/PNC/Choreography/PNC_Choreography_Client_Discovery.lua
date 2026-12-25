@@ -5,6 +5,7 @@
 -- discovers targets; callers remain responsible for selecting a target and
 -- requesting an authoritative session.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
 
@@ -46,6 +47,13 @@ local function nearbyEntry(zombie, record, snapshot, playerBody)
     }
 end
 
+local function _compareSort1(left, right)
+    if left.distSq ~= right.distSq then
+        return left.distSq < right.distSq
+    end
+    return tostring(left.name) < tostring(right.name)
+end
+
 function Client.GetNearbyNPCs(radius)
     local entries = {}
     local seen = {}
@@ -80,12 +88,7 @@ function Client.GetNearbyNPCs(radius)
             addEntry(body, nil, snapshot)
         end
     end
-    table.sort(entries, function(left, right)
-        if left.distSq ~= right.distSq then
-            return left.distSq < right.distSq
-        end
-        return tostring(left.name) < tostring(right.name)
-    end)
+    PC_Util.sort(entries, _compareSort1)
     return entries
 end
 

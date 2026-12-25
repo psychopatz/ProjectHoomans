@@ -1,6 +1,8 @@
 -- Versioned, data-only quest definitions. Runtime state belongs to the
 -- server-side quest repository; this file never contains player or NPC data.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Quests = PNC.Quests or {}
 
@@ -66,14 +68,16 @@ function Definitions.Get(questID)
     return definition and copy(definition) or nil
 end
 
+local function _sortCmp1(left, right)
+    return tostring(left.id) < tostring(right.id)
+end
+
 function Definitions.List()
     local output = {}
     for _, definition in pairs(Definitions.BY_ID) do
         output[#output + 1] = copy(definition)
     end
-    table.sort(output, function(left, right)
-        return tostring(left.id) < tostring(right.id)
-    end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

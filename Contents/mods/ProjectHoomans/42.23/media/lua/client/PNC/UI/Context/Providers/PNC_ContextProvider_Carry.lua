@@ -6,6 +6,7 @@
 --   3. Right-click a carrying companion -> "Put Down [Name]"
 --   4. Right-click world ground while local player is carrying -> "Put Down [Name]"
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ContextHub = PNC.ContextHub or {}
 
@@ -230,7 +231,7 @@ local function collectNearbyCompanions(player, targetId)
         if PsychopatzCore and PsychopatzCore.Util and PsychopatzCore.Util.sort then
             PsychopatzCore.Util.sort(results, compareCompanionDist)
         else
-            table.sort(results, compareCompanionDist)
+            PC_Util.sort(results, compareCompanionDist)
         end
     end
     return results

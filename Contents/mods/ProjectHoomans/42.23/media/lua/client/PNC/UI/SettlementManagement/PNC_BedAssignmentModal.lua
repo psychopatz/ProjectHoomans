@@ -2,6 +2,7 @@
 -- assignment inside a Base Zone: displays vanilla BedType tier, active
 -- occupant(s), Bedroom/Hospital toggle buttons, and a styled scrollable list
 -- of owned colonists (locked when Hospital mode is active).
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PsychopatzCore/UI/PsychopatzUI"
 
 PNC = PNC or {}
@@ -69,6 +70,8 @@ local function currentSettlement()
         or (state.colonyManagement and state.colonyManagement.settlement)) or nil
 end
 
+local function _compareSort1(a, b) return a.name < b.name end
+
 local function collectOwnedColonists(settlement)
     local state = PNC.Network and PNC.Network.ClientState or nil
     local mgmt = state and state.colonyManagement or nil
@@ -104,7 +107,7 @@ local function collectOwnedColonists(settlement)
             end
         end
     end
-    table.sort(output, function(a, b) return a.name < b.name end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ColonyStorageService = PNC.ColonyStorageService or {}
 PNC.ColonyStorageProductionInternal =
@@ -107,6 +109,8 @@ function Service.GetProductionReservation(id)
     return Service.ProductionReservations[tostring(id or "")]
 end
 
+local function compareByIdAsc(a, b) return a.id < b.id end
+
 function Service.GetProductionDiagnostics(storageId)
     local output = { total = 0, material = 0, blueprint = 0, specimen = 0,
         reservations = {} }
@@ -122,7 +126,7 @@ function Service.GetProductionDiagnostics(storageId)
             }
         end
     end
-    table.sort(output.reservations, function(a, b) return a.id < b.id end)
+    PC_Util.sort(output.reservations, compareByIdAsc)
     return output
 end
 

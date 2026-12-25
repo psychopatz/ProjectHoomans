@@ -3,6 +3,7 @@
 -- Keep the existing module path and public model namespace stable while
 -- loading projection and editing spokes in their dependency order.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.ChoreographyDebugModel = PNC.ChoreographyDebugModel or {}
 
@@ -128,7 +129,7 @@ function Model.GetActorRows(snapshot)
                 or resolvedKind == "nearby_live_npc",
         }
     end
-    table.sort(rows, actorOrder)
+    PC_Util.sort(rows, actorOrder)
     if refreshCache then
         refreshCache.actorRowsSet = true
         refreshCache.actorRowsSnapshot = snapshot
@@ -165,7 +166,7 @@ function Model.GetGridActors()
             }
         end
     end
-    table.sort(rows, actorOrder)
+    PC_Util.sort(rows, actorOrder)
     if refreshCache then refreshCache.gridRows = rows end
     return rows
 end
@@ -350,6 +351,8 @@ function Model.AddActorContainer()
     return true, actorID
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Model.RemoveActor(actorID)
     local draft = currentDraft()
     actorID = tostring(actorID or "")
@@ -361,7 +364,7 @@ function Model.RemoveActor(actorID)
         if id ~= actorID then remaining[#remaining + 1] = id end
     end
     if #remaining < 2 then return false, "at_least_two_actors_required" end
-    table.sort(remaining, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(remaining, _compareSort1)
     local removed = draft.actors[actorID]
     local removedBinding = actorBinding(actorID, removed)
     draft.actors[actorID] = nil

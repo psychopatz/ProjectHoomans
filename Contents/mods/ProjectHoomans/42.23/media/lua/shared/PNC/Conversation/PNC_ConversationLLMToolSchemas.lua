@@ -1,5 +1,7 @@
 -- Provider-facing schemas for Project Hoomans semantic conversation tools.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConversationLLMTools = PNC.ConversationLLMTools or {}
 
@@ -77,6 +79,8 @@ function Tools.BuildIdentityDefinition()
     }
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function knowledgeTopics()
     local output = {}
     local seen = {}
@@ -98,7 +102,7 @@ local function knowledgeTopics()
         seen.gift_preferences = true
         output[#output + 1] = "gift_preferences"
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 

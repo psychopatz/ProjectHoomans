@@ -2,8 +2,14 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Service = PNC.WorkOutputService
 local Internal = Service.Internal
+
+local function compareSortEntry1(left, right)
+    return tostring(left.id or "") < tostring(right.id or "")
+end
 
 local function compactItemsForType(record, fullType)
     local inventory = PNC.Inventory and PNC.Inventory.EnsureRecordInventory
@@ -14,9 +20,7 @@ local function compactItemsForType(record, fullType)
             output[#output + 1] = item
         end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.id or "") < tostring(right.id or "")
-    end)
+    PC_Util.sort(output, compareSortEntry1)
     return output
 end
 

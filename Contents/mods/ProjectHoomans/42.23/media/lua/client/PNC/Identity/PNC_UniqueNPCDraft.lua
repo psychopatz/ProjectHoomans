@@ -1,6 +1,7 @@
 -- Stable client editor-model entry point. Draft construction, definition
 -- import, validation, runtime preview sync, and presentation operations load
 -- in dependency order while the public Model API stays at this path.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Identity/UniqueNPCDraft/PNC_UniqueNPCDraft_Core"
 require "PNC/Identity/UniqueNPCDraft/PNC_UniqueNPCDraft_Definition"
 require "PNC/Identity/UniqueNPCDraft/PNC_UniqueNPCDraft_Validation"
@@ -48,6 +49,10 @@ function Model.ExportItems(draft)
     return exportItems(draft)
 end
 
+local function _compareSort1(left, right)
+    return tostring(left.runtimeID) < tostring(right.runtimeID)
+end
+
 function Model.ListAuthoredItems(draft)
     local output = {}
     local inventory = draft and draft.runtimeRecord
@@ -63,9 +68,7 @@ function Model.ListAuthoredItems(draft)
             }
         end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.runtimeID) < tostring(right.runtimeID)
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

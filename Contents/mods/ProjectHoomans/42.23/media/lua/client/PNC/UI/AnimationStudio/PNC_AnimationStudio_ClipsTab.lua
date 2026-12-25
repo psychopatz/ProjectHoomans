@@ -3,6 +3,7 @@
 -- single [Selected NPC | Local Player] mode switch. Both large clip catalogs
 -- remain lazy-loaded on first use.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "ISUI/ISPanel"
 require "ISUI/ISComboBox"
 require "PsychopatzCore/UI/PsychopatzUI"
@@ -215,6 +216,8 @@ local function playerCatalogEntries(source)
     return out
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function ISPNCAnimationStudioClipsTab:rebuildPlayerCategories()
     local p = self.playerPanel
     if not p or not p.categoryCombo then return end
@@ -230,7 +233,7 @@ function ISPNCAnimationStudioClipsTab:rebuildPlayerCategories()
         end
         seen[st] = seen[st] + 1
     end
-    table.sort(states, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(states, _compareSort1)
     p.categoryCombo:addOptionWithData("All (" .. tostring(#all) .. ")", "__all__")
     for _, st in ipairs(states) do
         p.categoryCombo:addOptionWithData(st .. " (" .. tostring(seen[st]) .. ")", st)

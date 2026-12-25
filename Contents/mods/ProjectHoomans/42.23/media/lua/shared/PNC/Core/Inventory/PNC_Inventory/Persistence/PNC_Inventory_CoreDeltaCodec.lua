@@ -12,6 +12,15 @@ local Delta = {}
 local DELTA_SCHEMA = 1
 local METADATA_SCHEMA = 2
 
+local function compareStringAsc(a, b)
+    return tostring(a) < tostring(b)
+end
+
+local function compareUpsertByTemplateKey(left, right)
+    return tostring(left[3] and left[3][1] or "")
+        < tostring(right[3] and right[3][1] or "")
+end
+
 local function equal(left, right)
     if left == right then return true end
     if type(left) ~= "table" or type(right) ~= "table" then return false end
@@ -96,11 +105,8 @@ function Delta.build(record, inv)
             upserts[#upserts + 1] = encoded
         end
     end
-    Util.sort(removed, function(a, b) return tostring(a) < tostring(b) end)
-    Util.sort(upserts, function(left, right)
-        return tostring(left[3] and left[3][1] or "")
-            < tostring(right[3] and right[3][1] or "")
-    end)
+    Util.sort(removed, compareStringAsc)
+    Util.sort(upserts, compareUpsertByTemplateKey)
     return { DELTA_SCHEMA, removed, upserts }
 end
 

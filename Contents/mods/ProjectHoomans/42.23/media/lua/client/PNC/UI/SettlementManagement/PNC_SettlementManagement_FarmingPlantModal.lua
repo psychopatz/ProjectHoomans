@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "ISUI/ISPanel"
 require "PsychopatzCore/UI/PsychopatzUI"
 
@@ -76,6 +77,10 @@ local function textureFor(crop)
     return nil
 end
 
+local function _compareSort1(a, b)
+    return string.lower(a.name) < string.lower(b.name)
+end
+
 local function optionsFor(storage)
     local output = {}
     Catalog.Refresh()
@@ -95,9 +100,7 @@ local function optionsFor(storage)
             water = crop.waterLvl and ("WATER " .. tostring(crop.waterLvl)) or nil,
         }
     end
-    table.sort(output, function(a, b)
-        return string.lower(a.name) < string.lower(b.name)
-    end)
+    PC_Util.sort(output, _compareSort1)
     return output
 end
 

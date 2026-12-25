@@ -26,6 +26,8 @@
     behavior.
 ]]
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Network = PNC.Network or {}
 PNC.Network.Internal = PNC.Network.Internal or {}
@@ -236,6 +238,8 @@ function Budget.Estimate(payload, limit)
     return bytes, sections, bytes > limit
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function sectionText(sections, maximum)
     local parts = {}
     local count = 0
@@ -244,7 +248,7 @@ local function sectionText(sections, maximum)
         count = count + 1
         parts[#parts + 1] = tostring(key) .. ":" .. tostring(value)
     end
-    table.sort(parts, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(parts, _sortCmp1)
     if #parts == 0 then return "-" end
     return table.concat(parts, ",")
 end

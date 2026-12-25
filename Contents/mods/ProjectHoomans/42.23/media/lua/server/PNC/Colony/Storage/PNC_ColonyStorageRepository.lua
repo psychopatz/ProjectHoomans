@@ -1,5 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ColonyStorageRepository = PNC.ColonyStorageRepository or {}
 
@@ -21,6 +23,11 @@ local function copy(value)
     return PNC.Core and PNC.Core.DeepCopy and PNC.Core.DeepCopy(value) or value
 end
 
+local function compareStringAsc(a, b)
+    if a.at ~= b.at then return a.at < b.at end
+    return tostring(a.key) < tostring(b.key)
+end
+
 local function capProductionTransactions(source)
     local out = copy(source or {})
     if type(out) ~= "table" then return {} end
@@ -30,10 +37,7 @@ local function capProductionTransactions(source)
         entries[#entries + 1] = { key = k, at = ts }
     end
     if #entries <= MAX_PRODUCTION_TRANSACTIONS then return out end
-    table.sort(entries, function(a, b)
-        if a.at ~= b.at then return a.at < b.at end
-        return tostring(a.key) < tostring(b.key)
-    end)
+    PC_Util.sort(entries, compareStringAsc)
     local drop = #entries - MAX_PRODUCTION_TRANSACTIONS
     for i = 1, drop do out[entries[i].key] = nil end
     return out

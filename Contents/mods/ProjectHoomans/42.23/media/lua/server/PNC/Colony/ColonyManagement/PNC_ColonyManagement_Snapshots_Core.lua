@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ColonyManagement = PNC.ColonyManagement or {}
 PNC.ColonyManagement.Internal = PNC.ColonyManagement.Internal or {}
@@ -105,6 +107,18 @@ local function ownedZoneSnapshot(service, player)
     return selected and service.GetSnapshot(selected.id) or nil
 end
 
+local function compareStringAsc(a, b)
+    local first = tostring(a.definitionId or "") .. ":"
+        .. tostring(a.id or "")
+    local second = tostring(b.definitionId or "") .. ":"
+        .. tostring(b.id or "")
+    return first < second
+end
+
+local function compareStringAsc2(a, b)
+    return tostring(a.id or "") < tostring(b.id or "")
+end
+
 local function enrichSettlement(settlement, base, tasks)
     if not settlement then return end
     settlement.facilities = {}
@@ -122,16 +136,8 @@ local function enrichSettlement(settlement, base, tasks)
                 PNC.Core.DeepCopy(node)
         end
     end
-    table.sort(settlement.facilities, function(a, b)
-        local first = tostring(a.definitionId or "") .. ":"
-            .. tostring(a.id or "")
-        local second = tostring(b.definitionId or "") .. ":"
-            .. tostring(b.id or "")
-        return first < second
-    end)
-    table.sort(settlement.stockpileNodes, function(a, b)
-        return tostring(a.id or "") < tostring(b.id or "")
-    end)
+    PC_Util.sort(settlement.facilities, compareStringAsc)
+    PC_Util.sort(settlement.stockpileNodes, compareStringAsc2)
     local taskByFacility = {}
     for _, task in ipairs(tasks) do
         if task.facilityId then

@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.NPCKnowledge = PNC.NPCKnowledge or {}
 PNC.NPCKnowledge.Internal = PNC.NPCKnowledge.Internal or {}
@@ -123,6 +125,13 @@ function Knowledge.GetGiftPreference(characterUUID, npcID, itemType)
     return preference and deepCopy(preference) or nil
 end
 
+local function compareSortEntry1(left, right)
+    if left.createdAt ~= right.createdAt then
+        return left.createdAt < right.createdAt
+    end
+    return left.fullType < right.fullType
+end
+
 function Knowledge.RecordGiftPreferences(
     characterUUID, npcID, preferences, sourceType, sourceEventID, at
 )
@@ -167,12 +176,7 @@ function Knowledge.RecordGiftPreferences(
         }
     end
     if #entries > MAX_GIFT_PREFERENCES then
-        table.sort(entries, function(left, right)
-            if left.createdAt ~= right.createdAt then
-                return left.createdAt < right.createdAt
-            end
-            return left.fullType < right.fullType
-        end)
+        PC_Util.sort(entries, compareSortEntry1)
         for index = 1, #entries - MAX_GIFT_PREFERENCES do
             note.giftPreferences[entries[index].fullType] = nil
         end
@@ -187,6 +191,8 @@ function Knowledge.GetDescriptor(characterUUID, npcID, descriptorID)
     return note and deepCopy(note.discovered[tostring(descriptorID or "")]) or nil
 end
 
+local function compareByDescriptorIDAsc(a, b) return a.descriptorID < b.descriptorID end
+
 function Knowledge.GetKnownDescriptors(characterUUID, npcID)
     local note = mutableNote(characterUUID, npcID, false)
     local output = {}
@@ -194,7 +200,7 @@ function Knowledge.GetKnownDescriptors(characterUUID, npcID)
     for descriptorID, fact in pairs(note.discovered) do
         if Definitions.Get(descriptorID) then output[#output + 1] = deepCopy(fact) end
     end
-    table.sort(output, function(a, b) return a.descriptorID < b.descriptorID end)
+    PC_Util.sort(output, compareByDescriptorIDAsc)
     return output
 end
 

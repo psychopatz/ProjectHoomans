@@ -1,3 +1,4 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.WorldKnowledgeDebugModel = PNC.WorldKnowledgeDebugModel or {}
 
@@ -39,6 +40,13 @@ local function appendActor(actors, item, fromSnapshot)
     existing.detail = "references: " .. tostring(existing.referenceCount or 0)
 end
 
+local function _compareSort1(left, right)
+    local leftKnown = (tonumber(left.referenceCount) or 0) > 0
+    local rightKnown = (tonumber(right.referenceCount) or 0) > 0
+    if leftKnown ~= rightKnown then return leftKnown end
+    return left.label < right.label
+end
+
 function Model.ActorItems(snapshot, roster)
     local actors = {}
     for _, item in ipairs(roster or {}) do appendActor(actors, item, false) end
@@ -49,12 +57,7 @@ function Model.ActorItems(snapshot, roster)
     for _, item in pairs(actors) do
         rows[#rows + 1] = row(item.label, item.detail, item)
     end
-    table.sort(rows, function(left, right)
-        local leftKnown = (tonumber(left.referenceCount) or 0) > 0
-        local rightKnown = (tonumber(right.referenceCount) or 0) > 0
-        if leftKnown ~= rightKnown then return leftKnown end
-        return left.label < right.label
-    end)
+    PC_Util.sort(rows, _compareSort1)
     return rows
 end
 
@@ -197,10 +200,12 @@ local function addDetail(rows, label, item)
     rows[#rows + 1] = { label = label, value = value(item) }
 end
 
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function formatFactKinds(kinds)
     local names = {}
     for kind in pairs(kinds or {}) do names[#names + 1] = tostring(kind) end
-    table.sort(names, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(names, _compareSort2)
     local values = {}
     for _, kind in ipairs(names) do
         values[#values + 1] = kind .. "=" .. tostring(kinds[kind])

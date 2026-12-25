@@ -4,6 +4,8 @@ local InventoryModel = require "PNC/UI/Inventory/PNC_InventoryUI_Model"
 local FacilityState = require "PNC/Core/Settlement/PNC_FacilityState"
 local FacilityBuildTarget = require
     "PNC/UI/Shared/PNC_FacilityBuildTarget"
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local _sortOpCtx = nil
 
 local function trace(event, message)
     local core = PsychopatzCore
@@ -151,22 +153,27 @@ local function skillSortKey(entry, operation)
     return string.format("%03d:%s", #order + 1, tostring(skillId or ""))
 end
 
+local function compareBySkillAndStation(left, right)
+    local operation = _sortOpCtx
+    local leftSkill, rightSkill = skillSortKey(left, operation),
+        skillSortKey(right, operation)
+    if leftSkill ~= rightSkill then return leftSkill < rightSkill end
+    local leftStation, rightStation = stationSortKey(left, operation),
+        stationSortKey(right, operation)
+    if leftStation ~= rightStation then return leftStation < rightStation end
+    local leftName = left.descriptor and left.descriptor.displayName
+        or left.fullType or left.name or ""
+    local rightName = right.descriptor and right.descriptor.displayName
+        or right.fullType or right.name or ""
+    return tostring(leftName) < tostring(rightName)
+end
+
 local function sortBySkillAndStation(values, operation)
     local output = {}
     for _, value in ipairs(values or {}) do output[#output + 1] = value end
-    table.sort(output, function(left, right)
-        local leftSkill, rightSkill = skillSortKey(left, operation),
-            skillSortKey(right, operation)
-        if leftSkill ~= rightSkill then return leftSkill < rightSkill end
-        local leftStation, rightStation = stationSortKey(left, operation),
-            stationSortKey(right, operation)
-        if leftStation ~= rightStation then return leftStation < rightStation end
-        local leftName = left.descriptor and left.descriptor.displayName
-            or left.fullType or left.name or ""
-        local rightName = right.descriptor and right.descriptor.displayName
-            or right.fullType or right.name or ""
-        return tostring(leftName) < tostring(rightName)
-    end)
+    _sortOpCtx = operation
+    PC_Util.sort(output, compareBySkillAndStation)
+    _sortOpCtx = nil
     return output
 end
 

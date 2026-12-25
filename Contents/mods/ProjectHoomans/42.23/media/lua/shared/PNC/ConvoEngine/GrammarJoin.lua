@@ -6,7 +6,36 @@
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
+local function sortList(list, comp)
+    local u = PsychopatzCore and PsychopatzCore.Util
+    if u and type(u.sort) == "function" then return u.sort(list, comp) end
+    local ok, mod = pcall(require, "PsychopatzCore/Collections/PC_Util")
+    if ok and type(mod) == "table" and type(mod.sort) == "function" then
+        return mod.sort(list, comp)
+    end
+    if PNC and PNC.Core and type(PNC.Core.Sort) == "function" then
+        return PNC.Core.Sort(list, comp)
+    end
+    local n = type(list) == "table" and #list or 0
+    for i = 2, n do
+        local v = list[i]
+        local j = i - 1
+        while j >= 1 and (comp and comp(v, list[j]) or (not comp and v < list[j])) do
+            list[j + 1] = list[j]
+            j = j - 1
+        end
+        list[j + 1] = v
+    end
+    return list
+end
 local Grammar = PNC.ConvoEngine.GrammarJoin or {}
+
+local _sortCounts = nil
+
+local function compareByCountDesc(a, b)
+    if _sortCounts[a] ~= _sortCounts[b] then return _sortCounts[a] > _sortCounts[b] end
+    return a < b
+end
 PNC.ConvoEngine.GrammarJoin = Grammar
 
 Grammar.VERSION = 2
@@ -232,16 +261,14 @@ function Grammar.FormatLootSummary(items, options)
 
     if total == 0 then return nil end
 
-    table.sort(nameOrder, function(a, b)
-        if nameCounts[a] ~= nameCounts[b] then return nameCounts[a] > nameCounts[b] end
-        return a < b
-    end)
+    _sortCounts = nameCounts
+    sortList(nameOrder, compareByCountDesc)
+    _sortCounts = nil
 
     if total > compressTotalThreshold and #nameOrder > maxNamed then
-        table.sort(catOrder, function(a, b)
-            if catCounts[a] ~= catCounts[b] then return catCounts[a] > catCounts[b] end
-            return a < b
-        end)
+        _sortCounts = catCounts
+        sortList(catOrder, compareByCountDesc)
+        _sortCounts = nil
         local parts = {}
         local shown = 0
         local maxCats = 3

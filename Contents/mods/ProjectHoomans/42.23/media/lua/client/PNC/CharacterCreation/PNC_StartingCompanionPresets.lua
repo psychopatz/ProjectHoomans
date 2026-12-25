@@ -4,6 +4,7 @@
 -- not contain a resolved surname, relationship-derived sex, appearance,
 -- runtime NPC ID, player identity, or authority fields.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Core/Traits/PNC_StartingCompanionTraits"
 require "PNC/Core/Identity/PNC_NPCAuthoring"
 require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringEditor_Profile"
@@ -198,6 +199,10 @@ function Presets.PrepareSlot(serialized, traitID, context, current)
     return candidate, plan
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
+local function _compareSort2(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Presets.ApplyToSession(session, preset, options)
     local normalized, reason = Presets.Deserialize(preset)
     if not normalized then return nil, reason end
@@ -223,8 +228,8 @@ function Presets.ApplyToSession(session, preset, options)
         end
     end
     if options.activeOnly and #applied == 0 then return nil, "preset_no_matching_companions" end
-    table.sort(applied, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
-    table.sort(pending, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(applied, _compareSort1)
+    PC_Util.sort(pending, _compareSort2)
     for _, id in ipairs(applied) do
         local ok
         ok, reason = session:SetBlueprint(id, prepared[id], { presetBaseline = true })

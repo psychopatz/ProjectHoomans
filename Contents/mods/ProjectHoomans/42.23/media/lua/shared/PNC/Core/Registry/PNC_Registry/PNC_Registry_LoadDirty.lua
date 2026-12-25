@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Registry = PNC.Registry
 local Internal = Registry.Internal
 local Core = PNC.Core
@@ -203,6 +205,8 @@ local function remainingDirtyCount()
     return total
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Registry.FlushDirty(options)
     local directory
     local count = 0
@@ -354,7 +358,7 @@ function Registry.FlushDirty(options)
     for id, _ in pairs(Registry.DirtyByID) do
         dirtyIDs[#dirtyIDs + 1] = tostring(id)
     end
-    table.sort(dirtyIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(dirtyIDs, _sortCmp1)
 
     local attempted = 0
     local pumpBudgetMs = isPump and math.max(1, tonumber(options.budgetMs) or 5) or 0

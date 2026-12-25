@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.WorkDefinitions = PNC.WorkDefinitions or {}
 
@@ -34,6 +36,14 @@ local function skillOrderIndex(skillId)
         if value == id then return index end
     end
     return #Definitions.CRAFTING_SKILL_ORDER + 1
+end
+
+local function _sortCmp1(left, right)
+    if left.score ~= right.score then return left.score > right.score end
+    local leftIndex, rightIndex = skillOrderIndex(left.skillId),
+        skillOrderIndex(right.skillId)
+    if leftIndex ~= rightIndex then return leftIndex < rightIndex end
+    return tostring(left.skillId) < tostring(right.skillId)
 end
 
 function Definitions.GetStationSkillProfile(stationId)
@@ -73,13 +83,7 @@ function Definitions.GetStationSkillProfile(stationId)
             } end
         end
     end
-    table.sort(order, function(left, right)
-        if left.score ~= right.score then return left.score > right.score end
-        local leftIndex, rightIndex = skillOrderIndex(left.skillId),
-            skillOrderIndex(right.skillId)
-        if leftIndex ~= rightIndex then return leftIndex < rightIndex end
-        return tostring(left.skillId) < tostring(right.skillId)
-    end)
+    PC_Util.sort(order, _sortCmp1)
     local profile = {}
     for index, row in ipairs(order) do profile[index] = row.skillId end
     station._skillProfileGeneration, station._skillProfile = generation, profile

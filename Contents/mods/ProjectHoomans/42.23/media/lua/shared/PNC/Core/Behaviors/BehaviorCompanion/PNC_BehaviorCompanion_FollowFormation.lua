@@ -1,5 +1,7 @@
 -- Formation slot allocation and owner personal-space correction.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Internal = PNC.BehaviorCompanion.Internal
 local Core = PNC.Core
 local Const = PNC.Const
@@ -65,7 +67,7 @@ local function buildFollowFormation(record, owner, now, ownerMoving, previous)
             end
         end)
     end
-    table.sort(followers, sortFollowerRecords)
+    PC_Util.sort(followers, sortFollowerRecords)
     for i = 1, #followers do
         slots[tostring(followers[i].id)] = i - 1
     end

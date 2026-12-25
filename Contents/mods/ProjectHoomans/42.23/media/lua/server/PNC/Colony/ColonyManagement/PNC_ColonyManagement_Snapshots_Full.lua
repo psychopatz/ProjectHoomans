@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ColonyManagement = PNC.ColonyManagement or {}
 PNC.ColonyManagement.Internal = PNC.ColonyManagement.Internal or {}
@@ -61,6 +63,10 @@ local function requestedSections(options)
     return set
 end
 
+local function compareByNameAsc(a,b) return a.name<b.name end
+
+local function compareByValueDesc(a,b) return a.value>b.value end
+
 function Management.BuildSnapshot(player, options)
     options = type(options) == "table" and options or {}
     local sections = requestedSections(options)
@@ -116,8 +122,8 @@ function Management.BuildSnapshot(player, options)
                 end
             end
         end
-        table.sort(people,function(a,b) return a.name<b.name end)
-        table.sort(attention,function(a,b) return a.value>b.value end)
+        PC_Util.sort(people, compareByNameAsc)
+        PC_Util.sort(attention, compareByValueDesc)
         output.people = people
         output.attention = attention
         output.levels = counts

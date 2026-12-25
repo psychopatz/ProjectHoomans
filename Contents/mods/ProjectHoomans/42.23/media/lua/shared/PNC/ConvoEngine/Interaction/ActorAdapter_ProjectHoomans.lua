@@ -1,6 +1,8 @@
 -- Production Project Hoomans actor adapter for generic semantic scenes.
 -- Read-only projection only: no registry, relationship, faction, knowledge or
 -- gameplay mutation is owned here.
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -147,6 +149,8 @@ local function factionRelation(record, other)
     return nil
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function knowledgeRefs(record)
     local world = PNC.WorldKnowledge
     if world and type(world.BuildConversationContext) == "function" then
@@ -172,7 +176,7 @@ local function knowledgeRefs(record)
                 refs[#refs + 1] = key
             end
         end
-        table.sort(refs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+        PC_Util.sort(refs, _sortCmp1)
         return refs
     end
     return {}

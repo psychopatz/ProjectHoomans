@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.FactionBehavior = PNC.FactionBehavior or {}
 PNC.FactionBehavior.Internal = PNC.FactionBehavior.Internal or {}
@@ -42,6 +44,8 @@ local function reconciliationKey(firstFactionID, secondFactionID)
         .. tostring(secondFactionID)
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function collectMembers(firstFactionID, secondFactionID)
     local found = {}
     local output = {}
@@ -59,7 +63,7 @@ local function collectMembers(firstFactionID, secondFactionID)
             end
         end
     end
-    table.sort(output, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, compareStringAsc)
     return output
 end
 

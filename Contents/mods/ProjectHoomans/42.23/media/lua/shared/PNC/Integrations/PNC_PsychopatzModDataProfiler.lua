@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.ModDataProfiler = PNC.ModDataProfiler or {}
 
@@ -115,22 +117,26 @@ local function addRoot(stats, name, value)
     stats.roots[normalized] = root
 end
 
+local function _sortCmp1(left, right)
+    if left.estimatedBytes == right.estimatedBytes then return left.path < right.path end
+    return left.estimatedBytes > right.estimatedBytes
+end
+
+local function _sortCmp2(left, right)
+    if left.estimatedBytes == right.estimatedBytes then return left.name < right.name end
+    return left.estimatedBytes > right.estimatedBytes
+end
+
 local function compactStats(stats)
     local paths = {}
     local roots = {}
     for path, bytes in pairs(stats.pathBytes) do
         paths[#paths + 1] = { path = path, estimatedBytes = bytes }
     end
-    table.sort(paths, function(left, right)
-        if left.estimatedBytes == right.estimatedBytes then return left.path < right.path end
-        return left.estimatedBytes > right.estimatedBytes
-    end)
+    PC_Util.sort(paths, _sortCmp1)
     while #paths > MAX_TOP_PATHS do table.remove(paths) end
     for _, root in pairs(stats.roots) do roots[#roots + 1] = root end
-    table.sort(roots, function(left, right)
-        if left.estimatedBytes == right.estimatedBytes then return left.name < right.name end
-        return left.estimatedBytes > right.estimatedBytes
-    end)
+    PC_Util.sort(roots, _sortCmp2)
     return {
         estimatedBytes = stats.estimatedBytes, nodes = stats.nodes,
         tables = stats.tables, entries = stats.entries, strings = stats.strings,

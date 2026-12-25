@@ -1,3 +1,5 @@
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Persistence = PNC.Persistence or {}
 PNC.Persistence.Internal = PNC.Persistence.Internal or {}
@@ -84,12 +86,14 @@ local function recordApplication(entry, context, didChange, reason)
     end
 end
 
+local function _sortCmp1(left, right)
+    if left.scope ~= right.scope then return left.scope < right.scope end
+    if left.id ~= right.id then return left.id < right.id end
+    return left.revision < right.revision
+end
+
 local function sortEntries()
-    table.sort(Repairs.Entries, function(left, right)
-        if left.scope ~= right.scope then return left.scope < right.scope end
-        if left.id ~= right.id then return left.id < right.id end
-        return left.revision < right.revision
-    end)
+    PC_Util.sort(Repairs.Entries, _sortCmp1)
 end
 
 function Repairs.Register(scope, id, revision, handler)

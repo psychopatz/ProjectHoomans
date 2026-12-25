@@ -2,6 +2,8 @@
 -- The slot is intentionally separate from primary/secondary equipment: a
 -- bottle must not overwrite a weapon merely because hydration selected it.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.Inventory = PNC.Inventory or {}
 
@@ -113,6 +115,16 @@ local function itemPriority(item, description, equippedID)
     return 4
 end
 
+local function _sortCmp1(left, right)
+    if left.priority ~= right.priority then
+        return left.priority < right.priority
+    end
+    if math.abs(left.amount - right.amount) > EPSILON then
+        return left.amount > right.amount
+    end
+    return tostring(left.item.id) < tostring(right.item.id)
+end
+
 function Inventory.FindWaterContainer(record)
     local inv = record and Inventory.EnsureRecordInventory
         and Inventory.EnsureRecordInventory(record)
@@ -136,15 +148,7 @@ function Inventory.FindWaterContainer(record)
             end
         end
     end
-    table.sort(candidates, function(left, right)
-        if left.priority ~= right.priority then
-            return left.priority < right.priority
-        end
-        if math.abs(left.amount - right.amount) > EPSILON then
-            return left.amount > right.amount
-        end
-        return tostring(left.item.id) < tostring(right.item.id)
-    end)
+    PC_Util.sort(candidates, _sortCmp1)
     return candidates[1] and candidates[1].item or nil
 end
 

@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.MobileGroupDirector = PNC.MobileGroupDirector or {}
 PNC.MobileGroupDirectorInternal = PNC.MobileGroupDirectorInternal or {}
@@ -13,6 +15,8 @@ local Factions = PNC.Factions
 local Resolver = PNC.CommunitySiteResolver
 local Core = PNC.Core
 local Const = PNC.Const
+
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
 
 function Director.Pump(now)
     now = tonumber(now) or (Core.Now and Core.Now()) or 0
@@ -40,7 +44,7 @@ function Director.Pump(now)
             factionIDs[#factionIDs + 1] = factionID
         end
     end
-    table.sort(factionIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(factionIDs, compareStringAsc)
     local moved = 0
     for _, factionID in ipairs(factionIDs) do
         local ok = Director.RelocateFaction(factionID, at, false)

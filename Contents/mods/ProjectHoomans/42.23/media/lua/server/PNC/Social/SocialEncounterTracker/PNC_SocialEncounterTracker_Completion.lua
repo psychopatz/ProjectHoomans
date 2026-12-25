@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SocialEncounterTracker = PNC.SocialEncounterTracker or {}
 PNC.SocialEncounterTracker.Internal =
@@ -98,6 +100,13 @@ function Tracker.DrainPendingPairs(maxCount)
     return emitted
 end
 
+local function compareStringAsc(a, b)
+    local aNpc = EntityRef.IsNPC(a)
+    local bNpc = EntityRef.IsNPC(b)
+    if aNpc ~= bNpc then return not aNpc end
+    return tostring(a) < tostring(b)
+end
+
 function Tracker.EndEncounter(encounterID, occurredAt, options)
     local encounter = Tracker.Encounters[encounterID]
     local keys = {}
@@ -147,12 +156,7 @@ function Tracker.EndEncounter(encounterID, occurredAt, options)
         end
         -- Prioritize non-NPC (player) keys first so bounded pair budgets always
         -- preserve every player-companion memory before NPC-NPC pairs.
-        table.sort(keys, function(a, b)
-            local aNpc = EntityRef.IsNPC(a)
-            local bNpc = EntityRef.IsNPC(b)
-            if aNpc ~= bNpc then return not aNpc end
-            return tostring(a) < tostring(b)
-        end)
+        PC_Util.sort(keys, compareStringAsc)
         for i = 1, #keys do
             if pairsProcessed >= maxPairs then break end
             for j = i + 1, #keys do

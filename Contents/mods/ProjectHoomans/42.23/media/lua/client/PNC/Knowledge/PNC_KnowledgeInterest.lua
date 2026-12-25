@@ -4,6 +4,7 @@
 -- networking layer batches the union, while server knowledge remains the
 -- authority for which facts have actually been learned.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 PNC = PNC or {}
 PNC.KnowledgeInterest = PNC.KnowledgeInterest or {}
 
@@ -52,6 +53,8 @@ function Interest.Acknowledge(npcID)
     return true
 end
 
+local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Interest.CollectNPCIDs(onlyMissing)
     local ids = {}
     local seen = {}
@@ -76,7 +79,7 @@ function Interest.CollectNPCIDs(onlyMissing)
             addID(ids, seen, npcID, onlyMissing)
         end
     end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _compareSort1)
     return ids
 end
 

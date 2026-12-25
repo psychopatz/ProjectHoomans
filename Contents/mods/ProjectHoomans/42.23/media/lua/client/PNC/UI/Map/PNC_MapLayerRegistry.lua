@@ -2,6 +2,7 @@
 -- Hoomans layers keep their existing registration API while Core owns the
 -- single production ISWorldMap hook.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local Host = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
 
 PNC = PNC or {}
@@ -17,19 +18,21 @@ local function coreID(id)
     return "ProjectHoomans:" .. tostring(id or "")
 end
 
+local function _compareSort1(left, right)
+    local leftOrder = tonumber(left.order) or 100
+    local rightOrder = tonumber(right.order) or 100
+    if leftOrder == rightOrder then
+        return tostring(left.id) < tostring(right.id)
+    end
+    return leftOrder < rightOrder
+end
+
 local function rebuildOrder()
     local output = {}
     for _, definition in pairs(Layers.ByID) do
         output[#output + 1] = definition
     end
-    table.sort(output, function(left, right)
-        local leftOrder = tonumber(left.order) or 100
-        local rightOrder = tonumber(right.order) or 100
-        if leftOrder == rightOrder then
-            return tostring(left.id) < tostring(right.id)
-        end
-        return leftOrder < rightOrder
-    end)
+    PC_Util.sort(output, _compareSort1)
     Layers.Ordered = output
 end
 

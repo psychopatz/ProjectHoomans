@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.SupplyInventory = PNC.SupplyInventory or {}
 PNC.SupplyInventoryInternal = PNC.SupplyInventoryInternal or {}
@@ -23,6 +25,14 @@ local Events = require "PsychopatzCore/Events/PC_EventBus"
 local EventTypes =
     require "PNC/Core/Events/PNC_EventDefinitions"
 
+local function compareSortEntry1(left, right)
+    if left.score ~= right.score then return left.score > right.score end
+    if left.descriptor.expiry ~= right.descriptor.expiry then
+        return left.descriptor.expiry > right.descriptor.expiry
+    end
+    return tostring(left.itemID) < tostring(right.itemID)
+end
+
 function H.CollectPersonal(inv, request, required, includeItem)
     local candidates = {}
     for _, item in pairs(inv and inv.items or {}) do
@@ -41,13 +51,7 @@ function H.CollectPersonal(inv, request, required, includeItem)
             end
         end
     end
-    table.sort(candidates, function(left, right)
-        if left.score ~= right.score then return left.score > right.score end
-        if left.descriptor.expiry ~= right.descriptor.expiry then
-            return left.descriptor.expiry > right.descriptor.expiry
-        end
-        return tostring(left.itemID) < tostring(right.itemID)
-    end)
+    PC_Util.sort(candidates, compareSortEntry1)
     return candidates
 end
 

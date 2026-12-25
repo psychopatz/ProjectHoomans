@@ -1,6 +1,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local Needs = PNC.GroupNeeds
 local H = Needs.Internal
 local Definitions = PNC.NeedsDefinitions
@@ -58,6 +60,8 @@ function Needs.GetRates(factionOrID, nowHours)
     return ratesFor(state, faction, nowHours or Utils.WorldAgeHours())
 end
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function applyMemberConsequences(faction, beforeState, state, rates, elapsedHours)
     local consequences = PNC.NeedHealthConsequences
     local reg = PNC.Registry
@@ -72,7 +76,7 @@ local function applyMemberConsequences(faction, beforeState, state, rates, elaps
             memberIDs[#memberIDs + 1] = tostring(npcID)
         end
     end
-    table.sort(memberIDs, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(memberIDs, compareStringAsc)
     local individual = PNC.IndividualNeeds
     for i = 1, #memberIDs do
         local record = reg.Get(memberIDs[i])

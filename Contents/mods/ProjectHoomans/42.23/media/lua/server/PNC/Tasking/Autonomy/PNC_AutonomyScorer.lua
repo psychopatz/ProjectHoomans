@@ -2,6 +2,8 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.AutonomyScorer = PNC.AutonomyScorer or {}
 
@@ -47,8 +49,7 @@ local function registry()
     return AutonomyAdRegistry
 end
 
-local okUtil, PCUtil = pcall(require, "PsychopatzCore/Collections/PC_Util")
-PCUtil = okUtil and PCUtil or nil
+local PCUtil = require "PsychopatzCore/Collections/PC_Util"
 
 local function compareStringAsc(a, b)
     return tostring(a or "") < tostring(b or "")
@@ -61,11 +62,7 @@ local function sortedAdIds(reg)
     for adId in pairs(ads) do
         ids[#ids + 1] = adId
     end
-    if PCUtil and type(PCUtil.sort) == "function" then
-        PCUtil.sort(ids, compareStringAsc)
-    else
-        table.sort(ids, compareStringAsc)
-    end
+    PCUtil.sort(ids, compareStringAsc)
     return ids
 end
 
@@ -192,6 +189,8 @@ function Scorer.ResolveNeedValue(record, needKey)
 end
 
 ---Sums trait weight contributions matching `traitWeights`. Allocates `outBreakdown` only when provided.
+local function compareByKeyAsc(a, b) return a.key < b.key end
+
 function Scorer.ResolveTraitModifier(record, traitWeights, outBreakdown)
     local delta = 0
     if type(traitWeights) ~= "table" or type(record) ~= "table" then
@@ -210,7 +209,7 @@ function Scorer.ResolveTraitModifier(record, traitWeights, outBreakdown)
         end
     end
     if type(outBreakdown) == "table" then
-        table.sort(outBreakdown, function(a, b) return a.key < b.key end)
+        PC_Util.sort(outBreakdown, compareByKeyAsc)
     end
     return delta
 end
@@ -240,7 +239,7 @@ function Scorer.ResolveMoodModifier(record, moodWeights, outBreakdown)
         end
     end
     if type(outBreakdown) == "table" then
-        table.sort(outBreakdown, function(a, b) return a.key < b.key end)
+        PC_Util.sort(outBreakdown, compareByKeyAsc)
     end
     return delta
 end
@@ -409,6 +408,16 @@ function Scorer.ScoreAd(record, adSpec, targetContext, at, activeAdId, includeDi
 end
 
 ---Evaluates compiled AutonomyAds up to `MAX_ADS_EVALUATED` (64).
+local function compareStringAsc2(a, b)
+    local rankA = a.band == "OPTIONAL" and 2 or 1
+    local rankB = b.band == "OPTIONAL" and 2 or 1
+    if rankA ~= rankB then return rankA > rankB end
+    if math.abs(a.urgency - b.urgency) > 1e-6 then
+        return a.urgency > b.urgency
+    end
+    return tostring(a.adId) < tostring(b.adId)
+end
+
 function Scorer.EvaluateAll(record, contextsByAdOrFn, at, options)
     options = type(options) == "table" and options or nil
     local includeDiagnostics = options ~= nil and options.includeDiagnostics == true
@@ -466,15 +475,7 @@ function Scorer.EvaluateAll(record, contextsByAdOrFn, at, options)
         end
     end
 
-    table.sort(scored, function(a, b)
-        local rankA = a.band == "OPTIONAL" and 2 or 1
-        local rankB = b.band == "OPTIONAL" and 2 or 1
-        if rankA ~= rankB then return rankA > rankB end
-        if math.abs(a.urgency - b.urgency) > 1e-6 then
-            return a.urgency > b.urgency
-        end
-        return tostring(a.adId) < tostring(b.adId)
-    end)
+    PC_Util.sort(scored, compareStringAsc2)
 
     if includeDiagnostics then
         Scorer.LastRejections[tostring(record.id or "")] = rejected

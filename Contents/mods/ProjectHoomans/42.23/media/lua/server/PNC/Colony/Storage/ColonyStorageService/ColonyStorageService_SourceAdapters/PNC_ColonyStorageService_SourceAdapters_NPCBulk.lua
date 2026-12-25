@@ -1,6 +1,17 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 local InvUtil = require "PsychopatzCore/Inventory/PsychopatzInventoryUtil"
+
+local function compareNPCBulkEntries(first, second)
+    local firstBag = first.bagContainer ~= nil
+    local secondBag = second.bagContainer ~= nil
+    if firstBag ~= secondBag then
+        return not firstBag
+    end
+    return tostring(first.id or "") < tostring(second.id or "")
+end
 
 PNC = PNC or {}
 PNC.ColonyStorageService = PNC.ColonyStorageService or {}
@@ -37,6 +48,10 @@ local function isBandageReserveCandidate(item)
         or string.find(fullType, "adhesivebandage", 1, true) ~= nil
 end
 
+local function compareStringAsc(a, b)
+    return tostring(a.id or "") < tostring(b.id or "")
+end
+
 local function buildSurvivalReserveSet(inventory)
     local reserved = {}
     if type(inventory) ~= "table" or type(inventory.items) ~= "table" then
@@ -54,9 +69,7 @@ local function buildSurvivalReserveSet(inventory)
             end
         end
     end
-    table.sort(ordered, function(a, b)
-        return tostring(a.id or "") < tostring(b.id or "")
-    end)
+    PC_Util.sort(ordered, compareStringAsc)
     local keptWater = false
     local keptBandage = false
     for i = 1, #ordered do
@@ -148,14 +161,7 @@ function Internal.NPCBulkSource(record, options)
     end
     -- Always remove child items before unequipped container items so bags are
     -- emptied cleanly prior to being removed.
-    InvUtil.sort(entries, function(first, second)
-        local firstBag = first.bagContainer ~= nil
-        local secondBag = second.bagContainer ~= nil
-        if firstBag ~= secondBag then
-            return not firstBag
-        end
-        return tostring(first.id or "") < tostring(second.id or "")
-    end)
+    InvUtil.sort(entries, compareNPCBulkEntries)
     if #entries < 1 then return nil, "no_depositable_items", {}, 0, 0 end
 
     local children = {}

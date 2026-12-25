@@ -4,6 +4,8 @@
 -- lookup maps used by the scheduler live under record.runtime and are rebuilt
 -- from the compact arrays when the revision changes.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.RecipeKnowledge = PNC.RecipeKnowledge or {}
 
@@ -19,6 +21,8 @@ local MAX_KEY_LENGTH = 160
 Knowledge.SCHEMA_VERSION = SCHEMA_VERSION
 Knowledge.MODDATA_KEY = "PNC_RecipeKnowledge"
 
+local function _sortCmp1(a, b) return tostring(a) < tostring(b) end
+
 local function cleanList(source, limit, maxLength)
     local output, seen = {}, {}
     if type(source) ~= "table" then return output end
@@ -30,7 +34,7 @@ local function cleanList(source, limit, maxLength)
             if #output >= limit then break end
         end
     end
-    table.sort(output, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(output, _sortCmp1)
     return output
 end
 
@@ -86,6 +90,8 @@ end
 
 Knowledge.Internal.StateFor = stateFor
 
+local function _sortCmp2(a, b) return tostring(a) < tostring(b) end
+
 local function appendUnique(list, value, limit, maxLength)
     value = tostring(value or "")
     if value == "" or #value > maxLength then return false end
@@ -94,7 +100,7 @@ local function appendUnique(list, value, limit, maxLength)
     end
     if #list >= limit then return false end
     list[#list + 1] = value
-    table.sort(list, function(a, b) return tostring(a) < tostring(b) end)
+    PC_Util.sort(list, _sortCmp2)
     return true
 end
 

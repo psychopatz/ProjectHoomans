@@ -1,5 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.StockpileAccessService = PNC.StockpileAccessService or {}
 
@@ -11,13 +13,15 @@ local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
 local FacilityState = require "PNC/Core/Settlement/PNC_FacilityState"
 local ACCESS_SCHEMA_VERSION = 1
 
+local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 local function numericKeys(source)
     local keys = {}
     for key, _ in pairs(type(source) == "table" and source or {}) do
         local number = tonumber(key)
         if number then keys[#keys + 1] = number end
     end
-    table.sort(keys, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(keys, compareStringAsc)
     return keys
 end
 

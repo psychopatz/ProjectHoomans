@@ -1,5 +1,7 @@
 -- Definition and resolution contract for one-time NPC identities.
 
+local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+
 PNC = PNC or {}
 PNC.UniqueNPCs = PNC.UniqueNPCs or {}
 
@@ -302,16 +304,23 @@ function Unique.Unregister(id)
     return true
 end
 
+local function _sortCmp1(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
+
 function Unique.List()
     local ids = {}
     local output = {}
     local index
     for id in pairs(Unique.Definitions) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end)
+    PC_Util.sort(ids, _sortCmp1)
     for index = 1, #ids do
         output[index] = copy(Unique.Definitions[ids[index]])
     end
     return output
+end
+
+local function _sortCmp2(left, right)
+    return tostring(left.id or left.reason)
+        < tostring(right.id or right.reason)
 end
 
 function Unique.ListRegistrationErrors()
@@ -322,10 +331,7 @@ function Unique.ListRegistrationErrors()
         value = Unique.Errors[key]
         if value then output[#output + 1] = copy(value) end
     end
-    table.sort(output, function(left, right)
-        return tostring(left.id or left.reason)
-            < tostring(right.id or right.reason)
-    end)
+    PC_Util.sort(output, _sortCmp2)
     return output
 end
 
