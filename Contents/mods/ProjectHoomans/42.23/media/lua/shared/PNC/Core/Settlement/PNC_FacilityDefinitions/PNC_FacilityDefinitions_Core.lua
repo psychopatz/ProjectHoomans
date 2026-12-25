@@ -1,3 +1,6 @@
+local okReg, PC_Registry = pcall(require, "PsychopatzCore/Collections/PC_Registry")
+if not okReg or type(PC_Registry) ~= "table" then PC_Registry = nil end
+
 PNC = PNC or {}
 PNC.FacilityDefinitions = PNC.FacilityDefinitions or {}
 
@@ -8,6 +11,11 @@ local Policy = PNC.FacilityComponentPolicy
 Definitions.SCHEMA_VERSION = 1
 Definitions.ByID = Definitions.ByID or {}
 Definitions.Aliases = Definitions.Aliases or {}
+local REG = PC_Registry and PC_Registry.GetOrCreate("ProjectHoomans.Facilities", {
+    onDuplicate = "replace",
+    orderBy = "id_asc",
+}) or nil
+Definitions.Registry = REG
 
 Definitions.ComponentIconPaths = Definitions.ComponentIconPaths or {
     ["storage.stockpile"] = "media/ui/Facilities/Components/storage/stockpile.png",
@@ -47,7 +55,15 @@ function Definitions.Register(definition)
         end
     end
     Definitions.ByID[definition.id] = definition
+    if REG then
+        REG:Register(definition.id, definition, { owner = definition.owner or "ProjectHoomans" })
+    end
     return true, definition
+end
+
+function Definitions.Extend(id, patch, opts)
+    if REG then return REG:Extend(id, patch, opts) end
+    return false, "registry_unavailable"
 end
 
 function Definitions.RegisterAlias(alias, id)

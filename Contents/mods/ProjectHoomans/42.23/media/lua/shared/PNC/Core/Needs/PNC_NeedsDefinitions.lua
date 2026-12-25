@@ -1,9 +1,17 @@
 -- Build 42 player-compatible need values. Zero is satisfied; one is maximum
 -- hunger, thirst, or fatigue, matching CharacterStat in the base game.
+local okReg, PC_Registry = pcall(require, "PsychopatzCore/Collections/PC_Registry")
+if not okReg or type(PC_Registry) ~= "table" then PC_Registry = nil end
+
 PNC = PNC or {}
 PNC.NeedsDefinitions = PNC.NeedsDefinitions or {}
 
 local Definitions = PNC.NeedsDefinitions
+local REG = PC_Registry and PC_Registry.GetOrCreate("ProjectHoomans.Needs", {
+    onDuplicate = "reject",
+    orderBy = "id_asc",
+}) or nil
+Definitions.Registry = REG
 
 Definitions.VERSION = 1
 Definitions.TYPES = { "hunger", "thirst", "fatigue" }
@@ -30,7 +38,16 @@ Definitions.MOODLE_THRESHOLDS = {
 }
 Definitions.LEVELS = { "NORMAL", "MINOR", "MODERATE", "SEVERE", "CRITICAL" }
 
-function Definitions.Register(definition)
+if REG then
+    for _, id in ipairs(Definitions.TYPES) do
+        local def = Definitions.BY_ID[id]
+        if def and not REG:Has(id) then
+            REG:Register(id, def, { owner = "ProjectHoomans" })
+        end
+    end
+end
+
+function Definitions.Register(definition, opts)
     if type(definition) ~= "table" then return false, "INVALID_NEED_DEFINITION" end
     local id = tostring(definition.id or "")
     if id == "" then return false, "NEED_ID_REQUIRED" end
@@ -41,7 +58,15 @@ function Definitions.Register(definition)
     definition.default = tonumber(definition.default) or definition.minimum
     Definitions.BY_ID[id] = definition
     Definitions.TYPES[#Definitions.TYPES + 1] = id
+    if REG then
+        REG:Register(id, definition, { owner = (type(opts) == "table" and opts.owner) or definition.owner or "ProjectHoomans" })
+    end
     return true, definition
+end
+
+function Definitions.Extend(id, patch, opts)
+    if REG then return REG:Extend(id, patch, opts) end
+    return false, "registry_unavailable"
 end
 
 function Definitions.List()
