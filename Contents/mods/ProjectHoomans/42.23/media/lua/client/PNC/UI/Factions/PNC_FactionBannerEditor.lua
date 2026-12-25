@@ -555,7 +555,7 @@ function ISPNCFactionBannerEditor:render()
         px + floor(pw * 0.5), py + 9, 0.82, 0.88, 0.92, 0.96, fontTiny
     )
 
-    -- Single centered animated hanging Banner (legacy square badge retired).
+    -- Single centered animated hanging Banner (earlier square badge retired).
     local bannerW = min(104, max(72, floor(pw * 0.44)))
     local bannerH = min(144, max(100, floor(bannerW * 1.38)))
     local bannerX = px + floor((pw - bannerW) * 0.5)

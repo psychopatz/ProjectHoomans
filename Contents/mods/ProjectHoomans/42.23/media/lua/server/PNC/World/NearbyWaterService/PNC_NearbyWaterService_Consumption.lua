@@ -278,7 +278,7 @@ function Service.Consume(record, entry, liters)
 end
 
 Service.INTERACTION_RADIUS = RADIUS
--- Keep the public legacy field as the discovery radius for callers that use
+-- Keep the public earlier field as the discovery radius for callers that use
 -- it to size a search, while exposing the stricter commit radius separately.
 Service.RADIUS = Service.DISCOVERY_RADIUS or RADIUS
 Service.MAX_DRINK_LITERS = MAX_DRINK_LITERS

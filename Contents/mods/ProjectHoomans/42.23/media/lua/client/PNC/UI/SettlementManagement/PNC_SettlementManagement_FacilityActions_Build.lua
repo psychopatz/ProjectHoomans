@@ -49,7 +49,7 @@ function Facility.BeginBuild(window, definitionId)
     local draft = { definitionId = definitionId, level = 1, components = {} }
     -- The selected build area is an abstract construction footprint, not a
     -- functional room. Native workstations bypass this selector entirely;
-    -- legacy facilities still use the footprint only for placement.
+    -- earlier facilities still use the footprint only for placement.
     local role = definitionId == "farm" and "facility.footprint"
         or areaRole(draft) or "facility.footprint"
     if BuildAudit.Enabled() then

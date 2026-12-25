@@ -113,7 +113,7 @@ function Lifecycle.AuditLoadedBodies(now, force)
                 or (modData and modData.PNC_NPC == true)
             then
                 stats.scanned = stats.scanned + 1
-                -- Neutralize persisted/legacy bodies before validating their
+                -- Neutralize persisted/earlier bodies before validating their
                 -- lease. Invalid bodies are removed below, but they must not
                 -- receive even one vanilla attack update during that decision.
                 if PNC.LiveBodyControl

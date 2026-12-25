@@ -42,7 +42,7 @@ function ISPNCBaseWindow:createChildren()
     self.baseIntegrated = true
     self.baseControlHandler = ISPNCBaseWindow.onBaseControl
     self.onBaseBuildingControl = ISPNCBaseWindow.onBuildingControl
-    -- The legacy vanilla-style recipe browser is embedded into the
+    -- The earlier vanilla-style recipe browser is embedded into the
     -- BUILDINGS tab and still creates its controls against this callback.
     self.onBuildingControl = ISPNCBaseWindow.onBuildingControl
     self.baseTabButtons = {}

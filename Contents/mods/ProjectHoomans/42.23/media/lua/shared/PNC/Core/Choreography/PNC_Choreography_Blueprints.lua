@@ -137,7 +137,7 @@ function Registry.Normalize(id, definition)
             32
         ),
         sceneType = sceneType,
-        legacy = definition.legacy == true,
+        hiddenFromPicker = definition.hiddenFromPicker == true,
         labelKey = validID(definition.labelKey, 128),
         label = cleanText(definition.label or normalizedID, 128),
         description = cleanText(definition.description, 256),

@@ -5,7 +5,7 @@ local Research = PNC.ColonyResearchDefinitions
 
 -- Display metadata is deliberately kept beside the authoritative research
 -- definitions.  The client can build a hierarchy without guessing from the
--- legacy category string, while older consumers can continue using category.
+-- earlier category string, while older consumers can continue using category.
 Research.GROUPS = {
     { id = "colony_upgrades", titleKey = "UI_PNC_Research_Group_ColonyUpgrades",
         order = 10 },

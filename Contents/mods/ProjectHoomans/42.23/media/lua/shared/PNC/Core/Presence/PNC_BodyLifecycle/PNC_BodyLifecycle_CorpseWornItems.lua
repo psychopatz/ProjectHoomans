@@ -89,7 +89,7 @@ function Internal.applyCorpseWornItems(corpse, wornEntries)
             end
         end
         item = item or entry.item
-        -- Never feed a legacy string slot into Build 42's Java overload. The
+        -- Never feed a earlier string slot into Build 42's Java overload. The
         -- item remains in the corpse inventory even when it cannot be reworn.
         if item and type(entry.location) ~= "string"
             and entry.location ~= nil and tostring(entry.location) ~= ""

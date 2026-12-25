@@ -127,7 +127,7 @@ local function normalizePresenceState(snapshot)
         return PNC.Const.PRESENCE_CORPSE
     end
     -- A visible, alive Hoomans record is never allowed to enter the map
-    -- projection without a usable state. Missing/legacy provider metadata is
+    -- projection without a usable state. Missing/earlier provider metadata is
     -- the unloaded representation, not a third runtime presence mode.
     return PNC.Const.PRESENCE_ABSTRACT
 end

@@ -179,7 +179,7 @@ function Cleanup.RemoveBodyInstance(args)
 end
 
 function Cleanup.PruneSnapshotDuplicates(snapshot, canonicalBody)
-    -- MP replacement/unbind is reconciler-owned; UUID census is legacy only.
+    -- MP replacement/unbind is reconciler-owned; UUID census is earlier only.
     if Core and Core.IsClientOnly and Core.IsClientOnly() then return 0 end
     local id
     local revisionKey

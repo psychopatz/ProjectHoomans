@@ -232,7 +232,7 @@ function Lifecycle.SweepPersistedLiveShells(now, forceCensus)
                 end
             end
         elseif legacyEntry then
-            -- A legacy ledger entry can survive after its NPC record was
+            -- A earlier ledger entry can survive after its NPC record was
             -- deleted. Its exact ledger proof still permits orphan cleanup.
             if Internal.RemoveStartupShell(
                 nil,

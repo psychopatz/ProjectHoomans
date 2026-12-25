@@ -185,7 +185,7 @@ local function isCanonicalBody(record, zombie)
     if reg and reg.LiveByID and reg.LiveByID[tostring(record.id)] == zombie then
         -- Pointer identity alone is not enough for an attached object: PZ can
         -- recycle an IsoZombie after virtualization. Keep the compatibility
-        -- fallback for test/legacy surfaces that expose no square query.
+        -- fallback for test/earlier surfaces that expose no square query.
         return not zombie.getCurrentSquare
     end
     lease = record.runtime and record.runtime.bodyLease

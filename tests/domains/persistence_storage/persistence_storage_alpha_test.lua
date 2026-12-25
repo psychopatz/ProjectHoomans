@@ -3252,11 +3252,10 @@ T.suite("persistence_storage.persistence_storage_alpha", function()
         player.getCharacterTraits = function()
             return { getKnownTraits = function() return { starterTraits.FRIEND, starterTraits.BROTHER } end }
         end
-        local sanitizer = require "PNC/Core/Identity/PNC_StartingCompanionSanitizer"
-        local authored = assert(sanitizer.SanitizeDefinition({
-            displayName = "Riley Reyes",
-            identity = { nickname = "Rye", survivor = { forename = "Riley", surname = "Reyes" } },
-        }, starterTraits.FRIEND))
+        local blueprint = PNC.NPCAuthoring.Blueprint
+        local authored = assert(blueprint.New({ id = "starter:" .. tostring(starterTraits.FRIEND) }))
+        authored = assert(blueprint.Set(authored, "identity.forename", "Riley"))
+        authored = assert(blueprint.Set(authored, "identity.nickname", "Rye"))
         local granted, grantReason = PNC.StartingCompanions.Ensure(
             player, assert(ownerCharacter), 50, { blueprints = { [starterTraits.FRIEND] = authored } }
         )

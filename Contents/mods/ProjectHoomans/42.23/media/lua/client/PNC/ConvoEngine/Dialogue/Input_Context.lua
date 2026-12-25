@@ -225,7 +225,7 @@ function Internal.Interactive(view)
     -- The semantic input is a live conversation channel, not a choice
     -- button.  A queued NPC line makes Session.busy true while it is being
     -- typed/released, but it must not prevent the player from sending the
-    -- next turn.  Keep the legacy host callback as a fallback for custom
+    -- next turn.  Keep the earlier host callback as a fallback for custom
     -- conversation hosts that do not expose the view animation state.
     if view.headless == true then
         return view.lifecycleFinished ~= true

@@ -1,6 +1,6 @@
 -- Timeline projection and editor mutations for Puppet Opera beats.
 --
--- The runtime still accepts the legacy one-track-per-actor shape.  This
+-- The runtime still accepts the earlier one-track-per-actor shape.  This
 -- spoke presents that shape as a stable animation clip and materializes a
 -- timeline only when the editor changes its position or duration.  Keeping
 -- the conversion here gives the UI a timeline contract without coupling it

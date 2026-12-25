@@ -1,4 +1,4 @@
--- Thin delegation shim to PsychopatzCore.FactionNames (single unified pipeline).
+-- Thin delegation adapter to PsychopatzCore.FactionNames (single unified pipeline).
 -- Preserves the PNC.FactionNameGenerator API with zero duplicated logic or pools.
 -- Kahlua2-safe Lua 5.1.
 

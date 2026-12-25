@@ -29,7 +29,7 @@ function LiveBodyControl.SetAuthoritativePosition(zombie, x, y, z)
     if not zombie then return false end
     record = PNC.Registry and PNC.Registry.FindRecordByZombie
         and PNC.Registry.FindRecordByZombie(zombie) or nil
-    -- This is the legacy authoritative-position escape hatch used by seat,
+    -- This is the earlier authoritative-position escape hatch used by seat,
     -- abstract-recovery, and traversal helpers. Puppet Opera placement is
     -- movement-owned and must never be replaced by a raw coordinate write.
     if ActorControl and ActorControl.IsPuppetOwned

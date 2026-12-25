@@ -92,7 +92,7 @@ function Settings.Get(key, fallback)
     key = tostring(key or "")
     -- This module shares the native options page with nameplates, but it does
     -- not share their setting namespace. Reject unknown keys before touching
-    -- the legacy ProjectHoomans store; otherwise a nameplate `enabled` value
+    -- the earlier ProjectHoomans store; otherwise a nameplate `enabled` value
     -- can accidentally activate this debug surface again.
     if DEFAULTS[key] == nil then return fallback == true end
     local current = store()

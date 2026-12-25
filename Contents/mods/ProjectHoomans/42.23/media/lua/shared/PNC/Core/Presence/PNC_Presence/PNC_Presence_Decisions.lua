@@ -99,7 +99,7 @@ function Presence.ShouldMaterialize(record, nearest)
     end
     explicitLiveRequest = runtime.forceLive == true
         or runtime.abstractFollowMaterializeRequested == true
-    -- `abstract` is the normal unloaded state. The legacy forceAbstract flag
+    -- `abstract` is the normal unloaded state. The earlier forceAbstract flag
     -- was also written by directors for initial placement, so treating it as
     -- a permanent proximity veto strands those NPCs forever. Only an explicit
     -- hardAbstract lock may block normal range-enter materialization. The

@@ -26,7 +26,7 @@ local function resolveBootstrapRequest(args, dependencies)
         dependencies.reject(args.reason or "bootstrap_failed")
         return nil
     end
-    streamID = args.requestID and tostring(args.requestID) or "legacy"
+    streamID = args.requestID and tostring(args.requestID) or "untagged"
     if ClientState.completedBootstrapRequestID
         and ClientState.completedBootstrapRequestID == streamID
     then

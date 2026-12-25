@@ -172,7 +172,7 @@ function LiveBodyControl.ProtectManagedPlant(zombie)
     end
     record = PNC.Registry and PNC.Registry.FindRecordByZombie
         and PNC.Registry.FindRecordByZombie(zombie) or nil
-    -- This legacy plant-recovery helper uses authoritative setX/setY/setZ.
+    -- This earlier plant-recovery helper uses authoritative setX/setY/setZ.
     -- Puppet Opera must never be repositioned by it; its movement lease owns
     -- all scene placement and can abort/release if the target square is bad.
     if ActorControl and ActorControl.IsPuppetOwned

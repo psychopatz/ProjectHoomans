@@ -1689,10 +1689,6 @@
       "tests/domains/companion_orders/companion_orders_charlie_test.lua",
       "tests/domains/presence_body/presence_body_foxtrot_test.lua"
     ],
-    "PNC_StartingCompanionSanitizer": [
-      "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-      "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
-    ],
     "PNC_StartingCompanionService_Ensure": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
@@ -6687,7 +6683,7 @@
       {
         "file": "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
         "start": 2555,
-        "end": 3368
+        "end": 3367
       }
     ],
     "lightweight_runtime_cadence": [
@@ -6847,15 +6843,15 @@
     "lumber_task_recovery": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
-        "start": 3370,
-        "end": 3428
+        "start": 3369,
+        "end": 3427
       }
     ],
     "lumber_work_adapter": [
       {
         "file": "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
         "start": 684,
-        "end": 903
+        "end": 906
       }
     ],
     "m10h_horde_semantic_integration": [
@@ -7407,8 +7403,8 @@
     "nearby_water": [
       {
         "file": "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
-        "start": 905,
-        "end": 1181
+        "start": 908,
+        "end": 1184
       }
     ],
     "necroa_player_warning_throttle": [
@@ -8968,15 +8964,15 @@
     "scavenge_animation_scenes": [
       {
         "file": "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
-        "start": 1183,
-        "end": 1213
+        "start": 1186,
+        "end": 1216
       }
     ],
     "scavenge_context_provider": [
       {
         "file": "tests/domains/farming_lumber_fishing/farming_lumber_fishing_bravo_test.lua",
-        "start": 1215,
-        "end": 1337
+        "start": 1218,
+        "end": 1340
       }
     ],
     "scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly": [
@@ -9298,21 +9294,21 @@
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
         "start": 2254,
-        "end": 2590
+        "end": 2586
       }
     ],
     "semantic_context": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
-        "start": 2592,
-        "end": 2654
+        "start": 2588,
+        "end": 2650
       }
     ],
     "semantic_contextual_reference": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua",
-        "start": 2656,
-        "end": 2855
+        "start": 2652,
+        "end": 2851
       }
     ],
     "semantic_conversation_memory_provider": [
@@ -9683,98 +9679,98 @@
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
         "start": 6,
-        "end": 367
+        "end": 368
       }
     ],
     "semantic_item_selector": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 369,
-        "end": 473
+        "start": 370,
+        "end": 474
       }
     ],
     "semantic_llm_result": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 475,
-        "end": 538
+        "start": 476,
+        "end": 539
       }
     ],
     "semantic_local_route": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 540,
-        "end": 1135
+        "start": 541,
+        "end": 1136
       }
     ],
     "semantic_location_observation": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1137,
-        "end": 1214
+        "start": 1138,
+        "end": 1215
       }
     ],
     "semantic_marketsense_consumption": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1216,
-        "end": 1403
+        "start": 1217,
+        "end": 1404
       }
     ],
     "semantic_native_choice_admission": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1405,
-        "end": 1470
+        "start": 1406,
+        "end": 1471
       }
     ],
     "semantic_navigation": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1472,
-        "end": 1525
+        "start": 1473,
+        "end": 1526
       }
     ],
     "semantic_player_emote_realization": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1527,
-        "end": 1630
+        "start": 1528,
+        "end": 1631
       }
     ],
     "semantic_provider": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1632,
-        "end": 1687
+        "start": 1633,
+        "end": 1688
       }
     ],
     "semantic_realization_authority": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1689,
-        "end": 1913
+        "start": 1690,
+        "end": 1914
       }
     ],
     "semantic_recycle_bin_target": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1915,
-        "end": 1976
+        "start": 1916,
+        "end": 1977
       }
     ],
     "semantic_reference": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 1978,
-        "end": 2089
+        "start": 1979,
+        "end": 2090
       }
     ],
     "semantic_response_catalog": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
-        "start": 2091,
-        "end": 2221
+        "start": 2092,
+        "end": 2222
       }
     ],
     "semantic_session_boundary": [
@@ -10340,78 +10336,78 @@
     "starting_companion": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 1511,
-        "end": 1830
+        "start": 1456,
+        "end": 1775
       }
     ],
     "starting_companion_authoring": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
         "start": 6,
-        "end": 244
+        "end": 189
       }
     ],
     "starting_companion_authority": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 246,
-        "end": 357
+        "start": 191,
+        "end": 302
       }
     ],
     "starting_companion_character_creation": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 359,
-        "end": 835
+        "start": 304,
+        "end": 780
       }
     ],
     "starting_companion_customization": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 837,
-        "end": 1026
+        "start": 782,
+        "end": 971
       }
     ],
     "starting_companion_general_collections": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 1028,
-        "end": 1178
+        "start": 973,
+        "end": 1123
       }
     ],
     "starting_companion_relationship_key_continuity": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 1180,
-        "end": 1286
+        "start": 1125,
+        "end": 1231
       }
     ],
     "starting_companion_shared_adapter": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 1288,
-        "end": 1509
+        "start": 1233,
+        "end": 1454
       }
     ],
     "starting_companion_state_normalization": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 1832,
-        "end": 1865
+        "start": 1777,
+        "end": 1810
       }
     ],
     "starting_companion_ui_interaction": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 1867,
-        "end": 2331
+        "start": 1812,
+        "end": 2276
       }
     ],
     "starting_companion_ui_layout": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 2333,
-        "end": 2430
+        "start": 2278,
+        "end": 2375
       }
     ],
     "state_remediation_watcher": [
@@ -10607,7 +10603,7 @@
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
         "start": 157,
-        "end": 422
+        "end": 420
       }
     ],
     "tasking_safe_call_diagnostics": [
@@ -10690,8 +10686,8 @@
     "toll_surrender_flee_migration": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
-        "start": 424,
-        "end": 547
+        "start": 422,
+        "end": 545
       }
     ],
     "trader_conversation_ownership": [
@@ -10893,8 +10889,8 @@
     "unified_authority_event_followup": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 2432,
-        "end": 2642
+        "start": 2377,
+        "end": 2587
       }
     ],
     "unified_authority_medical": [
@@ -11110,8 +11106,8 @@
     "vehicle_pathing": [
       {
         "file": "tests/domains/companion_orders/companion_orders_charlie_test.lua",
-        "start": 2644,
-        "end": 2916
+        "start": 2589,
+        "end": 2861
       }
     ],
     "voice_gateway": [
@@ -11131,8 +11127,8 @@
     "w1_world_effect_journal_clock": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
-        "start": 549,
-        "end": 907
+        "start": 547,
+        "end": 905
       }
     ],
     "w2_work_giver_blackboard": [
@@ -11502,15 +11498,15 @@
     "world_save_body_retirement": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
-        "start": 909,
-        "end": 1021
+        "start": 907,
+        "end": 1019
       }
     ],
     "world_save_coordinator": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
-        "start": 1023,
-        "end": 1119
+        "start": 1021,
+        "end": 1117
       }
     ],
     "world_unification_perf": [

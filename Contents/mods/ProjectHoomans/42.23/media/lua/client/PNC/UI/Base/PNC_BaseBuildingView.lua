@@ -202,7 +202,7 @@ function View.Apply(window, active)
     end
     local debug = canUseDebug()
     window.baseBuildingDebugButton:setVisible(active and debug)
-    -- BUILD enters the existing placement protocol. Keep the legacy duplicate
+    -- BUILD enters the existing placement protocol. Keep the earlier duplicate
     -- action out of the footer so this tab follows the reference layout.
     window.baseBuildingPlaceButton:setVisible(false)
     window.baseBuildingCancelPlacement:setVisible(active

@@ -11,7 +11,7 @@ end
 local defaultBlueprint = {
     id = "social.kiss_test",
     version = 2,
-    legacy = true,
+    hiddenFromPicker = true,
     labelKey = "UI_PNC_Choreography_KissTest",
     description = "Two actors walk to opposing anchors and play a synchronized social beat.",
     actors = {

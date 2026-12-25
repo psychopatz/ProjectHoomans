@@ -50,7 +50,7 @@ function Locations.DiscoverLoadedNear(x, y, z, radius, limit)
     return found
 end
 
--- Bounded strategic-site discovery for starter population. Unlike the legacy
+-- Bounded strategic-site discovery for starter population. Unlike the earlier
 -- random-house helper, this asks the meta-grid for one explicit rectangle and
 -- inspects only a capped, seed-rotated slice of that result.
 

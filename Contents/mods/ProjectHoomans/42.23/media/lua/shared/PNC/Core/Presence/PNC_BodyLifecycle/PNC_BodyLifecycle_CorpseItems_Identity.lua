@@ -159,7 +159,7 @@ local function managedIdentityArtifact(item)
     then
         return true
     end
-    -- Logical legacy items are stamped by the inventory layer rather than
+    -- Logical earlier items are stamped by the inventory layer rather than
     -- CorpseItems, so their PNC ownership is represented by the interaction
     -- reason/template fields instead of corpse injection ModData.
     return fullType == "Base.IDcard" and modData

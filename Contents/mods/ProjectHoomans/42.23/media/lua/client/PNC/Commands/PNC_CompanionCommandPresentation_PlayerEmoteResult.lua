@@ -252,7 +252,7 @@ function Presentation.HandlePlayerEmoteInteractionResult(result)
         end
     end
     if first then
-        -- Preserve the legacy slot while the per-NPC map handles broadcasts
+        -- Preserve the earlier slot while the per-NPC map handles broadcasts
         -- addressed to more than one nearby NPC.
         state.lastConversationDelta = latest
     end

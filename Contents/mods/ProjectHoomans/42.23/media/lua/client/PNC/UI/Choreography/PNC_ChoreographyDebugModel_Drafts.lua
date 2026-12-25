@@ -35,7 +35,7 @@ function Model.GetBlueprints()
     local seen = {}
     for _, blueprint in ipairs(Blueprints and Blueprints.List() or {}) do
         local id = tostring(blueprint.id)
-        if blueprint.legacy ~= true then
+        if blueprint.hiddenFromPicker ~= true then
             seen[id] = true
             result[#result + 1] = {
                 id = id,
@@ -47,7 +47,7 @@ function Model.GetBlueprints()
         end
     end
     for id, draft in pairs(State.drafts) do
-        if not seen[tostring(id)] and draft and draft.legacy ~= true then
+        if not seen[tostring(id)] and draft and draft.hiddenFromPicker ~= true then
             result[#result + 1] = {
                 id = tostring(id),
                 label = blueprintLabel(draft),
@@ -132,7 +132,7 @@ function Model.DuplicateBlueprint()
     local draft = copy(source)
     draft.id = id
     draft.label = tostring(source.label or id) .. " (copy)"
-    draft.legacy = nil
+    draft.hiddenFromPicker = nil
     State.drafts[id] = draft
     State.bases[id] = copy(draft)
     State.dirtyByID[id] = true

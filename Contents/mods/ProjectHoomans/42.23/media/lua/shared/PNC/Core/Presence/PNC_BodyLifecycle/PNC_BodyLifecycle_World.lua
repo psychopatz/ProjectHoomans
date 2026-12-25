@@ -168,7 +168,7 @@ function Internal.isBodyAttached(zombie)
         return false
     end
     if not zombie.getCurrentSquare then
-        -- Unknown query surface (stubs and legacy bodies): assume attached so
+        -- Unknown query surface (stubs and earlier bodies): assume attached so
         -- removal still runs instead of writing a spurious ledger entry.
         return true
     end

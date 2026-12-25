@@ -131,9 +131,9 @@ end
 local function liveWornItem(character, location)
     local worn = character and safeCall(character, "getWornItems") or nil
     local i
-    -- Build 42 WornItems:getItem() accepts ItemBodyLocation, not the legacy
+    -- Build 42 WornItems:getItem() accepts ItemBodyLocation, not the earlier
     -- string body-location names stored in the PNC record. Iteration works for
-    -- both legacy string locations and the new typed locations without asking
+    -- both earlier string locations and the new typed locations without asking
     -- Kahlua to select an invalid Java overload.
     for i = 0, listSize(worn) - 1 do
         local entry = listGet(worn, i)

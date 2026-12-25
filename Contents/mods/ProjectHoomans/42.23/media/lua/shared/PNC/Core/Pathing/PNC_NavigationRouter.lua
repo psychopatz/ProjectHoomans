@@ -6,7 +6,7 @@
     a bounded native-engine movement handoff.
 
     The direct provider remains available only as an explicit fallback or
-    legacy policy. Healthy embodied movement, including unavailable/retrying
+    earlier policy. Healthy embodied movement, including unavailable/retrying
     requests and sub-tile corrections, stays on one native movement lane.
 ]]
 

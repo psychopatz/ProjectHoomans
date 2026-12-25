@@ -20,7 +20,7 @@ Diagnostics.BreakdownSizes = Diagnostics.BreakdownSizes or {}
 Diagnostics.LastExported = Diagnostics.LastExported or {}
 Diagnostics.Frame = tonumber(Diagnostics.Frame) or 0
 Diagnostics.MAX_BREAKDOWN_KEYS = 64
--- Preserve the legacy default when the core registry is unavailable (for
+-- Preserve the earlier default when the core registry is unavailable (for
 -- example, in an isolated smoke test). A real game session resolves this
 -- through PsychopatzCore.DebugSettings during startup.
 Diagnostics.Enabled = Diagnostics.Enabled ~= false

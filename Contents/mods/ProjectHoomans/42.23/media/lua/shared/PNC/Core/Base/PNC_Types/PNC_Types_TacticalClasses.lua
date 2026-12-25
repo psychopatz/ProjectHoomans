@@ -31,7 +31,7 @@ function Types.NormalizeTacticalClass(value)
     return "neutral"
 end
 
--- Read both the canonical runtime field and the legacy input field.  This is
+-- Read both the canonical runtime field and the earlier input field.  This is
 -- intentionally a reader boundary; canonical records only store
 -- `tacticalClass`.
 function Types.ResolveTacticalClass(value)

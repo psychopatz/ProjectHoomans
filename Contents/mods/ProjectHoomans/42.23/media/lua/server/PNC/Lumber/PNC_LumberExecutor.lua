@@ -33,7 +33,7 @@ function Executor.GetCandidates(npcId)
         return {}
     end
     -- WorkService is the sole durable lumber authority in production. The
-    -- adapter creates/reconciles the LUMBER order; keeping this legacy
+    -- adapter creates/reconciles the LUMBER order; keeping this earlier
     -- provider registered alongside it would let Tasking race two leases for
     -- the same tree job. The direct route remains available to isolated
     -- compatibility loads where WorkService is absent.

@@ -46,7 +46,7 @@ local function removeShell(record, zombie, reason, ledgerEntry)
         return false
     end
     if PNC.LiveBodyControl and PNC.LiveBodyControl.ApplyHumanizedBodyFlags then
-        -- Positional legacy shells may have lost every PNC marker, so the
+        -- Positional earlier shells may have lost every PNC marker, so the
         -- managed-only safety predicate cannot recognize them yet. Apply the
         -- harmless body flags directly before removal: no teeth, no target,
         -- useless, and no lunge are effective immediately.

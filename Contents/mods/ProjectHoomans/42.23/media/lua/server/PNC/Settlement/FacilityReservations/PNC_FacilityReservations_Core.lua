@@ -300,8 +300,8 @@ end
 function Reservations.ReleaseResource(resourceKey)
     local key = tostring(resourceKey or "")
     local ids = {}
-    local legacy = Reservations.ByResource[key]
-    if legacy then ids[#ids + 1] = legacy end
+    local flatOwner = Reservations.ByResource[key]
+    if flatOwner then ids[#ids + 1] = flatOwner end
     local prefix = key .. ":"
     for slotKey, id in pairs(Reservations.ByResourceSlot or {}) do
         if string.sub(tostring(slotKey), 1, #prefix) == prefix then
@@ -319,8 +319,8 @@ function Reservations.IsResourceAvailable(resource, slotId, excludeId)
     local key = tostring(resource and resource.resourceKey or "")
     if key == "" then return false end
     Reservations.Expire()
-    local legacy = Reservations.ByResource[key]
-    if legacy and tostring(legacy) ~= tostring(excludeId or "") then
+    local flatOwner = Reservations.ByResource[key]
+    if flatOwner and tostring(flatOwner) ~= tostring(excludeId or "") then
         return false
     end
     if isSleepResource(resource) then
@@ -332,7 +332,7 @@ function Reservations.IsResourceAvailable(resource, slotId, excludeId)
         return sleepReservationCount(key, excludeId)
             < sleepCapacity(resource)
     end
-    return legacy == nil or tostring(legacy) == tostring(excludeId or "")
+    return flatOwner == nil or tostring(flatOwner) == tostring(excludeId or "")
 end
 
 function Reservations.Start(id, ttlMs)

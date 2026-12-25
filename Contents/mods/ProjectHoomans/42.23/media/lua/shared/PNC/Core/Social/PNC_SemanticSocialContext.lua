@@ -354,7 +354,7 @@ end
 
 -- Neutral identity/relationship context providers. These values are derived
 -- from authoritative records and may be used to ground a semantic plan or a
--- compatibility/content alias. They never select legacy prose lines.
+-- secondary content alias. They never select earlier prose lines.
 function SocialContext.ResolveNPCType(record)
     local generation = record and record.generation or {}
     local relationshipKind = lower(

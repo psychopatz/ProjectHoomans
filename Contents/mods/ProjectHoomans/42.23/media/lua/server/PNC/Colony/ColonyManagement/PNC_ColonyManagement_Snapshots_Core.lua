@@ -73,7 +73,7 @@ end
 local function snapshotIdentityStatus(ownershipContext, reason,
     resolverAvailable, playerFaction, factionReason)
     local status = {
-        state = not resolverAvailable and "legacy" or "ready",
+        state = not resolverAvailable and "fallback" or "ready",
         factionState = playerFaction and "ready" or "missing",
     }
     if not resolverAvailable then return status end

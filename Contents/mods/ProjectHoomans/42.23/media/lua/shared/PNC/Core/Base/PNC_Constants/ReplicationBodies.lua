@@ -39,7 +39,7 @@ Const.CORPSE_REANIMATE_RETRY_MS = 2000
 Const.BODY_TAG_VERSION = 1
 Const.BODY_SHELL_VERSION = 1
 -- A PNC-only empty outfit whose engine persistent id is carried by a
--- virtualized zombie-population record. Keep legacy Naked bodies readable
+-- virtualized zombie-population record. Keep earlier Naked bodies readable
 -- while new bodies use this collision-resistant carrier.
 Const.BODY_SHELL_OUTFIT = "PNCShellCarrier"
 Const.BODY_SHELL_OUTFIT_LEGACY = "Naked"
@@ -111,7 +111,7 @@ Const.HUSK_DEBUG_MAX_OUTFITS = 8
 -- The engine picks a shell outfit id per call, so the learned set accumulates
 -- across sessions. Bound it so the persisted diagnostics cannot grow forever.
 Const.HUSK_LEDGER_MAX_SHELL_OUTFITS = 32
--- 500 seeds per sex, plus legacy fallen-hat keys retained from old saves.
+-- 500 seeds per sex, plus earlier fallen-hat keys retained from old saves.
 Const.HUSK_LEDGER_MAX_SHELL_CARRIERS = 2048
 -- IsoWorld.getZombiesDisabled() is a Java call on the hot zombie-spawn path;
 -- cache it for this long.

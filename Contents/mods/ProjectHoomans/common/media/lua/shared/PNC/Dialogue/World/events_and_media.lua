@@ -1,6 +1,6 @@
 -- Consolidated ProjectHoomans utilities, chronology milestones, world events,
 -- media broadcasts (with metadata fallbacks), level-up reactions, emote replies,
--- and legacy non-semantic world_dialogue mirrors.
+-- and earlier non-semantic world_dialogue mirrors.
 -- Replaces: world_utilities, world_chronology_events, world_media_broadcast,
 -- world_dialogue (minus alarm), progression_level_up, emote_replies.
 -- Pure ASCII, 1993 Knox Country voice, no missing-token nils.

@@ -1,5 +1,5 @@
 -- Unified Conversation UI + Headless InputBox controller for Looter Tolls.
--- Replaces the legacy standalone ISPNCFactionTollWindow with DialogueStories
+-- Replaces the earlier standalone ISPNCFactionTollWindow with DialogueStories
 -- choices and free-text semantic input.
 PNC = PNC or {}
 PNC.FactionTollConversation = PNC.FactionTollConversation or {}
@@ -260,7 +260,7 @@ function TollConvo.HandleServerMessage(args)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
     local entry = resolveSpeakerEntry(args) or args.guardEntry
     -- Open strictly through the unified InlineChat / Conversation UI surface
-    -- (never the legacy standalone ISPNCFactionTollWindow popup).
+    -- (never the earlier standalone ISPNCFactionTollWindow popup).
     if conv and conv.InlineChat and entry
         and type(conv.InlineChat.OpenForTarget) == "function"
     then

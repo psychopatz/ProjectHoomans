@@ -172,7 +172,7 @@ local function accepts(message)
     local state = type(message.presentationState) == "table"
         and message.presentationState or {}
     if state.tts == false then return false end
-    -- These are already managed by the legacy LLM TTS callbacks. This guard
+    -- These are already managed by the earlier LLM TTS callbacks. This guard
     -- makes the Core stream safe while an older PBrainZ is still in use.
     local channel = sourceChannel(message)
     return channel ~= "tts" and channel ~= "tts_detached"

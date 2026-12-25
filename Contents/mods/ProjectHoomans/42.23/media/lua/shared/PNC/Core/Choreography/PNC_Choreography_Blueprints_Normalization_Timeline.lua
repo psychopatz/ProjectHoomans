@@ -116,7 +116,7 @@ local function normalizeActorTrack(rawTrack, actorDefinition, beatID, durationMs
         return nil, "actor_track_missing:" .. tostring(beatID)
     end
 
-    -- Fixed-kind legacy blueprints retain their original direct track shape.
+    -- Fixed-kind earlier blueprints retain their original direct track shape.
     -- Neutral slots use a variant map so one scene can be assigned to a
     -- player, an NPC, or two NPCs without rewriting the blueprint.
     local normalized

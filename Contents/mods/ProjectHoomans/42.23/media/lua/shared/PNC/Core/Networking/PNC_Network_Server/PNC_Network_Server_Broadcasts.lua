@@ -40,13 +40,13 @@ local function nextReplicaSequence(record)
 end
 
 local function cloneInlinePortraitVariant(record, payload)
-    local legacy = Core.ShallowCopy(payload)
-    legacy.snapshot = Core.ShallowCopy(payload.snapshot)
-    legacy.snapshot.portraitRef = nil
+    local inlinePayload = Core.ShallowCopy(payload)
+    inlinePayload.snapshot = Core.ShallowCopy(payload.snapshot)
+    inlinePayload.snapshot.portraitRef = nil
     local identity = PNC.Identity
-    legacy.snapshot.portrait = identity and identity.BuildPortraitSummary
+    inlinePayload.snapshot.portrait = identity and identity.BuildPortraitSummary
         and identity.BuildPortraitSummary(record) or nil
-    return legacy
+    return inlinePayload
 end
 
 local function dispatchPayloadBatch(record, recipientList, payload, anyLean)
@@ -54,12 +54,12 @@ local function dispatchPayloadBatch(record, recipientList, payload, anyLean)
         Internal.SendRecordPayload(recipientList, payload)
         return
     end
-    local legacy
+    local inlinePayload
     for _, player in ipairs(recipientList) do
         local selected = payload
         if not Internal.UsesLeanRosterPortraits(player) then
-            legacy = legacy or cloneInlinePortraitVariant(record, payload)
-            selected = legacy
+            inlinePayload = inlinePayload or cloneInlinePortraitVariant(record, payload)
+            selected = inlinePayload
         end
         Internal.SendToPlayer(player, Const.CMD_SYNC_RECORD, selected)
     end

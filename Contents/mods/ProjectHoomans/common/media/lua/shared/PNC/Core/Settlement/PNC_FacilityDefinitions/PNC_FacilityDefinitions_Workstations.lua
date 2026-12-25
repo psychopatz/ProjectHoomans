@@ -74,7 +74,7 @@ Definitions.Register({
                     maxCount = 1 },
                 -- Retained for old saved workshop rows. Crafting and
                 -- salvaging now reserve the same physical craft anchor;
-                -- this legacy row is no longer required for new builds.
+                -- this earlier row is no longer required for new builds.
                 ["work.disassemble"] = { kind = "anchor", minCount = 1,
                     maxCount = 1 },
             },
@@ -106,7 +106,7 @@ local function registerDirectWorkstation(station)
             or station.entityScript,
         iconPath = nil,
         buildCosts = {},
-        -- Kept for compatibility with already-planned legacy facility
+        -- Kept for compatibility with already-planned earlier facility
         -- orders; native object builds use the catalog's buildWork.
         buildWork = 140,
         reconstructWork = 90,

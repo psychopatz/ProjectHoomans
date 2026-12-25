@@ -41,23 +41,23 @@ local function learnedGiftPreferences(evaluation)
 end
 
 local function evaluateGift(record, itemTypes)
-    local legacy = giftEffect(itemTypes or {})
+    local baseEffect = giftEffect(itemTypes or {})
     if not RuntimeEvaluator or type(RuntimeEvaluator.Evaluate) ~= "function" then
-        return legacy, nil
+        return baseEffect, nil
     end
     local ok
     local evaluation
     ok, evaluation = pcall(RuntimeEvaluator.Evaluate,
         record, itemTypes or {})
-    if not ok or type(evaluation) ~= "table" then return legacy, nil end
+    if not ok or type(evaluation) ~= "table" then return baseEffect, nil end
     local relationship = evaluation.relationshipEffect or {}
     local gift = {
-        approval = tonumber(relationship.approval) or legacy.approval or 0,
-        respect = tonumber(relationship.respect) or legacy.respect or 0,
+        approval = tonumber(relationship.approval) or baseEffect.approval or 0,
+        respect = tonumber(relationship.respect) or baseEffect.respect or 0,
         familiarity = tonumber(relationship.familiarity)
-            or legacy.familiarity or 0,
-        memoryID = evaluation.bestKey or legacy.memoryID or "gift",
-        kind = legacy.kind or "general",
+            or baseEffect.familiarity or 0,
+        memoryID = evaluation.bestKey or baseEffect.memoryID or "gift",
+        kind = baseEffect.kind or "general",
         interactionType = "gift",
         disposition = evaluation.disposition or "neutral",
         foundation = {

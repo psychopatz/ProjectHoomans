@@ -1,6 +1,6 @@
 -- Project Hoomans adapter for the provider-neutral Core actor-map hover.
 -- Core owns the hover lifecycle and card; Hoomans contributes only its
--- learned-identity cache, request transport, and legacy portrait projection.
+-- learned-identity cache, request transport, and earlier portrait projection.
 
 require "PNC/Knowledge/PNC_NPCIdentityPresentation"
 local ClientPortraitSpec = require "PNC/UI/PNC_ClientPortraitSpec"

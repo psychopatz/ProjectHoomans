@@ -1,6 +1,6 @@
 -- Compatibility entry hub for live-actor model responsibilities.
 --
--- Keep this legacy module path stable.  The implementation is split by
+-- Keep this earlier module path stable.  The implementation is split by
 -- cohesion so existing root-model callers and Project Zomboid load order do
 -- not need to know about the internal migration.
 

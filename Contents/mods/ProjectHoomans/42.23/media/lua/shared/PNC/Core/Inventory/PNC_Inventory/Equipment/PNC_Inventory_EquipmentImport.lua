@@ -1,4 +1,4 @@
--- PNC inventory reconstruction from the legacy equipment representation.
+-- PNC inventory reconstruction from the earlier equipment representation.
 
 PNC = PNC or {}
 PNC.Inventory = PNC.Inventory or {}

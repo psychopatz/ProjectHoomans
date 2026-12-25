@@ -184,7 +184,7 @@ function Internal.EnsureNativeMovementOwner(body, boundary, record)
         "boundary=" .. tostring(boundary or "unknown")
     )
     body:changeState(ZombieIdleState.instance())
-    -- IsoGameCharacter.doDeferredMovement only rejects path2 when the legacy
+    -- IsoGameCharacter.doDeferredMovement only rejects path2 when the earlier
     -- AI state is still WalkTowardState. Keep the movement flag untouched:
     -- Behavior2 has just set it to true and the native route still owns the
     -- locomotion presentation. Clearing it here creates the idle/walk fight

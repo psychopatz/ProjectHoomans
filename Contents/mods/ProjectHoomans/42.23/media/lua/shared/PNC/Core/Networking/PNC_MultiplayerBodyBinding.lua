@@ -76,7 +76,7 @@ function Binding.Build(record)
 end
 
 -- Exact removal proof is constructed from identity captured BEFORE engine
--- detach/corpse conversion. Anonymous legacy hints deliberately fail closed.
+-- detach/corpse conversion. Anonymous earlier hints deliberately fail closed.
 -- Build one coherent transport projection. Snapshot builders must not mix a
 -- freshly observed body online id with a stale record.liveBodyOnlineID cache:
 -- pure clients reject that tuple as internally inconsistent.

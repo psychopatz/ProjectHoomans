@@ -1,6 +1,6 @@
 -- Canonical unified facade for NPC world-object discovery and registration.
 --
--- Consolidates the legacy `PNC.FacilityResources` detector registry (used by
+-- Consolidates the earlier `PNC.FacilityResources` detector registry (used by
 -- settlements, camps, and roaming autonomy) together with the unified
 -- `PNC.WorldObjects.Scanner` so callers depend on one clean namespace regardless
 -- of whether an NPC is at home, at camp, or roaming.

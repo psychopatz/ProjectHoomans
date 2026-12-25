@@ -224,7 +224,7 @@ function Identity.GenerateResolvedIdentity(source)
                 or (appearance and appearance.hairColor or nil),
             skinTexture = normalizeString(survivorOverride.skinTexture)
                 or (appearance and appearance.skinTexture or nil),
-            -- `voice` remains the legacy prefix field. The explicit fields
+            -- `voice` remains the earlier prefix field. The explicit fields
             -- mirror SurvivorDesc and allow the creator to preserve the
             -- complete factory voice profile.
             voice = voicePrefix,

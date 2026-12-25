@@ -1,4 +1,4 @@
--- PNC inventory synchronization with the legacy equipment representation.
+-- PNC inventory synchronization with the earlier equipment representation.
 
 PNC = PNC or {}
 PNC.Inventory = PNC.Inventory or {}

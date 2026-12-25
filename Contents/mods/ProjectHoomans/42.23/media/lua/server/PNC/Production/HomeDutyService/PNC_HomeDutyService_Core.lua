@@ -180,7 +180,7 @@ function H.HomeAnchorInZone(record, base)
     if not x or not y or not GridRegion.containsXY then return false end
     -- Orders written before the access-point anchor was persisted may still
     -- contain the old zone-center destination. Let the normal home command
-    -- repair that legacy in-memory state when an explicit access node exists.
+    -- repair that earlier in-memory state when an explicit access node exists.
     if order.stockpileNodeId == nil
         and order.hasSlot ~= true
         and order.homeZoneId == nil

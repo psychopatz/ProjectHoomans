@@ -7,7 +7,7 @@ local Names = PNC.IdentityNames
 -- loading Project Hoomans.
 local CoreNames = require "PsychopatzCore/Actors/PsychopatzActorNames"
 
--- Preserve the legacy provider handle for older Hoomans server spokes while
+-- Preserve the earlier provider handle for older Hoomans server spokes while
 -- the reusable implementation is now owned by PsychopatzCore.
 PNC.DeterministicContent = PsychopatzCore
     and PsychopatzCore.DeterministicContent

@@ -29,7 +29,7 @@ local function isOwnedCompanion(record, player)
     end
     -- Do not duplicate the ownership identity fields here. The authoritative
     -- verifier supports the current organization/character ownership model;
-    -- requiring legacy order owner fields would reject valid companions even
+    -- requiring earlier order owner fields would reject valid companions even
     -- after the verifier has accepted them.
     return true
 end

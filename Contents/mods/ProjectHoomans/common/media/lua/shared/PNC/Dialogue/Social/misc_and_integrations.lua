@@ -1,7 +1,7 @@
 -- Consolidated ProjectHoomans unique pools from social_dialogueDialogue.
 -- Covers mod integrations (Bandits, CompanionDogs, Necroa, ProjectALife),
 -- medical distress, parley, navigation, scene beats, emotes, disputes,
--- and legacy non-semantic tool_reply/question/flow IDs used by callers.
+-- and earlier non-semantic tool_reply/question/flow IDs used by callers.
 -- Pure ASCII, Forthcoming/Withdrawn flavor on parley/distress, %s/%1 preserved.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
@@ -34,7 +34,7 @@ end
 Dialogue.Define({
     owner = "ProjectHoomans",
     pools = {
-        -- Mod compat pools live in self-guarded PNC/Dialogue/Compat/*.lua plugins.
+        -- Optional third-party mod adapter pools live in self-guarded dialogue plugins.
 
         -- Greeting, Flow & Conversation Context
         ["conversation.context.replies"] = single("sd_ccr", "I don't know why that is; I only know what I can confirm."),

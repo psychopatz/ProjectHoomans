@@ -15,7 +15,6 @@ T.suite("companion_orders.companion_orders_charlie", function()
         local StartingTraits = require "PNC/Core/Traits/PNC_StartingCompanionTraits"
         local Session = require "PNC/CharacterCreation/PNC_StartingCompanionSession"
         local Presets = require "PNC/CharacterCreation/PNC_StartingCompanionPresets"
-        local Sanitizer = require "PNC/Core/Identity/PNC_StartingCompanionSanitizer"
         local Composer = require "PNC/Identity/PNC_NPCAuthoringComposer"
         local Authoring = require "PNC/Core/Identity/PNC_NPCAuthoring"
         local Blueprint = Authoring.Blueprint
@@ -187,60 +186,6 @@ T.suite("companion_orders.companion_orders_charlie", function()
         lover:Refresh(context("North", false, "bisexual"))
         T.equal(lover:GetSlot(TID.IS_MARRIED).resolvedDefinition.isFemale, bisexualSex,
             "bisexual lover resolution remains deterministic")
-
-        local imported, report = Sanitizer.SanitizeDefinition({
-            id = "npc:source",
-            uniqueDefinitionId = "npc:source",
-            generationSeed = 101,
-            displayName = "Riley Reyes",
-            factionID = "spoofed_faction",
-            ownerUsername = "spoofed_owner",
-            debug = true,
-            identity = {
-                nickname = "Rye",
-                isFemale = true,
-                displayName = "Riley Reyes",
-                survivor = {
-                    forename = "Riley",
-                    surname = "Reyes",
-                    skinTexture = "FemaleBody03",
-                    skinColor = appearance.skinColor,
-                    hairColor = appearance.hairColor,
-                    hairModel = "Long",
-                },
-            },
-        }, TID.BROTHER)
-        T.truthy(imported, "canonical Unique NPC import sanitizes")
-        T.equal(Blueprint.Get(imported, "identity.nickname"), "value",
-            "sanitizer preserves canonical nickname")
-        T.equal(Blueprint.Get(imported, "identity.surname"), "absent",
-            "sanitizer removes inherited surname")
-        T.equal(Blueprint.Get(imported, "identity.isFemale"), "absent",
-            "sanitizer removes relationship-derived sex")
-        T.equal(Blueprint.Get(imported, "appearance.skinTexture"), "absent",
-            "sanitizer removes family texture binding")
-        T.equal(Blueprint.Get(imported, "factionID"), "absent",
-            "sanitizer removes faction authority")
-        local function contains(values, target)
-            for _, value in ipairs(values or {}) do
-                if value == target then return true end
-            end
-            return false
-        end
-        T.truthy(contains(report.rebound, "identity.surname"),
-            "sanitizer reports surname rebinding")
-        T.truthy(contains(report.removed, "factionID"),
-            "sanitizer reports removed faction authority")
-        T.truthy(contains(report.regenerated, "identity.displayName"),
-            "sanitizer reports regenerated display projection")
-        T.truthy(contains(report.preserved, "identity.nickname"),
-            "sanitizer reports preserved nickname")
-
-        local _, legacyReason = Sanitizer.SanitizeDefinition({
-            identity = { survivor = { firstName = "Legacy" } },
-        }, TID.FRIEND)
-        T.equal(legacyReason, "unsupported_source_schema",
-            "superseded source aliases are rejected")
     end)
 
     T.test("starting_companion_authority", function()

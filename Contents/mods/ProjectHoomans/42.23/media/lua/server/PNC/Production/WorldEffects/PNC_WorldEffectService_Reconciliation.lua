@@ -198,7 +198,7 @@ local function applyEntry(entry, at)
         scheduleRetry(entry, detail or "WORLD_EFFECT_RETRY", at, currentHours)
         return false
     end
-    -- Backward-safe handling for legacy (ok, detail) handlers.
+    -- Backward-safe handling for earlier (ok, detail) handlers.
     if first == true then
         if tostring(detail or "") == "WORLD_EFFECT_PENDING" then
             effect.state = "PENDING"

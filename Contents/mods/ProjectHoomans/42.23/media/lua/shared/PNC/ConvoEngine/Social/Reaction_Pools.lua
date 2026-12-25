@@ -58,7 +58,7 @@ local KILL_STYLES = {
     brave = true, reserved = true, cold = true, practical = true,
 }
 
--- Plug-in registration for optional mod compat packs (Dialogue/Compat/*.lua).
+-- Plug-in registration for optional third-party mod adapter packs.
 function Reactions.RegisterEventPool(eventType, poolID)
     local key = string.lower(tostring(eventType or ""))
     if key == "" or type(poolID) ~= "string" or poolID == "" then return false end

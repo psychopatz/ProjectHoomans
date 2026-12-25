@@ -356,7 +356,7 @@ function Policy.ApplyNpcPolicyToAll(sourceNpcId, targetNpcIds)
             autoGrab = normalizeAutoGrab(srcEntry.autoGrab),
         }
     end
-    -- Keep legacy owner entries synchronized so no fallback can bleed stale categories
+    -- Keep earlier owner entries synchronized so no fallback can bleed stale categories
     for ownerKey, ownerEntry in pairs(type(Policy.Data.owners) == "table" and Policy.Data.owners or {}) do
         if type(ownerEntry) == "table" then
             ownerEntry.preferences = normalizePreferences(srcEntry.preferences)

@@ -257,7 +257,7 @@ local function buildBatch(now, forceCensus)
                     end
                 end
 
-                -- A legacy persisted body hint is positive identity evidence
+                -- A earlier persisted body hint is positive identity evidence
                 -- even when the engine restored the shell without PNC
                 -- ModData. Include naked shells in this bounded candidate
                 -- pass so body_hint/population_id can reconcile them; the

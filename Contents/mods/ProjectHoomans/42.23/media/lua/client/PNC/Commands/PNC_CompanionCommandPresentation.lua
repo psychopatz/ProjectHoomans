@@ -207,7 +207,7 @@ local function ensureAmbientInteraction(context, npcID, player)
         or not npcID or not eventID or not playerUUID
         or not context.responsePlanID or not context.realizationID
     then
-        -- A legacy/compatibility transport may still carry an event ID,
+        -- A fallback transport may still carry an event ID,
         -- but it is not allowed to synthesize semantic provenance after the
         -- renderer has selected its wording.
         return nil
@@ -522,7 +522,7 @@ local function publishNPCMessage(actor, text, context)
         presentationState = {
             conversationUI = false,
             nameplate = true,
-            -- This is a canonical NPC greeting, not a legacy TTS callback.
+            -- This is a canonical NPC greeting, not a earlier TTS callback.
             -- Leave it eligible for the shared Core voice stream.
             tts = true,
         },
@@ -687,7 +687,7 @@ function Presentation.SyncAcknowledgement(zombie, snapshot, modData)
         text = semantic.fallback
     else
         -- Command acknowledgement is a semantic-owned packet. A missing
-        -- catalog result is an explicit delivery failure, never a legacy
+        -- catalog result is an explicit delivery failure, never a earlier
         -- prose lookup.
         return false
     end

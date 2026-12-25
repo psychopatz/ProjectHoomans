@@ -1,6 +1,6 @@
 -- Corpse haul active-order reconciliation and recovery.
 --
--- This provider owns pending world effects, legacy completion recovery,
+-- This provider owns pending world effects, earlier completion recovery,
 -- durable retirement, diagnostics, and bounded active-order scans.
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole

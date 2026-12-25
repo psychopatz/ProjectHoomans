@@ -485,14 +485,14 @@ function Network.FlushRosterDeltas(now, force)
     if not ServerState.hasRosterDeltas then return 0 end
     ServerState.hasRosterDeltas = false
 
-    local legacy, lean
+    local fullDelta, lean
     local function getPayload(usesLean)
         if usesLean then
             lean = lean or buildRosterDelta(entries, true)
             return lean
         end
-        legacy = legacy or buildRosterDelta(entries, false)
-        return legacy
+        fullDelta = fullDelta or buildRosterDelta(entries, false)
+        return fullDelta
     end
     local serverMode = hasRemoteClients()
     if serverMode then
@@ -508,7 +508,7 @@ function Network.FlushRosterDeltas(now, force)
             Internal.SendToPlayer(nil, Const.CMD_ROSTER_DELTA, payload)
         end
     end
-    local payload = legacy or lean
+    local payload = fullDelta or lean
     return payload and #payload.entries or 0
 end
 

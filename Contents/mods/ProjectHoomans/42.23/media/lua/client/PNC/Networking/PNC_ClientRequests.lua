@@ -2,7 +2,7 @@
 --
 -- Public PNC.Client request methods live in role-based spokes. This file is
 -- intentionally limited to namespace setup and explicit load order so the
--- legacy entry path remains stable for Project Zomboid and existing callers.
+-- earlier entry path remains stable for Project Zomboid and existing callers.
 PNC = PNC or {}
 PNC.Client = PNC.Client or {}
 PNC.Client.Internal = PNC.Client.Internal or {}

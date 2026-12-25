@@ -107,7 +107,7 @@ function Lifecycle.NoteShellCarrierID(outfitID)
     if key == "" or ledger.shellCarrierIds[key] == true then
         return false
     end
-    -- The legacy shell-outfit set may already be full. Carrier ids are a
+    -- The earlier shell-outfit set may already be full. Carrier ids are a
     -- separate, stronger namespace and must still be learnable; otherwise an
     -- old save permanently prevents the new durable PNCShellCarrier path.
     if Lifecycle.ShellCarrierCount()

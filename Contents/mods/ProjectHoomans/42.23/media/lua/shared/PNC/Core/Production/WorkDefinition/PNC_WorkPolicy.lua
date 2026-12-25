@@ -68,7 +68,7 @@ function Policy.SetPriority(record, job, value)
     local priority = Policy.NormalizePriority(value)
     record.jobPriorities = record.jobPriorities or {}
     record.jobPriorities[job] = priority
-    -- Keep the legacy map synchronized while older consumers and existing
+    -- Keep the earlier map synchronized while older consumers and existing
     -- saves are still present. New consumers must use jobPriorities.
     record.allowedJobs = record.allowedJobs or {}
     record.allowedJobs[job] = priority > Policy.MIN_PRIORITY

@@ -11,7 +11,7 @@ local Codec = require "PNC/Core/Inventory/PNC_Inventory/Persistence/PNC_Inventor
 local CoreInventory = require "PsychopatzCore/Inventory/PsychopatzInventory"
 
 -- Decode the existing Core record state shape without adding validation or
--- changing legacy handling. Callers retain type/quantity interpretation.
+-- changing earlier handling. Callers retain type/quantity interpretation.
 ItemState.Decode = Codec.readState
 
 function ItemState.Encode(item, quantity)

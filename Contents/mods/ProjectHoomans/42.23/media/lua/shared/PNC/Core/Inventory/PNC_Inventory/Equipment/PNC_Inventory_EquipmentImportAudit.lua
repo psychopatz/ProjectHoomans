@@ -1,4 +1,4 @@
--- Bounded diagnostics for inventory reconstruction from legacy equipment.
+-- Bounded diagnostics for inventory reconstruction from earlier equipment.
 PNC = PNC or {}
 PNC.Inventory = PNC.Inventory or {}
 PNC.Inventory.Internal = PNC.Inventory.Internal or {}

@@ -157,7 +157,7 @@ function Data.FilteredOptions(window)
     end)
 end
 
--- The legacy facility catalog contains room facilities and direct workstation
+-- The earlier facility catalog contains room facilities and direct workstation
 -- facilities. Keep that provider intact as one NPC-facing catalog: bedrooms,
 -- hospitals, farms, and crafting stations all have facility behavior that the
 -- vanilla recipe browser must not own.

@@ -134,7 +134,7 @@ Const.ROAM_REACHED_DISTANCE = 1.0
 Const.ROAM_TARGET_RADIUS = 12.0
 -- Area roamers should dwell like people instead of selecting a new
 -- destination every few seconds. Existing 5-12 second defaults are treated
--- as legacy by the roaming behavior so this also improves existing orders
+-- as earlier by the roaming behavior so this also improves existing orders
 -- without rewriting their persisted ModData.
 Const.ROAM_PAUSE_MIN_MS = 20000
 Const.ROAM_PAUSE_MAX_MS = 60000

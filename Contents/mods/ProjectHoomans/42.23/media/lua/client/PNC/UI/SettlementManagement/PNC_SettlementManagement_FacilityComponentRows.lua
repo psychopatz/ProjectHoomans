@@ -239,8 +239,8 @@ local function _compareSort1(a, b) if type(a) == "number" and type(b) == "number
 local function buildRoleRows(facility, level)
     local rows = {}
     local roles = {}
-    for role, limit in pairs(level and level.componentLimits or {}) do
-        if not limit.legacy then roles[#roles + 1] = role end
+    for role, _ in pairs(level and level.componentLimits or {}) do
+        roles[#roles + 1] = role
     end
     PC_Util.sort(roles, _compareSort1)
     for roleIndex = 1, #roles do

@@ -1,7 +1,7 @@
 -- Consolidated ProjectHoomans command acknowledgments, directives, redundant
 -- command pushback, and order tool replies.
 -- Replaces: command_acknowledgments, companion_directives, redundant_commands,
--- tool_orders (canonical semantic.* IDs plus non-mirror legacy command.* IDs).
+-- tool_orders (canonical semantic.* IDs plus non-mirror earlier command.* IDs).
 -- Pure ASCII, diegetic order failures, socialStyle branching.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"

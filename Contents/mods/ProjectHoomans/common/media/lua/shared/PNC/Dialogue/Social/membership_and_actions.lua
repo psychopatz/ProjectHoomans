@@ -1,6 +1,6 @@
 -- Self-registering ProjectHoomans membership, departure, recruitment,
 -- settlement admission, ambient visit, ceasefire parley, and gift dialogue pack.
--- Replaces legacy flat-JSON TextCatalog sources with bond-, quadrant-, trait-,
+-- Replaces earlier flat-JSON TextCatalog sources with bond-, quadrant-, trait-,
 -- and state-aware dialogue via PsychopatzCore.ConvoEngine.Dialogue.
 -- Pure ASCII, standalone sentences, Kahlua2-safe Lua 5.1.
 

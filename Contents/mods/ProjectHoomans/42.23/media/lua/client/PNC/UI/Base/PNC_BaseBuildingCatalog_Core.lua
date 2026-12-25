@@ -150,7 +150,7 @@ local componentsLoadAttempted = false
 
 local function setCatalogRows(list, rows)
     -- Keep the catalog usable in lightweight/headless callers that provide
-    -- only the legacy list stub. The game path uses the shared component
+    -- only the earlier list stub. The game path uses the shared component
     -- helper; the local fallback preserves the same stable-key contract.
     if not Components and not componentsLoadAttempted then
         componentsLoadAttempted = true

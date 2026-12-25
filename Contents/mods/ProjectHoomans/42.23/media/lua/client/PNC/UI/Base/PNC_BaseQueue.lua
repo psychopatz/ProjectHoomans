@@ -43,7 +43,7 @@ function Queue.Create(window)
         if x >= actionX and x <= right then
             if row.kind == "native" then
                 -- Native blueprint cancellation uses the canonical work_cancel
-                -- request, just like the legacy Buildings queue.
+                -- request, just like the earlier Buildings queue.
                 if PNC.Client and PNC.Client.RequestColonyAction then
                     QueueActions.RequestCancel(window, row.order)
                 end

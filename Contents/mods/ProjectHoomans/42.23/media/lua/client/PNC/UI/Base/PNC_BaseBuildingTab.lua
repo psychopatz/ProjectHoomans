@@ -26,7 +26,7 @@ function Building.Create(window)
     window.baseBuildingPage = 1
     View.Create(window)
     -- Keep the vanilla-style recipe browser in the same Base window. Its
-    -- controls use the legacy `build*` namespace, so it can coexist with the
+    -- controls use the earlier `build*` namespace, so it can coexist with the
     -- facility-card controls without creating a second window.
     BuildingCatalog.Create(window, PsychopatzCore.UI)
 end

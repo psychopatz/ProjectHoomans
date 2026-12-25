@@ -3,7 +3,7 @@
 -- The actual root window is supplied by PsychopatzCore. This keeps the
 -- Hoomans entry point stable while making the host reusable by other mods.
 -- Category callbacks continue to route through ChildController.Toggle.
--- The legacy default is persistenceKey = "PNC.CommandHub".
+-- The earlier default is persistenceKey = "PNC.CommandHub".
 
 require "PsychopatzCore/UI/PsychopatzUI"
 local CoreHub = require "PsychopatzCore/UI/PsychopatzCommandHub"

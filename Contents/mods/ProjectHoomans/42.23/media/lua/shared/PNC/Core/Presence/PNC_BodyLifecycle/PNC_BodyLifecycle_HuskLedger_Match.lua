@@ -356,7 +356,7 @@ local function matchesEntry(entry, zombie, radiusSq, includeAbandoned)
     -- has been learned from a body PNC created, its exact outfit id remains a
     -- safe identity match even if the population manager moved the returned
     -- husk before the next audit/reaper pump. This is intentionally narrower
-    -- than the legacy positional Naked lane.
+    -- than the earlier positional Naked lane.
     if isUnmarkedBody(zombie)
         and validEngineIdentity(entry.outfitId)
         and outfitId ~= nil

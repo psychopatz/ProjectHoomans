@@ -17,7 +17,7 @@ if type(DialogueRuntime) ~= "table" then
             IsEnabled = function() return true end,
         }
 end
--- Optional module boundary: a legacy package must keep its ordinary
+-- Optional module boundary: a earlier package must keep its ordinary
 -- deterministic conversation path if this diagnostic spoke is absent.
 local handshakeLoaded, SemanticCapabilityHandshake = pcall(require,
     "PNC/ConvoEngine/PNC_SemanticCapabilityHandshake")

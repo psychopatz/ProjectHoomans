@@ -192,7 +192,7 @@ local function startSession(player, args, previewOnly)
     if reason then return false, reason end
 
     -- Every neutral slot is resolved from a server-validated live binding.
-    -- The legacy npcID field remains accepted for the original fixed `npc`
+    -- The earlier npcID field remains accepted for the original fixed `npc`
     -- slot only. World bodies and positions are never accepted from the
     -- client; only registry ids cross the transport boundary.
     for actorID, definition in pairs(blueprint.actors or {}) do

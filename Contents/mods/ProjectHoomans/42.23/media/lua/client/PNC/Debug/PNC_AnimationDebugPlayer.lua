@@ -15,9 +15,9 @@ local Track = {}
 local Conditions = {}
 local activeTrack
 
--- Direct body:PlayAnim* calls are part of the legacy ILuaGameCharacter
+-- Direct body:PlayAnim* calls are part of the earlier ILuaGameCharacter
 -- surface. Build 42's model path is driven by AnimationPlayer tracks, so the
--- debugger uses that path when it is exposed and retains the legacy call as a
+-- debugger uses that path when it is exposed and retains the earlier call as a
 -- compatibility fallback for older bodies/test doubles.
 Player.holdPose = Player.holdPose ~= false
 Player.forceRanged = Player.forceRanged == true

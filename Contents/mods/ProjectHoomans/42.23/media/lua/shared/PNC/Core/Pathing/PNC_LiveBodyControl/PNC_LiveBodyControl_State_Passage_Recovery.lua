@@ -101,12 +101,12 @@ function LiveBodyControl.CheckBumpOwnership(zombie, incomingBumpType, now)
     return true, nil, actionState, currentBump
 end
 
--- The legacy zombie state machine is updated after OnZombieUpdate. A managed
+-- The earlier zombie state machine is updated after OnZombieUpdate. A managed
 -- passage owns movement through PNC's traversal action, but the old movement
 -- state can still reach IsoZombie.tryThump/collideWith in that same engine
 -- frame and enter vanilla window/fence states. Those states assume a player
 -- BodyDamage carrier and can leave a managed zombie in a permanent bump pose.
--- Clear only the legacy movement/traversal states that can initiate or retain
+-- Clear only the earlier movement/traversal states that can initiate or retain
 -- vanilla passage handling; leave combat and already-owned action states alone.
 function LiveBodyControl.ResetNativeMovementState(zombie)
     local moving = false
