@@ -142,6 +142,11 @@ function Internal.buildBaseCarryWeight(record)
     local base = math.max(6, 6 + (tonumber(strength) or 0) + ((tonumber(fitness) or 0) * 0.5))
     local bonus = Internal.resolveCapacityBonus(record)
     local multiplier = Internal.resolveCapacityMultiplier()
+    if PNC.NPCTraits and type(PNC.NPCTraits.HasTrait) == "function"
+        and PNC.NPCTraits.HasTrait(record, "pnc_bad_back") == true
+    then
+        multiplier = multiplier * 0.78
+    end
     return (base + bonus) * multiplier
 end
 

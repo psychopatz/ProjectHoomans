@@ -14,6 +14,8 @@ PNC.StartingCompanionCustomizationService =
 
 local Service = PNC.StartingCompanionCustomizationService
 local Customization = PNC.StartingCompanionCustomization
+local Budget = PNC.StartingCompanionBudget
+    or require "PNC/Core/Companions/PNC_StartingCompanionBudget"
 local Starting = PNC.StartingCompanions
 local Traits = PNC.StartingCompanionTraits
 local Registry = PNC.NPCAuthoringFieldRegistry
@@ -204,6 +206,15 @@ local function validateReceived(state)
     for index = 1, #selections do
         state.selectedTraitIDs[index] = selections[index].id
     end
+    if Budget and type(Budget.EvaluateRoster) == "function" then
+        local eval = Budget.EvaluateRoster(blueprints, state.selectedTraitIDs, { player = state.player })
+        if not eval.valid then
+            local code = eval.errors and eval.errors[1] and eval.errors[1].code or "budget_exceeded"
+            defaultState(state, "budget_rejected:" .. tostring(code))
+            return false, "budget_rejected:" .. tostring(code)
+        end
+        state.unspentPlayerCash = tonumber(eval.unspentPlayerCash) or 0
+    end
     state.validatedBlueprints = blueprints
     state.phase = Service.PHASE_VALIDATED
     state.validatedAt = now()
@@ -322,6 +333,7 @@ function Service.Ensure(player, uuid, at, options)
         at,
         {
             blueprints = state.validatedBlueprints,
+            unspentPlayerCash = state.unspentPlayerCash,
             maxPerCall = options.maxPerCall,
         }
     )

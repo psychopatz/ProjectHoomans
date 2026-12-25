@@ -168,5 +168,21 @@
     "Sandbox_ProjectHoomans.WorldNPCShareRefugees": "Bahagi ng NPC sa Mundo: Mga Refugee",
     "Sandbox_ProjectHoomans.WorldNPCShareRefugees_tooltip": "Relatibong bigat ng spawn ng mga Refugee (awtomatikong kino-normalize sa max NPC cap). Hindi kabilang ang mga dating kolonista ng manlalaro.",
     "Sandbox_ProjectHoomans.WorldNPCShareTraders": "Bahagi ng NPC sa Mundo: Mga Trader at Bantay",
-    "Sandbox_ProjectHoomans.WorldNPCShareTraders_tooltip": "Relatibong bigat ng spawn ng mga Trader at bantay ng karaban (awtomatikong kino-normalize sa max NPC cap)."
+    "Sandbox_ProjectHoomans.WorldNPCShareTraders_tooltip": "Relatibong bigat ng spawn ng mga Trader at bantay ng karaban (awtomatikong kino-normalize sa max NPC cap).",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode": "Badyet sa Paggawa ng Starting Companion",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode_tooltip": "Pinapatupad ng Balanse ang mga build point (skills/traits) at MarketSense gear budget sa starting companion. Tinatanggal ng Libre / Walang Limitasyon ang lahat ng limitasyon.",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode_option1": "Balanse (Puntos at Gear Budget)",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode_option2": "Libre / Walang Limitasyon",
+    "Sandbox_ProjectHoomans.StartingCompanionPoints": "Build Points ng Starting Companion",
+    "Sandbox_ProjectHoomans.StartingCompanionPoints_tooltip": "Panimulang build points para sa bawat starting companion para sa archetype, skills, at traits.",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxNegTraitPoints": "Max na Puntos mula sa Negative Traits",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxNegTraitPoints_tooltip": "Pinakamataas na dagdag na build points na makukuha ng isang starting companion mula sa negative traits.",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxSkillLevel": "Max na Skill Level ng Starting Companion",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxSkillLevel_tooltip": "Pinakamataas na skill level na maaaring bilhin para sa starting companion habang gumagawa ng karakter.",
+    "Sandbox_ProjectHoomans.StartingCompanionGearBudget": "Gear Budget ng Starting Companion ($)",
+    "Sandbox_ProjectHoomans.StartingCompanionGearBudget_tooltip": "Panimulang pondo bawat companion para sa armas, bag, proteksyon, at gamit na may presyo mula sa MarketSense. Libre ang karaniwang damit.",
+    "Sandbox_ProjectHoomans.StartingCompanionSharedGearBudget": "Pinagsamang Gear Budget ng Grupo",
+    "Sandbox_ProjectHoomans.StartingCompanionSharedGearBudget_tooltip": "Kapag naka-on, pinagsasama ang gear budget ng lahat ng starting companion sa iisang pondo ng grupo.",
+    "Sandbox_ProjectHoomans.StartingCompanionKeepUnspentCash": "Ibigay ang Natirang Pondo sa Player bilang Cash",
+    "Sandbox_ProjectHoomans.StartingCompanionKeepUnspentCash_tooltip": "Kapag naka-on (default), ang natirang pondo ng gamit at cash mula sa Funding Traits ay awtomatikong mapupunta sa imbentaryo ng player sa simula ng laro."
 }

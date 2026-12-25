@@ -87,7 +87,9 @@ function Window:refreshLoadoutNavigation()
         local group, count = button.part, counts[button.part.id]
         local title = I.tr('UI_PNC_Authoring_Group_' .. group.key, group.label)
         local key = ({ back = 'BagsShortcut', carry = 'InventoryShortcut', held = 'WeaponsShortcut', other = 'OtherShortcut' })[group.id]
-        button.caption = I.tr('UI_PNC_Authoring_' .. key, group.label) .. ' (' .. tostring(count and count.equipped or 0) .. ')'
+        local equipped = count and count.equipped or 0
+        local baseLabel = I.tr('UI_PNC_Authoring_' .. key, group.label)
+        button.caption = equipped > 0 and (baseLabel .. ' (' .. tostring(equipped) .. ')') or baseLabel
         button:setTitle(''); button.tooltip = title
         button.pncPartVisible = count ~= nil
         button:setVisible(count ~= nil)
@@ -142,11 +144,11 @@ function Window:layoutLoadoutPage(width, height, rowHeight, gap)
         L.SetBounds(self.loadoutModeRow.entry, gap, y, math.min(w, L.Pixels(650, self.uiScale)), choiceHeight)
         self.loadoutModeRow.entry:onResize(); y = y + choiceHeight + gap
     end
-    local navWidth = math.min(L.Pixels(175, self.uiScale), math.max(85, w * .27))
+    local navWidth = math.min(L.Pixels(194, self.uiScale), math.max(110, w * .30))
     local mapHeight = navWidth * 302 / 123
     L.SetBounds(self.bodyMap, gap, y, navWidth, mapHeight)
     L.SetBounds(self.loadoutLegend, gap, y + mapHeight + gap, navWidth, rowHeight)
-    self.loadoutLegend:setName(L.Ellipsize(I.tr('UI_PNC_Authoring_BodyMapLegend', 'Green: equipped. Click a body part.'), UIFont.Small, navWidth))
+    self.loadoutLegend:setName(L.Ellipsize(I.tr('UI_PNC_Authoring_BodyMapLegend', 'Click a body part'), UIFont.Small, navWidth))
     local shortcutY, order = y + mapHeight + gap + rowHeight, 0
     local shortcutHeight = math.max(60, rowHeight * 2)
     for _, control in ipairs(self.loadoutParts) do

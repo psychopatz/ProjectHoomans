@@ -2,6 +2,7 @@
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Identity/PNC_UniqueNPCDraft"
 require "PNC/Core/Identity/PNC_Identity_Names"
+local Budget = require "PNC/Core/Companions/PNC_StartingCompanionBudget"
 PNC.NPCAuthoringVariation = PNC.NPCAuthoringVariation or {}
 local V = PNC.NPCAuthoringVariation
 local Model, Identity = PNC.UniqueNPCEditorModel, PNC.Identity
@@ -64,7 +65,8 @@ local function companionTrait(id)
     return false
 end
 
-function V.Generate(source, scope, seed)
+function V.Generate(source, scope, seed, options)
+    options = type(options) == "table" and options or {}
     if scope == "relations" then return nil, "backstory_pending" end
     if not scopes[scope] and scope ~= "appearance" then return nil, "unknown_variation_scope" end
     local out = copy(source)
@@ -91,42 +93,47 @@ function V.Generate(source, scope, seed)
         })
         out.nicknameCleared = out.identity.nickname == nil
     elseif scope == "attributes" then
-        out.skillLevels, out.npcTraits, out.vanillaTraits, out.dynamicTraits = {}, {}, {}, {}
-        local skills, npc, vanilla = {}, {}, {}
-        for _, group in ipairs(PNC.SkillCatalog.GetGroups()) do for _, skill in ipairs(group.skills or {}) do skills[#skills + 1] = skill.id end end
-        for _, definition in ipairs(PNC.NPCTraits.GetDefinitions()) do
-            if not companionTrait(definition.id) then npc[#npc + 1] = definition.id end
-        end
-        local traits = CharacterTraitDefinition and CharacterTraitDefinition.getTraits()
-        if traits then
-            for index = 0, traits:size() - 1 do
-                local entry = traits:get(index)
-                local traitType = entry and entry.getType and entry:getType()
-                local id = traitType and traitType.getName and traitType:getName()
-                if id and not companionTrait(id) then vanilla[#vanilla + 1] = id end
+        if options.mode == "companion" and Budget and Budget.GetConfig().enabled then
+            Budget.GenerateAttributes(out, seed, { playerContext = options.playerContext })
+        else
+            out.skillLevels, out.npcTraits, out.vanillaTraits, out.dynamicTraits = {}, {}, {}, {}
+            local skills, npc, vanilla = {}, {}, {}
+            for _, group in ipairs(PNC.SkillCatalog.GetGroups()) do for _, skill in ipairs(group.skills or {}) do skills[#skills + 1] = skill.id end end
+            for _, definition in ipairs(PNC.NPCTraits.GetDefinitions()) do
+                if not companionTrait(definition.id) then npc[#npc + 1] = definition.id end
             end
+            local traits = CharacterTraitDefinition and CharacterTraitDefinition.getTraits()
+            if traits then
+                for index = 0, traits:size() - 1 do
+                    local entry = traits:get(index)
+                    local traitType = entry and entry.getType and entry:getType()
+                    local id = traitType and traitType.getName and traitType:getName()
+                    if id and not companionTrait(id) then vanilla[#vanilla + 1] = id end
+                end
+            end
+            PC_Util.sort(skills, PC_Util.compareMixedAsc); PC_Util.sort(npc, PC_Util.compareMixedAsc); PC_Util.sort(vanilla, PC_Util.compareMixedAsc)
+            for index, id in ipairs(rotated(skills, seed, "skills")) do
+                if index > 6 then break end
+                Model.TryAddSkill(out, id, Identity.Range(seed, "level:" .. id, 0, 8))
+            end
+            local npcCount, vanillaCount = 0, 0
+            for attempt, id in ipairs(rotated(npc, seed, "npc")) do
+                if npcCount >= 2 or attempt > 32 then break end
+                local ok = Model.TryAddTrait(out, npcCount == 0 and "npc" or "dynamic", id)
+                if ok then npcCount = npcCount + 1 end
+            end
+            for attempt, id in ipairs(rotated(vanilla, seed, "vanilla")) do
+                if vanillaCount >= 2 or attempt > 32 then break end
+                if Model.TryAddTrait(out, "vanilla", id) then vanillaCount = vanillaCount + 1 end
+            end
+            for _, field in ipairs({ "skillLevels", "npcTraits", "vanillaTraits", "dynamicTraits" }) do out.authoredFields[field] = true end
         end
-        PC_Util.sort(skills, PC_Util.compareMixedAsc); PC_Util.sort(npc, PC_Util.compareMixedAsc); PC_Util.sort(vanilla, PC_Util.compareMixedAsc)
-        for index, id in ipairs(rotated(skills, seed, "skills")) do
-            if index > 6 then break end
-            Model.TryAddSkill(out, id, Identity.Range(seed, "level:" .. id, 0, 8))
-        end
-        local npcCount, vanillaCount = 0, 0
-        for attempt, id in ipairs(rotated(npc, seed, "npc")) do
-            if npcCount >= 2 or attempt > 32 then break end
-            local ok = Model.TryAddTrait(out, npcCount == 0 and "npc" or "dynamic", id)
-            if ok then npcCount = npcCount + 1 end
-        end
-        for attempt, id in ipairs(rotated(vanilla, seed, "vanilla")) do
-            if vanillaCount >= 2 or attempt > 32 then break end
-            if Model.TryAddTrait(out, "vanilla", id) then vanillaCount = vanillaCount + 1 end
-        end
-        for _, field in ipairs({ "skillLevels", "npcTraits", "vanillaTraits", "dynamicTraits" }) do out.authoredFields[field] = true end
     else
         local input = copy(out)
         if scope == "loadout" then
             input.startingItems = {}
             input.authoredFields.startingItems = true
+            input.skipArchetypeKit = false
             input.equipmentSpawnMode = ({ "melee", "ranged", "both" })[Identity.Index(seed, "gear", 3)]
         end
         local generated, reason = materialize(input, seed)
@@ -163,6 +170,11 @@ function V.Generate(source, scope, seed)
             out.equipmentSpawnMode = "none" -- exact gear, not another generated grant
             out.authoredFields.startingItems = true
             out.authoringClears.startingItems = #out.startingItems == 0 or nil
+            if options.mode == "companion" and Budget and Budget.GetConfig().enabled then
+                out.skipArchetypeKit = true
+                Budget.AutoFitDraft(out, options.availableGearBudget, { playerContext = options.playerContext })
+                out.authoringClears.startingItems = #(out.startingItems or {}) == 0 or nil
+            end
         end
         out.appearanceAuthored.appearance = true
     end

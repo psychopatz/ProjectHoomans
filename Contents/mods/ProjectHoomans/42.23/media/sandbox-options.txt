@@ -578,3 +578,68 @@ option ProjectHoomans.WorldNPCShareTraders
     page = ProjectHoomans,
     translation = ProjectHoomans.WorldNPCShareTraders,
 }
+
+option ProjectHoomans.StartingCompanionBudgetMode
+{
+    type = enum,
+    numValues = 2,
+    default = 1,
+    page = ProjectHoomans,
+    translation = ProjectHoomans.StartingCompanionBudgetMode,
+}
+
+option ProjectHoomans.StartingCompanionPoints
+{
+    type = integer,
+    default = 8,
+    min = 0,
+    max = 50,
+    page = ProjectHoomans,
+    translation = ProjectHoomans.StartingCompanionPoints,
+}
+
+option ProjectHoomans.StartingCompanionMaxNegTraitPoints
+{
+    type = integer,
+    default = 8,
+    min = 0,
+    max = 30,
+    page = ProjectHoomans,
+    translation = ProjectHoomans.StartingCompanionMaxNegTraitPoints,
+}
+
+option ProjectHoomans.StartingCompanionMaxSkillLevel
+{
+    type = integer,
+    default = 6,
+    min = 1,
+    max = 10,
+    page = ProjectHoomans,
+    translation = ProjectHoomans.StartingCompanionMaxSkillLevel,
+}
+
+option ProjectHoomans.StartingCompanionGearBudget
+{
+    type = integer,
+    default = 250,
+    min = 0,
+    max = 5000,
+    page = ProjectHoomans,
+    translation = ProjectHoomans.StartingCompanionGearBudget,
+}
+
+option ProjectHoomans.StartingCompanionSharedGearBudget
+{
+    type = boolean,
+    default = true,
+    page = ProjectHoomans,
+    translation = ProjectHoomans.StartingCompanionSharedGearBudget,
+}
+
+option ProjectHoomans.StartingCompanionKeepUnspentCash
+{
+    type = boolean,
+    default = true,
+    page = ProjectHoomans,
+    translation = ProjectHoomans.StartingCompanionKeepUnspentCash,
+}

@@ -116,11 +116,42 @@ local function seedTraitList(self, kind)
     return {}
 end
 
+local function companionBudgetActive(self)
+    if self.presentationMode ~= "companion" then return false end
+    local Budget = PNC.StartingCompanionBudget
+    return Budget ~= nil and type(Budget.GetConfig) == "function" and Budget.GetConfig().enabled == true
+end
+
+local function formatTraitCost(cost)
+    cost = math.floor(tonumber(cost) or 0)
+    if cost > 0 then return "-" .. tostring(cost) .. " pts" end
+    if cost < 0 then return "+" .. tostring(math.abs(cost)) .. " pts" end
+    return "0 pts"
+end
+
 local function effectiveSkillMap(self)
     local draft = self.draft or {}
     local authored = type(draft.skillLevels) == "table" and draft.skillLevels or {}
     local merged = {}
     local generated = {}
+    local baselines = {}
+    if companionBudgetActive(self) and PNC.StartingCompanionBudget then
+        local base = PNC.StartingCompanionBudget.GetArchetypeBaseline(draft.archetypeID)
+        for skillID, level in pairs(base and base.skills or {}) do
+            merged[skillID] = level
+            baselines[skillID] = level
+            generated[skillID] = true
+        end
+        for skillID, level in pairs(authored) do
+            local lv = tonumber(level) or 0
+            local floor = baselines[skillID] or 0
+            if lv > floor or lv > 0 then
+                merged[skillID] = math.max(floor, lv)
+                generated[skillID] = false
+            end
+        end
+        return merged, generated, baselines
+    end
     local isAuthored = draft.authoredFields and draft.authoredFields.skillLevels == true
     if not isAuthored then
         for skillID, level in pairs(seedSkillMap(self)) do
@@ -132,13 +163,16 @@ local function effectiveSkillMap(self)
         merged[skillID] = tonumber(level) or 0
         generated[skillID] = false
     end
-    return merged, generated
+    return merged, generated, baselines
 end
 
 local function effectiveTraitList(self, kind, field)
     local draft = self.draft or {}
     local isAuthored = draft.authoredFields and draft.authoredFields[field] == true
     local authored = collectionIDs(draft[field])
+    if companionBudgetActive(self) then
+        return authored, false
+    end
     if isAuthored or #authored > 0 then
         return authored, false
     end
@@ -147,14 +181,11 @@ end
 
 local function configuredRows(self)
     local rows = {}
-    local function add(label, value, kind, key, level, isGenerated)
-        local displayValue = value == nil and "-" or tostring(value)
-        if isGenerated and displayValue ~= "" then
-            displayValue = displayValue .. " (Seed)"
-        elseif isGenerated then
-            displayValue = "Seed"
-        end
-        rows[#rows + 1] = {
+    local budgetOn = companionBudgetActive(self)
+    local Budget = PNC.StartingCompanionBudget
+    local function add(label, value, kind, key, level, isGenerated, extra)
+        local displayValue = value == nil and "" or tostring(value)
+        local row = {
             label = label,
             value = displayValue,
             kind = kind,
@@ -163,26 +194,46 @@ local function configuredRows(self)
             generated = isGenerated == true,
             removable = true,
         }
+        if type(extra) == "table" then
+            for k, v in pairs(extra) do row[k] = v end
+        end
+        rows[#rows + 1] = row
     end
-    local skills, generatedSkills = effectiveSkillMap(self)
+    local skills, generatedSkills, baselines = effectiveSkillMap(self)
     for _, skillID in ipairs(collectionIDs(skills, true)) do
         local level = tonumber(skills[skillID]) or 0
-        if level > 0 or generatedSkills[skillID] == false then
-            add(skillLabel(skillID), tostring(level), "skill", skillID,
-                level, generatedSkills[skillID] == true)
+        local baseLv = baselines[skillID] or 0
+        if level > 0 or (not budgetOn and generatedSkills[skillID] == false) then
+            local valueText = "Lv " .. tostring(level)
+            local removable = true
+            if budgetOn and Budget then
+                local cost = Budget.GetSkillCost(skillID, level, baseLv)
+                if baseLv > 0 and level <= baseLv then
+                    valueText = valueText .. "  (" .. tr("UI_PNC_Authoring_BaseSkill", "Base") .. ")"
+                    removable = false
+                elseif cost > 0 then
+                    valueText = valueText .. "  (-" .. tostring(cost) .. " pts)"
+                end
+            end
+            add(skillLabel(skillID), valueText, "skill", skillID,
+                level, generatedSkills[skillID] == true, { baseLevel = baseLv, removable = removable })
         end
     end
     local npcList, npcGen = effectiveTraitList(self, "npcTrait", "npcTraits")
     for _, traitID in ipairs(npcList) do
-        add(npcTraitLabel(traitID), "", "npcTrait", traitID, nil, npcGen)
+        local val = budgetOn and Budget and formatTraitCost(Budget.GetNPCTraitCost(traitID)) or ""
+        add(npcTraitLabel(traitID), val, "npcTrait", traitID, nil, npcGen)
     end
     local vanillaList, vanillaGen = effectiveTraitList(self, "vanillaTrait", "vanillaTraits")
     for _, traitID in ipairs(vanillaList) do
-        add(vanillaTraitLabel(traitID), "", "vanillaTrait", traitID, nil, vanillaGen)
+        local val = budgetOn and Budget and formatTraitCost(Budget.GetVanillaTraitCost(traitID)) or ""
+        add(vanillaTraitLabel(traitID), val, "vanillaTrait", traitID, nil, vanillaGen)
     end
-    local dynamicList, dynamicGen = effectiveTraitList(self, "dynamicTrait", "dynamicTraits")
-    for _, traitID in ipairs(dynamicList) do
-        add(npcTraitLabel(traitID), "", "dynamicTrait", traitID, nil, dynamicGen)
+    if self.presentationMode ~= "companion" then
+        local dynamicList, dynamicGen = effectiveTraitList(self, "dynamicTrait", "dynamicTraits")
+        for _, traitID in ipairs(dynamicList) do
+            add(npcTraitLabel(traitID), "", "dynamicTrait", traitID, nil, dynamicGen)
+        end
     end
     return rows
 end
@@ -378,11 +429,13 @@ local function materializeSeedSkills(self)
     if not draft then return end
     draft.authoredFields = draft.authoredFields or {}
     if draft.authoredFields.skillLevels == true then return end
-    local seeded = seedSkillMap(self)
     draft.skillLevels = type(draft.skillLevels) == "table" and draft.skillLevels or {}
-    for skillID, level in pairs(seeded) do
-        if draft.skillLevels[skillID] == nil then
-            draft.skillLevels[skillID] = level
+    if not companionBudgetActive(self) then
+        local seeded = seedSkillMap(self)
+        for skillID, level in pairs(seeded) do
+            if draft.skillLevels[skillID] == nil then
+                draft.skillLevels[skillID] = level
+            end
         end
     end
     draft.authoredFields.skillLevels = true
@@ -393,7 +446,7 @@ local function materializeSeedTraits(self, kind, field)
     if not draft then return end
     draft.authoredFields = draft.authoredFields or {}
     if draft.authoredFields[field] == true then return end
-    if #collectionIDs(draft[field]) == 0 then
+    if not companionBudgetActive(self) and #collectionIDs(draft[field]) == 0 then
         local seeded = seedTraitList(self, kind)
         if #seeded > 0 then
             draft[field] = {}
@@ -411,9 +464,32 @@ function Window:addSkill()
             "Choose a skill and level"))
         return
     end
+    level = tonumber(level) or 0
+    if companionBudgetActive(self) and PNC.StartingCompanionBudget then
+        local cfg = PNC.StartingCompanionBudget.GetConfig()
+        local base = PNC.StartingCompanionBudget.GetArchetypeBaseline(self.draft and self.draft.archetypeID)
+        local floor = base and base.skills and base.skills[skill] or 0
+        if level > cfg.maxSkillLevel and level > floor then
+            self:setStatus(string.format(
+                tr("UI_PNC_Budget_SkillCap", "Maximum starting skill level is %d"),
+                cfg.maxSkillLevel
+            ))
+            return
+        end
+        if level <= floor then
+            materializeSeedSkills(self)
+            if self.draft.skillLevels then self.draft.skillLevels[skill] = nil end
+            self.draft.authoredFields = self.draft.authoredFields or {}
+            self.draft.authoredFields.skillLevels = true
+            self.draft._dirty = true
+            self:refreshPreview(false)
+            self:refreshConfiguredDetails()
+            return
+        end
+    end
     materializeSeedSkills(self)
     if self.draft.skillLevels and self.draft.skillLevels[skill] ~= nil then
-        self.draft.skillLevels[skill] = tonumber(level)
+        self.draft.skillLevels[skill] = level
         self.draft.authoredFields = self.draft.authoredFields or {}
         self.draft.authoredFields.skillLevels = true
         self.draft._dirty = true
@@ -422,7 +498,7 @@ function Window:addSkill()
         return
     end
     local ok, reason, id = Model.TryAddSkill(
-        self.draft, skill, tonumber(level) or 0)
+        self.draft, skill, level)
     if not ok then
         self:setStatus(tostring(reason or "skill rejected"):gsub("_", " "))
         return
@@ -430,7 +506,7 @@ function Window:addSkill()
     self.pendingDetailKey = "skill:" .. tostring(id)
     self:refreshPreview(false)
     self:refreshConfiguredDetails()
-    self:setStatus(tr("UI_PNC_NPCAuthoring_SkillAdded", "Skill added"))
+    self:setStatus(tr("UI_PNC_NPCAuthoring_SkillAdded", "Skill updated"))
 end
 
 function Window:addTrait(kind, combo)
@@ -472,7 +548,9 @@ function Window:removeConfiguredRow(row)
     if row.kind == "skill" then
         materializeSeedSkills(self)
         if self.draft.skillLevels then
-            if row.generated == true then
+            if companionBudgetActive(self) then
+                self.draft.skillLevels[row.key] = nil
+            elseif row.generated == true then
                 self.draft.skillLevels[row.key] = 0
             else
                 self.draft.skillLevels[row.key] = nil

@@ -13,6 +13,7 @@ require "PNC/CharacterCreation/PNC_StartingCompanionPresets"
 require "PNC/CharacterCreation/PNC_StartingCompanionPresetStore"
 require "PNC/CharacterCreation/PNC_StartingCompanionAuthoringAdapter"
 require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringEditor"
+local Budget = require "PNC/Core/Companions/PNC_StartingCompanionBudget"
 
 PNC = PNC or {}
 PNC.StartingCompanionComposerUI = PNC.StartingCompanionComposerUI or {}
@@ -87,9 +88,14 @@ function ISPNCStartingCompanionComposerWindow:createChildren()
         target = self, onclick = ISPNCStartingCompanionComposerWindow.onAction,
         variant = "quiet",
     })
+    self.previewButton = UI.CreateButton(self, {
+        id = "preview", title = tr("UI_PNC_Authoring_Preview", "Preview"),
+        target = self, onclick = ISPNCStartingCompanionComposerWindow.onAction,
+        variant = "quiet",
+    })
     self.resetButton = UI.CreateButton(self, {
         id = "reset",
-        title = tr("UI_PNC_StartingCompanion_Reset", "RESET"),
+        title = tr("UI_PNC_StartingCompanion_Reset", "Reset"),
         target = self, onclick = ISPNCStartingCompanionComposerWindow.onAction,
         variant = "quiet",
     })
@@ -99,6 +105,30 @@ function ISPNCStartingCompanionComposerWindow:createChildren()
         target = self, onclick = ISPNCStartingCompanionComposerWindow.onAction,
         variant = "primary",
     })
+    if ISPanel then
+        self.budgetPanel = ISPanel:new(0, 0, 1, 28)
+        self.budgetPanel.backgroundColor = { r = 0.08, g = 0.11, b = 0.13, a = 0.95 }
+        self.budgetPanel.borderColor = { r = 0.22, g = 0.30, b = 0.34, a = 1 }
+        self.budgetPanel:initialise()
+        self.budgetPanel:instantiate()
+        self:addChild(self.budgetPanel)
+        self.pointsBudgetLabel = ISLabel:new(0, 0, 24, "", 0.85, 0.95, 0.88, 1, UIFont.Small, true)
+        self.pointsBudgetLabel:initialise()
+        self.budgetPanel:addChild(self.pointsBudgetLabel)
+        self.gearBudgetLabel = ISLabel:new(0, 0, 24, "", 0.85, 0.95, 0.88, 1, UIFont.Small, true)
+        self.gearBudgetLabel:initialise()
+        self.budgetPanel:addChild(self.gearBudgetLabel)
+        self.autoFitButton = UI.CreateButton(self.budgetPanel, {
+            id = "auto_fit",
+            title = tr("UI_PNC_Budget_AutoFit", "Auto-Fit"),
+            target = self,
+            onclick = ISPNCStartingCompanionComposerWindow.onAction,
+            variant = "quiet",
+        })
+        self.autoFitButton.tooltip = tr("UI_PNC_Budget_AutoFitHelp",
+            "Trim excess skills, traits, or gear on this companion to fit the current sandbox budget.")
+        self.autoFitButton:setVisible(false)
+    end
     self.saveButton.tooltip = tr("UI_PNC_Authoring_SaveNPCHelp", "Save the selected NPC, including every tab and its loadout, as a reusable preset.")
     self.resetButton.tooltip = tr("UI_PNC_StartingCompanion_ResetDefaultHelp", "Discard edits for this companion and let the game generate them at spawn.")
     self.doneButton.tooltip = tr("UI_PNC_StartingCompanion_DoneHelp", "Keep your companion changes and return to character creation. Saving a reusable preset is optional.")
@@ -115,6 +145,7 @@ function ISPNCStartingCompanionComposerWindow:createChildren()
     self.editor:instantiate()
     self:addChild(self.editor)
     self.editor.refreshRosterSummary = function() self:refreshSummary() end
+    self.editor.onBudgetInvalidated = function() self:refreshBudgetBar() end
 end
 
 function ISPNCStartingCompanionComposerWindow:setStatus(value)
@@ -154,8 +185,10 @@ function ISPNCStartingCompanionComposerWindow:SelectCompanion(traitID)
     }
     self.editor:setAdapter(self.adapter)
     self:refreshSummary()
-    self:setStatus(self.editor.statusText
-        or tr("UI_PNC_StartingCompanion_Ready", "Companion ready"))
+    self:refreshBudgetBar()
+    if not self.budgetWarningText then
+        self:setStatus("")
+    end
     return true
 end
 
@@ -213,6 +246,116 @@ function ISPNCStartingCompanionComposerWindow:refreshSelected()
     return self:SelectCompanion(self.selectedTraitID)
 end
 
+local function setLabelColor(label, r, g, b)
+    if not label then return end
+    label.r, label.g, label.b, label.a = r, g, b, 1
+end
+
+function ISPNCStartingCompanionComposerWindow:refreshBudgetBar()
+    if not self.budgetPanel then return end
+    local cfg = Budget.GetConfig()
+    local show = cfg.enabled == true and self.session ~= nil
+        and type(self.session.EvaluateBudget) == "function"
+    self.budgetPanel:setVisible(show)
+    self.budgetWarningText = nil
+    if not show then
+        self.lastBudgetEval = nil
+        return
+    end
+    local eval = self.session:EvaluateBudget({ config = cfg })
+    self.lastBudgetEval = eval
+    local slotEval = self.selectedTraitID and eval.slots and eval.slots[self.selectedTraitID] or nil
+    local pMods = eval.playerModifiers or {}
+    if slotEval then
+        local ptsText = string.format(
+            tr("UI_PNC_Budget_PointsBar", "Build Points: %d / %d left"),
+            slotEval.pointsRemaining,
+            slotEval.pointsBudget
+        )
+        if UI.SetLabelText then UI.SetLabelText(self.pointsBudgetLabel, ptsText)
+        else self.pointsBudgetLabel:setName(ptsText) end
+        if slotEval.pointsRemaining < 0 then
+            setLabelColor(self.pointsBudgetLabel, 0.98, 0.42, 0.42)
+        elseif slotEval.pointsRemaining == 0 then
+            setLabelColor(self.pointsBudgetLabel, 0.90, 0.92, 0.78)
+        else
+            setLabelColor(self.pointsBudgetLabel, 0.56, 0.92, 0.68)
+        end
+        local negNote = slotEval.negativeRefundCapped
+            and string.format(" (capped at +%d)", cfg.maxNegTraitPoints) or ""
+        local crewBonus = tonumber(pMods.pointsBonus) or 0
+        local crewNote = crewBonus ~= 0
+            and string.format("  |  Crew Trait %s%d", crewBonus > 0 and "+" or "", crewBonus) or ""
+        self.pointsBudgetLabel.tooltip = string.format(
+            "Base +%d%s  |  Neg Traits +%d%s\nArchetype -%d  |  Skills -%d  |  Pos Traits -%d\nMax starting skill level: %d",
+            cfg.basePoints,
+            crewNote,
+            slotEval.cappedNegativeRefund,
+            negNote,
+            slotEval.archetypeCost,
+            slotEval.skillCost,
+            slotEval.positiveTraitCost,
+            cfg.maxSkillLevel
+        )
+    else
+        self.pointsBudgetLabel:setName("")
+        self.pointsBudgetLabel.tooltip = nil
+    end
+
+    local gearLeft, gearCap, gearLabelKey, gearFallback
+    if cfg.sharedGearBudget then
+        gearLeft = eval.partyGearRemaining
+        gearCap = eval.partyGearBudget
+        gearLabelKey = "UI_PNC_Budget_PartyGearBar"
+        gearFallback = "Party Fund: $%d / $%d left"
+    else
+        gearCap = tonumber(eval.perSlotGearCap) or cfg.gearBudgetPerCompanion
+        gearLeft = gearCap - (slotEval and slotEval.gearCost or 0)
+        gearLabelKey = "UI_PNC_Budget_SlotGearBar"
+        gearFallback = "Gear Budget: $%d / $%d left"
+    end
+    local gearText = string.format(tr(gearLabelKey, gearFallback), gearLeft, gearCap)
+    if cfg.keepUnspentCash and gearLeft > 0 then
+        gearText = gearText .. "  (" .. tr("UI_PNC_Budget_LeftoverToPlayer", "Leftover -> Player") .. ")"
+    end
+    if UI.SetLabelText then UI.SetLabelText(self.gearBudgetLabel, gearText)
+    else self.gearBudgetLabel:setName(gearText) end
+    if gearLeft < 0 then
+        setLabelColor(self.gearBudgetLabel, 0.98, 0.42, 0.42)
+    else
+        setLabelColor(self.gearBudgetLabel, 0.56, 0.92, 0.68)
+    end
+    local fundBonusNote = ""
+    if (tonumber(pMods.gearBonus) or 0) > 0 then
+        fundBonusNote = "\nFunding Trait bonus: +$" .. tostring(pMods.gearBonus)
+    elseif (tonumber(pMods.gearMult) or 1.0) < 0.99 then
+        fundBonusNote = string.format("\nFunding Trait modifier: %d%%", math.floor((tonumber(pMods.gearMult) or 1) * 100 + 0.5))
+    end
+    local gearTip = string.format(
+        "Spent by this companion: $%d\nTotal party gear spent: $%d / $%d%s\nCosmetic clothing is free ($0). Weapons, armor, bags & supplies use MarketSense prices.",
+        slotEval and slotEval.gearCost or 0,
+        eval.partyGearSpent,
+        eval.partyGearBudget,
+        fundBonusNote
+    )
+    if cfg.keepUnspentCash then
+        gearTip = gearTip .. "\nAny leftover unspent cash is automatically added to your player's inventory on start."
+    end
+    self.gearBudgetLabel.tooltip = gearTip
+
+    local overBudget = not eval.valid
+    local slotOver = slotEval and not slotEval.valid or (cfg.sharedGearBudget and eval.partyGearRemaining < 0)
+    self._budgetOver = slotOver == true
+    if self.autoFitButton then self.autoFitButton:setVisible(self._budgetOver) end
+    self.budgetPanel.borderColor = overBudget
+        and { r = 0.85, g = 0.28, b = 0.28, a = 1 }
+        or { r = 0.22, g = 0.30, b = 0.34, a = 1 }
+    if overBudget and eval.errors and eval.errors[1] then
+        self.budgetWarningText = eval.errors[1].message
+        self:setStatus(self.budgetWarningText)
+    end
+end
+
 function ISPNCStartingCompanionComposerWindow:refreshSummary()
     local rows = {}
     for _, item in ipairs(self.session and self.session:FinalSummary() or {}) do
@@ -223,6 +366,7 @@ function ISPNCStartingCompanionComposerWindow:refreshSummary()
     self.editor:setRoster(rows, self.selectedTraitID, function(id)
         self:SelectCompanion(id)
     end)
+    self:refreshBudgetBar()
 end
 
 function ISPNCStartingCompanionComposerWindow:refresh()
@@ -236,13 +380,42 @@ function ISPNCStartingCompanionComposerWindow:onResponsiveLayout()
     local gap = Layout.Pixels(8, self.uiScale)
     local rowHeight = Layout.Pixels(28, self.uiScale)
     self.presetCombo:setVisible(false)
-    local toolbar = Layout.Flow({
-        self.loadButton, self.saveButton,
-    }, { x = rect.x, y = rect.y, width = rect.width },
+    local toolbarButtons = { self.loadButton, self.saveButton }
+    if self.previewButton then toolbarButtons[#toolbarButtons + 1] = self.previewButton end
+    local toolbar = Layout.Flow(toolbarButtons, { x = rect.x, y = rect.y, width = rect.width },
         { scale = self.uiScale, minWidth = 78, gap = 6 })
     local exploring = self.editor and self.editor.itemExplorer and self.editor.itemExplorer:getIsVisible()
-    for _, control in ipairs({ self.loadButton, self.saveButton, self.resetButton, self.doneButton }) do PNC.NPCAuthoringFields.EnableButton(control, not exploring) end
+    for _, control in ipairs({ self.loadButton, self.saveButton, self.previewButton, self.resetButton, self.doneButton }) do
+        if control then PNC.NPCAuthoringFields.EnableButton(control, not exploring) end
+    end
     local y = toolbar.bottom + gap
+    local cfg = Budget.GetConfig()
+    local showBudget = self.budgetPanel ~= nil
+        and cfg.enabled == true
+        and self.session ~= nil
+        and type(self.session.EvaluateBudget) == "function"
+        and not exploring
+    if self.budgetPanel then
+        if self.budgetPanel.setVisible then self.budgetPanel:setVisible(showBudget) end
+        if showBudget then
+            local barH = math.max(rowHeight, Layout.Pixels(32, self.uiScale))
+            Layout.SetBounds(self.budgetPanel, rect.x, y, rect.width, barH)
+            local fitVisible = self._budgetOver == true and self.autoFitButton ~= nil
+            if self.autoFitButton and self.autoFitButton.setVisible then
+                self.autoFitButton:setVisible(fitVisible)
+            end
+            local fitW = fitVisible and Layout.Pixels(92, self.uiScale) or 0
+            local innerW = math.max(1, rect.width - gap * 3 - (fitW > 0 and (fitW + gap) or 0))
+            local leftW = math.floor(innerW * 0.44)
+            local labelY = math.max(2, math.floor((barH - 18) / 2))
+            Layout.SetBounds(self.pointsBudgetLabel, gap, labelY, leftW, barH - labelY)
+            Layout.SetBounds(self.gearBudgetLabel, gap * 2 + leftW, labelY, innerW - leftW, barH - labelY)
+            if fitW > 0 then
+                Layout.SetBounds(self.autoFitButton, rect.width - fitW - gap, 3, fitW, barH - 6)
+            end
+            y = y + barH + gap
+        end
+    end
     local statusHeight = Layout.Pixels(22, self.uiScale)
     local footerY = rect.y + rect.height - statusHeight - gap - rowHeight
     local buttonWidth = math.min(Layout.Pixels(132, self.uiScale), (rect.width - gap) / 2)
@@ -395,6 +568,13 @@ function ISPNCStartingCompanionComposerWindow:onAction(button)
         self:finish()
         return
     end
+    if id == "preview" then
+        if self.editor then
+            self.editor.previewExpanded = not self.editor.previewExpanded
+            self.editor:requestResponsiveLayout()
+        end
+        return
+    end
     if not self.session then
         self:setStatus(tr("UI_PNC_StartingCompanion_NoSession",
             "Starting companion session unavailable"))
@@ -418,11 +598,21 @@ function ISPNCStartingCompanionComposerWindow:onAction(button)
         self:promptSaveSet()
     elseif id == "load" then
         self:browsePresets()
+    elseif id == "auto_fit" then
+        if self.adapter and self.adapter.AutoFit then
+            local ok, reason = self.adapter:AutoFit()
+            self.editor:refreshFromAdapter(true)
+            self:refreshSummary()
+            self:onResponsiveLayout()
+            self:setStatus(ok
+                and tr("UI_PNC_Budget_AutoFitDone", "Companion adjusted to fit budget")
+                or tostring(reason))
+        end
     elseif id == "reset" then
         self.editor:invokeWorkflow(id)
         self:refreshSummary()
-        self:setStatus(self.editor.statusText
-            or tr("UI_PNC_StartingCompanion_Ready", "Companion ready"))
+        self:onResponsiveLayout()
+        self:setStatus(tr("UI_PNC_StartingCompanion_ResetDone", "Companion reset to default"))
     end
 end
 
@@ -495,7 +685,7 @@ function UIState.Open(session)
     if not window then
         window = UI.NewWindow(ISPNCStartingCompanionComposerWindow, {
             title = tr("UI_PNC_StartingCompanion_Title",
-                "STARTING COMPANION COMPOSER"),
+                "Starting Companions"),
             session = session,
             resizable = true,
             responsiveSpec = {

@@ -284,6 +284,7 @@ function Traits.Register(definition, options)
         and spec.descriptionKey or spec.labelKey
     spec.source = type(spec.source) == "string" and spec.source or "npc"
     spec.priority = tonumber(spec.priority) or 0
+    spec.cost = math.floor(tonumber(definition.cost) or 0)
     spec.effects = type(spec.effects) == "table" and spec.effects or {}
     spec.tags = type(spec.tags) == "table" and spec.tags or {}
     spec.excludes = type(spec.excludes) == "table" and spec.excludes or {}
@@ -403,6 +404,20 @@ function Traits.Collect(record)
     addSource(output, record.npcTraits)
     addSource(output, record.dynamicTraits)
     return Traits.ResolveSet(output)
+end
+
+function Traits.GetCost(value)
+    local id = Traits.NormalizeID(value)
+    local def = id and Traits.Definitions[id] or nil
+    return def and math.floor(tonumber(def.cost) or 0) or 0
+end
+
+function Traits.HasTrait(record, value)
+    if type(record) ~= "table" then return false end
+    local id = Traits.NormalizeID(value)
+    if not id then return false end
+    local selected = Traits.Collect(record)
+    return selected[id] == true
 end
 
 function Traits.GetActiveTraitIDs(record)

@@ -55,7 +55,7 @@ local function _compareSort3(left, right)
     return string.lower(left.label) < string.lower(right.label)
 end
 
-local function npcTraitOptions()
+local function npcTraitOptions(mode)
     local output = {}
     local definitions = PNC.NPCTraits and PNC.NPCTraits.GetDefinitions
         and PNC.NPCTraits.GetDefinitions() or {}
@@ -63,6 +63,8 @@ local function npcTraitOptions()
         output[#output + 1] = {
             id = tostring(definition.id),
             label = tr(definition.labelKey, definition.label or definition.id),
+            description = tr(definition.descriptionKey, ""),
+            cost = math.floor(tonumber(definition.cost) or 0),
         }
     end
     PC_Util.sort(output, _compareSort3)
@@ -73,8 +75,22 @@ local function _compareSort4(left, right)
     return string.lower(left.label) < string.lower(right.label)
 end
 
-local function vanillaTraitOptions()
+local function vanillaTraitOptions(mode)
     local output = {}
+    if mode == "companion" and PNC.StartingCompanionBudget
+        and type(PNC.StartingCompanionBudget.ListSupportedVanillaTraits) == "function"
+    then
+        for _, spec in ipairs(PNC.StartingCompanionBudget.ListSupportedVanillaTraits()) do
+            output[#output + 1] = {
+                id = tostring(spec.id),
+                label = tostring(spec.label or spec.id),
+                description = tostring(spec.description or ""),
+                cost = math.floor(tonumber(spec.cost) or 0),
+            }
+        end
+        PC_Util.sort(output, _compareSort4)
+        return output
+    end
     if not CharacterTraitDefinition
         or not CharacterTraitDefinition.getTraits
     then
@@ -94,8 +110,13 @@ local function vanillaTraitOptions()
             end
             label = trait:getLabel()
             if traitID and label then
+                local cost = trait.getCost and tonumber(trait:getCost()) or 0
+                local desc = trait.getDescription and tostring(trait:getDescription() or "") or ""
                 output[#output + 1] = {
-                    id = tostring(traitID), label = tostring(label),
+                    id = tostring(traitID),
+                    label = tostring(label),
+                    description = desc,
+                    cost = math.floor(cost or 0),
                 }
             end
         end

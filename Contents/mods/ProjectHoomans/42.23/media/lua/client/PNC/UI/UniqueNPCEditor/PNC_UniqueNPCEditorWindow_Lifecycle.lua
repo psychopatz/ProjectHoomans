@@ -30,8 +30,8 @@ local function buildEditorToolbar(self)
             "UI_PNC_Authoring_SaveNPCHelp", "Save the selected NPC, including every tab and its loadout, as a reusable preset." },
         { "produce", "UI_PNC_UniqueNPCEditor_Produce", "Save encounter NPC...", "primary",
             "UI_PNC_Authoring_SaveEncounterHelp", "Save this NPC as a reusable preset and offer it for world encounters. Multiplayer publication requires an administrator." },
+        { "preview", "UI_PNC_Authoring_Preview", "Preview", "quiet" },
     }
-    buttons[#buttons + 1] = { "preview", "UI_PNC_Authoring_Preview", "Preview", "quiet" }
     for _, button in ipairs(buttons) do
         local control = UI.CreateButton(self, {
             id = button[1],
@@ -73,7 +73,7 @@ local function buildEditorTabs(self)
     self.appearanceTab:initialise()
     self.appearanceTab:instantiate()
     self.appearanceTabName = tr(
-        "UI_PNC_UniqueNPCEditor_AppearanceTab", "APPEARANCE")
+        "UI_PNC_UniqueNPCEditor_AppearanceTab", "Appearance")
     self.tabPanel:addView(self.appearanceTabName, self.appearanceTab)
     self.pages = { bio = self.formView, appearance = self.appearanceTab }
     for _, spec in ipairs({
@@ -129,22 +129,22 @@ local function buildEditorForm(self)
     self.skillCombo = newCombo(self.controlParent, nil)
     self.skillLevelCombo = PNC.NPCAuthoringFields.Level(self.controlParent)
     self.addRows[#self.addRows + 1] = self:addRepeaterRow("skill",
-        "UI_PNC_UniqueNPCEditor_AddSkill", "Skill", {
+        "UI_PNC_UniqueNPCEditor_Skills", "Skills", {
             self.skillCombo, self.skillLevelCombo,
         }, "UI_PNC_UniqueNPCEditor_Add", "skills.baseLevels")
     self.npcTraitCombo = newCombo(self.controlParent, nil)
     self.addRows[#self.addRows + 1] = self:addRepeaterRow("npcTrait",
-        "UI_PNC_UniqueNPCEditor_AddNPCTrait", "NPC trait",
+        "UI_PNC_Authoring_NPCTraitsSection", "Personality & Combat Traits",
         { self.npcTraitCombo }, "UI_PNC_UniqueNPCEditor_Add",
         "traits.npc")
     self.vanillaTraitCombo = newCombo(self.controlParent, nil)
     self.addRows[#self.addRows + 1] = self:addRepeaterRow("vanillaTrait",
-        "UI_PNC_UniqueNPCEditor_AddVanillaTrait", "Vanilla trait",
+        "UI_PNC_Authoring_SurvivalTraitsSection", "Survival Traits",
         { self.vanillaTraitCombo }, "UI_PNC_UniqueNPCEditor_Add",
         "traits.physiological")
     self.dynamicTraitCombo = newCombo(self.controlParent, nil)
     self.addRows[#self.addRows + 1] = self:addRepeaterRow("dynamicTrait",
-        "UI_PNC_UniqueNPCEditor_AddDynamicTrait", "Dynamic trait",
+        "UI_PNC_UniqueNPCEditor_AddDynamicTrait", "Dynamic traits",
         { self.dynamicTraitCombo }, "UI_PNC_UniqueNPCEditor_Add",
         "traits.dynamic")
 

@@ -99,14 +99,21 @@ end
 
 function Window:refreshRepeaterOptions()
     addOptions(self.skillCombo, skillOptions())
+    local maxLevel = 10
+    if self.presentationMode == "companion" and PNC.StartingCompanionBudget then
+        local cfg = PNC.StartingCompanionBudget.GetConfig()
+        if cfg and cfg.enabled then
+            maxLevel = math.max(1, math.min(10, tonumber(cfg.maxSkillLevel) or 6))
+        end
+    end
     local levels = {}
-    for level = 0, 10 do levels[#levels + 1] = {
+    for level = 0, maxLevel do levels[#levels + 1] = {
         id = level, label = tostring(level),
     } end
     addOptions(self.skillLevelCombo, levels)
-    addOptions(self.npcTraitCombo, npcTraitOptions())
-    addOptions(self.dynamicTraitCombo, npcTraitOptions())
-    addOptions(self.vanillaTraitCombo, vanillaTraitOptions())
+    addOptions(self.npcTraitCombo, npcTraitOptions(self.presentationMode))
+    addOptions(self.dynamicTraitCombo, npcTraitOptions(self.presentationMode))
+    addOptions(self.vanillaTraitCombo, vanillaTraitOptions(self.presentationMode))
 end
 
 function Window:onComboChanged(combo)

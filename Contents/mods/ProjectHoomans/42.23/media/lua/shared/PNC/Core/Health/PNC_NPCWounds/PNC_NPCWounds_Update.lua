@@ -8,6 +8,21 @@ local Core = PNC.Core
 local Const = PNC.Const
 local Dressing = require "PNC/Core/Health/PNC_NPCWounds/PNC_NPCWounds_Dressing"
 
+local function npcHasTrait(record, traitID)
+    return type(record) == "table"
+        and PNC.NPCTraits ~= nil
+        and type(PNC.NPCTraits.HasTrait) == "function"
+        and PNC.NPCTraits.HasTrait(record, traitID) == true
+end
+
+local function woundHealTraitMultiplier(record)
+    local mult = 1.0
+    if npcHasTrait(record, "pnc_slow_healer") then
+        mult = mult * 0.65
+    end
+    return mult
+end
+
 local function healWound(record, body, partId, wound, amount, minRemaining)
     local damage = math.max(0, tonumber(wound.damage) or tonumber(wound.severity) or 0)
     local floor = math.max(0, tonumber(minRemaining) or 0)
@@ -227,7 +242,7 @@ local function updateBandagedWound(record, body, partId, wound, currentHour)
             baseRate = math.max(baseRate, tonumber(stats.stitchedBandagedHealRatePerHour))
         end
         local infPenalty = math.max(0.35, 1 - (tonumber(wound.woundInfectionLevel) or 0) * 0.06)
-        local healRate = math.max(0.01, baseRate * infPenalty)
+        local healRate = math.max(0.01, baseRate * infPenalty * woundHealTraitMultiplier(record))
         wound.lastHealWorldHour = healUntilHour
         local minFloor = foreignObjectHealFloor(wound, stats)
         local healed, finished = healWound(record, body, partId, wound, healElapsed * healRate, minFloor)
@@ -291,7 +306,7 @@ local function updateUnbandagedWoundHealing(record, body, partId, wound, current
     wound.lastNaturalHealHour = currentHour
     local infPenalty = math.max(0.35, 1 - (tonumber(wound.woundInfectionLevel) or 0) * 0.06)
     local minFloor = foreignObjectHealFloor(wound, stats)
-    local healed, finished = healWound(record, body, partId, wound, elapsed * rate * infPenalty, minFloor)
+    local healed, finished = healWound(record, body, partId, wound, elapsed * rate * infPenalty * woundHealTraitMultiplier(record), minFloor)
     return finished == true, healed > 0
 end
 
@@ -329,10 +344,14 @@ local function updatePassiveBodyRecovery(record, body, health, currentHour)
     local rt = record.runtime
     local sleeping = rt and rt.facilityActivity and tostring(rt.facilityActivity.capability or "") == "sleep"
     local baseRate = sleeping and 2.4 or 1.2
-    if PNC.NPCTraits and type(PNC.NPCTraits.HasTrait) == "function"
-        and PNC.NPCTraits.HasTrait(record, "pnc_hardy") == true
-    then
+    if npcHasTrait(record, "pnc_hardy") then
         baseRate = baseRate * 1.25
+    end
+    if npcHasTrait(record, "pnc_hemophiliac") then
+        baseRate = baseRate * 0.75
+    end
+    if npcHasTrait(record, "pnc_slow_healer") then
+        baseRate = baseRate * 0.65
     end
     local delta = elapsed * baseRate
     local changed = false
@@ -363,7 +382,8 @@ local function applyBleeding(record, zombie, body, health, now)
     if elapsed < (tonumber(Const.WOUND_BLEED_UPDATE_MS) or 1000) then return false end
     body.lastBleedAt = now
     if health.state ~= "normal" or (tonumber(body.bleedingRate) or 0) <= 0 then return false end
-    local bleedDamage = body.bleedingRate * math.min(10, elapsed / 1000)
+    local bleedMult = npcHasTrait(record, "pnc_hemophiliac") and 1.35 or 1.0
+    local bleedDamage = body.bleedingRate * bleedMult * math.min(10, elapsed / 1000)
     -- Systemic blood loss drains overall body HP without targeting a vital
     -- part for instant death, so bleeding out reliably incapacitates the NPC.
     PNC.Health.ApplyDamage(record, zombie, {

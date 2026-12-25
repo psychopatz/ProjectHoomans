@@ -12,6 +12,7 @@ require "PNC/Core/Identity/PNC_NPCAuthoring"
 require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringEditor_Profile"
 require "PNC/Identity/PNC_NPCAuthoringVariation"
 require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringRelationshipPresentation"
+local Budget = require "PNC/Core/Companions/PNC_StartingCompanionBudget"
 
 PNC = PNC or {}
 PNC.StartingCompanionAuthoringAdapter =
@@ -178,6 +179,7 @@ function Adapter:BuildDraft()
     draft.previewIdentity = self:PreviewIdentity()
     draft.previewGenerationIdentity = self:PreviewGenerationIdentity()
     draft.identityIDLocked = true
+    draft.skipArchetypeKit = Budget and Budget.GetConfig and Budget.GetConfig().enabled == true or false
     self._viewSnapshot = self:_snapshotDraft(draft)
     return draft
 end
@@ -308,7 +310,15 @@ function Adapter:RandomizeTab(scope)
     if not source then return nil, "slot_not_found" end
     self.variationCount = (self.variationCount or 0) + 1
     local V = PNC.NPCAuthoringVariation
-    local varied, reason = V.Generate(source, scope, V.Seed(intent.generationSeed, scope, self.variationCount, Blueprint.Fingerprint(intent)))
+    local rosterEval = self.session and self.session.EvaluateBudget and self.session:EvaluateBudget() or nil
+    local availGear = Budget.AvailableGearBudgetForSlot(rosterEval, self.traitID)
+    local playerContext = self.session and self.session.GetContext and self.session:GetContext() or nil
+    local varied, reason = V.Generate(
+        source,
+        scope,
+        V.Seed(intent.generationSeed, scope, self.variationCount, Blueprint.Fingerprint(intent)),
+        { mode = "companion", availableGearBudget = availGear, playerContext = playerContext }
+    )
     if not varied then return nil, reason end
     local proposed
     proposed, reason = Model.BuildBlueprint(varied)
@@ -320,6 +330,32 @@ function Adapter:RandomizeTab(scope)
             if state == "value" then candidate, reason = Blueprint.Set(candidate, field.id, value)
             else candidate, reason = Blueprint.Clear(candidate, field.id) end
             if not candidate then return nil, reason end
+        end
+    end
+    local ok
+    ok, reason = self:_commitCandidate(candidate)
+    if ok then self._viewSnapshot = nil end
+    return ok, reason
+end
+
+function Adapter:AutoFit()
+    local intent = self:BlueprintIntent()
+    local draft = self:BuildDraft()
+    if not intent or not draft then return false, "slot_not_found" end
+    local rosterEval = self.session and self.session.EvaluateBudget and self.session:EvaluateBudget() or nil
+    local availGear = Budget.AvailableGearBudgetForSlot(rosterEval, self.traitID)
+    local playerContext = self.session and self.session.GetContext and self.session:GetContext() or nil
+    local _, result = Budget.AutoFitDraft(draft, availGear, { playerContext = playerContext })
+    if not result or not result.changed then return true, "already_within_budget" end
+    local proposed, reason = Model.BuildBlueprint(draft, { generationSeed = intent.generationSeed, id = intent.id })
+    if not proposed then return false, reason end
+    local candidate = Blueprint.Clone(intent)
+    for _, field in ipairs(Profile.List("companion")) do
+        if self:FieldCapability(field.id).editable ~= false then
+            local state, value = Blueprint.Get(proposed, field.id)
+            if state == "value" then candidate, reason = Blueprint.Set(candidate, field.id, value)
+            else candidate, reason = Blueprint.Clear(candidate, field.id) end
+            if not candidate then return false, reason end
         end
     end
     local ok

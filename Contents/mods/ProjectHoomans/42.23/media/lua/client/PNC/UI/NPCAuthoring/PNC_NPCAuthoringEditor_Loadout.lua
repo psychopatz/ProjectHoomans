@@ -79,6 +79,36 @@ function Window:browseOutfits()
         end })
     self:requestResponsiveLayout()
 end
+local function buildExplorerBudgetContext(self, slot)
+    if self.presentationMode ~= 'companion' or not PNC.StartingCompanionBudget then
+        return nil
+    end
+    local Budget = PNC.StartingCompanionBudget
+    local cfg = Budget.GetConfig()
+    if not cfg or not cfg.enabled then return nil end
+    local session = self.presentationAdapter and self.presentationAdapter.session or nil
+    local traitID = self.presentationAdapter and self.presentationAdapter.traitID or nil
+    local remaining = cfg.gearBudgetPerCompanion
+    if session and type(session.EvaluateBudget) == 'function' then
+        local rosterEval = session:EvaluateBudget({ config = cfg })
+        if cfg.sharedGearBudget then
+            remaining = tonumber(rosterEval and rosterEval.partyGearRemaining) or 0
+        else
+            local slotEval = traitID and rosterEval and rosterEval.slots and rosterEval.slots[traitID]
+            remaining = cfg.gearBudgetPerCompanion - (slotEval and slotEval.gearCost or 0)
+        end
+    end
+    -- Replacing an existing item in this slot refunds its current cost first.
+    if slot and slot.type and slot.kind ~= 'carry' then
+        local existingQty = (slot.group == 'carry' and slot.kind == 'item') and math.max(1, tonumber(slot.quantity) or 1) or 1
+        remaining = remaining + (Budget.GetItemPrice(slot.type) * existingQty)
+    end
+    return {
+        enabled = true,
+        remainingGearBudget = remaining,
+    }
+end
+
 function Window:openSlot(slot)
     if not self.draft then return end
     if self:pullForm() == false then return end
@@ -94,6 +124,7 @@ function Window:openSlot(slot)
     local preview, choose, refresh, variants, changeVariant, beginVariantEdit = self:loadoutPickerCallbacks(slot, allowed)
     local makeup = slot.kind == 'worn' and Cosmetics.IsMakeup(slot.id)
     self.itemExplorer:Show({ mode = carried and 'carry' or slot.kind, title = slot.label, allowed = allowed,
+        budgetContext = buildExplorerBudgetContext(self, slot),
         viewRegion = slot.group == self.loadoutPart and (self.loadoutViewRegion or slot.group) or slot.group,
         baselinePreview = makeup and Cosmetics.FacePreview(self.portraitSourceSpec) or self.portraitSourceSpec,
         faceDetail = makeup,
@@ -194,7 +225,16 @@ function Window:refreshLoadoutPage()
         end
         tile.slot, tile.clear.slot = slot, slot
         local entry = slot.type and Catalog.Find(slot.type)
-        tile.tooltip = slot.label .. '\n' .. (entry and entry.label or slot.type and (tr('UI_PNC_Authoring_UnavailableItem', 'This item is unavailable') .. ': ' .. slot.type) or tr('UI_PNC_Authoring_EmptySlot', 'Empty / generated slot'))
+        local priceLine = ''
+        if slot.type and self.presentationMode == 'companion' and PNC.StartingCompanionBudget
+            and PNC.StartingCompanionBudget.GetConfig().enabled
+        then
+            local info = PNC.StartingCompanionBudget.GetItemPricing(slot.type)
+            priceLine = '\n' .. (info.cosmeticFree
+                and tr('UI_PNC_Budget_CosmeticFree', 'Free (Cosmetic)')
+                or (tr('UI_PNC_Budget_UnitPrice', 'Price') .. ': $' .. tostring(info.price)))
+        end
+        tile.tooltip = slot.label .. '\n' .. (entry and entry.label or slot.type and (tr('UI_PNC_Authoring_UnavailableItem', 'This item is unavailable') .. ': ' .. slot.type) or tr('UI_PNC_Authoring_EmptySlot', 'Empty')) .. priceLine
         tile:setVisible(true)
         tile.clear:setVisible(slot.kind ~= 'carry' and slot.kind ~= 'attach')
     end
@@ -208,7 +248,13 @@ function Window:refreshLoadoutPage()
     if not PNC.NPCAuthoringFields.CanRandomize(self) or outfitID == 'none' then
         local count = 0
         for _, row in ipairs(rows) do if row.kind == 'worn' and row.type then count = count + 1 end end
-        label = tr('UI_PNC_Authoring_EquippedClothing', 'Equipped clothing slots') .. ': ' .. count
+        label = tr('UI_PNC_Authoring_EquippedClothing', 'Equipped clothing') .. ': ' .. count
+        if self.presentationMode == 'companion' and PNC.StartingCompanionBudget
+            and PNC.StartingCompanionBudget.GetConfig().enabled
+        then
+            local eval = PNC.StartingCompanionBudget.EvaluateBlueprint(self.draft)
+            label = label .. '  |  ' .. tr('UI_PNC_Budget_CompanionGearSpend', 'Companion gear') .. ': $' .. tostring(eval.gearCost or 0)
+        end
     end
     self.outfitCaption = label
     self.outfitValue:setName(label)

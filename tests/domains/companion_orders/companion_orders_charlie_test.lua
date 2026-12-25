@@ -1105,13 +1105,15 @@ T.suite("companion_orders.companion_orders_charlie", function()
         window:addTrait("npcTrait", window.npcTraitCombo)
         window:addTrait("vanillaTrait", window.vanillaTraitCombo)
         window:addTrait("dynamicTrait", window.dynamicTraitCombo)
-        T.equal(#window.configuredDetails.items, 4,
-            "all configured skill and trait kinds are visible in General")
+        T.equal(#window.configuredDetails.items, 3,
+            "companion mode shows skill, NPC trait, and survival trait without duplicate dynamic row")
         T.equal(window.configuredDetails.items[1].label, "Agriculture",
             "skills use a human catalog label")
         for _, row in ipairs(window.configuredDetails.items) do
             T.falsy(string.find(row.label, "PNC_", 1, true),
                 "normal collection rows do not expose internal IDs")
+            T.falsy(string.find(tostring(row.value or ""), "(Seed)", 1, true),
+                "collection rows do not expose internal (Seed) suffix")
         end
 
         while #window.configuredDetails.items > 0 do

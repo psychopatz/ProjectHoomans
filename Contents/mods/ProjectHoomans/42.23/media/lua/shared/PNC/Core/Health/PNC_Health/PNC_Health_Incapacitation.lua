@@ -36,12 +36,7 @@ local function shockMultiplierForDownCount(downCount)
     return 0.30
 end
 
-function Health.ComputeVitalityMax(record, nextDownCount)
-    local base = tonumber(Const and Const.VITALITY_BASE) or 100
-    local strBonus = skillLevel(record, "Strength")
-        * (tonumber(Const and Const.VITALITY_STRENGTH_BONUS) or 5)
-    local fitBonus = skillLevel(record, "Fitness")
-        * (tonumber(Const and Const.VITALITY_FITNESS_BONUS) or 6)
+local function computeVitalityTraitMultiplier(record)
     local traitMult = 1.0
     if hasTrait(record, "pnc_hardy") then traitMult = traitMult + 0.25 end
     if hasTrait(record, "pnc_secondwind") then traitMult = traitMult + 0.18 end
@@ -49,10 +44,21 @@ function Health.ComputeVitalityMax(record, nextDownCount)
         traitMult = traitMult + 0.12
     end
     if hasTrait(record, "pnc_delicate") then traitMult = traitMult - 0.20 end
+    if hasTrait(record, "pnc_glass_jaw") then traitMult = traitMult - 0.25 end
+    if hasTrait(record, "pnc_hemophiliac") then traitMult = traitMult - 0.15 end
     if hasTrait(record, "pnc_cowardly") or hasTrait(record, "pnc_frayednerves") then
         traitMult = traitMult - 0.10
     end
-    traitMult = math.max(0.65, math.min(1.65, traitMult))
+    return math.max(0.55, math.min(1.65, traitMult))
+end
+
+function Health.ComputeVitalityMax(record, nextDownCount)
+    local base = tonumber(Const and Const.VITALITY_BASE) or 100
+    local strBonus = skillLevel(record, "Strength")
+        * (tonumber(Const and Const.VITALITY_STRENGTH_BONUS) or 5)
+    local fitBonus = skillLevel(record, "Fitness")
+        * (tonumber(Const and Const.VITALITY_FITNESS_BONUS) or 6)
+    local traitMult = computeVitalityTraitMultiplier(record)
     local downNum = nextDownCount or ((tonumber(record and record.health and record.health.downCount) or 0) + 1)
     local shock = shockMultiplierForDownCount(downNum)
     return math.max(25, math.floor((base + strBonus + fitBonus) * traitMult * shock + 0.5))
@@ -105,17 +111,7 @@ function Health.BuildVitalityDebugSnapshot(record, now)
     local phase = active and Health.ResolveVitalityPhase(record, now) or nil
     local strLvl = skillLevel(record, "Strength")
     local fitLvl = skillLevel(record, "Fitness")
-    local traitMult = 1.0
-    if hasTrait(record, "pnc_hardy") then traitMult = traitMult + 0.25 end
-    if hasTrait(record, "pnc_secondwind") then traitMult = traitMult + 0.18 end
-    if hasTrait(record, "pnc_ironnerves") or hasTrait(record, "pnc_veteran") or hasTrait(record, "pnc_berserker") then
-        traitMult = traitMult + 0.12
-    end
-    if hasTrait(record, "pnc_delicate") then traitMult = traitMult - 0.20 end
-    if hasTrait(record, "pnc_cowardly") or hasTrait(record, "pnc_frayednerves") then
-        traitMult = traitMult - 0.10
-    end
-    traitMult = math.max(0.65, math.min(1.65, traitMult))
+    local traitMult = computeVitalityTraitMultiplier(record)
     local nextShock = shockMultiplierForDownCount(active and math.max(1, downCount) or (downCount + 1))
     return {
         active = active,

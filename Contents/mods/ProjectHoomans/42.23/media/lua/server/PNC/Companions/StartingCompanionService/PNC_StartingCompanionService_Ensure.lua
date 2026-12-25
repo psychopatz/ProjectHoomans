@@ -9,8 +9,51 @@ PNC.StartingCompanionServiceInternal =
 local Starting = PNC.StartingCompanions
 local H = PNC.StartingCompanionServiceInternal
 local Traits = PNC.StartingCompanionTraits
+local Budget = PNC.StartingCompanionBudget
 local Identity = PNC.Identity
 local Registry = PNC.Registry
+
+local function addPlayerMoneyItems(player, amount)
+    amount = math.floor(tonumber(amount) or 0)
+    if amount <= 0 or not player then return 0 end
+    local inv = player.getInventory and player:getInventory() or nil
+    if not inv or type(inv.AddItem) ~= "function" then return 0 end
+    local hasBundle = ScriptManager and ScriptManager.instance
+        and ScriptManager.instance.FindItem
+        and ScriptManager.instance:FindItem("Base.MoneyBundle") ~= nil
+    local added = 0
+    if hasBundle then
+        local bundles = math.floor(amount / 100)
+        for _ = 1, bundles do
+            inv:AddItem("Base.MoneyBundle")
+            added = added + 100
+        end
+        amount = amount - (bundles * 100)
+    end
+    for _ = 1, amount do
+        inv:AddItem("Base.Money")
+        added = added + 1
+    end
+    return added
+end
+
+local function ensurePlayerUnspentCash(player, characterUUID, state, selections, options)
+    if state.unspentCashGranted == true then return false end
+    local amount = options and tonumber(options.unspentPlayerCash) or nil
+    if amount == nil and Budget and type(Budget.EvaluateRoster) == "function" then
+        local traitIDs = {}
+        for i = 1, #(selections or {}) do traitIDs[i] = selections[i].id end
+        local eval = Budget.EvaluateRoster(options and options.blueprints or {}, traitIDs, { player = player })
+        amount = tonumber(eval and eval.unspentPlayerCash) or 0
+    end
+    amount = math.max(0, math.floor(tonumber(amount) or 0))
+    state.unspentCashGranted = true
+    if amount > 0 then
+        addPlayerMoneyItems(player, amount)
+        H.UpdateState(characterUUID, state, "starting_companion_unspent_cash")
+    end
+    return amount > 0
+end
 
 function H.DefinitionsForState(state)
     local output = {}
@@ -62,7 +105,10 @@ function Starting.Ensure(player, characterUUID, at, options)
     else
         selections = H.DefinitionsForState(state)
     end
-    if #selections == 0 then return false, "none" end
+    if #selections == 0 then
+        ensurePlayerUnspentCash(player, characterUUID, state, selections, options)
+        return false, "none"
+    end
 
     local needsWork = false
     local coreProvider = PNC.Persistence and PNC.Persistence.CoreProvider or nil
@@ -105,7 +151,10 @@ function Starting.Ensure(player, characterUUID, at, options)
             break
         end
     end
-    if not needsWork then return false, "granted" end
+    if not needsWork then
+        ensurePlayerUnspentCash(player, characterUUID, state, selections, options)
+        return false, "granted"
+    end
 
     local granted = {}
     local firstFailure
@@ -146,6 +195,7 @@ function Starting.Ensure(player, characterUUID, at, options)
         return false, "staggered_pending", { npcIDs = granted, staggered = true }
     end
     Starting.NextRetryAt[characterUUID] = nil
+    ensurePlayerUnspentCash(player, characterUUID, state, selections, options)
     if PNC.Core and PNC.Core.LogInfo then
         PNC.Core.LogInfo("PNC starting companions ready character="
             .. tostring(characterUUID) .. " count=" .. tostring(#granted))

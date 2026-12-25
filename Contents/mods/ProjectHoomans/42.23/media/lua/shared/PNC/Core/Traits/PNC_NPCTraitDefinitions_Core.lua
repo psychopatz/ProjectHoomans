@@ -5,6 +5,7 @@ local PLACEHOLDER_ICON = Internal.PlaceholderIcon
 
 register({
     id = "pnc_friendly",
+    cost = 1,
     labelKey = "UI_PNC_Trait_Friendly",
     descriptionKey = "UI_PNC_Trait_Friendly_Description",
     iconPath = "media/ui/Traits/trait_pnc_friendly.png",
@@ -25,6 +26,7 @@ register({
 
 register({
     id = "pnc_withdrawn",
+    cost = -1,
     labelKey = "UI_PNC_Trait_Withdrawn",
     descriptionKey = "UI_PNC_Trait_Withdrawn_Description",
     iconPath = "media/ui/Traits/trait_pnc_withdrawn.png",
@@ -45,6 +47,7 @@ register({
 
 register({
     id = "pnc_jealous",
+    cost = -2,
     labelKey = "UI_PNC_Trait_Jealous",
     descriptionKey = "UI_PNC_Trait_Jealous_Description",
     iconPath = "media/ui/Traits/trait_pnc_jealous.png",
@@ -61,6 +64,7 @@ register({
 
 register({
     id = "pnc_unpossessive",
+    cost = 0,
     labelKey = "UI_PNC_Trait_Unpossessive",
     descriptionKey = "UI_PNC_Trait_Unpossessive_Description",
     iconPath = "media/ui/Traits/trait_pnc_unpossessive.png",
@@ -77,6 +81,7 @@ register({
 
 register({
     id = "pnc_flirty",
+    cost = 0,
     labelKey = "UI_PNC_Trait_Flirty",
     descriptionKey = "UI_PNC_Trait_Flirty_Description",
     iconPath = "media/ui/Traits/trait_pnc_flirty.png",
@@ -93,6 +98,7 @@ register({
 
 register({
     id = "pnc_reserved",
+    cost = 0,
     labelKey = "UI_PNC_Trait_Reserved",
     descriptionKey = "UI_PNC_Trait_Reserved_Description",
     iconPath = "media/ui/Traits/trait_pnc_reserved.png",
@@ -112,6 +118,7 @@ register({
 
 register({
     id = "pnc_ironnerves",
+    cost = 4,
     labelKey = "UI_PNC_Trait_IronNerves",
     descriptionKey = "UI_PNC_Trait_IronNerves_Description",
     iconPath = "media/ui/Traits/trait_pnc_ironnerves.png",
@@ -132,6 +139,7 @@ register({
 
 register({
     id = "pnc_frayednerves",
+    cost = -4,
     labelKey = "UI_PNC_Trait_FrayedNerves",
     descriptionKey = "UI_PNC_Trait_FrayedNerves_Description",
     iconPath = "media/ui/Traits/trait_pnc_frayednerves.png",
@@ -153,6 +161,7 @@ register({
 
 register({
     id = "pnc_busyhands",
+    cost = 2,
     labelKey = "UI_PNC_Trait_BusyHands",
     descriptionKey = "UI_PNC_Trait_BusyHands_Description",
     iconPath = "media/ui/Traits/trait_pnc_busyhands.png",
@@ -168,6 +177,7 @@ register({
 
 register({
     id = "pnc_restlesssoul",
+    cost = -2,
     labelKey = "UI_PNC_Trait_RestlessSoul",
     descriptionKey = "UI_PNC_Trait_RestlessSoul_Description",
     iconPath = "media/ui/Traits/trait_pnc_restlesssoul.png",
@@ -183,6 +193,7 @@ register({
 
 register({
     id = "pnc_hardy",
+    cost = 4,
     labelKey = "UI_PNC_Trait_Hardy",
     descriptionKey = "UI_PNC_Trait_Hardy_Description",
     iconPath = "media/ui/Traits/trait_pnc_hardy.png",
@@ -202,6 +213,7 @@ register({
 
 register({
     id = "pnc_delicate",
+    cost = -4,
     labelKey = "UI_PNC_Trait_Delicate",
     descriptionKey = "UI_PNC_Trait_Delicate_Description",
     iconPath = "media/ui/Traits/trait_pnc_delicate.png",
@@ -221,6 +233,7 @@ register({
 
 register({
     id = "pnc_secondwind",
+    cost = 4,
     labelKey = "UI_PNC_Trait_SecondWind",
     descriptionKey = "UI_PNC_Trait_SecondWind_Description",
     iconPath = "media/ui/Traits/trait_pnc_secondwind.png",
@@ -238,6 +251,7 @@ register({
 
 register({
     id = "pnc_light_sleeper",
+    cost = 4,
     labelKey = "UI_PNC_Trait_LightSleeper",
     descriptionKey = "UI_PNC_Trait_LightSleeper_Description",
     iconPath = "media/ui/Traits/trait_pnc_lightsleeper.png",

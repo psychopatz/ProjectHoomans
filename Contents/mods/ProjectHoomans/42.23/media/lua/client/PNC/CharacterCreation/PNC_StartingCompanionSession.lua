@@ -8,6 +8,7 @@ require "PNC/Core/Relationships/PNC_SocialProfileConstants"
 require "PNC/Core/Relationships/PNC_SocialProfileTypes"
 require "PNC/Core/Relationships/PNC_SocialTraits"
 require "PNC/Core/Identity/PNC_NPCAuthoring"
+local Budget = require "PNC/Core/Companions/PNC_StartingCompanionBudget"
 
 PNC = PNC or {}
 PNC.StartingCompanionSession = PNC.StartingCompanionSession or {}
@@ -299,6 +300,24 @@ function Session:ResolveActive()
     return errors
 end
 
+function Session:EvaluateBudget(options)
+    local blueprints = {}
+    for _, id in ipairs(self.selectedOrder) do
+        local slot = self.slots[id]
+        if slot and slot.active then
+            blueprints[id] = slot.blueprint
+        end
+    end
+    local opts = {}
+    if type(options) == "table" then
+        for k, v in pairs(options) do opts[k] = v end
+    end
+    if opts.playerContext == nil and opts.playerModifiers == nil then
+        opts.playerContext = self.context
+    end
+    return Budget.EvaluateRoster(blueprints, self.selectedOrder, opts)
+end
+
 function Session:ValidateActive()
     local errors = self:ResolveActive()
     for _, id in ipairs(self.selectedOrder) do
@@ -306,6 +325,12 @@ function Session:ValidateActive()
             return false, "slot:" .. tostring(id) .. ":" .. tostring(errors[id]),
                 errors
         end
+    end
+    local budgetEval = self:EvaluateBudget()
+    if budgetEval and budgetEval.enabled and not budgetEval.valid then
+        local first = budgetEval.errors and budgetEval.errors[1]
+        local detail = first and first.code or "budget_exceeded"
+        return false, "budget:" .. tostring(detail), errors
     end
     return true, nil, errors
 end

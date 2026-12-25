@@ -123,6 +123,14 @@ function H.EnsureOne(player, character, state, spec, index, at, options)
         spawnDefinition.z = z
         spawnDefinition.forceLive = true
         spawnDefinition.persist = true
+        if PNC.StartingCompanionBudget and PNC.StartingCompanionBudget.GetConfig().enabled then
+            spawnDefinition.skipArchetypeKit = true
+            spawnDefinition.skillLevels = PNC.StartingCompanionBudget.ApplyArchetypeBaselineToSkills(
+                spawnDefinition.skillLevels,
+                spawnDefinition.archetypeID
+            )
+            spawnDefinition.skillBaseLevels = spawnDefinition.skillLevels
+        end
         spawnDefinition.generation = {
             source = "starting_companion_trait",
             traitID = spec.id,

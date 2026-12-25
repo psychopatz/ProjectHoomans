@@ -2,10 +2,22 @@
 local Window = ISPNCNPCAuthoringEditor
 local I, UI = Window.Internal, PsychopatzCore.UI
 local L, tr = UI.Layout, I.tr
+local function browseTitleForRow(row)
+    if row.id == 'skill' then return row.label end
+    return tr('UI_PNC_Authoring_BrowseTraits', 'Browse traits...')
+end
+
+local function formatTraitCostLabel(cost)
+    cost = math.floor(tonumber(cost) or 0)
+    if cost > 0 then return "-" .. tostring(cost) .. " pts" end
+    if cost < 0 then return "+" .. tostring(math.abs(cost)) .. " pts" end
+    return "0 pts"
+end
+
 function Window:buildAttributeGroups()
     self.attributeGroups = {}
     for _, row in ipairs(self.addRows) do
-        row.browse = UI.CreateButton(self.pages.attributes, { title = row.label, target = self,
+        row.browse = UI.CreateButton(self.pages.attributes, { title = browseTitleForRow(row), target = self,
             onclick = function(target) target:browseAttribute(row) end, variant = 'quiet' })
         row.configured = UI.CreateList(self.pages.attributes, { doDrawItem = I.drawDetail })
         row.configured.pncSmallFont = true
@@ -27,18 +39,58 @@ function Window:buildAttributeGroups()
                     target.skillLevelCombo:refreshValue()
                 end
             end
+            PNC.NPCAuthoringFields.EnableButton(row.remove,
+                value ~= nil and value.removable ~= false and target:fieldCapability(row.fieldID).editable ~= false)
         end)
-        self.attributeGroups[#self.attributeGroups + 1] = row
-    end
+    self:buildCompanionRPGSheet()
 end
 function Window:browseAttribute(row)
     if not self.draft or self:fieldCapability(row.fieldID).editable == false then return end
+    local Budget = PNC.StartingCompanionBudget
+    local budgetOn = self.presentationMode == 'companion' and Budget and Budget.GetConfig().enabled
     local items = {}
-    for _, option in ipairs(row.entries[1].options or {}) do
-        items[#items + 1] = { id = option.data, label = option.text, search = string.lower(option.text) }
+    if row.id == 'npcTrait' or row.id == 'dynamicTrait' then
+        for _, opt in ipairs(I.npcTraitOptions(self.presentationMode)) do
+            local cost = math.floor(tonumber(opt.cost) or 0)
+            items[#items + 1] = {
+                id = opt.id,
+                label = opt.label,
+                description = opt.description,
+                cost = cost,
+                costLabel = budgetOn and formatTraitCostLabel(cost) or nil,
+                search = string.lower(opt.label .. ' ' .. opt.id .. ' ' .. tostring(opt.description or '')),
+            }
+        end
+    elseif row.id == 'vanillaTrait' then
+        for _, opt in ipairs(I.vanillaTraitOptions(self.presentationMode)) do
+            local cost = math.floor(tonumber(opt.cost) or 0)
+            items[#items + 1] = {
+                id = opt.id,
+                label = opt.label,
+                description = opt.description,
+                cost = cost,
+                costLabel = budgetOn and formatTraitCostLabel(cost) or nil,
+                search = string.lower(opt.label .. ' ' .. opt.id .. ' ' .. tostring(opt.description or '')),
+            }
+        end
+    else
+        for _, option in ipairs(row.entries[1].options or {}) do
+            items[#items + 1] = { id = option.data, label = option.text, search = string.lower(option.text) }
+        end
     end
     self.itemExplorer:Show({ mode = 'choice', title = row.label, items = items,
-        applyLabel = tr('UI_PNC_Authoring_Choose', 'Choose'), onChoose = function(item)
+        applyLabel = tr('UI_PNC_Authoring_Choose', 'Choose'),
+        describe = function(item)
+            local out = {}
+            if item.costLabel then
+                out[#out + 1] = { label = tr('UI_PNC_Budget_PointCost', 'Point cost'), value = item.costLabel }
+            end
+            if item.description and item.description ~= '' then
+                out[#out + 1] = { label = tr('UI_PNC_Authoring_Description', 'Description'), value = item.description }
+            end
+            return out
+        end,
+        onChoose = function(item)
             I.selectCombo(row.entries[1], item.id)
             if row.id == 'skill' then row.browse:setTitle(item.label) end
             if row.id ~= 'skill' then self:addTrait(row.id, row.entries[1]) end
@@ -47,21 +99,34 @@ function Window:browseAttribute(row)
     self:requestResponsiveLayout()
 end
 function Window:refreshAttributeGroups()
+    if self.presentationMode == "companion" and self.refreshCompanionRPGSheet then
+        self:refreshCompanionRPGSheet()
+        return
+    end
     for _, group in ipairs(self.attributeGroups or {}) do
         group.configured:clear()
         if group.id == 'skill' then
             local option = self.skillCombo.options[self.skillCombo.selected]
             if option then group.browse:setTitle(option.text) end
+        else
+            group.browse:setTitle(browseTitleForRow(group))
         end
         for _, row in ipairs(self.configuredRows or {}) do
             if row.kind == group.id then group.configured:addItem(row.label, row) end
         end
         group.configured.selected = #group.configured.items > 0 and 1 or 0
-        PNC.NPCAuthoringFields.EnableButton(group.remove, #group.configured.items > 0 and self:fieldCapability(group.fieldID).editable ~= false)
+        local firstSelected = group.configured.getItem and group.configured:getItem()
+        local canRemove = firstSelected ~= nil and firstSelected.item and firstSelected.item.removable ~= false
+        PNC.NPCAuthoringFields.EnableButton(group.remove, canRemove and self:fieldCapability(group.fieldID).editable ~= false)
         group.empty:setVisible(#group.configured.items == 0)
     end
 end
 function Window:layoutAttributeGroups(width, rowHeight, gap)
+    if self.presentationMode == "companion" and self.layoutCompanionRPGSheet
+        and self:layoutCompanionRPGSheet(width, rowHeight, gap)
+    then
+        return
+    end
     local w = math.max(1, width - gap * 2 - 16)
     local columns = w >= L.Pixels(700, self.uiScale) and 2 or 1
     local cell = (w - gap * (columns - 1)) / columns
@@ -101,4 +166,5 @@ function Window:layoutAttributeGroups(width, rowHeight, gap)
     page.maxScroll = math.max(0, page.contentHeight - page.height)
     page:setScrollHeight(page.contentHeight); page:setYScroll(math.max(-page.maxScroll, math.min(0, page:getYScroll()))); page:onResize()
 end
+require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringAttributesRPG"
 return Window

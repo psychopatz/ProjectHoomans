@@ -86,6 +86,11 @@ function Curves.GetThreshold(skillID, level)
 end
 
 local function hasTrait(record, traitID)
+    if PNC.PlayerNeedsModel and type(PNC.PlayerNeedsModel.HasTrait) == "function"
+        and PNC.PlayerNeedsModel.HasTrait(record, traitID) == true
+    then
+        return true
+    end
     local traits = record and record.traits or nil
     if type(traits) ~= "table" then return false end
     if traits[traitID] == true then return true end

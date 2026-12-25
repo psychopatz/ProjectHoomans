@@ -10,17 +10,45 @@ local function projectVars()
     return SandboxVars and SandboxVars.ProjectHoomans or nil
 end
 
+local function pregameSandboxValue(key)
+    if type(SandboxOptions) ~= "table" and type(SandboxOptions) ~= "userdata" then
+        return nil
+    end
+    local getter = SandboxOptions.getInstance
+    if type(getter) ~= "function" then return nil end
+    local ok, inst = pcall(getter)
+    if not ok or not inst or type(inst.getOptionByName) ~= "function" then
+        return nil
+    end
+    local optOk, opt = pcall(inst.getOptionByName, inst, "ProjectHoomans." .. tostring(key))
+    if not optOk or not opt or type(opt.getValue) ~= "function" then
+        return nil
+    end
+    local valOk, val = pcall(opt.getValue, opt)
+    if not valOk then return nil end
+    return val
+end
+
 function Settings.GetBoolean(key, fallback)
     local vars = projectVars()
     if vars and vars[key] ~= nil then
         return vars[key] == true
+    end
+    local pregame = pregameSandboxValue(key)
+    if pregame ~= nil then
+        return pregame == true
     end
     return fallback == true
 end
 
 function Settings.GetNumber(key, fallback, minimum, maximum)
     local vars = projectVars()
-    local value = tonumber(vars and vars[key]) or tonumber(fallback) or 0
+    local raw = vars and vars[key]
+    if raw == nil then
+        raw = pregameSandboxValue(key)
+    end
+    local value = tonumber(raw)
+    if value == nil then value = tonumber(fallback) or 0 end
     if minimum ~= nil then value = math.max(tonumber(minimum) or value, value) end
     if maximum ~= nil then value = math.min(tonumber(maximum) or value, value) end
     return value
@@ -275,6 +303,39 @@ function Settings.WorldNPCShareWeights()
         REFUGEE = raw.REFUGEE / sum,
         TRADER = raw.TRADER / sum,
     }
+end
+
+function Settings.StartingCompanionBudgetMode()
+    local mode = math.floor(Settings.GetNumber("StartingCompanionBudgetMode", 1, 1, 2))
+    return mode == 2 and "unlimited" or "balanced"
+end
+
+function Settings.StartingCompanionBudgetEnabled()
+    return Settings.StartingCompanionBudgetMode() == "balanced"
+end
+
+function Settings.StartingCompanionPoints()
+    return math.floor(Settings.GetNumber("StartingCompanionPoints", 8, 0, 50))
+end
+
+function Settings.StartingCompanionMaxNegTraitPoints()
+    return math.floor(Settings.GetNumber("StartingCompanionMaxNegTraitPoints", 8, 0, 30))
+end
+
+function Settings.StartingCompanionMaxSkillLevel()
+    return math.floor(Settings.GetNumber("StartingCompanionMaxSkillLevel", 6, 1, 10))
+end
+
+function Settings.StartingCompanionGearBudget()
+    return math.floor(Settings.GetNumber("StartingCompanionGearBudget", 250, 0, 5000))
+end
+
+function Settings.StartingCompanionSharedGearBudget()
+    return Settings.GetBoolean("StartingCompanionSharedGearBudget", true)
+end
+
+function Settings.StartingCompanionKeepUnspentCash()
+    return Settings.GetBoolean("StartingCompanionKeepUnspentCash", true)
 end
 
 require "PNC/Core/Base/PNC_Sandbox_Health"

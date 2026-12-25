@@ -1,5 +1,6 @@
 require 'ISUI/ISPanel'
 require 'PNC/UI/NPCAuthoring/PNC_NPCAuthoringCatalog'
+local PC_Util = require 'PsychopatzCore/Collections/PC_Util'
 ISPNCNPCAuthoringItemExplorer = ISPanel:derive('ISPNCNPCAuthoringItemExplorer')
 local Explorer = ISPNCNPCAuthoringItemExplorer
 local UI, Catalog = PsychopatzCore.UI, PNC.NPCAuthoringCatalog
@@ -7,6 +8,25 @@ local L = UI.Layout
 local function tr(key, fallback) return PNC.Translation.GetKey(key, fallback) end
 local function button(parent, title, callback)
     return UI.CreateButton(parent, { title = title, target = parent, onclick = callback, variant = 'quiet' })
+end
+local function itemPriceInfo(item)
+    local Budget = PNC.StartingCompanionBudget
+    if not Budget or type(Budget.GetItemPricing) ~= 'function' or not item or not item.id then
+        return nil
+    end
+    return Budget.GetItemPricing(item.id)
+end
+local function comparePriceAsc(left, right)
+    local lp = tonumber(left._pncSortPrice) or 0
+    local rp = tonumber(right._pncSortPrice) or 0
+    if lp ~= rp then return lp < rp end
+    return tostring(left.search or '') < tostring(right.search or '')
+end
+local function comparePriceDesc(left, right)
+    local lp = tonumber(left._pncSortPrice) or 0
+    local rp = tonumber(right._pncSortPrice) or 0
+    if lp ~= rp then return lp > rp end
+    return tostring(left.search or '') < tostring(right.search or '')
 end
 local function font(list)
     list.pncSmallFont = true
@@ -65,6 +85,24 @@ function Explorer:createChildren()
         if target.options.onRefresh then target.options.onRefresh(target.allowed) end
         target:refreshResults()
     end)
+    self.sortButton = button(self, tr('UI_PNC_Budget_SortName', 'Sort: Name'), function(target)
+        if target.sortMode == 'name' then target.sortMode = 'price_asc'
+        elseif target.sortMode == 'price_asc' then target.sortMode = 'price_desc'
+        else target.sortMode = 'name' end
+        target.offset = 0
+        target.filteredRows = nil
+        target:updateBudgetFilterLabels()
+        target:refreshResults()
+    end)
+    self.sortButton:setVisible(false)
+    self.affordableButton = button(self, tr('UI_PNC_Budget_AffordableAll', 'All prices'), function(target)
+        target.affordableOnly = not (target.affordableOnly == true)
+        target.offset = 0
+        target.filteredRows = nil
+        target:updateBudgetFilterLabels()
+        target:refreshResults()
+    end)
+    self.affordableButton:setVisible(false)
     self.grid = ISPNCUniqueNPCAppearanceScrollPanel:new(0, 0, 1, 1)
     self.grid:initialise(); self.grid:instantiate(); self:addChild(self.grid)
     self.tiles = {}
@@ -77,7 +115,12 @@ function Explorer:createChildren()
     self:buildVariantButton()
     self.quantityLabel = ISLabel:new(0, 0, 24, tr('UI_PNC_Authoring_Quantity', 'Quantity / Destination'), .8, .85, .85, 1, UIFont.Small, true)
     self.quantityLabel:initialise(); self:addChild(self.quantityLabel)
-    self.quantity = UI.CreateTextEntry(self, { onlyNumbers = true, maxTextLength = 2, text = '1' })
+    self.quantity = UI.CreateTextEntry(self, { onlyNumbers = true, maxTextLength = 2, text = '1',
+        onTextChange = function()
+            if self:getIsVisible() and self.selectedItem and self.budgetContext then
+                self:refreshDetails()
+            end
+        end })
     self.destination = PNC.NPCAuthoringFields.Choice(self, self)
     self.destination:addOptionWithData(tr('UI_PNC_Authoring_Pockets', 'Pockets'), 'root')
     self.destination:addOptionWithData(tr('UI_PNC_Authoring_Bag', 'Bag (when available)'), 'bag'); self.destination:selectData('root')
@@ -130,16 +173,58 @@ function Explorer:ensureTiles(count)
             local row = self.customItems ~= nil
             local texture = Catalog.Texture(item)
             if texture then control:drawTextureScaledAspect(texture, 8, 5, control.width - 16, control.height - 30, 1, 1, 1, 1) end
-            local label = L.Ellipsize(item.label, UIFont.Small, math.max(1, control.width - 16))
-            if row then control:drawText(label, 8, 7, .9, .94, .94, 1, UIFont.Small)
-            else control:drawTextCentre(label, control.width / 2, control.height - self.fontHeight - 4, .9, .94, .94, 1, UIFont.Small) end
+            local label = L.Ellipsize(item.label, UIFont.Small, math.max(1, control.width - (item.costLabel and 76 or 16)))
+            if row then
+                control:drawText(label, 8, 7, .9, .94, .94, 1, UIFont.Small)
+                if item.costLabel then
+                    local cost = tonumber(item.cost) or 0
+                    local r, g, b = 0.72, 0.78, 0.82
+                    if cost > 0 then r, g, b = 0.96, 0.50, 0.48
+                    elseif cost < 0 then r, g, b = 0.48, 0.92, 0.62 end
+                    control:drawTextRight(item.costLabel, control.width - 8, 7, r, g, b, 1, UIFont.Small)
+                end
+            else
+                control:drawTextCentre(label, control.width / 2, control.height - self.fontHeight - 4, .9, .94, .94, 1, UIFont.Small)
+                if self.budgetContext and self.budgetContext.enabled then
+                    local info = itemPriceInfo(item)
+                    if info then
+                        local tag = info.cosmeticFree and tr('UI_PNC_Budget_Free', 'Free') or ('$' .. tostring(info.price))
+                        local avail = tonumber(self.budgetContext.remainingGearBudget) or 0
+                        local r, g, b = 0.62, 0.78, 0.86
+                        if not info.cosmeticFree then
+                            if info.price <= avail then r, g, b = 0.50, 0.92, 0.62
+                            else r, g, b = 0.96, 0.46, 0.46 end
+                        end
+                        control:drawTextRight(tag, control.width - 6, 4, r, g, b, 1, UIFont.Small)
+                    end
+                end
+            end
         end
         self.tiles[index] = tile
+    end
+end
+function Explorer:updateBudgetFilterLabels()
+    if self.sortButton then
+        local title = self.sortMode == 'price_asc' and tr('UI_PNC_Budget_SortPriceAsc', 'Price: Low-High')
+            or self.sortMode == 'price_desc' and tr('UI_PNC_Budget_SortPriceDesc', 'Price: High-Low')
+            or tr('UI_PNC_Budget_SortName', 'Sort: Name')
+        self.sortButton:setTitle(title)
+    end
+    if self.affordableButton then
+        local active = self.affordableOnly == true
+        self.affordableButton:setTitle(active
+            and tr('UI_PNC_Budget_AffordableOnly', 'Affordable only')
+            or tr('UI_PNC_Budget_AffordableAll', 'All prices'))
+        PNC.NPCAuthoringFields.SelectButton(self.affordableButton, active, true)
     end
 end
 function Explorer:Show(options)
     self:closeVariantDialog()
     self.options = options
+    self.budgetContext = options.budgetContext
+    self.sortMode = 'name'
+    self.affordableOnly = false
+    self:updateBudgetFilterLabels()
     self.catalogView, self.filteredRows = nil, nil
     self.allowed, self.onChoose, self.customItems = options.allowed, options.onChoose, options.items
     self.mode = options.mode or 'item'
@@ -231,7 +316,30 @@ function Explorer:refreshResults(initialID)
     end
     if not self.filteredRows or self.filteredSource ~= self.source or self.filteredCategory ~= self.category then
         self:refreshFilters(self.catalogView)
-        self.filteredRows = Catalog.FilterRows(self.catalogView, self.source, self.category)
+        local baseRows = Catalog.FilterRows(self.catalogView, self.source, self.category)
+        if not self.customItems and self.budgetContext and self.budgetContext.enabled then
+            local filtered = {}
+            local avail = tonumber(self.budgetContext.remainingGearBudget) or 0
+            for index = 1, #baseRows do
+                local item = baseRows[index]
+                local info = itemPriceInfo(item)
+                if not (info and info.blacklisted) then
+                    local price = info and tonumber(info.price) or 0
+                    if not self.affordableOnly or price <= avail then
+                        item._pncSortPrice = price
+                        filtered[#filtered + 1] = item
+                    end
+                end
+            end
+            if self.sortMode == 'price_asc' then
+                PC_Util.sort(filtered, comparePriceAsc)
+            elseif self.sortMode == 'price_desc' then
+                PC_Util.sort(filtered, comparePriceDesc)
+            end
+            self.filteredRows = filtered
+        else
+            self.filteredRows = baseRows
+        end
         self.filteredSource, self.filteredCategory = self.source, self.category
     end
     local matches = self.filteredRows
@@ -270,6 +378,20 @@ function Explorer:refreshDetails()
         UI.AddKeyValue(self.details, tr('UI_PNC_Authoring_ItemName', 'Item'), item.label)
         if item.source and item.source ~= '' then UI.AddKeyValue(self.details, tr('UI_PNC_Authoring_ItemSource', 'Mod / module'), item.source) end
         if item.category and item.category ~= '' then UI.AddKeyValue(self.details, tr('UI_PNC_Authoring_ItemCategory', 'Category'), category(item.category)) end
+        if not self.customItems and self.budgetContext and self.budgetContext.enabled then
+            local info = itemPriceInfo(item)
+            if info then
+                local qty = self.mode == 'carry' and math.max(1, math.min(99, math.floor(tonumber(self.quantity:getText()) or 1))) or 1
+                local unitText = info.cosmeticFree and tr('UI_PNC_Budget_CosmeticFree', 'Free (Cosmetic)') or ('$' .. tostring(info.price))
+                UI.AddKeyValue(self.details, tr('UI_PNC_Budget_UnitPrice', 'Price'), unitText)
+                if qty > 1 and not info.cosmeticFree then
+                    UI.AddKeyValue(self.details, tr('UI_PNC_Budget_TotalPrice', 'Total') .. ' (x' .. tostring(qty) .. ')', '$' .. tostring(info.price * qty))
+                end
+                local avail = tonumber(self.budgetContext.remainingGearBudget) or 0
+                local after = avail - (info.price * qty)
+                UI.AddKeyValue(self.details, tr('UI_PNC_Budget_AfterPurchase', 'Fund after'), '$' .. tostring(after), { warning = after < 0 })
+            end
+        end
         for _, detail in ipairs(self.options.describe and self.options.describe(item) or {}) do UI.AddKeyValue(self.details, detail.label, detail.value) end
         if not self.customItems then UI.AddKeyValue(self.details, tr('UI_PNC_Authoring_ItemID', 'Item ID'), item.id) end
     end
@@ -298,8 +420,23 @@ function Explorer:onResize()
     L.SetBounds(self.heading, g, g, width - 110, h); L.SetBounds(self.closeButton, self.width - 100 - g, g, 100, h)
     local contextHeight = self.options.contextAction and h + g or 0
     L.SetBounds(self.contextActionButton, g, h + g * 2, width, h)
-    local filterActions = filters and 128 or 0
-    L.SetBounds(self.search, g, h + g * 2 + contextHeight, width - filterActions, h)
+    local showBudgetControls = filters and self.budgetContext ~= nil and self.budgetContext.enabled == true
+    local sortW = showBudgetControls and 120 or 0
+    local affordW = showBudgetControls and 112 or 0
+    local filterActions = filters and (128 + (showBudgetControls and (sortW + affordW + g * 2) or 0)) or 0
+    L.SetBounds(self.search, g, h + g * 2 + contextHeight, math.max(80, width - filterActions), h)
+    if self.sortButton then
+        self.sortButton:setVisible(showBudgetControls)
+        if showBudgetControls then
+            L.SetBounds(self.sortButton, self.width - 120 - g - affordW - g - sortW - g, h + g * 2 + contextHeight, sortW, h)
+        end
+    end
+    if self.affordableButton then
+        self.affordableButton:setVisible(showBudgetControls)
+        if showBudgetControls then
+            L.SetBounds(self.affordableButton, self.width - 120 - g - affordW - g, h + g * 2 + contextHeight, affordW, h)
+        end
+    end
     self.refreshButton:setVisible(filters)
     L.SetBounds(self.refreshButton, self.width - 120 - g, h + g * 2 + contextHeight, 120, h)
     local carry = self.mode == 'carry'

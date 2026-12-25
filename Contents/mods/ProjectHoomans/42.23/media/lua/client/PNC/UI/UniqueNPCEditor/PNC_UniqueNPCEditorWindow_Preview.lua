@@ -6,6 +6,12 @@ local tr = Internal.tr
 
 function Window:setStatus(value)
     self.statusText = tostring(value or "")
+    if self.presentationMode == "companion" then
+        if self.parentEditor and type(self.parentEditor.setStatus) == "function" then
+            self.parentEditor:setStatus(self.statusText)
+        end
+        return
+    end
     if self.statusLabel and UI.SetLabelText then
         UI.SetLabelText(self.statusLabel, self.statusText)
     end
@@ -64,7 +70,9 @@ function Window:refreshPreview(force)
     end
     self:refreshDetails()
     if valid and rendered then
-        self:setStatus(tr("UI_PNC_UniqueNPCEditor_Ready", "Draft ready"))
+        if self.presentationMode ~= "companion" then
+            self:setStatus(tr("UI_PNC_UniqueNPCEditor_Ready", "Draft ready"))
+        end
     elseif rendered then
         self:setStatus(tr("UI_PNC_UniqueNPCEditor_PreviewOnly",
             "Preview only - enter a first name and surname before saving"))
@@ -84,6 +92,7 @@ function Window:refreshPreview(force)
     end
     if self.refreshRosterSummary then self:refreshRosterSummary() end
     if self.refreshDebugRoster then self:refreshDebugRoster() end
+    if self.onBudgetInvalidated then self.onBudgetInvalidated() end
     if self.pages then self:requestResponsiveLayout() end
     return rendered == true
 end

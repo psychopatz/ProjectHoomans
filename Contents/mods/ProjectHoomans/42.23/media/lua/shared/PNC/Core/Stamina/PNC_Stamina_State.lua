@@ -40,6 +40,16 @@ local function isAuthority()
 end
 
 local function recordHasTrait(record, traitName)
+    if PNC.PlayerNeedsModel and type(PNC.PlayerNeedsModel.HasTrait) == "function"
+        and PNC.PlayerNeedsModel.HasTrait(record, traitName) == true
+    then
+        return true
+    end
+    if PNC.NPCTraits and type(PNC.NPCTraits.HasTrait) == "function"
+        and PNC.NPCTraits.HasTrait(record, traitName) == true
+    then
+        return true
+    end
     local traits = record and record.traits or nil
     if type(traits) ~= "table" then return false end
     if traits[traitName] == true then return true end
@@ -62,11 +72,7 @@ local function tableHasEntries(tbl)
     return false
 end
 
-local function resolveTraitDrainMultiplier(record)
-    local traits = record and record.traits or nil
-    if not tableHasEntries(traits) then
-        return 1.0
-    end
+local function resolveTraitDrainMultiplier(record, encumbranceRatio)
     local mult = 1.0
     if recordHasTrait(record, "Athletic") or recordHasTrait(record, "Fit") then
         mult = mult * 0.82
@@ -78,6 +84,12 @@ local function resolveTraitDrainMultiplier(record)
     end
     if recordHasTrait(record, "Asthmatic") then
         mult = mult * 1.30
+    end
+    if recordHasTrait(record, "pnc_glass_jaw") then
+        mult = mult * 1.20
+    end
+    if recordHasTrait(record, "pnc_bad_back") and (tonumber(encumbranceRatio) or 0) >= 0.75 then
+        mult = mult * 1.15
     end
     return mult
 end
@@ -239,7 +251,7 @@ local function ensureState(record, nowOverride)
     local torsoMaxMult = torsoImpaired and 0.85 or 1.0
     local torsoRecoveryMult = torsoImpaired and 0.75 or 1.0
     local fatigueRecoveryMult = resolveFatigueRecoveryMultiplier(record)
-    local traitDrainMult = resolveTraitDrainMultiplier(record)
+    local traitDrainMult = resolveTraitDrainMultiplier(record, encumbrance and encumbrance.ratio or 0)
     local fitnessRecoveryMult = 1.0 + (clamp(endurance, 0, 10) / 10) * 0.25
 
     effectiveMax = math.max(1, math.floor(resolvedMax

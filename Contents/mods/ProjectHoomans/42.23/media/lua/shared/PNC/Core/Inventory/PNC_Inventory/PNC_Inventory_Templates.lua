@@ -83,6 +83,21 @@ local function isPlayerOwnedRecord(record)
     return false
 end
 
+local function shouldSkipArchetypeKit(record)
+    if type(record) ~= "table" then return false end
+    if record.skipArchetypeKit == true then return true end
+    local gen = type(record.generation) == "table" and record.generation or nil
+    if gen and tostring(gen.source or "") == "starting_companion_trait" then
+        local sandbox = PNC.Sandbox
+        if not sandbox or type(sandbox.StartingCompanionBudgetEnabled) ~= "function"
+            or sandbox.StartingCompanionBudgetEnabled() == true
+        then
+            return true
+        end
+    end
+    return false
+end
+
 local function resolveNativeWornSlot(itemType, authoredSlot)
     if not authoredSlot
         or not PNC.Equipment
@@ -219,6 +234,7 @@ function Internal.buildTemplateSnapshot(record, options)
             factionRole = factionRole,
             traits = collectRecordTraits(record),
             equipmentSpawnMode = record and record.equipmentSpawnMode or nil,
+            skipArchetypeKit = shouldSkipArchetypeKit(record),
             startingItems = uniqueItems,
             isPlayerOwned = isPlayerOwnedRecord(record),
             uniqueDefinitionId = record and record.uniqueDefinitionId or nil,

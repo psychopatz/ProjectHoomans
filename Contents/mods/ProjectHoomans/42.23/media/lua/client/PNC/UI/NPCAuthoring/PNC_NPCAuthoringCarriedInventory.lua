@@ -14,7 +14,15 @@ function Window:buildCarriedInventory()
         if texture then list:drawTextureScaledAspect(texture, 6, y + 6, 36, 36, 1, 1, 1, 1) end
         list:drawText(L.Ellipsize(item and item.label or row.type or '', UIFont.Small, math.max(1, list.width - 70)), 48, y + 4, .95, .95, .95, 1, UIFont.Small)
         local destination = row.destination == 'bag' and tr('UI_PNC_Authoring_Bag', 'Bag (when available)') or tr('UI_PNC_Authoring_Pockets', 'Pockets')
-        list:drawText(L.Ellipsize('×' .. tostring(row.quantity) .. '  ' .. destination, UIFont.Small, math.max(1, list.width - 70)), 48, y + list.itemheight / 2, .65, .75, .78, 1, UIFont.Small)
+        local priceSuffix = ''
+        if self.presentationMode == 'companion' and PNC.StartingCompanionBudget
+            and PNC.StartingCompanionBudget.GetConfig().enabled
+        then
+            local pricing = PNC.StartingCompanionBudget.GetItemPricing(row.type)
+            local totalCost = (tonumber(pricing and pricing.price) or 0) * math.max(1, tonumber(row.quantity) or 1)
+            priceSuffix = totalCost > 0 and ('  |  $' .. tostring(totalCost)) or ('  |  ' .. tr('UI_PNC_Budget_Free', 'Free'))
+        end
+        list:drawText(L.Ellipsize('×' .. tostring(row.quantity) .. '  ' .. destination .. priceSuffix, UIFont.Small, math.max(1, list.width - 70)), 48, y + list.itemheight / 2, .65, .75, .78, 1, UIFont.Small)
         return y + list.itemheight
     end
     self.carriedActions = {}

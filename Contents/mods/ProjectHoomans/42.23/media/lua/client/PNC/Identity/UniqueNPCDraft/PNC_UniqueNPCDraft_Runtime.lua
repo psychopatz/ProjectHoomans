@@ -241,6 +241,7 @@ function Model.ApplyDraftToRuntime(draft)
     record.id = nil
     record.uniqueDefinitionId = def.id
     record._editorDraft = true
+    record.skipArchetypeKit = draft.skipArchetypeKit == true
     record.identitySeed = identitySeed
     record.startingItems = copy(def.startingItems or {})
     local clearedAppearance = applyExplicitIdentity(record, def, draft)
@@ -290,6 +291,7 @@ function Model.EnsureRuntimeRecord(draft, force)
     -- see a nil runtime id, so Registry.MarkDirty is intentionally a no-op.
     record.id = nil
     record._editorDraft = true
+    record.skipArchetypeKit = draft.skipArchetypeKit == true
     record.equipmentSpawnMode = draft.equipmentSpawnMode or "none"
     record.startingItems = copy(def.startingItems or {})
     if Identity and Identity.RollAppearance then Identity.RollAppearance(record) end

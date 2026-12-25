@@ -82,10 +82,15 @@ function Window:onResponsiveLayout()
     local gap = Layout.Pixels(8, scale)
     local fontHeight = getTextManager and getTextManager():getFontHeight(UIFont.Small) or 16
     local rowHeight = math.max(Layout.Pixels(26, scale), fontHeight + 10)
-    local toolbar = Layout.Flow(self.toolbar, rect,
-        { scale = scale, minWidth = 76, gap = 6 })
-    local top = toolbar.bottom + gap
-    local height = math.max(1, rect.height - top - rowHeight - gap)
+    local top = 0
+    if #(self.toolbar or {}) > 0 then
+        local toolbar = Layout.Flow(self.toolbar, rect,
+            { scale = scale, minWidth = 76, gap = 6 })
+        top = toolbar.bottom + gap
+    end
+    local showOwnStatus = self.presentationMode ~= "companion"
+    local statusReserve = showOwnStatus and (rowHeight + gap) or 0
+    local height = math.max(1, rect.height - top - statusReserve)
     local rosterWidth = math.min(Layout.Pixels(200, scale), rect.width * 0.23)
     local remaining = math.max(1, rect.width - rosterWidth - gap)
     local compact = remaining < Layout.Pixels(690, scale)
@@ -114,11 +119,14 @@ function Window:onResponsiveLayout()
     bounds(self.resetDetailsButton, gap, viewHeight - rowHeight * 2 - gap * 2,
         contentWidth - gap * 2, rowHeight)
     bounds(self.removeButton, gap, viewHeight - rowHeight - gap, contentWidth - gap * 2, rowHeight)
-    if Layout.Ellipsize and self.statusLabel.setName then
-        self.statusLabel.tooltip = self.statusText
-        self.statusLabel:setName(Layout.Ellipsize(self.statusText or "", UIFont.Small, remaining))
+    if self.statusLabel then
+        self.statusLabel:setVisible(showOwnStatus)
+        if showOwnStatus and Layout.Ellipsize and self.statusLabel.setName then
+            self.statusLabel.tooltip = self.statusText
+            self.statusLabel:setName(Layout.Ellipsize(self.statusText or "", UIFont.Small, remaining))
+        end
+        bounds(self.statusLabel, contentX, rect.height - rowHeight, remaining, rowHeight)
     end
-    bounds(self.statusLabel, contentX, rect.height - rowHeight, remaining, rowHeight)
     local previewOnly = self.previewExpanded == true
     self.tabPanel:setVisible(self.draft ~= nil and not previewOnly)
     local px = contentX + contentWidth + gap

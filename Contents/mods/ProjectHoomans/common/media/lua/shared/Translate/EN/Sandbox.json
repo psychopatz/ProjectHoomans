@@ -168,5 +168,21 @@
     "Sandbox_ProjectHoomans.WorldNPCShareRefugees": "World NPC Share: Refugees",
     "Sandbox_ProjectHoomans.WorldNPCShareRefugees_tooltip": "Relative weight of wild Refugee spawns (auto-normalized against the max world NPC cap). Former player colonists who become refugees are strictly excluded.",
     "Sandbox_ProjectHoomans.WorldNPCShareTraders": "World NPC Share: Traders & Guards",
-    "Sandbox_ProjectHoomans.WorldNPCShareTraders_tooltip": "Relative weight of wild Trader and caravan guard spawns (auto-normalized against the max world NPC cap)."
+    "Sandbox_ProjectHoomans.WorldNPCShareTraders_tooltip": "Relative weight of wild Trader and caravan guard spawns (auto-normalized against the max world NPC cap).",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode": "Starting Companion Creation Budget",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode_tooltip": "Balanced enforces build points (skills/traits) and MarketSense gear funds when customizing starting companions. Free / Unlimited disables all point and money limits.",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode_option1": "Balanced (Points & Gear Budget)",
+    "Sandbox_ProjectHoomans.StartingCompanionBudgetMode_option2": "Free / Unlimited",
+    "Sandbox_ProjectHoomans.StartingCompanionPoints": "Starting Companion Build Points",
+    "Sandbox_ProjectHoomans.StartingCompanionPoints_tooltip": "Base build points granted to each starting companion for archetype bonuses, skills, and traits.",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxNegTraitPoints": "Max Negative Trait Point Refund",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxNegTraitPoints_tooltip": "Maximum extra build points a single starting companion can gain from negative traits.",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxSkillLevel": "Starting Companion Max Skill Level",
+    "Sandbox_ProjectHoomans.StartingCompanionMaxSkillLevel_tooltip": "Highest skill level that can be purchased for a starting companion during character creation.",
+    "Sandbox_ProjectHoomans.StartingCompanionGearBudget": "Starting Companion Gear Budget ($)",
+    "Sandbox_ProjectHoomans.StartingCompanionGearBudget_tooltip": "Starting cash allowance per companion for weapons, bags, armor, and supplies priced via MarketSense. Ordinary cosmetic clothing is free.",
+    "Sandbox_ProjectHoomans.StartingCompanionSharedGearBudget": "Shared Party Gear Budget",
+    "Sandbox_ProjectHoomans.StartingCompanionSharedGearBudget_tooltip": "When enabled, all active starting companions pool their gear cash into one shared party fund. When disabled, each companion has an isolated gear allowance.",
+    "Sandbox_ProjectHoomans.StartingCompanionKeepUnspentCash": "Give Unspent Gear Fund to Player as Cash",
+    "Sandbox_ProjectHoomans.StartingCompanionKeepUnspentCash_tooltip": "When enabled (default), any leftover starting gear funds and Funding Trait cash are automatically added to your player's inventory on game start."
 }
