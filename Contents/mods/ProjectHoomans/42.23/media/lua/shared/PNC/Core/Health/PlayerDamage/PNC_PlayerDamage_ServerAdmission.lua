@@ -1,5 +1,6 @@
 -- Server-side admission for compact player-hit reports.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.PlayerDamage = PNC.PlayerDamage or {}
 PNC.PlayerDamage.Internal = PNC.PlayerDamage.Internal or {}
@@ -115,7 +116,7 @@ function PlayerDamage.HandleClientReport(player, args)
     then
         return reject(record, player, report, "body_lease_mismatch")
     end
-    if isServer and isServer() == true then
+    if PC_RuntimeRole.IsServer() then
         local currentLease = record.runtime and record.runtime.bodyLease
         if currentLease == nil or modData.PNC_BodyLease == nil
             or tostring(modData.PNC_BodyLease) ~= tostring(currentLease)
@@ -137,7 +138,7 @@ function PlayerDamage.HandleClientReport(player, args)
     maxRange = isRanged
         and (tonumber(Const.PLAYER_HIT_RANGED_RANGE) or 20)
         or (tonumber(Const.PLAYER_HIT_MELEE_RANGE) or 3)
-    if isServer and isServer() == true then
+    if PC_RuntimeRole.IsServer() then
         maxRange = maxRange + (isRanged and 2.0 or 1.0)
     end
     local dz = math.abs((tonumber(player:getZ()) or 0) - (tonumber(zombie:getZ()) or 0))

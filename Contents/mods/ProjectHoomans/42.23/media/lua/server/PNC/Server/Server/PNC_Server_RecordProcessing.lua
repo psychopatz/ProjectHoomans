@@ -1,6 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local H = PNC.Server.Internal
 local Core = PNC.Core
 local Const = PNC.Const
@@ -32,7 +33,7 @@ function H.GetSyncInterval(record)
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
     local isSingleplayer = role and type(role.IsSinglePlayer) == "function"
         and role.IsSinglePlayer()
-        or (not (isServer and isServer() == true) and not (isClient and isClient() == true))
+        or PC_RuntimeRole.IsSinglePlayer()
     if isSingleplayer then
         if runtime and (runtime.attackAction or runtime.target
             or (runtime.pathing and (runtime.pathing.phase == "requested"

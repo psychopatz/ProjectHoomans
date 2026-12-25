@@ -4755,6 +4755,7 @@ print("PY_VOICE_GUARD_OK")
         -- 2) Range (<=5 tiles, same z), guid dedupe, SandboxVars.LevelForMediaXPCutoff
         -- 3) Companion still earns XP when broadcast dialogue is on cooldown
         -- 4) Level-up beats adapt to earning method (tv_broadcast, combat, building, exercise, cooking, medical, survival)
+        T.addPackagePaths({ { "PsychopatzCore", "shared" } })
         package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;" .. package.path
 
         -- uses shared kernel T

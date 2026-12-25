@@ -1,5 +1,6 @@
 -- Live body materialization, dematerialization, inventory hooks, and world reconciliation.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Adapter = PNC.Persistence.CoreProvider
 local Internal = Adapter.Internal
 local Core = PNC.Core
@@ -344,7 +345,7 @@ function Adapter.Release(actor, core, spec)
 end
 
 local function reconcileExistingWorld()
-    if isServer and isServer() ~= true then return end
+    if not PC_RuntimeRole.IsServer() then return end
     if PsychopatzCore then
         local worldAdapter = PNC.CoreSurvivorWorldAdapter
         if worldAdapter

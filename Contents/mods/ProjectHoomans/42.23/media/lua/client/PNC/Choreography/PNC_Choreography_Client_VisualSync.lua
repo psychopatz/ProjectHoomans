@@ -5,6 +5,7 @@
 -- NPC-to-NPC). Uses zero persistent ModData and O(1) idle cost when no
 -- replicated scenes are active.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
 
@@ -32,7 +33,7 @@ local function isClientOnlyRuntime()
     if PNC.Core and PNC.Core.IsClientOnly then
         return PNC.Core.IsClientOnly() == true
     end
-    return type(isClient) == "function" and isClient() == true
+    return PC_RuntimeRole.IsClient()
 end
 
 local function findPlayerByOnlineID(oid)

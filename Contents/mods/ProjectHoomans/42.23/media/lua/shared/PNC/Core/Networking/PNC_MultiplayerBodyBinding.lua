@@ -1,5 +1,6 @@
 -- Canonical MP transport binding. Registry/Presence/BodyLifecycle retain all
 -- durable and physical authority. This seam only projects verified relations.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 local Binding = PNC.MultiplayerBodyBinding or {}
 PNC.MultiplayerBodyBinding = Binding
@@ -38,7 +39,7 @@ local function currentShell(record)
 end
 
 function Binding.Build(record)
-    if not isServer or isServer() ~= true or not record or record.id == nil then
+    if not PC_RuntimeRole.IsServer() or not record or record.id == nil then
         return nil
     end
     if not session then session = PNC.Core.GenerateID("body_binding_session") end
@@ -112,7 +113,7 @@ function Binding.Projection(record)
 end
 
 function Binding.Removal(npcId, incarnation, onlineId)
-    if not isServer or isServer() ~= true or npcId == nil
+    if not PC_RuntimeRole.IsServer() or npcId == nil
         or type(incarnation) ~= "string" or incarnation == ""
         or not Binding.ValidOnlineID(onlineId) then return nil end
     if not session then session = PNC.Core.GenerateID("body_binding_session") end

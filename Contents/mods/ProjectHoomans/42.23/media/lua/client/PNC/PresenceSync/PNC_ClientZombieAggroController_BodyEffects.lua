@@ -1,5 +1,6 @@
 -- Engine-facing effects for ordinary zombie pursuit and managed shell safety.
 -- Target selection and update scheduling stay in the controller.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ZombieAggroEffects = PNC.ZombieAggroEffects or {}
 
@@ -28,8 +29,7 @@ Internal.PathStableRetryMS = PATH_STABLE_RETRY_MS
 Internal.BiteDistance = BITE_DISTANCE
 
 local function isMultiplayerMode()
-    return (isServer and isServer() == true)
-        or (isClient and isClient() == true)
+    return not PC_RuntimeRole.IsSinglePlayer()
 end
 
 local function isManagedBody(body)

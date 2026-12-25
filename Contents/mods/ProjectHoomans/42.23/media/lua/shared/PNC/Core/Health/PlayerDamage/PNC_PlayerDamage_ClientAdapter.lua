@@ -1,5 +1,6 @@
 -- Client event capture and singleplayer routing for managed-body player hits.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.PlayerDamage = PNC.PlayerDamage or {}
 PNC.PlayerDamage.Internal = PNC.PlayerDamage.Internal or {}
@@ -39,7 +40,7 @@ local function isLocalPlayer(character)
         return playerNum ~= nil and playerNum >= 0
             and getSpecificPlayer(playerNum) == character
     end
-    return not (isClient and isClient())
+    return not PC_RuntimeRole.IsClient()
 end
 
 local FRIENDLY_PUSH_REPORT_MS = 800
@@ -81,7 +82,7 @@ local function shouldSendFriendlyPushReport(npcID, attacker)
 end
 
 local function isDedicatedServer()
-    return isServer and isServer() and (not isClient or not isClient())
+    return not PC_RuntimeRole.HasLocalClient()
 end
 
 local function reportClientHit(attacker, target, weapon, damage, record, overrideDamage, isShove)

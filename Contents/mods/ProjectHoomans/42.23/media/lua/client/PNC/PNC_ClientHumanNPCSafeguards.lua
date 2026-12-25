@@ -5,6 +5,7 @@
 -- single-player fast-forward restoration and keeps the public compatibility
 -- API used by the presentation and sleep patches.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 require "PNC/Core/Perception/PNC_HumanNPCThreatSafeguards"
 
 PNC = PNC or {}
@@ -114,7 +115,7 @@ function Safeguards.OnPlayerUpdate(player)
     end
 
     state = Safeguards.PlayerState[playerKey(player)] or {}
-    if not (isClient and isClient()) then
+    if not PC_RuntimeRole.IsClient() then
         currentSpeed = getCurrentSpeed()
         if currentSpeed and currentSpeed > 1 then
             state.fastForwardSpeed = currentSpeed

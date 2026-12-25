@@ -1,6 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.BuildingService = PNC.BuildingService or {}
 PNC.BuildingServiceInternal = PNC.BuildingServiceInternal or {}
@@ -23,7 +24,7 @@ function H.BuilderFor(order)
         local ok, player = pcall(getPlayerByOnlineID, onlineID)
         if ok and player then return player end
     end
-    if onlineID == nil and not (isServer and isServer() == true) and getSpecificPlayer then
+    if onlineID == nil and not PC_RuntimeRole.IsServer() and getSpecificPlayer then
         return getSpecificPlayer(0)
     end
     return nil

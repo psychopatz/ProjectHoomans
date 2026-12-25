@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Core = PNC.Core
 local Const = PNC.Const
 local Registry = PNC.Registry
@@ -49,7 +50,7 @@ function Internal.SuspendNPCPursuit(zombie, now, reason)
     -- Dedicated MP server does not own the native movement path. The owning
     -- client receives the directive clear and releases its local path. SP is
     -- local authority, so release the coordinate goal immediately.
-    if not (isServer and isServer() == true) then
+    if not PC_RuntimeRole.IsServer() then
         releaseCoordinatePursuit(zombie)
     end
     if zombie.setVariable then
@@ -88,7 +89,7 @@ function Internal.clearZombieTarget(zombie)
     -- Bandits. Do not broadcast a target clear every authority pump and fight
     -- that client's pursuit/attack state. The server lease still decides which
     -- NPC is valid and remains authoritative for bite damage.
-    if not (isServer and isServer() == true) then
+    if not PC_RuntimeRole.IsServer() then
         if zombie.setTarget then
             zombie:setTarget(nil)
         end

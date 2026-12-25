@@ -557,6 +557,8 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
                 T.load(PLAYBACK_FILE)
             elseif name == "PNC/Debug/PNC_AnimationDebugPlayer_Runtime" then
                 T.load(RUNTIME_FILE)
+            elseif name == "PsychopatzCore/Runtime/PC_RuntimeRole" then
+                return T.load("PsychopatzCore", "shared", "PsychopatzCore/Runtime/PC_RuntimeRole.lua")
             end
             return true
         end

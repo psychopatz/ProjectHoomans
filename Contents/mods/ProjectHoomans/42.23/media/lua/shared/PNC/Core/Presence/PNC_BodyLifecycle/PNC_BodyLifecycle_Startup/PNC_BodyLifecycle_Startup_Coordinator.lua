@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Lifecycle = PNC.BodyLifecycle
 local Internal = Lifecycle.Internal
 local Core = PNC.Core
@@ -9,7 +10,7 @@ local function finalizeRehydrationMisses(now)
     local missed = 0
     local lateStream = 0
     local legacyStrong = 0
-    local serverRuntime = isServer and isServer() == true
+    local serverRuntime = PC_RuntimeRole.IsServer()
 
     reg.ForEach(function(record)
         if record and record.alive ~= false

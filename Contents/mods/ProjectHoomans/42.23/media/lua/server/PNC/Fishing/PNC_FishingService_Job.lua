@@ -3,6 +3,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 local Service = PNC.FishingService
@@ -79,7 +80,7 @@ local function nativePresentationReady(body, fullType)
     -- replica variables; their server-side Java hand is not the visual hand
     -- shown by the client. Requiring that native hand to match would make a
     -- valid record-level rod appear permanently unequipped on the server.
-    if type(isServer) == "function" and isServer() == true then return true end
+    if PC_RuntimeRole.IsServer() then return true end
     return nativePrimaryFullType(body) == fullType
 end
 

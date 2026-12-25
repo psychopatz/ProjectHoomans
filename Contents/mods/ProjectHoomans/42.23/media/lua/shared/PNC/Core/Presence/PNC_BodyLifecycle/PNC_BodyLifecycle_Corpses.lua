@@ -1,5 +1,6 @@
 -- Vanilla corpse conversion, delayed finalization, and marker stamping.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.BodyLifecycle = PNC.BodyLifecycle or {}
 PNC.BodyLifecycle.Internal = PNC.BodyLifecycle.Internal or {}
@@ -308,7 +309,7 @@ function Lifecycle.CreateVanillaCorpse(record, zombie, reason, deathContext)
         Internal.clearBodyCombat(zombie)
         Internal.removeZombie(zombie)
         record.presenceState = Const.PRESENCE_CORPSE
-        if isServer and isServer() == true and PNC.Network
+        if PC_RuntimeRole.IsServer() and PNC.Network
             and PNC.Network.BroadcastBodyRemoval then
             PNC.Network.BroadcastBodyRemoval(record.id, sourceBodyInstanceID,
                 sourceBodyOnlineID, reason or "death", sourceBodyLease)
@@ -437,7 +438,7 @@ function Lifecycle.CreateVanillaCorpse(record, zombie, reason, deathContext)
     else
         Internal.mark(record, "corpse", "missing", reason or "death")
     end
-    if isServer and isServer() == true
+    if PC_RuntimeRole.IsServer()
         and PNC.Network and PNC.Network.BroadcastBodyRemoval
     then
         -- The native AddCorpse packet does not identify the managed live-body

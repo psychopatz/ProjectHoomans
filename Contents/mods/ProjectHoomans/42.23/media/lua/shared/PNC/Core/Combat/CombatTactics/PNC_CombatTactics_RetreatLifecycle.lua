@@ -1,5 +1,6 @@
 -- Bounded retreat progression, recovery transitions, and near-miss kiting.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.CombatTactics = PNC.CombatTactics or {}
 
@@ -29,7 +30,7 @@ local function isAuthority()
         ok, result = pcall(Core.IsAuthority)
         return ok and result == true
     end
-    return type(isServer) == "function" and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 local function hordeEscapeDistance(distance)

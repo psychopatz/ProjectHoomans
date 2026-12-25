@@ -2409,6 +2409,7 @@ T.suite("health_medical.health_medical_bravo", function()
     T.test("medical_care_interrupt_and_cleanup", function()
         -- MedicalCareExecutor stuck-pose cleanup, hostile interruption, patient hold,
         -- player action stop, and patient-moved-away cancellation + dialogue smoke test.
+        T.addPackagePaths({ { "PsychopatzCore", "shared" } })
         package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;" .. package.path
 
         -- uses shared kernel T

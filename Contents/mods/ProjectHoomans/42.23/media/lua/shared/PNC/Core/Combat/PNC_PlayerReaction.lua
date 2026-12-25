@@ -7,6 +7,7 @@
     player's blockMovement latch owned by BumpedState.
 ]]
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.PlayerReaction = PNC.PlayerReaction or {}
 
@@ -28,7 +29,7 @@ local function nowMillis(fallback)
 end
 
 local function isServerProcess()
-    return isServer and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 local function isClientOnly()

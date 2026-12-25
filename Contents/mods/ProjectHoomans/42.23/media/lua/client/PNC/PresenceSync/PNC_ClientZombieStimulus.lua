@@ -11,6 +11,7 @@
 -- result.sound/result.attract from Kahlua. OnWorldSound exposes the primitive
 -- event payload safely, including sounds rebuilt from a WorldSoundPacket.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ClientPresenceSync = PNC.ClientPresenceSync or {}
 PNC.ClientPresenceSync.Internal =
@@ -158,7 +159,7 @@ end
 
 function Internal.OnClientZombieStimulusUpdate(zombie)
     local now
-    if not isClient or isClient() ~= true or not isLocalZombie(zombie)
+    if not PC_RuntimeRole.IsClient() or not isLocalZombie(zombie)
         or not zombie.isUseless or not zombie:isUseless()
     then
         return false
@@ -190,13 +191,13 @@ function Internal.ResetClientZombieStimulus()
     if Mirror and Mirror.Attach then Mirror.Attach() end
 end
 
-if isClient and isClient() == true then
+if PC_RuntimeRole.IsClient() then
     if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then
         Sync.ClientZombieStimulusHandler = Internal.OnClientZombieStimulusUpdate
         PNC.ZombieUpdateDispatcher.Subscribe("client.zombie_stimulus", Internal.OnClientZombieStimulusUpdate, {
             scope = "ordinary",
             priority = 70,
-            isActive = function() return isClient and isClient() == true end,
+            isActive = function() return PC_RuntimeRole.IsClient() end,
         })
     elseif Events and Events.OnZombieUpdate then
         if Sync.ClientZombieStimulusHandler then

@@ -1092,7 +1092,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "client",
             "PNC/Networking/ClientActions/PNC_ClientActions_Debug_Spawn.lua"
         )
-        T.contains(directSpawnSource, "if isClient and isClient() == true then",
+        T.contains(directSpawnSource, "if PC_RuntimeRole.IsClient() then",
             "direct spawn handler lacks multiplayer transport defense")
     end)
 

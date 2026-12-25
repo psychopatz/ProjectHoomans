@@ -5,6 +5,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 PNC.Compatibility.Necroa = PNC.Compatibility.Necroa or {}
@@ -35,7 +36,7 @@ end
 local function players()
     local output = {}
     local list
-    if isServer and isServer() and getOnlinePlayers then
+    if PC_RuntimeRole.IsServer() and getOnlinePlayers then
         list = getOnlinePlayers()
         if list and list.size and list.get then
             for index = 0, list:size() - 1 do

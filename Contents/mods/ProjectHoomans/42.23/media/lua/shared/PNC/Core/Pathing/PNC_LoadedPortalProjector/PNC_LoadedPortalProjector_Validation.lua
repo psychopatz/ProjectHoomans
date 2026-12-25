@@ -1,5 +1,6 @@
 -- Tier 2 Loaded-Bubble Portal Projector: tile validation and spiral snap.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.LoadedPortalProjector = PNC.LoadedPortalProjector or {}
 PNC.LoadedPortalProjector.Internal = PNC.LoadedPortalProjector.Internal or {}
@@ -8,7 +9,7 @@ local Projector = PNC.LoadedPortalProjector
 local Internal = Projector.Internal
 
 function Internal.GetSpChunkBounds(cell)
-    if type(isServer) == "function" and isServer() == true then return nil end
+    if PC_RuntimeRole.IsServer() then return nil end
     if not cell or type(cell.getChunkMap) ~= "function" then return nil end
     local cm = cell:getChunkMap(0)
     if not cm

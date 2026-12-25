@@ -145,6 +145,7 @@ T.suite("networking_sp_mp.networking_sp_mp_alpha", function()
         -- 3) AEBS Air Activity & Power Grid high-urgency admission even in Quiet ChatterDensity
         -- 4) Grounded multi-NPC (open/reply/chime/wrap) broadcast reactions with episode/channel/topic tokens
         -- 5) StoryRecall follow-up banter carrying grounded broadcast metadata
+        T.addPackagePaths({ { "PsychopatzCore", "shared" } })
         package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;" .. package.path
 
         -- uses shared kernel T

@@ -3,6 +3,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -24,7 +25,7 @@ local function isAuthority()
     if core and type(core.IsAuthority) == "function" then
         return core.IsAuthority() == true
     end
-    return type(isServer) == "function" and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 local function validRecord(record)

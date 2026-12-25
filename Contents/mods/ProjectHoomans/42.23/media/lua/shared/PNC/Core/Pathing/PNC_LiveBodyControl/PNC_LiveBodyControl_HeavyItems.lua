@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local LiveBodyControl = PNC.LiveBodyControl
 local Internal = LiveBodyControl.Internal
 
@@ -82,7 +83,7 @@ end
     not touch the authoritative hand slots there.
 ]]
 local function isClientState()
-    return isClient ~= nil and isClient() == true
+    return PC_RuntimeRole.IsClient()
 end
 Internal.isClientState = isClientState
 

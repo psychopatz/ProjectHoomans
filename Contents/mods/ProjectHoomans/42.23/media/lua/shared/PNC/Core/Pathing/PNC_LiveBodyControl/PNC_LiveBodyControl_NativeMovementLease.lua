@@ -1,5 +1,6 @@
 -- Native engine movement ownership and body-usefulness leases.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.LiveBodyControl = PNC.LiveBodyControl or {}
 
@@ -21,8 +22,7 @@ function LiveBodyControl.IsMultiplayer()
     local gameMode = world and world.getGameMode
         and tostring(world:getGameMode() or "") or ""
     if gameMode == "Multiplayer" then return true end
-    return (isClient and isClient() == true)
-        or (isServer and isServer() == true)
+    return not PC_RuntimeRole.IsSinglePlayer()
         or false
 end
 

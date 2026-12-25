@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 -- Compact results for authority-owned vanilla emote interactions.
@@ -96,7 +97,7 @@ local function hasServerAuthority()
     if Core and type(Core.IsAuthority) == "function" then
         return Core.IsAuthority() == true
     end
-    return not (isClient and isClient() == true and not (isServer and isServer() == true))
+    return PC_RuntimeRole.HasServerAuthority()
 end
 
 local function ensureNPCSpeechInteraction(

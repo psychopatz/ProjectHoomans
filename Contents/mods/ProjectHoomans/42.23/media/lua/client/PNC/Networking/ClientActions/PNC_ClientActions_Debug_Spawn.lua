@@ -1,4 +1,5 @@
 -- Local debug actions for unique-NPC and tactical-class spawning.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Const = PNC.Const
 local Core = PNC.Core
 local ClientState = PNC.Network.ClientState
@@ -36,7 +37,7 @@ return {
     end,
 
     spawn = function(player, args)
-        if isClient and isClient() == true then
+        if PC_RuntimeRole.IsClient() then
             if not player or not sendClientCommand then
                 return false, "network_unavailable"
             end
@@ -52,7 +53,7 @@ return {
     end,
 
     spawn_mobile_group = function(player, args)
-        if isClient and isClient() == true then
+        if PC_RuntimeRole.IsClient() then
             if not player or not sendClientCommand then
                 return false, "network_unavailable"
             end

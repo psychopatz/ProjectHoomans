@@ -1,5 +1,6 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.FacilityCostService = PNC.FacilityCostService or {}
 
@@ -208,7 +209,7 @@ function Costs.ResolvePlayer(ref)
     if ref and (onlineID or username ~= "") then
         -- A named refund must land on that survivor. Never assign a named
         -- multiplayer refund to an unrelated connected survivor.
-        if isServer and isServer() then
+        if PC_RuntimeRole.IsServer() then
             if type(getOnlinePlayers) == "function" then
                 local players = getOnlinePlayers()
                 if players and type(players.size) == "function"

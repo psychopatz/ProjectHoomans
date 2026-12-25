@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 require "PNC/Core/Traits/PNC_StartingCompanionTraits"
 require "PNC/Core/Identity/PNC_StartingCompanionCustomization"
 require "PsychopatzCore/Traits/PsychopatzTraitCharacterCreation"
@@ -118,8 +119,7 @@ local function isRemoteClient()
     if PNC.Core and PNC.Core.IsClientOnly then
         return PNC.Core.IsClientOnly() == true
     end
-    return isClient and isClient()
-        and (not isServer or not isServer()) or false
+    return PC_RuntimeRole.IsPureClient()
 end
 
 local function refreshSessionFromFinalScreen(screen, reason)

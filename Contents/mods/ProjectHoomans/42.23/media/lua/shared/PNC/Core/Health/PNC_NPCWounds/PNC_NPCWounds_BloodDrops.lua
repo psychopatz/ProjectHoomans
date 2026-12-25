@@ -3,6 +3,7 @@
 -- replicates via PacketType.AddBlood to nearby clients in MP and respects each
 -- player's local Core:getOptionBloodDecals() setting (0 = None, 1..10 = 10%..100%).
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.NPCWounds = PNC.NPCWounds or {}
 
@@ -24,7 +25,7 @@ local function randInt(bound)
 end
 
 local function isDedicatedServer()
-    return type(isServer) == "function" and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 local function resolveLocalBloodDecalsOption()

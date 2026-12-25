@@ -1,6 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.PlayerCharacters = PNC.PlayerCharacters or {}
 PNC.PlayerContext = PNC.PlayerContext or {}
@@ -127,9 +128,7 @@ local function presentationIdentityFor(player)
 end
 
 local function isSinglePlayerAuthority()
-    local server = isServer and isServer() == true
-    local client = isClient and isClient() == true
-    return not server and not client
+    return PC_RuntimeRole.IsSinglePlayer()
 end
 
 local function accountKeyFor(player)

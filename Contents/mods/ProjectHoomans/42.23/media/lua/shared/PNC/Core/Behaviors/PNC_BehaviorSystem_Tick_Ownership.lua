@@ -1,5 +1,6 @@
 -- Ordered live-behavior ownership gates used before ordinary dispatch.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.BehaviorSystem = PNC.BehaviorSystem or {}
 
@@ -319,7 +320,7 @@ function H.Run(record, zombie, now)
                         leader = { x = ownerPlayer:getX(), y = ownerPlayer:getY() }
                     end
                 elseif (isFollowing or record.recruited == true)
-                    and not (type(isServer) == "function" and isServer() == true)
+                    and not PC_RuntimeRole.IsServer()
                     and type(getSpecificPlayer) == "function"
                 then
                     local okP, p = pcall(getSpecificPlayer, 0)

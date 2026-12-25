@@ -4,6 +4,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 PNC.ConvoEngine.ActionPlanProviders = PNC.ConvoEngine.ActionPlanProviders or {}
@@ -53,7 +54,7 @@ local function resolvePolicyForLoot(record, context)
         local prox = PsychopatzCore and PsychopatzCore.PlayerProximity or nil
         if prox and type(prox.ResolveOwnerPlayer) == "function" then
             ownerPlayer = prox.ResolveOwnerPlayer(record)
-        elseif not (type(isServer) == "function" and isServer() == true)
+        elseif not PC_RuntimeRole.IsServer()
             and type(getSpecificPlayer) == "function"
         then
             local ok, p = pcall(getSpecificPlayer, 0)

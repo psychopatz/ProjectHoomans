@@ -1,5 +1,6 @@
 -- Attack creation, cancellation, completion, and active-state queries.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Combat = PNC.Combat
 local Internal = Combat.Internal
 local AttackExecution = Internal.AttackExecution
@@ -85,7 +86,7 @@ function Internal.buildAttackAction(record, target, attackKind, attackType, anim
     -- Server.OnTick consumes this after movement pumping and sends exactly one
     -- transition snapshot, avoiding both a delayed attack start and a duplicate
     -- periodic snapshot in the same tick.
-    if isServer and isServer() then
+    if PC_RuntimeRole.IsServer() then
         record.runtime.forceSyncEvent = action.syncEvent or "attack_start"
     end
     return action

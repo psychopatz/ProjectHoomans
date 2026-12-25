@@ -6,6 +6,7 @@
 -- be skipped. It deliberately does not register Necroa as a foreign actor
 -- provider.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 PNC.Compatibility.Necroa = PNC.Compatibility.Necroa or {}
@@ -170,7 +171,7 @@ function Policy.ApplyIncomingDamage(target, context)
 
     -- Multiplayer clients submit a bounded request. The server resolves the
     -- current live body by PNC_UUID and applies the authoritative wound event.
-    if not isClient or not isClient() or type(sendClientCommand) ~= "function" then
+    if not PC_RuntimeRole.IsClient() or type(sendClientCommand) ~= "function" then
         return false, "necroa_damage_authority_unavailable"
     end
     data = modDataOf(target)

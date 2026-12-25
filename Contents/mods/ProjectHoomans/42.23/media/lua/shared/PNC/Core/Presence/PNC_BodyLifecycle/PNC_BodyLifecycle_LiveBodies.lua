@@ -1,5 +1,6 @@
 -- Live-body identity leases and removal transitions.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.BodyLifecycle = PNC.BodyLifecycle or {}
 PNC.BodyLifecycle.Internal = PNC.BodyLifecycle.Internal or {}
@@ -16,7 +17,7 @@ local shellReceipts = setmetatable({}, { __mode = "k" })
 local activeShells = setmetatable({}, { __mode = "kv" })
 local shellSerial = 0
 local function ensureIncarnation(record, zombie, runtime)
-    if not isServer or isServer() ~= true then
+    if not PC_RuntimeRole.IsServer() then
         if not runtime.bodyLease or tostring(runtime.bodyLease) == "" then
             runtime.bodyLease = Core.GenerateID("body")
         end
@@ -389,7 +390,7 @@ function Lifecycle.RemoveLiveBody(record, zombie, reason)
             end
             return false
         end
-        if verified and isServer and isServer() == true
+        if verified and PC_RuntimeRole.IsServer()
             and PNC.Network and PNC.Network.BroadcastBodyRemoval then
             PNC.Network.BroadcastBodyRemoval(record.id, nil, removalOnlineID,
                 reason or "body_release", removalLease)

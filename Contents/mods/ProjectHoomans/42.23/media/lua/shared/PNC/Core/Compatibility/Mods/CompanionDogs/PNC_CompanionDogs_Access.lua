@@ -1,5 +1,6 @@
 -- Companion Dogs compatibility: shared identity, gates, and safe access.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 local Bridge = PNC.Compatibility.CompanionDogs or {}
@@ -47,7 +48,7 @@ function Internal.IsAuthority()
     if core and type(core.IsAuthority) == "function" then
         return core.IsAuthority() == true
     end
-    return type(isServer) == "function" and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 function Internal.CompanionDogs()

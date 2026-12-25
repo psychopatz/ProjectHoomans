@@ -4,6 +4,7 @@
 -- Hoomans targeting understands. Owns no relationship or damage decision.
 -- Depends only on the Bandits shared Internal table.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 local Bridge = PNC.Compatibility.Bandits or {}
@@ -65,7 +66,7 @@ function Targeting.EnumerateTargets(context)
             end
         end
     end
-    if isServer and isServer() then
+    if PC_RuntimeRole.IsServer() then
         local census = PNC.WorldCensus
         if census and type(census.GetBandits) == "function" then
             local bandits = census.GetBandits(

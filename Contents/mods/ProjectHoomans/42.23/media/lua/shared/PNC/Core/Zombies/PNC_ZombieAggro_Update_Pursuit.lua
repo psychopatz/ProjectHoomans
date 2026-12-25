@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local ZombieAggro = require "PNC/Core/Zombies/PNC_ZombieAggro_Update_Core"
 require "PNC/Core/Zombies/PNC_ZombieAggro_Update_Path"
 
@@ -97,7 +98,7 @@ local function pursueForcedTarget(zombie, npcBody, record, now, hitSettling, mod
         )
     end
     setNoLungeAttack(zombie, true)
-    if (isMultiplayerServer() or not (isClient and isClient() == true))
+    if (isMultiplayerServer() or not PC_RuntimeRole.IsClient())
         and not hitSettling
     then
         local hadNativeTarget = false

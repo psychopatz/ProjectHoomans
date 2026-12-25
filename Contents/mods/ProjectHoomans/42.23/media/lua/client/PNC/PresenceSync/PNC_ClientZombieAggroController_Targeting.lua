@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Sync = PNC.ClientPresenceSync
 local Internal = Sync.Internal
 local Core = PNC.Core
@@ -73,8 +74,7 @@ local function isActionOwnedElsewhere(actionState)
 end
 
 local function isMultiplayerMode()
-    return (isServer and isServer() == true)
-        or (isClient and isClient() == true)
+    return not PC_RuntimeRole.IsSinglePlayer()
 end
 
 local function isStandaloneSingleplayer()

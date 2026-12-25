@@ -1,4 +1,5 @@
 -- Server-authoritative write path for compact relationship event references.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 
@@ -18,7 +19,7 @@ local function hasAuthority()
         local ok, result = pcall(Core.IsAuthority)
         return ok and result == true
     end
-    return type(isServer) == "function" and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 -- Compact read projection, independent of relationship-memory survival.

@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Sync = PNC.ClientPresenceSync
 local Internal = Sync.Internal
 local Core = PNC.Core
@@ -127,8 +128,8 @@ function Internal.UpdateClientZombieAggro(zombie, now)
             zombie,
             nil,
             "handler_enter",
-            "isClient=" .. tostring(isClient and isClient() == true)
-                .. " isServer=" .. tostring(isServer and isServer() == true)
+            "isClient=" .. tostring(PC_RuntimeRole.IsClient())
+                .. " isServer=" .. tostring(PC_RuntimeRole.IsServer())
                 .. " remote=" .. tostring(
                     zombie.isRemoteZombie
                         and zombie:isRemoteZombie() == true or false
@@ -136,7 +137,7 @@ function Internal.UpdateClientZombieAggro(zombie, now)
             now
         )
     end
-    directive = isClient and isClient() == true
+    directive = PC_RuntimeRole.IsClient()
         and getPursuitDirective(zombie) or nil
     hasActiveDirective = directive
         and directive.active == true
@@ -237,7 +238,7 @@ function Internal.UpdateClientZombieAggro(zombie, now)
     end
     -- The server owns MP target selection. Only the local client applies its
     -- short-lived coordinate directive to the locally simulated zombie.
-    if isMultiplayerMode() and not (isClient and isClient() == true) then
+    if isMultiplayerMode() and not PC_RuntimeRole.IsClient() then
         if hasActiveDirective then
             logPursuitDiagnostic(
                 zombie, directive.npcId, "mp_not_client_skip",
@@ -297,7 +298,7 @@ function Internal.UpdateClientZombieAggro(zombie, now)
         return false
     end
 
-    if isClient and isClient() == true then
+    if PC_RuntimeRole.IsClient() then
         directive = directive or getPursuitDirective(zombie)
         if directive
             and directive.active == true

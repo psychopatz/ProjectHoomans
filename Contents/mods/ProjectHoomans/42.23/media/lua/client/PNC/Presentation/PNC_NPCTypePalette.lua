@@ -1,4 +1,5 @@
 -- Build 42.20 NPC presentation palette implementation.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.NPCTypePalette = PNC.NPCTypePalette or {}
 
@@ -53,8 +54,7 @@ local function entryFacts(entry)
         return true
     end
 
-    local isMultiplayer = (type(isClient) == "function" and isClient() == true)
-        or (type(isServer) == "function" and isServer() == true)
+    local isMultiplayer = not PC_RuntimeRole.IsSinglePlayer()
     local factionName = string.lower(tostring(firstValue(
         entry.faction,
         snapshot.faction,

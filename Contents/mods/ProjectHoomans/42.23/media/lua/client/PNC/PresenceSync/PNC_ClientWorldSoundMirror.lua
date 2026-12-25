@@ -1,5 +1,6 @@
 -- Lua-safe mirror of the primitive OnWorldSound payload.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ClientPresenceSync = PNC.ClientPresenceSync or {}
 
@@ -117,7 +118,7 @@ end
 function Mirror.Attach()
     Mirror.Enabled = false
     if not (Events and Events.OnWorldSound
-        and isClient and isClient() == true)
+        and PC_RuntimeRole.IsClient())
     then
         return false
     end

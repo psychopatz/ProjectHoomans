@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 require "PsychopatzCore/Conversation/PsychopatzConversationTextCatalog"
 local DialogueSession = require "PNC/ConvoEngine/Dialogue/Session"
 pcall(require, "PNC/Dialogue/Social/membership_and_actions")
@@ -242,7 +243,7 @@ local function sendRequest(command, payloadValue)
     local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
     local isNetClient = role and type(role.IsClient) == "function"
         and role.IsClient() == true
-        or (isClient and isClient() == true)
+        or (PC_RuntimeRole.IsClient())
     if isNetClient then
         if not sendClientCommand then return false, "transport_unavailable" end
         sendClientCommand(PNC.Const.MODULE, command, payloadValue)

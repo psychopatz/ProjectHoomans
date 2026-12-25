@@ -1,5 +1,6 @@
 -- PNC inventory persistence facade.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Inventory = PNC.Inventory or {}
 
@@ -39,7 +40,7 @@ end
 
 function Inventory.Serialize(record)
     if Inventory.AdvanceFoodLifecycle
-        and type(isServer) == "function" and isServer() == true
+        and PC_RuntimeRole.IsServer()
     then
         Inventory.AdvanceFoodLifecycle(record)
     end

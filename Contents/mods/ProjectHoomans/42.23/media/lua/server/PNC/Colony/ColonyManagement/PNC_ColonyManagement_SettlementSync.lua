@@ -2,6 +2,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
 then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ColonyManagement = PNC.ColonyManagement or {}
 PNC.ColonyManagement.Internal = PNC.ColonyManagement.Internal or {}
@@ -38,7 +39,7 @@ local function eachOnlinePlayer(callback)
         players.ForEachAuthorityPlayer(callback)
         return
     end
-    if isServer and isServer() and getOnlinePlayers then
+    if PC_RuntimeRole.IsServer() and getOnlinePlayers then
         local online = getOnlinePlayers()
         if online and type(online.size) == "function"
             and type(online.get) == "function"

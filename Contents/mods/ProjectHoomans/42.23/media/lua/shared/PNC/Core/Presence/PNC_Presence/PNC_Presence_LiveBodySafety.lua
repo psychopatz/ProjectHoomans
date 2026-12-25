@@ -5,6 +5,7 @@
 -- therefore retire managed human shells while they are still attached instead
 -- of relying on a husk reaper after native population serialization.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Presence = PNC.Presence
 local Internal = Presence.Internal
 local Core = PNC.Core
@@ -24,7 +25,7 @@ local function outsideLocalChunkMap(record, nearest)
 
     -- Dedicated/listen servers own loaded cells through ServerMap rather than
     -- the local IsoChunkMap. MP uses the conservative distance fence.
-    if isServer and isServer() then return false end
+    if PC_RuntimeRole.IsServer() then return false end
 
     player = nearest and nearest.player or nil
     if not player or x == nil or y == nil or not getCell then return false end

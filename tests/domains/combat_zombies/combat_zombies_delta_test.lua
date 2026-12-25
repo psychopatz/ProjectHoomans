@@ -1346,7 +1346,7 @@ T.suite("combat_zombies.combat_zombies_delta", function()
 
     T.test("zombie_aggro_stealth_suppression", function()
         -- uses shared kernel T
-        T.addPackagePaths({ { "ProjectHoomans", "shared" } })
+        T.addPackagePaths({ { "PsychopatzCore", "shared" }, { "ProjectHoomans", "shared" } })
 
         local now = 1000
         local target

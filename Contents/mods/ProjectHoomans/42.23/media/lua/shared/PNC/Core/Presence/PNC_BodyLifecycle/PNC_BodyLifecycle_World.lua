@@ -1,5 +1,6 @@
 -- Low-level engine body and corpse operations.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.BodyLifecycle = PNC.BodyLifecycle or {}
 PNC.BodyLifecycle.Internal = PNC.BodyLifecycle.Internal or {}
@@ -104,7 +105,7 @@ local function announceCorpse(corpse)
     if not corpse then
         return false
     end
-    if isServer and isServer() == true then
+    if PC_RuntimeRole.IsServer() then
         if sendCorpse then
             return pcall(sendCorpse, corpse)
         elseif GameServer and GameServer.sendCorpse then

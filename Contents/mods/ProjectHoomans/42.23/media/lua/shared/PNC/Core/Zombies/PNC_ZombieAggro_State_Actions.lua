@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local ZombieAggro = PNC.ZombieAggro
 local Core = PNC.Core
 local Const = PNC.Const
@@ -86,7 +87,7 @@ function Internal.forceAggro(zombie, npcBody)
     then
         return
     end
-    if not (isServer and isServer() == true) then
+    if not PC_RuntimeRole.IsServer() then
         if zombie.setTarget then
             zombie:setTarget(nil)
         end

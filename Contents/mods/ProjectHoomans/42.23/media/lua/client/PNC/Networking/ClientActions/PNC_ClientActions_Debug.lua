@@ -3,6 +3,7 @@
 -- The façade owns authorization and transport. Action-specific local
 -- behavior lives in focused handler modules so new debug hooks do not grow
 -- this networking entry point into another dispatcher monolith.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Client = PNC.Client or {}
 
@@ -56,7 +57,7 @@ function Client.SendDebug(action, payload)
     -- client-command boundary. Hosted/listen configurations may expose both
     -- client and server capabilities to Lua; relying on IsClientOnly there can
     -- execute a local-only spawn and leave the dedicated/server world unaware.
-    if isClient and isClient() == true and player then
+    if PC_RuntimeRole.IsClient() and player then
         if not sendClientCommand then
             return false
         end

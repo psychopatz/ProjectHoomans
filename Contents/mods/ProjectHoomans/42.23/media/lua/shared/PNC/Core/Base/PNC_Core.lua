@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Core = PNC.Core or {}
 PNC.Runtime = PNC.Runtime or {}
@@ -35,8 +36,7 @@ function Core.IsClientOnly()
     if RuntimeRole and RuntimeRole.IsPureClient then
         return RuntimeRole.IsPureClient()
     end
-    return isClient and isClient()
-        and (not isServer or not isServer()) or false
+    return PC_RuntimeRole.IsPureClient()
 end
 
 function Core.IsAuthority()
@@ -284,7 +284,7 @@ function Core.ResolvePlayerByOnlineID(onlineID)
         player = PNC.SpatialIndex.FindPlayerByOnlineID(onlineID)
         if player then return player end
     end
-    if isServer and isServer() and getOnlinePlayers then
+    if PC_RuntimeRole.IsServer() and getOnlinePlayers then
         players = getOnlinePlayers()
         if players then
             for i = 0, players:size() - 1 do
@@ -317,7 +317,7 @@ function Core.ResolvePlayerByUsername(username)
         player = PNC.SpatialIndex.FindPlayerByUsername(username)
         if player then return player end
     end
-    if isServer and isServer() and getOnlinePlayers then
+    if PC_RuntimeRole.IsServer() and getOnlinePlayers then
         players = getOnlinePlayers()
         if players then
             for i = 0, players:size() - 1 do
@@ -397,7 +397,7 @@ function Core.ForEachPlayer(callback)
     local i
     local player
     local visited = false
-    if isServer and isServer() and getOnlinePlayers then
+    if PC_RuntimeRole.IsServer() and getOnlinePlayers then
         players = getOnlinePlayers()
         if players then
             for i = 0, players:size() - 1 do

@@ -3,6 +3,7 @@
     Compact summaries and full/incremental network representations.
 ]]
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Inventory = PNC.Inventory or {}
 
@@ -122,7 +123,7 @@ end
 
 function Inventory.BuildFullPayload(record)
     if Inventory.AdvanceFoodLifecycle
-        and type(isServer) == "function" and isServer() == true
+        and PC_RuntimeRole.IsServer()
     then
         Inventory.AdvanceFoodLifecycle(record)
     end
@@ -158,7 +159,7 @@ end
 
 function Inventory.BuildDeltaPayload(record, sinceRevision)
     if Inventory.AdvanceFoodLifecycle
-        and type(isServer) == "function" and isServer() == true
+        and PC_RuntimeRole.IsServer()
     then
         Inventory.AdvanceFoodLifecycle(record)
     end

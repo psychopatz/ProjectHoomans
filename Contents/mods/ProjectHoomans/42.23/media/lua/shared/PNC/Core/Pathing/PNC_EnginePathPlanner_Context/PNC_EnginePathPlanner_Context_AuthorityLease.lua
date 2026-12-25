@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.EnginePathPlanner = PNC.EnginePathPlanner or {}
 PNC.EnginePathPlanner.Internal = PNC.EnginePathPlanner.Internal or {}
@@ -11,8 +12,7 @@ function Internal.IsMultiplayerAuthority()
     return Core
         and Core.IsAuthority
         and Core.IsAuthority()
-        and isServer
-        and isServer() == true
+        and PC_RuntimeRole.IsServer()
 end
 
 function Internal.SetServerMovementLease(body, navigation, active)

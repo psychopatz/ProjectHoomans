@@ -1,5 +1,6 @@
 -- Core actor patch builders and live/abstract presence lease synchronization.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Adapter = PNC.Persistence.CoreProvider
 local Internal = Adapter.Internal
 local provider = Internal.provider
@@ -13,8 +14,7 @@ local function isServerAuthority()
     if PNC.Core and type(PNC.Core.IsAuthority) == "function" then
         return PNC.Core.IsAuthority() == true
     end
-    local clientOnly = type(isClient) == "function" and isClient() == true
-        and (type(isServer) ~= "function" or isServer() ~= true)
+    local clientOnly = PC_RuntimeRole.IsPureClient()
     return not clientOnly
 end
 

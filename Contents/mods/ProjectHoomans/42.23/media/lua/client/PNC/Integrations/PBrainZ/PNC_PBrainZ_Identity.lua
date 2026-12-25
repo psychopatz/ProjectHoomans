@@ -5,6 +5,7 @@
 -- active world selected by the game, while PBrainZ decides where the client
 -- memory is stored.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.PBrainZ = PNC.PBrainZ or {}
 PNC.PBrainZ.Identity = PNC.PBrainZ.Identity or {}
@@ -52,7 +53,7 @@ local function gameMode()
 
     -- A missing world object can occur during a short transition. Client Lua
     -- is multiplayer only when the engine explicitly reports a client world.
-    if mode == "" and isClient and isClient() == true then
+    if mode == "" and PC_RuntimeRole.IsClient() then
         return "multiplayer"
     end
     return "singleplayer"

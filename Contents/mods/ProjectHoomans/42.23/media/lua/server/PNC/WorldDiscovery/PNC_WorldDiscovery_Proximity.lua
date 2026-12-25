@@ -2,6 +2,7 @@
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Discovery = PNC.WorldDiscovery
 local Internal = Discovery.Internal
 local Types = PNC.WorldDiscoveryTypes
@@ -16,7 +17,7 @@ local function onlinePlayers()
         return players.List()
     end
     local output = {}
-    if isServer and isServer() and getOnlinePlayers then
+    if PC_RuntimeRole.IsServer() and getOnlinePlayers then
         local list = getOnlinePlayers()
         if list and type(list.size) == "function"
             and type(list.get) == "function"

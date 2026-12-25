@@ -1,6 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 -- Server-authoritative discovery state for the local player's stealth
 -- diagnostic.  This is intentionally separate from zombie targeting: it
 -- observes the existing stealth predicate and sends only the result to the
@@ -146,7 +147,7 @@ function Service.Pump(now)
     local updateMs
     local heartbeatMs
     now = tonumber(now) or (Core and Core.Now and Core.Now()) or 0
-    if not isServer or isServer() ~= true then
+    if not PC_RuntimeRole.IsServer() then
         return 0
     end
     updateMs = tonumber(Const.STEALTH_INDICATOR_UPDATE_MS) or 200

@@ -1,5 +1,6 @@
 -- Bandits inbound damage and multiplayer authority boundary.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 PNC.Compatibility.Bandits = PNC.Compatibility.Bandits or {}
@@ -20,7 +21,7 @@ local function requestDamage(shooter, item, victim, amount, metadata)
     local hit = Context.WeaponContext(
         shooter, item, victim, amount, metadata
     )
-    if type(isClient) ~= "function" or not isClient()
+    if not PC_RuntimeRole.IsClient()
         or type(sendClientCommand) ~= "function"
         or not player or not id or not attacker
     then

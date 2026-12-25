@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ZombieAggro = PNC.ZombieAggro or {}
 
@@ -27,12 +28,12 @@ Stimulus.NextEmitAtByNPC = Stimulus.NextEmitAtByNPC or {}
 Stimulus.Sequence = tonumber(Stimulus.Sequence) or 0
 
 local function isMultiplayerServer()
-    return isServer and isServer() == true or false
+    return PC_RuntimeRole.IsServer()
 end
 
 local function isSingleplayerRuntime()
     return not isMultiplayerServer()
-        and not (isClient and isClient() == true)
+        and not PC_RuntimeRole.IsClient()
 end
 
 local function increment(name, amount)

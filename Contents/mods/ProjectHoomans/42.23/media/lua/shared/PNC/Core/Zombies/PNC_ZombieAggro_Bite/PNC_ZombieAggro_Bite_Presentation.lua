@@ -6,6 +6,7 @@
     mutating wild zombies with NPC-only PNCActor variables.
 ]]
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local ZombieAggro = PNC.ZombieAggro
 local BiteInternal = ZombieAggro.BiteInternal
 local Core = PNC.Core
@@ -75,7 +76,7 @@ function BiteInternal.HasLocalClientPresentation()
     if role and type(role.HasLocalClient) == "function" then
         return role.HasLocalClient() == true
     end
-    return not (isServer and isServer() == true)
+    return not PC_RuntimeRole.IsServer()
 end
 
 function BiteInternal.HasRemoteClientReplication()
@@ -83,7 +84,7 @@ function BiteInternal.HasRemoteClientReplication()
     if role and type(role.HasRemoteClients) == "function" then
         return role.HasRemoteClients() == true
     end
-    return (isServer and isServer() == true) and sendServerCommand ~= nil
+    return PC_RuntimeRole.IsServer() and sendServerCommand ~= nil
 end
 
 -- Base-game actiongroups/zombie/bumped/to_pathfind.xml exits bumped immediately

@@ -1,6 +1,7 @@
 -- Route Project A-Life hits into Hoomans' managed-NPC wound pipeline.
 -- The bridge only redirects attacks whose current target belongs to Hoomans.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 
@@ -41,7 +42,7 @@ local function hasAuthority()
         local ok, allowed = pcall(core.IsAuthority)
         return ok and allowed == true
     end
-    return type(isServer) == "function" and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 local function isPlayer(body)
@@ -149,7 +150,7 @@ local function applyPlayerDamage(alife, combat, shell, target, weapon)
     )
     if appliedOk and applied == true then
         rememberRoute("player", true, "hoomans_player_damage")
-        if type(isServer) == "function" and isServer()
+        if PC_RuntimeRole.IsServer()
             and type(sendDamage) == "function"
         then
             pcall(sendDamage, target)

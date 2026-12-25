@@ -4,6 +4,7 @@
     through a single SP / Listen-Host / Dedicated MP pipeline.
 ]]
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Network = PNC.Network or {}
 PNC.Network.Internal = PNC.Network.Internal or {}
@@ -39,7 +40,7 @@ local function hasLocalClient()
     if role and type(role.HasLocalClient) == "function" then
         return role.HasLocalClient() == true
     end
-    return not (isServer and isServer() == true)
+    return not PC_RuntimeRole.IsServer()
 end
 
 local function hasRemoteClients()
@@ -47,7 +48,7 @@ local function hasRemoteClients()
     if role and type(role.HasRemoteClients) == "function" then
         return role.HasRemoteClients() == true
     end
-    return (isServer and isServer() == true) and sendServerCommand ~= nil
+    return PC_RuntimeRole.IsServer() and sendServerCommand ~= nil
 end
 
 local function logFirearmAudit(eventName, payload, ...)
@@ -255,7 +256,7 @@ function Network.BroadcastFirearmShot(payload)
     local client
     logFirearmAudit("broadcast_start", payload,
         "authority=" .. tostring(Core and Core.IsAuthority and Core.IsAuthority()),
-        "server=" .. tostring(isServer and isServer()))
+        "server=" .. tostring(PC_RuntimeRole.IsServer()))
     if not Core.IsAuthority() or type(payload) ~= "table" then
         logFirearmAudit("broadcast_rejected", payload, "reason=authority_or_payload")
         return false

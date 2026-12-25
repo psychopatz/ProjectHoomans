@@ -1,4 +1,5 @@
 -- Reusable authored characters; death/reservation stays in the world's registry.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 require "PNC/Core/Definitions/PNC_DefinitionDatabase"
 require "PNC/Core/Definitions/PNC_NPCDefinitionFile"
 require "PNC/Core/Identity/PNC_UniqueNPCs"
@@ -6,7 +7,7 @@ PNC.LocalNPCCollection = PNC.LocalNPCCollection or { owned = {} }
 local Collection = PNC.LocalNPCCollection
 local Database, File, B = PNC.DefinitionDatabase, PNC.NPCDefinitionFile, PNC.NPCAuthoring.Blueprint
 function Collection.CanPublish(player)
-    if isClient and isClient() or isServer and isServer() then
+    if not PC_RuntimeRole.IsSinglePlayer() then
         return player ~= nil and player.getAccessLevel ~= nil
             and string.lower(tostring(player:getAccessLevel())) == "admin"
     end
@@ -26,7 +27,7 @@ end
 function Collection.Load()
     -- Remote players' files are never discovered by the authority. A server
     -- reads only its own administrator-controlled local definition directory.
-    if isClient and isClient() then return false, "not_authority" end
+    if PC_RuntimeRole.IsClient() then return false, "not_authority" end
     local count, rejected = 0, 0
     for index, entry in ipairs(Database.List("npc")) do
         if index > 256 then break end
@@ -39,7 +40,7 @@ function Collection.Load()
     return true, count, rejected
 end
 function Collection.Publish(player, fileName, serialized)
-    if isClient and isClient() then return false, "not_authority" end
+    if PC_RuntimeRole.IsClient() then return false, "not_authority" end
     if not Collection.CanPublish(player) then return false, "admin_required" end
     fileName = Database.SafeFileName(fileName)
     if not fileName then return false, "invalid_file_name" end
@@ -60,7 +61,7 @@ function Collection.Publish(player, fileName, serialized)
     return Collection.Register(blueprint, fileName)
 end
 function Collection.ForgetFile(fileName)
-    if isClient and isClient() then return end
+    if PC_RuntimeRole.IsClient() then return end
     for id, ownedFile in pairs(Collection.owned) do
         if ownedFile == fileName then
             PNC.UniqueNPCs.Unregister(id)
@@ -69,7 +70,7 @@ function Collection.ForgetFile(fileName)
     end
 end
 function Collection.Delete(player, fileName)
-    if isClient and isClient() then return false, "not_authority" end
+    if PC_RuntimeRole.IsClient() then return false, "not_authority" end
     if not Collection.CanPublish(player) then return false, "admin_required" end
     local ok, reason = Database.Delete("npc", fileName)
     if not ok then return false, reason end

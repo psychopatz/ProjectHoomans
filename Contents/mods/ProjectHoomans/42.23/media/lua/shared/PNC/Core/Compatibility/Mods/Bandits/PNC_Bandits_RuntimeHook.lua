@@ -1,5 +1,6 @@
 -- Runtime hooks for Bandits public combat entry points.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 PNC.Compatibility.Bandits = PNC.Compatibility.Bandits or {}
@@ -69,7 +70,7 @@ local function installHitBridge()
             return original(shooter, item, victim, damageSplit)
         end
         if not Context.HasAuthority()
-            and (type(isClient) ~= "function" or not isClient())
+            and not PC_RuntimeRole.IsClient()
         then
             return false
         end

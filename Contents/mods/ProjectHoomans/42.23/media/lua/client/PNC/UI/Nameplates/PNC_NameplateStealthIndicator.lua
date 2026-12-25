@@ -1,6 +1,7 @@
 -- Small local-player-only diagnostic for the existing stealth discovery gate.
 -- The textures are base-game assets; no duplicate mod asset is required.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.NameplateStealthIndicator = PNC.NameplateStealthIndicator or {}
 
@@ -89,7 +90,7 @@ local function hasFollowingColonist(player, now)
 end
 
 local function isMultiplayerClient()
-    return isClient and isClient() == true
+    return PC_RuntimeRole.IsClient()
 end
 
 local function isSneaking(player)

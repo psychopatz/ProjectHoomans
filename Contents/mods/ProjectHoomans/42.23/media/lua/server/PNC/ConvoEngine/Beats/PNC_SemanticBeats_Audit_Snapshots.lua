@@ -2,6 +2,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Snapshots = {}
 
 local SNAPSHOT_INTERVAL_MS = 30000
@@ -295,7 +296,7 @@ function Snapshots.attach(Beats, nowMs)
         local players = PsychopatzCore and PsychopatzCore.Players or nil
         local auditPlayer = (players and type(players.GetFirstAuthorityPlayer) == "function")
             and players.GetFirstAuthorityPlayer() or nil
-        if not auditPlayer and not (isServer and isServer() == true) and type(getPlayer) == "function" then
+        if not auditPlayer and not PC_RuntimeRole.IsServer() and type(getPlayer) == "function" then
             auditPlayer = getPlayer()
         end
         local pRoom = (BC and type(BC.GetActorRoomKind) == "function" and auditPlayer ~= nil)

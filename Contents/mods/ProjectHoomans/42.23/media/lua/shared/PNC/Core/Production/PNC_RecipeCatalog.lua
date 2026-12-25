@@ -2,6 +2,7 @@
 -- PZ/mod recipe objects are an external boundary; descriptors are primitive
 -- snapshots and are never persisted by this domain.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 PNC = PNC or {}
@@ -368,7 +369,7 @@ local function buildOnce()
     -- player exists. Vanilla HandcraftLogic also resolves player 0 during
     -- list filtering; keeping this catalog on the same lifecycle boundary
     -- avoids touching the native recipe graph during player bootstrap.
-    local serverRuntime = isServer and isServer() == true
+    local serverRuntime = PC_RuntimeRole.IsServer()
     local clientRuntime = not serverRuntime
     if PNC.Core and PNC.Core.IsClientOnly then
         clientRuntime = PNC.Core.IsClientOnly() == true

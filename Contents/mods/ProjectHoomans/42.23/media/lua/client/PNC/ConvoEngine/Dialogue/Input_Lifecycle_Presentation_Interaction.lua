@@ -1,4 +1,5 @@
 -- Lifecycle interaction and semantic-choice presentation helpers.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Input = PNC.ConvoEngine.DialogueInput
@@ -199,7 +200,7 @@ local function submitLifecycleEnvelope(view, result, actionResult)
     local localRouter = PNC.ServerCommandRouter
     if interaction.offerID and string.find(interaction.offerID, "^combat%.injury%.observation_")
         and localRouter and PNC.Core and PNC.Core.IsAuthority and PNC.Core.IsAuthority()
-        and (not isServer or not isServer()) then
+        and not PC_RuntimeRole.IsServer() then
         local player = getSpecificPlayer and getSpecificPlayer(0)
         if not player or not localRouter.Handle(PNC.Const.CMD_SEMANTIC_INTERACTION_LIFECYCLE, player, payload) then
             return false, "lifecycle_local_route_unavailable"

@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Effects = PNC and PNC.ClientFirearmEffects
 if not Effects then
     return
@@ -56,7 +57,7 @@ local function render()
         logDrawBlocked("not_ingame")
         return
     end
-    if isServer and isServer() then
+    if PC_RuntimeRole.IsServer() then
         logDrawBlocked("server_context")
         return
     end

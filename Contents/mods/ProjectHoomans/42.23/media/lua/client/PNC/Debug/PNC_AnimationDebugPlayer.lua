@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 require "PNC/Debug/PNC_AnimationDebugCatalog"
 
 PNC = PNC or {}
@@ -127,8 +128,8 @@ local function nowMillis()
 end
 
 local function topologyName()
-    if isClient and isClient() == true then return "multiplayer client" end
-    if isServer and isServer() == true then return "dedicated server" end
+    if PC_RuntimeRole.IsClient() then return "multiplayer client" end
+    if PC_RuntimeRole.IsServer() then return "dedicated server" end
     return "singleplayer"
 end
 

@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Equipment = PNC.Equipment or {}
 PNC.Equipment.Internal = PNC.Equipment.Internal or {}
@@ -37,7 +38,7 @@ function Equipment.Apply(zombie, record)
     then
         primaryFullType = workPresentation.fullType
     end
-    if isServer and isServer() == true then
+    if PC_RuntimeRole.IsServer() then
         laneOk, reasons[#reasons + 1] =
             Internal.applyWornItems(zombie, equipment, record)
         if not laneOk then ok = false end

@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Codec = require "PNC/Core/Networking/PNC_RosterPortraitCodec"
 local Patch = require "PNC/Core/Networking/PNC_RosterPortraitPatch"
 local Network = PNC.Network
@@ -46,7 +47,7 @@ function Network.NegotiateRosterPortraits(player, protocol, codec, patch)
     if not player then return false end
     local lean = Const.ROSTER_PORTRAIT_PROTOCOL ~= nil
         and protocol == Const.ROSTER_PORTRAIT_PROTOCOL
-        and isServer and isServer() == true
+        and PC_RuntimeRole.IsServer()
         and (not getSpecificPlayer or player ~= getSpecificPlayer(0))
     if lean then
         local capability = capabilities[player] or { window = 0, requests = 0 }

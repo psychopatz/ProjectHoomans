@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Equipment = PNC.Equipment or {}
 PNC.Equipment.Internal = PNC.Equipment.Internal or {}
@@ -9,13 +10,11 @@ local Visuals = PNC.Visuals
 local Inventory = PNC.Inventory
 
 function Internal.isNetworkedGame()
-    return (isClient and isClient() == true)
-        or (isServer and isServer() == true)
+    return not PC_RuntimeRole.IsSinglePlayer()
 end
 
 function Internal.isClientOnlyGame()
-    return isClient and isClient() == true
-        and (not isServer or isServer() ~= true)
+    return PC_RuntimeRole.IsPureClient()
 end
 
 function Internal.copyDescriptor(source, item, createReason)

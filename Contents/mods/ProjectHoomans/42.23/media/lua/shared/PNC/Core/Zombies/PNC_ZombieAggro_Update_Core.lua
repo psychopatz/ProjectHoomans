@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ZombieAggro = PNC.ZombieAggro or {}
 
@@ -26,7 +27,7 @@ local function isForeignOwnedBody(body)
 end
 
 local function isMultiplayerServer()
-    return isServer and isServer() == true or false
+    return PC_RuntimeRole.IsServer()
 end
 
 function ZombieAggro.ClearForNPCBody(npcBody)

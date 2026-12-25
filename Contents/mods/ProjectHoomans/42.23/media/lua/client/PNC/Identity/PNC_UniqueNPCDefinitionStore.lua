@@ -1,6 +1,7 @@
 -- Local, client-only persistence for editor drafts and produced definitions.
 -- JSON keeps these files data-only and safe to share with other clients/mods.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 require "PNC/Identity/PNC_UniqueNPCDraft"
 require "PNC/Core/Definitions/PNC_DefinitionDatabase"
@@ -140,7 +141,7 @@ function Storage.SaveCharacter(draft, fileName)
     local ok, reason = Storage.Save(snapshot, true, fileName)
     if not ok then return false, reason end
     local blueprint = Model.BuildBlueprint(snapshot)
-    if isClient and isClient() then
+    if PC_RuntimeRole.IsClient() then
         if not player or not sendClientCommand then return false, "network_unavailable" end
         sendClientCommand(player, PNC.Const.MODULE, PNC.Const.CMD_DEBUG,
             { action = "register_unique_definition", fileName = fileName, blueprint = Blueprint.Serialize(blueprint) })
@@ -176,7 +177,7 @@ function Storage.Delete(fileName)
     local collection = require "PNC/Core/Definitions/PNC_LocalNPCCollection"
     collection.ForgetFile(fileName)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
-    if isClient and isClient() and collection.CanPublish(player) and sendClientCommand then
+    if PC_RuntimeRole.IsClient() and collection.CanPublish(player) and sendClientCommand then
         sendClientCommand(player, PNC.Const.MODULE, PNC.Const.CMD_DEBUG, { action = "delete_unique_definition", fileName = fileName })
     end
     return true

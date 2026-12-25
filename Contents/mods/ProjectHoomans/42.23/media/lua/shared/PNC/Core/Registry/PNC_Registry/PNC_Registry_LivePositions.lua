@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Registry = PNC.Registry
 
 function Registry.RefreshLivePositions(markDirty)
@@ -42,7 +43,7 @@ function Registry.RefreshLivePosition(record, zombie, markDirty)
             and record.liveBodyOnlineID ~= onlineID
         then
             record.liveBodyOnlineID = onlineID
-            if isServer and isServer() then
+            if PC_RuntimeRole.IsServer() then
                 record.runtime = record.runtime or {}
                 record.runtime.forceSyncEvent = "body_online_id"
             end

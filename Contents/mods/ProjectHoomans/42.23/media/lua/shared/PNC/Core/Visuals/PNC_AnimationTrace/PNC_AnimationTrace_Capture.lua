@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Trace = PNC.AnimationTrace
 local Internal = Trace.Internal
 
@@ -34,8 +35,8 @@ local function primaryItemType(body)
 end
 
 function Internal.TopologyName()
-    if isClient and isClient() == true then return "client" end
-    if isServer and isServer() == true then return "server" end
+    if PC_RuntimeRole.IsClient() then return "client" end
+    if PC_RuntimeRole.IsServer() then return "server" end
     return "singleplayer"
 end
 

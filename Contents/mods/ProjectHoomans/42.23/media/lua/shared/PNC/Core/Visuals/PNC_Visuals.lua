@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Visuals = PNC.Visuals or {}
 
@@ -41,8 +42,7 @@ local function isReplicaRuntime()
     if Core and Core.IsAuthority then
         return Core.IsAuthority() ~= true
     end
-    return isClient and isClient() == true
-        and (not isServer or isServer() ~= true)
+    return PC_RuntimeRole.IsPureClient()
 end
 
 local function makeImmutableColor(color)

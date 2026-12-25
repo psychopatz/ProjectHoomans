@@ -1,5 +1,6 @@
 -- Shared context and identity helpers for the Bandits inbound bridge.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Compatibility = PNC.Compatibility or {}
 PNC.Compatibility.Bandits = PNC.Compatibility.Bandits or {}
@@ -43,7 +44,7 @@ function Context.HasAuthority()
         local ok, allowed = pcall(core.IsAuthority)
         return ok and allowed == true
     end
-    return type(isServer) == "function" and isServer() == true
+    return PC_RuntimeRole.IsServer()
 end
 
 function Context.BodyRecord(body)

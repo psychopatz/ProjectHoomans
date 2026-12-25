@@ -4,6 +4,7 @@
 -- owner of its registry, identity disclosure, Knowledge authority, effects,
 -- and presentation.  Core owns the conversation service and the router that
 -- this module attaches to the existing Hoomans session.
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -72,7 +73,7 @@ local function authority(context)
     if type(context) == "table" and context.authority ~= nil then
         return tostring(context.authority)
     end
-    if type(isServer) == "function" and isServer() == true then
+    if PC_RuntimeRole.IsServer() then
         return "server"
     end
     return "client"

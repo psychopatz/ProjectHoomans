@@ -1,5 +1,6 @@
 -- Core actor projection, canonical lookup, and promotion eligibility checks.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local Adapter = PNC.Persistence.CoreProvider
 local Internal = Adapter.Internal
 local OptionalPolicy = Internal.OptionalPolicy
@@ -15,7 +16,7 @@ local function projectProviderLease(record, leaseID)
     record.runtime.coreProviderLease = leaseID
     -- Provider ownership may outlive several physical MP shells. Only
     -- BodyLifecycle assigns the physical incarnation on an MP server.
-    if not isServer or isServer() ~= true then record.runtime.bodyLease = leaseID end
+    if not PC_RuntimeRole.IsServer() then record.runtime.bodyLease = leaseID end
 end
 
 local function buildRecord(actor, baseRecord)

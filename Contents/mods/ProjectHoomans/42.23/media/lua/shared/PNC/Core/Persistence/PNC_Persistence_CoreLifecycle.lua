@@ -1,6 +1,7 @@
 -- Project Hoomans bridge to PsychopatzCore's canonical actor lifecycle and GC.
 -- Stores zero duplicate tombstones or GC databases inside Hoomans.
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 
 PNC = PNC or {}
@@ -27,8 +28,7 @@ local function isServerAuthority()
     if PNC.Core and type(PNC.Core.IsAuthority) == "function" then
         return PNC.Core.IsAuthority() == true
     end
-    local clientOnly = type(isClient) == "function" and isClient() == true
-        and (type(isServer) ~= "function" or isServer() ~= true)
+    local clientOnly = PC_RuntimeRole.IsPureClient()
     return not clientOnly
 end
 

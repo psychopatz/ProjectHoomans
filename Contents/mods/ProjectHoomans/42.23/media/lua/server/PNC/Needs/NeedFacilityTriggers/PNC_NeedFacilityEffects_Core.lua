@@ -1,6 +1,7 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.NeedFacilityEffects = PNC.NeedFacilityEffects or {}
 
@@ -33,7 +34,7 @@ local function resolveActivityOwner(record)
         if player then return player end
     end
     if onlineID == nil and not username
-        and not (isServer and isServer() == true)
+        and not PC_RuntimeRole.IsServer()
         and getSpecificPlayer
     then
         return getSpecificPlayer(0)

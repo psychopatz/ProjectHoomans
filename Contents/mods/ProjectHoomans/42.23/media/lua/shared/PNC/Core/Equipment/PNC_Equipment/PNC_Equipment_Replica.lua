@@ -1,3 +1,4 @@
+local PC_RuntimeRole = require "PsychopatzCore/Runtime/PC_RuntimeRole"
 PNC = PNC or {}
 PNC.Equipment = PNC.Equipment or {}
 PNC.Equipment.Internal = PNC.Equipment.Internal or {}
@@ -269,7 +270,7 @@ function Equipment.ApplyReplicaHands(zombie, record, options)
     -- The server remains the authority for inventory and equipped slots. It
     -- publishes only the animation variables here; materializing InventoryItem
     -- instances on the server would compete with normal item packets.
-    if isServer and isServer() == true then
+    if PC_RuntimeRole.IsServer() then
         return true, "replica_variables_server"
     end
 
