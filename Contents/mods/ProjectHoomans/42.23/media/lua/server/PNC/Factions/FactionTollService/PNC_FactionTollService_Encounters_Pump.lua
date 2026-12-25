@@ -262,4 +262,3 @@ function Tolls.PumpMobileAndNPCEncounters(now, at, insideByPlayer)
     end
     return triggered
 end
-

@@ -285,4 +285,3 @@ function Director.Pump(nowHours, _, opts)
     })
     return prunedCount + (ev and 1 or 0), ev, reason
 end
-

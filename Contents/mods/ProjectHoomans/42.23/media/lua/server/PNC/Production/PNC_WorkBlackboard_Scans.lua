@@ -334,4 +334,3 @@ function Blackboard.ObserveBasePerimeterThreat(baseId, zombie, x, y, z, at)
         threatening = true,
     }, at)
 end
-

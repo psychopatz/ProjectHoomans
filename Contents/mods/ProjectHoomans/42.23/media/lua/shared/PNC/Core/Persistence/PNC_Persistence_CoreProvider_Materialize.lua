@@ -385,4 +385,3 @@ then
     Adapter.ReconcileServerHookRegistered = true
     Events.OnServerStarted.Add(reconcileExistingWorld)
 end
-

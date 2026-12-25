@@ -376,4 +376,3 @@ function Adapter.PumpDemotions(now, core, options)
     end
     return demoted
 end
-

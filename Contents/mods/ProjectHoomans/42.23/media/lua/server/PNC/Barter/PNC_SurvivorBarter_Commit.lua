@@ -286,4 +286,3 @@ function Barter.Commit(player, request)
         snapshot = snapshot,
     }
 end
-

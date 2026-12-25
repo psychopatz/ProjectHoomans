@@ -380,5 +380,3 @@ function WorldLoot.ScanContainerTarget(record, containerSpec, nowMs, opts)
     end
     return nil, "no_usable_items"
 end
-
-

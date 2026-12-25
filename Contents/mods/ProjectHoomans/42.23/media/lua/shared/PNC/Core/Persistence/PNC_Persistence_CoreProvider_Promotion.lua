@@ -407,4 +407,3 @@ function Adapter.HasActiveHoomansResponsibility(record, now, options)
 
     return false, "eligible_for_demotion"
 end
-

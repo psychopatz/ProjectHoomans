@@ -345,4 +345,3 @@ function Adapter.RestoreActiveCoreActors(core)
         (tonumber(Adapter.Metrics.startupRestores) or 0) + restored
     return restored, "restored"
 end
-

@@ -339,4 +339,3 @@ function Director.GrantActorEventFact(record, eventOrID, provenance, nowHours, o
         learnedAt = finite(nowHours, 0) or 0,
     })
 end
-

@@ -364,4 +364,3 @@ function Adapter.SyncToCore(record, core, changeSpec, changedTargetKey)
 
     return true
 end
-

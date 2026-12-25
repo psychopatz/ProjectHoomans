@@ -423,4 +423,3 @@ function Service.ResolveNightCandidate(record, zombie, plan, at)
     end
     return nil
 end
-

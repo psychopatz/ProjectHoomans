@@ -324,4 +324,3 @@ function Service.OnNPCDeath(npcID, worldAgeHours)
     end
     return failedCount
 end
-

@@ -322,4 +322,3 @@ function Adapter.FromCoreSocial(coreSocial, fallbackSocial)
     end
     return reconstructed
 end
-

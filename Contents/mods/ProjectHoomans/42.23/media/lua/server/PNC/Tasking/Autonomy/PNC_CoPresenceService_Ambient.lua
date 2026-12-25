@@ -389,4 +389,3 @@ function Service.EvaluatePlayerSight(record, player, at, opts)
     end
     return true, topic
 end
-

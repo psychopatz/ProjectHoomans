@@ -164,6 +164,61 @@ function Provider.configure(config, source, policy, bridge)
         return string.format("%q", tostring(value))
     end
 
+    local function encOpt(value)
+        if value == nil then return "-" end
+        return tostring(value)
+    end
+
+    local function encSubs(list, k1, k2, k3)
+        if type(list) ~= "table" or #list == 0 then return "" end
+        local parts = {}
+        for i = 1, #list do
+            local row = list[i]
+            local a = encOpt(row[k1])
+            local b = encOpt(row[k2])
+            if k3 then
+                local c = encOpt(row[k3])
+                parts[i] = a .. "^" .. b .. "^" .. c
+            else
+                parts[i] = a .. "^" .. b
+            end
+        end
+        return table.concat(parts, "~")
+    end
+
+    local function packEntry(entry)
+        local folderField = (entry.folder == entry.state) and "=" or encOpt(entry.folder)
+        local origPathField = (entry.originalPath == entry.path) and "=" or encOpt(entry.originalPath)
+        return table.concat({
+            encOpt(entry.source),
+            encOpt(entry.state),
+            encOpt(entry.sourceState),
+            folderField,
+            encOpt(entry.file),
+            encOpt(entry.path),
+            origPathField,
+            encOpt(entry.extends),
+            encOpt(entry.node),
+            encOpt(entry.anim),
+            entry.looped and "1" or "0",
+            tostring(entry.speed or 1.0),
+            entry.playable and "1" or "0",
+            tostring(entry.transitionCount or 0),
+            encOpt(entry.mode),
+            encOpt(entry.route),
+            encOpt(entry.compatibility),
+            entry.fullBody and "1" or "0",
+            encOpt(entry.action),
+            encOpt(entry.emote),
+            encOpt(entry.bridgeFile),
+            encOpt(entry.bridgePath),
+            encOpt(entry.unsupportedReason),
+            encSubs(entry.conditions, "name", "kind", "value"),
+            encSubs(entry.events, "name", "time", "parameter"),
+            encSubs(entry.variables, "name", "kind", "value"),
+        }, "|")
+    end
+
     local function write(result)
         table.sort(result.entries, function(left, right)
             if left.state ~= right.state then return left.state < right.state end
@@ -173,22 +228,112 @@ function Provider.configure(config, source, policy, bridge)
 
         local output = {}
         local function line(value) output[#output + 1] = value end
-        line("-- GENERATED FILE. Do not edit by hand.")
-        line("-- Sources: vanilla player, mod player, and zombie AnimSets ("
+        line("-- GENERATED FILE. Compact lazy-hydrated catalog ("
             .. tostring(#result.entries) .. " XML nodes; "
-            .. tostring(result.bridgeCount) .. " static player bridges)")
+            .. tostring(result.bridgeCount) .. " static player bridges).")
+        line("-- Entries hydrate lazily on first access to PNC.PlayerAnimationDebugCatalog.entries.")
         line("PNC = PNC or {}")
-        line("PNC.PlayerAnimationDebugCatalog = {")
+        line("")
+        line("local PACKED_ROWS = {")
+        for i = 1, #result.entries, 3 do
+            local chunk = {}
+            for j = i, math.min(i + 2, #result.entries) do
+                chunk[#chunk + 1] = packEntry(result.entries[j])
+            end
+            line("    " .. quote(table.concat(chunk, ";")) .. ",")
+        end
+        line("}")
+        line("")
+        line("local function optStr(v)")
+        line("    if v == \"-\" then return nil end")
+        line("    return v")
+        line("end")
+        line("")
+        line("local function decodeSubs(raw, k1, k2, k3)")
+        line("    local out = {}")
+        line("    if not raw or raw == \"\" then return out end")
+        line("    for item in string.gmatch(raw, \"[^~]+\") do")
+        line("        local row = {}")
+        line("        if k3 then")
+        line("            local a, b, c = string.match(item, \"^([^%^]*)%^([^%^]*)%^?(.*)$\")")
+        line("            if a ~= \"-\" then row[k1] = a end")
+        line("            if b ~= \"-\" then row[k2] = b end")
+        line("            if c ~= \"-\" then row[k3] = c end")
+        line("        else")
+        line("            local a, b = string.match(item, \"^([^%^]*)%^?(.*)$\")")
+        line("            if a ~= \"-\" then row[k1] = a end")
+        line("            if b ~= \"-\" then row[k2] = b end")
+        line("        end")
+        line("        out[#out + 1] = row")
+        line("    end")
+        line("    return out")
+        line("end")
+        line("")
+        line("local function unpackEntries()")
+        line("    local entries = {}")
+        line("    local f = {}")
+        line("    for i = 1, #PACKED_ROWS do")
+        line("        for rec in string.gmatch(PACKED_ROWS[i], \"[^;]+\") do")
+        line("            local n = 0")
+        line("            local pos = 1")
+        line("            while true do")
+        line("                local sep = string.find(rec, \"|\", pos, true)")
+        line("                n = n + 1")
+        line("                if sep then")
+        line("                    f[n] = string.sub(rec, pos, sep - 1)")
+        line("                    pos = sep + 1")
+        line("                else")
+        line("                    f[n] = string.sub(rec, pos)")
+        line("                    break")
+        line("                end")
+        line("            end")
+        line("            local state = f[2]")
+        line("            local folder = (f[4] == \"=\") and state or f[4]")
+        line("            local path = f[6]")
+        line("            local origPath = (f[7] == \"=\") and path or f[7]")
+        line("            entries[#entries + 1] = {")
+        line("                source = f[1],")
+        line("                state = state,")
+        line("                sourceState = f[3],")
+        line("                folder = folder,")
+        line("                file = f[5],")
+        line("                path = path,")
+        line("                originalPath = origPath,")
+        line("                extends = optStr(f[8]),")
+        line("                node = optStr(f[9]),")
+        line("                anim = optStr(f[10]),")
+        line("                looped = f[11] == \"1\",")
+        line("                speed = tonumber(f[12]),")
+        line("                playable = f[13] == \"1\",")
+        line("                transitionCount = tonumber(f[14]),")
+        line("                mode = f[15],")
+        line("                route = f[16],")
+        line("                compatibility = f[17],")
+        line("                fullBody = f[18] == \"1\",")
+        line("                action = optStr(f[19]),")
+        line("                emote = optStr(f[20]),")
+        line("                bridgeFile = optStr(f[21]),")
+        line("                bridgePath = optStr(f[22]),")
+        line("                unsupportedReason = optStr(f[23]),")
+        line("                conditions = decodeSubs(f[24], \"name\", \"kind\", \"value\"),")
+        line("                events = decodeSubs(f[25], \"name\", \"time\", \"parameter\"),")
+        line("                variables = decodeSubs(f[26], \"name\", \"kind\", \"value\"),")
+        line("            }")
+        line("        end")
+        line("    end")
+        line("    PACKED_ROWS = nil")
+        line("    return entries")
+        line("end")
+        line("")
+        line("local catalog = {")
         line("    generatedCount = " .. tostring(#result.entries) .. ",")
         line("    bridgeCount = " .. tostring(result.bridgeCount) .. ",")
         line("    fullBodyBridgeCount = "
             .. tostring(result.fullBodyBridgeCount) .. ",")
         line("    dedupe = {")
-        line("        zombieRowsRemoved = "
-            .. tostring(result.dedupedZombieRows) .. ",")
-        line("        zombieClipsRemoved = "
+        line("        [\"policy\"]=\"resolved zombie m_AnimName already playable from player catalog\", [\"zombieClipsRemoved\"]="
             .. tostring(result.dedupedZombieClipCount) .. ",")
-        line("        policy = \"resolved zombie m_AnimName already playable from player catalog\",")
+        line("        [\"zombieRowsRemoved\"]=" .. tostring(result.dedupedZombieRows) .. ",")
         line("    },")
         line("    sourceCounts = {")
         local sources = {}
@@ -196,75 +341,40 @@ function Provider.configure(config, source, policy, bridge)
             sources[#sources + 1] = sourceName
         end
         table.sort(sources)
+        local srcParts = {}
         for _, sourceName in ipairs(sources) do
-            line("        [" .. quote(sourceName) .. "] = "
-                .. tostring(result.sourceCounts[sourceName]) .. ",")
+            srcParts[#srcParts + 1] = "[" .. quote(sourceName) .. "]=" .. tostring(result.sourceCounts[sourceName]) .. ","
         end
+        line("        " .. table.concat(srcParts, " "))
         line("    },")
         line("    stateCounts = {")
         local states = {}
         for state in pairs(result.stateCounts) do states[#states + 1] = state end
         table.sort(states)
-        for _, state in ipairs(states) do
-            line("        [" .. quote(state) .. "] = "
-                .. tostring(result.stateCounts[state]) .. ",")
-        end
-        line("    },")
-        line("    entries = {")
-        for _, entry in ipairs(result.entries) do
-            line("        {")
-            line("            state = " .. quote(entry.state) .. ",")
-            line("            source = " .. quote(entry.source) .. ",")
-            line("            sourceState = " .. quote(entry.sourceState) .. ",")
-            line("            mode = " .. quote(entry.mode) .. ",")
-            line("            route = " .. quote(entry.route) .. ",")
-            line("            compatibility = " .. quote(entry.compatibility) .. ",")
-            line("            unsupportedReason = "
-                .. quote(entry.unsupportedReason) .. ",")
-            line("            folder = " .. quote(entry.folder) .. ",")
-            line("            file = " .. quote(entry.file) .. ",")
-            line("            path = " .. quote(entry.path) .. ",")
-            line("            originalPath = " .. quote(entry.originalPath) .. ",")
-            line("            bridgeFile = " .. quote(entry.bridgeFile) .. ",")
-            line("            bridgePath = " .. quote(entry.bridgePath) .. ",")
-            line("            extends = " .. quote(entry.extends) .. ",")
-            line("            node = " .. quote(entry.node) .. ",")
-            line("            anim = " .. quote(entry.anim) .. ",")
-            line("            action = " .. quote(entry.action) .. ",")
-            line("            emote = " .. quote(entry.emote) .. ",")
-            line("            fullBody = " .. tostring(entry.fullBody) .. ",")
-            line("            looped = " .. tostring(entry.looped) .. ",")
-            line("            speed = " .. tostring(entry.speed) .. ",")
-            line("            playable = " .. tostring(entry.playable) .. ",")
-            line("            transitionCount = "
-                .. tostring(entry.transitionCount) .. ",")
-            line("            variables = {")
-            for _, variable in ipairs(entry.variables or {}) do
-                line("                { name = " .. quote(variable.name)
-                    .. ", kind = " .. quote(variable.kind)
-                    .. ", value = " .. quote(variable.value) .. " },")
+        for i = 1, #states, 4 do
+            local parts = {}
+            for j = i, math.min(i + 3, #states) do
+                local st = states[j]
+                parts[#parts + 1] = "[" .. quote(st) .. "]=" .. tostring(result.stateCounts[st]) .. ","
             end
-            line("            },")
-            line("            conditions = {")
-            for _, condition in ipairs(entry.conditions or {}) do
-                line("                { name = " .. quote(condition.name)
-                    .. ", kind = " .. quote(condition.kind)
-                    .. ", value = " .. quote(condition.value) .. " },")
-            end
-            line("            },")
-            line("            events = {")
-            for _, event in ipairs(entry.events or {}) do
-                line("                { name = " .. quote(event.name)
-                    .. ", time = " .. quote(event.time)
-                    .. ", parameter = " .. quote(event.parameter) .. " },")
-            end
-            line("            },")
-            line("        },")
+            line("        " .. table.concat(parts, " "))
         end
         line("    },")
         line("}")
+        line("setmetatable(catalog, {")
+        line("    __index = function(self, key)")
+        line("        if key == \"entries\" then")
+        line("            local list = unpackEntries()")
+        line("            rawset(self, \"entries\", list)")
+        line("            return list")
+        line("        end")
+        line("        return nil")
+        line("    end,")
+        line("})")
         line("")
+        line("PNC.PlayerAnimationDebugCatalog = catalog")
         line("return PNC.PlayerAnimationDebugCatalog")
+        line("")
 
         local outputFile = assert(io.open(config.outputPath, "wb"))
         outputFile:write(table.concat(output, "\n"))

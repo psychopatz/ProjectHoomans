@@ -446,4 +446,3 @@ function Suicide.OnBondedNPCDeath(deceasedRecord, at, opts)
     end)
     return triggered
 end
-

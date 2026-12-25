@@ -330,4 +330,3 @@ function Provider.RollbackAssignment(intent, assignment, reason)
     end
     return true
 end
-
