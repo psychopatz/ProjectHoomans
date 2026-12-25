@@ -11,9 +11,8 @@ PNC.ConvoEngine.DialogueBeats = Beats
 local OBJECT_SCAN_INTERVAL_MS = 15000
 local GLOBAL_OBJECT_BEAT_COOLDOWN_MS = 45000
 local OBJECT_SCAN_RADIUS = 3
-local DEVICE_TEXT_DEBOUNCE_MS = 8000
 local DEVICE_TEXT_RADIUS = 12
-local MAX_DEVICE_BUCKETS = 32
+local _deviceText = nil
 
 local objectHooksById = {}
 local objectHookList = {}
@@ -22,8 +21,6 @@ local objectHookCooldowns = {}
 local deviceHooksById = {}
 local deviceHookList = {}
 local deviceHookCooldowns = {}
-local deviceTextBuckets = {}
-local deviceTextBucketCount = 0
 
 local nextObjectScanAt = 0
 local globalObjectBeatCooldownUntil = 0
@@ -65,8 +62,11 @@ local function safeSort(list, cmp)
     return list
 end
 
-local function rebuildSorted(byId)
-    local list = {}
+local function rebuildSorted(byId, target)
+    local list = target or {}
+    for i = #list, 1, -1 do
+        list[i] = nil
+    end
     for _, hook in pairs(byId) do
         list[#list + 1] = hook
     end
@@ -108,7 +108,7 @@ function Beats.RegisterObjectBeatHook(id, spec)
         matches = spec.matches,
         evaluate = spec.evaluate,
     }
-    objectHookList = rebuildSorted(objectHooksById)
+    objectHookList = rebuildSorted(objectHooksById, objectHookList)
     return true
 end
 
@@ -117,7 +117,7 @@ function Beats.UnregisterObjectBeatHook(id)
     if not objectHooksById[id] then return false end
     objectHooksById[id] = nil
     objectHookCooldowns[id] = nil
-    objectHookList = rebuildSorted(objectHooksById)
+    objectHookList = rebuildSorted(objectHooksById, objectHookList)
     return true
 end
 
@@ -145,7 +145,7 @@ function Beats.RegisterDeviceTextHook(id, spec)
         matches = spec.matches,
         evaluate = spec.evaluate,
     }
-    deviceHookList = rebuildSorted(deviceHooksById)
+    deviceHookList = rebuildSorted(deviceHooksById, deviceHookList)
     return true
 end
 
@@ -154,7 +154,7 @@ function Beats.UnregisterDeviceTextHook(id)
     if not deviceHooksById[id] then return false end
     deviceHooksById[id] = nil
     deviceHookCooldowns[id] = nil
-    deviceHookList = rebuildSorted(deviceHooksById)
+    deviceHookList = rebuildSorted(deviceHooksById, deviceHookList)
     return true
 end
 
@@ -203,7 +203,7 @@ function Beats.GetWorldObjectAuditState(at)
     return {
         nextObjectScanRemainingMs = math.max(0, nextObjectScanAt - now),
         globalCooldownRemainingMs = math.max(0, globalObjectBeatCooldownUntil - now),
-        deviceTextBucketCount = deviceTextBucketCount,
+        deviceTextBucketCount = _deviceText and _deviceText.getBucketCount() or 0,
     }
 end
 
@@ -386,196 +386,19 @@ function Beats.CheckNearbyWorldObjects(now)
     return false
 end
 
-local function isDeviceBucketDebounced(x, y, now)
-    local key = tostring(math.floor(x / 6)) .. ":" .. tostring(math.floor(y / 6))
-    local last = deviceTextBuckets[key]
-    return last ~= nil and now >= last and (now - last) < DEVICE_TEXT_DEBOUNCE_MS
-end
-
-local function markDeviceBucket(x, y, now)
-    local key = tostring(math.floor(x / 6)) .. ":" .. tostring(math.floor(y / 6))
-    local last = deviceTextBuckets[key]
-    if last == nil then
-        deviceTextBucketCount = deviceTextBucketCount + 1
-        if deviceTextBucketCount > MAX_DEVICE_BUCKETS then
-            deviceTextBuckets = {}
-            deviceTextBucketCount = 1
-        end
-    end
-    deviceTextBuckets[key] = now
-    return true
-end
-
-local function resolveDevicePosition(x, y, z, device)
-    local nx, ny, nz = tonumber(x), tonumber(y), tonumber(z) or 0
-    -- WaveSignalDevice.AddDeviceText passes (-1, -1, -1) for handheld and car radios.
-    if (not nx or not ny) or (nx == -1 and ny == -1) then
-        local vx, vy, vz = nil, nil, nil
-        if device then
-            local veh = safeCall(device, "getVehicle")
-            if veh then
-                vx = tonumber(safeCall(veh, "getX"))
-                vy = tonumber(safeCall(veh, "getY"))
-                vz = tonumber(safeCall(veh, "getZ")) or 0
-            else
-                local dx = tonumber(safeCall(device, "getX"))
-                local dy = tonumber(safeCall(device, "getY"))
-                if dx and dy and not (dx == -1 and dy == -1) then
-                    vx, vy, vz = dx, dy, tonumber(safeCall(device, "getZ")) or 0
-                end
-            end
-        end
-        if not vx or not vy then
-            local core = PNC.Core
-            if core and type(core.ForEachPlayer) == "function" then
-                core.ForEachPlayer(function(p)
-                    if vx or not p then return end
-                    local px = p.getX and tonumber(p:getX())
-                    local py = p.getY and tonumber(p:getY())
-                    if px and py then
-                        vx, vy = px, py
-                        vz = p.getZ and tonumber(p:getZ()) or 0
-                    end
-                end)
-            end
-        end
-        nx, ny, nz = vx, vy, vz or 0
-    end
-    return nx, ny, nz
-end
-
-function Beats.OnDeviceTextEvent(guid, codes, x, y, z, line, device, now)
-    local audit = type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true
-    if #deviceHookList == 0 or device == nil then
-        return false, "device_text_unhandled"
-    end
-    local text = tostring(line or "")
-    if text == "" then
-        return false, "device_text_empty"
-    end
-    local nx, ny, nz = resolveDevicePosition(x, y, z, device)
-    if not nx or not ny then
-        if audit then
-            Beats.AuditLog("device_text", { "ok=false", "reason=device_text_position_missing" })
-        end
-        return false, "device_text_position_missing"
-    end
-    now = nowMs(now)
-    -- Award player-parity media XP on every unique skill-code line before
-    -- dialogue debouncing so companions learn from TV/VHS just like the player.
-    if type(codes) == "string" and codes ~= ""
-        and type(Beats.AwardNearbyCompanionMediaXP) == "function"
-    then
-        Beats.AwardNearbyCompanionMediaXP(guid, codes, nx, ny, nz, device, text)
-    end
-    if isDeviceBucketDebounced(nx, ny, now) then
-        return false, "device_text_debounced"
-    end
-    -- O(1) player-perceived reality gate: skip TVs/radios in distant empty houses
-    -- that no active player can hear.
-    if type(Beats.IsNearAnyPlayer) == "function"
-        and not Beats.IsNearAnyPlayer(nx, ny, 18)
-    then
-        return false, "device_text_out_of_player_range"
-    end
-
-    local anchor, partner, third, fourth, teamKey = nil, nil, nil, nil, nil
-    local Dir = PNC.ConvoEngine and PNC.ConvoEngine.ConversationDirector or nil
-    if type(Beats.FindCalmGroupsNearPoint) == "function" then
-        local groups = Beats.FindCalmGroupsNearPoint(nx, ny, DEVICE_TEXT_RADIUS, now, 1)
-        if type(groups) == "table" and groups[1] and type(groups[1].members) == "table" then
-            local m = groups[1].members
-            if Dir and type(Dir.ResolveVoiceProfile) == "function" and #m > 1 then
-                local sorted = {}
-                for mi = 1, #m do sorted[mi] = m[mi] end
-                _sortDir, _sortNow = Dir, now
-                safeSort(sorted, compareMemberChat)
-                _sortDir = nil
-                m = sorted
-            end
-            teamKey = groups[1].teamKey
-            anchor, partner, third, fourth = m[1], m[2], m[3], m[4]
-        end
-    end
-    if not anchor and type(Beats.FindCalmSpeakerNearPoint) == "function" then
-        anchor, partner = Beats.FindCalmSpeakerNearPoint(nx, ny, DEVICE_TEXT_RADIUS, now)
-    end
-    -- Fallback: if squad has an active skirmish flag from a teammate outside,
-    -- still allow a nearby non-fighting NPC standing by the TV/radio to react.
-    if not anchor and PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
-        local nearList = PNC.SpatialIndex.QueryNPCs(nx, ny, DEVICE_TEXT_RADIUS) or {}
-        local idle = {}
-        for i = 1, #nearList do
-            local r = nearList[i]
-            local rt = type(r) == "table" and type(r.runtime) == "table" and r.runtime or nil
-            if type(r) == "table" and r.alive ~= false and r.id ~= nil
-                and (not rt or (rt.target == nil and rt.attackAction == nil))
-            then
-                idle[#idle + 1] = r
-            end
-        end
-        if #idle > 0 then
-            if Dir and type(Dir.ResolveVoiceProfile) == "function" and #idle > 1 then
-                _sortDir, _sortNow = Dir, now
-                safeSort(idle, compareMemberChat)
-                _sortDir = nil
-            end
-            anchor, partner, third, fourth = idle[1], idle[2], idle[3], idle[4]
-            local perc = PNC.Perception
-            teamKey = tostring((perc and perc.GetTeamKey and perc.GetTeamKey(anchor)) or anchor.id)
-        end
-    end
-    if not anchor then
-        if audit then
-            Beats.AuditLog("device_text", {
-                "x=" .. tostring(math.floor(nx)),
-                "y=" .. tostring(math.floor(ny)),
-                "ok=false",
-                "reason=no_calm_speaker",
-            })
-        end
-        return false, "no_calm_speaker"
-    end
-
-    local ctx = buildContext(anchor, partner, now)
-    ctx.third = third
-    ctx.fourth = fourth
-    ctx.teamKey = teamKey
-    for i = 1, #deviceHookList do
-        local h = deviceHookList[i]
-        if now >= (tonumber(deviceHookCooldowns[h.id]) or 0) then
-            local okM, matched = pcall(h.matches, device, text, nx, ny, nz, anchor, ctx, codes, guid)
-            if okM and matched == true then
-                local okE, plan = pcall(h.evaluate, device, text, nx, ny, nz, anchor, partner, ctx, codes, guid)
-                if okE and type(plan) == "table" and (plan.opening or plan.replies) then
-                    markDeviceBucket(nx, ny, now)
-                    deviceHookCooldowns[h.id] = now + h.cooldownMs
-                    local tid, openOk = Beats.StartThread(plan, now, ctx)
-                    if audit then
-                        Beats.AuditLog("device_text", {
-                            "hook=" .. tostring(h.id),
-                            "anchor=" .. tostring(anchor.id or ""),
-                            "threadID=" .. tostring(tid or "nil"),
-                            "openingDelivered=" .. tostring(openOk == true),
-                            "ok=true",
-                        })
-                    end
-                    return true, h.id
-                end
-            end
-        end
-    end
-    if audit then
-        Beats.AuditLog("device_text", {
-            "x=" .. tostring(math.floor(nx)),
-            "y=" .. tostring(math.floor(ny)),
-            "anchor=" .. tostring(anchor.id or ""),
-            "ok=false",
-            "reason=no_matching_device_hook",
-        })
-    end
-    return false, "no_matching_device_hook"
-end
+local DeviceText = require "PNC/ConvoEngine/Beats/PNC_SemanticBeats_WorldObjects_DeviceText"
+_deviceText = DeviceText.attach(Beats, {
+    deviceHookList = deviceHookList,
+    deviceHookCooldowns = deviceHookCooldowns,
+    safeCall = safeCall,
+    safeSort = safeSort,
+    nowMs = nowMs,
+    buildContext = buildContext,
+    compareMemberChat = compareMemberChat,
+    setSortContext = function(dir, now)
+        _sortDir, _sortNow = dir, now
+    end,
+})
 
 function Beats.ResetWorldObjectRuntime()
     nextObjectScanAt = 0
@@ -584,9 +407,8 @@ function Beats.ResetWorldObjectRuntime()
     lastScanAnchorOrder = {}
     Beats.WorldObjectGridScans = 0
     objectHookCooldowns = {}
-    deviceHookCooldowns = {}
-    deviceTextBuckets = {}
-    deviceTextBucketCount = 0
+    for k in pairs(deviceHookCooldowns) do deviceHookCooldowns[k] = nil end
+    _deviceText.reset()
 end
 
 local function onDeviceText(guid, codes, x, y, z, line, device)

@@ -2827,6 +2827,10 @@ T.suite("semantics_convo_engine.semantics_convo_engine_charlie", function()
             "ProjectHoomans",
             "server",
             "PNC/ConvoEngine/PNC_SemanticCombatReactionService.lua"
+        ) .. "\n" .. T.read(
+            "ProjectHoomans",
+            "server",
+            "PNC/ConvoEngine/PNC_SemanticCombatReactionService_Delivery.lua"
         )
         local catalog = T.read(
             "ProjectHoomans",

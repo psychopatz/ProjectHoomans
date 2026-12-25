@@ -3435,7 +3435,7 @@
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
         "start": 425,
-        "end": 760
+        "end": 768
       }
     ],
     "animation_debug_snapshot_gate": [
@@ -3448,29 +3448,29 @@
     "animation_driver_unification": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 762,
-        "end": 890
+        "start": 770,
+        "end": 898
       }
     ],
     "animation_native_ownership": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 892,
-        "end": 966
+        "start": 900,
+        "end": 974
       }
     ],
     "animation_packs_and_props": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 968,
-        "end": 1123
+        "start": 976,
+        "end": 1131
       }
     ],
     "animation_scene_debug": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 1125,
-        "end": 1350
+        "start": 1133,
+        "end": 1358
       }
     ],
     "animation_scene_debug_routes": [
@@ -3483,29 +3483,29 @@
     "animation_scene_id_integrity": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 1352,
-        "end": 1591
+        "start": 1360,
+        "end": 1599
       }
     ],
     "animation_scenes": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 1593,
-        "end": 2167
+        "start": 1601,
+        "end": 2175
       }
     ],
     "animation_studio": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 2169,
-        "end": 2244
+        "start": 2177,
+        "end": 2252
       }
     ],
     "animation_trace": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 2246,
-        "end": 2606
+        "start": 2254,
+        "end": 2614
       }
     ],
     "anti_swarm_avoid_and_toggleable_dont_attack_mode": [
@@ -4239,8 +4239,8 @@
     "client_animation_authority": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 2608,
-        "end": 3170
+        "start": 2616,
+        "end": 3178
       }
     ],
     "client_body_cleanup": [
@@ -4765,7 +4765,7 @@
       {
         "file": "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
         "start": 253,
-        "end": 282
+        "end": 283
       }
     ],
     "companion_target_scope": [
@@ -5465,7 +5465,7 @@
       {
         "file": "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
         "start": 174,
-        "end": 197
+        "end": 199
       }
     ],
     "dirty_driven_flee_rescue_single_claimer_and_safe_drop": [
@@ -6381,8 +6381,8 @@
     "injury_observation_scene": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 3172,
-        "end": 3304
+        "start": 3180,
+        "end": 3312
       }
     ],
     "injury_pain_reaction": [
@@ -6739,7 +6739,7 @@
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
         "start": 1960,
-        "end": 2142
+        "end": 2146
       }
     ],
     "live_to_abstract_comove_parity": [
@@ -6787,15 +6787,15 @@
     "local_body_reuse": [
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
-        "start": 2144,
-        "end": 2220
+        "start": 2148,
+        "end": 2224
       }
     ],
     "local_npc_collection": [
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
-        "start": 2222,
-        "end": 2295
+        "start": 2226,
+        "end": 2299
       }
     ],
     "lumber_behavior": [
@@ -6871,8 +6871,8 @@
     "manual_activity_commands": [
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
-        "start": 2297,
-        "end": 2719
+        "start": 2301,
+        "end": 2723
       }
     ],
     "map_actor_companion_palette": [
@@ -8229,15 +8229,15 @@
     "player_animation_catalog": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 3306,
-        "end": 3537
+        "start": 3314,
+        "end": 3545
       }
     ],
     "player_animation_debug": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 3539,
-        "end": 3849
+        "start": 3547,
+        "end": 3857
       }
     ],
     "player_assault_and_looter_dialogue": [
@@ -8439,8 +8439,8 @@
     "presentation_animation": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 3851,
-        "end": 3971
+        "start": 3859,
+        "end": 3979
       }
     ],
     "proactive_swarm_surround_peel_and_threat_aware_escape": [
@@ -9182,7 +9182,7 @@
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
         "start": 2804,
-        "end": 2894
+        "end": 2898
       }
     ],
     "semantic_combat_banter_b0_routing": [
@@ -10070,8 +10070,8 @@
     "server_presentation_animation": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 3973,
-        "end": 4077
+        "start": 3981,
+        "end": 4085
       }
     ],
     "server_tick_safety": [
@@ -10518,8 +10518,8 @@
     "survival_animation_sequences": [
       {
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-        "start": 4079,
-        "end": 4427
+        "start": 4087,
+        "end": 4435
       }
     ],
     "survivor_world_affiliation_restart": [
@@ -11499,14 +11499,14 @@
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
         "start": 907,
-        "end": 1019
+        "end": 1023
       }
     ],
     "world_save_coordinator": [
       {
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
-        "start": 1021,
-        "end": 1117
+        "start": 1025,
+        "end": 1121
       }
     ],
     "world_unification_perf": [
@@ -11519,8 +11519,8 @@
     "zero_cooldown_and_floor_burn_on_drop_sp_and_mp": [
       {
         "file": "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
-        "start": 199,
-        "end": 269
+        "start": 201,
+        "end": 271
       }
     ],
     "zero_empty_bubbles_and_faction_logging_reconciliation": [

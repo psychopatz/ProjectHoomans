@@ -1007,6 +1007,10 @@ T.suite("persistence_storage.persistence_storage_charlie", function()
             "ProjectHoomans",
             "server",
             "PNC/Server/PNC_PersistenceCoordinator.lua"
+        ) .. "\n" .. T.read(
+            "ProjectHoomans",
+            "server",
+            "PNC/Server/PNC_PersistenceCoordinator_Pump.lua"
         )
         local retirePos = coordinator:find(
             "RetireLiveBodiesForWorldSave", 1, true

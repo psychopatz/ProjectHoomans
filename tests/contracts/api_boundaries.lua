@@ -240,6 +240,7 @@ T.suite("hoomans.api_boundaries", function()
             providers .. "PNC_AbstractTraversal_Destinations.lua"
         )
         local travel = T.read(providers .. "PNC_AbstractTraversal_Travel.lua")
+            .. "\n" .. T.read(providers .. "PNC_AbstractTraversal_Arrival.lua")
         local batches = entry
 
         T.contains(entry, "PNC.AbstractTraversal.Internal",
@@ -6000,6 +6001,10 @@ T.suite("hoomans.api_boundaries", function()
         local killBridge = serverHooks
         local reactionService = T.read("ProjectHoomans", "server",
             "PNC/ConvoEngine/PNC_SemanticCombatReactionService.lua")
+            .. "\n" .. T.read("ProjectHoomans", "server",
+            "PNC/ConvoEngine/PNC_SemanticCombatReactionService_Delivery.lua")
+            .. "\n" .. T.read("ProjectHoomans", "server",
+            "PNC/ConvoEngine/PNC_SemanticCombatReactionService_HumanEvents.lua")
         local clientKill = T.read("ProjectHoomans", "server",
             "PNC/Social/SocialEventHooks/PNC_SocialEventHooks_ClientKill.lua")
         local socialTransport = T.read("ProjectHoomans", "shared",

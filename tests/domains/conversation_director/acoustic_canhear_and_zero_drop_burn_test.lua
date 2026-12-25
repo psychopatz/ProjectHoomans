@@ -193,6 +193,8 @@ T.suite("conversation_director.acoustic_canhear_and_zero_drop_burn", function()
         T.contains(alarmSrc, 'event = "world.house_alarm"', "HouseAlarm emits grounded rumor into Core Gossip")
         T.contains(alarmSrc, 'acousticClass = "shout"', "HouseAlarm & alarm-ended use shout audibility")
         local coSrc = T.read("ProjectHoomans", "server", "PNC/Tasking/Autonomy/PNC_CoPresenceService.lua")
+            .. "\n" .. T.read("ProjectHoomans", "server", "PNC/Tasking/Autonomy/PNC_CoPresenceService_Topics.lua")
+            .. "\n" .. T.read("ProjectHoomans", "server", "PNC/Tasking/Autonomy/PNC_CoPresenceService_Ambient.lua")
         T.contains(coSrc, "pickFreshCoreGossip", "CoPresenceService gates world gossip on Core Gossip PickFreshRumor")
     end)
 

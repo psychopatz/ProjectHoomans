@@ -2088,6 +2088,10 @@ T.suite("presence_body.presence_body_delta", function()
             "ProjectHoomans",
             "shared",
             "PNC/Core/Presence/PNC_Presence/PNC_Presence_Materialize.lua"
+        ) .. "\n" .. T.read(
+            "ProjectHoomans",
+            "shared",
+            "PNC/Core/Presence/PNC_Presence/PNC_Presence_MaterializeStages.lua"
         )
         T.contains(materializeSource, "EnsureLiveShellIdentityToken",
             "normal/rebound materialization does not stamp live-shell token")

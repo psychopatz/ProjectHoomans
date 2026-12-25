@@ -432,6 +432,10 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
             PLAYER_ROOT .. "PNC_AnimationDebugPlayer_Track.lua"
         local EQUIPMENT_FILE =
             PLAYER_ROOT .. "PNC_AnimationDebugPlayer_Equipment.lua"
+        local PLAYBACK_FILE =
+            PLAYER_ROOT .. "PNC_AnimationDebugPlayer_Playback.lua"
+        local RUNTIME_FILE =
+            PLAYER_ROOT .. "PNC_AnimationDebugPlayer_Runtime.lua"
 
         local now = 1000
         local pipelineCalls = {}
@@ -549,6 +553,10 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
                 T.load(TRACK_FILE)
             elseif name == "PNC/Debug/PNC_AnimationDebugPlayer_Equipment" then
                 T.load(EQUIPMENT_FILE)
+            elseif name == "PNC/Debug/PNC_AnimationDebugPlayer_Playback" then
+                T.load(PLAYBACK_FILE)
+            elseif name == "PNC/Debug/PNC_AnimationDebugPlayer_Runtime" then
+                T.load(RUNTIME_FILE)
             end
             return true
         end
