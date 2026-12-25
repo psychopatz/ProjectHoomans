@@ -716,6 +716,22 @@ function Budget.GetItemPricing(fullType, options)
         end
     end
 
+    if not blacklisted and type(details) == "table" then
+        local tagLists = { details.tags, details.expandedTags }
+        for l = 1, 2 do
+            local arr = tagLists[l]
+            if type(arr) == "table" then
+                for i = 1, #arr do
+                    if arr[i] == "Trade.Unsellable" then
+                        blacklisted = true
+                        break
+                    end
+                end
+            end
+            if blacklisted then break end
+        end
+    end
+
     local cosmeticFree = isCosmeticClothingItem(fullType, scriptItem, details)
     if marketPrice == nil then
         marketPrice = cosmeticFree and 0 or fallbackItemPrice(fullType, scriptItem)
