@@ -1,5 +1,5 @@
 -- Portrait selection/lifecycle for the shared browser, including roster members.
-local Zoom = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringPreviewZoom"
+local PreviewHelpers = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringPreviewHelpers"
 local Explorer, UI = ISPNCNPCAuthoringItemExplorer, PsychopatzCore.UI
 local L = UI.Layout
 local function tr(k, fallback) return PNC.Translation.GetKey(k, fallback) end
@@ -15,7 +15,7 @@ function Explorer:buildExplorerPortraitControls()
     self.portraitCaption = ISLabel:new(0, 0, 24, '', .9, .95, .95, 1, UIFont.Small, true)
     self.portraitCaption:initialise(); self:addChild(self.portraitCaption)
     self.previewIndex, self.previewCount = 1, 1
-    if self.preview then self.previewZoom = Zoom.Build(self, self.preview) end
+    if self.preview then self.previewZoom = PreviewHelpers.BuildZoom(self, self.preview) end
 end
 function Explorer:refreshExplorerPortrait(item)
     if self.previewItemID ~= (item and item.id) then self.previewIndex = 1 end
@@ -65,7 +65,7 @@ function Explorer:layoutExplorerPortrait(x, y, side, height, h, gap)
     self.portraitCaption.tooltip = caption
     L.SetBounds(self.portraitCaption, x + inset, captionY, math.max(1, side - inset * 2), h)
     if self.previewZoom then
-        Zoom.Layout(self.previewZoom, x, captionY + h + gap, side, h, gap, visible)
+        PreviewHelpers.LayoutZoom(self.previewZoom, x, captionY + h + gap, side, h, gap, visible)
     end
     if visible then return captionY + 2 * (h + gap), math.max(1, height - portraitHeight - 2 * h - 3 * gap) end
     return y, height

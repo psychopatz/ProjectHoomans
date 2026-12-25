@@ -1,6 +1,6 @@
 -- Preview framing is presentation state, never an authored NPC mutation.
 local Window = ISPNCNPCAuthoringEditor
-local Weapon = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringWeaponPreview"
+local PreviewHelpers = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringPreviewHelpers"
 
 local function stowedItems(equipment, heldPrimary)
     local gear = PNC.Equipment
@@ -61,7 +61,7 @@ function Window:syncPortraitView(force, resetBodyView)
             local gear = PNC.Equipment
             local primary = spec.equipment and spec.equipment.primaryFullType
             local item = primary and gear and gear.CreateItem(primary)
-            self.loadoutWeaponPose = Weapon.Describe(item)
+            self.loadoutWeaponPose = PreviewHelpers.DescribeWeapon(item)
             self.loadoutHandItems = self.loadoutWeaponPose and { primary = item } or nil
             self.stowedPortraitItems = stowedItems(spec.equipment, self.loadoutHandItems)
             self.stowedPortraitKey = spec.key

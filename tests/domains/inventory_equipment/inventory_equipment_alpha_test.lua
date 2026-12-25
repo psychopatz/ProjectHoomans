@@ -3261,13 +3261,8 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         }, player, {})
         T.equal(#stackedRows, 0, "counted stacks are safely disabled for trade")
 
-        PNC.InventoryTransferEndpoint = {}
-        local Endpoint = T.load(
-            "ProjectHoomans",
-            "client",
-            "PNC/UI/Inventory/PNC_InventoryTransferEndpoint/_Trade.lua"
-        )
-        local endpoint = Endpoint.Trade("trader-kestrel", {
+        local CoreTradeEndpoint = require "PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint"
+        local endpoint = CoreTradeEndpoint.New("trader-kestrel", {
             snapshot = {
                 items = {
                     { fullType = "Base.Bandage", quantity = 1,

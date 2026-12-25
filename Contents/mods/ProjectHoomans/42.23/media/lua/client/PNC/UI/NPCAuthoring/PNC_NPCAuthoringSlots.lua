@@ -4,8 +4,8 @@ PNC.NPCAuthoringSlots = PNC.NPCAuthoringSlots or {}
 local Slots = PNC.NPCAuthoringSlots
 local Catalog = PNC.NPCAuthoringCatalog
 local function tr(key, fallback) return PNC.Translation.GetKey(key, fallback) end
-local Parts = require 'PNC/UI/NPCAuthoring/PNC_NPCAuthoringBodyParts'
-Slots.Group, Slots.Groups = Parts.Group, Parts.All
+local PreviewHelpers = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringPreviewHelpers"
+Slots.Group, Slots.Groups = PreviewHelpers.BodyPartGroup, PreviewHelpers.AllBodyParts
 local nativeNames, nativeCount, nativeGroup = {}, -1, nil
 local function translationName(location)
     local group = BodyLocations and BodyLocations.getGroup and BodyLocations.getGroup('Human')

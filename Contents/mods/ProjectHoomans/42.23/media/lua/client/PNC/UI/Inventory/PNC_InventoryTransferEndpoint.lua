@@ -167,7 +167,14 @@ function Endpoint.LocalDraft(draft)
 end
 end
 require "PNC/UI/Inventory/PNC_InventoryTransferEndpoint/_NPC"
-require "PNC/UI/Inventory/PNC_InventoryTransferEndpoint/_Trade"
+do -- [folded from _Trade]
+local CoreTradeEndpoint = require "PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint"
+local Endpoint = PNC.InventoryTransferEndpoint
+
+function Endpoint.Trade(traderID, options)
+    return CoreTradeEndpoint.New(traderID, options)
+end
+end
 do -- [folded from _Storage]
 local Endpoint = PNC.InventoryTransferEndpoint
 local Helpers = require "PNC/UI/Inventory/PNC_InventoryTransferEndpoint/_Common"

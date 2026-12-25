@@ -1,6 +1,7 @@
 -- Domain registration: UI. Ordered startup only; no gameplay policy.
 require "PNC/UI/Map/PNC_MapLayerRegistry"
-require "PNC/UI/Map/PNC_MapHoomansMenu"
+PNC = PNC or {}
+PNC.MapHoomansMenu = require "PsychopatzCore/UI/Map/PsychopatzMapToolsMenu"
 require "PNC/UI/Map/PNC_MapDisplaySettings"
 require "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
 require "PNC/UI/Factions/PNC_FactionPresentation"

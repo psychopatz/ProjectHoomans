@@ -316,8 +316,8 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
 
         local FILE = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
             .. "PNC_MapDisplaySettings.lua"
-        local MENU = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
-            .. "PNC_MapHoomansMenu.lua"
+        local MENU = T.path("PsychopatzCore", "client", "PsychopatzCore/UI/Map/")
+            .. "PsychopatzMapToolsMenu.lua"
 
         package.preload["ISUI/Maps/ISWorldMap"] = function() return true end
         package.preload["ISUI/ISButton"] = function() return true end
@@ -395,7 +395,7 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         package.preload["ISUI/ISContextMenu"] = function() return ISContextMenu end
 
         PNC = {}
-        T.load(MENU)
+        PNC.MapHoomansMenu = T.load(MENU)
         T.load(FILE)
 
         local map = {
@@ -450,8 +450,8 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
             { "PsychopatzCore", "common" },
         })
 
-        local FILE = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
-            .. "PNC_MapHoomansMenu.lua"
+        local FILE = T.path("PsychopatzCore", "client", "PsychopatzCore/UI/Map/")
+            .. "PsychopatzMapToolsMenu.lua"
 
         ISPanel = {}
         function ISPanel:derive()
@@ -528,7 +528,7 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         end
 
         PNC = {}
-        T.load(FILE)
+        PNC.MapHoomansMenu = T.load(FILE)
         local Menu = PNC.MapHoomansMenu
         local activated = false
         T.truthy(Menu.Register("future_tool", {
@@ -704,8 +704,8 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
             .. "PNC_MapTracking.lua"
         local UI = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
             .. "PNC_MapTrackingRuntime.lua"
-        local MENU = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
-            .. "PNC_MapHoomansMenu.lua"
+        local MENU = T.path("PsychopatzCore", "client", "PsychopatzCore/UI/Map/")
+            .. "PsychopatzMapToolsMenu.lua"
 
         local tickHandlers = {}
         local resetHandlers = {}
@@ -889,7 +889,7 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
             },
         }
 
-        T.load(MENU)
+        PNC.MapHoomansMenu = T.load(MENU)
         T.load(SERVICE)
         T.load(UI)
         local Tracking = PNC.MapTracking

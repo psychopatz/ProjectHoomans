@@ -1,4 +1,4 @@
-local Zoom = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringPreviewZoom"
+local PreviewHelpers = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringPreviewHelpers"
 
 local Explorer = ISPNCNPCAuthoringItemExplorer
 local UI = PsychopatzCore.UI
@@ -69,7 +69,7 @@ function Explorer:openVariantDialog()
         end
         portrait:setViewRegion('body')
         portrait:setViewRegion(self.preview and self.preview:getViewRegion() or 'body', false, true)
-        Zoom.Layout(Zoom.Build(dialog, portrait), x, height - h - gap, portraitWidth, h, gap, true)
+        PreviewHelpers.LayoutZoom(PreviewHelpers.BuildZoom(dialog, portrait), x, height - h - gap, portraitWidth, h, gap, true)
     end
     local function showVariant()
         if not dialog.portrait then return end

@@ -160,8 +160,8 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
         })
 
         local ROOT = T.path("ProjectHoomans", "root", "")
-        local MENU = T.path("ProjectHoomans", "client", "PNC/UI/Map/")
-            .. "PNC_MapHoomansMenu.lua"
+        local MENU = T.path("PsychopatzCore", "client", "PsychopatzCore/UI/Map/")
+            .. "PsychopatzMapToolsMenu.lua"
 
         ISPanel = {}
         function ISPanel:derive()
@@ -251,7 +251,8 @@ T.suite("abstract_world_travel.abstract_world_travel_charlie", function()
                 getScreenHeight = function() return 720 end }
         end
 
-        T.load(MENU)
+        PNC = PNC or {}
+        PNC.MapHoomansMenu = T.load(MENU)
         T.load(ROOT .. "client/PNC/UI/Map/PNC_MapRawEntityDebug.lua")
         local debugTools = PsychopatzCore.DebugHub.tools
         local map = { children = {}, addChild = ISPanel.addChild }

@@ -1,7 +1,7 @@
 -- Capture only visited picker items. Preview and confirmation share that exact
 -- native visual choice, while preparation remains a read-only draft transaction.
 local Window = ISPNCNPCAuthoringEditor
-local Weapon = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringWeaponPreview"
+local PreviewHelpers = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringPreviewHelpers"
 local Catalog = PNC.NPCAuthoringCatalog
 local Variants = require "PNC/UI/NPCAuthoring/PNC_NPCAuthoringItemVariants"
 local function slotKey(id)
@@ -110,7 +110,7 @@ function Window:loadoutPickerCallbacks(slot, allowed)
             local spec = model.BuildPortraitSpec(draft, record)
             if spec and slot.kind == 'held' then
                 spec.previewHandItems = { [slot.id] = selection.native }
-                spec.previewWeaponPose = slot.weapon and Weapon.Describe(selection.native) or nil
+                spec.previewWeaponPose = slot.weapon and PreviewHelpers.DescribeWeapon(selection.native) or nil
             elseif spec and slot.kind == 'worn' then
                 showSelectedVisual(spec, slot, selection)
             end
