@@ -55,7 +55,7 @@ function Generator.GetArchetypeWeights(sectorID, worldAge)
                 globalCounts[g.groupType] = (globalCounts[g.groupType] or 0) + 1
             end
         end
-        local weights = popReg.ComputeWeights("group", {
+        return popReg.ComputeWeights("group", {
             worldAgeHours = worldAge,
             shareOverrides = sandboxShares,
             sectorCounts = counts,
@@ -63,18 +63,6 @@ function Generator.GetArchetypeWeights(sectorID, worldAge)
             ageWeights = age,
             hostileMultiplier = hostileMult,
         })
-        if Config.GROUP_ARCHETYPE_WEIGHTS and Config.GROUP_ARCHETYPE_WEIGHTS.WANDERER
-            and weights.WANDERER == nil
-        then
-            local wBase = sandboxShares
-                and ((tonumber(sandboxShares.REFUGEE) or 0) * 0.5)
-                or Config.GROUP_ARCHETYPE_WEIGHTS.WANDERER
-            if wBase > 0 then
-                weights.WANDERER = math.max(0.01, wBase * age.established)
-                    / (1 + (counts.WANDERER or 0) * 1.75)
-            end
-        end
-        return weights
     end
     return {}
 end
