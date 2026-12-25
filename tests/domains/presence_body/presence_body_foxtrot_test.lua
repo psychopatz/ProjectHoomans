@@ -1911,18 +1911,15 @@ T.suite("presence_body.presence_body_foxtrot", function()
     T.test("npc_type_palette", function()
         -- uses shared kernel T
         local FILE =
-            T.path("ProjectHoomans", "client", "PNC/UI/")
+            T.path("ProjectHoomans", "client", "PNC/Presentation/")
             .. "PNC_NPCTypePalette.lua"
 
         PNC = {
             Const = { ORDER_FOLLOW = "follow" },
         }
 
-        local legacy = T.load(FILE)
-
-        local Palette = require "PNC/Presentation/PNC_NPCTypePalette"
-        T.equal(legacy, Palette, "legacy UI path returns the canonical presentation query")
-        T.equal(Palette, PNC.NPCTypePalette, "both paths retain the one public palette object")
+        local Palette = T.load(FILE)
+        T.equal(Palette, PNC.NPCTypePalette, "canonical presentation path retains the public palette object")
         T.equal(Palette.ResolveType({ tacticalClass = "neutral" }), "neutral",
             "neutral type")
         T.equal(Palette.ResolveType({ tacticalClass = "hostile" }), "hostile",

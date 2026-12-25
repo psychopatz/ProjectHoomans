@@ -16,7 +16,7 @@ T.suite("companion_orders.companion_orders_charlie", function()
         local Session = require "PNC/CharacterCreation/PNC_StartingCompanionSession"
         local Presets = require "PNC/CharacterCreation/PNC_StartingCompanionPresets"
         local Sanitizer = require "PNC/Core/Identity/PNC_StartingCompanionSanitizer"
-        local Composer = require "PNC/CharacterCreation/PNC_StartingCompanionComposer"
+        local Composer = require "PNC/Identity/PNC_NPCAuthoringComposer"
         local Authoring = require "PNC/Core/Identity/PNC_NPCAuthoring"
         local Blueprint = Authoring.Blueprint
 

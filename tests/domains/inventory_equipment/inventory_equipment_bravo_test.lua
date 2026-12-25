@@ -753,12 +753,12 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         T.equal(window.selectedPlayerContainer, "bag_1", "container wheel cycles backward")
 
         local listAppearanceSource = T.read(
-            "ProjectHoomans", "client",
-            "PNC/UI/Inventory/PNC_InventoryUI_List/_Appearance.lua"
+            "PsychopatzCore", "client",
+            "PsychopatzCore/UI/Inventory/List/_Appearance.lua"
         )
         local listLifecycleSource = T.read(
-            "ProjectHoomans", "client",
-            "PNC/UI/Inventory/PNC_InventoryUI_List/_Lifecycle.lua"
+            "PsychopatzCore", "client",
+            "PsychopatzCore/UI/Inventory/List/_Lifecycle.lua"
         )
         T.truthy(string.find(listLifecycleSource, "media/ui/icon.png", 1, true),
             "vanilla equipped circle texture missing")

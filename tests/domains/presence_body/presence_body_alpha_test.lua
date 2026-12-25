@@ -368,7 +368,7 @@ T.suite("presence_body.presence_body_alpha", function()
         local BANDITS_FILE = T.path(
             "ProjectHoomans",
             "shared",
-            "PNC/Core/Compatibility/Mods/PNC_Compatibility_Bandits.lua"
+            "PNC/Core/Compatibility/Mods/Bandits/PNC_Bandits_Adapter.lua"
         )
 
         local managed = {}

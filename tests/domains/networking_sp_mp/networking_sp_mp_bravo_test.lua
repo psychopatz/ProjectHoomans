@@ -2616,8 +2616,8 @@ T.suite("networking_sp_mp.networking_sp_mp_bravo", function()
         -- PNC_WorldItemContext_Objects and PNC_WorldItemContext_Approach add unified
         -- object discovery and walkable approach helpers onto the shared WorldItemContext
         -- bucket cache (1106 files).
-        -- Current server Lua inventory count (includes CarryService + MobileLooterTolls + CombatMoraleService + PNC_StoryActionHandlers + PNC_SemanticCombatTargetCallouts_Tactics, all guarded by RuntimeRole.AllowsServerCode).
-        T.equal(#serverOnlyFiles, 1179,
+        -- Current server Lua inventory count (includes CarryService + MobileLooterTolls + CombatMoraleService + PNC_StoryActionHandlers + PNC_SemanticCombatTargetCallouts_Tactics, minus 3 retired DownedDistress forwarding shims, all guarded by RuntimeRole.AllowsServerCode).
+        T.equal(#serverOnlyFiles, 1176,
             "server Lua inventory changed without updating the MP loader gate")
         T.truthy(true, "facility-state reconciler is covered by the loader gate")
 

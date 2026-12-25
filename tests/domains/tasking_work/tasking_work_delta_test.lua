@@ -4405,10 +4405,10 @@ T.suite("tasking_work.tasking_work_delta", function()
 
         T.load("ProjectHoomans", "shared", "PNC/Core/Production/WorkItems/PNC_JobRequirements.lua")
         T.load("ProjectHoomans", "shared", "PNC/Core/Production/WorkItems/PNC_WorkItemService.lua")
-        T.equal(require "PNC/Core/Jobs/PNC_JobRequirements", PNC.JobRequirements,
-            "legacy requirement path must return the canonical registry")
-        T.equal(require "PNC/Core/Jobs/PNC_WorkItemService", PNC.WorkItemService,
-            "legacy work-item path must return the canonical service")
+        T.equal(require "PNC/Core/Production/WorkItems/PNC_JobRequirements", PNC.JobRequirements,
+            "canonical requirement path must return the canonical registry")
+        T.equal(require "PNC/Core/Production/WorkItems/PNC_WorkItemService", PNC.WorkItemService,
+            "canonical work-item path must return the canonical service")
         T.equal(#PNC.JobRequirements.All(), 3, "alias must not duplicate registered operations")
         T.equal(type(PNC.WorkItemService.CanAcquireFromStorage), "function",
             "WorkItemService exposes CanAcquireFromStorage")

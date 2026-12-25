@@ -2229,9 +2229,9 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
             "PNC/UI/Inventory/PNC_InventoryUI_Model/_NPCRows.lua"
         )
         T.load(
-            "ProjectHoomans",
+            "PsychopatzCore",
             "client",
-            "PNC/UI/Inventory/PNC_InventoryUI_Model/_Grouping.lua"
+            "PsychopatzCore/UI/Inventory/Model/_Grouping.lua"
         )
 
         local rows = PNC.InventoryUIModel.BuildNPCRows({
@@ -2255,7 +2255,7 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
             "identity card row is virtual and non-transferable")
         T.truthy(dogtag.virtual and dogtag.restricted,
             "dogtag row is virtual and non-transferable")
-        T.falsy(PNC.InventoryUIModel.BuildTransferSelection(card),
+        T.falsy(PsychopatzCore.UI.InventoryModel.BuildTransferSelection(card),
             "virtual identity row cannot create a transfer selection")
     end)
 

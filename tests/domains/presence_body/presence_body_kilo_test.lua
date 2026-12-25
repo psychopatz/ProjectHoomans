@@ -1089,8 +1089,8 @@ T.suite("presence_body.presence_body_kilo", function()
         T.load("ProjectHoomans", "shared",
             "PNC/Core/Identity/PNC_Identity_Appearance.lua")
         T.load("ProjectHoomans", "client", "PNC/Identity/PNC_UniqueNPCDraft.lua")
-        T.equal(require "PNC/UI/UniqueNPCEditor/PNC_UniqueNPCEditorModel",
-            PNC.UniqueNPCEditorModel, "stable editor entry must return canonical model")
+        T.equal(require "PNC/Identity/PNC_UniqueNPCDraft",
+            PNC.UniqueNPCEditorModel, "canonical draft module must expose editor model")
         T.falsy(PNC.UniqueNPCEditorWindow, "authoring model loaded a window")
 
         local draft = PNC.UniqueNPCEditorModel.New()

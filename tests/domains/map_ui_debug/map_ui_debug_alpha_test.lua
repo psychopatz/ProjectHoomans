@@ -78,8 +78,8 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "PNC/UI/Base/PNC_BaseWindowLifecycle.lua")
         local inventoryListSource = T.read("ProjectHoomans", "client",
             "PNC/UI/Inventory/PNC_InventoryUI_List.lua")
-        local inventoryListInputSource = T.read("ProjectHoomans", "client",
-            "PNC/UI/Inventory/PNC_InventoryUI_List/_Input.lua")
+        local inventoryListInputSource = T.read("PsychopatzCore", "client",
+            "PsychopatzCore/UI/Inventory/List/_Input.lua")
         local facilityProviderSource = T.read("ProjectHoomans", "client",
             "PNC/UI/Shared/PNC_FacilityBuildProvider.lua")
         local facilityCardSource = T.read("ProjectHoomans", "client",
@@ -141,7 +141,7 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "Buildings catalog does not remove facility-backed recipes")
         T.contains(buildingCatalogSource, "SetRowsStable",
             "Buildings catalog still clears live lists during refresh")
-        T.contains(inventoryListInputSource, "function ISPNCInventoryList:resolveMouse",
+        T.contains(inventoryListInputSource, "function ISPsychopatzInventoryList:resolveMouse",
             "Building catalog list does not normalize resized/scrolling input coordinates")
         T.contains(buildingCatalogSource, "buildRecipePreview",
             "Buildings catalog is missing the selected-recipe preview pane")
