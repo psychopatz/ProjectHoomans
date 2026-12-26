@@ -104,8 +104,12 @@ local dataset = {
                 "head home",
                 "back to base",
                 "go back to base",
+                "head back to base",
+                "head back to the base",
+                "return to base",
                 "return to camp",
                 "head back to camp",
+                "go back to camp",
                 "go back to the safehouse",
                 "time to head back",
                 "lets go home",
@@ -395,6 +399,13 @@ local dataset = {
                 "see you around",
                 "take care out there",
                 "stay safe out there",
+                "stay safe",
+                "gotta run",
+                "gotta run stay safe",
+                "have to run",
+                "have to run stay safe",
+                "gotta go",
+                "have to go",
                 "gotta head out",
                 "i should get going",
                 "until next time",
@@ -438,11 +449,50 @@ local dataset = {
             },
         },
         {
+            id = "health_check",
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            topic = "medical",
+            subject = "NPC_HEALTH_STATE",
+            examples = {
+                "are you hurt",
+                "you hurt",
+                "u hurt",
+                "you look hurt",
+                "you look kinda hurt",
+                "you look kind of hurt",
+                "you look pretty beat up",
+                "are you bleeding",
+                "are you wounded",
+                "are you injured",
+                "did you get bit",
+                "did you get hurt",
+                "how bad are you hurt",
+            },
+        },
+        {
+            id = "needs_check",
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            topic = "needs",
+            subject = "NEEDS",
+            examples = {
+                "you running low on anything",
+                "are you running low on anything",
+                "running low on anything",
+                "short on anything",
+                "running low on supplies",
+                "do you need anything right now",
+                "what are you short on",
+                "need anything from me",
+            },
+        },
+        {
             id = "question_identity",
             intent = "QUESTION",
             speechAct = "QUESTION",
-            subject = "IDENTITY",
             topic = "identity",
+            subject = "IDENTITY",
             examples = {
                 "who are you",
                 "whats your name",
@@ -458,8 +508,8 @@ local dataset = {
             id = "question_identity_faction",
             intent = "QUESTION",
             speechAct = "QUESTION",
-            subject = "IDENTITY_FACTION",
             topic = "identity_faction",
+            subject = "IDENTITY_FACTION",
             socialContext = {
                 directed = true,
                 identityFacet = "faction",
@@ -488,8 +538,8 @@ local dataset = {
             id = "question_identity_nickname",
             intent = "QUESTION",
             speechAct = "QUESTION",
-            subject = "IDENTITY_NICKNAME",
             topic = "identity_nickname",
+            subject = "IDENTITY_NICKNAME",
             socialContext = {
                 directed = true,
                 identityFacet = "nickname",
@@ -507,8 +557,8 @@ local dataset = {
             id = "question_identity_surname",
             intent = "QUESTION",
             speechAct = "QUESTION",
-            subject = "IDENTITY_SURNAME",
             topic = "identity_surname",
+            subject = "IDENTITY_SURNAME",
             socialContext = {
                 directed = true,
                 identityFacet = "surname",
@@ -525,7 +575,7 @@ local dataset = {
     },
 }
 
-if PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IntentClassifier then
+if PsychopatzCore and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IntentClassifier then
     PsychopatzCore.ConvoEngine.NLU.IntentClassifier.RegisterDataset("project_hoomans_en", dataset)
 end
 

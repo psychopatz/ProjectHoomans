@@ -212,4 +212,10 @@ local attachNormalization = require
     "PNC/ConvoEngine/Dialogue/ResponseCatalog_Core_Normalization"
 attachNormalization(Core)
 
+local coreDlg = PsychopatzCore and PsychopatzCore.ConvoEngine
+    and PsychopatzCore.ConvoEngine.Dialogue or nil
+if type(coreDlg) == "table" and type(coreDlg.RegisterKnownWhenKeys) == "function" then
+    coreDlg.RegisterKnownWhenKeys(Core.CONDITION_FIELDS)
+end
+
 return Core

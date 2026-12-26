@@ -4,7 +4,14 @@ local function identityKnown(context)
     context = type(context) == "table" and context or {}
     if context.identityState == "known"
         or context.identityKnown == true
+        or context.identityNameKnown == true
+        or context.knowsName == true
     then
+        return true
+    end
+    local knowledge = type(context.npcKnowledge) == "table"
+        and context.npcKnowledge or nil
+    if knowledge and knowledge.nameKnown == true then
         return true
     end
     local actor = type(context.actorConversationContext) == "table"

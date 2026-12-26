@@ -326,6 +326,22 @@ function Response.Resolve(ir, state, context, branch)
             fallback = "More than one of us wants it. Please offer it to one person directly.",
         }
     end
+    if branch == "ACTION_UNAVAILABLE" then
+        local auth = type(context) == "table" and context.actorAuthority or nil
+        if type(auth) == "table" and auth.eligible == false then
+            local resp = catalogResponse("semantic.refuse", ir, state, context, {
+                action = ir.action,
+                topic = "authority",
+            })
+            if type(resp) == "table" and (resp.text or resp.fallback) then
+                return resp
+            end
+            return {
+                templateID = "semantic.action.unavailable",
+                fallback = "You're not my boss - I move on my own terms.",
+            }
+        end
+    end
     if branch == "QUESTION_RECEIVED" and type(resolveQuestion) == "function" then
         local response = resolveQuestion(ir, state, context)
         if response then return response end

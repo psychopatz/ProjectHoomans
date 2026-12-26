@@ -28,6 +28,27 @@ return function(dependencies)
             and state.value ~= ""
     end
 
+    local NON_COMPANION_ALLOWED_ACTIONS = {
+        RECRUIT = true,
+        RELATIONSHIP_PROPOSAL = true,
+        QUEST_ACCEPT = true,
+        QUEST_STATUS = true,
+        QUEST_TURN_IN = true,
+        HOLD_FIRE = true,
+    }
+
+    local function isActorAuthorityBlocked(action, context)
+        if not action or NON_COMPANION_ALLOWED_ACTIONS[action] == true then
+            return false
+        end
+        if type(context) ~= "table" then return false end
+        local auth = context.actorAuthority
+        if type(auth) == "table" and auth.eligible == false then
+            return true
+        end
+        return false
+    end
+
     return function(ir, state, context, giftOffer)
         local branch = "SOCIAL_ACKNOWLEDGED"
         local reason = "semantic_acknowledgement"
@@ -79,15 +100,25 @@ return function(dependencies)
             branch = "CONVERSATION_RECRUITMENT_REQUESTED"
             reason = "recognized_conversation_recruitment"
         elseif ir.action and commandActions[ir.action] then
-            branch = ir.action == "FETCH"
-                and "REQUEST_ACKNOWLEDGED" or "COMMAND_ACCEPTED"
-            reason = "recognized_registered_action"
-        elseif ir.intent == "REQUEST" then
-            if commandActions[ir.action] then
+            if isActorAuthorityBlocked(ir.action, context) then
+                branch = "ACTION_UNAVAILABLE"
+                reason = "actor_not_commandable"
+            else
                 branch = ir.action == "FETCH"
                     and "REQUEST_ACKNOWLEDGED" or "COMMAND_ACCEPTED"
-                if ir.action == "CAMP" then branch = "CAMP_REQUESTED" end
-                reason = "recognized_request"
+                reason = "recognized_registered_action"
+            end
+        elseif ir.intent == "REQUEST" then
+            if commandActions[ir.action] then
+                if isActorAuthorityBlocked(ir.action, context) then
+                    branch = "ACTION_UNAVAILABLE"
+                    reason = "actor_not_commandable"
+                else
+                    branch = ir.action == "FETCH"
+                        and "REQUEST_ACKNOWLEDGED" or "COMMAND_ACCEPTED"
+                    if ir.action == "CAMP" then branch = "CAMP_REQUESTED" end
+                    reason = "recognized_request"
+                end
             else
                 branch = "ASK_CLARIFICATION"
                 reason = "request_without_action"

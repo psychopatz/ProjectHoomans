@@ -1,7 +1,27 @@
 # Progress: Conversation UI Audit, 1st-Person Perspective & Grounded NLP Polish
 
-**Status:** IN_PROGRESS — Phase 0 & Phase 1 COMPLETE; Starting Phase 2
-**Next Chunk:** Phase 2 — Broken Pool Data, NLU Edge Cases, Authority & Affordance Sanity (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), followed sequentially by Phases 3 and 4.
+**Status:** IN_PROGRESS — Phases 0, 1 & 2 COMPLETE; Starting Phase 3
+**Next Chunk:** Phase 3 — Conversational Polish ("Talking to a Person Without an LLM") (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), followed by Phase 4.
+
+## Phase 2 — COMPLETED & VERIFIED
+### Deliverables Shipped
+1. **Single-Authority `Dialogue.KnownWhenKeys` (`psychopatzCore` + `ProjectHoomans`):**
+   * Added `Dialogue.KnownWhenKeys` and `Dialogue.RegisterKnownWhenKeys(keys)` in `Dialogue.lua`; `ResponseCatalog_Core.lua` registers its canonical `CONDITION_FIELDS` at load time, eliminating all 17 `unknown_when_key` findings across 894 pools (`--audit-all --repo all --strict`: 0 findings).
+2. **NLU Edge Cases, Minimal Pairs & Datasets (`psychopatzCore` + `ProjectHoomans` + `DynamicTrading`):**
+   * Separated `"sh"` from `"s"` in `PsychopatzSemanticEnglishNLP.PhoneticKey` (preventing `"shoot"` -> `"stay"` phonetic collision) and added explicit `pnc.command.hold_fire_*` patterns (`"dont shoot!"` -> `REQUEST:HOLD_FIRE`).
+   * Stripped interrogative-only discourse prefixes (`"wait why?"`, `"hold on what?"`) in `ClausePreParser_Matchers`, guarded `WAIT` verb-frame against interrogative tails, and wrapped `FollowUp.Resolve` in `IR.New` so elliptical follow-ups pass `IR.Validate` cleanly.
+   * Fixed `IR.New` to preserve `spec.topic` for `IntentClassifier` -> `TopicRegistry` dispatch; normalized `"RECIPIENT"` vs `""` subject on `REPLY_ACTS` in `PNC_SemanticDiscourseResolver_Scoring` to prevent `core.social.apologize` vs `pnc.social.apologize` ambiguity ties.
+   * Expanded `PsychopatzSocialNLU` (`THREATEN`, casual `FAREWELL`), synced and expanded `ProjectHoomans/tools/nlp_datasets/en/companion_intents.json` -> `common/.../IntentDataset_EN.lua` (28 intents, 329 phrases, 0/4 OOD FPs), and added compiled `DynamicTrading/tools/nlp_datasets/en/trader_intents.json` -> `DTCommon/.../IntentDataset_EN.lua` (5 intents, 33 phrases, 0/4 OOD FPs).
+   * Reconciled `"don't follow me"` (`REQUEST:STOP`) and `"need any food or water?"` (`OFFER:ITEM` -> `OFFER_RECEIVED`) + added `ph_needs_check_question` (`"you running low on anything?"` -> `QUESTION_RECEIVED`).
+3. **Authority & Post-Turn Affordance Sanity (`ProjectHoomans`):**
+   * Enforced `actorAuthority.eligible == false` in `Policy_IntentBranch.lua` + `LocalResponse_Resolve.lua` so non-companions refuse companion orders instead of returning `COMMAND_ACCEPTED`.
+   * Suppressed debate affordances (`ACCEPT`/`AGREE`/`DISAGREE`) after `ASK_CLARIFICATION` / `AMBIGUOUS_INPUT` and after identity disclosure in `GeneratedAffordanceProvider.lua`; blocked `question.identity` re-injection in `StaticProvider_Identity.lua` and `Suggestions_Build_Sources.lua` whenever `knowsName == true`.
+4. **Gate Verification:**
+   * `--audit-all --repo all --strict`: **0 findings** (894 pools).
+   * `--audit-ui --repo all --strict`: **0 findings**.
+   * `--audit-affordances --repo all --strict`: **4/4 PASS**.
+   * `--eval-nlu --repo all --strict`: **34/34 PASS (100.0%)**, **0/3 OOD false positives**.
+   * Affected Lua suites green: `psychopatzCore` `social_conversation` (13/13), `ProjectHoomans` `semantics_convo_engine` + `conversation_director` (25/25), `DynamicTrading` `conversation_radio_ui` + `dt_abstract_standalone` (3/3); `pz_verify --kahlua --severity ERROR`: 0 errors.
 
 ## Phase 1 — COMPLETED & VERIFIED
 ### Deliverables Shipped

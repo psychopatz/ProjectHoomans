@@ -131,11 +131,22 @@ Scoring.replyLike = replyLike
 
 function Scoring.semanticSignature(candidate)
     local ir = candidate and candidate.ir or {}
+    local intent = tostring(ir.intent or "")
+    local speechAct = tostring(ir.speechAct or "")
+    local action = tostring(ir.action or "")
+    local subject = tostring(ir.subject or "")
+    -- Pure social reply acts (e.g. core.social.apologize vs pnc.social.apologize)
+    -- express the same speech act whether subject is nil or "RECIPIENT".
+    if action == "" and (REPLY_ACTS[intent] == true or REPLY_ACTS[speechAct] == true)
+        and (subject == "" or subject == "RECIPIENT")
+    then
+        subject = "RECIPIENT"
+    end
     return table.concat({
-        tostring(ir.intent or ""),
-        tostring(ir.speechAct or ""),
-        tostring(ir.action or ""),
-        tostring(ir.subject or ""),
+        intent,
+        speechAct,
+        action,
+        subject,
     }, "|")
 end
 

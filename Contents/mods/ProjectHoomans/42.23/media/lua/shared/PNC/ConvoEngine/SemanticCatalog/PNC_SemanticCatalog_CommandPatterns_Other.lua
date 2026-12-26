@@ -80,6 +80,31 @@ function Internal.RegisterOtherCommands()
         126
     )
 
+    -- Weapon-safety commands must map strictly to HOLD_FIRE and never collide
+    -- with STAY via fuzzy or negated-verb fallback.
+    for _, spec in ipairs({
+        { id = "dont_shoot", words = { "don't", "shoot" } },
+        { id = "do_not_shoot", words = { "do", "not", "shoot" } },
+        { id = "dont_fire", words = { "don't", "fire" } },
+        { id = "do_not_fire", words = { "do", "not", "fire" } },
+        { id = "stop_shooting", words = { "stop", "shooting" } },
+        { id = "hold_fire", words = { "hold", "fire" } },
+        { id = "hold_your_fire", words = { "hold", "your", "fire" } },
+        { id = "cease_fire", words = { "cease", "fire" } },
+    }) do
+        local match = { { kind = "literal", value = "please", optional = true } }
+        for i = 1, #spec.words do
+            match[#match + 1] = { kind = "literal", value = spec.words[i] }
+        end
+        registerPattern(
+            "pnc.command.hold_fire_" .. spec.id,
+            match,
+            { intent = "REQUEST", speechAct = "REQUEST", action = "HOLD_FIRE" },
+            0.98,
+            130
+        )
+    end
+
     registerPattern(
         "pnc.command.take",
         {

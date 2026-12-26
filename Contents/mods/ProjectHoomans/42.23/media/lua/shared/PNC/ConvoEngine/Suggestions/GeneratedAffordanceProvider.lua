@@ -49,6 +49,17 @@ function Provider.collect(context)
         and context.dialogueResult or nil
     local scenePlan = type(context.sceneResponsePlan) == "table"
         and context.sceneResponsePlan or nil
+    local decision = type(context.dialogueDecision) == "table"
+        and context.dialogueDecision
+        or (result and type(result.decision) == "table" and result.decision)
+        or {}
+    local branch = upper(decision.branch)
+    -- Never offer debate/agreement affordances after a failed parse or clarification.
+    if (branch == "ASK_CLARIFICATION" or branch == "AMBIGUOUS_INPUT")
+        and scenePlan == nil
+    then
+        return {}
+    end
     if result and result.accepted == false
         and ir.intent == nil and ir.speechAct == nil
         and scenePlan == nil
@@ -174,13 +185,27 @@ function Provider.collect(context)
         add(output, seen, candidate("REFUSE_INTERVENTION", "NEGATIVE", context, "conflict_boundary"))
     end
 
-    for _, act in ipairs(Relations.ContextualActs()) do
-        add(output, seen, candidate(act, "NEUTRAL", context, "semantic_relation"))
+    local isIdentityDisclosure = (upper(ir.subject or frame.subject) == "IDENTITY"
+        or string.lower(tostring(frame.topic or "")) == "identity")
+        and (branch == "QUESTION_RECEIVED" or branch == "IDENTITY_CLAIM_RECEIVED"
+            or upper(ir.speechAct or ir.intent) == "QUESTION")
+
+    if not isIdentityDisclosure then
+        for _, act in ipairs(Relations.ContextualActs()) do
+            add(output, seen, candidate(act, "NEUTRAL", context, "semantic_relation"))
+        end
     end
 
     local act = npcResponseAct(context)
         or upper(ir.speechAct or ir.intent)
-    if act == "INFORM" or act == "ANSWER" or act == "DISCLOSE" then
+    if isIdentityDisclosure then
+        add(output, seen, candidate(
+            "ACKNOWLEDGE", "NEUTRAL", context, "identity_acknowledgement"
+        ))
+        add(output, seen, candidate(
+            "ASK_FOLLOWUP", "NEUTRAL", context, "identity_followup"
+        ))
+    elseif act == "INFORM" or act == "ANSWER" or act == "DISCLOSE" then
         local reasonPrefix = act == "DISCLOSE"
             and "npc_disclosure" or "npc_answer"
         add(output, seen, candidate(

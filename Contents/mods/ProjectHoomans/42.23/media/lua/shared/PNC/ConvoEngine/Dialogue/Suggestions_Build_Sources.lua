@@ -26,6 +26,7 @@ local appendTalkAgainAbout = Internal.appendTalkAgainAbout
 local appendTrace = Internal.appendTrace
 local addProviderCandidate = Internal.addProviderCandidate
 local addCandidate = Internal.addCandidate
+local StaticIdentity = require "PNC/ConvoEngine/Suggestions/StaticProvider_Identity"
 local DEFINITIONS = Internal.DEFINITIONS
 local offersFromPlan = Internal.offersFromPlan
 local offersFromMessages = Internal.offersFromMessages
@@ -260,6 +261,13 @@ function Internal.CollectSuggestionBuildSources(state)
         and type(staticProvider.GetDefinitions) == "function"
         and staticProvider.GetDefinitions(context)
         or DEFINITIONS
+    local isIdentityAlreadyKnown = StaticIdentity.identityKnown(context) == true
+    local function blockedKnownIdentity(definition)
+        return isIdentityAlreadyKnown
+            and type(definition) == "table"
+            and definition.id == "question.identity"
+    end
+
     if typedEligible and currentTopic then
         if subject == "WELLBEING" then
             addCandidate(
@@ -271,6 +279,7 @@ function Internal.CollectSuggestionBuildSources(state)
             if topicMatches(definition, currentTopic)
                 and definition.hubOnly ~= true
                 and not (pendingIdentity and subject == "IDENTITY")
+                and not blockedKnownIdentity(definition)
             then
                 if isActiveHubDefinition(definition, activeHubID) then
                     appendTrace(
@@ -300,7 +309,9 @@ function Internal.CollectSuggestionBuildSources(state)
     if topic then
         local followUp = topic == "WELLBEING"
         local definition = definitionForSubject(topic, followUp)
-        if not (pendingIdentity and normalized(topic) == "IDENTITY") then
+        if not (pendingIdentity and normalized(topic) == "IDENTITY")
+            and not blockedKnownIdentity(definition)
+        then
             addCandidate(
                 candidates, seen, definition,
                 "npc_response_plan", revision, "response_plan_topic"
@@ -327,9 +338,12 @@ function Internal.CollectSuggestionBuildSources(state)
     )
     local flowTopic = Internal.responseTopic({ decision = { flow = flow } })
     if flowActive and flowTopic then
-        if not (pendingIdentity and normalized(flowTopic) == "IDENTITY") then
+        local flowDef = definitionForSubject(flowTopic, false)
+        if not (pendingIdentity and normalized(flowTopic) == "IDENTITY")
+            and not blockedKnownIdentity(flowDef)
+        then
             addCandidate(
-                candidates, seen, definitionForSubject(flowTopic, false),
+                candidates, seen, flowDef,
                 "active_flow", revision, "active_flow_response_pool"
             )
             appendTrace(

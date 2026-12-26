@@ -33,7 +33,7 @@ Deliver a fully audited, 1st-person spoken, functionally verified, and edge-case
   3. Rewrite all remaining 3rd-person/meta button labels across Core, Hoomans (suggestions, check-ins, combat triage, root/category choices, all 29 stories), and DynamicTrading into natural 1st-person Knox Country speech with sparing, whitelisted `[Tag]` cues where disambiguation adds clarity.
 * **Acceptance Gate:** `convo_sandbox.py --audit-ui --repo all --strict` returns **0** 3rd-person/meta leaks and **0** invalid `[Tag]` uses; all existing UI/story tests pass.
 
-### Phase 2 — Broken Data, Functional Audit, NLU Collisions & Affordance Sanity (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`)
+### Phase 2 — Broken Data, Functional Audit, NLU Collisions & Affordance Sanity (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`) [COMPLETED]
 * **Owned Paths:**
   * `psychopatzCore/.../ConvoEngine/NLU/{PsychopatzSemanticClausePreParser*.lua,PsychopatzSemanticFollowUp.lua,PsychopatzSemanticParser*.lua,Social/PsychopatzSocialNLU.lua}`
   * `ProjectHoomans/.../ConvoEngine/{Dialogue/Policy_IntentBranch.lua,Suggestions/GeneratedAffordanceProvider.lua,Suggestions/StaticQuestionProvider.lua,Intents/IntentDataset_EN.lua}`, `ProjectHoomans/tools/nlp_datasets/en/companion_intents.json`, affected `PNC/Dialogue/*.lua` packs (17 `unknown_when_key` findings)

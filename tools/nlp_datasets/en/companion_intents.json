@@ -105,14 +105,68 @@
         "head home",
         "back to base",
         "go back to base",
+        "head back to base",
+        "head back to the base",
+        "return to base",
         "return to camp",
         "head back to camp",
+        "go back to camp",
         "go back to the safehouse",
         "time to head back",
         "lets go home",
         "dismissed",
         "take a break at base",
         "return to settlement"
+      ]
+    },
+    {
+      "id": "deposit_storage",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "DEPOSIT_STORAGE",
+      "examples": [
+        "deposit your loot at the base",
+        "deposit your loot at base",
+        "deposit your loot",
+        "deposit everything at base",
+        "deposit all your items to storage",
+        "deposit your stuff in storage",
+        "drop off your loot at base",
+        "drop off your loot at the base",
+        "drop your loot at home",
+        "drop your supplies at base",
+        "drop off your gear in storage",
+        "stash your loot at base",
+        "stash your gear at storage",
+        "put your loot in storage",
+        "put your stuff in base storage",
+        "take your haul back to base",
+        "bring your loot back to base",
+        "unload at base",
+        "unload your bags at base",
+        "empty your bags into storage",
+        "store your loot at the base",
+        "go store your loot at base",
+        "head home and deposit your loot",
+        "go back to base and drop off your loot"
+      ]
+    },
+    {
+      "id": "deposit_storage_return",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "DEPOSIT_STORAGE_RETURN",
+      "examples": [
+        "drop your loot at base and come back",
+        "deposit your loot at base and come back",
+        "deposit your loot and come back",
+        "drop off your loot and come right back",
+        "run your loot back to base and rejoin me",
+        "stash your loot at base and catch up",
+        "unload at base and come back",
+        "empty your bags at base and return",
+        "take your haul to storage and come back",
+        "go drop this off at base and rejoin me"
       ]
     },
     {
@@ -346,6 +400,13 @@
         "see you around",
         "take care out there",
         "stay safe out there",
+        "stay safe",
+        "gotta run",
+        "gotta run stay safe",
+        "have to run",
+        "have to run stay safe",
+        "gotta go",
+        "have to go",
         "gotta head out",
         "i should get going",
         "until next time",
@@ -386,6 +447,130 @@
         "pardon me",
         "did not mean to offend",
         "my apologies"
+      ]
+    },
+    {
+      "id": "health_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "subject": "NPC_HEALTH_STATE",
+      "topic": "medical",
+      "examples": [
+        "are you hurt",
+        "you hurt",
+        "u hurt",
+        "you look hurt",
+        "you look kinda hurt",
+        "you look kind of hurt",
+        "you look pretty beat up",
+        "are you bleeding",
+        "are you wounded",
+        "are you injured",
+        "did you get bit",
+        "did you get hurt",
+        "how bad are you hurt"
+      ]
+    },
+    {
+      "id": "needs_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "subject": "NEEDS",
+      "topic": "needs",
+      "examples": [
+        "you running low on anything",
+        "are you running low on anything",
+        "running low on anything",
+        "short on anything",
+        "running low on supplies",
+        "do you need anything right now",
+        "what are you short on",
+        "need anything from me"
+      ]
+    },
+    {
+      "id": "question_identity",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "subject": "IDENTITY",
+      "topic": "identity",
+      "examples": [
+        "who are you",
+        "whats your name",
+        "what is your name",
+        "tell me your name",
+        "who am i talking to",
+        "what do you go by",
+        "can i get your name",
+        "mind telling me your name"
+      ]
+    },
+    {
+      "id": "question_identity_faction",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "subject": "IDENTITY_FACTION",
+      "topic": "identity_faction",
+      "socialContext": {
+        "directed": true,
+        "identityFacet": "faction"
+      },
+      "examples": [
+        "who are you with",
+        "what faction are you on",
+        "what faction are you in",
+        "what faction are you with",
+        "which faction are you on",
+        "which faction are you in",
+        "which faction are you with",
+        "what is your faction",
+        "whats your faction",
+        "are you in a faction",
+        "are you with a faction",
+        "do you belong to a faction",
+        "what group are you with",
+        "what group are you in",
+        "who do you work for",
+        "who do you run with",
+        "what side are you on"
+      ]
+    },
+    {
+      "id": "question_identity_nickname",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "subject": "IDENTITY_NICKNAME",
+      "topic": "identity_nickname",
+      "socialContext": {
+        "directed": true,
+        "identityFacet": "nickname"
+      },
+      "examples": [
+        "what do people call you",
+        "do you have a nickname",
+        "whats your nickname",
+        "what is your nickname",
+        "what should i call you",
+        "got a nickname"
+      ]
+    },
+    {
+      "id": "question_identity_surname",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "subject": "IDENTITY_SURNAME",
+      "topic": "identity_surname",
+      "socialContext": {
+        "directed": true,
+        "identityFacet": "surname"
+      },
+      "examples": [
+        "what is your surname",
+        "whats your surname",
+        "what is your last name",
+        "whats your last name",
+        "tell me your last name",
+        "what is your family name"
       ]
     }
   ]
