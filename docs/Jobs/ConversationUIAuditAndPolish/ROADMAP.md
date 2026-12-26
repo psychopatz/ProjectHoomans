@@ -53,7 +53,7 @@ Deliver a fully audited, 1st-person spoken, functionally verified, and edge-case
   3. Polish session repeat escalation (`askCount >= 2`), reactive pragmatic follow-up pill promotion (surfacing direct 1st-person follow-ups to NPC hooks), persona-colored uncertainty deflections, and `channel.nearbyLive` radio coherence.
 * **Acceptance Gate:** Regenerated `--crawl-ui` Transcript Packs across all personas & surfaces show 0 critical grounding/immersion flags and crisp, human-feeling exchanges.
 
-### Phase 4 — Permanent Tier-0 Gates, Regression Suites & Multi-Repo Verification (All 3 Repos)
+### Phase 4 — Permanent Tier-0 Gates, Regression Suites & Multi-Repo Verification (All 3 Repos) [COMPLETED]
 * **Owned Paths:** `psychopatzCore/.../ConvoEngine/DialogueQualityAudit*.lua`, `psychopatzCore/tools/test_kernel/`, domain `*_test.lua` suites & scenario JSONs across all 3 repos.
 * **Deliverables:**
   1. Promote UI perspective checks, `[Tag]` whitelist enforcement, and `unknown_when_key == 0` into `DialogueQualityAudit.VerifyGate` (Tier 0).

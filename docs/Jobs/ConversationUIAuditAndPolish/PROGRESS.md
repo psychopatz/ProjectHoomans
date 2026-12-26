@@ -1,7 +1,30 @@
 # Progress: Conversation UI Audit, 1st-Person Perspective & Grounded NLP Polish
 
-**Status:** IN_PROGRESS — Phases 0, 1, 2 & 3 COMPLETE; Starting Phase 4
-**Next Chunk:** Phase 4 — Permanent Tier-0 Gates, Multi-Turn Regression Suites & Full Multi-Repo Verification (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`).
+**Status:** COMPLETED — Phases 0, 1, 2, 3 & 4 COMPLETE; Ready for user-owned live Project Zomboid playtesting.
+**Next Chunk:** None (roadmap complete).
+
+## Phase 4 — COMPLETED & VERIFIED
+### Deliverables Shipped
+1. **Promoted Permanent Tier-0 Gates (`psychopatzCore`):**
+   * Added `Audit.ALLOWED_CHOICE_TAGS` (16 approved `[Tag]` cues), `Audit.THIRD_PERSON_CHOICE_PATTERNS`, and `Internal.CheckChoiceLabelPerspective` in `DialogueQualityAudit.lua`.
+   * Enforced `unknown_when_key == 0` (against `Dialogue.KnownWhenKeys`) and 1st-person spoken-choice + `[Tag]` whitelist compliance inside `DialogueQualityAudit_Scoring.lua` (`ScorePool` + `ScoreStory` -> `Audit.VerifyGate`).
+   * Updated `tools/test_kernel/lua/dialogue_quality_gate.lua` to allow adopter repos (`ResponseCatalog_Core`) to register domain-owned `KnownWhenKeys` before running `VerifyGate`. Verified `tier0=17/17` PASS across all 3 repos.
+2. **Multi-Turn Regression Scenarios & Permanent Lua 5.1 Domain Tests (`psychopatzCore`, `ProjectHoomans`, `DynamicTrading`):**
+   * Added 10-case multi-turn scenario suite `psychopatzCore/tools/convo_sandbox/scenarios/convo_audit_regressions.json` (`10/10 PASS`) covering Tiffany Leonard bond isolation + repeat escalation, `"dont shoot!"` vs `STAY`, `"wait why?"` follow-up, non-companion authority refusal, post-clarification & known-identity affordance hygiene, ASCII pause-dash de-escalation (`"Easy - I'm sorry, backing off."`), `nearbyLive` radio coherence, panicked/injured rich-state + command acks, and trader slang/destination routing.
+   * Added `psychopatzCore/tests/domains/social_conversation/convo_perspective_and_nlu_regression_test.lua` and rebuilt `tests/test_manifest.json`.
+   * Added `ProjectHoomans/tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua` and rebuilt `tests/test_manifest.json`.
+   * Added `DynamicTrading/tests/domains/conversation_radio_ui/trader_convo_perspective_and_nlu_test.lua` (covering `DT_STANDALONE` with `PNC == nil`, `nearbyLive` radio openings, 1st-person choices, and `VerifyGate`), updated `trader_roster_service_extended_test.lua` to assert `ui_utility` `"Back to topics"`, and rebuilt `tests/test_manifest.json`.
+3. **Full Multi-Repo Verification:**
+   * `convo_sandbox.py --audit-all --repo all --strict`: **0 findings** across 894 pools.
+   * `convo_sandbox.py --audit-ui --repo all --strict`: **0 findings** across 41 files.
+   * `convo_sandbox.py --audit-affordances --repo all --strict`: **4/4 PASS**.
+   * `convo_sandbox.py --eval-nlu --repo all --strict`: **34/34 PASS (100.0%, 0/3 OOD FPs)**.
+   * `convo_sandbox.py --crawl-ui --repo all --out-dir /tmp/convo_p4_final --strict`: **102 turns (29 stories), 0 errors, 0 warnings**.
+   * `convo_sandbox.py --run-scenarios .../convo_audit_regressions.json`: **10/10 PASS**.
+   * `pz_verify.py --kahlua --severity ERROR`: **0 errors** on all Phase 1–4 changed mod Lua files across all 3 repos (`psychopatzCore`, `ProjectHoomans` 27 files, `DynamicTrading` 16 files); all modified JSON files valid; `git diff --check` clean.
+   * `psychopatzCore`: `tests/run_tests.py --suite all` -> **PASS 42/42 lua | py=19/19 | tier0=17/17**.
+   * `DynamicTrading`: `tests/run_tests.py --suite all` -> **PASS 21/21 lua | tier0=17/17** (both `DT_STANDALONE` and `DT_EXPANDED`).
+   * `ProjectHoomans`: `tests/run_tests.py --domain semantics_convo_engine --domain conversation_director` -> **PASS 26/26 lua | tier0=17/17**; `--suite all` -> `100/108 lua | py=1/1 | tier0=17/17` (all 8 failures are pre-existing unrelated defects from prior commit `cbb7b0214` in untouched `PNC_NPCAuthoringAttributes.lua`, `StartingCompanionBudgetMode`, and `UI_PNC_RPG_SelectedTraits`; 0 conversation/dialogue/NLU failures).
 
 ## Phase 3 — COMPLETED & VERIFIED
 ### Deliverables Shipped
