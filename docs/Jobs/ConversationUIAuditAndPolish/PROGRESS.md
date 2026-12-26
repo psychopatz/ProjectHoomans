@@ -1,0 +1,76 @@
+# Progress: Conversation UI Audit, 1st-Person Perspective & Grounded NLP Polish
+
+**Status:** IN_PROGRESS — Phase 0 COMPLETE; Ready for Phase 1
+**Next Chunk:** Phase 1 — 1st-Person UI Refactor & Single-Source Copy Unification (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), followed sequentially by Phases 2, 3, and 4.
+
+## Verified Repo Baseline (Pre-Phase-1)
+| Repository | Branch | HEAD | Working Tree State |
+|---|---|---|---|
+| `psychopatzCore` | `main` | `31900f48` | Phase 0 harness upgrades on disk (`tools/convo_sandbox/*`) |
+| `ProjectHoomans` | `main` | `acb9248c2` | Phase 0 job docs on disk (`docs/Jobs/ConversationUIAuditAndPolish/*`) |
+| `DynamicTrading` | `main` | `ca9b26c0` | Clean |
+
+## Phase 0 — COMPLETED & VERIFIED
+### Deliverables Shipped
+1. **`psychopatzCore/tools/convo_sandbox/sandbox_worker.lua`** (`luac5.1 -p` PASS):
+   * Fixed `primaryBond(npc)` NPC-to-NPC bond bleed: strictly matches `player:*` target keys and exposes `bondTargetKey` + `isolatedNpcBondCount`. Verified live on `Tiffany Leonard` (`n_ashwo_17jk1`): no longer greets the player as `"Hey Mom."` (`isolatedNpcBondCount=2`, `bond=player:sandbox`, reply=`"Keep it steady and keep your weapons holstered. What do you need?"`).
+   * Added `ctx.actorAuthority`, `ctx.surface` (`full|inline|radio`), `ctx.nearbyLive`, and radio vs. in-person capability parity (`physicalTrade` stripped on radio, `remoteSummon` added).
+   * Added `buildAuditContext()` returning grounded `situation`, `selection` (`tier`, `isFallback`, `matchedWhen`, top-3 `topRejected`), and `nextChoices` on `OPEN_SESSION`, `CLICK_CHOICE`, `SAY`, and `EVENT`.
+   * Added `EVAL_NLU` RPC (with `setupTurns`) and `owner` filtering (`core|hoomans|dt`) on `AUDIT_POOL` and `LIST_STORIES`.
+2. **`psychopatzCore/tools/convo_sandbox/ui_perspective_audit.py`** (`py_compile` PASS):
+   * Static + live 1st-person perspective & `[Tag]` whitelist linter (`--audit-ui --repo core|hoomans|dt|all --strict`).
+3. **`psychopatzCore/tools/convo_sandbox/nlu_eval.py`** + **`eval_suites/{core_social,hoomans_commands_and_chat,dt_trader}.json`** (`py_compile` PASS):
+   * Held-out NLU evaluation suite + Confusion Matrix (`--eval-nlu --repo core|hoomans|dt|all --suite <cat>|all --strict`).
+4. **`psychopatzCore/tools/convo_sandbox/transcript_crawler.py`** (`py_compile` PASS):
+   * Persona x Surface UI crawler (`--crawl-ui --repo ... --surface ... --persona ... --out-dir <dir>`) emitting Context-Card Markdown + JSONL transcript packs, plus `--audit-affordances`.
+5. **`psychopatzCore/tools/convo_sandbox/convo_sandbox.py`** (`py_compile` PASS):
+   * Wired `--repo`, `--surface`, `--persona`, `--suite`, `--audit-context`, `--audit-ui`, `--audit-affordances`, `--eval-nlu`, `--crawl-ui`, `--out-dir`, and multi-turn `--run-scenarios` assertions.
+
+## Quantified Phase 0 Baseline Defect Ledger (Targets for Phases 1–4)
+### 1. Static UI Perspective Audit (`--audit-ui --repo all`)
+* **149 findings across 41 files** (`PsychopatzCore`: **43**, `ProjectHoomans`: **93**, `DynamicTrading`: **13**; `third_person_or_meta`: 147, `third_person_dash_summary`: 2).
+* Top offending files:
+  * `ProjectHoomans/.../translation/EN/Conversation/UI.json` (26)
+  * `ProjectHoomans/.../Dialogue/Stories/social_exchanges.lua` (15)
+  * `psychopatzCore/.../translation/EN/Conversation/UI.json` (15)
+  * `DynamicTrading/.../Dialogue/Stories/trader_social.lua` (11)
+  * `ProjectHoomans/.../translation/EN/Conversation/Text/UI_PNC_Conversation.json` (9)
+  * `psychopatzCore/.../Dialogue/Stories/social_core_stories.lua` (9) & `social_core_stories_extended.lua` (9)
+  * `ProjectHoomans/.../Dialogue/Stories/encounters.lua` (8), `world_and_camp_extended.lua` (8), `gossip.lua` (6), `world_and_camp.lua` (6)
+  * `psychopatzCore/.../ConvoEngine/UI/Dialogue/CoreCheckIn.lua` (6) & `CoreIdentity.lua`
+
+### 2. Live UI Crawl Baseline (`--crawl-ui --repo all --out-dir /tmp/convo_baseline_audit`)
+* **102 turns crawled (29 stories)**: **98 errors, 92 warnings** (`NPC_BOND_LEAK=0`, `EMPTY_OR_ELLIPSIS_REPLY=0`, `UNEXPANDED_TOKEN=0`):
+  * `THIRD_PERSON_OR_META`: **94**
+  * `THIRD_PERSON_DASH_SUMMARY`: **1**
+  * `ABSURD_POST_CLARIFICATION_AFFORDANCE`: **3**
+  * `GENERIC_FALLBACK_ON_RICH_STATE`: **4**
+  * `LABEL_UTTERANCE_MISMATCH`: **88**
+
+### 3. Post-Turn Affordance Audit (`--audit-affordances --repo all`)
+* **1/4 passed, 3 failed**:
+  * `clarification_gibberish`: FAIL (`generated.accept`, `generated.agree`, `generated.disagree` visible after `ASK_CLARIFICATION`)
+  * `known_identity_repeat`: FAIL (`question.identity`, `generated.accept`, `generated.agree` visible after repeating name)
+  * `non_companion_order_gate`: FAIL (`COMMAND_ACCEPTED` fired for non-companion stranger)
+  * `radio_trader_no_physical_trade`: PASS
+
+### 4. Held-Out NLU Eval Baseline (`--eval-nlu --repo all`)
+* **20/33 passed (60.6%)**, **0/3 OOD gibberish false positives**.
+* Exact baseline failures to resolve in Phase 2 (or reconcile if semantic intent is legitimately `STOP`/`OFFER`):
+  * `core_farewell_casual` (`"gotta run, stay safe"` -> `NO_MATCH`)
+  * `core_apologize` (`"hey sorry about that"` -> `NO_MATCH`)
+  * `core_threat` (`"i'll shoot you if you move"` -> `NO_MATCH`)
+  * `core_followup_wait_why` (`"wait why?"` -> `REQUEST:STAY` 69% — `"wait"` steals elliptical `ASK_WHY`)
+  * `ph_minimal_pair_dont_shoot` (`"dont shoot!"` -> `REQUEST:STAY` 91% — collides with `HOLD_FIRE`)
+  * `ph_negation_dont_follow` (`"don't follow me"` -> `REQUEST:STOP` 100% — verify whether `STOP` vs `STAY` is canonical and align policy/eval)
+  * `ph_non_companion_order_blocked` (`"stay here"` on stranger -> `COMMAND_ACCEPTED`)
+  * `ph_casual_injury_concern` (`"you look kinda hurt"` -> `NO_MATCH`) & `ph_casual_hurt_short` (`"u hurt?"` -> `NO_MATCH`)
+  * `ph_needs_check_casual` (`"need any food or water?"` -> `OFFER:ITEM` 89% — verify whether `OFFER_RECEIVED` vs `QUESTION_RECEIVED` is desired)
+  * `ph_return_to_base` (`"head back to base"` -> `NO_MATCH`)
+  * `dt_ask_destination` (`"where are you heading next?"` -> `NO_MATCH`)
+  * `dt_slang_barter_browse` (`"got any meds or ammo?"` -> `NO_MATCH`)
+
+### 5. Pool Audit Baseline (`--audit-all` per repo)
+* `core` (102 pools): **0 findings**
+* `hoomans` (586 pools): **7 flagged pools / 17 `unknown_when_key` findings** (`semantic.combat.assault.hostile_taunt` 4, `friendly_fire` 3, `leader_loss.reaction` 3, `farewell.depart` 3, `medical.distress.teammate` 2, `assault.react` 1, `question.activity` 1)
+* `dt` (20 pools): **0 findings**
