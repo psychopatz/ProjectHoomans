@@ -50,6 +50,13 @@ return function(Provider, Identity, Context, hubCandidate, IdentityAlias)
         local hostile = Context.hostileActor(actor)
         local owned = Context.ownedCompanion(actor)
         local safeGossip = Context.hasSafeGossip(context)
+        local sitNpc = type(context.dialogueSituation) == "table"
+            and type(context.dialogueSituation.npc) == "table"
+            and context.dialogueSituation.npc or nil
+        local hs = tostring((sitNpc and sitNpc.healthState) or context.healthState or "")
+        local crisisUrgent = context.injured == true
+            or hs == "injured" or hs == "wounded" or hs == "critical"
+            or tostring(context.mood or context.moodPrimary or "") == "panicked"
         local output = {}
         for _, definition in ipairs(definitions) do
             if definition.hubID == "whats_up"
@@ -57,6 +64,9 @@ return function(Provider, Identity, Context, hubCandidate, IdentityAlias)
             then
                 local allowed = not hostile
                     or definition.id == "question.weather"
+                if crisisUrgent and not hostile and definition.id == "question.weather" then
+                    allowed = false
+                end
                 local contextReason = hostile
                     and "safe_public_weather_context"
                     or "non_hostile_public_context"

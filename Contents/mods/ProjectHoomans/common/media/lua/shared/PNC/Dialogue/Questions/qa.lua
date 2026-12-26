@@ -26,6 +26,7 @@ Dialogue.Define({
         ["semantic.question.activity"] = {
             { id = "qa_act_fed_work", tier = "override", when = { fed_up = true, stateWorking = true, requiresTokens = { "state.job" } }, lines = { "Seriously, stop hovering - you can see I'm still {state.job}!" } },
             { id = "qa_act_fed", tier = "override", when = { fed_up = true }, lines = { "How many times are you going to ask me that? Same thing as a minute ago!" } },
+            { id = "qa_act_ask2", tier = "override", when = { askCount = { min = 2 } }, lines = { "Same thing I was doing a minute ago. Not much changed since you last asked." } },
             { id = "qa_act_panicked", tier = "override", when = { mood = "panicked" }, lines = { "Trying not to get killed right now! Keep your eyes open!" } },
             { id = "qa_act_pain", tier = "override", when = { mood = "in_pain" }, lines = { "Just trying to hold myself together - this pain isn't letting up." } },
             { id = "qa_act_ann_work", when = { annoyed = true, stateWorking = true, requiresTokens = { "state.job" } }, lines = { "Still {state.job}, same as the last time you asked." } },
@@ -142,6 +143,7 @@ Dialogue.Define({
 
         ["semantic.question.wellbeing"] = {
             { id = "qa_wb_fed", tier = "override", when = { fed_up = true }, lines = { "Same as two minutes ago! You don't need to keep asking." } },
+            { id = "qa_wb_ask2", tier = "override", when = { askCount = { min = 2 } }, lines = { "Still holding up the same as a minute ago. Appreciate you checking, though." } },
             { id = "qa_wb_panic", tier = "override", when = { emotionType = "panic", emotionUrgency = { "critical", "emergency" } }, lines = { "I'm pretty shaken up right now!" } },
             { id = "qa_wb_stress", when = { emotionType = "stress", emotionUrgency = { "critical", "emergency" } }, lines = { "I'm tense, but I can keep going." } },
             { id = "qa_wb_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "I'm pretty thirsty. Could you spare some water?", "I could really use a drink. Do you have any water?" } },
@@ -178,8 +180,24 @@ Dialogue.Define({
 
         ["semantic.question.whats_up"] = {
             { id = "qa_wu_fed", tier = "override", when = { fed_up = true }, lines = { "Nothing's changed since you just asked!" } },
+            { id = "qa_wu_ask2", tier = "override", when = { askCount = { min = 2 } }, lines = { "Same thing as a minute ago - still keeping my head on a swivel.", "You just asked me that. Nothing's flipped in the last ten seconds." } },
+            { id = "qa_wu_panicked_inj", tier = "override", when = { mood = "panicked", injured = true }, lines = { "I'm hurt and my heart's hammering - we need cover before they close in!", "Bleeding and surrounded by noise - let's get off the street first!" } },
+            { id = "qa_wu_panicked", tier = "override", when = { mood = "panicked" }, lines = { "Too much movement out there - keep your weapon up and watch our corners!", "Hard to chat when every shadow's making my skin crawl. Stay sharp!" } },
+            { id = "qa_wu_injured", tier = "override", when = { injured = true }, lines = { "Took a nasty hit earlier and it's still stinging. Could use a quiet minute to check the wrap.", "Hurting a bit, if I'm honest - trying to stay upright and keep moving." } },
+            { id = "qa_wu_hostile", when = { hostile = true }, lines = { "Nothing that's your business. Keep your hands clear and move along." } },
+            { id = "qa_wu_annoyed", when = { mood = "annoyed" }, lines = { "Not really in the mood for small talk. Say what you need." } },
+            { id = "qa_wu_radio_nearby", tier = "override", when = { channel = "radio", nearbyLive = true }, lines = { "You're right down the street - save the battery and talk face to face." } },
+            { id = "qa_wu_trader_radio", priority = 14, when = { role = "trader", channel = "radio" }, lines = { "Monitoring the airwaves and checking inventory between stops. Looking to deal?" } },
+            { id = "qa_wu_trader", when = { role = "trader" }, lines = { "Sorting stock and keeping an eye on road prices. Need anything from the pack?" } },
+            { id = "qa_wu_guard", when = { role = "guard" }, lines = { "Keeping eyes on the treeline and watching the approaches. Quiet on my sector so far." } },
+            { id = "qa_wu_companion_radio", priority = 14, when = { role = "companion", channel = "radio" }, lines = { "Reading you clear on this end - holding steady and watching my corners. What's the plan?" } },
+            { id = "qa_wu_companion_warm", when = { role = "companion", stance = "positive" }, lines = { "Holding steady with you watching my six. Ready to move whenever you give the word." } },
+            { id = "qa_wu_high_bond", when = { stance = "positive", approval = { min = 35 } }, lines = { "Doing alright, all things considered - glad it's a friendly face checking in." } },
             { id = "qa_wu_bored", when = { mood = "bored" }, lines = { "Not much - honestly bored out of my mind." } },
-            { id = "qa_wu_rain", when = { raining = true }, lines = { "The weather's the main thing on my mind right now." } },
+            { id = "qa_wu_rain", when = { raining = true }, lines = { "Listening to this rain and hoping it keeps the dead off the main strip." } },
+            { id = "qa_wu_fog", when = { foggy = true }, lines = { "Pea-soup fog out there - makes every corner feel twice as close." } },
+            { id = "qa_wu_snow", when = { snowing = true }, lines = { "Freezing out here - just trying to keep my fingers warm enough to grip." } },
+            { id = "qa_wu_night", when = { isNightOrDusk = true }, lines = { "Keeping my voice low and watching the dark. Nights out here stretch forever." } },
             { id = "qa_wu_travel", when = { activity = "traveling" }, lines = { "Keeping moving and watching what's ahead." } },
             { id = "qa_wu_busy", when = { busy = true }, lines = { "Keeping busy and trying to stay useful." } },
             { id = "qa_wu_def", tier = "fallback", lines = { "Not much. Just trying to keep things together.", "Same as ever. Staying alive and watching the road." } },

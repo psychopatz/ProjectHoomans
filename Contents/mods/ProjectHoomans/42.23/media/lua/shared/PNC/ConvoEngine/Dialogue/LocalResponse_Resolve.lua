@@ -326,6 +326,31 @@ function Response.Resolve(ir, state, context, branch)
             fallback = "More than one of us wants it. Please offer it to one person directly.",
         }
     end
+    if branch == "COMMAND_ACCEPTED" and ir.action then
+        local ACK_ROLE = {
+            FOLLOW = "ack_follow",
+            STAY = "ack_stay",
+            STOP = "ack_stay",
+            WAIT_AT = "ack_wait_at",
+            GUARD = "ack_guard",
+            CAMP = "ack_camp",
+            EAT = "ack_eat",
+            DRINK = "ack_drink",
+            SLEEP = "ack_sleep",
+        }
+        local ackRole = ACK_ROLE[tostring(ir.action)]
+        if ackRole then
+            local ackCtx = copyArgs(context)
+            ackCtx.combatReactionRole = ackRole
+            local resp = catalogResponse("semantic.command.ack", ir, state, ackCtx, {
+                action = ir.action,
+                topic = "orders",
+            })
+            if type(resp) == "table" and (resp.text or resp.fallback) then
+                return resp
+            end
+        end
+    end
     if branch == "ACTION_UNAVAILABLE" then
         local auth = type(context) == "table" and context.actorAuthority or nil
         if type(auth) == "table" and auth.eligible == false then

@@ -101,6 +101,21 @@ Dialogue.Define({
             } },
         },
         ["semantic.ask_clarification"] = {
+            { id = "ph_ac_panicked", tier = "override", when = { mood = "panicked" }, lines = {
+                "Not the time for riddles - speak plain, we've got dead out there!",
+                "Too loud out here - say that straight and fast!",
+            } },
+            { id = "ph_ac_radio_weak", when = { channel = "radio", signal = "weak" }, lines = {
+                "*kssht*... breaking up on my end - say again, over?",
+                "Lost half of that to static - repeat last?",
+            } },
+            { id = "ph_ac_radio_nearby", when = { channel = "radio", nearbyLive = true }, lines = {
+                "Save the radio battery - step over here and say that again.",
+            } },
+            { id = "ph_ac_radio", when = { channel = "radio" }, lines = {
+                "Didn't copy that clearly on this frequency. Say again, over?",
+                "Static or not, you lost me there - try that again.",
+            } },
             { id = "ph_ac_hostile", when = { stance = "negative" }, lines = {
                 "Speak plain or get out of my face.",
                 "No idea what you're on about. Spit it out or leave.",
@@ -109,9 +124,16 @@ Dialogue.Define({
                 "Quit mumbling. What do you want?",
                 "Make sense fast, or keep walking.",
             } },
+            { id = "ph_ac_guard", when = { role = "guard" }, lines = {
+                "Didn't catch that. Keep it clear and brief.",
+                "Say again - keep it plain.",
+            } },
             { id = "ph_ac_trader", when = { role = "trader" }, lines = {
                 "Didn't quite catch that - looking to buy, sell, or ask around?",
                 "Say that again? If you're after supplies, name what you need.",
+            } },
+            { id = "ph_ac_withdrawn", when = { traits = { "Withdrawn" } }, lines = {
+                "Didn't follow. Keep it simple.",
             } },
             { id = "ph_ac_warm", when = { stance = "positive" }, lines = {
                 "Lost me a bit there - say that another way?",

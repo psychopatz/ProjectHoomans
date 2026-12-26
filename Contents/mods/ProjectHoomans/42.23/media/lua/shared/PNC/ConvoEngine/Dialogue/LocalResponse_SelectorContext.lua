@@ -163,7 +163,23 @@ local function selectorContext(ir, state, context)
         actorRole = context.actorRole or context.role or context.npcType,
         stance = context.stance or (social and social.attitude) or nil,
         relBond = context.relBond,
+        bondClass = context.bondClass,
+        isEstranged = context.isEstranged,
+        relationQuadrant = context.relationQuadrant,
         mood = context.mood or context.moodPrimary,
+        combatReactionRole = context.combatReactionRole,
+        channel = context.channel,
+        nearbyLive = context.nearbyLive == true,
+        signal = context.signal or context.signalQuality,
+        injured = context.injured == true
+            or npc.healthState == "injured"
+            or npc.healthState == "wounded"
+            or npc.healthState == "critical"
+            or injury.hasOpenWounds == true,
+        askCount = context.askCount,
+        approval = context.approval,
+        hostile = context.hostile == true,
+        isNightOrDusk = context.isNightOrDusk == true,
     }
 end
 

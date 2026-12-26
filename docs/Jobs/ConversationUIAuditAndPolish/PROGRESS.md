@@ -1,7 +1,26 @@
 # Progress: Conversation UI Audit, 1st-Person Perspective & Grounded NLP Polish
 
-**Status:** IN_PROGRESS — Phases 0, 1 & 2 COMPLETE; Starting Phase 3
-**Next Chunk:** Phase 3 — Conversational Polish ("Talking to a Person Without an LLM") (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), followed by Phase 4.
+**Status:** IN_PROGRESS — Phases 0, 1, 2 & 3 COMPLETE; Starting Phase 4
+**Next Chunk:** Phase 4 — Permanent Tier-0 Gates, Multi-Turn Regression Suites & Full Multi-Repo Verification (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`).
+
+## Phase 3 — COMPLETED & VERIFIED
+### Deliverables Shipped
+1. **Rich-State Openings, `nearbyLive` Radio Coherence & NLU Dash Normalization (`psychopatzCore`):**
+   * Added `"nearbyLive"` to `Dialogue.KnownWhenKeys` (`Dialogue.lua`) and `FIELD_GROUPS` (`sandbox_worker.lua`), plus `core_open_injured_radio`, `core_open_panicked_ip`, and `core_open_radio_nearby_live` in `PsychopatzCore/Dialogue/Social/opening.lua`.
+   * Normalized standalone ASCII pause dashes (`" - "`) in `PsychopatzSemanticNormalizer.lua` (preserving hyphenated compounds) and added `DEESCALATE_TAIL` + `core.social.apologize_deescalate` in `PsychopatzSocialNLU.lua` so hostile de-escalation button clicks (`"Easy - I'm sorry, backing off."`) parse cleanly as `APOLOGIZE` (99%).
+   * Updated `sandbox_worker.lua` to track per-session `askCounts` (`ctx.askCount`), handle `ui_utility` (`reopen`/`story_cancel`), and dispatch `semantic_group_click_frame` / `navigationExchange` hub clicks cleanly.
+2. **Eliminated Generic Fallbacks, Enriched Repeat Escalation & Reactive Follow-Ups (`ProjectHoomans`):**
+   * Forwarded `combatReactionRole`, `channel`, `nearbyLive`, `signal`, `injured`, `askCount`, `approval`, `hostile`, `isNightOrDusk`, `bondClass`, `isEstranged`, and `relationQuadrant` in `LocalResponse_SelectorContext.lua`.
+   * Routed `COMMAND_ACCEPTED` through `semantic.command.ack` (`LocalResponse_Resolve.lua`) so companions reply in-character (`"On your tail."`, `"Understood. Holding position."`) instead of robotic `"Okay."`.
+   * Enriched `semantic.question.whats_up` (`qa.lua`) across panicked/injured, hostile, annoyed, `askCount >= 2`, `channel="radio"` (`nearbyLive`, trader, companion), guard, high-bond, fog, snow, and night states, plus `askCount >= 2` escalation on `semantic.question.activity` and `semantic.question.wellbeing`.
+   * Enriched `semantic.ask_clarification` (`conflict_and_reactions.lua`) with persona/surface-colored deflections (`ph_ac_panicked`, `ph_ac_radio_weak`, `ph_ac_radio_nearby`, `ph_ac_radio`, `ph_ac_guard`, `ph_ac_withdrawn`).
+   * Suppressed debate affordances (`ACCEPT`/`AGREE`/`DISAGREE`) after `NPC_BACKSTORY` refusal in `GeneratedAffordanceProvider.lua` and suppressed casual `question.weather` in `whats_up` follow-ups when NPC is injured or panicked (`StaticProvider_Collect.lua`).
+3. **Nearby-Live Trader & Guard Radio Openings (`DynamicTrading`):**
+   * Added `dt_open_trader_radio_nearby` and `dt_open_guard_radio_nearby` (`channel = "radio", nearbyLive = true`) in `DTCommon/Dialogue/Social/trader_opening.lua`.
+4. **Gate Verification:**
+   * `--crawl-ui --repo all --out-dir /tmp/convo_p3_final --strict`: **102 turns (29 stories), 0 errors, 0 warnings** (`GENERIC_FALLBACK_ON_RICH_STATE=0`).
+   * `--audit-all --repo all --strict`: **0 findings** (894 pools); `--audit-ui --repo all --strict`: **0 findings**; `--audit-affordances --repo all --strict`: **4/4 PASS**; `--eval-nlu --repo all --strict`: **34/34 PASS (100.0%, 0/3 OOD FPs)**.
+   * `pz_verify --kahlua --severity ERROR`: 0 errors on all modified mod Lua files; `git diff --check` clean; domain tests 100% green (`psychopatzCore` 13/13, `ProjectHoomans` 25/25, `DynamicTrading` 3/3).
 
 ## Phase 2 — COMPLETED & VERIFIED
 ### Deliverables Shipped

@@ -185,12 +185,16 @@ function Provider.collect(context)
         add(output, seen, candidate("REFUSE_INTERVENTION", "NEGATIVE", context, "conflict_boundary"))
     end
 
+    local response = type(decision.response) == "table" and decision.response or {}
     local isIdentityDisclosure = (upper(ir.subject or frame.subject) == "IDENTITY"
         or string.lower(tostring(frame.topic or "")) == "identity")
         and (branch == "QUESTION_RECEIVED" or branch == "IDENTITY_CLAIM_RECEIVED"
             or upper(ir.speechAct or ir.intent) == "QUESTION")
+    local isPersonalRefusal = (tostring(response.templateID or "") == "semantic.question.backstory.refusal")
+        or (upper(ir.subject or frame.subject) == "NPC_BACKSTORY"
+            and tostring(response.templateID or ""):find("refusal", 1, true) ~= nil)
 
-    if not isIdentityDisclosure then
+    if not isIdentityDisclosure and not isPersonalRefusal then
         for _, act in ipairs(Relations.ContextualActs()) do
             add(output, seen, candidate(act, "NEUTRAL", context, "semantic_relation"))
         end
@@ -198,13 +202,16 @@ function Provider.collect(context)
 
     local act = npcResponseAct(context)
         or upper(ir.speechAct or ir.intent)
-    if isIdentityDisclosure then
+    if isIdentityDisclosure or isPersonalRefusal then
         add(output, seen, candidate(
-            "ACKNOWLEDGE", "NEUTRAL", context, "identity_acknowledgement"
+            "ACKNOWLEDGE", "NEUTRAL", context,
+            isPersonalRefusal and "backstory_refusal_ack" or "identity_acknowledgement"
         ))
-        add(output, seen, candidate(
-            "ASK_FOLLOWUP", "NEUTRAL", context, "identity_followup"
-        ))
+        if isIdentityDisclosure then
+            add(output, seen, candidate(
+                "ASK_FOLLOWUP", "NEUTRAL", context, "identity_followup"
+            ))
+        end
     elseif act == "INFORM" or act == "ANSWER" or act == "DISCLOSE" then
         local reasonPrefix = act == "DISCLOSE"
             and "npc_disclosure" or "npc_answer"

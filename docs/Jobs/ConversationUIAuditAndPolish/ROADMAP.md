@@ -45,7 +45,7 @@ Deliver a fully audited, 1st-person spoken, functionally verified, and edge-case
   4. Verify every clickable choice, hub, and radio-vs-live route executes cleanly with zero no-ops or errors.
 * **Acceptance Gate:** `--audit-all --strict` = 0 findings; `--audit-affordances --strict` = 0 errors; `--eval-nlu --repo all` meets >= 95% accuracy with 0% gibberish false positives and 0 minimal-pair collisions.
 
-### Phase 3 — Conversational Polish ("Person Without LLM") (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`)
+### Phase 3 — Conversational Polish ("Person Without LLM") (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`) [COMPLETED]
 * **Owned Paths:** High-frequency `Dialogue/Social/*.lua`, `Dialogue/Questions/qa.lua`, `Dialogue/Needs/*.lua`, `Dialogue/Stories/*.lua`, session repeat/follow-up adapters, and EN/TL overlays.
 * **Deliverables:**
   1. Audit the regenerated `--crawl-ui` Transcript Packs per repo (`core` -> `hoomans` -> `dt`) turn by turn.
