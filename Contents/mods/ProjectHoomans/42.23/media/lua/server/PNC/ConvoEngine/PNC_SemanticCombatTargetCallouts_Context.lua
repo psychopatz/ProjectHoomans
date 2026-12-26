@@ -42,6 +42,15 @@ local function kindLabel(et, pl, pos)
     return tr(sp[1] .. (pl and "_Pl" or "_Sg"), sp[pl and 3 or 2])
 end
 
+local function getLocationCallout()
+    if PsychopatzCore and PsychopatzCore.LocationCallout then
+        return PsychopatzCore.LocationCallout
+    end
+    local ok, mod = pcall(require, "PsychopatzCore/Spatial/PsychopatzLocationCallout")
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end
+
 local function isSpeakerIndoors(sp)
     local cell = type(getCell) == "function" and getCell() or nil
     if not cell or not cell.getGridSquare then return false end
@@ -49,31 +58,10 @@ local function isSpeakerIndoors(sp)
     return sq ~= nil and sq.getRoom and sq:getRoom() ~= nil
 end
 
-local function resolveLocationLabel(speaker, desc, now, tone, preSp)
-    local sx, sy, sz = tonumber(speaker and speaker.x) or tonumber(desc.x) or 0, tonumber(speaker and speaker.y) or tonumber(desc.y) or 0, tonumber(speaker and speaker.z) or 0
-    local tx, ty, tz = tonumber(desc.x) or sx, tonumber(desc.y) or sy, tonumber(desc.z) or sz
-    if tz - sz >= 1 then return tr("UI_PNC_AllyWarn_Loc_Upstairs", "upstairs") end
-    if tz - sz <= -1 then return tr("UI_PNC_AllyWarn_Loc_Downstairs", "downstairs") end
-    local rm = cleanText(desc.roomName)
-    local portal = cleanText(desc.roomPortal)
-    if rm and string.lower(rm) ~= "room" then
-        if desc.isIndoors == false then
-            if portal == "window" then
-                return fmtKey("UI_PNC_AllyWarn_Loc_AtRoomWindow", "at the %s window", rm)
-            elseif portal == "door" then
-                return fmtKey("UI_PNC_AllyWarn_Loc_AtRoomDoor", "at the %s door", rm)
-            end
-            return fmtKey("UI_PNC_AllyWarn_Loc_OutsideRoom", "outside the %s", rm)
-        end
-        return fmtKey("UI_PNC_AllyWarn_Loc_InRoom", "in the %s", rm)
-    elseif portal == "window" then
-        return tr("UI_PNC_AllyWarn_Loc_AtWindow", "at the window")
-    elseif portal == "door" then
-        return tr("UI_PNC_AllyWarn_Loc_AtDoor", "at the door")
-    end
-    local dx, dy = tx - sx, ty - sy
-    if (dx * dx + dy * dy) <= 2.25 then return tr("UI_PNC_AllyWarn_Loc_RightHere", "right on us") end
-    local proj, relMod, bearing, sp = PNC.TacticalSpatialProjection, PsychopatzCore and PsychopatzCore.SpatialRelation or nil, nil, preSp
+local function resolveRelativeBearing(speaker, desc, now, tone, preSp, sx, sy, sz, tx, ty, tz)
+    local proj = PNC.TacticalSpatialProjection
+    local relMod = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
+    local bearing, sp = nil, preSp
     if not sp and proj and type(proj.Project) == "function" and relMod then
         sp = proj.Project(speaker, {
             kind = desc.semanticClass or "human_hostile", id = desc.id or desc.zombieId or desc.actorId or "threat",
@@ -93,11 +81,46 @@ local function resolveLocationLabel(speaker, desc, now, tone, preSp)
             bearing = fmtKey("UI_PNC_AllyWarn_Loc_ToDirection", "to the %s", relMod.GetDirectionLabel(rel.direction8))
         end
     end
-    if bearing then
-        if desc.isIndoors == false and isSpeakerIndoors(speaker) then return fmtKey("UI_PNC_AllyWarn_Loc_OutsideDir", "outside, %s", bearing) end
-        return bearing
+    return bearing
+end
+
+local function resolveLocationLabel(speaker, desc, now, tone, preSp, opts)
+    local sx, sy, sz = tonumber(speaker and speaker.x) or tonumber(desc.x) or 0, tonumber(speaker and speaker.y) or tonumber(desc.y) or 0, tonumber(speaker and speaker.z) or 0
+    local tx, ty, tz = tonumber(desc.x) or sx, tonumber(desc.y) or sy, tonumber(desc.z) or sz
+    local forBreach = type(opts) == "table" and opts.forBreach == true
+    local speakerIndoors = isSpeakerIndoors(speaker)
+    local bearing = resolveRelativeBearing(speaker, desc, now, tone, preSp, sx, sy, sz, tx, ty, tz)
+
+    local callout = getLocationCallout()
+    if callout and type(callout.ResolveSpot) == "function" then
+        local spot = callout.ResolveSpot(tx, ty, tz, {
+            roomName = cleanText(desc.roomName),
+            buildingName = cleanText(desc.buildingName),
+            building = desc.building,
+            portal = cleanText(desc.roomPortal),
+            isBarricaded = desc.isBarricaded == true,
+            isIndoors = desc.isIndoors,
+            speakerZ = sz,
+            speakerIndoors = speakerIndoors,
+            relativeBearing = nil,
+            forBreach = forBreach,
+        })
+        if type(spot) == "table" and cleanText(spot.phrase) then
+            return spot.phrase, spot
+        end
     end
-    return tr("UI_PNC_AllyWarn_Loc_Nearby", "nearby")
+
+    if tz - sz >= 1 then return tr("UI_PNC_AllyWarn_Loc_Upstairs", "upstairs"), nil end
+    if tz - sz <= -1 then return tr("UI_PNC_AllyWarn_Loc_Downstairs", "downstairs"), nil end
+    local dx, dy = tx - sx, ty - sy
+    if (dx * dx + dy * dy) <= 2.25 then return tr("UI_PNC_AllyWarn_Loc_RightHere", "right on us"), nil end
+    if bearing then
+        if desc.isIndoors == false and speakerIndoors then
+            return fmtKey("UI_PNC_AllyWarn_Loc_OutsideDir", "outside, %s", bearing), nil
+        end
+        return bearing, nil
+    end
+    return tr("UI_PNC_AllyWarn_Loc_Nearby", "nearby"), nil
 end
 
 function S.ResolveAllyWarnTone(record, profile)
@@ -134,8 +157,9 @@ function S.BuildRichSpeechTokens(speaker, caller, desc, now, tone, opts)
         tLabel = count > 1 and fmtKey("UI_PNC_AllyWarn_NamedWithCrew", "%s and their crew", dName) or dName
     else
         local sg, pl = facName and (facName .. " " .. kSg) or kSg, facName and (facName .. " " .. kPl) or kPl
-        if count >= 10 then tLabel = fmtKey("UI_PNC_AllyWarn_PackOf", "a pack of %s", pl)
-        elseif count >= 6 then tLabel = fmtKey("UI_PNC_AllyWarn_GroupOf", "a group of %s", pl)
+        if count >= 15 then tLabel = fmtKey("UI_PNC_AllyWarn_MassiveHordeOf", "a massive horde of %s", pl)
+        elseif count >= 10 then tLabel = fmtKey("UI_PNC_AllyWarn_PackOf", "a huge pack of %s", pl)
+        elseif count >= 6 then tLabel = fmtKey("UI_PNC_AllyWarn_GroupOf", "a big group of %s", pl)
         elseif count >= 3 then tLabel = fmtKey("UI_PNC_AllyWarn_FewOf", "a few %s", pl)
         elseif count == 2 then
             tLabel = (not facName and et == "zombie" and pos == nil)
@@ -145,8 +169,10 @@ function S.BuildRichSpeechTokens(speaker, caller, desc, now, tone, opts)
             tLabel = fmtKey("UI_PNC_AllyWarn_SinglePrefix", "a %s", sg)
         end
     end
-    local loc = ""
-    if not (opts and opts.skipLocation == true) then loc = resolveLocationLabel(speaker, desc, now, tone, opts and opts.spatial or nil) end
+    local loc, spot = "", nil
+    if not (opts and opts.skipLocation == true) then
+        loc, spot = resolveLocationLabel(speaker, desc, now, tone, opts and opts.spatial or nil, opts)
+    end
     local aud = opts and opts.audience or nil
     local addresseeLabel = (aud and aud.label) or cName
     local tokens = {
@@ -161,6 +187,19 @@ function S.BuildRichSpeechTokens(speaker, caller, desc, now, tone, opts)
         ["target.verb_be"] = count > 1 and "are" or "is",
         ["scene.location"] = loc,
     }
+    if cleanText(desc.roomPortal) and desc.roomPortal ~= "outside" then
+        tokens["scene.portal"] = desc.isBarricaded == true and "barricade" or desc.roomPortal
+    end
+    if spot and spot.buildingWithArticle then
+        tokens["scene.building"] = spot.buildingWithArticle
+    elseif cleanText(desc.buildingName) then
+        tokens["scene.building"] = desc.buildingName
+    end
+    if spot and spot.roomWithArticle then
+        tokens["scene.room"] = spot.roomWithArticle
+    elseif cleanText(desc.roomName) then
+        tokens["scene.room"] = desc.roomName
+    end
     if aud and aud.playerName then
         tokens["player.name"] = aud.playerName
     end

@@ -44,9 +44,47 @@ local function allyCalloutVariants(prefix, isHostile)
     local tacLine = isHostile and "Hostile contact! Hold your sector!" or "Contact ahead - weapons up!"
     local hosLine = isHostile and "Flush 'em out!" or "Put 'em down fast!"
     return {
+        { id = prefix .. "_crawl_loc", tier = "override", when = { combatReactionRole = "crawler", requiresTokens = { "scene.location" } }, lines = { "Crawler {scene.location}! Watch your feet!" } },
         { id = prefix .. "_crawl", tier = "override", when = { combatReactionRole = "crawler" }, lines = { "Crawler down low! Watch your feet!" } },
         { id = prefix .. "_blind_n", tier = "override", when = { combatReactionRole = "blindside", requiresTokens = { "listener.name" } }, lines = { "Look out, {listener.name}! Right behind you!" } },
         { id = prefix .. "_blind", tier = "override", when = { combatReactionRole = "blindside" }, lines = { "Look out! Right behind you!" } },
+
+        -- Door, window, and barricade breach alerts (interpolate dynamic room/POI/portal)
+        r(prefix .. "_bbr_tac", "barricade_breach", "tactical", { "Barricade taking hits {scene.location} - reinforce or cover it!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_bbr_shk", "barricade_breach", "shaken", { "They're tearing at the boards {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_bbr_hos", "barricade_breach", "hostile", { "Bastards are hammering {scene.location} - get ready!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_bbr_loc", "barricade_breach", nil, { "Hold up - {target.name} pounding {scene.location}!", "Something's hammering the boards {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_bbr_def", "barricade_breach", nil, { "Something's pounding on the barricade!" }, { tier = "override" }),
+
+        r(prefix .. "_dbr_tac", "door_breach", "tactical", { "Contact banging {scene.location} - cover the entry!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_dbr_shk", "door_breach", "shaken", { "Shit - something's trying to beat down {scene.location}!", "Listen - banging {scene.location}! They're gonna get in!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_dbr_hos", "door_breach", "hostile", { "Something's hammering {scene.location} - weapons up!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_dbr_loc", "door_breach", nil, { "Hold up - {target.name} banging {scene.location}!", "Listen - something's pounding {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_dbr_def", "door_breach", nil, { "Something's banging on the door! Watch the entry!" }, { tier = "override" }),
+
+        r(prefix .. "_wbr_tac", "window_breach", "tactical", { "Movement hitting {scene.location} - watch the glass!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_wbr_shk", "window_breach", "shaken", { "Glass isn't gonna hold - something's slamming {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_wbr_hos", "window_breach", "hostile", { "Deadheads beating {scene.location} - drop 'em when it breaks!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_wbr_loc", "window_breach", nil, { "Watch out - {target.name} banging {scene.location}!", "Heads up - something's pounding {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_wbr_def", "window_breach", nil, { "Something's banging on the window! Watch the glass!" }, { tier = "override" }),
+
+        -- Massive horde / infested building or room alerts
+        r(prefix .. "_hrd_tac", "horde_spotted", "tactical", { "Heavy contact - {target.name} {scene.location}! Hold fire or pull back!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_hrd_shk", "horde_spotted", "shaken", { "Oh god... there's {target.name} {scene.location}! Don't draw 'em!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_hrd_hos", "horde_spotted", "hostile", { "Whole damn herd {scene.location} - don't get boxed in!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_hrd_rgh", "horde_spotted", nil, { "Shitload of deadheads packed {scene.location}!" }, { tier = "override", voiceRegister = "rough", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_hrd_loc", "horde_spotted", nil, { "Christ - {target.name} {scene.location}! Keep it quiet!", "Whoa - {target.name} packed {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_hrd_def", "horde_spotted", nil, { "Massive horde ahead! Don't draw them!" }, { tier = "override" }),
+
+        -- Spatial contact callouts (room / POI / relative bearing + enemy count)
+        r(prefix .. "_spc_fam", "spatial_contact", nil, { "Stay behind me, {slot.bond.vocative} - {target.name} {scene.location}!" }, { relBond = "family", requiresTokens = { "scene.location", "target.name", "slot.bond.vocative" } }),
+        r(prefix .. "_spc_tac", "spatial_contact", "tactical", { "Contact - {target.name} {scene.location}! Weapons up!" }, { requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_spc_shk", "spatial_contact", "shaken", { "Careful! Got {target.name} {scene.location}!" }, { requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_spc_hos", "spatial_contact", "hostile", { "Got {target.name} {scene.location} - put 'em down!" }, { requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_spc_rgh", "spatial_contact", nil, { "Got {target.name} {scene.location} - smash 'em!" }, { voiceRegister = "rough", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_spc_mrc", "spatial_contact", nil, { "Watch the gear - {target.name} {scene.location}!" }, { voiceRegister = "mercantile", requiresTokens = { "scene.location", "target.name" } }),
+        r(prefix .. "_spc_def", "spatial_contact", nil, { "Heads up - {target.name} {scene.location}!", "Watch it - got {target.name} {scene.location}!" }, { requiresTokens = { "scene.location", "target.name" } }),
+
         { id = prefix .. "_bond_fam", when = { relBond = "family", requiresTokens = { "slot.bond.vocative" } }, lines = { "Watch yourself, {slot.bond.vocative}! Got movement!" } },
         { id = prefix .. "_bond_fam_d", when = { relBond = "family" }, lines = { "Stay behind me! Got movement!" } },
         { id = prefix .. "_vr_rough", when = { voiceRegister = "rough" }, lines = { "Deadheads incoming - smash 'em!" } },
@@ -156,6 +194,8 @@ Dialogue.Define({
 
         ["semantic.combat.ally_warn.reply.defensive"] = {
             r("cw_rd_bld", "blindside_reply", nil, { "Good catch - I'm on it!" }),
+            r("cw_rd_brc", "breach_reply", nil, { "I hear it - watching that entry!", "Got my eyes on it - ready if it gives!" }),
+            r("cw_rd_hrd", "horde_reply", nil, { "Way too many - keep low and don't draw 'em!", "Copy that - stay clear of 'em!" }),
             r("cw_rd_swm", "swarm_help_reply", nil, { "Hang on - coming to pull 'em off!", "Hold tight - got your back!" }),
             r("cw_rd_swb", "swarm_bystander_help_reply", nil, { "Moving in! Hold tight!" }),
             r("cw_rd_rlc", "reloading_cover_reply", nil, { "Got you covered! Load it up!", "Covering you - hurry with that mag!" }),
@@ -201,12 +241,18 @@ Dialogue.Define({
 
         -- Horde prompt & reactions
         ["semantic.combat.horde.prompt"] = {
+            r("cw_hp_eag_l", nil, { "aggressive", "brave" }, { "Hell of a crowd {scene.location}. We taking them?" }, { requiresTokens = { "scene.location" } }),
+            r("cw_hp_shk_l", nil, "shaken", { "That's way too many {scene.location}. Are we really fighting that?" }, { requiresTokens = { "scene.location" } }),
+            r("cw_hp_res_l", nil, { "reserved", "cold" }, { "Full horde {scene.location}. Engage or go around?" }, { requiresTokens = { "scene.location" } }),
+            r("cw_hp_loc", nil, nil, { "That's a massive crowd {scene.location}. Fighting or going around?" }, { requiresTokens = { "scene.location" } }),
             r("cw_hp_eag", nil, { "aggressive", "brave" }, { "Hell of a crowd. We taking them?" }),
             r("cw_hp_shk", nil, "shaken", { "That's a lot of them. Are we really fighting that?" }),
             r("cw_hp_res", nil, { "reserved", "cold" }, { "Horde ahead. Engage or go around?" }),
             { id = "cw_hp_def", tier = "fallback", lines = { "That's a lot of them. Fighting or going around?" } },
         },
         ["semantic.combat.horde"] = {
+            { id = "cw_h_esc_l", when = { hordePhase = "escalated", requiresTokens = { "scene.location" } }, lines = { "More are piling in {scene.location}. Getting bad." } },
+            { id = "cw_h_str_l", when = { hordePhase = "started", requiresTokens = { "scene.location" } }, lines = { "Massive crowd {scene.location}. Stay sharp and keep quiet." } },
             { id = "cw_h_esc", when = { hordePhase = "escalated" }, lines = { "More are piling in. Getting bad." } },
             { id = "cw_h_dec", when = { hordePhase = "deescalated" }, lines = { "Thinning out. Don't relax yet." } },
             { id = "cw_h_str", when = { hordePhase = "started" }, lines = { "That's a lot of them. Stay sharp." } },

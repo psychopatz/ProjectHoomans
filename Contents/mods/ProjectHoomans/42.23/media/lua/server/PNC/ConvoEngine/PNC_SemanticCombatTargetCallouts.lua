@@ -26,8 +26,82 @@ local Language = PNC.ConvoEngine.TacticalSpatialLanguage or require "PNC/ConvoEn
 local Profile = PNC.ConvoEngine.CombatReactionProfile or require "PNC/ConvoEngine/PNC_SemanticCombatReactionProfile"
 
 local VALID_KINDS = { zombie = true, npc = true, player = true, foreign_npc = true }
+local BREACH_TEAM_COOLDOWN_MS = 12000
+local MAX_BREACH_COOLDOWN_KEYS = 64
+local breachTeamAt = {}
+local breachTeamOrder = {}
 
 local function finite(v) return S.Finite(v) end
+
+local function rememberBreachTeam(key, untilAt)
+    if breachTeamAt[key] == nil then
+        while #breachTeamOrder >= MAX_BREACH_COOLDOWN_KEYS do
+            local old = table.remove(breachTeamOrder, 1)
+            if old ~= nil then breachTeamAt[old] = nil end
+        end
+        breachTeamOrder[#breachTeamOrder + 1] = key
+    end
+    breachTeamAt[key] = untilAt
+end
+
+local function turnSpeakerToward(record, tx, ty, now)
+    if type(record) ~= "table" or tx == nil or ty == nil then return end
+    local ax, ay = tonumber(record.x) or tx, tonumber(record.y) or ty
+    local dx, dy = tx - ax, ty - ay
+    local len = math.sqrt((dx * dx) + (dy * dy))
+    record.runtime = type(record.runtime) == "table" and record.runtime or {}
+    if len > 0.05 then
+        record.runtime.facingDirX, record.runtime.facingDirY = dx / len, dy / len
+    end
+    local sec = PNC and PNC.SecondaryChannel or nil
+    if not sec then return end
+    if type(sec.SetAlertLevel) == "function" then sec.SetAlertLevel(record, "tense") end
+    if type(sec.RequestGaze) == "function" then sec.RequestGaze(record, tx, ty, 3200, now) end
+    if record.runtime.target == nil and PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function"
+        and type(sec.ApplyGazeToBody) == "function"
+    then
+        local body = PNC.Registry.GetLiveZombie(record.id)
+        if body and (not body.isDead or not body:isDead()) then
+            sec.ApplyGazeToBody(body, tx, ty)
+        end
+    end
+end
+
+local function resolveSpatialCalloutRole(desc, hasLocation)
+    if type(desc) ~= "table" then return nil, false end
+    local portal = tostring(desc.roomPortal or "")
+    if desc.isBarricaded == true or portal == "barricade" then
+        return "barricade_breach", true
+    end
+    if portal == "door" then return "door_breach", true end
+    if portal == "window" then return "window_breach", true end
+    if desc.enemyPosture == "crawler" then return "crawler", false end
+    local count = tonumber(desc.enemyCount) or 1
+    local confinedOrPoi = desc.isIndoors == true or desc.isRoomPOI == true
+        or (type(desc.buildingName) == "string" and desc.buildingName ~= "")
+        or (type(desc.roomName) == "string" and desc.roomName ~= "")
+    if count >= 12 or (count >= 8 and confinedOrPoi) then
+        return "horde_spotted", false
+    end
+    if hasLocation then return "spatial_contact", false end
+    return nil, false
+end
+
+local function rememberSpatialThreat(record, loc, desc, role, now)
+    if type(record) ~= "table" or type(loc) ~= "string" or loc == "" then return end
+    record.runtime = type(record.runtime) == "table" and record.runtime or {}
+    local isBreach = role == "door_breach" or role == "window_breach" or role == "barricade_breach"
+    local count = math.max(1, math.floor(tonumber(desc and desc.enemyCount) or 1))
+    record.runtime.lastSpatialThreat = {
+        location = loc,
+        count = count,
+        kind = tostring((desc and (desc.semanticClass or desc.enemyType)) or "zombie"),
+        portal = desc and desc.roomPortal or nil,
+        isBreach = isBreach,
+        isHorde = role == "horde_spotted" or count >= 12,
+        at = tonumber(now) or 0,
+    }
+end
 
 function S.OnTargetChanged(event, record)
     if type(event) ~= "table" or type(record) ~= "table" then return false, "target_event_invalid" end
@@ -84,6 +158,7 @@ function S.OnTargetChanged(event, record)
     end
     local canRichCallout = desc ~= nil
         and ((wr and wr.emitted == true) or (not wr or wr.reason == "no_eligible_allies"))
+    local spatialRole, spatialToks = nil, nil
     if canRichCallout then
         local tone = S.ResolveAllyWarnTone(record, nil)
         local listeners = {}
@@ -104,9 +179,17 @@ function S.OnTargetChanged(event, record)
             }) or nil
         if (wr and wr.emitted == true) or (aud and aud.includesPlayer == true) or #listeners > 0 then
             local firstAlly = listeners[1] or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true }) or nil
-            local toks = S.BuildRichSpeechTokens and S.BuildRichSpeechTokens(record, firstAlly, desc, now, tone, { spatial = spatial, audience = aud }) or nil
+            local prelimRole, isBreachRole = resolveSpatialCalloutRole(desc, false)
+            local toks = S.BuildRichSpeechTokens and S.BuildRichSpeechTokens(record, firstAlly, desc, now, tone, {
+                spatial = spatial,
+                audience = aud,
+                forBreach = isBreachRole,
+            }) or nil
+            local locText = toks and type(toks["scene.location"]) == "string" and toks["scene.location"] or ""
+            spatialRole = prelimRole or resolveSpatialCalloutRole(desc, locText ~= "" and locText ~= "nearby")
+            spatialToks = toks
             local extra = {}
-            if desc and desc.enemyPosture == "crawler" then extra.replyRole = "crawler" end
+            if spatialRole then extra.replyRole = spatialRole end
             if aud and type(aud.context) == "table" then
                 extra.context = aud.context
             end
@@ -154,11 +237,28 @@ function S.OnTargetChanged(event, record)
         PNC.ConvoEngine.DialogueBeats.NotifyExternalSpeech(now, 1500, record.x, record.y)
     end
 
+    if sent > 0 or (wr and wr.emitted == true) then
+        if x and y then turnSpeakerToward(record, x, y, now) end
+        local locMemo = spatialToks and spatialToks["scene.location"] or nil
+        if locMemo and locMemo ~= "" and locMemo ~= "nearby" then
+            rememberSpatialThreat(record, locMemo, desc, spatialRole, now)
+        end
+    end
     local sec = PNC and PNC.SecondaryChannel or nil
     if sec and type(sec.RequestBark) == "function" and (sent > 0 or (wr and wr.emitted == true)) then
         sec.RequestBark(record, "bark.alert_hey", now)
     end
-    if wr and wr.emitted == true then S.EnqueueAllyReplies(record, wr, now, ref) end
+    if wr and wr.emitted == true then
+        if spatialRole == "horde_spotted" and wr.notified and wr.notified[1] and wr.notified[1].record and S.EnqueueCustomReply then
+            S.EnqueueCustomReply({
+                speaker = wr.notified[1].record, addressee = record, desc = desc,
+                role = "horde_reply", eventType = "combat_ally_warn_reply_defensive",
+                now = now, delayMs = 600, eventRef = ref .. ":h_reply", threadID = ref,
+            })
+        else
+            S.EnqueueAllyReplies(record, wr, now, ref)
+        end
+    end
     local injTriggered = false
     if not tauntEmitted and sent == 0 and (not wr or wr.emitted ~= true)
         and type(S.OnFightingWhileInjured) == "function"
@@ -168,6 +268,148 @@ function S.OnTargetChanged(event, record)
     end
     local emitted = sent > 0 or injTriggered or (wr and wr.emitted == true)
     return emitted, emitted and { eventRef = ref, spatial = spatial, presentation = pres, sent = sent, warning = wr } or "no_audience"
+end
+
+-- Event-driven door/window/barricade pounding callout (agnostic across ALL live NPCs:
+-- companions, settlers, guards, strangers, bandits; works even out of combat & through closed doors).
+function S.OnBarrierThump(listeners, thumpInfo, now)
+    if type(listeners) ~= "table" or #listeners == 0 or type(thumpInfo) ~= "table" then
+        return false, "invalid_barrier_thump"
+    end
+    local core = (PNC and PNC.Core) or Core
+    now = finite(now) or (core and type(core.Now) == "function" and finite(core.Now())) or 0
+    local tx, ty, tz = tonumber(thumpInfo.x), tonumber(thumpInfo.y), tonumber(thumpInfo.z) or 0
+    if not tx or not ty then return false, "thump_position_unavailable" end
+
+    local speaker, bestDistSq = nil, nil
+    for i = 1, #listeners do
+        local rec = listeners[i]
+        if type(rec) == "table" and rec.alive ~= false and rec.id ~= nil
+            and not (type(rec.fleeState) == "table" and rec.fleeState.active == true)
+            and not (type(rec.health) == "table" and rec.health.state == "incapacitated")
+            and rec.x ~= nil and rec.y ~= nil
+        then
+            local dx, dy = (tonumber(rec.x) or 0) - tx, (tonumber(rec.y) or 0) - ty
+            local dSq = dx * dx + dy * dy
+            if bestDistSq == nil or dSq < bestDistSq then
+                speaker, bestDistSq = rec, dSq
+            end
+        end
+    end
+    if not speaker then return false, "no_eligible_speaker" end
+
+    local perc = PNC and PNC.Perception or nil
+    local teamKey = perc and type(perc.GetTeamKey) == "function"
+        and perc.GetTeamKey(speaker) or ("actor:" .. tostring(speaker.id))
+    local nextTeamAt = tonumber(breachTeamAt[teamKey]) or 0
+    if now < nextTeamAt then return false, "breach_team_cooldown" end
+
+    local desc = {
+        kind = "zombie",
+        semanticClass = "zombie",
+        enemyType = "zombie",
+        enemyCount = math.max(1, math.floor(tonumber(thumpInfo.enemyCount) or 1)),
+        x = tx, y = ty, z = tz,
+        roomName = thumpInfo.roomName,
+        buildingName = thumpInfo.buildingName,
+        building = thumpInfo.building,
+        roomPortal = tostring(thumpInfo.portal or "door"),
+        isBarricaded = thumpInfo.isBarricaded == true,
+        isIndoors = thumpInfo.isIndoors,
+    }
+    local role = resolveSpatialCalloutRole(desc, true) or "door_breach"
+    local ref = "barrier-thump:" .. tostring(speaker.id) .. ":"
+        .. tostring(math.floor(tx)) .. ":" .. tostring(math.floor(ty)) .. ":" .. tostring(math.floor(now))
+    local tone = S.ResolveAllyWarnTone(speaker, nil)
+
+    local peers = {}
+    for i = 1, #listeners do
+        local other = listeners[i]
+        if other ~= speaker and type(other) == "table" and other.alive ~= false then
+            peers[#peers + 1] = other
+            if #peers >= 3 then break end
+        end
+    end
+    local audSvc = PNC.ConvoEngine and PNC.ConvoEngine.AudienceContext or nil
+    local aud = audSvc and type(audSvc.Resolve) == "function"
+        and audSvc.Resolve(speaker, peers, {
+            includeNearbyPlayer = true,
+            requireAlly = false,
+            playerRadius = math.max(18, S.WITNESS_RADIUS or 12),
+            targetCount = desc.enemyCount,
+        }) or nil
+    local firstAddr = peers[1] or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true }) or nil
+    local toks = S.BuildRichSpeechTokens and S.BuildRichSpeechTokens(speaker, firstAddr, desc, now, tone, {
+        audience = aud,
+        forBreach = true,
+    }) or nil
+    local extra = { replyRole = role, inCombat = false }
+    if aud and type(aud.context) == "table" then extra.context = aud.context end
+    local text, rRes = S.ResolveSemanticLine(speaker, "combat_ally_warn_callout", "WARN", "zombie", ref, nil, toks, extra)
+    if not text then return false, "breach_realization_unavailable" end
+
+    turnSpeakerToward(speaker, tx, ty, now)
+    local locMemo = toks and toks["scene.location"] or nil
+    if locMemo and locMemo ~= "" then
+        rememberSpatialThreat(speaker, locMemo, desc, role, now)
+    end
+    for i = 1, #peers do
+        turnSpeakerToward(peers[i], tx, ty, now)
+        if locMemo and locMemo ~= "" then
+            rememberSpatialThreat(peers[i], locMemo, desc, role, now)
+        end
+    end
+
+    local sent = S.DeliverBark(speaker, now, {
+        eventType = "combat_ally_warn_callout",
+        speechEventID = rRes and rRes.realizationID or ("semantic.combat." .. role),
+        act = "WARN",
+        family = "combat_barrier_thump",
+        cooldownMs = 8000,
+        familyCooldownMs = 8000,
+        threadID = ref,
+        eventRef = ref,
+        text = text,
+        priority = 66,
+        priorityHoldMs = 700,
+        ttlMs = 9000,
+        presentationClass = rRes and rRes.presentationClass or "BARK",
+        context = {
+            eventType = "combat_ally_warn_callout",
+            eventRef = ref,
+            threadID = ref,
+            targetKind = "zombie",
+            portal = desc.roomPortal,
+            locationLabel = locMemo,
+            presentationClass = rRes and rRes.presentationClass or "BARK",
+            transient = true,
+        },
+    })
+    rememberBreachTeam(teamKey, now + BREACH_TEAM_COOLDOWN_MS)
+    local sec = PNC and PNC.SecondaryChannel or nil
+    if sec and type(sec.RequestBark) == "function" then
+        sec.RequestBark(speaker, "bark.alert_hey", now)
+    end
+    if peers[1] and S.EnqueueCustomReply then
+        S.EnqueueCustomReply({
+            speaker = peers[1], addressee = speaker, desc = desc,
+            role = "breach_reply", eventType = "combat_ally_warn_reply_defensive",
+            now = now, delayMs = 650, eventRef = ref .. ":br_reply", threadID = ref,
+        })
+    end
+    return (tonumber(sent) or 0) > 0, {
+        eventRef = ref,
+        role = role,
+        text = text,
+        location = locMemo,
+        speakerId = speaker.id,
+        sent = sent,
+    }
+end
+
+function S.ResetBarrierThumpCooldowns()
+    breachTeamAt = {}
+    breachTeamOrder = {}
 end
 
 if Common and type(Common.RegisterCombatTargetListener) == "function" then

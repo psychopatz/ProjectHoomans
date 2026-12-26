@@ -137,7 +137,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_hotel_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua"
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "settlement_facilities": [
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
@@ -320,8 +321,14 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
+    "AllyThreatMeta": [
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+    ],
     "AllyThreatSkirmish": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
+    ],
+    "AllyThreatTargets": [
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "Arbitration": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
@@ -1255,6 +1262,9 @@
     "PNC_Perception": [
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
+    "PNC_PerceptionService": [
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+    ],
     "PNC_PerformanceScalingDiagnostics": [
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
@@ -1444,7 +1454,8 @@
     ],
     "PNC_SemanticCombatTargetCallouts": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
-      "tests/domains/health_medical/health_medical_charlie_test.lua"
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PNC_SemanticCombatTargetCallouts_AllyReplies": [
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
@@ -1662,6 +1673,9 @@
     ],
     "PNC_SkillsRepository": [
       "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "PNC_SocialInquiryAdapter": [
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "PNC_SocialProfileConstants": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua"
@@ -2025,6 +2039,9 @@
     "PsychopatzConversationText": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
+    "PsychopatzConvoHooks": [
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+    ],
     "PsychopatzCore": [
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
@@ -2125,6 +2142,9 @@
     "PsychopatzLoadoutPools": [
       "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
     ],
+    "PsychopatzLocationCallout": [
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+    ],
     "PsychopatzNameParts": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
     ],
@@ -2195,6 +2215,9 @@
     ],
     "PsychopatzSemanticGroupAddressing": [
       "tests/domains/factions_communities/factions_communities_bravo_test.lua"
+    ],
+    "PsychopatzSemanticIR": [
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "PsychopatzSemanticIntentClassifier": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
@@ -2375,7 +2398,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
     ],
     "Reaction_Pools": [
-      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
+      "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "RefugeeGroup": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -2431,6 +2455,12 @@
     "ResponsePlan": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
+    "RiskPolicy": [
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
+    ],
+    "RootChoices": [
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
+    ],
     "ScavengerCrew": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua"
@@ -2469,10 +2499,8 @@
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
     ],
     "StaticProvider": [
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
-    ],
-    "StaticQuestionProvider": [
-      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "Stimulus": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
@@ -2510,6 +2538,9 @@
     ],
     "TokenFormatter_Grammar": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+    ],
+    "TopicRegistry": [
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "UtterancePlan": [
       "tests/domains/conversation_director/conversation_director_delta_test.lua"
@@ -2855,6 +2886,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
@@ -3417,8 +3449,8 @@
     "affordance_provider_suppresses_debate_after_clarification_and_backstory_refusal": [
       {
         "file": "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
-        "start": 63,
-        "end": 86
+        "start": 64,
+        "end": 95
       }
     ],
     "ai_building_autonomy_and_loot_move": [
@@ -3629,6 +3661,13 @@
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
         "start": 1059,
         "end": 1207
+      }
+    ],
+    "b42_getThumpTarget_and_dynamic_room_poi_metadata": [
+      {
+        "file": "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
+        "start": 28,
+        "end": 110
       }
     ],
     "backstory_knowledge_disclosure": [
@@ -7583,7 +7622,7 @@
       {
         "file": "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
         "start": 20,
-        "end": 61
+        "end": 62
       }
     ],
     "non_debug_gameplay_acks_and_debug_gate": [
@@ -8461,6 +8500,13 @@
         "end": 2120
       }
     ],
+    "post_audit_risk_policy_followup_injured_health_and_factual_affordances": [
+      {
+        "file": "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+        "start": 122,
+        "end": 193
+      }
+    ],
     "post_robbery_gender_gloat_linger_escalation_and_safe_flee_threshold": [
       {
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
@@ -8942,6 +8988,13 @@
         "file": "tests/domains/conversation_director/conversation_director_charlie_test.lua",
         "start": 1280,
         "end": 1571
+      }
+    ],
+    "rendered_callouts_include_room_poi_horde_and_onworldsound_barrier_thump": [
+      {
+        "file": "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
+        "start": 112,
+        "end": 244
       }
     ],
     "research_location_policy": [
@@ -10351,6 +10404,13 @@
         "end": 1813
       }
     ],
+    "social_inquiry_adapter_root_choice_and_affordance_hygiene": [
+      {
+        "file": "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+        "start": 195,
+        "end": 227
+      }
+    ],
     "social_profiles": [
       {
         "file": "tests/domains/social_relationships/social_relationships_charlie_test.lua",
@@ -10550,8 +10610,8 @@
     "static_provider_hides_known_identity_and_crisis_weather": [
       {
         "file": "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
-        "start": 88,
-        "end": 111
+        "start": 97,
+        "end": 120
       }
     ],
     "stationary_npc_executes_zero_world_object_scans_and_needs_hysteresis_triggers_on_crossing": [

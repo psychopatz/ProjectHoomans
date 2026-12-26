@@ -27,7 +27,12 @@ Service._stats = Service._stats or {
     losExecuted = 0,
     cluesRecorded = 0,
     worldSoundsProcessed = 0,
+    barrierThumpsDetected = 0,
 }
+Service._thumpPortalCooldownAt = Service._thumpPortalCooldownAt or {}
+Service._thumpPortalCooldownOrder = Service._thumpPortalCooldownOrder or {}
+Service.BARRIER_THUMP_PORTAL_COOLDOWN_MS = 12000
+Service.MAX_THUMP_PORTAL_KEYS = 32
 
 local function nowMs(at)
     if at ~= nil then return tonumber(at) or 0 end
@@ -446,6 +451,141 @@ local function queryNearbyNPCs(x, y, radius)
     return out
 end
 
+local THUMP_RING = { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+
+local function rememberThumpPortal(key, untilAt)
+    if Service._thumpPortalCooldownAt[key] == nil then
+        while #Service._thumpPortalCooldownOrder >= Service.MAX_THUMP_PORTAL_KEYS do
+            local old = table.remove(Service._thumpPortalCooldownOrder, 1)
+            if old ~= nil then Service._thumpPortalCooldownAt[old] = nil end
+        end
+        Service._thumpPortalCooldownOrder[#Service._thumpPortalCooldownOrder + 1] = key
+    end
+    Service._thumpPortalCooldownAt[key] = untilAt
+end
+
+local function isActualWorldZombie(obj)
+    if not obj then return false end
+    if type(obj.isDead) == "function" then
+        local okD, dead = pcall(obj.isDead, obj)
+        if okD and dead == true then return false end
+    end
+    if PNC.Perception and type(PNC.Perception.IsActualZombieBody) == "function" then
+        return PNC.Perception.IsActualZombieBody(obj) == true
+    end
+    if PNC.Core and type(PNC.Core.IsManagedNPCBody) == "function" then
+        if PNC.Core.IsManagedNPCBody(obj) then return false end
+    end
+    if type(instanceof) == "function" then
+        local okZ, isZ = pcall(instanceof, obj, "IsoZombie")
+        if okZ then return isZ == true end
+    end
+    return type(obj.getThumpTarget) == "function" or type(obj.getThumped) == "function"
+end
+
+local function detectBarrierThumpAt(sx, sy, sz, source)
+    local percInt = PNC.Perception and PNC.Perception.Internal or nil
+    local detectPortal = percInt and percInt.DetectThumpPortal or nil
+    local classifyThump = percInt and percInt.ClassifyThumpable or nil
+    if not detectPortal or not classifyThump then return nil end
+
+    local portal, barricaded, thumpSq, thumpObj = nil, false, nil, nil
+    local count = 0
+    local roomName, buildingName = nil, nil
+
+    -- Fast-path 1: sound source is already a thumping zombie (or structured mock).
+    if type(source) == "table" and source.isBarrierThump == true then
+        return {
+            x = sx, y = sy, z = sz,
+            portal = tostring(source.portal or "door"),
+            isBarricaded = source.isBarricaded == true,
+            roomName = source.roomName,
+            buildingName = source.buildingName,
+            enemyCount = math.max(1, math.floor(tonumber(source.enemyCount) or 1)),
+            isIndoors = source.isIndoors,
+        }
+    end
+    if source ~= nil and isActualWorldZombie(source) then
+        portal, barricaded, thumpSq, thumpObj = detectPortal(source)
+        if portal then count = 1 end
+    end
+
+    -- Fast-path 2: O(1) 5-tile local inspection (square + 4 cardinal neighbors)
+    -- catches zombies banging on the other side of closed doors/curtained windows.
+    local cell = type(getCell) == "function" and getCell() or nil
+    if cell and type(cell.getGridSquare) == "function" then
+        local fx, fy, fz = math.floor(sx), math.floor(sy), math.floor(sz)
+        for i = 1, 5 do
+            local off = THUMP_RING[i]
+            local sq = cell:getGridSquare(fx + off[1], fy + off[2], fz)
+            if sq and type(sq.getMovingObjects) == "function" then
+                local okM, movs = pcall(sq.getMovingObjects, sq)
+                if okM and movs and type(movs.size) == "function" and type(movs.get) == "function" then
+                    local n = math.min(12, tonumber(movs:size()) or 0)
+                    for j = 0, n - 1 do
+                        local mob = movs:get(j)
+                        if mob and mob ~= source and isActualWorldZombie(mob) then
+                            local p, b, tsq, tobj = detectPortal(mob)
+                            if p then
+                                count = count + 1
+                                if not portal then
+                                    portal, barricaded, thumpSq, thumpObj = p, b, tsq, tobj
+                                elseif b then
+                                    barricaded = true
+                                end
+                            elseif portal then
+                                -- Additional zombies piled right against the same portal.
+                                count = count + 1
+                            end
+                            if count >= 25 then break end
+                        end
+                    end
+                end
+            end
+            if count >= 25 then break end
+        end
+    end
+
+    if not portal or count <= 0 then return nil end
+
+    -- Resolve the interior room on either side of the pounded door/window.
+    local sqCandidates = { thumpSq }
+    if thumpObj and type(thumpObj.getOppositeSquare) == "function" then
+        local okOpp, opp = pcall(thumpObj.getOppositeSquare, thumpObj)
+        if okOpp and opp then sqCandidates[#sqCandidates + 1] = opp end
+    end
+    if cell and type(cell.getGridSquare) == "function" then
+        sqCandidates[#sqCandidates + 1] = cell:getGridSquare(math.floor(sx), math.floor(sy), math.floor(sz))
+    end
+    local roomObj = nil
+    for i = 1, #sqCandidates do
+        local csq = sqCandidates[i]
+        if csq and type(csq.getRoom) == "function" then
+            local rm = csq:getRoom()
+            if rm then
+                roomObj = rm
+                local def = rm.getRoomDef and rm:getRoomDef() or nil
+                local rRaw = (def and def.getName and def:getName()) or (rm.getName and rm:getName())
+                if type(rRaw) == "string" and rRaw ~= "" then
+                    roomName = rRaw
+                    break
+                end
+            end
+        end
+    end
+    local bld = roomObj and type(roomObj.getBuilding) == "function" and roomObj:getBuilding() or nil
+    return {
+        x = sx, y = sy, z = sz,
+        portal = portal,
+        isBarricaded = barricaded == true,
+        roomName = roomName,
+        building = bld,
+        buildingName = buildingName,
+        enemyCount = math.max(1, count),
+        isIndoors = false,
+    }
+end
+
 function Service.OnWorldSound(x, y, z, radius, volume, source)
     if PNC.Core and type(PNC.Core.IsAuthority) == "function" and not PNC.Core.IsAuthority() then
         return 0
@@ -460,6 +600,7 @@ function Service.OnWorldSound(x, y, z, radius, volume, source)
     Service._stats.worldSoundsProcessed = Service._stats.worldSoundsProcessed + 1
 
     local listeners = queryNearbyNPCs(sx, sy, sRadius)
+    local hearingListeners = {}
     local notified = 0
     local cellKey = tostring(math.floor(sx / 4)) .. ":" .. tostring(math.floor(sy / 4))
     for i = 1, math.min(Service.MAX_WORLD_SOUND_LISTENERS, #listeners) do
@@ -482,7 +623,25 @@ function Service.OnWorldSound(x, y, z, radius, volume, source)
                         sourceId = source,
                         severity = sVol >= 60 and 80 or 45,
                     }, current)
+                    hearingListeners[#hearingListeners + 1] = rec
                     notified = notified + 1
+                end
+            end
+        end
+    end
+
+    -- Event-driven door/window/barricade thump callout (zero OnTick, works through closed walls/doors).
+    if #hearingListeners > 0 and sRadius >= 3 and sRadius < 45 and sVol < 60 then
+        local portalKey = tostring(math.floor(sx)) .. ":" .. tostring(math.floor(sy)) .. ":" .. tostring(math.floor(sz))
+        local nextAt = tonumber(Service._thumpPortalCooldownAt[portalKey]) or 0
+        if current >= nextAt then
+            local thumpInfo = detectBarrierThumpAt(sx, sy, sz, source)
+            if thumpInfo then
+                rememberThumpPortal(portalKey, current + Service.BARRIER_THUMP_PORTAL_COOLDOWN_MS)
+                Service._stats.barrierThumpsDetected = (Service._stats.barrierThumpsDetected or 0) + 1
+                local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
+                if callouts and type(callouts.OnBarrierThump) == "function" then
+                    callouts.OnBarrierThump(hearingListeners, thumpInfo, current)
                 end
             end
         end
@@ -521,12 +680,15 @@ function Service.Reset()
     Service._losHead = 1
     Service._losTail = 0
     Service._losPending = {}
+    Service._thumpPortalCooldownAt = {}
+    Service._thumpPortalCooldownOrder = {}
     Service._stats = {
         coneRejected = 0,
         losQueued = 0,
         losExecuted = 0,
         cluesRecorded = 0,
         worldSoundsProcessed = 0,
+        barrierThumpsDetected = 0,
     }
 end
 
