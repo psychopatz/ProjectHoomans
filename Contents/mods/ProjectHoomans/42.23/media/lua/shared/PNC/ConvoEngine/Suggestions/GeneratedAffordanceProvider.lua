@@ -215,6 +215,9 @@ function Provider.collect(context)
         SOCIAL_INQUIRY_OPINION = true,
         SOCIAL_INQUIRY_WHEREABOUTS = true,
         SOCIAL_INQUIRY_PENDING = true,
+        SOCIAL_INQUIRY_HINT = true,
+        TRADER_ITEM_CLARIFY = true,
+        RELATIONSHIP_STATUS_RECEIVED = true,
     }
     local response = type(decision.response) == "table" and decision.response or {}
     local subjectKey = upper(ir.subject or frame.subject)
