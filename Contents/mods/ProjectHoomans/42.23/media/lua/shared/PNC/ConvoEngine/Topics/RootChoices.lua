@@ -226,7 +226,8 @@ function RootChoices.Register(options)
             },
         },
 
-        -- 3. Interactive Core DialogueStories
+        -- 3. Interactive Core DialogueStories (gated by role & relationship so fresh
+        --    bandit truces or cold strangers don't surface warm buddy check-ins)
         {
             id = "ph.root.story_bond_checkin",
             owner = RootChoices.OWNER,
@@ -237,6 +238,12 @@ function RootChoices.Register(options)
             suggest = false,
             when = function(ctx)
                 if isHostileContext(ctx) or isTraderContext(ctx) then return false end
+                local rel = type(ctx.relationship) == "table" and ctx.relationship or nil
+                local app = tonumber(ctx.approval) or (rel and tonumber(rel.approval)) or 0
+                local fam = tonumber(ctx.familiarity) or (rel and tonumber(rel.familiarity)) or 0
+                local role = string.lower(tostring(ctx.role or ctx.npcType or ""))
+                if role == "bandit" and app < 15 then return false end
+                if app < 10 and fam < 15 then return false end
                 local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
                     and PsychopatzCore.ConvoEngine.DialogueStories or nil
                 return Stories ~= nil and type(Stories._stories) == "table"
@@ -275,6 +282,11 @@ function RootChoices.Register(options)
             suggest = false,
             when = function(ctx)
                 if isHostileContext(ctx) or isTraderContext(ctx) then return false end
+                local rel = type(ctx.relationship) == "table" and ctx.relationship or nil
+                local app = tonumber(ctx.approval) or (rel and tonumber(rel.approval)) or 0
+                local role = string.lower(tostring(ctx.role or ctx.npcType or ""))
+                if role == "bandit" and app < 10 then return false end
+                if app < -5 then return false end
                 local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
                     and PsychopatzCore.ConvoEngine.DialogueStories or nil
                 return Stories ~= nil and type(Stories._stories) == "table"

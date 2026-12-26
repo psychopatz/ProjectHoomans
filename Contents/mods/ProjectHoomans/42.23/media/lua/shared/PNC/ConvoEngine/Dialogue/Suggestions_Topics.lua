@@ -273,11 +273,10 @@ local RELATED_TOPICS = {
     time = { time = true, date = true },
     date = { time = true, date = true },
     weather = { weather = true },
+    -- Nickname, surname, and faction facets live inside the "Tell me about yourself."
+    -- hub (AboutYouCatalog) once identity is known; never leak them onto the root bar.
     identity = {
         identity = true,
-        identity_nickname = true,
-        identity_surname = true,
-        identity_faction = true,
     },
     identity_nickname = { identity_nickname = true },
     identity_surname = { identity_surname = true },
