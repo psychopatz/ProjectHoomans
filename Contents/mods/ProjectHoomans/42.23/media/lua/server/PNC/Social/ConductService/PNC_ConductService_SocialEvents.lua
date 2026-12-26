@@ -160,10 +160,59 @@ function Conduct.ApplySocialEvent(event, definition)
             cleanTarget = string.gsub(cleanTarget, "^actor:", "")
             local targetActor = actors.Get(cleanTarget)
             if type(targetActor) == "table" then
-                pcall(consequences.ApplyAndRipple, targetActor, actorKey, rippleID, {
+                local nearbyIDs = nil
+                local targetRec = PNC.Registry and type(PNC.Registry.Get) == "function"
+                    and PNC.Registry.Get(cleanTarget) or nil
+                if type(targetRec) == "table" and targetRec.x ~= nil and targetRec.y ~= nil
+                    and PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function"
+                then
+                    local near = PNC.SpatialIndex.QueryNPCs(tonumber(targetRec.x), tonumber(targetRec.y), 10) or {}
+                    nearbyIDs = {}
+                    for i = 1, math.min(8, #near) do
+                        local nr = near[i]
+                        if type(nr) == "table" and nr.alive ~= false and nr.id ~= nil
+                            and tostring(nr.id) ~= cleanTarget
+                        then
+                            nearbyIDs[tostring(nr.id)] = true
+                        end
+                    end
+                end
+                local okRip, ripRes = pcall(consequences.ApplyAndRipple, targetActor, actorKey, rippleID, {
                     applyToTarget = false,
                     nowHours = tonumber(event.occurredAt) or 0,
+                    nearbyActorIDs = nearbyIDs,
                 })
+                local wit = okRip and type(ripRes) == "table" and ripRes.witnessReaction or nil
+                if type(wit) == "table" and type(wit.text) == "string" and wit.text ~= ""
+                    and PNC.Registry and type(PNC.Registry.Get) == "function"
+                then
+                    local witRec = PNC.Registry.Get(wit.speakerActorID)
+                    local transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
+                    if type(witRec) == "table" and witRec.alive ~= false and transport
+                        and type(transport.Deliver) == "function"
+                    then
+                        local nowAt = PNC.Core and type(PNC.Core.Now) == "function" and PNC.Core.Now() or 0
+                        if PNC.SecondaryChannel and type(PNC.SecondaryChannel.RequestGaze) == "function"
+                            and type(targetRec) == "table" and targetRec.x ~= nil and targetRec.y ~= nil
+                        then
+                            PNC.SecondaryChannel.RequestGaze(witRec, targetRec.x, targetRec.y, 3000, nowAt)
+                        end
+                        transport.Deliver(witRec, nowAt, {
+                            eventType = "social_witness_interjection",
+                            eventRef = "wit:" .. tostring(witRec.id) .. ":" .. tostring(rippleID) .. ":" .. tostring(math.floor(nowAt)),
+                            act = wit.polarity == "positive" and "THANK" or "WARN",
+                            domain = "social",
+                            topic = "social_witness",
+                            family = "social_witness_interjection",
+                            text = wit.text,
+                            priority = 56,
+                            cooldownMs = 10000,
+                            familyCooldownMs = 10000,
+                            ttlMs = 7000,
+                            presentationClass = "BARK",
+                        })
+                    end
+                end
             end
         end
     end

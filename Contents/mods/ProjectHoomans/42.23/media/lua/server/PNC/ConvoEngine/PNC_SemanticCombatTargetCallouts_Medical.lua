@@ -84,6 +84,14 @@ function S.OnTargetCleared(record, previousTarget, reason, now)
                 and lastThreat.location ~= "" and (now - (tonumber(lastThreat.at) or 0)) <= 45000
             then
                 clearToks = { ["scene.location"] = lastThreat.location }
+                local wk = PsychopatzCore and PsychopatzCore.WorldKnowledge or nil
+                if wk and type(wk.RecordSpatialPoiCleared) == "function" then
+                    wk.RecordSpatialPoiCleared({
+                        locationLabel = lastThreat.location,
+                        producer = "pnc_spatial_clear",
+                        provenance = "witnessed",
+                    })
+                end
                 record.runtime.lastSpatialThreat = nil
             end
             if not I.EmitSituationCallout(record, mates[1], desc, "checkin_clear", now, ref, clearToks) then return false end
