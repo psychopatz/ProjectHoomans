@@ -42,7 +42,7 @@ local BLUEPRINTS = {
     ["offer.combat_horde_tactical"] = {
         makeOffer({
             id = "semantic.combat.horde.choice.engage",
-            label = "Engage them",
+            label = "Take them.",
             say = "Take them.",
             utility = "assertive",
             intent = "COMMAND",
@@ -53,8 +53,8 @@ local BLUEPRINTS = {
         }),
         makeOffer({
             id = "semantic.combat.horde.choice.avoid",
-            label = "Go around",
-            say = "Too many - skirt around them and stay quiet.",
+            label = "Too many of them. Skirt around and stay quiet.",
+            say = "Too many of them. Skirt around and stay quiet.",
             utility = "caution",
             intent = "COMMAND",
             speechAct = "ORDER",
@@ -64,7 +64,7 @@ local BLUEPRINTS = {
         }),
         makeOffer({
             id = "semantic.combat.horde.choice.hold",
-            label = "Hold here",
+            label = "Hold position and watch their movement.",
             say = "Hold position and watch their movement.",
             utility = "caution",
             intent = "COMMAND",
@@ -144,7 +144,7 @@ local BLUEPRINTS = {
     ["offer.combat_injury_nudges"] = {
         makeOffer({
             id = "combat.injury.check_where_hit",
-            label = "Ask where you're hit and how bad it is",
+            label = "Where did they get you? Is that wrap still holding?",
             say = "Where did they get you? Is that wrap still holding?",
             utility = "directness",
             intent = "QUESTION",
@@ -153,7 +153,7 @@ local BLUEPRINTS = {
         makeOffer({
             id = "combat.injury.offer_cover_wrap",
             when = { medicalOpenWounds = true },
-            label = "Cover them while they patch up",
+            label = "I have eyes on the dead. Tie that wound off right now!",
             say = "I have eyes on the dead. Tie that wound off right now!",
             utility = "openness",
             intent = "ACCEPT",
@@ -162,7 +162,7 @@ local BLUEPRINTS = {
         makeOffer({
             id = "combat.injury.check_bite_exposure",
             when = { medicalIsBitten = true },
-            label = "Check the bite mark immediately",
+            label = "Wait, was that teeth? Let me see that bite right now!",
             say = "Wait, was that teeth? Let me see that bite right now!",
             utility = "directness",
             intent = "WARN",
@@ -222,7 +222,7 @@ local BLUEPRINTS = {
         makeOffer({
             id = "repair.apologize",
             when = { playerRude = true },
-            label = "Apologize for snapping",
+            label = "[Apologize] Sorry, {listener.name} - didn't mean to snap like that.",
             say = "Sorry, {listener.name} - didn't mean to snap like that.",
             utility = "openness",
             intent = "APOLOGIZE",
@@ -233,15 +233,15 @@ local BLUEPRINTS = {
         makeOffer({
             id = "assist.check_wound",
             when = { anyInjured = true },
-            label = "Check on {listener.his_her} wound",
-            say = "Hold still - let me check {listener.his_her} wound{end}",
+            label = "Hold still, let me check {listener.his_her} wound{end}",
+            say = "Hold still, let me check {listener.his_her} wound{end}",
             utility = "compassion",
             intent = "OFFER",
             subject = "MEDICAL",
         }),
         makeOffer({
             id = "assist.ask_supplies",
-            label = "Ask about {mention.items|list_a}",
+            label = "Do you have {mention.items|list_a}?",
             say = "You got any spare {mention.items|list}?",
             utility = "openness",
             intent = "QUESTION",
@@ -249,7 +249,7 @@ local BLUEPRINTS = {
         }),
         makeOffer({
             id = "assist.stay_safe",
-            label = "Tell {listener.him_her} to stay safe",
+            label = "Stay safe out there.",
             say = "{clause.stay_sharp}",
             utility = "caution",
             intent = "FAREWELL",

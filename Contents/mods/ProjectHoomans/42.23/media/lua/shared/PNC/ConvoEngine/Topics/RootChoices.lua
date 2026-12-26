@@ -55,7 +55,7 @@ function RootChoices.Register(options)
                 id = "ceasefire",
                 kind = "ceasefire",
                 variant = "warn",
-                label = "Hold fire - let's talk (Ceasefire)",
+                label = "[Calm] Hold fire, let's talk.",
                 utterance = "Hold fire, let's talk.",
                 order = 10,
                 noDefaultResponse = true,
@@ -72,7 +72,7 @@ function RootChoices.Register(options)
                     if ch then
                         local comp = composerHandle()
                         return {
-                            text = dialoguePayload(gb.textSource, ch.textKey, ctx, "Hold fire - let's talk (Ceasefire)"),
+                            text = dialoguePayload(gb.textSource, ch.textKey, ctx, "[Calm] Hold fire, let's talk."),
                             semantic = {
                                 route = "conversation_category",
                                 categoryID = "projecthoomans:greetings",
@@ -106,8 +106,8 @@ function RootChoices.Register(options)
             choice = {
                 id = "deescalate",
                 kind = "utterance",
-                label = "Easy - I'm sorry, back off",
-                utterance = "sorry, easy there",
+                label = "[Apologize] Easy - I'm sorry, backing off.",
+                utterance = "Easy - I'm sorry, backing off.",
                 order = 15,
                 noDefaultResponse = true,
             },
@@ -185,7 +185,7 @@ function RootChoices.Register(options)
             end,
             choice = {
                 id = "view_dossier",
-                kind = "action",
+                kind = "ui_utility",
                 label = "View Dossier",
                 order = 55,
                 log = false,
@@ -331,7 +331,7 @@ function RootChoices.Register(options)
         end,
         choice = {
             id = "show_debug_text",
-            kind = "action",
+            kind = "ui_utility",
             label = "Show Debug Text",
             order = 1000,
             log = false,

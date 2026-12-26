@@ -1,7 +1,19 @@
 # Progress: Conversation UI Audit, 1st-Person Perspective & Grounded NLP Polish
 
-**Status:** IN_PROGRESS — Phase 0 COMPLETE; Ready for Phase 1
-**Next Chunk:** Phase 1 — 1st-Person UI Refactor & Single-Source Copy Unification (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), followed sequentially by Phases 2, 3, and 4.
+**Status:** IN_PROGRESS — Phase 0 & Phase 1 COMPLETE; Starting Phase 2
+**Next Chunk:** Phase 2 — Broken Pool Data, NLU Edge Cases, Authority & Affordance Sanity (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), followed sequentially by Phases 3 and 4.
+
+## Phase 1 — COMPLETED & VERIFIED
+### Deliverables Shipped
+1. **Rendering Priority Flip & `ui_utility` Separation (`psychopatzCore` + `ProjectHoomans`):**
+   * `DialogueStories_Runners.lua`, `ConvoSession_Turns.lua`, `sandbox_worker.lua`, `Input_Lifecycle_Presentation_Interaction.lua`, and `Input_Lifecycle_Presentation_Choices.lua` now prioritize 1st-person spoken utterances (`utterance` / `say`) by default, preserve explicit whitelisted `[Tag] <1st-person>` cues, and explicitly mark navigation/tool controls (`Back`, `Back to topics`, `View Dossier`, `Show Debug Text`, `Start Conversation Again`) as `kind = "ui_utility"`, `log = false`.
+2. **Single-Source 1st-Person Copy Unification (`EN` + `TL` Parity):**
+   * Rewrote all 149 static 3rd-person/meta choice labels across `psychopatzCore` (`UI.json` EN/TL, `CoreCheckIn.lua`, `CoreIdentity.lua`, `social_core_stories*.lua`), `ProjectHoomans` (`UI.json` EN/TL, `UI_PNC_Conversation.json` EN/TL, `CompanionCheckIn.lua`, `ResponseCatalog_PoolOffers.lua`, `PNC_CoreSemanticPack.lua`, `CapabilityProvider.lua`, `SocialProvider.lua`, `RootChoices*.lua`, and all 5 story packs covering 29 stories), and `DynamicTrading` (`DTCommon_TraderConvoChoices.lua`, `DTCommon_TraderConvoPolicy.lua`, `trader_social.lua`).
+3. **Gate Verification:**
+   * `--audit-ui --repo all --strict`: **0 findings** (down from 149 across 41 files).
+   * `--crawl-ui --repo all`: **0** `THIRD_PERSON_OR_META` (down from 94), **0** `THIRD_PERSON_DASH_SUMMARY` (down from 1), **0** `LABEL_UTTERANCE_MISMATCH` (down from 88).
+   * `pz_verify.py --kahlua --severity ERROR`: 0 errors on all changed Lua files.
+   * Affected Lua suites green: `psychopatzCore` `social_conversation` (13/13), `ProjectHoomans` `semantics_convo_engine` + `conversation_director` (25/25), `DynamicTrading` `conversation_radio_ui` (2/2).
 
 ## Verified Repo Baseline (Pre-Phase-1)
 | Repository | Branch | HEAD | Working Tree State |

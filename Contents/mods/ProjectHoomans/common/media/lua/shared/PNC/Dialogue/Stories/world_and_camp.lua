@@ -26,7 +26,7 @@ Stories.Define({
     choices = {
         {
             id = "pull_out_fast",
-            label = "Bail out and break sightlines",
+            label = "Leave the loot - cut through the back yard and pull two blocks clear!",
             say = {
                 "Leave the loot - cut through the back yard and pull two blocks clear!",
                 "Move out now before they box the street in! Stay tight!",
@@ -46,7 +46,7 @@ Stories.Define({
         },
         {
             id = "grab_and_go",
-            label = "Grab essentials and slip out the rear",
+            label = "Thirty seconds - grab what's right in front of us and hit the back door!",
             say = {
                 "Thirty seconds - grab what's right in front of us and hit the back door!",
                 "Quick sweep, no dawdling - weapons ready and out the rear exit!",
@@ -60,7 +60,7 @@ Stories.Define({
         },
         {
             id = "hold_chokepoint",
-            label = "Hold the doorway and thin the pack",
+            label = "Weapons up! Funnel them through the porch and drop what rushes us!",
             say = {
                 "Weapons up! Funnel them through the porch and drop what rushes us!",
                 "Stand tight on the chokepoint - cover each other's flanks!",
@@ -90,7 +90,7 @@ Stories.Define({
     choices = {
         {
             id = "take_cover",
-            label = "Get indoors and cut every sound",
+            label = "[Quiet] Inside, now - kill the lights, draw the curtains, and let that noise pass!",
             say = {
                 "Inside, now - kill the lights, draw the curtains, and let that noise pass!",
                 "Off the street! Four walls, shut doors, not a whisper till it leaves!",
@@ -110,9 +110,9 @@ Stories.Define({
         },
         {
             id = "hold_perimeter",
-            label = "Weapons up - hold the chokepoint",
+            label = "Form up on the doorway! Don't let them surround us. Drop whatever pushes through!",
             say = {
-                "Form up on the doorway! Don't let them surround us - drop whatever pushes through!",
+                "Form up on the doorway! Don't let them surround us. Drop whatever pushes through!",
                 "Weapons ready! Hold tight and cover each other's flanks!",
             },
             aiBias = { bravery = 3, loyalty = 2, tactical = 2, admire = 1 },
@@ -125,7 +125,7 @@ Stories.Define({
         },
         {
             id = "move_out",
-            label = "Break out before they box us in",
+            label = "Don't get trapped in a shoebox - stick to the treeline and pull clear now!",
             say = {
                 "Don't get trapped in a shoebox - stick to the treeline and pull clear now!",
                 "Move out before the streets clog solid! Keep together!",
@@ -163,7 +163,7 @@ Stories.Define({
     choices = {
         {
             id = "regroup_rest",
-            label = "Check everyone for scratches and catch breath",
+            label = "Everyone check arms and necks first - catch your breath before we make a move.",
             say = {
                 "Everyone check arms and necks first - catch your breath before we make a move.",
                 "Take sixty seconds, drink water, and make sure nobody's hiding a scratch.",
@@ -182,7 +182,7 @@ Stories.Define({
         },
         {
             id = "clear_stragglers",
-            label = "Sweep the yard before stragglers pile up",
+            label = "Quietly drop the stragglers drifting against our fences before they bunch up.",
             say = {
                 "Quietly drop the stragglers drifting against our fences before they bunch up.",
                 "Stay sharp - let's clear the immediate corners while they're still scattered.",
@@ -195,7 +195,7 @@ Stories.Define({
         },
         {
             id = "pull_out_quiet",
-            label = "Slip out quietly - this block's too hot",
+            label = "[Quiet] Too many dead drifting this way. Pack what's light and slip out the back lane.",
             say = {
                 "Too many dead drifting this way. Pack what's light and slip out the back lane.",
                 "This street's cooked for the next day. Let's relocate while there's still a gap.",
@@ -229,7 +229,7 @@ Stories.Define({
     choices = {
         {
             id = "check_supplies",
-            label = "Sweep it carefully for usable gear",
+            label = "[Careful] Worth a quiet sweep - check corners first and grab only what matters.",
             say = {
                 "Worth a quiet sweep - check corners first and grab only what matters.",
                 "Stay close and move room by room. If anything's left, we take it.",
@@ -249,7 +249,7 @@ Stories.Define({
         },
         {
             id = "stay_clear",
-            label = "Skirt wide - not worth bleeding over scraps",
+            label = "[Back off] Leave it alone. Half these spots are death traps with busted glass and blind doors.",
             say = {
                 "Leave it alone. Half these spots are death traps with busted glass and blind doors.",
                 "Not worth a bite for picked-over shelves. Give it a wide berth.",
@@ -262,7 +262,7 @@ Stories.Define({
         },
         {
             id = "clear_area",
-            label = "Clear the perimeter first before stepping in",
+            label = "Weapons up - draw out anything hiding inside before we cross the threshold.",
             say = {
                 "Weapons up - draw out anything hiding inside before we cross the threshold.",
                 "Clear the yard and tap the door first. Nobody walks in blind.",
@@ -292,7 +292,7 @@ Stories.Define({
     choices = {
         {
             id = "1",
-            label = "Make camp here and catch our breath",
+            label = "Alright, drop packs and take a breather - I'll watch the perimeter.",
             say = {
                 "Alright, drop packs and take a breather - I'll watch the perimeter.",
                 "Good call. No sense pushing till we drop - let's set up right here.",
@@ -309,7 +309,7 @@ Stories.Define({
                         {
                             id = "1a",
                             when = { injured = true },
-                            label = "Check their wounds before they sit",
+                            label = "Hold still - let me check that dressing before you lie down.",
                             say = { "Hold still - let me check that dressing before you lie down." },
                             aiBias = { compassion = 3, family = 3, lover = 3 },
                             replies = {
@@ -318,7 +318,7 @@ Stories.Define({
                         },
                         {
                             id = "1b",
-                            label = "Take first watch so they can sleep",
+                            label = "Get some shut-eye. I've got first watch.",
                             say = { "Get some shut-eye. I've got first watch." },
                             aiBias = { loyalty = 3, compassion = 2, family = 2, lover = 2 },
                             replies = {
@@ -327,7 +327,7 @@ Stories.Define({
                         },
                         {
                             id = "1c",
-                            label = "Split rations and check gear together",
+                            label = "Crack open a can and check your weapon while we've got quiet.",
                             say = { "Crack open a can and check your weapon while we've got quiet." },
                             aiBias = { tactical = 2, sociability = 2, friend = 2 },
                             replies = {
@@ -336,7 +336,7 @@ Stories.Define({
                         },
                         {
                             id = "1d",
-                            label = "Keep it short - ten minutes max",
+                            label = "[Firm] Don't unpack everything. Ten minutes to catch breath, then we're moving.",
                             say = { "Don't unpack everything. Ten minutes to catch breath, then we're moving." },
                             aiBias = { caution = 2, tactical = 2, guarded = 1 },
                             replies = {
@@ -349,7 +349,7 @@ Stories.Define({
         },
         {
             id = "2",
-            label = "Push to a safer building first",
+            label = "[Careful] Too exposed right here. Let's make it to the next sturdy house before we stop.",
             say = {
                 "Too exposed right here. Let's make it to the next sturdy house before we stop.",
                 "Give me five more minutes - I want four walls and a door lock before we sit.",
@@ -361,7 +361,7 @@ Stories.Define({
         },
         {
             id = "3",
-            label = "No time - keep moving",
+            label = "[Firm] Can't stop yet. Shake it off and keep moving.",
             say = {
                 "Can't stop yet. Shake it off and keep moving.",
                 "Rest later - daylight's burning and we're not clear yet.",

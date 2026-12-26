@@ -20,7 +20,7 @@ Stories.Define({
     choices = {
         {
             id = "1",
-            label = "Run it back to base and rest there",
+            label = "Haul it back to base storage and lighten your load.",
             say = {
                 "Haul it back to base storage and lighten your load.",
                 "Take it home to the stockpile - no point breaking your back out here.",
@@ -39,9 +39,9 @@ Stories.Define({
         },
         {
             id = "2",
-            label = "Drop it off and double back to me",
+            label = "Take it back to base storage, then catch back up on my position.",
             say = {
-                "Run it back to base storage, then catch back up on my position.",
+                "Take it back to base storage, then catch back up on my position.",
                 "Quick drop at the stockpile and rejoin me - still more ground to cover.",
             },
             aiBias = { tactical = 3, loyalty = 2 },
@@ -51,7 +51,7 @@ Stories.Define({
         },
         {
             id = "3",
-            label = "Hold onto it a little longer",
+            label = "Hang onto it a few more minutes - we're nearly done clearing this block.",
             say = {
                 "Hang onto it a few more minutes - we're nearly done clearing this block.",
                 "Stick with me a bit longer, then we'll haul everything back together.",
@@ -90,7 +90,7 @@ Stories.Define({
     choices = {
         {
             id = "positive",
-            label = "Reflect warmly - grateful for who's still here",
+            label = "All the time. Miss the old world, sure, but I'm glad I've got people I actually trust beside me.",
             say = {
                 "All the time. Miss the old world, sure, but I'm glad I've got people I actually trust beside me.",
                 "Every single day. Still, surviving it with good people keeps me sane.",
@@ -105,7 +105,7 @@ Stories.Define({
                     choices = {
                         {
                             id = "qm_toast_future",
-                            label = "Promise to build something lasting",
+                            label = "We're not just scraping by forever. We're going to build a real home out of this.",
                             say = { "We're not just scraping by forever. We're going to build a real home out of this." },
                             aiBias = { loyalty = 3, compassion = 2, family = 3, lover = 3 },
                             replies = {
@@ -114,7 +114,7 @@ Stories.Define({
                         },
                         {
                             id = "qm_share_old_memory",
-                            label = "Trade an old-world memory",
+                            label = "Honestly? I'd trade half my pack for a cold soda and a working porch light.",
                             say = { "Honestly? I'd trade half my pack for a cold soda and a working porch light." },
                             aiBias = { sociability = 3, forthcoming = 2, friend = 2 },
                             replies = {
@@ -123,7 +123,7 @@ Stories.Define({
                         },
                         {
                             id = "qm_turn_in_rest",
-                            label = "Get some sleep while it's quiet",
+                            label = "Good talk. Let's get real sleep while the street's calm.",
                             say = { "Good talk. Let's get real sleep while the street's calm." },
                             aiBias = { caution = 2, tactical = 2 },
                             replies = {
@@ -138,7 +138,7 @@ Stories.Define({
         },
         {
             id = "neutral",
-            label = "Stay practical - focus on tomorrow",
+            label = "Try not to get lost in the past. Rest up and stay sharp for tomorrow's run.",
             say = {
                 "Try not to get lost in the past. Rest up and stay sharp for tomorrow's run.",
                 "Old world's gone. Only thing that counts is keeping our heads on straight tonight.",
@@ -151,7 +151,7 @@ Stories.Define({
         },
         {
             id = "negative",
-            label = "Brush it off - reminiscing makes you soft",
+            label = "[Dismiss] Waste of breath reminiscing. Getting sentimental gets you bitten.",
             say = {
                 "Waste of breath reminiscing. Getting sentimental gets you bitten.",
                 "Drop the campfire poetry. Check your locks and get some sleep.",
@@ -181,7 +181,7 @@ Stories.Define({
     choices = {
         {
             id = "set_destination",
-            label = "Confirm the run - pack light and move",
+            label = "Need canned goods and batteries from down the road before sunset. Let's roll.",
             say = {
                 "Need canned goods and batteries from down the road before sunset. Let's roll.",
                 "Pack light, bring a crowbar, and stick to the side streets.",
@@ -200,7 +200,7 @@ Stories.Define({
         },
         {
             id = "ask_threat",
-            label = "Check corridor threats first",
+            label = "[Careful] Heard anything about hordes, alarms, or raiders along that stretch lately?",
             say = {
                 "Heard anything about hordes, alarms, or raiders along that stretch lately?",
                 "Before we step off - how hot is that street looking?",
@@ -212,7 +212,7 @@ Stories.Define({
         },
         {
             id = "call_off",
-            label = "Call off the trip for now",
+            label = "[Refuse] Not worth sticking our necks out right now. We wait for a cleaner window.",
             say = {
                 "Not worth sticking our necks out right now. We wait for a cleaner window.",
                 "Hold off - too much risk for a handful of cans.",
@@ -253,7 +253,7 @@ Stories.Define({
     choices = {
         {
             id = "wait_weather",
-            label = "Hold up indoors and wait for a break",
+            label = "[Careful] No point fighting the weather and the dead at the same time. Let's hole up till it clears.",
             say = {
                 "No point fighting the weather and the dead at the same time. Let's hole up till it clears.",
                 "Good excuse to stay dry, mend gear, and wait out the worst of it.",
@@ -272,7 +272,7 @@ Stories.Define({
         },
         {
             id = "use_weather",
-            label = "Gear up and use the conditions to our advantage",
+            label = "Pull your collar up and move while the weather keeps noise and sightlines in our favor.",
             say = {
                 "Pull your collar up and move while the weather keeps noise and sightlines in our favor.",
                 "We can't sit still every time the sky shifts. Layer up and stick close.",
@@ -285,7 +285,7 @@ Stories.Define({
         },
         {
             id = "quick_scout",
-            label = "Do a short check nearby, then reassess",
+            label = "Let's keep it to the immediate block and duck back inside if it gets nastier.",
             say = {
                 "Let's keep it to the immediate block and duck back inside if it gets nastier.",
                 "Short leash today - sweep what's close and don't get caught miles from cover.",
@@ -314,7 +314,7 @@ Stories.Define({
     choices = {
         {
             id = "covered_for_treatment",
-            label = "Fall back behind me - I'll cover while you wrap it",
+            label = "Step back behind me and tie off that bleed - I've got the front!",
             say = {
                 "Step back behind me and tie off that bleed - I've got the front!",
                 "Don't bleed out swinging - duck behind me and bandage up!",
@@ -333,7 +333,7 @@ Stories.Define({
         },
         {
             id = "reassured_bond",
-            label = "Stay steady - we're getting through this together",
+            label = "Look at me - stay breathing, stay sharp. We finish clearing and patch you clean.",
             say = {
                 "Look at me - stay breathing, stay sharp. We finish clearing and patch you clean.",
                 "Hang in there! Keep on my shoulder and we walk out of this.",
@@ -346,7 +346,7 @@ Stories.Define({
         },
         {
             id = "bite_quarantined",
-            label = "Check if it's a bite - keep clear till we know",
+            label = "[Careful] Tell me straight - scratch or bite? Keep space till we finish clearing.",
             say = {
                 "Tell me straight - scratch or bite? Keep space till we finish clearing.",
                 "Don't hide it if teeth broke skin. Watch the door and stay apart till we check.",
@@ -358,7 +358,7 @@ Stories.Define({
         },
         {
             id = "refused",
-            label = "Tough it out - eyes on the dead first",
+            label = "[Firm] Wrap it when they're all down - eyes forward and keep swinging!",
             say = {
                 "Wrap it when they're all down - eyes forward and keep swinging!",
                 "Save the triage till the room's clear!",

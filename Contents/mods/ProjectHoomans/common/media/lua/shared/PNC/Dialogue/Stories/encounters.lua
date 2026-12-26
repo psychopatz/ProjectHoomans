@@ -20,7 +20,7 @@ Stories.Define({
     choices = {
         {
             id = "pay",
-            label = "Pay the toll and pass peacefully",
+            label = "[Pay] Fine, take it - just keep your barrels down and let us pass.",
             say = {
                 "Fine, take it - just keep your barrels down and let us pass.",
                 "Not bleeding over supplies today. Take the toll and clear the lane.",
@@ -34,7 +34,7 @@ Stories.Define({
         },
         {
             id = "leave",
-            label = "Back out of their territory",
+            label = "[Back off] Relax - we're turning around. Keep your stretch of road.",
             say = {
                 "Relax - we're turning around. Keep your stretch of road.",
                 "Not worth a firefight. Backing off cleanly.",
@@ -47,7 +47,7 @@ Stories.Define({
         },
         {
             id = "intimidate",
-            label = "Intimidate - warn them to back off",
+            label = "[Intimidate] Lower that barrel. You really don't want to test who drops first.",
             say = {
                 "Lower that barrel. You really don't want to test who drops first.",
                 "Count our guns and count yours - step aside while you're still breathing.",
@@ -60,7 +60,7 @@ Stories.Define({
         },
         {
             id = "refuse",
-            label = "Refuse - stand your ground",
+            label = "[Refuse] Want my gear and my cash? Come try taking it off my body!",
             say = {
                 "Want my gear and my cash? Come try taking it off my body!",
                 "Not handing a single bullet to highway thugs. Try me!",
@@ -90,9 +90,9 @@ Stories.Define({
     choices = {
         {
             id = "help_neutral",
-            label = "Step in - back up the survivor",
+            label = "Leave them alone, you're dealing with me now!",
             say = {
-                "Leave them alone - you're dealing with me now!",
+                "Leave them alone, you're dealing with me now!",
                 "Hands off them! Step back or drop!",
             },
             aiBias = { compassion = 3, bravery = 3, loyalty = 2, family = 3, lover = 3, friend = 2 },
@@ -102,7 +102,7 @@ Stories.Define({
         },
         {
             id = "stay_out",
-            label = "Not your fight - walk away",
+            label = "[Back off] Not my problem. Keeping my head down and walking.",
             say = {
                 "Not my problem. Keeping my head down and walking.",
                 "Stay out of my lane and I'll stay out of yours.",
@@ -114,7 +114,7 @@ Stories.Define({
         },
         {
             id = "intimidate",
-            label = "Order the raiders to drop weapons and run",
+            label = "[Intimidate] Drop your guns and scatter - last warning!",
             say = {
                 "Drop your guns and scatter - last warning!",
                 "Walk away right now or none of you leave this street!",
@@ -141,7 +141,7 @@ Stories.Define({
     choices = {
         {
             id = "spare",
-            label = "Spare them - let them run",
+            label = "[Spare] Get out of my sight and don't ever cross our road again. Run!",
             say = {
                 "Get out of my sight and don't ever cross our road again. Run!",
                 "You're lucky I'm not like your crew. Start running and don't look back.",
@@ -154,7 +154,7 @@ Stories.Define({
         },
         {
             id = "drop_gear",
-            label = "Make them drop their gear and run",
+            label = "[Firm] Empty your pockets, drop your weapon, and get moving.",
             say = {
                 "Empty your pockets, drop your weapon, and get moving.",
                 "Leave the pack on the asphalt and run while I'm still feeling generous.",
@@ -166,7 +166,7 @@ Stories.Define({
         },
         {
             id = "no_mercy",
-            label = "No mercy - finish the fight",
+            label = "Too late for begging. You started this - now you finish it.",
             say = {
                 "Too late for begging. You started this - now you finish it.",
                 "Should've thought of that before you pulled the trigger.",

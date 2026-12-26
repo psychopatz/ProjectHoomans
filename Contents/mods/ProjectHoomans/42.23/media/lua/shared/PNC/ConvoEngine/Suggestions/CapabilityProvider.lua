@@ -86,7 +86,7 @@ Provider.Definitions = {
         topic = "movement",
         requiresOwnedCompanion = true,
         labelKey = "UI_PNC_Conversation_Suggestion_WaitAt_Label",
-        labelFallback = "Ask them to wait there",
+        labelFallback = "Wait there.",
         utteranceKey = "UI_PNC_Conversation_Suggestion_WaitAt_Utterance",
         utteranceFallback = "Wait there.",
         -- WAIT_AT remains a typed/world-target capability.  It is never a

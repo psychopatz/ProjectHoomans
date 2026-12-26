@@ -241,7 +241,7 @@ function Pack.Register(core)
                     if not isCompanion and approval >= 25 then
                         actions[#actions + 1] = {
                             id = "hoomans.social.recruit",
-                            label = "Recruit",
+                            label = "Would you like to join us?",
                             description = "Ask NPC to join as a companion.",
                             capabilityRequired = "hoomans.social",
                             intent = "RECRUIT",
@@ -250,7 +250,7 @@ function Pack.Register(core)
                     end
                     actions[#actions + 1] = {
                         id = "hoomans.social.ask_wellbeing",
-                        label = "How Are You?",
+                        label = "How are you holding up?",
                         description = "Inquire about well-being and morale.",
                         capabilityRequired = "hoomans.social",
                         intent = "ASK_WELLBEING",
@@ -258,7 +258,7 @@ function Pack.Register(core)
                     }
                     actions[#actions + 1] = {
                         id = "hoomans.social.gift",
-                        label = "Give Gift",
+                        label = "[Offer] Here, take this.",
                         description = "Offer an item from your inventory as a gift.",
                         capabilityRequired = "hoomans.social",
                         intent = "GIFT",

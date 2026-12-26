@@ -29,7 +29,8 @@ function CompanionSpecs.Build(owner, H)
             choice = {
                 id = "settlement_admission",
                 kind = "action",
-                label = "Invite to settlement",
+                label = "You can have a place with us if you want it.",
+                utterance = "You can have a place with us if you want it.",
                 order = 70,
                 noDefaultResponse = true,
                 semantic = {
@@ -40,7 +41,7 @@ function CompanionSpecs.Build(owner, H)
                 resolve = function(ctx)
                     local comp = composerHandle()
                     return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_SettlementAdmission", ctx, "Invite to settlement"),
+                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_SettlementAdmission", ctx, "You can have a place with us if you want it."),
                         action = comp and function() comp.RequestSettlementAdmission(ctx.npcID) end or nil,
                     }
                 end,
@@ -62,7 +63,8 @@ function CompanionSpecs.Build(owner, H)
             choice = {
                 id = "ambient_visit",
                 kind = "action",
-                label = "Invite to visit camp",
+                label = "You can stay with us for a while if you need a safe place.",
+                utterance = "You can stay with us for a while if you need a safe place.",
                 order = 72,
                 noDefaultResponse = true,
                 semantic = {
@@ -73,7 +75,7 @@ function CompanionSpecs.Build(owner, H)
                 resolve = function(ctx)
                     local comp = composerHandle()
                     return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_AmbientVisit", ctx, "Invite to visit camp"),
+                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_AmbientVisit", ctx, "You can stay with us for a while if you need a safe place."),
                         action = comp and function() comp.RequestAmbientVisit(ctx.npcID) end or nil,
                     }
                 end,
@@ -95,8 +97,8 @@ function CompanionSpecs.Build(owner, H)
             choice = {
                 id = "recruit",
                 kind = "action",
-                label = "Ask to join you",
-                utterance = "join me",
+                label = "Would you like to join us?",
+                utterance = "Would you like to join us?",
                 order = 75,
                 noDefaultResponse = true,
                 semantic = {
@@ -107,7 +109,7 @@ function CompanionSpecs.Build(owner, H)
                 resolve = function(ctx)
                     local comp = composerHandle()
                     return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_Recruit", ctx, "Ask to join you"),
+                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_Recruit", ctx, "Would you like to join us?"),
                         onHighlightChanged = function(_, highlighted)
                             setPreviewRequirement(ctx, highlighted, "recruit")
                         end,
@@ -135,7 +137,8 @@ function CompanionSpecs.Build(owner, H)
                 id = "disband_confirm",
                 kind = "action",
                 variant = "danger",
-                label = "Confirm disband",
+                label = "I'm sure. Pack your things and go.",
+                utterance = "I'm sure. Pack your things and go.",
                 order = 75,
                 noDefaultResponse = true,
                 semantic = {
@@ -146,7 +149,7 @@ function CompanionSpecs.Build(owner, H)
                 resolve = function(ctx)
                     local comp = composerHandle()
                     return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_DisbandConfirm", ctx, "Confirm disband"),
+                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_DisbandConfirm", ctx, "I'm sure. Pack your things and go."),
                         onHighlightChanged = function(_, highlighted)
                             setPreviewRequirement(ctx, highlighted, "departure")
                         end,
@@ -173,7 +176,8 @@ function CompanionSpecs.Build(owner, H)
             choice = {
                 id = "disband_cancel",
                 kind = "action",
-                label = "Cancel",
+                label = "Forget I said that. Stay with us.",
+                utterance = "Forget I said that. Stay with us.",
                 order = 76,
                 next = "menu",
                 noDefaultResponse = true,
@@ -186,7 +190,7 @@ function CompanionSpecs.Build(owner, H)
                     local comp = composerHandle()
                     local internal = comp and comp.Internal or nil
                     return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_DisbandCancel", ctx, "Cancel"),
+                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_DisbandCancel", ctx, "Forget I said that. Stay with us."),
                         action = function()
                             ctx.pendingDepartureWarning = nil
                             local view = internal and type(internal.ActiveView) == "function"
@@ -215,7 +219,8 @@ function CompanionSpecs.Build(owner, H)
             choice = {
                 id = "disband",
                 kind = "action",
-                label = "Part ways",
+                label = "I think it's time we went our separate ways.",
+                utterance = "I think it's time we went our separate ways.",
                 order = 75,
                 noDefaultResponse = true,
                 semantic = {
@@ -226,7 +231,7 @@ function CompanionSpecs.Build(owner, H)
                 resolve = function(ctx)
                     local comp = composerHandle()
                     return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_Disband", ctx, "Part ways"),
+                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_Disband", ctx, "I think it's time we went our separate ways."),
                         onHighlightChanged = function(_, highlighted)
                             setPreviewRequirement(ctx, highlighted, "departure")
                         end,
@@ -254,8 +259,8 @@ function CompanionSpecs.Build(owner, H)
             choice = {
                 id = "cmd_follow",
                 kind = "utterance",
-                label = "Follow me",
-                utterance = "follow me",
+                label = "Follow me.",
+                utterance = "Follow me.",
                 order = 78,
                 noDefaultResponse = true,
             },
@@ -274,8 +279,8 @@ function CompanionSpecs.Build(owner, H)
             choice = {
                 id = "cmd_stay",
                 kind = "utterance",
-                label = "Wait here",
-                utterance = "stay here",
+                label = "Wait here.",
+                utterance = "Wait here.",
                 order = 79,
                 noDefaultResponse = true,
             },

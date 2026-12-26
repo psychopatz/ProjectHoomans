@@ -34,7 +34,7 @@ Stories.Define({
     choices = {
         {
             id = "positive",
-            label = "Agree - good for morale",
+            label = "Holding onto little pieces of normal life keeps us sane.",
             say = {
                 "Holding onto little pieces of normal life keeps us sane.",
                 "Beats staring at boarded windows all evening. Glad you caught it.",
@@ -49,7 +49,7 @@ Stories.Define({
                     choices = {
                         {
                             id = "positive_apply",
-                            label = "Put those tips to use around camp",
+                            label = "Next quiet hour we get, let's test those tips around camp.",
                             say = { "Next quiet hour we get, let's test those tips around camp." },
                             aiBias = { sociability = 1, loyalty = 2, tactical = 1 },
                             replies = {
@@ -58,7 +58,7 @@ Stories.Define({
                         },
                         {
                             id = "positive_reminisce",
-                            label = "Share an old-world memory",
+                            label = "Reminds me of lazy evenings before everything went sideways.",
                             say = { "Reminds me of lazy evenings before everything went sideways." },
                             aiBias = { compassion = 2, warm = 2, family = 2, lover = 2, friend = 2 },
                             replies = {
@@ -67,7 +67,7 @@ Stories.Define({
                         },
                         {
                             id = "positive_keep_low",
-                            label = "Keep the volume down so nothing wanders over",
+                            label = "[Quiet] Just keep the volume barely above a whisper till morning.",
                             say = { "Just keep the volume barely above a whisper till morning." },
                             aiBias = { caution = 2, tactical = 2 },
                             replies = {
@@ -83,7 +83,7 @@ Stories.Define({
         },
         {
             id = "neutral",
-            label = "Keep it practical - watch the noise",
+            label = "[Careful] Nice to catch a break, just keep the volume low so we don't draw company.",
             say = {
                 "Nice to catch a break, just keep the volume low so we don't draw company.",
                 "Fine by me, long as the curtains stay shut and the speaker stays low.",
@@ -97,7 +97,7 @@ Stories.Define({
         },
         {
             id = "negative",
-            label = "Push back - waste of power and risky",
+            label = "[Dismiss] Feels like a waste of power watching old tapes while the world burns.",
             say = {
                 "Feels like a waste of power watching old tapes while the world burns.",
                 "Kill that screen - generator fuel's too scarce for reruns.",
@@ -120,7 +120,7 @@ Stories.Define({
         {
             id = "tactical",
             when = { combatStyle = "tactical" },
-            label = "Tactical angle - log useful intel",
+            label = "Anything practical in that broadcast we can turn into an advantage?",
             say = { "Anything practical in that broadcast we can turn into an advantage?" },
             aiBias = { tactical = 3, bravery = 1, loyalty = 1 },
             replies = {
@@ -153,7 +153,7 @@ Stories.Define({
     choices = {
         {
             id = "positive",
-            label = "Reassure - we'll handle it together",
+            label = "Good catch letting me know. Whatever's out there, we watch each other's backs.",
             say = {
                 "Good catch letting me know. Whatever's out there, we watch each other's backs.",
                 "Glad you were listening. Together we can plan around whatever's rolling in.",
@@ -174,7 +174,7 @@ Stories.Define({
         },
         {
             id = "neutral",
-            label = "Stay skeptical - verify before acting",
+            label = "[Careful] Half the airwaves are traps or dead loops. Keep listening, don't jump at shadows.",
             say = {
                 "Half the airwaves are traps or dead loops. Keep listening, don't jump at shadows.",
                 "Write down the frequency and wait for a second confirmation before we bet on it.",
@@ -188,7 +188,7 @@ Stories.Define({
         },
         {
             id = "negative",
-            label = "Dismiss it - turn that junk off",
+            label = "[Dismiss] Shut that radio off. Listening to ghosts just burns batteries and nerves.",
             say = {
                 "Shut that radio off. Listening to ghosts just burns batteries and nerves.",
                 "Dead batteries and trap frequencies - turn it off and watch the yard.",
@@ -210,7 +210,7 @@ Stories.Define({
         {
             id = "tactical",
             when = { combatStyle = "tactical" },
-            label = "Tactical response - lock down perimeter",
+            label = "Treat it as live intel. Check sightlines and move only on our terms.",
             say = {
                 "Treat it as live intel. Check sightlines and move only on our terms.",
                 "Lock down the sightlines and don't let anyone slip inside our line.",
@@ -224,7 +224,7 @@ Stories.Define({
         {
             id = "trader",
             when = { roleID = "trader" },
-            label = "Trader angle - check supply value",
+            label = "If routes are shifting, supplies will spike. Want to check stock and trade?",
             say = {
                 "If routes are shifting, supplies will spike. Want to check stock and trade?",
                 "Word like that shakes up barter values fast - want to look over our packs?",
@@ -261,7 +261,7 @@ Stories.Define({
     choices = {
         {
             id = "positive",
-            label = "Stay hopeful - check if anyone needs help",
+            label = "Thanks for telling me. If we stick together, we'll make it through.",
             say = {
                 "Thanks for telling me. If we stick together, we'll make it through.",
                 "Good looking out. Keep close and let's decide our next move.",
@@ -282,7 +282,7 @@ Stories.Define({
         },
         {
             id = "neutral",
-            label = "Play it safe - stay quiet and observe",
+            label = "[Careful] Let the dust settle before we stick our necks out.",
             say = {
                 "Let the dust settle before we stick our necks out.",
                 "Stay low, keep watching the street, and don't borrow trouble.",
@@ -296,7 +296,7 @@ Stories.Define({
         },
         {
             id = "negative",
-            label = "Cut it short - stop spreading panic",
+            label = "[Dismiss] Quit dwelling on rumors. Talking about every noise gets everyone jumpy.",
             say = {
                 "Quit dwelling on rumors. Talking about every noise gets everyone jumpy.",
                 "Save the scary stories - keep your eyes on the treeline instead.",
@@ -318,7 +318,7 @@ Stories.Define({
         {
             id = "protective",
             when = { socialStyle = { "protective", "friendly", "warm" } },
-            label = "Protective stance - take first watch",
+            label = "Catch your breath - I'll take first watch.",
             say = {
                 "Catch your breath - I'll take first watch.",
                 "Sit down a minute, I'll hold the doorway and listen out.",

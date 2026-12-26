@@ -43,8 +43,14 @@ local function buildCoreChoices(view, projection, authoredChoices)
             groupID = selectedGroup and selectedGroup.id
                 or row.groupID,
         }
+        local isUtility = (row.kind == "ui_utility")
+            or (type(row.display) == "table" and row.display.kind == "ui_utility")
+            or (frame.kind == "ui_utility")
+            or (type(row.source) == "table" and row.source.kind == "semantic_back_navigation")
+            or (authoredChoice and authoredChoice.kind == "ui_utility")
         rows[#rows + 1] = {
             id = row.id or row.action or ("semantic:" .. tostring(#rows + 1)),
+            kind = isUtility and "ui_utility" or (row.kind or (authoredChoice and authoredChoice.kind) or "spoken"),
             text = suggestionText(row),
             enabled = rowEnabled,
             tooltip = authoredChoice and authoredChoice.tooltip
@@ -52,7 +58,7 @@ local function buildCoreChoices(view, projection, authoredChoices)
             -- Root rows preserve Core's normalized authored behavior. Other
             -- semantic rows remain typed semantic adapters and do not create
             -- a second authored player turn.
-            log = authoredChoice and authoredChoice.log ~= false or false,
+            log = (not isUtility) and (authoredChoice and authoredChoice.log ~= false or false) or false,
             response = authoredChoice
                 and preserveAuthoredValue(authoredChoice.response, authoredChoice)
                 or nil,
@@ -157,8 +163,10 @@ local function buildCoreChoices(view, projection, authoredChoices)
         if frame then
             navigation = {{
                 id = frame.candidateID,
+                kind = "ui_utility",
                 frame = frame,
                 display = {
+                    kind = "ui_utility",
                     label = frame.labelFallback,
                     labelFallback = frame.labelFallback,
                 },

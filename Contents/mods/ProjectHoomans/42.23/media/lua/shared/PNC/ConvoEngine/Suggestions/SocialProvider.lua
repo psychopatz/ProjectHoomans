@@ -187,7 +187,7 @@ function Provider.collect(context)
                 display = {
                     labelKey =
                         "UI_PNC_Conversation_Suggestion_PersonalCheckIn_Label",
-                    labelFallback = "Ask what's on their mind",
+                    labelFallback = "Anything bothering you?",
                     utteranceKey =
                         "UI_PNC_Conversation_Suggestion_PersonalCheckIn_Utterance",
                     utteranceFallback = "Anything bothering you?",
@@ -237,7 +237,7 @@ function Provider.collect(context)
             },
             display = {
                 labelKey = "UI_PNC_Conversation_Suggestion_CheckIn_Label",
-                labelFallback = "Check in with them",
+                labelFallback = "How are we doing?",
                 utteranceKey = "UI_PNC_Conversation_Suggestion_CheckIn_Utterance",
                 utteranceFallback = "How are we doing?",
             },

@@ -15,11 +15,31 @@ local InteractionLifecycle = Internal.InteractionLifecycle
 
 local function suggestionText(row)
     local display = row and row.display or {}
+    local frame = row and row.frame or {}
+    local source = row and row.source or {}
+    local isUtility = (row and row.kind == "ui_utility")
+        or (display.kind == "ui_utility")
+        or (frame.kind == "ui_utility")
+        or (source.kind == "semantic_back_navigation")
+    if isUtility then
+        return tostring(
+            display.label
+                or display.labelFallback
+                or display.utterance
+                or display.utteranceFallback
+                or row and (row.id or row.action)
+                or ""
+        )
+    end
+    local lbl = display.label or display.labelFallback
+    if type(lbl) == "string" and lbl:match("^%b[]%s+.+") then
+        return lbl
+    end
     return tostring(
-        display.label
-            or display.labelFallback
-            or display.utterance
+        display.utterance
             or display.utteranceFallback
+            or display.label
+            or display.labelFallback
             or row and (row.id or row.action)
             or ""
     )

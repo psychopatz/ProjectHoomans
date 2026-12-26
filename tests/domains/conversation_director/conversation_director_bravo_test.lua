@@ -3345,9 +3345,9 @@ T.suite("conversation_director.conversation_director_bravo", function()
         }, tokens, { salt = "bp1" })
 
         T.equal(#offers, 4, "all 4 blueprint offers realized (wound + supplies + stay_safe + apologize)")
-        T.equal(offers[1].label, "Check on her wound", "dynamic pronoun in button label")
-        T.equal(offers[1].say, "Hold still - let me check her wound!", "dynamic pronoun + adaptive {end} in spoken line")
-        T.equal(offers[2].label, "Ask about a bandage, an apple, and a water", "dynamic |list_a in button label")
+        T.equal(offers[1].label, "Hold still, let me check her wound!", "dynamic pronoun in 1st-person button label")
+        T.equal(offers[1].say, "Hold still, let me check her wound!", "dynamic pronoun + adaptive {end} in spoken line")
+        T.equal(offers[2].label, "Do you have a bandage, an apple, and a water?", "dynamic |list_a in 1st-person button label")
         T.equal(offers[2].say, "You got any spare bandage, apple, and water?", "dynamic |list in spoken line")
         T.equal(offers[4].id, "repair.apologize", "rudeness unlocks social_repair blueprint offer")
 

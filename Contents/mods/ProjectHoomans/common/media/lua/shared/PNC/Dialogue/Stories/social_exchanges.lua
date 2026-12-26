@@ -33,7 +33,7 @@ Stories.Define({
     choices = {
         {
             id = "agreed",
-            label = "Pitch in together - knock it out before dark",
+            label = "Hand me a hammer and nails - we'll button it up before sunset.",
             say = {
                 "Hand me a hammer and nails - we'll button it up before sunset.",
                 "Count me in. Two pairs of hands get it done in half the time.",
@@ -46,7 +46,7 @@ Stories.Define({
         },
         {
             id = "deferred",
-            label = "Wait for a quieter hour - too noisy right now",
+            label = "[Quiet] Leave the heavy hammering till morning - noise carries too far right now.",
             say = {
                 "Leave the heavy hammering till morning - noise carries too far right now.",
                 "Let's patch what's silent today and save the nails for daylight.",
@@ -59,7 +59,7 @@ Stories.Define({
         },
         {
             id = "refused",
-            label = "Push back - not the time for busywork",
+            label = "[Refuse] Not the time for chores. Keep your weapon handy and your eyes on the yard.",
             say = {
                 "Not the time for chores. Keep your weapon handy and your eyes on the yard.",
                 "Handle it yourself - I've got bigger fires to put out.",
@@ -95,7 +95,7 @@ Stories.Define({
     choices = {
         {
             id = "debriefed",
-            label = "All clean - check gear and catch breath",
+            label = "Nothing through the jacket, thank god. Door's wedged - check your blade and catch your breath.",
             say = {
                 "Nothing through the jacket, thank god. Door's wedged - check your blade and catch your breath.",
                 "All clean here. Take a minute to reload and steady your hands.",
@@ -114,7 +114,7 @@ Stories.Define({
         },
         {
             id = "shaken",
-            label = "Admit it rattled you - need a second",
+            label = "Not bit, just rattled. Give me ten seconds to get my hands steady.",
             say = {
                 "Not bit, just rattled. Give me ten seconds to get my hands steady.",
                 "Too close for comfort. Need a sip of water before we push on.",
@@ -127,7 +127,7 @@ Stories.Define({
         },
         {
             id = "refused",
-            label = "Cut the chatter - reload and move",
+            label = "[Firm] Talk later. Reload first and bolt the back door before more drift over.",
             say = {
                 "Talk later. Reload first and bolt the back door before more drift over.",
                 "Don't crowd me right now - watch the alley.",
@@ -160,7 +160,7 @@ Stories.Define({
     choices = {
         {
             id = "accepted",
-            label = "Lower weapon - show you're friendly",
+            label = "[Calm] Easy - weapon's lowered. Not looking to rob anybody, just trying to survive like you.",
             say = {
                 "Easy - weapon's lowered. Not looking to rob anybody, just trying to survive like you.",
                 "Relax, I'm friendly. Nice seeing someone who isn't trying to bite my neck.",
@@ -175,7 +175,7 @@ Stories.Define({
                     choices = {
                         {
                             id = "fc_share_road_news",
-                            label = "Swap road intel to build trust",
+                            label = "Passed a rough pileup two blocks west - figured you ought to know.",
                             say = { "Passed a rough pileup two blocks west - figured you ought to know." },
                             aiBias = { sociability = 2, forthcoming = 2, tactical = 1 },
                             replies = {
@@ -184,7 +184,7 @@ Stories.Define({
                         },
                         {
                             id = "fc_keep_moving_warm",
-                            label = "Wish them luck and keep moving",
+                            label = "Just passing through. Stay alive out here.",
                             say = { "Just passing through. Stay alive out here." },
                             aiBias = { caution = 2, compassion = 1 },
                             replies = {
@@ -193,7 +193,7 @@ Stories.Define({
                         },
                         {
                             id = "fc_offer_help",
-                            label = "Ask if they're running short on anything",
+                            label = "You holding up alright on water and bandages?",
                             say = { "You holding up alright on water and bandages?" },
                             aiBias = { compassion = 3, loyalty = 1 },
                             replies = {
@@ -207,7 +207,7 @@ Stories.Define({
         },
         {
             id = "cautious",
-            label = "Keep your distance - stay polite and guarded",
+            label = "[Careful] Just passing through. You keep your corner, I'll keep mine.",
             say = {
                 "Just passing through. You keep your corner, I'll keep mine.",
                 "No trouble from me - just checking the road ahead and moving on.",
@@ -220,7 +220,7 @@ Stories.Define({
         },
         {
             id = "blocked",
-            label = "Warn them back - don't get closer",
+            label = "[Warn] That's close enough. Turn around and keep walking.",
             say = {
                 "That's close enough. Turn around and keep walking.",
                 "Not taking chances with strangers. Clear the road.",
@@ -253,7 +253,7 @@ Stories.Define({
     choices = {
         {
             id = "shared",
-            label = "Trade honest stories about life before the outbreak",
+            label = "Feels weird saying it out loud, but I miss the boring nine-to-five grind. What about you?",
             say = {
                 "Feels weird saying it out loud, but I miss the boring nine-to-five grind. What about you?",
                 "Worked hard, complained about traffic, never thought I'd miss it. How about you?",
@@ -268,7 +268,7 @@ Stories.Define({
                     choices = {
                         {
                             id = "ph_ask_crew",
-                            label = "Ask who they were with when it started",
+                            label = "Did you have people with you when the roads locked down?",
                             say = { "Did you have people with you when the roads locked down?" },
                             aiBias = { compassion = 2, forthcoming = 2, friend = 2 },
                             replies = {
@@ -277,7 +277,7 @@ Stories.Define({
                         },
                         {
                             id = "ph_joke_normal",
-                            label = "Laugh about what used to stress us out",
+                            label = "Remember thinking a flat tire or a late bill was a bad day?",
                             say = { "Remember thinking a flat tire or a late bill was a bad day?" },
                             aiBias = { sociability = 3, warm = 2 },
                             replies = {
@@ -286,7 +286,7 @@ Stories.Define({
                         },
                         {
                             id = "ph_wrap_focus",
-                            label = "Leave it there and focus on tonight",
+                            label = "Good knowing where you came from. Let's keep our heads sharp for tonight.",
                             say = { "Good knowing where you came from. Let's keep our heads sharp for tonight." },
                             aiBias = { caution = 2, tactical = 2 },
                             replies = {
@@ -300,7 +300,7 @@ Stories.Define({
         },
         {
             id = "guarded",
-            label = "Share a little, leave names and places out",
+            label = "[Careful] Let's just say I worked with my hands and leave the rest behind.",
             say = {
                 "Let's just say I worked with my hands and leave the rest behind.",
                 "Nothing glamorous - kept my head down before July, doing the same now.",
@@ -312,7 +312,7 @@ Stories.Define({
         },
         {
             id = "refused",
-            label = "Drop it - past doesn't bar tonight's windows",
+            label = "[Dismiss] Doesn't matter what I did before. Only matters what keeps us alive today.",
             say = {
                 "Doesn't matter what I did before. Only matters what keeps us alive today.",
                 "I'd rather not dig up ghosts right now.",
@@ -344,7 +344,7 @@ Stories.Define({
     choices = {
         {
             id = "corroborated",
-            label = "Confirm it firsthand and swap details",
+            label = "Lines up with what I spotted myself - same tracks, same direction.",
             say = {
                 "Lines up with what I spotted myself - same tracks, same direction.",
                 "Yeah, that checks out. Saw signs of it firsthand on my last run.",
@@ -357,7 +357,7 @@ Stories.Define({
         },
         {
             id = "uncertain",
-            label = "Treat it carefully - unverified rumor so far",
+            label = "[Careful] Heard folks talking, nobody I'd bet my boots on yet. Best verify before acting.",
             say = {
                 "Heard folks talking, nobody I'd bet my boots on yet. Best verify before acting.",
                 "Could be real, could be shadows. Keep it in mind without jumping at it.",
@@ -369,7 +369,7 @@ Stories.Define({
         },
         {
             id = "contradicted",
-            label = "Push back - that doesn't match what I saw",
+            label = "[Firm] Doesn't square with what I saw myself. Somebody fed you a bad steer.",
             say = {
                 "Doesn't square with what I saw myself. Somebody fed you a bad steer.",
                 "I passed through there myself - wasn't anything like what they claimed.",
@@ -389,7 +389,7 @@ Stories.Define({
         {
             id = "blocked",
             when = { socialStyle = GUARD },
-            label = "Shut down the rumor mill",
+            label = "[Dismiss] Save the chatter. Word gets around, and so does trouble.",
             say = {
                 "Save the chatter. Word gets around, and so does trouble.",
                 "Not trading rumors out in the open - keep your eyes up.",
@@ -417,7 +417,7 @@ Stories.Define({
     choices = {
         {
             id = "reconciled",
-            label = "Reset shifts fairly and cool tempers",
+            label = "[Calm] We're all short on sleep and thin on nerves. Lay out the ledger, split watch evenly, and drop the grudge.",
             say = {
                 "We're all short on sleep and thin on nerves. Lay out the ledger, split watch evenly, and drop the grudge.",
                 "Nobody's shortchanging anybody - let's reset shifts fair and keep this crew together.",
@@ -430,7 +430,7 @@ Stories.Define({
         },
         {
             id = "deferred",
-            label = "Tell everyone to cool off and revisit later",
+            label = "Nobody makes good calls hungry and half-asleep. Get water, cool off, and talk tonight.",
             say = {
                 "Nobody makes good calls hungry and half-asleep. Get water, cool off, and talk tonight.",
                 "Take a breather first - shouting on an empty stomach won't fix the roster.",
@@ -442,7 +442,7 @@ Stories.Define({
         },
         {
             id = "strained",
-            label = "Push back hard - tell them to quit whining",
+            label = "[Firm] If you think I'm cutting corners, say it to my face. Otherwise pull your shift and shut up.",
             say = {
                 "If you think I'm cutting corners, say it to my face. Otherwise pull your shift and shut up.",
                 "Enough complaining. Nobody gets special treatment out here.",
@@ -478,7 +478,7 @@ Stories.Define({
     choices = {
         {
             id = "agreed",
-            label = "Pack light and hit the side streets",
+            label = "Pack light, crowbar handy, and stick to the west service alley to skip the main strip.",
             say = {
                 "Pack light, crowbar handy, and stick to the west service alley to skip the main strip.",
                 "Count me in - quick in-and-out before sunset.",
@@ -490,7 +490,7 @@ Stories.Define({
         },
         {
             id = "deferred",
-            label = "Wait for better visibility or a second gun",
+            label = "[Careful] Better wait for first light - and bring a second pair of eyes for cover.",
             say = {
                 "Better wait for first light - and bring a second pair of eyes for cover.",
                 "Hold off till the street settles and we've got backup.",
@@ -502,7 +502,7 @@ Stories.Define({
         },
         {
             id = "refused",
-            label = "Stay put - not worth the risk right now",
+            label = "[Refuse] No sense sticking our necks out right now. Stretch what we have and stay put.",
             say = {
                 "No sense sticking our necks out right now. Stretch what we have and stay put.",
                 "Pass - too hot out there for a handful of batteries.",
@@ -536,7 +536,7 @@ Stories.Define({
     choices = {
         {
             id = "offer_supplies",
-            label = "Offer to spare food, water, or bandages",
+            label = "[Offer] If you're short on anything, tell me straight - we split what we have.",
             say = {
                 "If you're short on anything, tell me straight - we split what we have.",
                 "Running low on food or clean water? Speak up and let's check packs.",
@@ -553,7 +553,7 @@ Stories.Define({
         },
         {
             id = "holding_up",
-            label = "Tired, sure - still standing and ready",
+            label = "Tired to the bone, sure, but still standing and ready to move.",
             say = {
                 "Tired to the bone, sure, but still standing and ready to move.",
                 "Getting by well enough. Just need a quiet roof once dusk hits.",
@@ -566,7 +566,7 @@ Stories.Define({
         },
         {
             id = "declined",
-            label = "Brush it off - worry about your own pack",
+            label = "[Dismiss] I'm fine. Worry about your own pack and keep your eyes on the street.",
             say = {
                 "I'm fine. Worry about your own pack and keep your eyes on the street.",
                 "Don't fuss over me - I handle my own business.",

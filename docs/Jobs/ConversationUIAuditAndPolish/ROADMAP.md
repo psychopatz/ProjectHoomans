@@ -22,7 +22,7 @@ Deliver a fully audited, 1st-person spoken, functionally verified, and edge-case
   4. Generate filtered baseline reports for `core`, `hoomans`, and `dt` and record the exact Defect Ledger in `PROGRESS.md`.
 * **Acceptance Gate:** `convo_sandbox.py` runs cleanly across `--repo core`, `--repo hoomans`, `--repo dt`, and `--repo all`; `Tiffany Leonard` no longer calls the player `"Mom"`; baseline Defect Ledger is quantified with zero guesswork.
 
-### Phase 1 — 1st-Person UI Refactor & Single-Source Copy Unification (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`)
+### Phase 1 — 1st-Person UI Refactor & Single-Source Copy Unification (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`) [COMPLETED]
 * **Owned Paths:**
   * `psychopatzCore/.../ConvoEngine/{DialogueStories_Runners.lua,ConvoSession_Turns.lua,TopicRegistry.lua,UI/Dialogue/*.lua}`, `psychopatzCore/.../Dialogue/Stories/*.lua`, `psychopatzCore/.../translation/EN/Conversation/UI.json`
   * `ProjectHoomans/.../ConvoEngine/Dialogue/{Input_Lifecycle_Presentation_Interaction.lua,Input_Lifecycle_Presentation_Choices.lua,ResponseCatalog_PoolOffers.lua,Suggestions_*.lua}`, `.../ConvoEngine/Suggestions/*.lua`, `.../ConvoEngine/Topics/RootChoices*.lua`, `.../ConvoEngine/UI/Dialogue/CompanionCheckIn.lua`, `.../Dialogue/Stories/*.lua`, `.../Dialogue/UI/suggestion_labels.lua`, `.../translation/EN/Conversation/{UI.json,Text/UI_PNC_Conversation.json}`
