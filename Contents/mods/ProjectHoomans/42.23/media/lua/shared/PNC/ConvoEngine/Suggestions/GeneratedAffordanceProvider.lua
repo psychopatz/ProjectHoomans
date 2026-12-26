@@ -209,6 +209,12 @@ function Provider.collect(context)
         ROAD_NEWS_RECEIVED = true,
         GUARD_REFERRAL = true,
         TRADE_RADIO_REDIRECT = true,
+        SOCIAL_INQUIRY_ROSTER = true,
+        SOCIAL_INQUIRY_ROLE = true,
+        SOCIAL_INQUIRY_PERSONALITY = true,
+        SOCIAL_INQUIRY_OPINION = true,
+        SOCIAL_INQUIRY_WHEREABOUTS = true,
+        SOCIAL_INQUIRY_PENDING = true,
     }
     local response = type(decision.response) == "table" and decision.response or {}
     local subjectKey = upper(ir.subject or frame.subject)

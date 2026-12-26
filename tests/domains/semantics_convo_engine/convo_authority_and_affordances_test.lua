@@ -191,6 +191,40 @@ T.suite("semantics_convo_engine.convo_authority_and_affordances", function()
                 "Factual health Q&A must not surface debate affordance: " .. tostring(item.id))
         end
     end)
+
+    T.test("social_inquiry_adapter_root_choice_and_affordance_hygiene", function()
+        T.addPackagePaths()
+        local RootChoices = require("PNC/ConvoEngine/Topics/RootChoices")
+        local TopicRegistry = require("PsychopatzCore/ConvoEngine/TopicRegistry")
+        local Gen = require("PNC/ConvoEngine/Suggestions/GeneratedAffordanceProvider")
+        local Adapter = require("PNC/ConvoEngine/Social/PNC_SocialInquiryAdapter")
+
+        RootChoices.Register({ force = true })
+        local built = TopicRegistry.BuildChoices("ProjectHoomans", {
+            npcID = "npc_settler_1",
+            role = "settler",
+            stance = "neutral",
+            identityNameKnown = true,
+        })
+        local foundWhoElse = false
+        for _, ch in ipairs(built or {}) do
+            if ch.id == "who_else" and ch.utterance == "Who else is with you?" then
+                foundWhoElse = true
+            end
+        end
+        T.truthy(foundWhoElse, "RootChoices exposes 1st-person 'Who else is with you?' for non-hostile non-traders")
+        T.truthy(type(Adapter.ResolveContext) == "function", "PNC_SocialInquiryAdapter exposes ResolveContext")
+
+        local inqAff = Gen.collect({
+            dialogueIR = { intent = "QUESTION", topic = "companion" },
+            dialogueDecision = { branch = "SOCIAL_INQUIRY_ROSTER" },
+            dialogueResult = { accepted = true, decision = { branch = "SOCIAL_INQUIRY_ROSTER" } },
+        })
+        for _, item in ipairs(inqAff or {}) do
+            T.truthy(item.id ~= "generated.accept" and item.id ~= "generated.agree" and item.id ~= "generated.disagree",
+                "SOCIAL_INQUIRY_ROSTER must not surface debate affordance: " .. tostring(item.id))
+        end
+    end)
 end)
 
 T.finish("semantics_convo_engine.convo_authority_and_affordances")

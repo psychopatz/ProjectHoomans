@@ -169,6 +169,30 @@ function RootChoices.Register(options)
                 noDefaultResponse = true,
             },
         },
+        {
+            id = "ph.root.who_else",
+            owner = RootChoices.OWNER,
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            topic = "companion",
+            suggest = false,
+            when = function(ctx)
+                return not isHostileContext(ctx) and not isTraderContext(ctx)
+            end,
+            choice = {
+                id = "who_else",
+                kind = "utterance",
+                label = "Who else is with you?",
+                utterance = "Who else is with you?",
+                order = 32,
+                noDefaultResponse = true,
+                semantic = {
+                    route = "conversation_root_choice",
+                    actionID = "who_else",
+                    groupID = "conversation_social",
+                },
+            },
+        },
 
         -- 2b. Dossier viewer (live Composer utility when dossierChoice is supplied)
         {
