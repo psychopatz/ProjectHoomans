@@ -440,6 +440,42 @@ local function resolveWhatsUp(ir, state, context)
         and context.worldContext.weather or nil
     local busy = npc and npc.busy == true
         or activity and (activity.busy == true or activity.id == "working")
+
+    -- Surface a salient live memory callback, reputation rumor, grief, or world hook
+    -- on calm, non-repeated in-person "What's up?" turns (0 bytes saved).
+    local askCount = tonumber(context and context.askCount) or 1
+    local isRadio = tostring(context and context.channel or "") == "radio"
+    local isUrgent = (context and (context.injured == true or context.hostile == true
+        or context.fed_up == true or context.npcFedUp == true
+        or tostring(context.mood or "") == "panicked"))
+        or (npc and (tostring(npc.healthState or "") == "injured" or tostring(npc.healthState or "") == "critical"))
+    if not isRadio and not isUrgent and askCount < 2 then
+        local hooksMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.ConvoHooks or nil
+        local actorRec = context and (context.speakerActor or context.npcRecord) or nil
+        if hooksMod and type(hooksMod.Select) == "function" and type(actorRec) == "table" then
+            local hooks = hooksMod.Select(actorRec, context, { maxHooks = 1 })
+            local top = type(hooks) == "table" and hooks[1] or nil
+            if type(top) == "table" and (tonumber(top.priority) or 0) >= 80
+                and type(top.line) == "string" and top.line ~= ""
+                and top.kind ~= "personal_state"
+            then
+                context.activeConvoHook = top
+                return {
+                    templateID = "convo_hook." .. tostring(top.kind or "hook"),
+                    sourcePoolID = "convo_hook." .. tostring(top.kind or "hook"),
+                    selectionID = tostring(top.id or "hook"),
+                    text = top.line,
+                    fallback = top.line,
+                    topic = "whats_up",
+                    subject = "CONVERSATION_TOPIC",
+                    dialogueAct = "CONVO_HOOK",
+                    selectionSource = "PsychopatzConvoHooks",
+                }
+            end
+        end
+    end
+
     return catalogResponse(
         "semantic.question.whats_up", ir, state, context, {
             subject = "CONVERSATION_TOPIC",

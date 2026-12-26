@@ -200,6 +200,10 @@ Dialogue.Define({
             { id = "qa_wu_night", when = { isNightOrDusk = true }, lines = { "Keeping my voice low and watching the dark. Nights out here stretch forever." } },
             { id = "qa_wu_travel", when = { activity = "traveling" }, lines = { "Keeping moving and watching what's ahead." } },
             { id = "qa_wu_busy", when = { busy = true }, lines = { "Keeping busy and trying to stay useful." } },
+            { id = "qa_wu_vreg_rough", when = { voiceRegister = "rough" }, lines = { "Same grind, fewer bullets. You need something or just talking?", "Still breathing and still armed. That's all that counts." } },
+            { id = "qa_wu_vreg_tactical", when = { voiceRegister = "tactical" }, lines = { "Checking sightlines and keeping the pack tight. Quiet on my end.", "Perimeter's calm for now. Staying ready." } },
+            { id = "qa_wu_vreg_warm", when = { voiceRegister = "warm" }, lines = { "Holding up alright, thanks for asking. Always nice to hear a friendly voice.", "Taking it one day at a time - glad to see folks still looking out for each other." } },
+            { id = "qa_wu_verb_terse", when = { verbosity = "terse" }, lines = { "Quiet. You?", "Not much. Staying sharp." } },
             { id = "qa_wu_def", tier = "fallback", lines = { "Not much. Just trying to keep things together.", "Same as ever. Staying alive and watching the road." } },
         },
 

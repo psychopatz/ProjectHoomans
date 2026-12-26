@@ -139,6 +139,22 @@ Dialogue.Define({
                 "Lost me a bit there - say that another way?",
                 "Not quite sure what you mean, friend. Try me again?",
             } },
+            { id = "ph_ac_vreg_rough", when = { voiceRegister = "rough" }, lines = {
+                "Talk straight - I don't have patience for guessing games.",
+                "Run that by me in plain English.",
+            } },
+            { id = "ph_ac_vreg_tactical", when = { voiceRegister = "tactical" }, lines = {
+                "Say again, clearer this time.",
+                "Didn't copy - give it to me straight.",
+            } },
+            { id = "ph_ac_vreg_warm", when = { voiceRegister = "warm" }, lines = {
+                "Sorry, didn't quite catch that - what's on your mind?",
+                "Missed what you meant there. Run it past me once more?",
+            } },
+            { id = "ph_ac_verb_terse", when = { verbosity = "terse" }, lines = {
+                "Say again.",
+                "Didn't catch that. Shorter.",
+            } },
             { id = "ph_ac_default", tier = "fallback", lines = {
                 "Didn't quite follow that. What do you need?",
                 "I'm not sure what you mean. Say that another way?",
