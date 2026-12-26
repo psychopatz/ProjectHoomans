@@ -197,6 +197,19 @@ function Provider.collect(context)
         DATE = true,
         CURRENT_LOCATION = true,
     }
+    local TRADER_INFO_BRANCHES = {
+        BUYING_POLICY_RECEIVED = true,
+        STOCK_QUERY_RECEIVED = true,
+        MARKET_RUMORS_RECEIVED = true,
+        WEATHER_RECEIVED = true,
+        MERCHANT_REFERRAL = true,
+        OCCUPATION = true,
+        DESTINATION_RECEIVED = true,
+        ORIGIN_RECEIVED = true,
+        ROAD_NEWS_RECEIVED = true,
+        GUARD_REFERRAL = true,
+        TRADE_RADIO_REDIRECT = true,
+    }
     local response = type(decision.response) == "table" and decision.response or {}
     local subjectKey = upper(ir.subject or frame.subject)
     local isIdentityDisclosure = (subjectKey == "IDENTITY"
@@ -206,9 +219,10 @@ function Provider.collect(context)
     local isPersonalRefusal = (tostring(response.templateID or "") == "semantic.question.backstory.refusal")
         or (subjectKey == "NPC_BACKSTORY"
             and tostring(response.templateID or ""):find("refusal", 1, true) ~= nil)
-    local isFactualStatusAnswer = FACTUAL_STATUS_SUBJECTS[subjectKey] == true
-        and (branch == "QUESTION_RECEIVED"
-            or upper(ir.speechAct or ir.intent) == "QUESTION")
+    local isFactualStatusAnswer = (TRADER_INFO_BRANCHES[branch] == true)
+        or (FACTUAL_STATUS_SUBJECTS[subjectKey] == true
+            and (branch == "QUESTION_RECEIVED"
+                or upper(ir.speechAct or ir.intent) == "QUESTION"))
 
     if not isIdentityDisclosure and not isPersonalRefusal and not isFactualStatusAnswer then
         for _, act in ipairs(Relations.ContextualActs()) do
