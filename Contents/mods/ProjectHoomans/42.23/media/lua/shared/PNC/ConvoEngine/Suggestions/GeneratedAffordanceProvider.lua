@@ -185,16 +185,32 @@ function Provider.collect(context)
         add(output, seen, candidate("REFUSE_INTERVENTION", "NEGATIVE", context, "conflict_boundary"))
     end
 
+    local FACTUAL_STATUS_SUBJECTS = {
+        NPC_HEALTH_STATE = true,
+        NPC_BITE_STATUS = true,
+        NEEDS = true,
+        QUANTITY = true,
+        WELLBEING = true,
+        ACTIVITY = true,
+        WEATHER = true,
+        TIME = true,
+        DATE = true,
+        CURRENT_LOCATION = true,
+    }
     local response = type(decision.response) == "table" and decision.response or {}
-    local isIdentityDisclosure = (upper(ir.subject or frame.subject) == "IDENTITY"
+    local subjectKey = upper(ir.subject or frame.subject)
+    local isIdentityDisclosure = (subjectKey == "IDENTITY"
         or string.lower(tostring(frame.topic or "")) == "identity")
         and (branch == "QUESTION_RECEIVED" or branch == "IDENTITY_CLAIM_RECEIVED"
             or upper(ir.speechAct or ir.intent) == "QUESTION")
     local isPersonalRefusal = (tostring(response.templateID or "") == "semantic.question.backstory.refusal")
-        or (upper(ir.subject or frame.subject) == "NPC_BACKSTORY"
+        or (subjectKey == "NPC_BACKSTORY"
             and tostring(response.templateID or ""):find("refusal", 1, true) ~= nil)
+    local isFactualStatusAnswer = FACTUAL_STATUS_SUBJECTS[subjectKey] == true
+        and (branch == "QUESTION_RECEIVED"
+            or upper(ir.speechAct or ir.intent) == "QUESTION")
 
-    if not isIdentityDisclosure and not isPersonalRefusal then
+    if not isIdentityDisclosure and not isPersonalRefusal and not isFactualStatusAnswer then
         for _, act in ipairs(Relations.ContextualActs()) do
             add(output, seen, candidate(act, "NEUTRAL", context, "semantic_relation"))
         end
@@ -202,14 +218,28 @@ function Provider.collect(context)
 
     local act = npcResponseAct(context)
         or upper(ir.speechAct or ir.intent)
-    if isIdentityDisclosure or isPersonalRefusal then
+    if isIdentityDisclosure or isPersonalRefusal or isFactualStatusAnswer then
         add(output, seen, candidate(
             "ACKNOWLEDGE", "NEUTRAL", context,
-            isPersonalRefusal and "backstory_refusal_ack" or "identity_acknowledgement"
+            isPersonalRefusal and "backstory_refusal_ack"
+                or (isFactualStatusAnswer and "factual_status_ack" or "identity_acknowledgement")
         ))
-        if isIdentityDisclosure then
+        if isFactualStatusAnswer
+            and (subjectKey == "NPC_HEALTH_STATE" or subjectKey == "WELLBEING")
+            and (context.injured == true
+                or (type(context.dialogueSituation) == "table"
+                    and type(context.dialogueSituation.npc) == "table"
+                    and (context.dialogueSituation.npc.healthState == "injured"
+                        or context.dialogueSituation.npc.healthState == "wounded"
+                        or context.dialogueSituation.npc.healthState == "critical")))
+        then
             add(output, seen, candidate(
-                "ASK_FOLLOWUP", "NEUTRAL", context, "identity_followup"
+                "COMFORT", "POSITIVE", context, "injured_status_reassurance"
+            ))
+        elseif isIdentityDisclosure or isFactualStatusAnswer then
+            add(output, seen, candidate(
+                "ASK_FOLLOWUP", "NEUTRAL", context,
+                isFactualStatusAnswer and "factual_status_followup" or "identity_followup"
             ))
         end
     elseif act == "INFORM" or act == "ANSWER" or act == "DISCLOSE" then

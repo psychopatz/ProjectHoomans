@@ -1,7 +1,29 @@
 # Progress: Conversation UI Audit, 1st-Person Perspective & Grounded NLP Polish
 
-**Status:** COMPLETED — Phases 0, 1, 2, 3 & 4 COMPLETE; Ready for user-owned live Project Zomboid playtesting.
-**Next Chunk:** None (roadmap complete).
+**Status:** COMPLETED — Phases 0, 1, 2, 3, 4 & Post-Phase-4 Adversarial Audit Closure COMPLETE; Ready for user-owned live Project Zomboid playtesting.
+**Next Chunk:** None (roadmap + post-Phase-4 audit closure complete).
+
+## Post-Phase-4 Adversarial Audit Closure — COMPLETED & VERIFIED
+### Findings Closed (5/5)
+1. **Tier-3 Dataset Commands & `HOLD_FIRE` Admission (`psychopatzCore` + `ProjectHoomans`):**
+   * Raised deterministic `Classifier.EXACT_PHRASE_SCORE` from `0.82` -> `0.88` in `PsychopatzSemanticIntentClassifier.lua` so exact curated dataset hits pass `RiskPolicy.Assess` (`high = 0.85`) while cosine TF-IDF fuzzy matches remain capped at `<= 0.80`.
+   * Added `HOLD_FIRE`, `GUARD`, `SIT`, `STAND`, `ATTACK`, `HEAL`, `SLEEP`, `SCAVENGE`, `HAUL_CORPSES`, and `OPEN_INVENTORY` to `COMMAND_ACTIONS` (`Policy_Core.lua`), mapped them to `semantic.command.ack` (`LocalResponse_Resolve.lua`), and authored 1st-person Knox Country ack variants (`ack_hold_fire`, `ack_sit`, `ack_stand`, `ack_attack`) in `orders.lua`. Non-companions remain gated via `actorAuthority.eligible == false` (`ACTION_UNAVAILABLE`).
+2. **Elliptical Follow-Up Classification & Grounded Reply (`ProjectHoomans`):**
+   * Classified read-only `QUESTION` follow-up actions (`EXPLAIN`, `LOCATE`, `IDENTIFY`, `ELABORATE`) as `"read_only"` before `"mutating"` in `RiskPolicy.lua`.
+   * Added `Internal.ResolveFollowUpQuestion` (`LocalResponse_Questions.lua` + `LocalResponse_Questions_Conversation.lua`) backed by persona/state-colored `semantic.question.followup` pool in `qa.lua` (`"wait why?"` -> `QUESTION_RECEIVED`).
+3. **Injured Health Check Grounding & Factual Q&A Affordances (`ProjectHoomans`):**
+   * Updated `resolveHealthStateQuestion` (`LocalResponse_Questions_Facts.lua`) to honor authoritative `context.dialogueSituation.npc.healthState` and `context.injured == true` when no explicit cognition fact is attached, plus added `ns_qno_injured` in `survival_needs.lua` (`semantic.question.needs.offer`) so injured companions ask for bandages/medical supplies instead of hitting fallback.
+   * Suppressed debate affordances (`ACCEPT`/`AGREE`/`DISAGREE`) after factual status Q&A (`NPC_HEALTH_STATE`, `NPC_BITE_STATUS`, `NEEDS`, `QUANTITY`, `WELLBEING`, `ACTIVITY`, `WEATHER`, `TIME`, `DATE`, `CURRENT_LOCATION`) in `GeneratedAffordanceProvider.lua`.
+4. **Capitalized Root Choice Utterances (`ProjectHoomans`):**
+   * Updated `RootChoices.lua` (`utterance = "Who are you?"`, `"Where are you from?"`).
+5. **Hardened Harness Gates & Pure-ASCII Hygiene (`psychopatzCore`):**
+   * Updated `nlu_eval.py` to fail any non-OOD case that lands on `ASK_CLARIFICATION` unless explicitly expected.
+   * Added `expectBranch`/`forbidBranch` scenario checks in `convo_sandbox.py`, strengthened `convo_audit_regressions.json` (11/11 PASS), and added `factual_health_no_debate` + `factual_needs_no_debate` probes in `transcript_crawler.py` (6/6 PASS).
+   * Replaced non-ASCII `» ` with `>> ` in `PsychopatzSemanticAutocomplete.lua` & `PsychopatzConversationMsgInput_Interaction.lua` and em-dash with `-` in `psychopatzCore/.../{EN,TL}/Conversation/UI.json`.
+### Verification Evidence
+* All 3 audit repro commands verified end-to-end (`COMMAND_ACCEPTED` on all 5 companion commands; `QUESTION_RECEIVED` on `"wait why?"`, `"you look kinda hurt"`, `"you running low on anything?"`; zero debate buttons on factual Q&A; zero fallback warnings).
+* `convo_sandbox.py` strict gates: `--audit-all` **0 findings** (895 pools), `--audit-ui` **0 findings** (41 files), `--audit-affordances` **6/6 PASS**, `--eval-nlu` **34/34 PASS (100.0%, 0/3 OOD FPs)**, `--crawl-ui --out-dir /tmp/convo_post_audit` **102 turns, 0 errors, 0 warnings**, `--run-scenarios` **11/11 PASS**.
+* `pz_verify.py --kahlua --severity ERROR`: 0 errors on all modified mod Lua files; `git diff --check` clean; `psychopatzCore` **42/42 Lua \| 19/19 Py \| 17/17 Tier 0**, `DynamicTrading` **21/21 Lua \| 17/17 Tier 0**, `ProjectHoomans` (`semantics_convo_engine` + `conversation_director`) **26/26 Lua \| 17/17 Tier 0**.
 
 ## Phase 4 — COMPLETED & VERIFIED
 ### Deliverables Shipped

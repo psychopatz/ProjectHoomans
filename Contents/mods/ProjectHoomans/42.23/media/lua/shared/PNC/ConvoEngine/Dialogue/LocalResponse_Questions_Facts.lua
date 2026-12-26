@@ -151,10 +151,34 @@ end
 local function resolveHealthStateQuestion(ir, state, context)
     local fact = factFor(ir)
     local value = tostring(fact and fact.value or "")
+    local known = fact and fact.status == "known"
+    if not known and type(context) == "table" then
+        local sit = type(context.dialogueSituation) == "table" and context.dialogueSituation or nil
+        local npc = type(sit) == "table" and type(sit.npc) == "table" and sit.npc or nil
+        local ctxHealth = tostring((npc and npc.healthState) or context.healthState or "")
+        if context.injured == true then
+            value = "injured"
+            known = true
+        elseif ctxHealth ~= "" and ctxHealth ~= "unknown" then
+            value = ctxHealth
+            known = true
+        end
+    end
     local fallback
     local templateID
-    if fact and fact.status == "known" then
+    if known then
         if value == "injured" or value == "wounded" or value == "critical" then
+            local grounded = catalogResponse(
+                "semantic.question.wellbeing.grounded", ir, state, context
+            )
+            if type(grounded) == "table" and (grounded.text or grounded.fallback) then
+                grounded.templateID = "question.health_state.injured"
+                grounded.dialogueAct = "FACT_ANSWER"
+                grounded.topic = "MEDICAL"
+                grounded.uncertainty = "known"
+                grounded.groundedFactRefs = { "npc.healthState" }
+                return grounded
+            end
             templateID = "question.health_state.injured"
             fallback = "I'm hurt, but I'm managing."
         elseif value == "healthy" or value == "normal" then
@@ -166,7 +190,7 @@ local function resolveHealthStateQuestion(ir, state, context)
                 templateID,
                 fallback,
                 "semantic.question.health_state",
-                fact,
+                fact or { status = "known", value = value },
                 "MEDICAL",
                 { "npc.healthState" }
             )

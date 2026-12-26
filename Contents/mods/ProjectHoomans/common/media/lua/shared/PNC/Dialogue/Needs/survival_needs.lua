@@ -212,6 +212,7 @@ Dialogue.Define({
         },
 
         ["semantic.question.needs.offer"] = {
+            { id = "ns_qno_injured", when = { injured = true }, lines = { "Could really use clean bandages or medical supplies right now, if you've got any to spare." } },
             { id = "ns_qno_fatigue", when = { needType = "fatigue", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Some shut-eye would help more than anything - nothing you can count out." } },
             { id = "ns_qno_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Something to eat would help, though I haven't counted how much yet." } },
             { id = "ns_qno_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Clean water would help, though I don't have an exact amount yet." } },

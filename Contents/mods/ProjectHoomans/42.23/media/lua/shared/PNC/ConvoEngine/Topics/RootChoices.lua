@@ -132,7 +132,7 @@ function RootChoices.Register(options)
                 id = "ask_name",
                 kind = "utterance",
                 label = "Who are you?",
-                utterance = "who are you?",
+                utterance = "Who are you?",
                 order = 5,
                 noDefaultResponse = true,
                 semantic = {
@@ -164,7 +164,7 @@ function RootChoices.Register(options)
                 id = "ask_backstory",
                 kind = "utterance",
                 label = "Where are you from?",
-                utterance = "where are you from?",
+                utterance = "Where are you from?",
                 order = 25,
                 noDefaultResponse = true,
             },

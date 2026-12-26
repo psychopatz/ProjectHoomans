@@ -118,6 +118,79 @@ T.suite("semantics_convo_engine.convo_authority_and_affordances", function()
                 "question.weather must be suppressed in whats_up hub during panicked/injured crisis")
         end
     end)
+
+    T.test("post_audit_risk_policy_followup_injured_health_and_factual_affordances", function()
+        T.addPackagePaths()
+        T.autoLoadDir("PsychopatzCore", "common_shared", "PsychopatzCore/Dialogue")
+        T.autoLoadDir("ProjectHoomans", "common_shared", "PNC/Dialogue")
+        local IR = require("PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIR")
+        local RiskPolicy = require("PNC/ConvoEngine/Dialogue/RiskPolicy")
+        local Policy = require("PNC/ConvoEngine/Dialogue/Policy")
+        local LocalResponse = require("PNC/ConvoEngine/Dialogue/LocalResponse")
+        local Gen = require("PNC/ConvoEngine/Suggestions/GeneratedAffordanceProvider")
+
+        -- 1. QUESTION/EXPLAIN follow-up is read_only, never mutating
+        local irWhy = IR.New({
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            action = "EXPLAIN",
+            confidence = 0.82,
+            rawText = "wait why?",
+            normalizedText = "wait why",
+            provenance = { source = "followup", pattern = "core.followup.ASK_WHY" },
+        })
+        local assessed = RiskPolicy.Assess(irWhy, {})
+        T.equal(assessed.riskClass, "read_only", "QUESTION/EXPLAIN must be riskClass=read_only")
+        T.truthy(assessed.accepted == true, "QUESTION/EXPLAIN at 0.82 must be accepted")
+        local whyReply = LocalResponse.Resolve(irWhy, { currentTopic = "whats_up" }, { role = "companion" }, "QUESTION_RECEIVED")
+        T.equal(whyReply and whyReply.sourcePoolID, "semantic.question.followup", "EXPLAIN resolves through semantic.question.followup")
+
+        -- 2. HOLD_FIRE & GUARD & SIT admitted for companion
+        for _, act in ipairs({ "HOLD_FIRE", "GUARD", "SIT", "CAMP" }) do
+            local irCmd = IR.New({
+                intent = "REQUEST",
+                speechAct = "REQUEST",
+                action = act,
+                confidence = 0.88,
+                rawText = string.lower(act),
+                normalizedText = string.lower(act),
+                provenance = { source = "intent_classifier", matchKind = "exact_phrase" },
+            })
+            local dec = Policy.Decide(irCmd, {}, {
+                role = "companion",
+                actorAuthority = { eligible = true, reason = "owned_companion" },
+            })
+            T.equal(dec.branch, "COMMAND_ACCEPTED", act .. " must be COMMAND_ACCEPTED for companion")
+        end
+
+        -- 3. Injured health question uses context.injured / dialogueSituation.npc.healthState
+        local irHealth = IR.New({
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            subject = "NPC_HEALTH_STATE",
+            confidence = 0.88,
+            rawText = "you look kinda hurt",
+            normalizedText = "you look kinda hurt",
+        })
+        local healthReply = LocalResponse.Resolve(irHealth, {}, {
+            injured = true,
+            dialogueSituation = { npc = { healthState = "injured" } },
+        }, "QUESTION_RECEIVED")
+        T.equal(healthReply and healthReply.templateID, "question.health_state.injured",
+            "Injured companion health check must resolve as question.health_state.injured")
+
+        -- 4. Factual status Q&A suppresses ACCEPT/AGREE/DISAGREE debate buttons
+        local healthAff = Gen.collect({
+            dialogueIR = irHealth,
+            dialogueDecision = { branch = "QUESTION_RECEIVED" },
+            dialogueResult = { accepted = true, ir = irHealth, decision = { branch = "QUESTION_RECEIVED" } },
+            injured = true,
+        })
+        for _, item in ipairs(healthAff or {}) do
+            T.truthy(item.id ~= "generated.accept" and item.id ~= "generated.agree" and item.id ~= "generated.disagree",
+                "Factual health Q&A must not surface debate affordance: " .. tostring(item.id))
+        end
+    end)
 end)
 
 T.finish("semantics_convo_engine.convo_authority_and_affordances")

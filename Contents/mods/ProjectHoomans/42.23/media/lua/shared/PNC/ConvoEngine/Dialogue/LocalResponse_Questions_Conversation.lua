@@ -96,6 +96,28 @@ local function resolveConversationContinuation(ir, state, context)
     )
 end
 
+local function resolveFollowUpQuestion(ir, state, context)
+    local followCtx = copyArgs(context)
+    local act = string.lower(tostring(ir and ir.action or "explain"))
+    followCtx.action = act
+    local topic = (state and state.currentTopic)
+        or (context and context.currentTopic)
+        or "conversation"
+    followCtx.currentTopic = topic
+    local resp = catalogResponse("semantic.question.followup", ir, state, followCtx, {
+        action = act,
+        topic = topic,
+    })
+    if type(resp) == "table" and (resp.text or resp.fallback) then
+        resp.dialogueAct = "FACT_ANSWER"
+        resp.topic = topic
+        return resp
+    end
+    return resolveConversationContinuation(ir, state, context)
+end
+
+Internal.ResolveFollowUpQuestion = resolveFollowUpQuestion
+
 local function isCommittedRelation(value)
     if type(value) ~= "string" then return false end
     value = string.lower(value)

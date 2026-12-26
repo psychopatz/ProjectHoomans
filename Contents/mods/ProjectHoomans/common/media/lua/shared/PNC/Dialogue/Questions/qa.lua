@@ -203,6 +203,19 @@ Dialogue.Define({
             { id = "qa_wu_def", tier = "fallback", lines = { "Not much. Just trying to keep things together.", "Same as ever. Staying alive and watching the road." } },
         },
 
+        ["semantic.question.followup"] = {
+            { id = "qa_fu_panicked", tier = "override", when = { mood = "panicked" }, lines = { "Because the dead don't wait while we chat - keep moving and I'll fill you in once we're clear!" } },
+            { id = "qa_fu_injured", tier = "override", when = { injured = true }, lines = { "Hard to spell everything out while this wound's throbbing - just stay sharp with me." } },
+            { id = "qa_fu_locate", when = { action = { "LOCATE", "locate" } }, lines = { "Best I can tell, down the road from here - keep your eyes peeled past the next corner." } },
+            { id = "qa_fu_identify", when = { action = { "IDENTIFY", "identify" } }, lines = { "Didn't catch a name - just another face passing through Knox." } },
+            { id = "qa_fu_guard", when = { role = "guard" }, lines = { "Just standard watch habits - you stay alive out here by not taking chances." } },
+            { id = "qa_fu_trader", when = { role = "trader" }, lines = { "Comes down to supply and risk on the roads. Nothing out here stays cheap or safe for long." } },
+            { id = "qa_fu_companion", when = { role = "companion" }, lines = { "Just trying to keep us both breathing. Every quiet minute counts out here." } },
+            { id = "qa_fu_warm", when = { stance = "positive" }, lines = { "Just the way things have been running lately - nothing you need to worry over." } },
+            { id = "qa_fu_guarded", when = { stance = "negative" }, lines = { "Because that's how it is. No need to overthink it." } },
+            { id = "qa_fu_def", tier = "fallback", lines = { "Just trying to stay ahead of trouble out here - same reason as everyone else.", "No big mystery to it - just taking things one day at a time." } },
+        },
+
         ["semantic.question.community_role_whereabouts.unknown"] = {
             { id = "qa_wh_unk", tier = "fallback", when = { requiresTokens = { "role" } }, lines = { "I don't know where our {role} is." } },
         },

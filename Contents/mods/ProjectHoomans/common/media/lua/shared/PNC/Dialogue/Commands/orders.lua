@@ -32,6 +32,21 @@ Dialogue.Define({
             { id = "co_ack_grd_g", when = { combatReactionRole = "ack_guard", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Eyes open. Leave the perimeter to me." } },
             { id = "co_ack_grd", when = { combatReactionRole = "ack_guard" }, lines = { "Copy that. Keeping watch." } },
 
+            { id = "co_ack_hf_w", when = { combatReactionRole = "ack_hold_fire", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Easy - finger's off the trigger. Holding fire." } },
+            { id = "co_ack_hf_g", when = { combatReactionRole = "ack_hold_fire", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Holding fire. Better be a good reason." } },
+            { id = "co_ack_hf", when = { combatReactionRole = "ack_hold_fire" }, lines = { "Weapon down - holding fire." } },
+
+            { id = "co_ack_sit_w", when = { combatReactionRole = "ack_sit", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Good call - taking a load off for a minute." } },
+            { id = "co_ack_sit_g", when = { combatReactionRole = "ack_sit", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Alright, grabbing a quick breather." } },
+            { id = "co_ack_sit", when = { combatReactionRole = "ack_sit" }, lines = { "Taking a seat for a minute." } },
+
+            { id = "co_ack_std_w", when = { combatReactionRole = "ack_stand", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Up on my feet - ready to move." } },
+            { id = "co_ack_std", when = { combatReactionRole = "ack_stand" }, lines = { "On my feet." } },
+
+            { id = "co_ack_atk_w", when = { combatReactionRole = "ack_attack", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Moving in - watch my flank!" } },
+            { id = "co_ack_atk_g", when = { combatReactionRole = "ack_attack", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "About time. Taking them down." } },
+            { id = "co_ack_atk", when = { combatReactionRole = "ack_attack" }, lines = { "Engaging now!" } },
+
             { id = "co_ack_pat_w", when = { combatReactionRole = "ack_patrol", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Starting patrol rounds now." } },
             { id = "co_ack_pat", when = { combatReactionRole = "ack_patrol" }, lines = { "On patrol." } },
 

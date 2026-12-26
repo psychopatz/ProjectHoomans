@@ -98,6 +98,13 @@ local function deferredResolutionAllowed(ir, field, value)
     return tostring(value.text or value.value or "") ~= ""
 end
 
+local READ_ONLY_FOLLOWUP_ACTIONS = {
+    EXPLAIN = true,
+    LOCATE = true,
+    IDENTIFY = true,
+    ELABORATE = true,
+}
+
 local function riskClass(ir)
     if type(ir) ~= "table" then return "invalid" end
     local social = type(ir.socialContext) == "table"
@@ -107,8 +114,14 @@ local function riskClass(ir)
     -- Existing gift/trade consent and selector authority performs the actual
     -- mutation later, so classify it before generic mutating requests.
     if ir.intent == "OFFER" then return "transactional_offer" end
+    -- Elliptical follow-up questions (e.g. "wait why?" -> QUESTION/EXPLAIN)
+    -- are read-only discourse turns, never gameplay mutations.
+    if ir.intent == "QUESTION"
+        and (ir.action == nil or READ_ONLY_FOLLOWUP_ACTIONS[ir.action] == true)
+    then
+        return "read_only"
+    end
     if ir.action ~= nil then return "mutating" end
-    if ir.intent == "QUESTION" then return "read_only" end
     return "conversation"
 end
 

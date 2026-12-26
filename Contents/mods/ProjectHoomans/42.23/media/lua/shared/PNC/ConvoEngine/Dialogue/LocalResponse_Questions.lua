@@ -107,5 +107,15 @@ return function(ir, state, context)
     if ir.subject == "LOCATION" or ir.subject == "SEEN" then
         return Internal.ResolveLocationOrSeen(ir)
     end
+    if ir.action == "EXPLAIN"
+        or ir.action == "ELABORATE"
+        or ir.action == "LOCATE"
+        or ir.action == "IDENTIFY"
+    then
+        if type(Internal.ResolveFollowUpQuestion) == "function" then
+            return Internal.ResolveFollowUpQuestion(ir, state, context)
+        end
+        return Internal.ResolveConversationContinuation(ir, state, context)
+    end
     return nil
 end
