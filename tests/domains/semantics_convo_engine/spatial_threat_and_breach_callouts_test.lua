@@ -139,6 +139,10 @@ T.suite("semantics_convo_engine.spatial_threat_and_breach_callouts", function()
                 text = opts.text,
                 eventRef = opts.eventRef,
                 family = opts.family,
+                acousticClass = opts.acousticClass,
+                witnessRadius = opts.witnessRadius,
+                offerIDs = opts.offerIDs,
+                presentationClass = opts.presentationClass,
             }
             return 1
         end
@@ -204,6 +208,10 @@ T.suite("semantics_convo_engine.spatial_threat_and_breach_callouts", function()
             T.equal(#delivered, 1, "exactly one crisp breach callout emitted for the team")
             T.truthy(string.find(delivered[1].text, "kitchen door", 1, true) ~= nil,
                 "door breach callout mentions exact room door: " .. tostring(delivered[1].text))
+            -- Closest speaker is companion Maggie -> attaches 1-click breach tactical prompt!
+            T.equal(delivered[1].presentationClass, "TACTICAL_PROMPT", "companion breach callout presents tactical prompt")
+            T.truthy(type(delivered[1].offerIDs) == "table" and #delivered[1].offerIDs == 2,
+                "companion breach callout includes hold/fallback tactical offers")
             -- Verify real SecondaryChannel recorded gaze toward the pounded door on both listeners!
             local scComp = companion.runtime and companion.runtime.secondaryChannel
             local scSettler = settler.runtime and settler.runtime.secondaryChannel
@@ -223,6 +231,52 @@ T.suite("semantics_convo_engine.spatial_threat_and_breach_callouts", function()
             T.equal(hooks[1] and hooks[1].kind, "spatial_threat")
             T.truthy(string.find(hooks[1].line, "kitchen door", 1, true) ~= nil,
                 "ConvoHooks surfaces fresh door banging on chat open: " .. tostring(hooks[1].line))
+
+            -- 4. Personality-driven combat callout tone via PsychopatzActorPersonality
+            require("PsychopatzCore/Actors/PsychopatzActorPersonality")
+            local timidNpc = { id = "npc_timid", traits = { "Cowardly", "Agoraphobic" } }
+            T.equal(Callouts.ResolveAllyWarnTone(timidNpc, nil), "shaken",
+                "cowardly/cautious personality derives shaken callout tone")
+
+            -- 5. Breach-broken, room-cleared, alarm-location, and dynamic modded room pools
+            local lineBroken = Callouts.ResolveSemanticLine(
+                speaker, "combat_ally_warn_callout", "WARN", "zombie", "ref-brk", nil,
+                { ["scene.location"] = "on the kitchen door" }, { replyRole = "breach_broken" }
+            )
+            T.truthy(type(lineBroken) == "string" and string.find(lineBroken, "kitchen door", 1, true) ~= nil,
+                "breach_broken callout mentions exact portal: " .. tostring(lineBroken))
+
+            local lineClear = Callouts.ResolveSemanticLine(
+                speaker, "combat_ally_warn_callout", "WARN", "zombie", "ref-clr", nil,
+                { ["scene.location"] = "in the living room" }, { replyRole = "checkin_clear" }
+            )
+            T.truthy(type(lineClear) == "string" and string.find(lineClear, "living room", 1, true) ~= nil,
+                "room-cleared checkin mentions exact room: " .. tostring(lineClear))
+
+            local lineAlarm = Callouts.ResolveSemanticLine(
+                speaker, "world_event_beat", "WARN", "zombie", "ref-alm", nil,
+                { ["scene.location"] = "inside the GigaMart" },
+                { replyRole = "house_alarm_open", poolID = "semantic.world.alarm.react", inCombat = false }
+            )
+            T.truthy(type(lineAlarm) == "string" and string.find(lineAlarm, "GigaMart", 1, true) ~= nil,
+                "house alarm beat mentions exact POI: " .. tostring(lineAlarm))
+
+            local lineDynRoom = Callouts.ResolveSemanticLine(
+                speaker, "world_state_watcher_beat", "REACT", "zombie", "ref-dyn", nil,
+                { ["scene.location"] = "the underground vault" },
+                { replyRole = "room_dynamic_open", poolID = "semantic.world.room.notice", inCombat = false }
+            )
+            T.truthy(type(lineDynRoom) == "string" and string.find(lineDynRoom, "underground vault", 1, true) ~= nil,
+                "dynamic modded room-entry beat mentions modded room: " .. tostring(lineDynRoom))
+
+            -- 6. PoolOffers registers dedicated breach tactical offers without mutating horde.prompt (3) or ally_warn (BARK)
+            local PoolOffers = require("PNC/ConvoEngine/Dialogue/ResponseCatalog_PoolOffers")
+            local hordeOffers = PoolOffers.OffersForPool("semantic.combat.horde.prompt")
+            local breachOffers = PoolOffers.OffersForPool("semantic.combat.breach.prompt")
+            T.equal(type(hordeOffers) == "table" and #hordeOffers or 0, 3,
+                "semantic.combat.horde.prompt preserves exact 3 tactical offers")
+            T.equal(type(breachOffers) == "table" and #breachOffers or 0, 2,
+                "semantic.combat.breach.prompt exposes 2 breach tactical offers")
         end)
 
         Callouts.DeliverBark = origDeliver

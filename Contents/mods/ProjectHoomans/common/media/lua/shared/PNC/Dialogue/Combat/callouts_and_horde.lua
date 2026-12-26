@@ -68,6 +68,13 @@ local function allyCalloutVariants(prefix, isHostile)
         r(prefix .. "_wbr_loc", "window_breach", nil, { "Watch out - {target.name} banging {scene.location}!", "Heads up - something's pounding {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
         r(prefix .. "_wbr_def", "window_breach", nil, { "Something's banging on the window! Watch the glass!" }, { tier = "override" }),
 
+        -- Portal-broken escalation (door/window just gave way after a breach alert)
+        r(prefix .. "_brk_tac", "breach_broken", "tactical", { "Entry's blown {scene.location} - engage!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_brk_shk", "breach_broken", "shaken", { "Shit - they broke right through {scene.location}!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_brk_hos", "breach_broken", "hostile", { "Barrier gave {scene.location} - put 'em down!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_brk_loc", "breach_broken", nil, { "They broke through {scene.location} - watch out!", "It gave way {scene.location} - they're coming in!" }, { tier = "override", requiresTokens = { "scene.location" } }),
+        r(prefix .. "_brk_def", "breach_broken", nil, { "They broke through - watch the entry!" }, { tier = "override" }),
+
         -- Massive horde / infested building or room alerts
         r(prefix .. "_hrd_tac", "horde_spotted", "tactical", { "Heavy contact - {target.name} {scene.location}! Hold fire or pull back!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
         r(prefix .. "_hrd_shk", "horde_spotted", "shaken", { "Oh god... there's {target.name} {scene.location}! Don't draw 'em!" }, { tier = "override", requiresTokens = { "scene.location", "target.name" } }),
@@ -122,6 +129,7 @@ local function allyCalloutVariants(prefix, isHostile)
         r(prefix .. "_bslf", "bandaging_self", nil, { "Cover me - bandaging up!" }),
         r(prefix .. "_ball", "bandaging_ally", nil, { "Cover us - patching a teammate!" }),
         r(prefix .. "_chki", "checkin_injured", nil, { "All clear! You okay?" }),
+        r(prefix .. "_chkc_l", "checkin_clear", nil, { "All clear {scene.location}. Everybody good?", "That's the last of them {scene.location}. Everyone intact?" }, { requiresTokens = { "scene.location" } }),
         r(prefix .. "_chkc", "checkin_clear", nil, { "That's the last of them. Everybody good?" }),
         r(prefix .. "_rain", "weather_rain_open", nil, { "Starting to pour. We'll want cover soon." }),
         r(prefix .. "_stmw", "stamina_winded", nil, { "Give me a second to catch my breath." }),

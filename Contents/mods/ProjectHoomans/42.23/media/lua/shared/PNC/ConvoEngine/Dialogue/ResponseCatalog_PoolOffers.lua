@@ -74,6 +74,30 @@ local BLUEPRINTS = {
             target = "SELF",
         }),
     },
+    ["offer.combat_breach_tactical"] = {
+        makeOffer({
+            id = "semantic.combat.breach.choice.hold",
+            label = "Watch that entry - get ready.",
+            say = "Watch that entry - get ready.",
+            utility = "caution",
+            intent = "COMMAND",
+            speechAct = "ORDER",
+            action = "COMBAT_HOLD",
+            subject = "COMBAT",
+            target = "SELF",
+        }),
+        makeOffer({
+            id = "semantic.combat.breach.choice.fallback",
+            label = "Forget it - fall back.",
+            say = "Forget it - fall back.",
+            utility = "caution",
+            intent = "COMMAND",
+            speechAct = "ORDER",
+            action = "COMBAT_AVOID",
+            subject = "COMBAT",
+            target = "SELF",
+        }),
+    },
     ["offer.combat_horde_nudges"] = {
         makeOffer({
             id = "combat.horde.what_happened",
@@ -304,6 +328,7 @@ local DIRECT_OFFERS = {
 local POOL_USES = {
     ["semantic.combat.horde"] = { "offer.combat_horde_nudges" },
     ["semantic.combat.horde.prompt"] = { "offer.combat_horde_tactical" },
+    ["semantic.combat.breach.prompt"] = { "offer.combat_breach_tactical" },
     ["semantic.combat.reaction"] = { "offer.combat_horde_nudges" },
     ["semantic.combat.fighting.injured_callout"] = { "offer.combat_injury_nudges" },
     ["semantic.combat.wound.received_beat"] = { "offer.combat_injury_nudges" },

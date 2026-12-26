@@ -78,7 +78,15 @@ function S.OnTargetCleared(record, previousTarget, reason, now)
             return true
         elseif (tonumber(sk.initialCount) or 1) >= 3 then
             if perc and perc.MarkSkirmishBeat then perc.MarkSkirmishBeat(teamKey, "checkin", now) end
-            if not I.EmitSituationCallout(record, mates[1], desc, "checkin_clear", now, ref) then return false end
+            local lastThreat = type(record.runtime) == "table" and record.runtime.lastSpatialThreat or nil
+            local clearToks = nil
+            if type(lastThreat) == "table" and type(lastThreat.location) == "string"
+                and lastThreat.location ~= "" and (now - (tonumber(lastThreat.at) or 0)) <= 45000
+            then
+                clearToks = { ["scene.location"] = lastThreat.location }
+                record.runtime.lastSpatialThreat = nil
+            end
+            if not I.EmitSituationCallout(record, mates[1], desc, "checkin_clear", now, ref, clearToks) then return false end
             queueSitReply(mates[1], record, desc, "checkin_ok", now, 650, ref .. ":ok1", mates[1].attackType ~= "none", ref)
             if mates[2] then queueSitReply(mates[2], mates[1], desc, "checkin_ok", now, 1350, ref .. ":ok2", mates[2].attackType ~= "none", ref) end
             return true

@@ -63,6 +63,10 @@ addRoom("library", "Library - might find survival manuals or skill books.", "Wor
 addRoom("kitchen", "Kitchen here - check pantry and cabinets for canned goods.", "Skip the fridge if power's been out - no food poisoning.", "Check drawers for a good knife or can opener.")
 addRoom("bar", "A bar - grab high-proof liquor for disinfecting wounds.", "Yeah, totally just for wounds.", "Check behind the tap - sometimes folks stashed a shotgun.")
 addRoom("church", "Quiet in here... feels strange stepping into a church after all this.", "Let's stay respectful, sweep the pews, keep voices low.", "Good thick walls - decent spot to catch our breath.")
+rooms[#rooms + 1] = r("room_dynamic_ol", "room_dynamic_open", { "Stepping into {scene.location} - sweep the corners before grabbing anything." }, { requiresTokens = { "scene.location" } })
+rooms[#rooms + 1] = r("room_dynamic_o", "room_dynamic_open", { "Watch the corners in here before grabbing anything." })
+rooms[#rooms + 1] = r("room_dynamic_r", "room_dynamic_reply", { "Keep your sightlines clear - never know what's tucked away." })
+rooms[#rooms + 1] = r("room_dynamic_c", "room_dynamic_chime", { "Check the back counters and shelves before we move on." })
 addRoom("store", "Storefront here - sweep the aisles quick and clean.", "Watch the glass windows - anything outside can spot us.", "Back storeroom usually has untouched crates.")
 addRoom("garage", "Garage - keep an eye out for tools, gas cans, or a generator.", "Wrenches, duct tape, and spare parts are always useful.", "Check the wall shelves before heading out.")
 rooms[#rooms + 1] = { id = "room_default", tier = "fallback", lines = { "Let's sweep this room and see what's useful." } }

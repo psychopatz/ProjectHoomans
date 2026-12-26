@@ -114,6 +114,13 @@ Beats.RegisterHook("environment.state_watcher", {
         local a = payload.anchor or payload.speaker
         if type(a) ~= "table" or a.alive == false then return nil end
         local b = payload.partner or payload.addressee
+        local dynTokens = payload.tokens
+        if not dynTokens and rolePrefix == "room_dynamic"
+            and type(a.runtime) == "table" and type(a.runtime._dynamicRoomLabel) == "string"
+            and a.runtime._dynamicRoomLabel ~= ""
+        then
+            dynTokens = { ["scene.location"] = a.runtime._dynamicRoomLabel }
+        end
         return Beats.BuildWorldThread(a, b, {
             refPrefix = "watcher:" .. tostring(payload.watcherID or "state") .. ":" .. tostring(payload.phase or "ev"),
             family = "state_watcher_" .. tostring(payload.watcherID or "state") .. "_" .. tostring(payload.phase or "ev"),
@@ -127,6 +134,7 @@ Beats.RegisterHook("environment.state_watcher", {
             openRole = rolePrefix .. "_open",
             replyRole = rolePrefix .. "_reply",
             chimeRole = rolePrefix .. "_chime",
+            tokens = dynTokens,
             third = payload.third,
             openingDelayMs = payload.openingDelayMs,
             priority = tonumber(payload.priority) or 32,

@@ -28,6 +28,10 @@ Dialogue.Define({
     owner = "ProjectHoomans",
     pools = {
         ["semantic.world.alarm.react"] = {
+            r("wc_al_open_l", "house_alarm_open", {
+                "House alarm going off {scene.location}! Move before the whole block swarms in!",
+                "Burglar alarm {scene.location} - dinner bell's ringing! Let's go!",
+            }, { tier = "override", requiresTokens = { "scene.location" } }),
             r("wc_al_open", "house_alarm_open", {
                 "House alarm! Move before the whole block swarms in!",
                 "Burglar alarm - dinner bell's ringing! Let's go!",

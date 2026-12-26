@@ -58,6 +58,47 @@ local function resolveFollowedPlayer(ctx)
     return nil
 end
 
+local function rawRoomNameOfActor(actor)
+    if type(actor) == "table" and type(actor.roomName) == "string" and actor.roomName ~= "" then
+        return actor.roomName
+    end
+    local sq = nil
+    if type(actor) == "table" and type(getCell) == "function" then
+        local cell = getCell()
+        sq = cell and type(cell.getGridSquare) == "function" and cell:getGridSquare(
+            math.floor(tonumber(actor.x) or 0), math.floor(tonumber(actor.y) or 0), math.floor(tonumber(actor.z) or 0)
+        ) or nil
+    elseif actor ~= nil and type(actor.getCurrentSquare) == "function" then
+        local ok, res = pcall(actor.getCurrentSquare, actor)
+        if ok then sq = res end
+    end
+    local room = sq and sq.getRoom and sq:getRoom() or nil
+    if not room then return nil end
+    local def = room.getRoomDef and room:getRoomDef() or nil
+    local raw = (def and def.getName and def:getName()) or (room.getName and room:getName())
+    return (type(raw) == "string" and raw ~= "") and raw or nil
+end
+
+local function resolveDynamicRoomLabel(ctx)
+    local callout = PsychopatzCore and PsychopatzCore.LocationCallout or nil
+    if not callout then
+        local ok, mod = pcall(require, "PsychopatzCore/Spatial/PsychopatzLocationCallout")
+        if ok and type(mod) == "table" then callout = mod end
+    end
+    if not callout or type(callout.HumanizeRoomName) ~= "function" then return nil end
+    local followed = resolveFollowedPlayer(ctx)
+    local raw = (followed and rawRoomNameOfActor(followed)) or nil
+    if not raw then
+        local members = ctx.group and ctx.group.members or nil
+        if type(members) == "table" and members[1] then
+            raw = rawRoomNameOfActor(members[1])
+        end
+    end
+    if not raw then return nil end
+    local info = callout.HumanizeRoomName(raw)
+    return info and info.withArticle or nil
+end
+
 local function sampleGroupRoom(ctx)
     local BC = PNC and PNC.ConvoEngine and PNC.ConvoEngine.BeatContext or nil
     if not BC or type(BC.GetActorRoomKind) ~= "function" then return "outside" end
@@ -135,6 +176,16 @@ function Places.Register(Beats)
             local rk = sampleGroupRoom(ctx)
             if NOTABLE_ROOMS[rk] then
                 return true, "room_" .. rk, "entered_" .. rk
+            end
+            if rk == "indoors" then
+                local dynLabel = resolveDynamicRoomLabel(ctx)
+                if dynLabel then
+                    if type(m) == "table" then
+                        m.runtime = type(m.runtime) == "table" and m.runtime or {}
+                        m.runtime._dynamicRoomLabel = dynLabel
+                    end
+                    return true, "room_dynamic", "entered_dynamic:" .. dynLabel
+                end
             end
             return false, nil, rk
         end,

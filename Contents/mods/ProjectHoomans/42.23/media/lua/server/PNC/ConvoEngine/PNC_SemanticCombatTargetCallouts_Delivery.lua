@@ -124,7 +124,8 @@ function S.DeliverBark(rec, now, opts)
         clientCooldowns = opts.clientCooldowns or cds(2500, 2500, 700),
         interrupt = opts.interrupt == true,
         tts = opts.tts ~= false,
-        witnessRadius = math.max(18, tonumber(S.WITNESS_RADIUS) or 12),
+        acousticClass = opts.acousticClass,
+        witnessRadius = tonumber(opts.witnessRadius) or math.max(18, tonumber(S.WITNESS_RADIUS) or 12),
         streamKey = opts.streamKey or ("combat-target:" .. npcId),
         presentationClass = pres,
         context = opts.context or {

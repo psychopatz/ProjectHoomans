@@ -87,6 +87,51 @@ local function resolveSpatialCalloutRole(desc, hasLocation)
     return nil, false
 end
 
+local HORDE_TACTICAL_OFFERS = {
+    "semantic.combat.horde.choice.avoid",
+    "semantic.combat.horde.choice.hold",
+    "semantic.combat.horde.choice.engage",
+}
+local BREACH_TACTICAL_OFFERS = {
+    "semantic.combat.breach.choice.hold",
+    "semantic.combat.breach.choice.fallback",
+}
+
+local function isCompanionForPrompt(record)
+    if type(record) ~= "table" then return false end
+    if record.recruited == true or tostring(record.role or "") == "companion" then
+        return true
+    end
+    if record.ownerOnlineID ~= nil or (type(record.ownerUsername) == "string" and record.ownerUsername ~= "") then
+        return true
+    end
+    local ord = type(record.orderSpec) == "table" and record.orderSpec or nil
+    if ord and (ord.ownerOnlineID ~= nil or (type(ord.ownerUsername) == "string" and ord.ownerUsername ~= "")) then
+        return true
+    end
+    return false
+end
+
+local function publishHordeIntelToWorldKnowledge(locMemo, desc)
+    if type(locMemo) ~= "string" or locMemo == "" or type(desc) ~= "table" then return end
+    local count = tonumber(desc.enemyCount) or 1
+    if count < 12 then return end
+    if not (desc.isRoomPOI == true or (type(desc.buildingName) == "string" and desc.buildingName ~= "")
+        or (type(desc.roomName) == "string" and desc.roomName ~= ""))
+    then
+        return
+    end
+    local wk = PsychopatzCore and PsychopatzCore.WorldKnowledge or nil
+    if wk and type(wk.RecordSpatialHordeIntel) == "function" then
+        wk.RecordSpatialHordeIntel({
+            locationLabel = locMemo,
+            count = count,
+            producer = "pnc_spatial_callout",
+            provenance = "witnessed",
+        })
+    end
+end
+
 local function rememberSpatialThreat(record, loc, desc, role, now)
     if type(record) ~= "table" or type(loc) ~= "string" or loc == "" then return end
     record.runtime = type(record.runtime) == "table" and record.runtime or {}
@@ -158,7 +203,7 @@ function S.OnTargetChanged(event, record)
     end
     local canRichCallout = desc ~= nil
         and ((wr and wr.emitted == true) or (not wr or wr.reason == "no_eligible_allies"))
-    local spatialRole, spatialToks = nil, nil
+    local spatialRole, spatialToks, promptOfferIDs = nil, nil, nil
     if canRichCallout then
         local tone = S.ResolveAllyWarnTone(record, nil)
         local listeners = {}
@@ -180,13 +225,32 @@ function S.OnTargetChanged(event, record)
         if (wr and wr.emitted == true) or (aud and aud.includesPlayer == true) or #listeners > 0 then
             local firstAlly = listeners[1] or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true }) or nil
             local prelimRole, isBreachRole = resolveSpatialCalloutRole(desc, false)
+            local prevThreat = type(record.runtime) == "table" and record.runtime.lastSpatialThreat or nil
+            local isBreachBroken = false
+            if not isBreachRole and tCls == "zombie" and type(prevThreat) == "table"
+                and prevThreat.isBreach == true and (now - (tonumber(prevThreat.at) or 0)) <= 18000
+            then
+                local dxB = (tonumber(x) or tonumber(record.x) or 0) - (tonumber(record.x) or 0)
+                local dyB = (tonumber(y) or tonumber(record.y) or 0) - (tonumber(record.y) or 0)
+                if (dxB * dxB + dyB * dyB) <= 49 then
+                    isBreachBroken = true
+                    prevThreat.isBreach = false
+                end
+            end
             local toks = S.BuildRichSpeechTokens and S.BuildRichSpeechTokens(record, firstAlly, desc, now, tone, {
                 spatial = spatial,
                 audience = aud,
                 forBreach = isBreachRole,
             }) or nil
+            if isBreachBroken and toks and (not toks["scene.location"] or toks["scene.location"] == "" or toks["scene.location"] == "nearby")
+                and type(prevThreat.location) == "string" and prevThreat.location ~= ""
+            then
+                toks["scene.location"] = prevThreat.location
+            end
             local locText = toks and type(toks["scene.location"]) == "string" and toks["scene.location"] or ""
-            spatialRole = prelimRole or resolveSpatialCalloutRole(desc, locText ~= "" and locText ~= "nearby")
+            spatialRole = isBreachBroken and "breach_broken"
+                or prelimRole
+                or resolveSpatialCalloutRole(desc, locText ~= "" and locText ~= "nearby")
             spatialToks = toks
             local extra = {}
             if spatialRole then extra.replyRole = spatialRole end
@@ -198,6 +262,10 @@ function S.OnTargetChanged(event, record)
                 text, evType = rich, "combat_ally_warn_callout"
                 spID = rRes and rRes.realizationID or "semantic.combat.ally_warn.callout"
                 pCls = rRes and rRes.presentationClass or "BARK"
+                if spatialRole == "horde_spotted" and tCls == "zombie" and isCompanionForPrompt(record) then
+                    promptOfferIDs = HORDE_TACTICAL_OFFERS
+                    pCls = "TACTICAL_PROMPT"
+                end
             end
         end
     end
@@ -226,9 +294,18 @@ function S.OnTargetChanged(event, record)
     local hasNet = core and type(core.ForEachPlayer) == "function" and net and type(net.SendConversationRelationshipForNPC) == "function"
     if not hasNet and not (wr and wr.emitted == true) then return false, "presentation_transport_unavailable" end
 
+    local underDirectAttack = I.CountThreatsOnActor and (I.CountThreatsOnActor(record, false, now) or 0) > 0
+    local stealthHordeWhisper = (spatialRole == "horde_spotted" and not underDirectAttack)
     local sent = (not tauntEmitted and hasNet and text) and S.DeliverBark(record, now, {
         eventType = evType, speechEventID = spID, act = "WARN", family = S.FAMILY, threadID = ref,
         eventRef = ref, text = text, priority = 62, priorityHoldMs = 700, ttlMs = 9000,
+        acousticClass = stealthHordeWhisper and "whisper" or nil,
+        witnessRadius = stealthHordeWhisper and 10 or nil,
+        offerIDs = promptOfferIDs,
+        responsePlanID = promptOfferIDs and "semantic.combat.horde.prompt" or nil,
+        factRefs = promptOfferIDs and { ref } or nil,
+        observerOnly = promptOfferIDs and false or nil,
+        recipientKind = promptOfferIDs and "player" or nil,
         presentationClass = pCls, context = ctx, tacticalSpatial = spatial, tacticalPresentation = pres,
     }) or (tauntEmitted and 1 or 0)
     if sent > 0 and PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats
@@ -242,11 +319,14 @@ function S.OnTargetChanged(event, record)
         local locMemo = spatialToks and spatialToks["scene.location"] or nil
         if locMemo and locMemo ~= "" and locMemo ~= "nearby" then
             rememberSpatialThreat(record, locMemo, desc, spatialRole, now)
+            if spatialRole == "horde_spotted" then
+                publishHordeIntelToWorldKnowledge(locMemo, desc)
+            end
         end
     end
     local sec = PNC and PNC.SecondaryChannel or nil
     if sec and type(sec.RequestBark) == "function" and (sent > 0 or (wr and wr.emitted == true)) then
-        sec.RequestBark(record, "bark.alert_hey", now)
+        sec.RequestBark(record, stealthHordeWhisper and "bark.whisper_check" or "bark.alert_hey", now)
     end
     if wr and wr.emitted == true then
         if spatialRole == "horde_spotted" and wr.notified and wr.notified[1] and wr.notified[1].record and S.EnqueueCustomReply then
@@ -360,6 +440,8 @@ function S.OnBarrierThump(listeners, thumpInfo, now)
         end
     end
 
+    local breachOfferIDs = isCompanionForPrompt(speaker) and BREACH_TACTICAL_OFFERS or nil
+    local breachPres = breachOfferIDs and "TACTICAL_PROMPT" or (rRes and rRes.presentationClass or "BARK")
     local sent = S.DeliverBark(speaker, now, {
         eventType = "combat_ally_warn_callout",
         speechEventID = rRes and rRes.realizationID or ("semantic.combat." .. role),
@@ -373,7 +455,12 @@ function S.OnBarrierThump(listeners, thumpInfo, now)
         priority = 66,
         priorityHoldMs = 700,
         ttlMs = 9000,
-        presentationClass = rRes and rRes.presentationClass or "BARK",
+        offerIDs = breachOfferIDs,
+        responsePlanID = breachOfferIDs and "semantic.combat.breach.prompt" or nil,
+        factRefs = breachOfferIDs and { ref } or nil,
+        observerOnly = breachOfferIDs and false or nil,
+        recipientKind = breachOfferIDs and "player" or nil,
+        presentationClass = breachPres,
         context = {
             eventType = "combat_ally_warn_callout",
             eventRef = ref,
@@ -381,7 +468,8 @@ function S.OnBarrierThump(listeners, thumpInfo, now)
             targetKind = "zombie",
             portal = desc.roomPortal,
             locationLabel = locMemo,
-            presentationClass = rRes and rRes.presentationClass or "BARK",
+            offerIDs = breachOfferIDs,
+            presentationClass = breachPres,
             transient = true,
         },
     })

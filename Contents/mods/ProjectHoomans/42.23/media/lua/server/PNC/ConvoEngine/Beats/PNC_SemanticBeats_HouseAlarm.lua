@@ -68,6 +68,28 @@ function Beats.GetHouseAlarmAuditState()
     }
 end
 
+local function resolveAlarmLocation(nx, ny, nz)
+    local callout = PsychopatzCore and PsychopatzCore.LocationCallout or nil
+    if not callout then
+        local ok, mod = pcall(require, "PsychopatzCore/Spatial/PsychopatzLocationCallout")
+        if ok and type(mod) == "table" then callout = mod end
+    end
+    if not callout then return nil end
+    if type(callout.ResolveSpot) == "function" then
+        local spot = callout.ResolveSpot(nx, ny, nz or 0, { isIndoors = true })
+        if type(spot) == "table" and type(spot.phrase) == "string" and spot.phrase ~= "" then
+            return spot.phrase
+        end
+    end
+    if type(callout.Resolve) == "function" then
+        local info = callout.Resolve(nx, ny)
+        if type(info) == "table" and type(info.poi) == "string" and info.poi ~= "" then
+            return "over at " .. info.poi
+        end
+    end
+    return nil
+end
+
 function Beats.OnHouseAlarmSignal(x, y, z, now)
     local audit = type(Beats.IsAuditEnabled) == "function" and Beats.IsAuditEnabled() == true
     local nx = tonumber(x)
@@ -112,6 +134,7 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
     if type(coreAdapter) == "table" and type(coreAdapter.OnAmbientSound) == "function" then
         coreAdapter.OnAmbientSound("burglar2", nx, ny)
     end
+    local alarmLoc = resolveAlarmLocation(nx, ny, tonumber(z) or 0)
     local ok, result, groupCount = false, "no_calm_speaker", 0
     local sessSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
     if sessSvc and type(sessSvc.StartCircle) == "function"
@@ -135,9 +158,9 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
                     urgent = true,
                     maxTurns = 4,
                     participants = parts,
-                    location = parts[1].roomName or parts[1].zoneName or "nearby",
+                    location = alarmLoc or parts[1].roomName or parts[1].zoneName or "nearby",
                     tokens = {
-                        ["scene.location"] = parts[1].roomName or parts[1].zoneName or "nearby",
+                        ["scene.location"] = alarmLoc or parts[1].roomName or parts[1].zoneName or "nearby",
                     },
                 })
                 if started == true then
@@ -152,6 +175,7 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
                 x = nx,
                 y = ny,
                 z = tonumber(z) or 0,
+                locationLabel = alarmLoc,
                 usePlayerProximity = true,
                 allowAlerted = true,
                 allowInCombat = true,
@@ -163,7 +187,7 @@ function Beats.OnHouseAlarmSignal(x, y, z, now)
             end
             if anchor then
                 ok, result = Beats.Emit("environment.house_alarm", {
-                    x = nx, y = ny, z = tonumber(z) or 0, anchor = anchor, partner = partner,
+                    x = nx, y = ny, z = tonumber(z) or 0, locationLabel = alarmLoc, anchor = anchor, partner = partner,
                 }, now)
                 groupCount = ok and 1 or 0
             end
@@ -309,6 +333,8 @@ Beats.RegisterHook("environment.house_alarm", {
             interrupt = true,
             acousticClass = "shout",
             witnessRadius = 26,
+            tokens = (type(payload.locationLabel) == "string" and payload.locationLabel ~= "")
+                and { ["scene.location"] = payload.locationLabel } or nil,
             offerIDs = (not b) and { "alarm.move_out", "alarm.hold_ground" } or nil,
         })
     end,

@@ -139,6 +139,21 @@ function S.ResolveAllyWarnTone(record, profile)
     end
     local role = tostring(record and (record.tacticalRole or record.role) or "")
     if (profile and profile.tactical == true) or (record and record.tactical == true) or role == "guard" or role == "soldier" or role == "scout" then return "tactical" end
+    -- Personality-driven tone derivation (0-byte cached PsychopatzActorPersonality).
+    local persMod = (PsychopatzCore and PsychopatzCore.ActorPersonality)
+        or (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ActorPersonality)
+        or nil
+    if persMod and type(persMod.Derive) == "function" and type(record) == "table" then
+        local pers = persMod.Derive(record)
+        local axes = type(pers) == "table" and pers.axes or nil
+        if type(axes) == "table" then
+            local brave = tonumber(axes.brave) or 0
+            local cautious = tonumber(axes.cautious) or 0
+            if brave <= -0.35 or cautious >= 0.45 then return "shaken" end
+            if brave >= 0.45 and cautious <= -0.25 then return "hostile" end
+            if brave >= 0.30 and cautious >= 0.20 then return "tactical" end
+        end
+    end
     return "neutral"
 end
 
