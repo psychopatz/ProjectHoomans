@@ -123,9 +123,49 @@ function Conduct.CommitPrepared(prepared)
     return true, "applied", details
 end
 
+local function mapConductRippleEvent(eventType)
+    local raw = string.lower(tostring(eventType or ""))
+    if raw == "" then return nil end
+    if string.find(raw, "heal", 1, true) or string.find(raw, "bandage", 1, true) or string.find(raw, "medic", 1, true) then
+        return "medical_aid"
+    end
+    if string.find(raw, "rescue", 1, true) or string.find(raw, "save", 1, true) then
+        return "saved"
+    end
+    if string.find(raw, "gift", 1, true) then
+        return "gift_major"
+    end
+    if string.find(raw, "threat", 1, true) or string.find(raw, "assault", 1, true) then
+        return "threat"
+    end
+    return nil
+end
+
 function Conduct.ApplySocialEvent(event, definition)
     local prepared, reason =
         Conduct.PrepareSocialEvent(event, definition)
     if not prepared then return false, reason end
-    return Conduct.CommitPrepared(prepared)
+    local ok, status, details = Conduct.CommitPrepared(prepared)
+    if ok and type(event) == "table" then
+        local rippleID = mapConductRippleEvent(event.type)
+        local consequences = rippleID and PsychopatzCore and PsychopatzCore.SocialConsequences or nil
+        local actors = PsychopatzCore and PsychopatzCore.Actors or nil
+        local actorKey = tostring(event.actorKey or "")
+        local targetKey = tostring(event.targetKey or "")
+        if consequences and type(consequences.ApplyAndRipple) == "function"
+            and actors and type(actors.Get) == "function"
+            and string.match(actorKey, "^player:") and targetKey ~= ""
+        then
+            local cleanTarget = string.gsub(targetKey, "^npc:", "")
+            cleanTarget = string.gsub(cleanTarget, "^actor:", "")
+            local targetActor = actors.Get(cleanTarget)
+            if type(targetActor) == "table" then
+                pcall(consequences.ApplyAndRipple, targetActor, actorKey, rippleID, {
+                    applyToTarget = false,
+                    nowHours = tonumber(event.occurredAt) or 0,
+                })
+            end
+        end
+    end
+    return ok, status, details
 end
