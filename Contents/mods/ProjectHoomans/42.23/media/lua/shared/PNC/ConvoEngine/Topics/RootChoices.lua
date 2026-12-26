@@ -191,6 +191,22 @@ function RootChoices.Register(options)
                     actionID = "who_else",
                     groupID = "conversation_social",
                 },
+                resolve = function(ctx, opts)
+                    if type(opts) == "table" and opts.liveComposer == true then
+                        local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+                            and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+                        if coreInq and type(coreInq.HandleRoster) == "function" then
+                            return {
+                                suppressNextPrompt = true,
+                                response = function()
+                                    local r = coreInq.HandleRoster(ctx)
+                                    return type(r) == "table" and r.text or r
+                                end,
+                            }
+                        end
+                    end
+                    return {}
+                end,
             },
         },
 

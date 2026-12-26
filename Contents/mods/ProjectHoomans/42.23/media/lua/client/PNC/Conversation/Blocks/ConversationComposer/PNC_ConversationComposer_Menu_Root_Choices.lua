@@ -109,10 +109,32 @@ function Choices.Build(context, options, greetingBlock)
         end
     end
 
-    -- Interleave authored conversation categories right after ask_name (order < 20)
-    -- and before dossier/stories/companion/farewell (order >= 50).
+    -- Interleave authored conversation categories right after ask_name (order < 20),
+    -- discovered-peer SocialInquiry follow-up chips right after who_else (order 33..37),
+    -- trade at order 38, and dossier/stories/companion/farewell (order >= 50).
+    local peerFollowUps = {}
+    local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+    if coreInq and type(coreInq.BuildFollowUpChoices) == "function" then
+        local builtPeers = coreInq.BuildFollowUpChoices(context)
+        for i = 1, #builtPeers do
+            local pc = builtPeers[i]
+            if pc.kind ~= "ui_utility" then
+                pc.suppressNextPrompt = true
+                pc.response = function()
+                    local res = coreInq.TryDispatch(context, { rawText = pc.utterance or pc.text })
+                    return type(res) == "table" and res.text or ""
+                end
+            else
+                pc.suppressNextPrompt = true
+            end
+            peerFollowUps[#peerFollowUps + 1] = pc
+        end
+    end
+
     local choices = {}
     local categoriesInserted = false
+    local peersInserted = false
     local tradeInserted = false
     local categories = categoryChoices(context)
     local function insertCategories()
@@ -122,11 +144,21 @@ function Choices.Build(context, options, greetingBlock)
             choices[#choices + 1] = categories[i]
         end
     end
+    local function insertPeers()
+        if peersInserted then return end
+        peersInserted = true
+        for i = 1, #peerFollowUps do
+            choices[#choices + 1] = peerFollowUps[i]
+        end
+    end
     for i = 1, #registered do
         local row = registered[i]
         local rowOrder = tonumber(row.order) or 50
         if not categoriesInserted and rowOrder >= 20 then
             insertCategories()
+        end
+        if not peersInserted and rowOrder >= 33 then
+            insertPeers()
         end
         if tradeChoice and not tradeInserted and rowOrder >= 38 then
             tradeInserted = true
@@ -135,6 +167,7 @@ function Choices.Build(context, options, greetingBlock)
         choices[#choices + 1] = row
     end
     insertCategories()
+    insertPeers()
     if tradeChoice and not tradeInserted then
         choices[#choices + 1] = tradeChoice
     end
