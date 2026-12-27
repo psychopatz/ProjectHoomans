@@ -777,12 +777,14 @@ T.suite("tasking_work.tasking_work_bravo", function()
             "player/NPC scene did not fix actor 1 to the player route")
         T.equal(playerNPCKiss.actors.actor_2.kind, "nearby_live_npc",
             "player/NPC scene did not fix actor 2 to the NPC route")
-        T.equal(playerNPCKiss.beats[1].tracks.actor_1.mode, "emote",
-            "social player beat did not use the native emote route")
-        T.equal(playerNPCKiss.beats[1].tracks.actor_1.emote, "wavehi",
-            "social player beat did not use the existing wavehi emote")
-        T.equal(playerNPCKiss.beats[1].tracks.actor_2.bump, "PNC_WaveHi",
-            "social NPC beat did not use the non-combat PNC_WaveHi bridge")
+        T.equal(playerNPCKiss.beats[1].tracks.actor_1.route, "anim_vars",
+            "social player beat did not use the native anim_vars route")
+        T.equal(playerNPCKiss.beats[1].tracks.actor_1.style, "social_kiss",
+            "social player beat did not use the social_kiss style")
+        T.equal(playerNPCKiss.beats[1].tracks.actor_2.route, "anim_vars",
+            "social NPC beat did not use the native anim_vars route")
+        T.equal(playerNPCKiss.beats[1].tracks.actor_2.style, "social_kiss",
+            "social NPC beat did not use the social_kiss style")
         T.truthy(Opera.Blueprints.ValidateRuntime(playerNPCKiss),
             "dedicated player/NPC kiss blueprint failed runtime policy")
         local npcNPCKiss = Opera.GetBlueprint("social.kiss_npc_npc")
@@ -807,6 +809,47 @@ T.suite("tasking_work.tasking_work_bravo", function()
             "dedicated kiss plan did not use its tight movement stop distance")
         T.equal(closePlan.arrivalTolerance, 0.20,
             "dedicated kiss plan did not use its tight arrival tolerance")
+        Opera.Blueprints.Register("social.kiss_test", {
+            id = "social.kiss_test",
+            version = 2,
+            hiddenFromPicker = true,
+            actors = {
+                actor_1 = { allowedKinds = { "local_player", "nearby_live_npc" }, required = true, anchor = "left", label = "Actor 1" },
+                actor_2 = { allowedKinds = { "local_player", "nearby_live_npc" }, required = true, anchor = "right", label = "Actor 2" },
+            },
+            anchorFrame = {
+                origin = "server_player_relative",
+                orientation = "player_facing",
+                tolerance = 0.75,
+                anchors = {
+                    left = { right = -1, forward = 0, z = 0, faceTarget = "actor_2" },
+                    right = { right = 1, forward = 0, z = 0, faceTarget = "actor_1" },
+                },
+            },
+            beats = {
+                {
+                    id = "kiss",
+                    durationMs = 900,
+                    disableCollision = true,
+                    synchronization = "arrival_and_start_barrier",
+                    tracks = {
+                        actor_1 = {
+                            byKind = {
+                                local_player = { route = "player_action", catalog = "player", entryId = "player.player_native.RemoveBush.RemoveBush", action = "RemoveBush", animation = "Bob_Shove" },
+                                nearby_live_npc = { route = "zombie_bump", catalog = "npc", entryId = "npc.bumped.PNC_Anim_WaveHi.PNC_Anim_WaveHi", bump = "PNC_WaveHi", animation = "Bob_EmoteWaveHi", nonCombat = true },
+                            },
+                        },
+                        actor_2 = {
+                            byKind = {
+                                local_player = { route = "player_action", catalog = "player", entryId = "player.player_native.RemoveBush.RemoveBush", action = "RemoveBush", animation = "Bob_Shove" },
+                                nearby_live_npc = { route = "zombie_bump", catalog = "npc", entryId = "npc.bumped.PNC_Anim_WaveHi.PNC_Anim_WaveHi", bump = "PNC_WaveHi", animation = "Bob_EmoteWaveHi", nonCombat = true },
+                            },
+                        },
+                    },
+                },
+            },
+            playback = { defaultMode = "once", allowLoop = true, gapMs = 250 },
+        })
         local blueprint = Opera.GetBlueprint("social.kiss_test")
         T.truthy(blueprint, "kiss blueprint missing")
         T.falsy(blueprint.actors.actor_1.kind,

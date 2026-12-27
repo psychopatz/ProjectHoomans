@@ -140,6 +140,84 @@ Scenes.Register("social.reaction.wavehi", {
     },
 })
 
+Scenes.Register("social.cry_standing_quiet", {
+    label = "Cry (Standing - Quiet Weep)",
+    description = "Standing quiet grief reaction wiping tears while talking or mourning.",
+    category = "social",
+    pool = "social_cry_standing",
+    weight = 1,
+    bump = "CryStandingQuiet",
+    durationMs = 3800,
+    priority = 35,
+    repeatMode = "once",
+    blocking = false,
+    interrupts = {
+        movement = true,
+        combat = true,
+        externalBump = true,
+        abstract = true,
+    },
+})
+
+Scenes.Register("social.cry_standing_sob", {
+    label = "Cry (Standing - Breakdown)",
+    description = "Standing emotional breakdown with both hands over face and sobbing shoulders.",
+    category = "social",
+    pool = "social_cry_standing",
+    weight = 1,
+    bump = "CryStandingSob",
+    durationMs = 4800,
+    priority = 40,
+    repeatMode = "once",
+    blocking = true,
+    interrupts = {
+        movement = true,
+        combat = true,
+        externalBump = true,
+        abstract = true,
+    },
+})
+
+Scenes.Register("social.cry_crouch_huddle", {
+    label = "Cry (Crouching - Huddled)",
+    description = "Sustained crouched huddle crying loop for prolonged mourning during conversation.",
+    category = "social",
+    pool = "social_cry_low",
+    weight = 1,
+    bump = "CryCrouchHuddle",
+    durationMs = 5000,
+    priority = 45,
+    repeatMode = "loop",
+    blocking = true,
+    keepManagedUseless = true,
+    interrupts = {
+        movement = true,
+        combat = true,
+        externalBump = true,
+        abstract = true,
+    },
+})
+
+Scenes.Register("social.cry_kneel_collapse", {
+    label = "Cry (Kneeling - Devastated)",
+    description = "Devastated kneeling grief loop with hands over face and heavy sobbing heaves.",
+    category = "social",
+    pool = "social_cry_low",
+    weight = 1,
+    bump = "CryKneelCollapse",
+    durationMs = 5600,
+    priority = 50,
+    repeatMode = "loop",
+    blocking = true,
+    keepManagedUseless = true,
+    interrupts = {
+        movement = true,
+        combat = true,
+        externalBump = true,
+        abstract = true,
+    },
+})
+
 Scenes.Register("suicide.handgun", {
     label = "Suicide (Handgun 1)",
     description = "Immersive Suicide handgun variant 1 (Bob_Suicide_Handgun).",

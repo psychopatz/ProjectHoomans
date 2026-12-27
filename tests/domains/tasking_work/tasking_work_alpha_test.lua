@@ -4137,6 +4137,47 @@ T.suite("tasking_work.tasking_work_alpha", function()
         -- same normalized definition with two NPC bindings so the server cannot
         -- accidentally rely on a fixed player slot while the editor supports the
         -- rumors/NPC-to-NPC use case.
+        Opera.Blueprints.Register("social.kiss_test", {
+            id = "social.kiss_test",
+            version = 2,
+            hiddenFromPicker = true,
+            actors = {
+                actor_1 = { allowedKinds = { "local_player", "nearby_live_npc" }, required = true, anchor = "left", label = "Actor 1" },
+                actor_2 = { allowedKinds = { "local_player", "nearby_live_npc" }, required = true, anchor = "right", label = "Actor 2" },
+            },
+            anchorFrame = {
+                origin = "server_player_relative",
+                orientation = "player_facing",
+                tolerance = 0.75,
+                anchors = {
+                    left = { right = -1, forward = 0, z = 0, faceTarget = "actor_2" },
+                    right = { right = 1, forward = 0, z = 0, faceTarget = "actor_1" },
+                },
+            },
+            beats = {
+                {
+                    id = "kiss",
+                    durationMs = 900,
+                    disableCollision = true,
+                    synchronization = "arrival_and_start_barrier",
+                    tracks = {
+                        actor_1 = {
+                            byKind = {
+                                local_player = { route = "player_action", catalog = "player", entryId = "player.player_native.RemoveBush.RemoveBush", action = "RemoveBush", animation = "Bob_Shove" },
+                                nearby_live_npc = { route = "zombie_bump", catalog = "npc", entryId = "npc.bumped.PNC_Anim_WaveHi.PNC_Anim_WaveHi", bump = "PNC_WaveHi", animation = "Bob_EmoteWaveHi", nonCombat = true },
+                            },
+                        },
+                        actor_2 = {
+                            byKind = {
+                                local_player = { route = "player_action", catalog = "player", entryId = "player.player_native.RemoveBush.RemoveBush", action = "RemoveBush", animation = "Bob_Shove" },
+                                nearby_live_npc = { route = "zombie_bump", catalog = "npc", entryId = "npc.bumped.PNC_Anim_WaveHi.PNC_Anim_WaveHi", bump = "PNC_WaveHi", animation = "Bob_EmoteWaveHi", nonCombat = true },
+                            },
+                        },
+                    },
+                },
+            },
+            playback = { defaultMode = "once", allowLoop = true, gapMs = 250 },
+        })
         local neutralAccepted, neutralSession = Authority.HandleRequest(player, {
             action = "start",
             blueprintId = "social.kiss_test",

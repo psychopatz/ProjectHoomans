@@ -8,104 +8,9 @@ if type(Registry) ~= "table" or type(Registry.Register) ~= "function" then
     return false
 end
 
-local defaultBlueprint = {
-    id = "social.kiss_test",
-    version = 2,
-    hiddenFromPicker = true,
-    labelKey = "UI_PNC_Choreography_KissTest",
-    description = "Two actors walk to opposing anchors and play a synchronized social beat.",
-    actors = {
-        actor_1 = {
-            allowedKinds = { "local_player", "nearby_live_npc" },
-            required = true,
-            anchor = "left",
-            label = "Actor 1",
-        },
-        actor_2 = {
-            allowedKinds = { "local_player", "nearby_live_npc" },
-            required = true,
-            anchor = "right",
-            label = "Actor 2",
-        },
-    },
-    anchorFrame = {
-        origin = "server_player_relative",
-        orientation = "player_facing",
-        tolerance = 0.75,
-        anchors = {
-            left = {
-                right = -1,
-                forward = 0,
-                z = 0,
-                faceTarget = "actor_2",
-            },
-            right = {
-                right = 1,
-                forward = 0,
-                z = 0,
-                faceTarget = "actor_1",
-            },
-        },
-    },
-    beats = {
-        {
-            id = "kiss",
-            durationMs = 900,
-            disableCollision = true,
-            synchronization = "arrival_and_start_barrier",
-            tracks = {
-                actor_1 = {
-                    byKind = {
-                        local_player = {
-                            route = "player_action",
-                            catalog = "player",
-                            entryId = "player.player_native.RemoveBush.RemoveBush",
-                            action = "RemoveBush",
-                            animation = "Bob_Shove",
-                        },
-                        nearby_live_npc = {
-                            route = "zombie_bump",
-                            catalog = "npc",
-                            entryId = "npc.bumped.PNC_Anim_WaveHi.PNC_Anim_WaveHi",
-                            bump = "PNC_WaveHi",
-                            animation = "Bob_EmoteWaveHi",
-                            nonCombat = true,
-                        },
-                    },
-                },
-                actor_2 = {
-                    byKind = {
-                        local_player = {
-                            route = "player_action",
-                            catalog = "player",
-                            entryId = "player.player_native.RemoveBush.RemoveBush",
-                            action = "RemoveBush",
-                            animation = "Bob_Shove",
-                        },
-                        nearby_live_npc = {
-                            route = "zombie_bump",
-                            catalog = "npc",
-                            entryId = "npc.bumped.PNC_Anim_WaveHi.PNC_Anim_WaveHi",
-                            bump = "PNC_WaveHi",
-                            animation = "Bob_EmoteWaveHi",
-                            nonCombat = true,
-                        },
-                    },
-                },
-            },
-        },
-    },
-    playback = {
-        defaultMode = "once",
-        allowLoop = true,
-        gapMs = 250,
-    },
-}
-
 Registry.Definitions = Registry.Definitions or {}
-Registry.Register(defaultBlueprint.id, defaultBlueprint)
 
-local function dedicatedKissBlueprint(id, label, sceneType, actorKinds)
+local function dedicatedSocialPairBlueprint(spec)
     local tracks = {}
     local actorDefinitions = {}
     local anchors = {
@@ -122,59 +27,64 @@ local function dedicatedKissBlueprint(id, label, sceneType, actorKinds)
             faceTarget = "actor_1",
         },
     }
-    for index, actorKind in ipairs(actorKinds) do
+    for index, actorKind in ipairs(spec.actorKinds) do
         local actorID = "actor_" .. tostring(index)
         local anchor = index == 1 and "left" or "right"
-        actorDefinitions[actorID] = {
+        local roleName = index == 1 and "Initiator" or "Partner"
+        local clipName = index == 1 and spec.initiatorClip or spec.partnerClip
+        local def = {
             kind = actorKind,
             allowedKinds = { actorKind },
             required = true,
             anchor = anchor,
-            label = "Actor " .. tostring(index),
+            label = roleName,
         }
-        if actorKind == "local_player" then
-            tracks[actorID] = {
-                route = "player_emote",
-                mode = "emote",
-                catalog = "player",
-                entryId = "player.player_native.wavehi.wavehi",
-                emote = "wavehi",
-                animation = "Bob_EmoteWaveHi",
-            }
-        else
-            tracks[actorID] = {
-                route = "zombie_bump",
-                catalog = "npc",
-                entryId = "npc.bumped.PNC_Anim_WaveHi.PNC_Anim_WaveHi",
-                bump = "PNC_WaveHi",
-                animation = "Bob_EmoteWaveHi",
-                nonCombat = true,
+        if index == 2 then
+            def.coupling = {
+                attachTo = "actor_1",
+                offsetRight = 0,
+                offsetForward = spec.offsetForward,
+                offsetZ = 0,
+                facingMode = "opposite",
+                disableCollision = true,
+                groundedCheck = true,
             }
         end
+        actorDefinitions[actorID] = def
+        tracks[actorID] = {
+            route = "anim_vars",
+            style = spec.style,
+            role = roleName,
+            phase = spec.phase,
+            clip = clipName,
+            nonCombat = true,
+        }
     end
     return {
-        id = id,
-        version = 1,
+        id = spec.id,
+        version = 3,
         definitionType = "opera",
-        sceneType = sceneType,
-        label = label,
-        description = "Dedicated two-actor kiss scene with explicit actor routes.",
+        sceneType = spec.sceneType,
+        label = spec.label,
+        description = spec.description,
         actors = actorDefinitions,
         anchorFrame = {
-            origin = "server_player_relative",
-            orientation = "player_facing",
+            origin = "lead_actor",
+            orientation = "lead_facing",
             tolerance = 0.75,
             allowOverlap = true,
             searchRadius = 3,
-            interactionDistance = 0.55,
+            interactionDistance = spec.offsetForward,
             movementStopDistance = 0.20,
             arrivalTolerance = 0.20,
             anchors = anchors,
         },
         beats = {
             {
-                id = "kiss",
-                durationMs = 900,
+                id = spec.phase,
+                durationMs = spec.durationMs or 2600,
+                mode = "timed",
+                tetherActive = true,
                 disableCollision = true,
                 synchronization = "arrival_and_start_barrier",
                 tracks = tracks,
@@ -182,10 +92,10 @@ local function dedicatedKissBlueprint(id, label, sceneType, actorKinds)
         },
         triggers = {
             {
-                event = "social_kiss",
+                event = spec.triggerEvent,
                 priority = 50,
                 cooldownSec = 60,
-                filters = { minAffinity = 50 },
+                filters = { minAffinity = spec.minAffinity or 40 },
             },
         },
         playback = {
@@ -196,20 +106,164 @@ local function dedicatedKissBlueprint(id, label, sceneType, actorKinds)
     }
 end
 
-local playerNPCKiss = dedicatedKissBlueprint(
-    "social.kiss_player_npc",
-    "Player and NPC Kiss",
-    "player_npc_kiss",
-    { "local_player", "nearby_live_npc" }
-)
-local npcNPCKiss = dedicatedKissBlueprint(
-    "social.kiss_npc_npc",
-    "NPC and NPC Kiss",
-    "npc_npc_kiss",
-    { "nearby_live_npc", "nearby_live_npc" }
-)
+local playerNPCKiss = dedicatedSocialPairBlueprint({
+    id = "social.kiss_player_npc",
+    label = "Player and NPC Kiss",
+    sceneType = "player_npc_kiss",
+    description = "Dedicated two-actor romantic kiss (normal) with sideways head tilt using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "local_player", "nearby_live_npc" },
+    style = "social_kiss",
+    phase = "kiss",
+    initiatorClip = "PNC_KissInitiator",
+    partnerClip = "PNC_KissPartner",
+    offsetForward = 0.36,
+    durationMs = 4200,
+    triggerEvent = "social_kiss",
+    minAffinity = 50,
+})
+local npcNPCKiss = dedicatedSocialPairBlueprint({
+    id = "social.kiss_npc_npc",
+    label = "NPC and NPC Kiss",
+    sceneType = "npc_npc_kiss",
+    description = "Dedicated two-actor romantic kiss (normal) with sideways head tilt using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "nearby_live_npc", "nearby_live_npc" },
+    style = "social_kiss",
+    phase = "kiss",
+    initiatorClip = "PNC_KissInitiator",
+    partnerClip = "PNC_KissPartner",
+    offsetForward = 0.36,
+    durationMs = 4200,
+    triggerEvent = "social_kiss",
+    minAffinity = 50,
+})
+local playerNPCKissShort = dedicatedSocialPairBlueprint({
+    id = "social.kiss_short_player_npc",
+    label = "Player and NPC Kiss (Short Peck)",
+    sceneType = "player_npc_kiss_short",
+    description = "Dedicated two-actor quick peck kiss using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "local_player", "nearby_live_npc" },
+    style = "social_kiss_short",
+    phase = "kiss",
+    initiatorClip = "PNC_KissShortInitiator",
+    partnerClip = "PNC_KissShortPartner",
+    offsetForward = 0.36,
+    durationMs = 2200,
+    triggerEvent = "social_kiss_short",
+    minAffinity = 45,
+})
+local npcNPCKissShort = dedicatedSocialPairBlueprint({
+    id = "social.kiss_short_npc_npc",
+    label = "NPC and NPC Kiss (Short Peck)",
+    sceneType = "npc_npc_kiss_short",
+    description = "Dedicated two-actor quick peck kiss using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "nearby_live_npc", "nearby_live_npc" },
+    style = "social_kiss_short",
+    phase = "kiss",
+    initiatorClip = "PNC_KissShortInitiator",
+    partnerClip = "PNC_KissShortPartner",
+    offsetForward = 0.36,
+    durationMs = 2200,
+    triggerEvent = "social_kiss_short",
+    minAffinity = 45,
+})
+local playerNPCKissLong = dedicatedSocialPairBlueprint({
+    id = "social.kiss_long_player_npc",
+    label = "Player and NPC Kiss (Long Passionate)",
+    sceneType = "player_npc_kiss_long",
+    description = "Dedicated two-actor long passionate kiss with deepening head tilt and gentle sway using native Project Hoomans anim_vars clips.",
+    actorKinds = { "local_player", "nearby_live_npc" },
+    style = "social_kiss_long",
+    phase = "kiss",
+    initiatorClip = "PNC_KissLongInitiator",
+    partnerClip = "PNC_KissLongPartner",
+    offsetForward = 0.36,
+    durationMs = 6400,
+    triggerEvent = "social_kiss_long",
+    minAffinity = 65,
+})
+local npcNPCKissLong = dedicatedSocialPairBlueprint({
+    id = "social.kiss_long_npc_npc",
+    label = "NPC and NPC Kiss (Long Passionate)",
+    sceneType = "npc_npc_kiss_long",
+    description = "Dedicated two-actor long passionate kiss with deepening head tilt and gentle sway using native Project Hoomans anim_vars clips.",
+    actorKinds = { "nearby_live_npc", "nearby_live_npc" },
+    style = "social_kiss_long",
+    phase = "kiss",
+    initiatorClip = "PNC_KissLongInitiator",
+    partnerClip = "PNC_KissLongPartner",
+    offsetForward = 0.36,
+    durationMs = 6400,
+    triggerEvent = "social_kiss_long",
+    minAffinity = 65,
+})
+local playerNPCKissForehead = dedicatedSocialPairBlueprint({
+    id = "social.kiss_forehead_player_npc",
+    label = "Player and NPC Kiss (Forehead)",
+    sceneType = "player_npc_kiss_forehead",
+    description = "Dedicated two-actor tender forehead kiss using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "local_player", "nearby_live_npc" },
+    style = "social_kiss_forehead",
+    phase = "kiss",
+    initiatorClip = "PNC_KissForeheadInitiator",
+    partnerClip = "PNC_KissForeheadPartner",
+    offsetForward = 0.36,
+    durationMs = 3800,
+    triggerEvent = "social_kiss_forehead",
+    minAffinity = 40,
+})
+local npcNPCKissForehead = dedicatedSocialPairBlueprint({
+    id = "social.kiss_forehead_npc_npc",
+    label = "NPC and NPC Kiss (Forehead)",
+    sceneType = "npc_npc_kiss_forehead",
+    description = "Dedicated two-actor tender forehead kiss using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "nearby_live_npc", "nearby_live_npc" },
+    style = "social_kiss_forehead",
+    phase = "kiss",
+    initiatorClip = "PNC_KissForeheadInitiator",
+    partnerClip = "PNC_KissForeheadPartner",
+    offsetForward = 0.36,
+    durationMs = 3800,
+    triggerEvent = "social_kiss_forehead",
+    minAffinity = 40,
+})
+local playerNPCHug = dedicatedSocialPairBlueprint({
+    id = "social.hug_player_npc",
+    label = "Player and NPC Hug",
+    sceneType = "player_npc_hug",
+    description = "Dedicated two-actor warm embrace hug using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "local_player", "nearby_live_npc" },
+    style = "social_hug",
+    phase = "hug",
+    initiatorClip = "PNC_HugInitiator",
+    partnerClip = "PNC_HugPartner",
+    offsetForward = 0.39,
+    triggerEvent = "social_hug",
+    minAffinity = 35,
+})
+local npcNPCHug = dedicatedSocialPairBlueprint({
+    id = "social.hug_npc_npc",
+    label = "NPC and NPC Hug",
+    sceneType = "npc_npc_hug",
+    description = "Dedicated two-actor warm embrace hug using native Project Hoomans anim_vars clips and opposite-facing tether.",
+    actorKinds = { "nearby_live_npc", "nearby_live_npc" },
+    style = "social_hug",
+    phase = "hug",
+    initiatorClip = "PNC_HugInitiator",
+    partnerClip = "PNC_HugPartner",
+    offsetForward = 0.39,
+    triggerEvent = "social_hug",
+    minAffinity = 35,
+})
 Registry.Register(playerNPCKiss.id, playerNPCKiss)
 Registry.Register(npcNPCKiss.id, npcNPCKiss)
+Registry.Register(playerNPCKissShort.id, playerNPCKissShort)
+Registry.Register(npcNPCKissShort.id, npcNPCKissShort)
+Registry.Register(playerNPCKissLong.id, playerNPCKissLong)
+Registry.Register(npcNPCKissLong.id, npcNPCKissLong)
+Registry.Register(playerNPCKissForehead.id, playerNPCKissForehead)
+Registry.Register(npcNPCKissForehead.id, npcNPCKissForehead)
+Registry.Register(playerNPCHug.id, playerNPCHug)
+Registry.Register(npcNPCHug.id, npcNPCHug)
 
 -- Showcase v3 Blueprint 1: NPC-to-NPC Incapacitated Teammate Carry
 Registry.Register("rescue.carry_incapacitated_npc", {

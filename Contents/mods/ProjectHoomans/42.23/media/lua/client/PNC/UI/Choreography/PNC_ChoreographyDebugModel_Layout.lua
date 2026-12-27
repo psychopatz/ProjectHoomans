@@ -367,6 +367,13 @@ function Model.RemoveActor(actorID)
     local removedBinding = actorBinding(actorID, removed)
     draft.actors[actorID] = nil
     Internal.bindingMap()[actorID] = nil
+    for _, survivor in pairs(draft.actors) do
+        if type(survivor) == "table" and type(survivor.coupling) == "table"
+            and tostring(survivor.coupling.attachTo or "") == actorID
+        then
+            survivor.coupling = nil
+        end
+    end
     if draft.anchorFrame and draft.anchorFrame.anchors then
         local anchorID = removed.anchor
         draft.anchorFrame.anchors[anchorID] = nil
