@@ -8,13 +8,13 @@ PNC = PNC or {}
 PNC.ContextHub = PNC.ContextHub or {}
 
 require "PNC/Knowledge/PNC_NPCIdentityPresentation"
+require "PNC/UI/Context/PNC_ContextSurfaces"
 
 local HighlightConfig = require "PNC/Conversation/InlineChat/PNC_InlineChatConfig"
 local okOutline, WorldOutline = pcall(require, "PsychopatzCore/Preview/PC_WorldOutline")
 WorldOutline = okOutline and WorldOutline or (PsychopatzCore and PsychopatzCore.WorldOutline or nil)
 
 local ContextHub = PNC.ContextHub
-local Selection = PNC.NPCSelection
 local Identity = PNC.NPCIdentityPresentation
 
 ContextHub.Providers = ContextHub.Providers or {}
@@ -266,7 +266,11 @@ function ContextHub.BuildWorldContext(playerNum, context, worldObjects, test)
     if PNC.ContextCarry and type(PNC.ContextCarry.AddWorldCarryOptions) == "function" then
         PNC.ContextCarry.AddWorldCarryOptions(context, player)
     end
-    entries, square = Selection.CollectNearbyNPCs(player, worldObjects, 3.0)
+    local selection = PNC.NPCSelection
+    if not selection or type(selection.CollectNearbyNPCs) ~= "function" then
+        return
+    end
+    entries, square = selection.CollectNearbyNPCs(player, worldObjects, 3.0)
     contextData = {
         playerNum = playerNum,
         worldObjects = worldObjects,
