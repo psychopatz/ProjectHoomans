@@ -140,6 +140,36 @@ Scenes.Register("social.reaction.wavehi", {
     },
 })
 
+local REACTION_SCENES = {
+    { id = "social.reaction.yes", label = "Nod Yes", description = "Short affirmative nod.", bump = "Yes", durationMs = 2000 },
+    { id = "social.reaction.no", label = "Shake No", description = "Short negative head shake.", bump = "No", durationMs = 2000 },
+    { id = "social.reaction.shrug", label = "Shrug", description = "Short uncertain shrug.", bump = "Shrug", durationMs = 2200 },
+    { id = "social.reaction.salute_casual", label = "Casual Salute", description = "Short casual salute.", bump = "SaluteCasual", durationMs = 2200 },
+    { id = "social.reaction.salute_formal", label = "Formal Salute", description = "Short formal salute.", bump = "SaluteFormal", durationMs = 2400 },
+    { id = "social.reaction.spooked", label = "Startled", description = "Brief startled freeze reaction.", bump = "Spooked1", durationMs = 2000 },
+    { id = "social.reaction.exhausted", label = "Exhausted", description = "Brief exhausted slump reaction.", bump = "Exhausted", durationMs = 2600 },
+    { id = "social.reaction.wipe_brow", label = "Wipe Brow", description = "Brief relief wipe-brow gesture.", bump = "WipeBrow", durationMs = 1800 },
+}
+for i = 1, #REACTION_SCENES do
+    local entry = REACTION_SCENES[i]
+    Scenes.Register(entry.id, {
+        label = entry.label,
+        description = entry.description,
+        category = "social",
+        bump = entry.bump,
+        durationMs = entry.durationMs,
+        priority = 15,
+        repeatMode = "once",
+        blocking = false,
+        interrupts = {
+            movement = true,
+            combat = true,
+            externalBump = true,
+            abstract = true,
+        },
+    })
+end
+
 Scenes.Register("social.cry_standing_quiet", {
     label = "Cry (Standing - Quiet Weep)",
     description = "Standing quiet grief reaction wiping tears while talking or mourning.",

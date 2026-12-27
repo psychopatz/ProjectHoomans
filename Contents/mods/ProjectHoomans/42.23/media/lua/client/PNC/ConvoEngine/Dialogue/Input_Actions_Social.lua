@@ -155,7 +155,73 @@ return function(Input, Internal, Support)
         return output
     end
 
+    local function dispatchSocialChoreography(view, result, value, eventName)
+        local context = ActionContext(view, result, value)
+        local bridge = PNC and PNC.Choreography
+            and PNC.Choreography.ConversationBridge or nil
+        if not bridge then
+            local okReq, loaded = pcall(
+                require,
+                "PNC/Choreography/PNC_Choreography_ConversationBridge"
+            )
+            if okReq and type(loaded) == "table" then bridge = loaded end
+        end
+        local actionName = eventName == "social_kiss"
+            and "SOCIAL_KISS" or "SOCIAL_HUG"
+        if not bridge or type(bridge.Perform) ~= "function" then
+            return {
+                status = "social_choreography_unavailable",
+                accepted = false,
+                reason = "conversation_bridge_unavailable",
+                action = actionName,
+                npcID = context.npcID,
+            }
+        end
+        local reg = PNC and PNC.Registry or nil
+        local body = reg and type(reg.GetLiveZombie) == "function"
+            and reg.GetLiveZombie(context.npcID) or nil
+        local accepted, detail = bridge.Perform(
+            context.npcID,
+            body,
+            {
+                choreographyEvent = eventName,
+                choreographyContext = { hasPlayer = true },
+            },
+            {
+                view = view,
+                channel = view and view.spec and view.spec.channel or nil,
+                channelMedium = view and view.spec and view.spec.context
+                    and view.spec.context.conversationMode or "in_person",
+            }
+        )
+        local output = {
+            status = accepted == true
+                and "social_choreography_started"
+                or "social_choreography_rejected",
+            accepted = accepted == true,
+            pending = accepted == true,
+            reason = accepted == true and nil or detail,
+            blueprintId = accepted == true and detail or nil,
+            action = actionName,
+            eventName = eventName,
+            npcID = context.npcID,
+        }
+        Support.audit("semantic.social.choreography.dispatch", {
+            npcID = context.npcID,
+            conversationID = context.conversationID,
+            requestID = context.requestID,
+            action = actionName,
+            eventName = eventName,
+            status = output.status,
+            accepted = output.accepted,
+            reason = output.reason,
+            blueprintId = output.blueprintId,
+        }, { requestID = context.requestID })
+        return output
+    end
+
     Internal.DispatchSocialIntent = dispatchSocialIntent
     Internal.DispatchRecruitment = dispatchRecruitment
     Internal.DispatchRelationshipProposal = dispatchRelationshipProposal
+    Internal.DispatchSocialChoreography = dispatchSocialChoreography
 end

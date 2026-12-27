@@ -13,7 +13,8 @@
     ],
     "animation_choreography": [
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
-      "tests/domains/animation_choreography/animation_choreography_bravo_test.lua"
+      "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
     "carry": [
       "tests/domains/carry/carry_flee_rescue_test.lua",
@@ -680,6 +681,12 @@
     "PNC_AgitationService": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua"
     ],
+    "PNC_AnimationSceneDefinitions_Base": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "PNC_AnimationScenes": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "PNC_Animation_LocomotionVariables": [
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
     ],
@@ -731,6 +738,15 @@
     ],
     "PNC_ChoreographyStorage": [
       "tests/domains/tasking_work/tasking_work_bravo_test.lua"
+    ],
+    "PNC_Choreography_Blueprints": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "PNC_Choreography_ConversationBridge": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "PNC_Choreography_TriggerRegistry": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
     "PNC_ClientPresenceBodies_Registry": [
       "tests/domains/presence_body/presence_body_delta_test.lua"
@@ -1297,6 +1313,9 @@
     ],
     "PNC_PopulationDirector": [
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
+    ],
+    "PNC_PresentationAnimations": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
     "PNC_PsychopatzModDataContent": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
@@ -2513,6 +2532,9 @@
     "SocialActRegistry": [
       "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
     ],
+    "SocialProvider": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "Spawn({\n            id = ": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
     ],
@@ -2823,6 +2845,7 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
@@ -4205,7 +4228,7 @@
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
         "start": 615,
-        "end": 1160
+        "end": 1203
       }
     ],
     "choreography_actor_control": [
@@ -4296,14 +4319,14 @@
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
         "start": 3707,
-        "end": 4172
+        "end": 4213
       }
     ],
     "choreography_noncombat_bump": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 4174,
-        "end": 4242
+        "start": 4215,
+        "end": 4283
       }
     ],
     "choreography_owner_heartbeat": [
@@ -4351,22 +4374,22 @@
     "choreography_storage": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1162,
-        "end": 1238
+        "start": 1205,
+        "end": 1281
       }
     ],
     "choreography_studio": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1240,
-        "end": 1396
+        "start": 1283,
+        "end": 1439
       }
     ],
     "choreography_transport": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
         "start": 676,
-        "end": 1388
+        "end": 1429
       }
     ],
     "chronology_world_events_demeanor": [
@@ -4407,8 +4430,8 @@
     "client_commands": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 1390,
-        "end": 2202
+        "start": 1431,
+        "end": 2243
       }
     ],
     "client_companion_authority": [
@@ -4526,8 +4549,8 @@
     "colonist_task": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1398,
-        "end": 1581
+        "start": 1441,
+        "end": 1624
       }
     ],
     "colonist_ui": [
@@ -4582,8 +4605,8 @@
     "colony_management_mp_identity": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2204,
-        "end": 2364
+        "start": 2245,
+        "end": 2405
       }
     ],
     "colony_management_sections": [
@@ -4596,8 +4619,8 @@
     "colony_management_sync": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2366,
-        "end": 2447
+        "start": 2407,
+        "end": 2488
       }
     ],
     "colony_management_ui_boundary": [
@@ -4617,8 +4640,8 @@
     "colony_management_workshop_catalog": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1583,
-        "end": 1718
+        "start": 1626,
+        "end": 1761
       }
     ],
     "colony_name_prompt": [
@@ -5048,6 +5071,13 @@
         "end": 2548
       }
     ],
+    "conversation_bridge_channel_gating_and_ui_handoff": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 58,
+        "end": 154
+      }
+    ],
     "conversation_category_eligibility": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
@@ -5317,15 +5347,15 @@
     "core_provider_position_sync": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2449,
-        "end": 2542
+        "start": 2490,
+        "end": 2583
       }
     ],
     "core_radio_ephemeral_signals_service": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2544,
-        "end": 2574
+        "start": 2585,
+        "end": 2615
       }
     ],
     "core_semantic_adopter": [
@@ -5450,50 +5480,50 @@
     "corpse_haul_manual_tasking": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1720,
-        "end": 1940
+        "start": 1763,
+        "end": 1983
       }
     ],
     "corpse_haul_scan_guard": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1942,
-        "end": 2009
+        "start": 1985,
+        "end": 2052
       }
     ],
     "corpse_haul_selector": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2011,
-        "end": 2149
+        "start": 2054,
+        "end": 2192
       }
     ],
     "corpse_haul_sequence": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2151,
-        "end": 2243
+        "start": 2194,
+        "end": 2286
       }
     ],
     "corpse_haul_toil_and_backdrag": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2245,
-        "end": 2585
+        "start": 2288,
+        "end": 2628
       }
     ],
     "corpse_haul_work_pipeline": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2587,
-        "end": 3341
+        "start": 2630,
+        "end": 3384
       }
     ],
     "corpse_haul_zone_stats": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 3343,
-        "end": 3389
+        "start": 3386,
+        "end": 3432
       }
     ],
     "corpse_identity_cleanup": [
@@ -5751,8 +5781,8 @@
     "equipment_lease": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 3391,
-        "end": 3464
+        "start": 3434,
+        "end": 3507
       }
     ],
     "equipment_visual": [
@@ -5912,8 +5942,8 @@
     "faction_debug_window_snapshot": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2576,
-        "end": 2658
+        "start": 2617,
+        "end": 2699
       }
     ],
     "faction_diplomacy": [
@@ -6591,8 +6621,8 @@
     "inventory_equipment_sync": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2660,
-        "end": 2861
+        "start": 2701,
+        "end": 2902
       }
     ],
     "inventory_faction_dogtag": [
@@ -6647,8 +6677,8 @@
     "inventory_replication": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2863,
-        "end": 2909
+        "start": 2904,
+        "end": 2950
       }
     ],
     "inventory_server_audit": [
@@ -6675,8 +6705,8 @@
     "inventory_sync_recovery": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 2911,
-        "end": 3097
+        "start": 2952,
+        "end": 3138
       }
     ],
     "inventory_tooltip_capability": [
@@ -6829,8 +6859,8 @@
     "lightweight_domain_delta_replication": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3099,
-        "end": 3486
+        "start": 3140,
+        "end": 3527
       }
     ],
     "lightweight_lazy_promotion_demotion": [
@@ -6990,8 +7020,8 @@
     "lumber_progress_snapshot": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3488,
-        "end": 3582
+        "start": 3529,
+        "end": 3623
       }
     ],
     "lumber_service": [
@@ -7333,22 +7363,22 @@
     "mp_binding_targeted_recovery": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3584,
-        "end": 3707
+        "start": 3625,
+        "end": 3748
       }
     ],
     "mp_body_audit_streaming": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3709,
-        "end": 3856
+        "start": 3750,
+        "end": 3897
       }
     ],
     "mp_body_binding_bounds": [
       {
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
-        "start": 3858,
-        "end": 3900
+        "start": 3899,
+        "end": 3941
       }
     ],
     "mp_body_binding_client": [
@@ -8630,6 +8660,13 @@
         "file": "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
         "start": 3861,
         "end": 3981
+      }
+    ],
+    "presentation_animations_cover_verified_bumps_and_crying": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 39,
+        "end": 56
       }
     ],
     "proactive_swarm_surround_peel_and_threat_aware_escape": [
@@ -11024,6 +11061,13 @@
         "file": "tests/domains/presence_body/presence_body_juliet_test.lua",
         "start": 2543,
         "end": 2656
+      }
+    ],
+    "trigger_registry_variants_and_affinity_selection": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 4,
+        "end": 37
       }
     ],
     "turn_by_turn_pacing_combat_abort_and_non_fatal_shock_pause": [

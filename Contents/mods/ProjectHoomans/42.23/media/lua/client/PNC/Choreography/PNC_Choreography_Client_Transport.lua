@@ -105,6 +105,10 @@ function Client.ReceiveState(snapshot)
         if snapshot.trace then State.trace = snapshot.trace end
         State.placementPreviewKey = nil
         State.placementPreviewRefreshAt = 0
+        local bridge = Opera.ConversationBridge
+        if bridge and type(bridge.OnSessionFinished) == "function" then
+            bridge.OnSessionFinished(snapshot)
+        end
         return true
     end
     if previous and previous.sessionId ~= snapshot.sessionId then

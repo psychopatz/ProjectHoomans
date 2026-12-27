@@ -20,6 +20,9 @@ local VALID_EVENTS = {
     manual = true,
     teammate_incapacitated = true,
     social_kiss = true,
+    social_kiss_short = true,
+    social_kiss_long = true,
+    social_kiss_forehead = true,
     social_hug = true,
     camp_dance = true,
     escort_handhold = true,
@@ -154,6 +157,21 @@ local function matchesFilters(filters, context)
         and tonumber(context.affinity) < tonumber(filters.minAffinity)
     then
         return false
+    end
+    if filters.maxAffinity ~= nil
+        and tonumber(context.affinity) ~= nil
+        and tonumber(context.affinity) > tonumber(filters.maxAffinity)
+    then
+        return false
+    end
+    if filters.actorKinds ~= nil and context.actorKinds ~= nil then
+        local expected = tostring(filters.actorKinds)
+        local actual = type(context.actorKinds) == "table"
+            and table.concat(context.actorKinds, "+")
+            or tostring(context.actorKinds)
+        if expected ~= "" and actual ~= "" and expected ~= actual then
+            return false
+        end
     end
     return true
 end

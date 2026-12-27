@@ -60,6 +60,35 @@ local function dedicatedSocialPairBlueprint(spec)
             nonCombat = true,
         }
     end
+    local hasPlayer = false
+    for index = 1, #spec.actorKinds do
+        if spec.actorKinds[index] == "local_player" then
+            hasPlayer = true
+            break
+        end
+    end
+    local baseFilters = {
+        minAffinity = spec.minAffinity or 40,
+        requirePlayer = hasPlayer,
+        allowPlayer = hasPlayer,
+        actorKinds = table.concat(spec.actorKinds, "+"),
+    }
+    local triggers = {
+        {
+            event = spec.triggerEvent,
+            priority = spec.triggerPriority or 50,
+            cooldownSec = 60,
+            filters = baseFilters,
+        },
+    }
+    if spec.aliasTriggerEvent and spec.aliasTriggerEvent ~= spec.triggerEvent then
+        triggers[#triggers + 1] = {
+            event = spec.aliasTriggerEvent,
+            priority = spec.aliasTriggerPriority or 45,
+            cooldownSec = 60,
+            filters = baseFilters,
+        }
+    end
     return {
         id = spec.id,
         version = 3,
@@ -90,14 +119,7 @@ local function dedicatedSocialPairBlueprint(spec)
                 tracks = tracks,
             },
         },
-        triggers = {
-            {
-                event = spec.triggerEvent,
-                priority = 50,
-                cooldownSec = 60,
-                filters = { minAffinity = spec.minAffinity or 40 },
-            },
-        },
+        triggers = triggers,
         playback = {
             defaultMode = "once",
             allowLoop = true,
@@ -149,6 +171,8 @@ local playerNPCKissShort = dedicatedSocialPairBlueprint({
     offsetForward = 0.36,
     durationMs = 2200,
     triggerEvent = "social_kiss_short",
+    aliasTriggerEvent = "social_kiss",
+    aliasTriggerPriority = 40,
     minAffinity = 45,
 })
 local npcNPCKissShort = dedicatedSocialPairBlueprint({
@@ -164,6 +188,8 @@ local npcNPCKissShort = dedicatedSocialPairBlueprint({
     offsetForward = 0.36,
     durationMs = 2200,
     triggerEvent = "social_kiss_short",
+    aliasTriggerEvent = "social_kiss",
+    aliasTriggerPriority = 40,
     minAffinity = 45,
 })
 local playerNPCKissLong = dedicatedSocialPairBlueprint({
@@ -179,6 +205,8 @@ local playerNPCKissLong = dedicatedSocialPairBlueprint({
     offsetForward = 0.36,
     durationMs = 6400,
     triggerEvent = "social_kiss_long",
+    aliasTriggerEvent = "social_kiss",
+    aliasTriggerPriority = 60,
     minAffinity = 65,
 })
 local npcNPCKissLong = dedicatedSocialPairBlueprint({
@@ -194,6 +222,8 @@ local npcNPCKissLong = dedicatedSocialPairBlueprint({
     offsetForward = 0.36,
     durationMs = 6400,
     triggerEvent = "social_kiss_long",
+    aliasTriggerEvent = "social_kiss",
+    aliasTriggerPriority = 60,
     minAffinity = 65,
 })
 local playerNPCKissForehead = dedicatedSocialPairBlueprint({

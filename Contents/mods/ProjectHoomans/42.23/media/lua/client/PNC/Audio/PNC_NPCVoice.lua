@@ -133,11 +133,33 @@ if Pipeline and type(Pipeline.RegisterBodySink) == "function" then
             if not animID or animID == "" then return false end
             local Pres = PNC and PNC.PresentationAnimations or nil
             if Pres and type(Pres.Request) == "function" then
-                local ok, res = pcall(Pres.Request, { id = actorID, zombie = body }, body, animID, {
+                local reg = PNC and PNC.Registry or nil
+                local record = reg and type(reg.Get) == "function" and reg.Get(actorID) or nil
+                if not record then
+                    record = {
+                        id = actorID,
+                        presenceState = PNC and PNC.Const and PNC.Const.PRESENCE_LIVE or "live",
+                        alive = true,
+                        zombie = body,
+                    }
+                end
+                local ok, res = pcall(Pres.Request, record, body, animID, {
                     reason = "core_performance_pipeline",
                     durationMs = cue.durationMs or 2200,
                 })
                 if ok and res == true then return true end
+            end
+            return false
+        end,
+        performChoreography = function(actorID, body, cue, ctx)
+            local bridge = PNC and PNC.Choreography and PNC.Choreography.ConversationBridge or nil
+            if not bridge then
+                local okReq, loaded = pcall(require, "PNC/Choreography/PNC_Choreography_ConversationBridge")
+                if okReq and type(loaded) == "table" then bridge = loaded end
+            end
+            if bridge and type(bridge.Perform) == "function" then
+                local handled = bridge.Perform(actorID, body, cue, ctx)
+                return handled == true
             end
             return false
         end,

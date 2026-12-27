@@ -31,6 +31,8 @@ return function(dependencies)
     local NON_COMPANION_ALLOWED_ACTIONS = {
         RECRUIT = true,
         RELATIONSHIP_PROPOSAL = true,
+        SOCIAL_HUG = true,
+        SOCIAL_KISS = true,
         QUEST_ACCEPT = true,
         QUEST_STATUS = true,
         QUEST_TURN_IN = true,

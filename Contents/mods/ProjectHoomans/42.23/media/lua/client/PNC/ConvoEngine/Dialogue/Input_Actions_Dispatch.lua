@@ -220,6 +220,12 @@ return function(Input, Internal, Support)
         if decision.actionIntent.action == "RELATIONSHIP_PROPOSAL" then
             return Internal.DispatchRelationshipProposal(view, result, value)
         end
+        if decision.actionIntent.action == "SOCIAL_HUG" then
+            return Internal.DispatchSocialChoreography(view, result, value, "social_hug")
+        end
+        if decision.actionIntent.action == "SOCIAL_KISS" then
+            return Internal.DispatchSocialChoreography(view, result, value, "social_kiss")
+        end
         if decision.actionIntent.action == "RECRUIT" then
             return Internal.DispatchRecruitment(view, result, value)
         end
