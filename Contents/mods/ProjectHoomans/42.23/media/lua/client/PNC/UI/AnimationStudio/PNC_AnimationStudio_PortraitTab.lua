@@ -14,6 +14,8 @@ require "ISUI/ISTextEntryBox"
 require "PsychopatzCore/UI/PsychopatzUI"
 require "PsychopatzCore/UI/Components/PsychopatzPortraitPanel"
 require "PsychopatzCore/Performance/PsychopatzPerformanceAnimations"
+require "PsychopatzCore/Definitions/Animations/CoreGestures"
+require "PsychopatzCore/Definitions/Animations/CoreEmotions"
 
 PNC = PNC or {}
 PNC.AnimationStudioTabs = PNC.AnimationStudioTabs or {}
@@ -44,16 +46,28 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
     ISPanel.createChildren(self)
 
     self.useLocalPlayer = false
-    self.faceOnly = false
+    self.faceOnly = true
     self.autoCycle = false
     self.autoCycleIntervalMs = 2400
     self.lastCycleAt = 0
     self.lastStatus = "Ready. Select a state or click Auto-Cycle."
     self.filteredEntries = {}
 
+    -- Exact 1:1 parity with PsychopatzConversationPortrait_Setup.lua:
+    -- animSetName="zombie", stateName="idle", portraitAnimation=true,
+    -- zoom=14, yOffset=-0.85, faceOnly=true, and resized via setPortraitBounds().
     if PsychopatzPortraitPanel and type(PsychopatzPortraitPanel.new) == "function" then
-        self.portrait = PsychopatzPortraitPanel:new(10, 10, 260, 360, {
-            portraitAnimationEnabled = true,
+        self.portrait = PsychopatzPortraitPanel:new(10, 10, 220, 260, {
+            showBackground = true,
+            showBorder = true,
+            faceOnly = true,
+            animate = true,
+            portraitAnimation = true,
+            animSetName = "zombie",
+            stateName = "idle",
+            zoom = 14,
+            yOffset = -0.85,
+            padding = 2,
             screenVariant = "subtle",
         })
         self.portrait:initialise()
@@ -75,7 +89,7 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
         variant = "quiet",
     })
     self.faceOnlyBtn = UI.CreateButton(self, {
-        title = "Framing: Full",
+        title = "Framing: Face",
         target = self,
         onclick = UI.ButtonCallback(function()
             self.faceOnly = not self.faceOnly
@@ -85,7 +99,7 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
             if self.portrait then self.portrait.faceOnly = self.faceOnly end
             self:refreshPortraitTarget(true)
         end),
-        variant = "quiet",
+        variant = "selected",
     })
     self.resetIdleBtn = UI.CreateButton(self, {
         title = "Reset Idle",
@@ -400,7 +414,11 @@ function ISPNCAnimationStudioPortraitTab:onResponsiveLayout()
 
     local portraitH = math.max(180, h - footerH - 76 - pad * 2)
     if self.portrait then
-        Layout.SetBounds(self.portrait, pad, pad, leftW, portraitH)
+        if type(self.portrait.setPortraitBounds) == "function" then
+            self.portrait:setPortraitBounds(pad, pad, leftW, portraitH)
+        else
+            Layout.SetBounds(self.portrait, pad, pad, leftW, portraitH)
+        end
     end
 
     local halfBtn = math.floor((leftW - 6) / 2)

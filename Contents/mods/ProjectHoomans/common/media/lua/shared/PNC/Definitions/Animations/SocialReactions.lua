@@ -3,6 +3,8 @@
 -- ProjectHoomans zombie/bumped AnimSets (zero duplicate registries).
 
 local Animations = require "PsychopatzCore/Performance/PsychopatzPerformanceAnimations"
+require "PsychopatzCore/Definitions/Animations/CoreGestures"
+require "PsychopatzCore/Definitions/Animations/CoreEmotions"
 if not Animations or type(Animations.Register) ~= "function" then
     return false
 end
