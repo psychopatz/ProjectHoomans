@@ -1,8 +1,10 @@
 -- Dedicated Portrait Animation Debug & Brute-Force Lab tab for Animation Studio.
 --
--- Embeds a live PsychopatzPortraitPanel bound to the selected Target NPC (or
--- Local Player), lists every portrait animation dynamically from
--- PsychopatzCore.Performance.Animations, and provides:
+-- Reuses Core's actual `PsychopatzConversationPortrait` component directly
+-- (zero split system!) so dynamic world backdrop, weather/atmosphere, CRT
+-- scanlines, faction banner, nameplate, framing, and `playAnimation()` match
+-- live conversations 1:1. Lists every portrait animation dynamically from
+-- `PsychopatzCore.Performance.Animations` and provides:
 --   1. Production `playAnimation(id, dur)` testing
 --   2. Raw `PNCPortraitState` override + forced `setVariable` re-apply
 --   3. Auto-Cycle brute-force stepper (`Prev`, `Next`, `Auto-Cycle`) to rapidly
@@ -12,10 +14,11 @@ require "ISUI/ISPanel"
 require "ISUI/ISScrollingListBox"
 require "ISUI/ISTextEntryBox"
 require "PsychopatzCore/UI/PsychopatzUI"
-require "PsychopatzCore/UI/Components/PsychopatzPortraitPanel"
+require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationPortrait"
 require "PsychopatzCore/Performance/PsychopatzPerformanceAnimations"
 require "PsychopatzCore/Definitions/Animations/CoreGestures"
 require "PsychopatzCore/Definitions/Animations/CoreEmotions"
+local ConvoContext = require "PNC/Conversation/Definition/PNC_ConversationDefinition_Context"
 
 PNC = PNC or {}
 PNC.AnimationStudioTabs = PNC.AnimationStudioTabs or {}
@@ -33,6 +36,41 @@ local function setBtn(button, title, variant)
     if not button then return end
     if button.setTitle then button:setTitle(title) else button.title = title end
     if UI.SetButtonVariant and variant then UI.SetButtonVariant(button, variant) end
+end
+
+local function ensureOwnerBridge(tab)
+    if tab._portraitOwnerBridge then return tab._portraitOwnerBridge end
+    local bridge = {
+        spec = {
+            backgroundID = "auto",
+            context = { npcName = "TARGET NPC" },
+        },
+        closing = false,
+        paused = false,
+        getPartOpacity = function(_, partID, role)
+            local convo = PsychopatzCore and PsychopatzCore.Conversation
+            if convo and convo.Opacity and type(convo.Opacity.Get) == "function" then
+                return convo.Opacity.Get(partID, role)
+            end
+            return 1.0
+        end,
+        canUseDebug = function() return false end,
+    }
+    tab._portraitOwnerBridge = bridge
+    return bridge
+end
+
+local function resolveNpcEntry(npcId)
+    if not npcId or npcId == "" then return nil end
+    if PNC and PNC.Registry and type(PNC.Registry.Get) == "function" then
+        local rec = PNC.Registry.Get(npcId)
+        if type(rec) == "table" then return rec end
+    end
+    local cs = PNC and PNC.Network and PNC.Network.ClientState
+    if cs and type(cs.snapshots) == "table" and type(cs.snapshots[npcId]) == "table" then
+        return cs.snapshots[npcId]
+    end
+    return nil
 end
 
 ISPNCAnimationStudioPortraitTab = ISPanel:derive("ISPNCAnimationStudioPortraitTab")
@@ -53,26 +91,25 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
     self.lastStatus = "Ready. Select a state or click Auto-Cycle."
     self.filteredEntries = {}
 
-    -- Exact 1:1 parity with PsychopatzConversationPortrait_Setup.lua:
-    -- animSetName="zombie", stateName="idle", portraitAnimation=true,
-    -- zoom=14, yOffset=-0.85, faceOnly=true, and resized via setPortraitBounds().
-    if PsychopatzPortraitPanel and type(PsychopatzPortraitPanel.new) == "function" then
-        self.portrait = PsychopatzPortraitPanel:new(10, 10, 220, 260, {
-            showBackground = true,
-            showBorder = true,
-            faceOnly = true,
-            animate = true,
-            portraitAnimation = true,
-            animSetName = "zombie",
-            stateName = "idle",
-            zoom = 14,
-            yOffset = -0.85,
-            padding = 2,
-            screenVariant = "subtle",
+    local bridge = ensureOwnerBridge(self)
+
+    -- Embed the EXACT production PsychopatzConversationPortrait part so the
+    -- live world backdrop, CRT scanlines, faction banner, nameplate, and inner
+    -- PsychopatzPortraitPanel match live conversations 1:1 (zero split system).
+    if PsychopatzConversationPortrait and type(PsychopatzConversationPortrait.new) == "function" then
+        self.portraitPart = PsychopatzConversationPortrait:new(10, 10, 240, 280, {
+            owner = bridge,
+            showNameplate = true,
+            backgroundID = "auto",
+            minimumWidth = 150,
+            minimumHeight = 150,
+            title = { key = "UI_PsychopatzConversation_Portrait", fallback = "PORTRAIT FEED" },
         })
-        self.portrait:initialise()
-        self.portrait:instantiate()
-        self:addChild(self.portrait)
+        self.portraitPart:initialise()
+        self.portraitPart:instantiate()
+        self.portraitPart:setReveal(1)
+        self:addChild(self.portraitPart)
+        self.portrait = self.portraitPart.portrait
     end
 
     -- Top control buttons (left column under portrait)
@@ -145,6 +182,10 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
     self.listBox.font = UIFont.Small
     self.listBox.drawBorder = true
     self.listBox.doDrawItem = function(listSelf, y, item, alt)
+        local scrollY = listSelf.getYScroll and listSelf:getYScroll() or 0
+        if y + scrollY + listSelf.itemheight <= 0 or y + scrollY >= listSelf.height then
+            return y + listSelf.itemheight
+        end
         local r, g, b, a = 0.08, 0.11, 0.16, 0.85
         if listSelf.selected == item.index then
             r, g, b, a = 0.14, 0.34, 0.50, 0.95
@@ -248,12 +289,65 @@ function ISPNCAnimationStudioPortraitTab:resolvePortraitCharacter()
 end
 
 function ISPNCAnimationStudioPortraitTab:refreshPortraitTarget(force)
-    if not self.portrait or type(self.portrait.setTarget) ~= "function" then return end
+    if not self.portraitPart then return end
     local char, spec = self:resolvePortraitCharacter()
+    spec = type(spec) == "table" and spec or {}
     spec.faceOnly = self.faceOnly == true
-    self.portrait.faceOnly = self.faceOnly == true
-    self.portrait:setTarget(char, spec, force == true)
-    self.lastStatus = "Bound portrait to: " .. tostring(spec.name or "none")
+
+    local entry = (not self.useLocalPlayer) and resolveNpcEntry(spec.npcID) or nil
+    local faction = nil
+    if entry and ConvoContext and type(ConvoContext.FactionPresentation) == "function" then
+        faction = ConvoContext.FactionPresentation(entry)
+    end
+
+    local bridge = ensureOwnerBridge(self)
+    local displayName = tostring(spec.name or (entry and entry.name) or "TARGET NPC")
+    local factionKnown = faction ~= nil and (faction.name ~= nil or faction.banner ~= nil)
+    bridge.spec = {
+        character = char,
+        npcID = spec.npcID,
+        backgroundID = "auto",
+        factionKnown = factionKnown,
+        factionName = faction and faction.name or nil,
+        factionRole = faction and faction.role or nil,
+        factionBanner = faction and faction.banner or nil,
+        factionPresentation = faction,
+        factionColor = faction and faction.color or nil,
+        context = {
+            actorID = spec.npcID,
+            npcID = spec.npcID,
+            npcName = displayName,
+            factionKnown = factionKnown,
+            factionName = faction and faction.name or nil,
+            factionRole = faction and faction.role or nil,
+            factionBanner = faction and faction.banner or nil,
+            factionPresentation = faction,
+            factionColor = faction and faction.color or nil,
+        },
+    }
+
+    self.portraitPart.factionKnown = factionKnown
+    self.portraitPart.factionName = faction and faction.name or nil
+    self.portraitPart.factionPresentation = faction
+    self.portraitPart.factionBanner = faction and faction.banner or nil
+    self.portraitPart.factionColor = faction and faction.color or nil
+    self.portraitPart._cachedBannerKey = nil
+    self.portraitPart._cachedBannerInfo = nil
+
+    self.portrait = self.portraitPart.portrait
+    if self.portrait then
+        self.portrait.faceOnly = self.faceOnly == true
+    end
+    if type(self.portraitPart.setTarget) == "function" then
+        self.portraitPart:setTarget(char, spec)
+    end
+    if type(self.portraitPart.setBackground) == "function" then
+        self.portraitPart:setBackground("auto")
+    end
+    if type(self.portraitPart.setReveal) == "function" then
+        self.portraitPart:setReveal(1)
+    end
+    self.lastStatus = "Bound live conversation portrait to: " .. displayName
 end
 
 function ISPNCAnimationStudioPortraitTab:rebuildList()
@@ -413,11 +507,10 @@ function ISPNCAnimationStudioPortraitTab:onResponsiveLayout()
     local footerH = 68
 
     local portraitH = math.max(180, h - footerH - 76 - pad * 2)
-    if self.portrait then
-        if type(self.portrait.setPortraitBounds) == "function" then
-            self.portrait:setPortraitBounds(pad, pad, leftW, portraitH)
-        else
-            Layout.SetBounds(self.portrait, pad, pad, leftW, portraitH)
+    if self.portraitPart then
+        Layout.SetBounds(self.portraitPart, pad, pad, leftW, portraitH)
+        if type(self.portraitPart.onPartResize) == "function" then
+            self.portraitPart:onPartResize()
         end
     end
 
