@@ -1,5 +1,7 @@
 -- Client-side bounded query parsing and candidate scoring for gifts.
+-- Delegates Levenshtein distance to PsychopatzCore.Inventory.ItemMatcher.
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local ItemMatcher = require "PsychopatzCore/Inventory/PsychopatzInventoryItemMatcher"
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -25,28 +27,7 @@ local function tokens(value)
 end
 
 local function editDistance(first, second)
-    first = tostring(first or "")
-    second = tostring(second or "")
-    if first == second then return 0 end
-    if #first == 0 then return #second end
-    if #second == 0 then return #first end
-    if math.abs(#first - #second) > 3 then return 99 end
-    local previous = {}
-    local current = {}
-    local index
-    local column
-    for column = 0, #second do previous[column] = column end
-    for index = 1, #first do
-        current[0] = index
-        for column = 1, #second do
-            local cost = string.sub(first, index, index)
-                == string.sub(second, column, column) and 0 or 1
-            current[column] = math.min(previous[column] + 1,
-                current[column - 1] + 1, previous[column - 1] + cost)
-        end
-        previous, current = current, previous
-    end
-    return previous[#second] or 99
+    return ItemMatcher.EditDistance(first, second, 3)
 end
 
 local function fieldScore(query, field)

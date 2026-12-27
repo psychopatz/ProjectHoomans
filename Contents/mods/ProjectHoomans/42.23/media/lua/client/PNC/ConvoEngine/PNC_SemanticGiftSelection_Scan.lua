@@ -1,4 +1,9 @@
 -- Client-side inventory traversal for semantic gifts.
+-- Delegates recursive bag scanning and B42 FluidContainer indexing to
+-- PsychopatzCore.Inventory.ItemMatcher while retaining PH transfer guards
+-- and MarketSenseAdapter facts enrichment.
+local ItemMatcher = require "PsychopatzCore/Inventory/PsychopatzInventoryItemMatcher"
+
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
@@ -18,20 +23,6 @@ local function safeCall(object, method, fallback, ...)
     return value
 end
 
-local function listSize(list)
-    if not list then return 0 end
-    local size = safeCall(list, "size", nil)
-    if size ~= nil then return math.max(0, math.floor(tonumber(size) or 0)) end
-    return type(list) == "table" and #list or 0
-end
-
-local function listGet(list, index)
-    local value = safeCall(list, "get", nil, index)
-    if value ~= nil then return value end
-    if type(list) == "table" then return list[index + 1] or list[index] end
-    return nil
-end
-
 local function addField(fields, value, kind, priority)
     value = tostring(value or "")
     if value == "" then return end
@@ -47,8 +38,11 @@ local function factsFor(fullType, item)
     return ok and type(facts) == "table" and facts or nil
 end
 
-local function fieldsFor(item, fullType, facts)
+local function fieldsFor(item, fullType, facts, fluidName)
     local fields = {}
+    if type(fluidName) == "string" and fluidName ~= "" then
+        addField(fields, fluidName, "fluid_name", 6)
+    end
     addField(fields, safeCall(item, "getDisplayName", nil), "display_name", 3)
     addField(fields, safeCall(item, "getName", nil), "custom_name", 4)
     addField(fields, fullType, "full_type", 1)
@@ -83,47 +77,44 @@ local function blocked(item, player)
         or safeCall(item, "isEquipped", false) == true
 end
 
-local function inspectItem(item, player, output, seen, path, depth)
-    depth = tonumber(depth) or 0
-    if not item or #output >= Selection.MAX_ITEMS
-        or depth > Selection.MAX_DEPTH then return end
-    local id = tostring(safeCall(item, "getID", ""))
-    local fullType = tostring(safeCall(item, "getFullType", ""))
-    if id == "" or fullType == "" or seen[id] then return end
-    seen[id] = true
-    if not blocked(item, player) then
-        local gifts = PNC.Gifts
-        local valid = gifts and type(gifts.IsValidItemType) == "function"
-            and gifts.IsValidItemType(fullType, item) == true
-        if valid then
-            local facts = factsFor(fullType, item)
-            output[#output + 1] = { item = item, itemID = id,
-                fullType = fullType, displayName = safeCall(
-                    item, "getDisplayName", nil), facts = facts,
-                fields = fieldsFor(item, fullType, facts), path = path }
-        end
-    end
-    local nested = safeCall(item, "getItemContainer", nil)
-        or safeCall(item, "getInventory", nil)
-    local items = nested and safeCall(nested, "getItems", nil) or nil
-    local count = math.min(listSize(items), Selection.MAX_ITEMS)
-    for index = 0, count - 1 do
-        inspectItem(listGet(items, index), player, output, seen,
-            tostring(path or "root") .. "/" .. tostring(index), depth + 1)
-        if #output >= Selection.MAX_ITEMS then break end
-    end
-end
-
 function Internal.ScanPlayer(player)
+    if not player then return {} end
+    local gifts = PNC.Gifts
+    local groups = ItemMatcher.ListEligible(player, {
+        bypassCache = true,
+        filter = function(item, entry)
+            if blocked(item, player) then return false end
+            if gifts and type(gifts.IsValidItemType) == "function" then
+                return gifts.IsValidItemType(entry.fullType, item) == true
+            end
+            return true
+        end,
+    })
+
     local output = {}
     local seen = {}
-    local inventory = safeCall(player, "getInventory", nil)
-    local items = inventory and safeCall(inventory, "getItems", nil) or nil
-    local count = math.min(listSize(items), Selection.MAX_ITEMS)
-    for index = 0, count - 1 do
-        inspectItem(listGet(items, index), player, output, seen,
-            "root/" .. tostring(index), 0)
-        if #output >= Selection.MAX_ITEMS then break end
+    for gIdx = 1, #groups do
+        local g = groups[gIdx]
+        local items = type(g.items) == "table" and g.items or {}
+        for i = 1, #items do
+            if #output >= Selection.MAX_ITEMS then break end
+            local item = items[i]
+            local id = tostring(safeCall(item, "getID", ""))
+            if id ~= "" and not seen[id] then
+                seen[id] = true
+                local facts = factsFor(g.fullType, item)
+                output[#output + 1] = {
+                    item = item,
+                    itemID = id,
+                    fullType = g.fullType,
+                    displayName = g.displayName,
+                    fluidName = g.fluidName,
+                    facts = facts,
+                    fields = fieldsFor(item, g.fullType, facts, g.fluidName),
+                    path = "core_matcher/" .. tostring(gIdx) .. "/" .. tostring(i),
+                }
+            end
+        end
     end
     return output
 end

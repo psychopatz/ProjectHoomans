@@ -148,6 +148,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua"
     ],
     "social_relationships": [
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
@@ -288,6 +289,7 @@
     ],
     "00_PNC_Init": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
     "00_PsychopatzCore_Init": [
@@ -297,7 +299,8 @@
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
       "tests/domains/presence_body/presence_body_charlie_test.lua",
       "tests/domains/presence_body/presence_body_kilo_test.lua",
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
     ],
     "33,\n                },\n            },\n        }\n        local emma = { id = ": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua"
@@ -901,6 +904,7 @@
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_CoreActorUIBridge": [
@@ -913,6 +917,9 @@
     "PNC_CoreSemanticPack": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
+    ],
+    "PNC_CoreSocialBridge": [
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
     ],
     "PNC_CoreSurvivorWorldPresentationAdapter": [
       "tests/domains/companion_orders/companion_orders_bravo_test.lua"
@@ -1329,7 +1336,8 @@
     "PNC_Registry": [
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
-      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
+      "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PNC_RelationshipConstants": [
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
@@ -1395,7 +1403,8 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua"
     ],
     "PNC_SecondaryChannel": [
-      "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+      "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PNC_SemanticActionPlanPickupProvider": [
       "tests/domains/presence_body/presence_body_alpha_test.lua"
@@ -1528,6 +1537,9 @@
     "PNC_SemanticEngineFacts": [
       "tests/domains/presence_body/presence_body_charlie_test.lua"
     ],
+    "PNC_SemanticGiftSelection": [
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
+    ],
     "PNC_SemanticInteractionPresentationRegistry": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua"
     ],
@@ -1617,6 +1629,7 @@
     ],
     "PNC_ServerComposition": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
     "PNC_ServerConversationCommandHandler": [
@@ -1993,8 +2006,14 @@
     "PsychopatzActorMonitorWindow": [
       "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
     ],
+    "PsychopatzActorPersonality": [
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+    ],
     "PsychopatzActorPresentation": [
       "tests/domains/social_relationships/social_relationships_bravo_test.lua"
+    ],
+    "PsychopatzActorSocialServer": [
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
     ],
     "PsychopatzActors": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -2395,7 +2414,8 @@
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "Reaction_Pools": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
@@ -2452,6 +2472,9 @@
       "tests/domains/presence_body/presence_body_hotel_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
+    "ResponseCatalog_PoolOffers": [
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+    ],
     "ResponsePlan": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
@@ -2486,6 +2509,9 @@
     ],
     "Situation": [
       "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "SocialActRegistry": [
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
     ],
     "Spawn({\n            id = ": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
@@ -2892,6 +2918,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua",
+      "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua",
@@ -5306,6 +5333,13 @@
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
         "start": 1320,
         "end": 1499
+      }
+    ],
+    "core_social_bridge_installs_hooks_and_syncs_enemy_and_kin_guard": [
+      {
+        "file": "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
+        "start": 79,
+        "end": 135
       }
     ],
     "core_social_convergence": [
@@ -8994,7 +9028,7 @@
       {
         "file": "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
         "start": 112,
-        "end": 244
+        "end": 290
       }
     ],
     "research_location_policy": [
@@ -9653,6 +9687,13 @@
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua",
         "start": 1284,
         "end": 1423
+      }
+    ],
+    "semantic_gift_selection_delegates_to_core_item_matcher": [
+      {
+        "file": "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
+        "start": 54,
+        "end": 77
       }
     ],
     "semantic_give_item": [
