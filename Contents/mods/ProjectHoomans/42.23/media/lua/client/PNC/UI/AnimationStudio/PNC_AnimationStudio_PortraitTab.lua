@@ -16,8 +16,6 @@ require "ISUI/ISTextEntryBox"
 require "PsychopatzCore/UI/PsychopatzUI"
 require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationPortrait"
 require "PsychopatzCore/Performance/PsychopatzPerformanceAnimations"
-require "PsychopatzCore/Definitions/Animations/CoreGestures"
-require "PsychopatzCore/Definitions/Animations/CoreEmotions"
 local ConvoContext = require "PNC/Conversation/Definition/PNC_ConversationDefinition_Context"
 
 PNC = PNC or {}
@@ -26,6 +24,17 @@ PNC.AnimationStudioTabs = PNC.AnimationStudioTabs or {}
 local UI = PsychopatzCore.UI
 local Layout = UI.Layout
 local Animations = PsychopatzCore.Performance and PsychopatzCore.Performance.Animations
+local ACTIVE_PORTRAIT_TAB = nil
+
+if Animations and type(Animations.Subscribe) == "function" then
+    Animations.Subscribe("PNC_AnimationStudio_PortraitTab", function(entry)
+        if not entry or type(entry.portrait) ~= "table" then return end
+        local tab = ACTIVE_PORTRAIT_TAB
+        if tab and tab.listBox and type(tab.rebuildList) == "function" then
+            tab:rebuildList()
+        end
+    end)
+end
 
 local function nowMs()
     if getTimeInMillis then return tonumber(getTimeInMillis()) or 0 end
@@ -167,9 +176,21 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
     self:addChild(self.searchBox)
 
     self.refreshListBtn = UI.CreateButton(self, {
-        title = "Reload List",
+        title = "Reload",
         target = self,
-        onclick = UI.ButtonCallback(function() self:rebuildList() end),
+        onclick = UI.ButtonCallback(function()
+            local reloadedXml = false
+            if type(refreshAnimSets) == "function" then
+                local ok = pcall(refreshAnimSets, true)
+                reloadedXml = ok == true
+            end
+            self:rebuildList()
+            self.lastStatus = string.format(
+                "Loaded %d portrait states%s.",
+                #(self.filteredEntries or {}),
+                reloadedXml and " + reloaded AnimSets" or ""
+            )
+        end),
         variant = "quiet",
     })
 
@@ -253,6 +274,7 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
         variant = "quiet",
     })
 
+    ACTIVE_PORTRAIT_TAB = self
     self:rebuildList()
     self:onResponsiveLayout()
 end
