@@ -14,6 +14,7 @@ require "PNC/UI/Nameplates/PNC_NameplateFirearmAnchor"
 require "PNC/UI/AnimationStudio/PNC_AnimationStudio_ClipsTab"
 require "PNC/UI/AnimationStudio/PNC_AnimationStudio_ScenesTab"
 require "PNC/UI/AnimationStudio/PNC_AnimationStudio_PropsTab"
+require "PNC/UI/AnimationStudio/PNC_AnimationStudio_PortraitTab"
 
 PNC = PNC or {}
 PNC.AnimationStudio = PNC.AnimationStudio or {}
@@ -88,6 +89,11 @@ function ISPNCAnimationStudioWindow:createChildren()
     self.propsTab:instantiate()
     self.tabPanel:addView(tr("UI_PNC_AnimationStudio_TabProps", "Props & Anchors"), self.propsTab)
 
+    self.portraitTab = ISPNCAnimationStudioPortraitTab:new(0, 0, 1, 1)
+    self.portraitTab:initialise()
+    self.portraitTab:instantiate()
+    self.tabPanel:addView(tr("UI_PNC_AnimationStudio_TabPortrait", "Portrait"), self.portraitTab)
+
     self:onResponsiveLayout()
 end
 
@@ -155,7 +161,7 @@ function ISPNCAnimationStudioWindow:onResponsiveLayout()
     local panelH = math.max(1, self.height - top - resizeH - 8)
     Layout.SetBounds(self.tabPanel, 10, top, panelW, panelH)
     local viewH = math.max(1, panelH - self.tabPanel.tabHeight)
-    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab }) do
+    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab, self.portraitTab }) do
         if view then
             Layout.SetBounds(view, 0, self.tabPanel.tabHeight, panelW, viewH)
             if view.onResponsiveLayout then view:onResponsiveLayout() end
@@ -220,6 +226,8 @@ function ISPNCAnimationStudioWindow:selectTab(tabKey, subMode)
         if subMode and self.propsTab and self.propsTab.setTool then
             self.propsTab:setTool(subMode)
         end
+    elseif tabKey == "portrait" then
+        self.tabPanel:activateView(tr("UI_PNC_AnimationStudio_TabPortrait", "Portrait"))
     end
 end
 
@@ -249,7 +257,7 @@ function ISPNCAnimationStudioWindow:setTarget(contextEntry)
     local title = tr("UI_PNC_AnimationStudio_Title", "Animation Studio")
         .. " - " .. self.npcName
     if self.setTitle then self:setTitle(title) else self.title = title end
-    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab }) do
+    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab, self.portraitTab }) do
         if view and view.setContext then view:setContext(self) end
     end
 end
