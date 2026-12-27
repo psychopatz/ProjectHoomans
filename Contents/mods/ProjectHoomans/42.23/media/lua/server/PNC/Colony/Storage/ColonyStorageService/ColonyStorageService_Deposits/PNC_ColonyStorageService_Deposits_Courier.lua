@@ -149,6 +149,31 @@ function Service.CompleteNPCCourier(record, options)
                 text = msg,
             })
         end
+        -- Ring the owner's radio if the courier carries a walkie-talkie
+        local gear = PNC.Equipment and PNC.Equipment.RadioGear or nil
+        local hasRadio = gear and type(gear.HasEquipped) == "function" and gear.HasEquipped(record) == true
+        local incoming = PsychopatzCore and PsychopatzCore.RadioIncomingCall or nil
+        if not incoming then
+            local okInc, loadedInc = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+            if okInc and type(loadedInc) == "table" then incoming = loadedInc end
+        end
+        if hasRadio and incoming and type(incoming.DispatchToPlayer) == "function" then
+            local ownerKey = job.requestedBy or "player:local"
+            pcall(incoming.DispatchToPlayer, ownerKey, {
+                callType = "pnc.courier_completed",
+                dedupeKey = "pnc:courier_done:" .. tostring(record.id) .. ":" .. tostring(job.revision or 0),
+                actorID = tostring(record.id),
+                targetID = tostring(record.id),
+                callerLabel = tostring(record.name or record.id or "Courier"),
+                subtitle = returnedToPlayer and "DROPPED OFF - RETURNING" or "STORAGE DROP-OFF DONE",
+                callerPos = { x = tonumber(record.x) or 0, y = tonumber(record.y) or 0, z = tonumber(record.z) or 0 },
+                meta = {
+                    quantity = tonumber(quantity) or 0,
+                    skippedCount = tonumber(skippedCount) or 0,
+                    returnedToPlayer = returnedToPlayer == true,
+                },
+            })
+        end
     else
         Service.Metrics.transferFailures = Service.Metrics.transferFailures + 1
         updateCourier(record, "FAILED", reason)

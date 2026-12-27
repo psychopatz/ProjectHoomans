@@ -528,6 +528,72 @@ if okBridge and type(OS.RegisterActorChannelSource) == "function" then
     })
 end
 
+-- Register ProjectHoomans plug-ins on Core PsychopatzCore.RadioIncomingCall
+-- (companion SOS + courier delivery check-in) so companions can ring the
+-- player's walkie-talkie / Base HAM using the single shared Core pipeline.
+local okInc, IncomingCalls = pcall(require, "PsychopatzCore/Radio/PsychopatzRadioIncomingCall")
+if okInc and type(IncomingCalls) == "table" and type(IncomingCalls.RegisterCallType) == "function"
+    and not PNC._radioIncomingCallTypesRegistered
+then
+    PNC._radioIncomingCallTypesRegistered = true
+    local function resolveCompanionCallLabel(call)
+        local npcID = tostring(call.actorID or call.targetID or "")
+        local entry = npcID ~= "" and resolveCompanionEntryByID(npcID) or nil
+        if type(entry) == "table" then
+            local nm = (type(entry.identity) == "table" and entry.identity.displayName)
+                or entry.displayName or entry.name
+            if nm and tostring(nm) ~= "" then return tostring(nm) end
+        end
+        return tostring(call.callerLabel or "Companion")
+    end
+    local function resolveCompanionCallFreq(call)
+        local npcID = tostring(call.actorID or call.targetID or "")
+        if npcID ~= "" and OS and OS.ActorBridge and type(OS.ActorBridge.GetFrequencyKhz) == "function" then
+            return OS.ActorBridge.GetFrequencyKhz(COMPANIONS_SOURCE_ID, npcID)
+        end
+        return nil
+    end
+    local function openCompanionIncomingCall(call)
+        local npcID = tostring(call.actorID or call.targetID or "")
+        local entry = (npcID ~= "" and resolveCompanionEntryByID(npcID)) or {
+            id = npcID,
+            name = tostring(call.callerLabel or "Companion"),
+            recruited = true,
+        }
+        return openRadioConversation(entry, tonumber(call.freqKhz), nil, true) == true
+    end
+
+    IncomingCalls.RegisterCallType("pnc.courier_completed", {
+        priority = 55,
+        ringDurationSec = 22,
+        ringIntervalMs = 2800,
+        requireRFLink = true,
+        soundName = "WalkieTalkieClick",
+        resolveCallerLabel = resolveCompanionCallLabel,
+        resolveFrequencyKhz = resolveCompanionCallFreq,
+        buildConversation = function(call)
+            return openCompanionIncomingCall(call)
+        end,
+    })
+
+    IncomingCalls.RegisterCallType("pnc.companion_sos", {
+        priority = 100,
+        ringDurationSec = 30,
+        ringIntervalMs = 1900,
+        requireRFLink = true,
+        soundName = "WalkieTalkieClick",
+        resolveCallerLabel = resolveCompanionCallLabel,
+        resolveFrequencyKhz = resolveCompanionCallFreq,
+        buildConversation = function(call)
+            local nav = PsychopatzCore and PsychopatzCore.MapTrackingNavigator or nil
+            if nav and type(nav.NavigateTo) == "function" and call.actorID then
+                pcall(nav.NavigateTo, call.actorID)
+            end
+            return openCompanionIncomingCall(call)
+        end,
+    })
+end
+
 return {
     companionsSourceID = COMPANIONS_SOURCE_ID,
     contactsSourceID = CONTACTS_SOURCE_ID,
