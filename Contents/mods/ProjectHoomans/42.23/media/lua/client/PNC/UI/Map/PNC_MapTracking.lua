@@ -90,6 +90,41 @@ local function requestSnapshot(force)
     return false
 end
 
+local BASE_PIN_ID = "pnc:base"
+
+local function coreMapTracking()
+    return PsychopatzCore and PsychopatzCore.MapTracking or nil
+end
+
+local function coreNavigator()
+    local nav = PsychopatzCore and PsychopatzCore.MapTrackingNavigator or nil
+    if nav then return nav end
+    local ok, loaded = pcall(require, "PsychopatzCore/UI/Map/PsychopatzMapTrackingNavigator")
+    return (ok and type(loaded) == "table") and loaded or nil
+end
+
+local function syncBasePinToCore(target)
+    local mt = coreMapTracking()
+    if not mt or type(mt.Pin) ~= "function" then return end
+    if type(target) == "table" and tonumber(target.x) ~= nil and tonumber(target.y) ~= nil then
+        mt.Pin({
+            id = BASE_PIN_ID,
+            kind = "waypoint",
+            category = "base",
+            pinnedBy = "auto_base",
+            label = markerDescription() ~= "UI_PNC_MapTrack_Marker" and markerDescription() or "Home Base",
+            status = "HOME",
+            x = tonumber(target.x),
+            y = tonumber(target.y),
+            z = tonumber(target.z) or 0,
+            color = { r = 0.25, g = 0.88, b = 1.00, a = 1.0 },
+            meta = { requiresRadio = false, markerIcon = MARKER_ICON },
+        })
+    elseif type(mt.Unpin) == "function" then
+        mt.Unpin(BASE_PIN_ID, { onlyPinnedBy = "auto_base" })
+    end
+end
+
 function Tracking.GetBaseTarget()
     local snapshot, revision = readSnapshot()
     local settlement = type(snapshot) == "table" and snapshot.settlement or nil
@@ -104,6 +139,7 @@ function Tracking.GetBaseTarget()
     if Tracking.cachedSnapshotSignature ~= signature then
         Tracking.cachedSnapshotSignature = signature
         Tracking.cachedTarget = Target.FromSettlement(settlement)
+        syncBasePinToCore(Tracking.cachedTarget)
     end
     return Tracking.cachedTarget
 end
@@ -113,6 +149,10 @@ function Tracking.HasBase()
 end
 
 function Tracking.IsBaseTracked()
+    local nav = coreNavigator()
+    if nav and type(nav.IsNavigating) == "function" and nav.IsNavigating(BASE_PIN_ID) then
+        return true
+    end
     return Tracking.BaseTracked == true
 end
 
@@ -156,6 +196,10 @@ function Tracking.CanTrackBase()
 end
 
 function Tracking.ClearBase()
+    local nav = coreNavigator()
+    if nav and type(nav.IsNavigating) == "function" and nav.IsNavigating(BASE_PIN_ID) then
+        nav.StopNavigation("manual", true)
+    end
     markerRemove(MARKER_ID)
     Tracking.BaseTracked = false
     Tracking.markerCreated = false
@@ -224,7 +268,7 @@ function Tracking.UpdateBaseMarker(force)
 end
 
 function Tracking.ToggleBase()
-    if Tracking.BaseTracked then
+    if Tracking.IsBaseTracked() then
         Tracking.ClearBase()
         return false
     end
@@ -235,6 +279,11 @@ function Tracking.ToggleBase()
         return false
     end
 
+    syncBasePinToCore(target)
+    local nav = coreNavigator()
+    if nav and type(nav.StopNavigation) == "function" then
+        nav.StopNavigation("base_override", true)
+    end
     Tracking.BaseTracked = true
     Tracking.markerCreated = false
     Tracking.lastMarkerUpdateAt = nil

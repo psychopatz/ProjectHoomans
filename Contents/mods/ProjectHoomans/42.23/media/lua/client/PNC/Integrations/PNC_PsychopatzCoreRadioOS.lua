@@ -319,6 +319,74 @@ local function listDiscoveredContacts()
     return rows
 end
 
+local function currentWorldAgeHours()
+    local sig = PsychopatzCore and PsychopatzCore.EngineSignals or nil
+    if sig and type(sig.GetWorldAgeHours) == "function" then
+        local ok, h = pcall(sig.GetWorldAgeHours)
+        if ok and tonumber(h) ~= nil then return tonumber(h) end
+    end
+    local gt = type(getGameTime) == "function" and getGameTime() or nil
+    if gt and type(gt.getWorldAgeHours) == "function" then
+        local ok, h = pcall(gt.getWorldAgeHours, gt)
+        if ok and tonumber(h) ~= nil then return tonumber(h) end
+    end
+    return 0
+end
+
+-- Auto-track every recruited/colony colonist carrying a valid equipped walkie-talkie
+-- in Core MapTracking under the separated `colonist` category (`pinnedBy = "auto_colonist"`).
+-- Drops colonists automatically if they unequip/lose their radio or die.
+local function syncAutoColonistTracks(context)
+    local tracking = PsychopatzCore and PsychopatzCore.MapTracking or nil
+    if not tracking or type(tracking.Pin) ~= "function" or type(tracking.Unpin) ~= "function" then
+        return 0
+    end
+    local rows = listRadioCompanions(context)
+    local activeIDs = {}
+    for i = 1, #rows do
+        local r = rows[i]
+        local id = tostring(r.actorID or r.id or "")
+        if id ~= "" then
+            activeIDs[id] = true
+            local freq = OS and OS.ActorBridge and type(OS.ActorBridge.GetFrequencyKhz) == "function"
+                and OS.ActorBridge.GetFrequencyKhz(COMPANIONS_SOURCE_ID, r.id) or nil
+            tracking.Pin({
+                id = id,
+                kind = "actor",
+                actorID = id,
+                category = "colonist",
+                pinnedBy = "auto_colonist",
+                label = r.title,
+                status = r.status,
+                x = r.x,
+                y = r.y,
+                frequencyKhz = freq,
+                color = { r = 0.30, g = 0.96, b = 0.58, a = 1.0 },
+                expiresAtHours = nil,
+            })
+        end
+    end
+    local existing = tracking.ListPins({ pinnedBy = "auto_colonist" })
+    for i = 1, #existing do
+        local pin = existing[i]
+        if pin and not activeIDs[tostring(pin.id or "")] then
+            tracking.Unpin(pin.id, { onlyPinnedBy = "auto_colonist" })
+        end
+    end
+    return #rows
+end
+
+PNC.SyncAutoColonistTracks = syncAutoColonistTracks
+
+if Events and Events.EveryOneMinute and type(Events.EveryOneMinute.Add) == "function"
+    and not PNC._autoColonistTrackHooked
+then
+    PNC._autoColonistTrackHooked = true
+    Events.EveryOneMinute.Add(function()
+        pcall(syncAutoColonistTracks, nil)
+    end)
+end
+
 if okBridge and type(OS.RegisterActorChannelSource) == "function" then
     -- 1. Companions channel source (mutual radio + real RF EffectiveRange)
     OS.RegisterActorChannelSource(COMPANIONS_SOURCE_ID, {
@@ -359,8 +427,25 @@ if okBridge and type(OS.RegisterActorChannelSource) == "function" then
         end,
         onRefresh = function()
             colonyRequestStarted = false
+            pcall(syncAutoColonistTracks, nil)
         end,
     })
+
+    if type(OS.RegisterSquadCheckInHandler) == "function" then
+        OS.RegisterSquadCheckInHandler("projecthoomans:squad_checkin", function(context)
+            colonyRequestStarted = false
+            requestInitialColonyRoster()
+            local count = syncAutoColonistTracks(context)
+            local player = (context and context.player) or currentPlayer()
+            if player and type(player.Say) == "function" then
+                local msg = count > 0
+                    and string.format("[HAM Roll Call] %d radio-equipped colonist(s) checked in on the map.", count)
+                    or "[HAM Roll Call] No colonists responded - make sure they carry a walkie-talkie."
+                pcall(player.Say, player, msg)
+            end
+            return count, count > 0 and string.format("ROLL CALL: %d OK", count) or "NO RADIO SQUAD"
+        end)
+    end
 
     -- 2. Discovered settlements & mobile groups channel source
     OS.RegisterActorChannelSource(CONTACTS_SOURCE_ID, {
@@ -377,13 +462,37 @@ if okBridge and type(OS.RegisterActorChannelSource) == "function" then
             return PNC.Client and PNC.Client.RequestWorldDiscovery ~= nil
         end,
         listActors = listDiscoveredContacts,
-        onHail = function(entry, freqKhz, sigMeta)
+        onHail = function(entry, freqKhz, sigMeta, context)
             local entity = entry._entity
             local opened = false
             if entity then
                 local speakerEntry = resolveContactSpeakerEntry(entity)
                 if speakerEntry then
                     opened = openRadioConversation(speakerEntry, freqKhz, sigMeta, false) == true
+                end
+                local tracking = PsychopatzCore and PsychopatzCore.MapTracking or nil
+                local Signals = OS and OS.Signals or nil
+                local pinID = tostring(entry.actorID or entry.id or "")
+                if tracking and type(tracking.Pin) == "function" and pinID ~= ""
+                    and tonumber(entry.x) ~= nil and tonumber(entry.y) ~= nil
+                then
+                    local isHam = Signals and type(Signals.IsHamContext) == "function" and Signals.IsHamContext(context) == true
+                    local dur = type(tracking.GetRadioTrackingDurationHours) == "function"
+                        and tracking.GetRadioTrackingDurationHours(isHam) or 2.0
+                    local exp = dur and (currentWorldAgeHours() + dur) or nil
+                    tracking.Pin({
+                        id = pinID,
+                        kind = entry.actorID and "actor" or "waypoint",
+                        actorID = entry.actorID,
+                        category = "survivor",
+                        pinnedBy = "radio_locate",
+                        label = entry.title,
+                        status = entry.status,
+                        x = entry.x,
+                        y = entry.y,
+                        frequencyKhz = freqKhz,
+                        expiresAtHours = exp,
+                    })
                 end
                 if PNC.Client and PNC.Client.RequestWorldDiscovery then
                     pcall(PNC.Client.RequestWorldDiscovery, "call_contact", {
