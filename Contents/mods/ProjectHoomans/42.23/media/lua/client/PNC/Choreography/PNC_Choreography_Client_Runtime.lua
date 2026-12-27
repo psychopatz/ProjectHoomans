@@ -122,6 +122,10 @@ local function pumpPendingReleases()
 end
 
 function Client.Pump()
+    local bridge = Opera.ConversationBridge
+    if bridge and type(bridge.CheckHandoffTimeout) == "function" then
+        bridge.CheckHandoffTimeout(timestamp())
+    end
     pumpPendingReleases()
     pumpPreviewLoop()
     local snapshot = State.snapshot

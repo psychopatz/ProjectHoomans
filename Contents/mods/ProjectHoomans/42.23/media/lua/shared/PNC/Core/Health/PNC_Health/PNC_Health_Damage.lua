@@ -312,6 +312,12 @@ function Health.ApplyDamage(record, zombie, damageEvent)
         )
     end
     rememberDamageSource(record, damageEvent, now)
+    if record.runtime and record.runtime.choreographyLease
+        and PNC.Choreography and PNC.Choreography.Authority
+        and PNC.Choreography.Authority.InterruptActor
+    then
+        PNC.Choreography.Authority.InterruptActor(record.id, "npc_damaged")
+    end
     if health.state == "incapacitated" then
         return finishIncapacitated(
             record,

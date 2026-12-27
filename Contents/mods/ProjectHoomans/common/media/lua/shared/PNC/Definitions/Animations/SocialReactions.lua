@@ -10,21 +10,68 @@ if not Animations or type(Animations.Register) ~= "function" then
 end
 
 -- 1. Verified single-NPC social gesture bumps on disk
+-- Enrich each canonical Core entry individually so portraits keep all 19
+-- distinct Core XML states while live NPC bodies resolve verified PH bumps.
 local LIVE_REACTIONS = {
     {
         id = "greeting.wavehi",
-        aliases = { "wavehi", "wavebye", "comehere", "followme" },
+        aliases = { "wavehi" },
+        live = { bump = "WaveHi", sceneId = "social.reaction.wavehi", durationMs = 2200, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "greeting.wavebye",
+        aliases = { "wavebye" },
+        live = { bump = "WaveHi", sceneId = "social.reaction.wavehi", durationMs = 2200, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "reaction.comehere",
+        aliases = { "comehere" },
+        live = { bump = "WaveHi", sceneId = "social.reaction.wavehi", durationMs = 2200, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "reaction.followme",
+        aliases = { "followme" },
         live = { bump = "WaveHi", sceneId = "social.reaction.wavehi", durationMs = 2200, priority = 15, blocking = false, repeatMode = "once" },
     },
     {
         id = "reaction.yes",
-        aliases = { "yes", "thumbsup", "clap", "thankyou" },
+        aliases = { "yes" },
         live = { bump = "Yes", sceneId = "social.reaction.yes", durationMs = 2000, priority = 15, blocking = false, repeatMode = "once" },
     },
     {
+        id = "reaction.thumbsup",
+        aliases = { "thumbsup" },
+        live = { bump = "Yes", sceneId = "social.reaction.yes", durationMs = 2000, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "reaction.clap",
+        aliases = { "clap" },
+        live = { bump = "Yes", sceneId = "social.reaction.yes", durationMs = 2400, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "reaction.thankyou",
+        aliases = { "thankyou" },
+        live = { bump = "Yes", sceneId = "social.reaction.yes", durationMs = 2400, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
         id = "reaction.no",
-        aliases = { "no", "thumbsdown", "stop", "insult" },
+        aliases = { "no" },
         live = { bump = "No", sceneId = "social.reaction.no", durationMs = 2000, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "reaction.thumbsdown",
+        aliases = { "thumbsdown" },
+        live = { bump = "No", sceneId = "social.reaction.no", durationMs = 2000, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "reaction.stop",
+        aliases = { "stop" },
+        live = { bump = "No", sceneId = "social.reaction.no", durationMs = 2200, priority = 15, blocking = false, repeatMode = "once" },
+    },
+    {
+        id = "reaction.insult",
+        aliases = { "insult" },
+        live = { bump = "No", sceneId = "social.reaction.no", durationMs = 2200, priority = 15, blocking = false, repeatMode = "once" },
     },
     {
         id = "reaction.shrug",

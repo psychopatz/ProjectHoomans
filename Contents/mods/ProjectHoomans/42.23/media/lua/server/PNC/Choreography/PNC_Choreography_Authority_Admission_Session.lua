@@ -196,7 +196,7 @@ local function startSession(player, args, previewOnly)
     -- slot only. World bodies and positions are never accepted from the
     -- client; only registry ids cross the transport boundary.
     for actorID, definition in pairs(blueprint.actors or {}) do
-        local binding = requestedBinding(args, actorID, definition)
+        local binding = requestedBinding(args, actorID, definition, blueprint)
         if not binding then
             if definition.required ~= false then
                 return false, "actor_binding_missing:" .. tostring(actorID)
@@ -371,7 +371,7 @@ local function startAutonomousSession(args)
     local npcCount = 0
     local firstBody = nil
     for actorID, definition in pairs(blueprint.actors or {}) do
-        local binding = requestedBinding(args, actorID, definition)
+        local binding = requestedBinding(args, actorID, definition, blueprint)
         if not binding then
             if definition.required ~= false then
                 return false, "actor_binding_missing:" .. tostring(actorID)

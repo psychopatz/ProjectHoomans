@@ -29,6 +29,24 @@ local DOWNED_ACTION_STATES = {
     falldown = true,
 }
 
+local HARD_INTERRUPT_NPC_STATES = {
+    staggerback = true,
+    ["staggerback-knockeddown"] = true,
+    falldown = true,
+    onground = true,
+    ["onground-ragdoll"] = true,
+    hitreaction = true,
+    attack = true,
+    lunge = true,
+}
+
+local SOCIAL_THREAT_RADIUS = 4.5
+
+local function isCarrySession(session)
+    local bpID = session and tostring(session.blueprintId or "") or ""
+    return string.find(string.lower(bpID), "carry", 1, true) ~= nil
+end
+
 local function hasAbstractCoMoveCoupling(session)
     local bpActors = session and session.blueprint
         and session.blueprint.actors or nil
@@ -179,11 +197,23 @@ local function activeSafety(session, timestamp)
                 and actor.body
                 and actor.body.getActionStateName
                 and tostring(actor.body:getActionStateName() or "") == "bumped"
+            local actionState = Internal.npcActionState(actor.body)
             local allowedDowned = actor.allowIncapacitated == true
-                and DOWNED_ACTION_STATES[Internal.npcActionState(actor.body)] == true
+                and DOWNED_ACTION_STATES[actionState] == true
+            local isHardInterrupt = HARD_INTERRUPT_NPC_STATES[actionState] == true
+            if isHardInterrupt and not allowedDowned then
+                -- Never let npcAnimation.IsOwned mask injury/stagger/fall/knockdown/combat states.
+                return false, actorFailureReason(
+                    "npc_action_state_interrupted",
+                    actorID,
+                    actor.body
+                )
+            end
+            local ownedBumpOnly = (actionState == "bumped")
+                and npcAnimation.IsOwned(actor.body, session.sessionId)
             if unsafeNPCActionState(actor.body)
                 and not allowedDowned
-                and not npcAnimation.IsOwned(actor.body, session.sessionId)
+                and not ownedBumpOnly
                 and not managedBumpCanBeReleased(actor.body)
                 and not traversalOwned
                 and not movingBumped
@@ -194,10 +224,45 @@ local function activeSafety(session, timestamp)
                     actor.body
                 )
             end
+            local health = actor.record and actor.record.health or nil
+            if health and tostring(health.state or "normal") == "incapacitated"
+                and actor.allowIncapacitated ~= true
+            then
+                return false, "npc_incapacitated:" .. tostring(actorID)
+            end
             if traversalActive and not traversalOwned then
                 return false, "npc_traversal_started:" .. tostring(actorID)
             end
             local runtime = actor.record and actor.record.runtime or nil
+            if not isCarrySession(session) then
+                if health and timestamp < (tonumber(health.recentDamageUntil) or 0) then
+                    return false, "npc_recent_damage:" .. tostring(actorID)
+                end
+                if runtime and timestamp < (tonumber(runtime.inCombatUntil) or 0) then
+                    return false, "npc_in_combat:" .. tostring(actorID)
+                end
+                if runtime and runtime.fleeState and runtime.fleeState.active == true then
+                    return false, "npc_fleeing:" .. tostring(actorID)
+                end
+                if runtime and type(runtime.target) == "table" and runtime.target.kind ~= nil then
+                    return false, "npc_combat_target:" .. tostring(actorID)
+                end
+                local percCache = PsychopatzCore and PsychopatzCore.PerceptionCache or nil
+                if percCache and type(percCache.GetThreatSnapshot) == "function" then
+                    local snap = percCache.GetThreatSnapshot(actor.body, {
+                        dangerRadius = SOCIAL_THREAT_RADIUS,
+                        panicRadius = SOCIAL_THREAT_RADIUS,
+                        wallBypassRadius = 0,
+                        nowMs = timestamp,
+                    })
+                    if snap and (snap.panic == true
+                        or (snap.hasThreat == true
+                            and (tonumber(snap.nearestThreatDist) or 999) <= SOCIAL_THREAT_RADIUS))
+                    then
+                        return false, "threat_proximity:" .. tostring(actorID)
+                    end
+                end
+            end
             local overrideOwned = npcOverride.IsOwned(
                 actor.record,
                 session.sessionId

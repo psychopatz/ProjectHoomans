@@ -51,8 +51,9 @@ end
 
 local CARRY_STAMINA_INTERVAL_MS = 500
 local CARRY_STAMINA_DRAIN_PER_TICK = 0.004
+local VOLUNTARY_ESCAPE_GRACE_MS = 250
 
-local PLAYER_CARRY_INTERRUPT_STATES = {
+local PLAYER_INTERRUPT_STATES = {
     staggerback = true,
     ["staggerback-knockeddown"] = true,
     hitreaction = true,
@@ -61,13 +62,58 @@ local PLAYER_CARRY_INTERRUPT_STATES = {
     ["onground-ragdoll"] = true,
 }
 
-local function detectPlayerCarryInterrupt(body)
+local function isCarryStyle(active)
+    local styleName = active and active.entry
+        and tostring(active.entry.style or "") or ""
+    return string.sub(styleName, 1, 6) == "carry_"
+end
+
+local function isKeyPressed(keyCode)
+    if keyCode == nil or type(isKeyDown) ~= "function" then
+        return false
+    end
+    return isKeyDown(keyCode) == true
+end
+
+local function isVoluntaryEscapeKeyDown(elapsedMs)
+    if type(Keyboard) ~= "table" or type(isKeyDown) ~= "function" then
+        return false
+    end
+    if isKeyPressed(Keyboard.KEY_ESCAPE) then
+        return true
+    end
+    if elapsedMs >= VOLUNTARY_ESCAPE_GRACE_MS then
+        if isKeyPressed(Keyboard.KEY_W)
+            or isKeyPressed(Keyboard.KEY_A)
+            or isKeyPressed(Keyboard.KEY_S)
+            or isKeyPressed(Keyboard.KEY_D)
+        then
+            return true
+        end
+    end
+    return false
+end
+
+local function detectPlayerInterrupt(body, active, elapsedMs)
     if not body then return nil end
+    -- Hard interrupts (all beats, 0 ms grace)
+    if body.isDead and body:isDead() == true then
+        return "player_is_dead"
+    end
     if body.getVehicle and body:getVehicle() then
         return "player_entered_vehicle"
     end
     if body.isSeatedInVehicle and body:isSeatedInVehicle() then
         return "player_entered_vehicle"
+    end
+    if body.isHitReaction and body:isHitReaction() == true then
+        return "player_hit_reaction"
+    end
+    if body.getActionStateName then
+        local state = string.lower(tostring(body:getActionStateName() or ""))
+        if PLAYER_INTERRUPT_STATES[state] == true then
+            return "player_state_" .. state
+        end
     end
     if body.isAiming and body:isAiming() == true then
         return "player_aiming"
@@ -78,16 +124,37 @@ local function detectPlayerCarryInterrupt(body)
     if body.isDoingAttack and body:isDoingAttack() == true then
         return "player_attacking"
     end
-    if body.isHitReaction and body:isHitReaction() == true then
-        return "player_hit_reaction"
-    end
-    if body.getActionStateName then
-        local state = string.lower(tostring(body:getActionStateName() or ""))
-        if PLAYER_CARRY_INTERRUPT_STATES[state] == true then
-            return "player_state_" .. state
+    -- Voluntary escape (non-carry beats only; carry_* keeps existing rules)
+    if not isCarryStyle(active) then
+        local elapsed = tonumber(elapsedMs) or 0
+        if body.isSprinting and body:isSprinting() == true then
+            return "player_voluntary_cancel"
+        end
+        if isVoluntaryEscapeKeyDown(elapsed) then
+            return "player_voluntary_cancel"
+        end
+        if elapsed >= VOLUNTARY_ESCAPE_GRACE_MS then
+            if isBodyMoving(body)
+                or (body.isPlayerMoving and body:isPlayerMoving() == true)
+            then
+                return "player_voluntary_cancel"
+            end
         end
     end
     return nil
+end
+
+local function releaseAnimVarsImmediate(active)
+    if not active then return end
+    AnimDriver.ClearAnimVars(active.body, active.entry)
+    if active.body then
+        if active.body.setBlockMovement then
+            active.body:setBlockMovement(active.savedBlock == true)
+        end
+        if active.body.setIgnoreAutoVault then
+            active.body:setIgnoreAutoVault(active.savedVault == true)
+        end
+    end
 end
 
 local function sendPlayerEmergencyDrop(reason)
@@ -224,10 +291,26 @@ function Adapter.Observe(sessionID)
     end
     if active.route == "anim_vars" then
         if not body or (body.isDead and body:isDead()) then
-            AnimDriver.ClearAnimVars(active.body, active.entry)
+            releaseAnimVarsImmediate(active)
+            Adapter.Active = nil
             return false, "player_is_dead"
         end
         local elapsed = math.max(0, nowMs() - (tonumber(active.startedAt) or 0))
+        local carry = isCarryStyle(active)
+        local interruptReason = detectPlayerInterrupt(body, active, elapsed)
+        if interruptReason then
+            -- Frame-0 local release BEFORE notifying server (zero MP round-trip freeze)
+            releaseAnimVarsImmediate(active)
+            Adapter.Active = nil
+            if carry then
+                if not active.autoDropSent then
+                    active.autoDropSent = true
+                    sendPlayerEmergencyDrop(interruptReason)
+                end
+                return false, "player_carry_auto_drop:" .. interruptReason
+            end
+            return false, interruptReason
+        end
         local duration = tonumber(active.durationMs) or 900
         local sustained = isSustainedBeat(active)
         local progress = 0
@@ -246,20 +329,8 @@ function Adapter.Observe(sessionID)
             then
                 body:setRunning(false)
             end
-            local styleName = active.entry and tostring(active.entry.style or "") or ""
-            if string.sub(styleName, 1, 6) == "carry_" then
-                local interruptReason = detectPlayerCarryInterrupt(body)
-                if interruptReason then
-                    if not active.autoDropSent then
-                        active.autoDropSent = true
-                        sendPlayerEmergencyDrop(interruptReason)
-                    end
-                    AnimDriver.ClearAnimVars(active.body, active.entry)
-                    return false, "player_carry_auto_drop:" .. interruptReason
-                end
-            end
             movingNow = isBodyMoving(body)
-            if movingNow and string.sub(styleName, 1, 6) == "carry_" then
+            if movingNow and carry then
                 local currentMs = nowMs()
                 local lastStamina = tonumber(active.lastStaminaAt) or tonumber(active.startedAt) or 0
                 if currentMs - lastStamina >= CARRY_STAMINA_INTERVAL_MS then

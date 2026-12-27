@@ -51,7 +51,91 @@ Internal.ownsRequest = ownsRequest
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Session"
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Readonly"
 
-local function isGameplaySocialStartPermitted(args, action)
+local function blueprintHasLocalPlayerSlot(bp)
+    if type(bp) ~= "table" or type(bp.actors) ~= "table" then
+        return false
+    end
+    for _, def in pairs(bp.actors) do
+        if type(def) == "table" then
+            if def.kind == "local_player" then
+                return true
+            end
+            if type(def.allowedKinds) == "table" then
+                for i = 1, #def.allowedKinds do
+                    if def.allowedKinds[i] == "local_player" then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function resolveRequestedTargetNPC(args, bp)
+    if type(args) ~= "table" then return nil end
+    if type(args.actors) == "table" then
+        for _, binding in pairs(args.actors) do
+            local val = tostring(binding or "")
+            if val ~= "" and val ~= "__local_player__" then
+                return val
+            end
+        end
+    end
+    if args.npcID ~= nil and tostring(args.npcID) ~= "" then
+        return tostring(args.npcID)
+    end
+    if Internal.requestedBinding and type(bp) == "table"
+        and type(bp.actors) == "table"
+    then
+        for actorID, def in pairs(bp.actors) do
+            local binding = Internal.requestedBinding(args, actorID, def, bp)
+            if binding and binding ~= "__local_player__" then
+                return tostring(binding)
+            end
+        end
+    end
+    return nil
+end
+
+local function resolveServerPlayerKey(player)
+    if PNC and PNC.PlayerCharacters
+        and type(PNC.PlayerCharacters.GetEntityKey) == "function"
+    then
+        local key = PNC.PlayerCharacters.GetEntityKey(player)
+        if type(key) == "string" and key ~= "" then
+            return key
+        end
+    end
+    local entityRef = PNC and PNC.EntityRef or nil
+    if entityRef and type(entityRef.ForPlayerIdentity) == "function" and player then
+        local account = (player.getUsername and player:getUsername()) or "local"
+        local uuid = (player.getOnlineID and tostring(player:getOnlineID())) or "0"
+        local key = entityRef.ForPlayerIdentity(account, uuid)
+        if type(key) == "string" and key ~= "" then
+            return key
+        end
+    end
+    return "player"
+end
+
+local function resolveServerApproval(npcID, player)
+    if not npcID or tostring(npcID) == "" then return nil end
+    local rel = PNC and PNC.Relationships or nil
+    if not rel or type(rel.GetApproval) ~= "function" then
+        return nil
+    end
+    local playerKey = resolveServerPlayerKey(player)
+    local rawApproval = rel.GetApproval(npcID, playerKey)
+    local approval = tonumber(rawApproval)
+    if approval == nil and playerKey ~= "player" then
+        rawApproval = rel.GetApproval(npcID, "player")
+        approval = tonumber(rawApproval)
+    end
+    return approval
+end
+
+local function isGameplaySocialStartPermitted(player, args, action)
     if action ~= "start" or args.gameplayOwned ~= true then
         return false
     end
@@ -66,7 +150,35 @@ local function isGameplaySocialStartPermitted(args, action)
     if type(bp) ~= "table" or type(bp.triggers) ~= "table" or #bp.triggers == 0 then
         return false
     end
-    return true
+    if not blueprintHasLocalPlayerSlot(bp) then
+        return false
+    end
+    local targetNPCID = resolveRequestedTargetNPC(args, bp)
+    local cachedApproval = nil
+    local approvalResolved = false
+    local permitted = false
+    for i = 1, #bp.triggers do
+        local trig = bp.triggers[i]
+        local filters = type(trig) == "table" and type(trig.filters) == "table"
+            and trig.filters or nil
+        if not filters or filters.allowPlayer ~= false then
+            local minAffinity = filters and tonumber(filters.minAffinity) or nil
+            if minAffinity == nil then
+                permitted = true
+                break
+            else
+                if not approvalResolved then
+                    cachedApproval = resolveServerApproval(targetNPCID, player)
+                    approvalResolved = true
+                end
+                if cachedApproval ~= nil and cachedApproval >= minAffinity then
+                    permitted = true
+                    break
+                end
+            end
+        end
+    end
+    return permitted
 end
 
 function Authority.HandleRequest(player, args)
@@ -74,7 +186,7 @@ function Authority.HandleRequest(player, args)
     local id = Internal.ownerID(player)
     local session = Authority.ByOwner[id]
     local action = tostring(args.action or "")
-    local gameplayStart = isGameplaySocialStartPermitted(args, action)
+    local gameplayStart = isGameplaySocialStartPermitted(player, args, action)
     local gameplayPermitted = gameplayStart
         or (session ~= nil
             and session.gameplayOwned == true

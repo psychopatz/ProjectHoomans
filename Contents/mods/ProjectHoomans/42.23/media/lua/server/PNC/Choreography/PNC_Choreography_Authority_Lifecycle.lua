@@ -172,6 +172,19 @@ local function releaseActors(session)
             then
                 NPCOverride.Release(session, actor)
             end
+            if actor.body then
+                if actor.body.setCollidable then
+                    actor.body:setCollidable(true)
+                end
+                if actor.body.setSolid then
+                    actor.body:setSolid(true)
+                end
+                local incapped = actor.record and actor.record.health
+                    and tostring(actor.record.health.state or "") == "incapacitated"
+                if not incapped and actor.body.setUseless then
+                    actor.body:setUseless(false)
+                end
+            end
             clearNPCLease(session, actor)
         end
     end
@@ -225,6 +238,22 @@ end
 
 function Authority.AbortSession(session, reason)
     return abortSession(session, reason)
+end
+
+-- O(1) immediate actor interrupt hook (zero cost when npcID has no active session).
+function Authority.InterruptActor(npcID, reason)
+    if npcID == nil then return false end
+    local session = Authority.ByActor[tostring(npcID)]
+    if not session or session.closed then return false end
+    local interruptReason = tostring(reason or "actor_interrupted")
+    local bpID = string.lower(tostring(session.blueprintId or ""))
+    if string.find(bpID, "carry", 1, true) ~= nil
+        and PNC.CarryService and type(PNC.CarryService.RequestDrop) == "function"
+    then
+        PNC.CarryService.RequestDrop(npcID, "emergency", interruptReason)
+        return true
+    end
+    return abortSession(session, interruptReason)
 end
 
 

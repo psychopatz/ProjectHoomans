@@ -215,8 +215,97 @@ local function hideConversationView(actorID, ctx)
     return view
 end
 
+local function isDangerGuardActive()
+    local guard = PsychopatzCore and PsychopatzCore.UI
+        and PsychopatzCore.UI.DangerGuard or nil
+    if guard and type(guard.GetActiveAlert) == "function" then
+        return guard.GetActiveAlert() ~= nil
+    end
+    return false
+end
+
+local DANGER_REASON_PATTERNS = {
+    "danger",
+    "threat",
+    "combat",
+    "damage",
+    "bite",
+    "bitten",
+    "dead",
+    "death",
+    "vehicle",
+    "incapacitated",
+    "stagger",
+    "hit_reaction",
+    "aiming",
+    "attacking",
+    "falldown",
+    "onground",
+    "flee",
+    "interrupted",
+}
+
+local SAFE_TERMINAL_REASONS = {
+    [""] = true,
+    completed = true,
+    restored = true,
+    user_stop = true,
+    player_voluntary_cancel = true,
+    session_replaced = true,
+}
+
+local function isDangerOrCombatAbort(snapshot)
+    if type(snapshot) ~= "table" then return false end
+    local phase = string.lower(tostring(snapshot.phase or ""))
+    local reason = string.lower(tostring(
+        snapshot.stopReason or snapshot.lastReason or snapshot.lastError or ""
+    ))
+    if phase == "completed" then
+        return false
+    end
+    if SAFE_TERMINAL_REASONS[reason] == true then
+        return false
+    end
+    for i = 1, #DANGER_REASON_PATTERNS do
+        if string.find(reason, DANGER_REASON_PATTERNS[i], 1, true) ~= nil then
+            return true
+        end
+    end
+    if phase == "aborted" then
+        return true
+    end
+    return false
+end
+
+local function closeConversationViewOnDanger(handoff, reason)
+    if type(handoff) ~= "table" then return false end
+    local view = handoff.view
+    if not view then return false end
+    local opts = {
+        suppressResume = true,
+        immediate = true,
+        dangerReason = tostring(reason or "danger"),
+    }
+    if type(view.closeImmediate) == "function" then
+        view:closeImmediate("danger", opts)
+        return true
+    end
+    if type(view.close) == "function" then
+        view:close(opts)
+        return true
+    end
+    if type(view.setVisible) == "function" then
+        view:setVisible(false)
+    end
+    return true
+end
+
 local function restoreConversationView(handoff)
     if type(handoff) ~= "table" then return false end
+    if isDangerGuardActive() then
+        closeConversationViewOnDanger(handoff, "danger_guard_active")
+        return false
+    end
     local view = handoff.view
     if view and type(view.setVisible) == "function" then
         view:setVisible(true)
@@ -302,10 +391,25 @@ function Bridge.CheckHandoffTimeout(now)
     return false
 end
 
+function Bridge.CloseOnDanger(reason)
+    local handoff = Bridge.ActiveHandoff
+    if not handoff then return false end
+    Bridge.ActiveHandoff = nil
+    closeConversationViewOnDanger(handoff, reason or "danger")
+    return true
+end
+
 function Bridge.OnSessionFinished(snapshot)
     local handoff = Bridge.ActiveHandoff
     if not handoff then return false end
     Bridge.ActiveHandoff = nil
+    if isDangerOrCombatAbort(snapshot) or isDangerGuardActive() then
+        local reason = type(snapshot) == "table"
+            and (snapshot.stopReason or snapshot.lastReason or snapshot.lastError)
+            or "danger_abort"
+        closeConversationViewOnDanger(handoff, reason)
+        return true
+    end
     restoreConversationView(handoff)
     return true
 end

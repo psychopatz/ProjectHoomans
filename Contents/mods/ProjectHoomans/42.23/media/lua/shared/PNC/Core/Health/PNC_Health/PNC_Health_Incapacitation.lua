@@ -175,6 +175,12 @@ function Health.EnterIncapacitated(record, zombie, reason)
             "carrier_incapacitated"
         )
     end
+    if record.runtime and record.runtime.choreographyLease
+        and PNC.Choreography and PNC.Choreography.Authority
+        and PNC.Choreography.Authority.InterruptActor
+    then
+        PNC.Choreography.Authority.InterruptActor(record.id, "npc_incapacitated")
+    end
     if PNC.NPCWounds and PNC.NPCWounds.SetOverallHealth then
         PNC.NPCWounds.SetOverallHealth(record, math.max(Const.INCAPACITATED_HP, 1))
     end

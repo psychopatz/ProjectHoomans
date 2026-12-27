@@ -451,4 +451,89 @@ if Events and Events.OnResetLua then
     Events.OnResetLua.Add(Client.Reset)
 end
 
+local function isCarryBlueprint(blueprintID)
+    return string.find(string.lower(tostring(blueprintID or "")), "carry", 1, true) ~= nil
+end
+
+local function isChoreographyDangerGuarded()
+    local snapshot = State.snapshot
+    if not snapshot or not snapshot.sessionId then return false end
+    if snapshot.preview == true then return false end
+    if finalPhase(snapshot.phase) then return false end
+    if isCarryBlueprint(snapshot.blueprintId) then return false end
+    return true
+end
+
+local function closeChoreographyOnDanger(reason, opts)
+    local dangerReason = (type(opts) == "table" and opts.dangerReason) or reason or "threat"
+    local fullReason = "danger_interrupt:" .. tostring(dangerReason)
+    local snapshot = State.snapshot
+    local sessionID = snapshot and snapshot.sessionId or nil
+    -- Frame-0 local AnimVars release BEFORE notifying server.
+    if sessionID then
+        stopOwnedLocals(sessionID)
+    end
+    local body = localPlayer()
+    local animDriver = PNC.AnimationDriver
+    if body and animDriver and animDriver.ClearAnimVars then
+        animDriver.ClearAnimVars(body)
+    end
+    -- Close/destroy any hidden conversation view (never restore during danger).
+    local bridge = Opera.ConversationBridge
+    if bridge and type(bridge.CloseOnDanger) == "function" then
+        bridge.CloseOnDanger(fullReason)
+    end
+    if sessionID then
+        setError(fullReason)
+        request("player_cancelled", {
+            sessionId = sessionID,
+            reason = fullReason,
+        })
+        if State.snapshot and State.snapshot.sessionId == sessionID
+            and not finalPhase(State.snapshot.phase)
+        then
+            State.snapshot.phase = Opera.Phases.ABORTED
+            State.snapshot.stopReason = fullReason
+            State.snapshot.lastError = fullReason
+            State.status = Opera.Phases.ABORTED
+        end
+    end
+end
+
+local function registerDangerGuardSurface()
+    local dangerGuard = PsychopatzCore and PsychopatzCore.UI
+        and PsychopatzCore.UI.DangerGuard or nil
+    if not dangerGuard then
+        local ok, loaded = pcall(
+            require,
+            "PsychopatzCore/UI/Conversation/PsychopatzConversationDangerGuard"
+        )
+        if ok and type(loaded) == "table" then
+            dangerGuard = loaded
+        end
+    end
+    if not dangerGuard or type(dangerGuard.RegisterGuardedSurface) ~= "function" then
+        return false
+    end
+    return dangerGuard.RegisterGuardedSurface("projecthoomans:choreography_session", {
+        priority = 90,
+        isOpen = isChoreographyDangerGuarded,
+        isActive = isChoreographyDangerGuarded,
+        getPanicRadius = function() return 4.5 end,
+        wallBypassRadius = 0,
+        getContext = function()
+            return {
+                player = localPlayer(),
+                isRadio = false,
+                guardThreats = true,
+            }
+        end,
+        close = closeChoreographyOnDanger,
+        closeImmediate = closeChoreographyOnDanger,
+    })
+end
+
+Client.RegisterDangerGuardSurface = registerDangerGuardSurface
+registerDangerGuardSurface()
+
 return Client

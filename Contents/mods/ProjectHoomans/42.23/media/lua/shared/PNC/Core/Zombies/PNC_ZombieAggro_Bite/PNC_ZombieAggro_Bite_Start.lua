@@ -283,6 +283,12 @@ function ZombieAggro.TryStartBite(zombie, npcBody, record)
         return true
     end
     bumpType = chooseBumpType(npcBody, record)
+    if record.runtime and record.runtime.choreographyLease
+        and PNC.Choreography and PNC.Choreography.Authority
+        and PNC.Choreography.Authority.InterruptActor
+    then
+        PNC.Choreography.Authority.InterruptActor(record.id, "npc_bitten")
+    end
     entry = createEntry(
         zombieId, zombie, npcBody, record, bumpType,
         configureAttack(zombie, npcBody), now
