@@ -42,6 +42,8 @@ function Window:buildAttributeGroups()
             PNC.NPCAuthoringFields.EnableButton(row.remove,
                 value ~= nil and value.removable ~= false and target:fieldCapability(row.fieldID).editable ~= false)
         end)
+        self.attributeGroups[#self.attributeGroups + 1] = row
+    end
     self:buildCompanionRPGSheet()
 end
 function Window:browseAttribute(row)

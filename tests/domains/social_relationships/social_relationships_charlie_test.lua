@@ -760,7 +760,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
             0
         )
         T.equal(stateRel.state, "enemy", "enemy entry")
-        stateRel.baselineApproval = -45
+        stateRel.baselineApproval = PNC.RelationshipConstants.ENEMY_APPROVAL_EXIT
         stateRel.baselineRespect = 50
         stateRel = PNC.RelationshipMath.RecalculateRelationship(
             stateRel,
@@ -768,7 +768,7 @@ T.suite("social_relationships.social_relationships_charlie", function()
             0
         )
         T.equal(stateRel.state, "enemy", "enemy hysteresis")
-        stateRel.baselineApproval = -44
+        stateRel.baselineApproval = PNC.RelationshipConstants.ENEMY_APPROVAL_EXIT + 1
         stateRel = PNC.RelationshipMath.RecalculateRelationship(
             stateRel,
             clampKey,

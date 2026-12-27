@@ -66,9 +66,13 @@ Constants.RIVAL_APPROVAL_ENTER = -25
 Constants.RIVAL_RESPECT_ENTER = 25
 Constants.RIVAL_APPROVAL_EXIT = -15
 Constants.RIVAL_RESPECT_EXIT = 15
-Constants.ENEMY_APPROVAL_ENTER = -60
+local okCons, CoreConsequences = pcall(require, "PsychopatzCore/Actors/PsychopatzSocialConsequences")
+local CORE_ENEMY = (okCons and type(CoreConsequences) == "table" and tonumber(CoreConsequences.ENEMY)) or -35
+local CORE_CUTOFF = (okCons and type(CoreConsequences) == "table" and tonumber(CoreConsequences.CUTOFF)) or -20
+
+Constants.ENEMY_APPROVAL_ENTER = CORE_ENEMY
 Constants.ENEMY_RESPECT_MAX_ENTER = 10
-Constants.ENEMY_APPROVAL_EXIT = -45
+Constants.ENEMY_APPROVAL_EXIT = CORE_CUTOFF
 Constants.FRIEND_BOND_APPROVAL_ENTER = 80
 Constants.FRIEND_BOND_RESPECT_ENTER = 50
 Constants.FRIEND_BOND_FAMILIARITY_ENTER = 60
