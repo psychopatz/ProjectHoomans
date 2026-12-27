@@ -11,6 +11,7 @@
 --      verify which AnimSet XMLs trigger in-game.
 
 require "ISUI/ISPanel"
+require "ISUI/ISComboBox"
 require "ISUI/ISScrollingListBox"
 require "ISUI/ISTextEntryBox"
 require "PsychopatzCore/UI/PsychopatzUI"
@@ -98,6 +99,7 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
     self.autoCycleIntervalMs = 2400
     self.lastCycleAt = 0
     self.lastStatus = "Ready. Select a state or click Auto-Cycle."
+    self.selectedFeelingFilter = "all"
     self.filteredEntries = {}
 
     local bridge = ensureOwnerBridge(self)
@@ -165,7 +167,32 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
         variant = "quiet",
     })
 
-    -- Right column: Search + List + Brute-Force + Raw State Override
+    -- Right column: Feeling Filter + Search + List + Brute-Force + Raw State Override
+    self.feelingFilterBox = ISComboBox:new(0, 0, 140, 24, self, ISPNCAnimationStudioPortraitTab.onFeelingFilterChanged)
+    self.feelingFilterBox:initialise()
+    self.feelingFilterBox:instantiate()
+    local filterOptions = {
+        { label = "All", value = "all" },
+        { label = "angry", value = "angry" },
+        { label = "disgust", value = "disgust" },
+        { label = "afraid", value = "afraid" },
+        { label = "annoyed", value = "annoyed" },
+        { label = "happy", value = "happy" },
+        { label = "flirty", value = "flirty" },
+        { label = "grateful", value = "grateful" },
+        { label = "proud", value = "proud" },
+        { label = "guilty", value = "guilty" },
+        { label = "suspicious", value = "suspicious" },
+        { label = "sad", value = "sad" },
+        { label = "calm", value = "calm" },
+        { label = "idles", value = "idles" },
+    }
+    for i = 1, #filterOptions do
+        self.feelingFilterBox:addOptionWithData(filterOptions[i].label, filterOptions[i].value)
+    end
+    self.feelingFilterBox.selected = 1
+    self:addChild(self.feelingFilterBox)
+
     self.searchBox = ISTextEntryBox:new("", 0, 0, 200, 24)
     self.searchBox:initialise()
     self.searchBox:instantiate()
@@ -372,9 +399,25 @@ function ISPNCAnimationStudioPortraitTab:refreshPortraitTarget(force)
     self.lastStatus = "Bound live conversation portrait to: " .. displayName
 end
 
+function ISPNCAnimationStudioPortraitTab:onFeelingFilterChanged()
+    if self.feelingFilterBox and self.feelingFilterBox.getOptionData then
+        local data = self.feelingFilterBox:getOptionData(self.feelingFilterBox.selected or 1)
+        self.selectedFeelingFilter = tostring(data or "all")
+    else
+        self.selectedFeelingFilter = "all"
+    end
+    self:rebuildList()
+    self.lastStatus = string.format(
+        "Filter '%s': %d portrait states.",
+        tostring(self.selectedFeelingFilter),
+        #(self.filteredEntries or {})
+    )
+end
+
 function ISPNCAnimationStudioPortraitTab:rebuildList()
     if not self.listBox then return end
     local q = string.lower(tostring(self.searchBox and self.searchBox:getText() or ""))
+    local filt = string.lower(tostring(self.selectedFeelingFilter or "all"))
     self.listBox:clear()
     self.filteredEntries = {}
 
@@ -384,10 +427,18 @@ function ISPNCAnimationStudioPortraitTab:rebuildList()
         local entry = all[i]
         local p = entry.portrait or {}
         local state = tostring(p.state or "")
-        local hay = string.lower(tostring(entry.id or "") .. " " .. state .. " " .. tostring(entry.label or ""))
-        if q == "" or string.find(hay, q, 1, true) then
+        local pool = string.lower(tostring(entry.pool or ""))
+        local matchesFilter = true
+        if filt == "idles" then
+            matchesFilter = (pool == "idle.mood") or (string.sub(state, 1, 5) == "idle_")
+        elseif filt ~= "" and filt ~= "all" then
+            matchesFilter = (pool == ("emotion." .. filt))
+        end
+        local hay = string.lower(tostring(entry.id or "") .. " " .. state .. " " .. tostring(entry.label or "") .. " " .. pool)
+        if matchesFilter and (q == "" or string.find(hay, q, 1, true)) then
             local loopTag = p.looped == true and "loop" or "once"
-            local line = string.format("[%s]  %s  (%dms, %s)", state, tostring(entry.id), tonumber(entry.durationMs) or 2200, loopTag)
+            local intTag = entry.intensity and (", " .. tostring(entry.intensity)) or ""
+            local line = string.format("[%s]  %s  (%dms, %s%s)", state, tostring(entry.id), tonumber(entry.durationMs) or 2200, loopTag, intTag)
             self.filteredEntries[#self.filteredEntries + 1] = entry
             self.listBox:addItem(line, entry)
         end
@@ -547,8 +598,14 @@ function ISPNCAnimationStudioPortraitTab:onResponsiveLayout()
     -- Right column
     local rx = pad + leftW + 14
     local rw = math.max(220, w - rx - pad)
-    local reloadW = 92
-    Layout.SetBounds(self.searchBox, rx, pad, rw - reloadW - 6, 24)
+    local filterW = 116
+    local reloadW = 84
+    if self.feelingFilterBox then
+        Layout.SetBounds(self.feelingFilterBox, rx, pad, filterW, 24)
+    end
+    local searchX = rx + filterW + 6
+    local searchW = math.max(80, rw - filterW - reloadW - 12)
+    Layout.SetBounds(self.searchBox, searchX, pad, searchW, 24)
     Layout.SetBounds(self.refreshListBtn, rx + rw - reloadW, pad, reloadW, 24)
 
     local listY = pad + 30
