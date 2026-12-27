@@ -736,10 +736,19 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua"
     ],
+    "PNC_Choreography": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "PNC_ChoreographyStorage": [
       "tests/domains/tasking_work/tasking_work_bravo_test.lua"
     ],
+    "PNC_Choreography_Authority": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "PNC_Choreography_Blueprints": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "PNC_Choreography_Client": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
     "PNC_Choreography_ConversationBridge": [
@@ -865,6 +874,7 @@
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua"
     ],
     "PNC_Constants": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
@@ -912,6 +922,7 @@
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_Core": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
@@ -1278,6 +1289,9 @@
     ],
     "PNC_PBrainZ_Outbox": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_PathService": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
     "PNC_PathService_Logging": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
@@ -2186,6 +2200,12 @@
     "PsychopatzNameParts": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
     ],
+    "PsychopatzPerformanceAnimations": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "PsychopatzPerformancePipeline": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
     "PsychopatzPlayerIdentity": [
       "tests/domains/presence_body/presence_body_bravo_test.lua"
     ],
@@ -2400,6 +2420,9 @@
     ],
     "PsychopatzTravel": [
       "tests/domains/factions_communities/factions_communities_charlie_test.lua"
+    ],
+    "PsychopatzVoicePlayback": [
+      "tests/domains/conversation_director/conversation_director_alpha_test.lua"
     ],
     "PsychopatzWeatherDressing": [
       "tests/domains/inventory_equipment/unified_loadout_weather_integration_test.lua"
@@ -5071,13 +5094,6 @@
         "end": 2548
       }
     ],
-    "conversation_bridge_channel_gating_and_ui_handoff": [
-      {
-        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
-        "start": 58,
-        "end": 154
-      }
-    ],
     "conversation_category_eligibility": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
@@ -5138,7 +5154,7 @@
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
         "start": 3931,
-        "end": 4097
+        "end": 4064
       }
     ],
     "conversation_memory_sync": [
@@ -8662,13 +8678,6 @@
         "end": 3981
       }
     ],
-    "presentation_animations_cover_verified_bumps_and_crying": [
-      {
-        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
-        "start": 39,
-        "end": 56
-      }
-    ],
     "proactive_swarm_surround_peel_and_threat_aware_escape": [
       {
         "file": "tests/domains/combat/combat_smart_kiting_test.lua",
@@ -8940,6 +8949,13 @@
         "file": "tests/domains/presence_body/presence_body_hotel_test.lua",
         "start": 1929,
         "end": 1974
+      }
+    ],
+    "real_authority_e2e_conversation_bridge_and_lease_suspension": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 78,
+        "end": 236
       }
     ],
     "real_clothing_insulation_protects_npc_physiology_against_cold_and_rain": [
@@ -9255,6 +9271,13 @@
         "file": "tests/domains/carry/carry_incapacitated_test.lua",
         "start": 276,
         "end": 292
+      }
+    ],
+    "self_registering_presentation_animations_and_scenes": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 50,
+        "end": 76
       }
     ],
     "self_treatment": [
@@ -11063,11 +11086,11 @@
         "end": 2656
       }
     ],
-    "trigger_registry_variants_and_affinity_selection": [
+    "trigger_registry_fail_closed_and_affinity_selection": [
       {
         "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
         "start": 4,
-        "end": 37
+        "end": 48
       }
     ],
     "turn_by_turn_pacing_combat_abort_and_non_fatal_shock_pause": [

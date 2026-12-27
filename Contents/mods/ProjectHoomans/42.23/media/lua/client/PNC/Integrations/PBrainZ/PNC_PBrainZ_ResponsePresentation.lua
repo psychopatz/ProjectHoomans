@@ -95,6 +95,14 @@ function Presentation.PublishDetached(pending, response, source)
         )
     end
     Message.Publish(message)
+    local perfPipeline = PsychopatzCore and PsychopatzCore.Performance
+        and PsychopatzCore.Performance.Pipeline or nil
+    if perfPipeline and type(perfPipeline.HandleConversationMessage) == "function" then
+        perfPipeline.HandleConversationMessage(message, {
+            channelMedium = "in_person",
+            view = view,
+        })
+    end
     if session and view.historyPart and view.historyPart.addMessage then
         view.historyPart:addMessage(message)
     end

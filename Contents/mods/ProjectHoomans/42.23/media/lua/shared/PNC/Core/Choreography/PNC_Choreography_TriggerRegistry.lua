@@ -53,9 +53,17 @@ local function copyFilters(raw)
 end
 
 function TriggerRegistry.KnownEvents()
+    local seen = {}
     local list = {}
     for name in pairs(VALID_EVENTS) do
+        seen[name] = true
         list[#list + 1] = name
+    end
+    for name in pairs(TriggerRegistry.ByEvent) do
+        if not seen[name] then
+            seen[name] = true
+            list[#list + 1] = name
+        end
     end
     PC_Util.sort(list, PC_Util.compareMixedAsc)
     return list
@@ -152,11 +160,11 @@ local function matchesFilters(filters, context)
     if filters.requirePlayer == true and context.hasPlayer ~= true then
         return false
     end
-    if filters.minAffinity ~= nil
-        and tonumber(context.affinity) ~= nil
-        and tonumber(context.affinity) < tonumber(filters.minAffinity)
-    then
-        return false
+    if filters.minAffinity ~= nil then
+        local aff = tonumber(context.affinity)
+        if aff == nil or aff < tonumber(filters.minAffinity) then
+            return false
+        end
     end
     if filters.maxAffinity ~= nil
         and tonumber(context.affinity) ~= nil

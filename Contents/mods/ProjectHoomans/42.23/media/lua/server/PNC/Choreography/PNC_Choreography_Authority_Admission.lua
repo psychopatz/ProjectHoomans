@@ -157,14 +157,31 @@ local function actorAllowsKind(definition, actorKind)
     return false
 end
 
-local function requestedBinding(args, actorID, definition)
+local function countNearbyNPCActors(blueprint)
+    if type(blueprint) ~= "table" or type(blueprint.actors) ~= "table" then
+        return 0
+    end
+    local count = 0
+    for _, def in pairs(blueprint.actors) do
+        if type(def) == "table" and def.kind == "nearby_live_npc" then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+local function requestedBinding(args, actorID, definition, blueprint)
     local bindings = type(args) == "table"
         and type(args.actors) == "table" and args.actors or {}
     local binding = bindings[actorID]
-    if not binding and tostring(actorID) == "npc"
-        and type(args) == "table"
-    then
-        binding = args.npcID
+    if not binding and type(args) == "table" and args.npcID then
+        if tostring(actorID) == "npc" then
+            binding = args.npcID
+        elseif definition and definition.kind == "nearby_live_npc"
+            and countNearbyNPCActors(blueprint) == 1
+        then
+            binding = args.npcID
+        end
     end
     if not binding and definition and definition.kind == "local_player" then
         binding = "__local_player__"
@@ -286,7 +303,7 @@ local function buildPreflight(player, args)
         and ownerSession or nil
     local npcCount = 0
     for actorID, definition in pairs(blueprint.actors or {}) do
-        local binding = requestedBinding(args, actorID, definition)
+        local binding = requestedBinding(args, actorID, definition, blueprint)
         if binding == "__local_player__" then
             if not actorAllowsKind(definition, "local_player") then
                 result.ready = false

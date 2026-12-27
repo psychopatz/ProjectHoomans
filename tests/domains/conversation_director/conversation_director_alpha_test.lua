@@ -3724,10 +3724,7 @@ T.suite("conversation_director.conversation_director_alpha", function()
 
     T.test("conversation_lifecycle_refresh", function()
         -- uses shared kernel T
-        T.addPackagePaths({
-            { "ProjectHoomans", "client" },
-            { "ProjectHoomans", "shared" },
-        })
+        T.addPackagePaths()
 
         local now = 1000
         local beginCalls = 0
@@ -3929,58 +3926,28 @@ T.suite("conversation_director.conversation_director_alpha", function()
     end)
 
     T.test("conversation_live_animation", function()
-        -- uses shared kernel T
-        T.addPackagePaths({
-            { "ProjectHoomans", "client" },
-            { "ProjectHoomans", "shared" },
-        })
+        -- Verifies the unified PsychopatzCore.Performance.Pipeline -> PNC_NPCVoice
+        -- live-body sink after retiring PNC_ConversationLiveAnimation.lua.
+        T.addPackagePaths()
 
-        local FILE = T.path(
-            "ProjectHoomans",
-            "client",
-            "PNC/Conversation/PNC_ConversationLiveAnimation.lua"
-        )
+        local Pipeline = require("PsychopatzCore/Performance/PsychopatzPerformancePipeline")
+        local Playback = require("PsychopatzCore/Voice/PsychopatzVoicePlayback")
+        Pipeline.Reset()
+        Playback.Reset()
 
-        local subscribed
         local sent = {}
         local requested = {}
-        local definition = {
-            id = "greeting.wavehi",
-        }
-        local messageModule = {
-            EVENT_TYPE = "Conversation.Message",
-        }
-        local eventBus = {
-            clearOwner = function() end,
-            subscribe = function(_, callback, owner)
-                subscribed = { callback = callback, owner = owner }
-            end,
-        }
-
-        local originalRequire = require
-        require = function(name)
-            if name == "PsychopatzCore/Conversation/PsychopatzConversationMessage" then
-                return messageModule
-            end
-            if name == "PsychopatzCore/Events/PC_EventBus" then
-                return eventBus
-            end
-            return originalRequire(name)
-        end
-
+        local definition = { id = "greeting.wavehi", durationMs = 2200 }
         local body = {}
-        local record = { id = "npc-1", presenceState = "live" }
+        local record = { id = "npc-1", presenceState = "live", alive = true }
+        local origPNC = _G.PNC
+        local origSendClientCommand = _G.sendClientCommand
 
-        PsychopatzCore = {
-            Conversation = {},
-            Events = eventBus,
-        }
-        PsychopatzCore.Conversation.Message = messageModule
-
-        PNC = {
+        _G.PNC = {
             Const = {
                 MODULE = "PNC",
                 CMD_NPC_PRESENTATION_ANIMATION = "NPCPresentationAnimation",
+                PRESENCE_LIVE = "live",
             },
             Core = {
                 Now = function() return 1000 end,
@@ -3988,7 +3955,9 @@ T.suite("conversation_director.conversation_director_alpha", function()
             },
             PresentationAnimations = {
                 Get = function(animationID)
-                    if animationID == "greeting.wavehi" then return definition end
+                    if animationID == "greeting.wavehi" or animationID == "wavehi" then
+                        return definition
+                    end
                     return nil
                 end,
                 Request = function(targetRecord, targetBody, animationID, options)
@@ -4013,45 +3982,46 @@ T.suite("conversation_director.conversation_director_alpha", function()
             },
         }
 
-        local Bridge = T.load(FILE)
-        require = originalRequire
-        T.truthy(subscribed, "conversation bridge did not subscribe to messages")
+        local Voice = T.load(T.path("ProjectHoomans", "client", "PNC/Audio/PNC_NPCVoice.lua"))
+        if Voice and Voice.ResetSeenEvents then Voice.ResetSeenEvents() end
 
-        local accepted, reason = Bridge.HandleMessage({
+        -- 1. SP delivery invokes PresentationAnimations.Request once with real record & eventID
+        local res1 = Pipeline.HandleConversationMessage({
             speakerKind = "npc",
             speakerID = "npc-1",
             messageID = "message-1",
             portraitAnimation = "greeting.wavehi",
-        })
-        T.truthy(accepted, "NPC conversation message did not reach live presentation")
-        T.equal(reason, "started", "live presentation returned the wrong result")
-        T.equal(#requested, 1, "NPC conversation message was not presented once")
-        T.equal(requested[1].options.eventID, "message-1",
-            "conversation message identity was not forwarded")
+        }, { now = 1000 })
+        T.equal(res1.playedAnim, true, "NPC conversation message reached live presentation")
+        T.equal(#requested, 1, "NPC conversation message presented once")
+        T.equal(requested[1].record, record, "real Registry record forwarded")
+        T.equal(requested[1].options.eventID, "message-1", "messageID forwarded as eventID")
 
-        local duplicate, duplicateReason = Bridge.HandleMessage({
+        -- 2. Duplicate eventID is deduped cleanly
+        Pipeline.HandleConversationMessage({
             speakerKind = "npc",
             speakerID = "npc-1",
             messageID = "message-1",
             portraitAnimation = "greeting.wavehi",
-        })
-        T.falsy(duplicate, "conversation message was delivered twice")
-        T.equal(duplicateReason, "duplicate_event",
-            "conversation duplicate did not report its reason")
-        T.equal(#requested, 1, "duplicate conversation message reached live presentation")
+        }, { now = 1500 })
+        T.equal(#requested, 1, "duplicate conversation message deduped")
 
-        local ignored, ignoredReason = Bridge.HandleMessage({
+        -- 3. Player messages are ignored
+        local resPlayer = Pipeline.HandleConversationMessage({
             speakerKind = "player",
             speakerID = "npc-1",
             messageID = "player-message",
             portraitAnimation = "greeting.wavehi",
-        })
-        T.falsy(ignored, "player conversation message was treated as an NPC reaction")
-        T.equal(ignoredReason, "not_npc_message",
-            "non-NPC conversation message reported the wrong reason")
+        }, { now = 2000 })
+        T.equal(resPlayer.playedAnim, false, "player message ignored")
+        T.equal(#requested, 1, "player message did not trigger NPC reaction")
 
-        PNC.Core.IsClientOnly = function() return true end
-        PsychopatzCore.Conversation.instance = {
+        -- 4. Dedicated MP client-only sends CMD_NPC_PRESENTATION_ANIMATION with conversationToken
+        _G.PNC.Core.IsClientOnly = function() return true end
+        _G.sendClientCommand = function(module, command, payload)
+            sent[#sent + 1] = { module = module, command = command, payload = payload }
+        end
+        local fakeView = {
             spec = {
                 npcID = "npc-1",
                 context = {
@@ -4059,41 +4029,32 @@ T.suite("conversation_director.conversation_director_alpha", function()
                 },
             },
         }
-        sendClientCommand = function(module, command, payload)
-            sent[#sent + 1] = {
-                module = module,
-                command = command,
-                payload = payload,
-            }
-        end
-
-        local queued, queuedReason = Bridge.HandleMessage({
+        Pipeline.HandleConversationMessage({
             speakerKind = "npc",
             speakerID = "npc-1",
             messageID = "message-2",
             presentationState = { liveAnimation = "greeting.wavehi" },
-        })
-        T.truthy(queued, "client-only conversation message was not queued")
-        T.equal(queuedReason, "network_queued",
-            "client-only conversation message returned the wrong result")
-        T.equal(#sent, 1, "client-only conversation message was not sent")
-        T.equal(sent[1].payload.token, "lease-1",
-            "conversation lease token was not forwarded")
+        }, { view = fakeView, now = 3000 })
+        T.equal(#sent, 1, "client-only conversation message queued over network")
+        T.equal(sent[1].command, "NPCPresentationAnimation", "correct MP command")
+        T.equal(sent[1].payload.token, "lease-1", "conversation lease token forwarded")
 
-        PsychopatzCore.Conversation.instance = nil
-        local headlessQueued, headlessReason = Bridge.HandleMessage({
+        -- 5. Headless LLM reply forwards source.conversationToken cleanly
+        Pipeline.HandleConversationMessage({
             speakerKind = "npc",
             speakerID = "npc-1",
             messageID = "message-3",
             source = { conversationToken = "headless-lease" },
             portraitAnimation = "greeting.wavehi",
-        })
-        T.truthy(headlessQueued, "headless LLM animation was not queued")
-        T.equal(headlessReason, "network_queued",
-            "headless LLM animation returned the wrong result")
-        T.equal(#sent, 2, "headless LLM animation was not sent")
-        T.equal(sent[2].payload.token, "headless-lease",
-            "headless LLM conversation token was not forwarded")
+        }, { now = 4000 })
+        T.equal(#sent, 2, "headless LLM animation queued over network")
+        T.equal(sent[2].payload.token, "headless-lease", "headless LLM token forwarded")
+
+        Pipeline.UnregisterBodySink("ProjectHoomans")
+        Pipeline.Reset()
+        Playback.Reset()
+        _G.PNC = origPNC
+        _G.sendClientCommand = origSendClientCommand
     end)
 end)
 

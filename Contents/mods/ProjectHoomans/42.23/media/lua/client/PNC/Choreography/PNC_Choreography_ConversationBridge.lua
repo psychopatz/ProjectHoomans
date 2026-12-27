@@ -22,7 +22,42 @@ local Channel = PsychopatzCore and PsychopatzCore.Conversation
 local TriggerRegistry = Opera.TriggerRegistry
 
 Bridge.MAX_INTERACTION_TILES = 4.5
+Bridge.HANDOFF_MAX_MS = 15000
 Bridge.ActiveHandoff = Bridge.ActiveHandoff or nil
+
+local function nowMs()
+    local core = PNC and PNC.Core or nil
+    if core and type(core.Now) == "function" then
+        return tonumber(core.Now()) or 0
+    end
+    if getTimeInMillis then return tonumber(getTimeInMillis()) or 0 end
+    return 0
+end
+
+local function buildActorBindings(blueprintID, actorID, hasPlayer)
+    local bp = Opera.GetBlueprint and Opera.GetBlueprint(blueprintID)
+        or (Opera.Blueprints and Opera.Blueprints.Get and Opera.Blueprints.Get(blueprintID))
+        or nil
+    if type(bp) ~= "table" or type(bp.actors) ~= "table" then
+        if hasPlayer then
+            return { actor_1 = "__local_player__", actor_2 = tostring(actorID) }
+        end
+        return { actor_1 = tostring(actorID) }
+    end
+    local bindings = {}
+    local assignedNPC = false
+    for slotID, def in pairs(bp.actors) do
+        if type(def) == "table" then
+            if def.kind == "local_player" and hasPlayer then
+                bindings[slotID] = "__local_player__"
+            elseif def.kind == "nearby_live_npc" and not assignedNPC then
+                bindings[slotID] = tostring(actorID)
+                assignedNPC = true
+            end
+        end
+    end
+    return bindings
+end
 
 local function resolveChannel(ctx)
     if not Channel or type(Channel.Resolve) ~= "function" then
@@ -73,9 +108,37 @@ local function resolveAffinity(actorID, cue, ctx)
     if type(ctx) == "table" and tonumber(ctx.affinity) ~= nil then
         return tonumber(ctx.affinity)
     end
+    -- 2. Active conversation view context (works on both SP and Dedicated MP clients)
+    local view = (type(ctx) == "table" and ctx.view)
+        or (PsychopatzCore and PsychopatzCore.Conversation and PsychopatzCore.Conversation.instance)
+        or nil
+    local viewCtx = view and view.spec and view.spec.context or nil
+    if type(viewCtx) == "table" then
+        local actorRel = viewCtx.actorConversationContext
+            and viewCtx.actorConversationContext.relationship or nil
+        if type(actorRel) == "table" then
+            local v = tonumber(actorRel.approval) or tonumber(actorRel.affinity)
+            if v ~= nil then return v end
+        end
+        if type(viewCtx.relationship) == "table" then
+            local v = tonumber(viewCtx.relationship.approval) or tonumber(viewCtx.relationship.affinity)
+            if v ~= nil then return v end
+        end
+    end
+    -- 3. Client network snapshot cache (Dedicated MP)
+    local snapshots = PNC and PNC.Network and PNC.Network.ClientState
+        and PNC.Network.ClientState.snapshots or nil
+    local snap = snapshots and snapshots[tostring(actorID)] or nil
+    local snapRel = snap and (snap.relationship or (snap.relationships and snap.relationships.player)) or nil
+    if type(snapRel) == "table" then
+        local v = tonumber(snapRel.approval) or tonumber(snapRel.affinity)
+        if v ~= nil then return v end
+    end
+    -- 4. SP / host authoritative Relationships.GetApproval
     local rel = PNC and PNC.Relationships or nil
-    if rel and type(rel.GetAffinity) == "function" then
-        local val = rel.GetAffinity(actorID)
+    if rel and type(rel.GetApproval) == "function" then
+        local playerKey = (type(ctx) == "table" and ctx.playerKey) or "player"
+        local val = rel.GetApproval(actorID, playerKey)
         if tonumber(val) ~= nil then return tonumber(val) end
     end
     local reg = PNC and PNC.Registry or nil
@@ -207,21 +270,36 @@ function Bridge.Perform(actorID, body, cue, ctx)
         return false, "no_matching_blueprint"
     end
 
+    local actorBindings = buildActorBindings(picked.blueprintId, actorID, hasPlayer)
     local hiddenView = hideConversationView(actorID, ctx)
     Bridge.ActiveHandoff = {
         view = hiddenView,
         actorID = actorID,
         eventName = eventName,
         blueprintId = picked.blueprintId,
+        startedAt = nowMs(),
     }
 
-    local accepted, startResult = startFn(picked.blueprintId, actorID, false)
+    local accepted, startResult = startFn(picked.blueprintId, actorID, false, nil, actorBindings, true)
     if accepted ~= true then
         restoreConversationView(Bridge.ActiveHandoff)
         Bridge.ActiveHandoff = nil
         return false, startResult or "choreography_start_rejected"
     end
     return true, picked.blueprintId
+end
+
+function Bridge.CheckHandoffTimeout(now)
+    local handoff = Bridge.ActiveHandoff
+    if not handoff then return false end
+    local cur = tonumber(now) or nowMs()
+    local startedAt = tonumber(handoff.startedAt) or 0
+    if startedAt > 0 and cur > 0 and (cur - startedAt) >= Bridge.HANDOFF_MAX_MS then
+        Bridge.ActiveHandoff = nil
+        restoreConversationView(handoff)
+        return true
+    end
+    return false
 end
 
 function Bridge.OnSessionFinished(snapshot)

@@ -1,8 +1,12 @@
 local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
 
 T.suite("animation_choreography.conversation_performance_bridge", function()
-    T.test("trigger_registry_variants_and_affinity_selection", function()
+    T.test("trigger_registry_fail_closed_and_affinity_selection", function()
         T.addPackagePaths()
+        require("PNC/Core/Base/PNC_Constants")
+        require("PNC/Core/Base/PNC_Core")
+        require("PNC/Core/Pathing/PNC_PathService")
+        require("PNC/Core/Choreography/PNC_Choreography")
         require("PNC/Core/Choreography/PNC_Choreography_Blueprints")
         local TriggerRegistry = require("PNC/Core/Choreography/PNC_Choreography_TriggerRegistry")
 
@@ -14,6 +18,13 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         T.equal(hasEvent.social_kiss_long, true, "social_kiss_long registered")
         T.equal(hasEvent.social_kiss_forehead, true, "social_kiss_forehead registered")
         T.equal(hasEvent.social_hug, true, "social_hug registered")
+
+        -- Fail-closed: missing affinity must NEVER satisfy minAffinity
+        local nilPick = TriggerRegistry.PickBest("social_kiss", { hasPlayer = true, affinity = nil })
+        T.equal(nilPick, nil, "nil affinity fails closed on minAffinity filter")
+
+        local lowPick = TriggerRegistry.PickBest("social_kiss", { hasPlayer = true, affinity = 20 })
+        T.equal(lowPick, nil, "low affinity 20 rejected")
 
         local shortPick = TriggerRegistry.PickBest("social_kiss", { hasPlayer = true, affinity = 46 })
         T.truthy(shortPick, "affinity 46 matches short kiss")
@@ -36,8 +47,9 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         T.equal(hugPick.blueprintId, "social.hug_player_npc", "40 -> player hug")
     end)
 
-    T.test("presentation_animations_cover_verified_bumps_and_crying", function()
+    T.test("self_registering_presentation_animations_and_scenes", function()
         T.addPackagePaths()
+        local Animations = require("PsychopatzCore/Performance/PsychopatzPerformanceAnimations")
         local Scenes = require("PNC/Core/Visuals/PNC_AnimationScenes")
         require("PNC/Core/Visuals/PNC_AnimationSceneDefinitions_Base")
         local Pres = require("PNC/Core/Visuals/PNC_PresentationAnimations")
@@ -51,14 +63,20 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         for i = 1, #keys do
             local def = Pres.Get(keys[i])
             T.truthy(def, "Presentation.Get resolves " .. keys[i])
-            T.truthy(Scenes.Get(def.sceneId), "AnimationScene exists for " .. keys[i] .. " -> " .. tostring(def.sceneId))
+            T.truthy(Scenes.Get(def.sceneId), "AnimationScene auto-registered for " .. keys[i] .. " -> " .. tostring(def.sceneId))
         end
+
+        -- Paired entries also self-registered in Core Performance.Animations
+        local kissPair = Animations.ResolveChoreography("kiss")
+        T.truthy(kissPair, "kiss paired entry registered in Core Animations")
+        T.equal(kissPair.event, "social_kiss", "kiss -> social_kiss")
+        local hugPair = Animations.ResolveChoreography("hug")
+        T.truthy(hugPair, "hug paired entry registered in Core Animations")
+        T.equal(hugPair.event, "social_hug", "hug -> social_hug")
     end)
 
-    T.test("conversation_bridge_channel_gating_and_ui_handoff", function()
+    T.test("real_authority_e2e_conversation_bridge_and_lease_suspension", function()
         T.addPackagePaths()
-        require("PNC/Core/Choreography/PNC_Choreography_Blueprints")
-        local Bridge = require("PNC/Choreography/PNC_Choreography_ConversationBridge")
         local SocialProvider = require("PNC/ConvoEngine/Suggestions/SocialProvider")
 
         -- 1. SocialProvider gates hug & kiss on physicalContact
@@ -98,55 +116,125 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         T.equal(radioHug, false, "radio never exposes hug")
         T.equal(radioKiss, false, "radio never exposes kiss")
 
-        -- 2. Bridge.Perform hides UI on start, rejects radio, and restores UI on session finish
-        local startedCalls = {}
-        local function startSpy(bpId, npcId, loop)
-            startedCalls[#startedCalls + 1] = { bpId = bpId, npcId = npcId, loop = loop }
-            return true, "started"
-        end
+        -- 2. REAL Authority + Client.Start + NPCOverride E2E (zero startSpy!)
+        package.loaded["TimedActions/WalkToTimedAction"] = package.loaded["TimedActions/WalkToTimedAction"] or {}
+        package.loaded["TimedActions/ISTimedActionQueue"] = package.loaded["TimedActions/ISTimedActionQueue"] or {}
+        package.loaded["TimedActions/ISBaseTimedAction"] = package.loaded["TimedActions/ISBaseTimedAction"] or {}
+        _G.ISBaseTimedAction = _G.ISBaseTimedAction or { derive = function(_, n) return { Type = n } end }
+        _G.ISTimedActionQueue = _G.ISTimedActionQueue or {
+            getTimedActionQueue = function() return { queue = {} } end,
+            clear = function() end,
+        }
+        local npcRecord = {
+            id = "npc-e2e-1",
+            alive = true,
+            presenceState = "live",
+            runtime = {
+                -- Active conversationLease simulates launching Kiss/Hug mid-conversation!
+                conversationLease = { token = "conv-tok-1", active = true, expiresAt = 999999 },
+            },
+        }
+        local npcVars = {}
+        local fakeBody = {
+            isDead = function() return false end,
+            getVehicle = function() return nil end,
+            isSeatedInVehicle = function() return false end,
+            getActionStateName = function() return "idle" end,
+            getX = function() return 10.8 end,
+            getY = function() return 10.0 end,
+            getZ = function() return 0 end,
+            getModData = function() return {} end,
+            getVariableString = function(_, k) return tostring(npcVars[k] or "") end,
+            setVariable = function(_, k, v) npcVars[k] = v end,
+            clearVariable = function(_, k) npcVars[k] = nil end,
+            setUseless = function() end,
+            setAvoidDamage = function() end,
+        }
+        require("PNC/Core/Base/PNC_Constants")
+        require("PNC/Core/Base/PNC_Core")
+        local Registry = require("PNC/Core/Registry/PNC_Registry")
+        Registry.Data = Registry.Data or {}
+        Registry.LiveByID = Registry.LiveByID or {}
+        Registry.Loaded = true
+        Registry.Data["npc-e2e-1"] = npcRecord
+        Registry.LiveByID["npc-e2e-1"] = fakeBody
+        require("PNC/Core/Pathing/PNC_PathService")
+        require("PNC/Core/Choreography/PNC_Choreography")
+        require("PNC/Core/Choreography/PNC_Choreography_Blueprints")
+        local Opera = PNC.Choreography
+        local Authority = require("PNC/Choreography/PNC_Choreography_Authority")
+        local Client = require("PNC/Choreography/PNC_Choreography_Client")
+        local Bridge = require("PNC/Choreography/PNC_Choreography_ConversationBridge")
 
         local fakePlayer = {
+            getUsername = function() return "tester" end,
+            getOnlineID = function() return 1 end,
             isDead = function() return false end,
             getVehicle = function() return nil end,
             isAttacking = function() return false end,
-            getX = function() return 10 end,
-            getY = function() return 10 end,
+            getX = function() return 10.0 end,
+            getY = function() return 10.0 end,
+            getZ = function() return 0 end,
+            getForwardDirection = function() return { getX = function() return 1 end, getY = function() return 0 end } end,
+            getVariableString = function() return "" end,
+            setVariable = function() end,
+            clearVariable = function() end,
         }
-        local fakeBody = {
-            isDead = function() return false end,
-            getX = function() return 11 end,
-            getY = function() return 10 end,
-        }
+
+        local origGetPlayer = _G.getSpecificPlayer
+        local origMoveGetPlayer = Opera.PlayerMovement and Opera.PlayerMovement.GetPlayer
+        _G.getSpecificPlayer = function() return fakePlayer end
+        if Opera.PlayerMovement then
+            Opera.PlayerMovement.GetPlayer = function() return fakePlayer end
+        end
+
         local visible = true
         local fakeView = {
+            spec = {
+                npcID = "npc-e2e-1",
+                context = {
+                    conversationMode = "in_person",
+                    actorConversationContext = {
+                        relationship = { approval = 72 },
+                    },
+                },
+            },
             isVisible = function() return visible end,
             setVisible = function(_, v) visible = v == true end,
         }
 
         -- Radio rejected cleanly
-        local okRadio, radioReason = Bridge.Perform("npc-1", fakeBody, {
+        local okRadio, radioReason = Bridge.Perform("npc-e2e-1", fakeBody, {
             choreographyEvent = "social_kiss",
-            choreographyContext = { affinity = 70 },
-        }, { channelMedium = "radio", player = fakePlayer, view = fakeView, startChoreography = startSpy })
+        }, { channelMedium = "radio", player = fakePlayer, view = fakeView })
         T.equal(okRadio, false, "radio rejected by ConversationBridge")
         T.equal(radioReason, "no_physical_contact", "radio reason is no_physical_contact")
         T.equal(visible, true, "radio rejection keeps view visible")
-        T.equal(#startedCalls, 0, "no Puppet Opera started on radio")
 
-        -- In-person starts long kiss at affinity 70, hides view, and restores on finish
-        local okInPerson, bpId = Bridge.Perform("npc-1", fakeBody, {
+        -- In-person resolves approval=72 from view.spec.context -> social.kiss_long_player_npc
+        -- and passes through REAL Authority.HandleRequest("start", ...) with explicit actorBindings!
+        local okStart, bpId = Bridge.Perform("npc-e2e-1", fakeBody, {
             choreographyEvent = "social_kiss",
-            choreographyContext = { affinity = 70 },
-        }, { channelMedium = "in_person", player = fakePlayer, view = fakeView, startChoreography = startSpy })
-        T.equal(okInPerson, true, "in_person starts Puppet Opera")
-        T.equal(bpId, "social.kiss_long_player_npc", "affinity 70 selects long kiss")
-        T.equal(visible, false, "conversation view hidden during 2-actor kiss")
-        T.equal(#startedCalls, 1, "startChoreography called once")
+        }, { channelMedium = "in_person", player = fakePlayer, view = fakeView })
+        T.equal(okStart, true, "real Authority admitted conversation-triggered Puppet Opera: " .. tostring(bpId))
+        T.equal(bpId, "social.kiss_long_player_npc", "view.spec.context approval=72 selected long kiss")
+        T.equal(visible, false, "conversation view hidden during active 2-actor kiss")
+        T.truthy(Client.GetSnapshot() and Client.GetSnapshot().sessionId, "real Authority created active session")
 
-        Bridge.OnSessionFinished({ phase = "COMPLETED" })
-        T.equal(visible, true, "conversation view restored when Puppet Opera completes")
+        -- Stopping session restores hidden conversation UI via Transport -> ConversationBridge.OnSessionFinished
+        Client.Stop()
+        T.equal(visible, true, "conversation view restored when Puppet Opera stopped/completed")
 
+        -- Cleanup
         Bridge.Reset()
+        Client.Reset()
+        if Authority.Reset then Authority.Reset() end
+        Registry.Data["npc-e2e-1"] = nil
+        Registry.LiveByID["npc-e2e-1"] = nil
+        _G.getSpecificPlayer = origGetPlayer
+        if Opera.PlayerMovement and origMoveGetPlayer then
+            Opera.PlayerMovement.GetPlayer = origMoveGetPlayer
+        end
     end)
 end)
 

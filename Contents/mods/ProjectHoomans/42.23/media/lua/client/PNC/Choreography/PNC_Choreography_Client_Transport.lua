@@ -100,6 +100,12 @@ function Client.ReceiveState(snapshot)
         State.status = tostring(snapshot.phase or "idle")
     end
     State.error = snapshot.lastError
+    if snapshot.lastError and not snapshot.sessionId then
+        local bridge = Opera.ConversationBridge
+        if bridge and type(bridge.OnSessionFinished) == "function" then
+            bridge.OnSessionFinished(snapshot)
+        end
+    end
     if finalPhase(snapshot.phase) then
         stopOwnedLocals(snapshot.sessionId)
         if snapshot.trace then State.trace = snapshot.trace end

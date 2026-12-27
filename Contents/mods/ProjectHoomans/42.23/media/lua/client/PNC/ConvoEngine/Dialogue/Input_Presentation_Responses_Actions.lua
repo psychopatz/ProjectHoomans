@@ -109,6 +109,31 @@ function ResponseAdapter.ActionRejected(result, actionResult)
             },
         })
     end
+    if action == "SOCIAL_HUG" or action == "SOCIAL_KISS" then
+        local reason = tostring(actionResult.reason or "")
+        local fallback = "Not right now."
+        if reason == "out_of_range" then
+            fallback = "Step a little closer first."
+        elseif reason == "npc_seated" or reason == "npc_sleeping" then
+            fallback = "Give me a moment to get up first."
+        elseif reason == "npc_in_combat" or reason == "player_in_combat" then
+            fallback = "Not now - stay focused!"
+        elseif reason == "no_physical_contact" then
+            fallback = "Wish I could, but we're only talking over the radio."
+        elseif reason == "no_matching_blueprint" then
+            fallback = "Let's take things slow for now."
+        end
+        return ResponseAdapter.Payload({
+            response = {
+                templateID = "semantic.social.choreography.rejected",
+                fallback = fallback,
+                args = {
+                    reason = reason,
+                    action = action,
+                },
+            },
+        })
+    end
     local binding = actionResult.binding
     local bindingPools = type(binding) == "table"
         and binding.responsePools or nil

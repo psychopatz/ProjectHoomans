@@ -1,9 +1,13 @@
--- Shared catalog and safety gate for transient NPC presentation reactions.
+-- Shared safety gate for transient NPC presentation reactions.
 --
--- Portrait animation identifiers are intentionally resolved here before they
--- reach the live animation-scene arbiter. A live reaction is disposable: if
--- the NPC is moving, busy, seated, sleeping, or otherwise owned by another
--- presentation lane, the request is rejected without changing that owner.
+-- Animation definitions live in the single self-registering Core registry
+-- (`PsychopatzCore.Performance.Animations`), enriched by drop-in files under
+-- `PNC/Definitions/Animations/`. This module strictly owns the live safety
+-- gate (`CanRequest` + `Request` + bounded `eventID` dedupe).
+
+local Animations = require "PsychopatzCore/Performance/PsychopatzPerformanceAnimations"
+require "PNC/Definitions/Animations/SocialReactions"
+require "PNC/Definitions/Animations/SocialPairs"
 
 PNC = PNC or {}
 PNC.PresentationAnimations = PNC.PresentationAnimations or {}
@@ -15,136 +19,6 @@ local Const = PNC.Const
 local Core = PNC.Core
 local Scenes = PNC.AnimationScenes
 local LiveBodyControl = PNC.LiveBodyControl
-
-local DEFINITIONS = {
-    ["greeting.wavehi"] = {
-        id = "greeting.wavehi",
-        portraitState = "wavehi",
-        sceneId = "social.reaction.wavehi",
-        bump = "WaveHi",
-        durationMs = 2200,
-    },
-    ["reaction.yes"] = {
-        id = "reaction.yes",
-        portraitState = "yes",
-        sceneId = "social.reaction.yes",
-        bump = "Yes",
-        durationMs = 2000,
-    },
-    ["reaction.no"] = {
-        id = "reaction.no",
-        portraitState = "no",
-        sceneId = "social.reaction.no",
-        bump = "No",
-        durationMs = 2000,
-    },
-    ["reaction.shrug"] = {
-        id = "reaction.shrug",
-        portraitState = "shrug",
-        sceneId = "social.reaction.shrug",
-        bump = "Shrug",
-        durationMs = 2200,
-    },
-    ["reaction.salute"] = {
-        id = "reaction.salute",
-        portraitState = "salute",
-        sceneId = "social.reaction.salute_casual",
-        bump = "SaluteCasual",
-        durationMs = 2200,
-    },
-    ["reaction.salute_formal"] = {
-        id = "reaction.salute_formal",
-        portraitState = "salute",
-        sceneId = "social.reaction.salute_formal",
-        bump = "SaluteFormal",
-        durationMs = 2400,
-    },
-    ["reaction.surrender"] = {
-        id = "reaction.surrender",
-        portraitState = "surrender",
-        sceneId = "social.surrender",
-        bump = "Surrender",
-        durationMs = 5000,
-    },
-    ["reaction.freeze"] = {
-        id = "reaction.freeze",
-        portraitState = "shrug",
-        sceneId = "social.reaction.spooked",
-        bump = "Spooked1",
-        durationMs = 2000,
-    },
-    ["reaction.exhausted"] = {
-        id = "reaction.exhausted",
-        portraitState = "shrug",
-        sceneId = "social.reaction.exhausted",
-        bump = "Exhausted",
-        durationMs = 2600,
-    },
-    ["reaction.wipebrow"] = {
-        id = "reaction.wipebrow",
-        portraitState = "thumbsup",
-        sceneId = "social.reaction.wipe_brow",
-        bump = "WipeBrow",
-        durationMs = 1800,
-    },
-    ["social.cry_standing_quiet"] = {
-        id = "social.cry_standing_quiet",
-        portraitState = "no",
-        sceneId = "social.cry_standing_quiet",
-        bump = "CryStandingQuiet",
-        durationMs = 3800,
-    },
-    ["social.cry_standing_sob"] = {
-        id = "social.cry_standing_sob",
-        portraitState = "no",
-        sceneId = "social.cry_standing_sob",
-        bump = "CryStandingSob",
-        durationMs = 4800,
-    },
-    ["social.cry_crouch_huddle"] = {
-        id = "social.cry_crouch_huddle",
-        portraitState = "no",
-        sceneId = "social.cry_crouch_huddle",
-        bump = "CryCrouchHuddle",
-        durationMs = 5000,
-    },
-    ["social.cry_kneel_collapse"] = {
-        id = "social.cry_kneel_collapse",
-        portraitState = "no",
-        sceneId = "social.cry_kneel_collapse",
-        bump = "CryKneelCollapse",
-        durationMs = 5600,
-    },
-}
-
-local ALIASES = {
-    wavehi = "greeting.wavehi",
-    wavebye = "greeting.wavehi",
-    comehere = "greeting.wavehi",
-    followme = "greeting.wavehi",
-    yes = "reaction.yes",
-    thumbsup = "reaction.yes",
-    clap = "reaction.yes",
-    thankyou = "reaction.yes",
-    no = "reaction.no",
-    thumbsdown = "reaction.no",
-    stop = "reaction.no",
-    insult = "reaction.no",
-    shrug = "reaction.shrug",
-    salute = "reaction.salute",
-    salutecasual = "reaction.salute",
-    saluteformal = "reaction.salute_formal",
-    surrender = "reaction.surrender",
-    freeze = "reaction.freeze",
-    spooked = "reaction.freeze",
-    exhausted = "reaction.exhausted",
-    wipebrow = "reaction.wipebrow",
-    cry = "social.cry_standing_quiet",
-    cry_quiet = "social.cry_standing_quiet",
-    cry_sob = "social.cry_standing_sob",
-    cry_crouch = "social.cry_crouch_huddle",
-    cry_kneel = "social.cry_kneel_collapse",
-}
 
 local MAX_EVENT_IDS = 64
 local BUSY_ACTION_STATES = {
@@ -172,7 +46,12 @@ local BUSY_ACTION_STATES = {
     ["walktowardnetwork"] = true,
 }
 
-Presentation.Definitions = DEFINITIONS
+function Presentation.Get(animationID)
+    if not Animations or type(Animations.ResolveLive) ~= "function" then
+        return nil
+    end
+    return Animations.ResolveLive(animationID)
+end
 
 local function nowValue(options)
     if type(options) == "table" and options.now ~= nil then
@@ -253,17 +132,6 @@ local function markEvent(record, eventID, now)
         events[oldestID] = nil
     end
     return true
-end
-
-function Presentation.Get(animationID)
-    local key = tostring(animationID or "")
-    if key == "" then return nil end
-    local direct = DEFINITIONS[key]
-    if direct then return direct end
-    local lowered = string.lower(key)
-    local aliased = ALIASES[lowered]
-    if aliased then return DEFINITIONS[aliased] end
-    return nil
 end
 
 function Presentation.CanRequest(record, zombie, animationID, options)

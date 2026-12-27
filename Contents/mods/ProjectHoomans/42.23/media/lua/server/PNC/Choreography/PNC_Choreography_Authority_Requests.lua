@@ -51,15 +51,35 @@ Internal.ownsRequest = ownsRequest
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Session"
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Readonly"
 
+local function isGameplaySocialStartPermitted(args, action)
+    if action ~= "start" or args.gameplayOwned ~= true then
+        return false
+    end
+    -- Never allow arbitrary client-supplied inline definitions outside debug mode.
+    if type(args.definition) == "table" then
+        return false
+    end
+    local bpID = tostring(args.blueprintId or "")
+    if bpID == "" then return false end
+    local blueprints = Opera.Blueprints
+    local bp = blueprints and type(blueprints.Get) == "function" and blueprints.Get(bpID) or nil
+    if type(bp) ~= "table" or type(bp.triggers) ~= "table" or #bp.triggers == 0 then
+        return false
+    end
+    return true
+end
+
 function Authority.HandleRequest(player, args)
     args = type(args) == "table" and args or {}
     local id = Internal.ownerID(player)
     local session = Authority.ByOwner[id]
     local action = tostring(args.action or "")
-    local gameplayPermitted = session ~= nil
-        and session.gameplayOwned == true
-        and session.ownerPlayer == player
-        and (Internal.isPlayerAcknowledgement(action) or action == "stop")
+    local gameplayStart = isGameplaySocialStartPermitted(args, action)
+    local gameplayPermitted = gameplayStart
+        or (session ~= nil
+            and session.gameplayOwned == true
+            and session.ownerPlayer == player
+            and (Internal.isPlayerAcknowledgement(action) or action == "stop"))
     if not Internal.debugAllowed(player) and not gameplayPermitted then
         Internal.sendError(player, "debug_not_authorized", session)
         return false, "debug_not_authorized"
@@ -69,6 +89,9 @@ function Authority.HandleRequest(player, args)
         player, session, args, action
     )
     if handled then
+        if accepted and gameplayStart and type(result) == "table" then
+            result.gameplayOwned = true
+        end
         if not accepted and not reported then
             Internal.sendError(player, result, session)
         end

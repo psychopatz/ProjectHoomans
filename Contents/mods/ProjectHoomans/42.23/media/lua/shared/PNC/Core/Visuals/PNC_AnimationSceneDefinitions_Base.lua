@@ -123,130 +123,45 @@ Scenes.Register("social.surrender", {
     },
 })
 
-Scenes.Register("social.reaction.wavehi", {
-    label = "Wave Hi",
-    description = "A short conversational wave that never owns movement.",
-    category = "social",
-    bump = "WaveHi",
-    durationMs = 2200,
-    priority = 15,
-    repeatMode = "once",
-    blocking = false,
-    interrupts = {
-        movement = true,
-        combat = true,
-        externalBump = true,
-        abstract = true,
-    },
-})
-
-local REACTION_SCENES = {
-    { id = "social.reaction.yes", label = "Nod Yes", description = "Short affirmative nod.", bump = "Yes", durationMs = 2000 },
-    { id = "social.reaction.no", label = "Shake No", description = "Short negative head shake.", bump = "No", durationMs = 2000 },
-    { id = "social.reaction.shrug", label = "Shrug", description = "Short uncertain shrug.", bump = "Shrug", durationMs = 2200 },
-    { id = "social.reaction.salute_casual", label = "Casual Salute", description = "Short casual salute.", bump = "SaluteCasual", durationMs = 2200 },
-    { id = "social.reaction.salute_formal", label = "Formal Salute", description = "Short formal salute.", bump = "SaluteFormal", durationMs = 2400 },
-    { id = "social.reaction.spooked", label = "Startled", description = "Brief startled freeze reaction.", bump = "Spooked1", durationMs = 2000 },
-    { id = "social.reaction.exhausted", label = "Exhausted", description = "Brief exhausted slump reaction.", bump = "Exhausted", durationMs = 2600 },
-    { id = "social.reaction.wipe_brow", label = "Wipe Brow", description = "Brief relief wipe-brow gesture.", bump = "WipeBrow", durationMs = 1800 },
-}
-for i = 1, #REACTION_SCENES do
-    local entry = REACTION_SCENES[i]
-    Scenes.Register(entry.id, {
-        label = entry.label,
-        description = entry.description,
-        category = "social",
-        bump = entry.bump,
-        durationMs = entry.durationMs,
-        priority = 15,
-        repeatMode = "once",
-        blocking = false,
-        interrupts = {
-            movement = true,
-            combat = true,
-            externalBump = true,
-            abstract = true,
-        },
-    })
+-- Auto-subscribe PNC.AnimationScenes to PsychopatzCore.Performance.Animations
+-- so every self-registered solo live reaction or emotion (WaveHi, Yes, No,
+-- Shrug, Salute, Cry*, and future drop-in packs) registers its scene once
+-- with zero duplicated boilerplate.
+local CoreAnimations = require "PsychopatzCore/Performance/PsychopatzPerformanceAnimations"
+require "PNC/Definitions/Animations/SocialReactions"
+if CoreAnimations and type(CoreAnimations.Subscribe) == "function" then
+    CoreAnimations.Subscribe("PNC_AnimationScenes", function(entry)
+        local live = type(entry) == "table" and entry.live or nil
+        if type(live) ~= "table" then return end
+        local sceneId = live.sceneId
+        local bump = live.bump
+        if type(sceneId) ~= "string" or sceneId == "" or type(bump) ~= "string" or bump == "" then
+            return
+        end
+        if type(Scenes.Get) == "function" and Scenes.Get(sceneId) ~= nil then
+            return
+        end
+        Scenes.Register(sceneId, {
+            label = entry.label or sceneId,
+            description = entry.description or "",
+            category = live.category or "social",
+            pool = live.pool,
+            weight = live.weight,
+            bump = bump,
+            durationMs = tonumber(live.durationMs) or entry.durationMs or 2200,
+            priority = tonumber(live.priority) or 15,
+            repeatMode = live.repeatMode or "once",
+            blocking = live.blocking == true,
+            keepManagedUseless = live.keepManagedUseless == true,
+            interrupts = {
+                movement = true,
+                combat = true,
+                externalBump = true,
+                abstract = true,
+            },
+        })
+    end)
 end
-
-Scenes.Register("social.cry_standing_quiet", {
-    label = "Cry (Standing - Quiet Weep)",
-    description = "Standing quiet grief reaction wiping tears while talking or mourning.",
-    category = "social",
-    pool = "social_cry_standing",
-    weight = 1,
-    bump = "CryStandingQuiet",
-    durationMs = 3800,
-    priority = 35,
-    repeatMode = "once",
-    blocking = false,
-    interrupts = {
-        movement = true,
-        combat = true,
-        externalBump = true,
-        abstract = true,
-    },
-})
-
-Scenes.Register("social.cry_standing_sob", {
-    label = "Cry (Standing - Breakdown)",
-    description = "Standing emotional breakdown with both hands over face and sobbing shoulders.",
-    category = "social",
-    pool = "social_cry_standing",
-    weight = 1,
-    bump = "CryStandingSob",
-    durationMs = 4800,
-    priority = 40,
-    repeatMode = "once",
-    blocking = true,
-    interrupts = {
-        movement = true,
-        combat = true,
-        externalBump = true,
-        abstract = true,
-    },
-})
-
-Scenes.Register("social.cry_crouch_huddle", {
-    label = "Cry (Crouching - Huddled)",
-    description = "Sustained crouched huddle crying loop for prolonged mourning during conversation.",
-    category = "social",
-    pool = "social_cry_low",
-    weight = 1,
-    bump = "CryCrouchHuddle",
-    durationMs = 5000,
-    priority = 45,
-    repeatMode = "loop",
-    blocking = true,
-    keepManagedUseless = true,
-    interrupts = {
-        movement = true,
-        combat = true,
-        externalBump = true,
-        abstract = true,
-    },
-})
-
-Scenes.Register("social.cry_kneel_collapse", {
-    label = "Cry (Kneeling - Devastated)",
-    description = "Devastated kneeling grief loop with hands over face and heavy sobbing heaves.",
-    category = "social",
-    pool = "social_cry_low",
-    weight = 1,
-    bump = "CryKneelCollapse",
-    durationMs = 5600,
-    priority = 50,
-    repeatMode = "loop",
-    blocking = true,
-    keepManagedUseless = true,
-    interrupts = {
-        movement = true,
-        combat = true,
-        externalBump = true,
-        abstract = true,
-    },
-})
 
 Scenes.Register("suicide.handgun", {
     label = "Suicide (Handgun 1)",

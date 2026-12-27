@@ -180,18 +180,37 @@ return function(Input, Internal, Support)
         local reg = PNC and PNC.Registry or nil
         local body = reg and type(reg.GetLiveZombie) == "function"
             and reg.GetLiveZombie(context.npcID) or nil
+        if not body and PNC and PNC.ClientPresenceSync then
+            local sync = PNC.ClientPresenceSync
+            local cached = sync.BodyByID and sync.BodyByID[tostring(context.npcID)] or nil
+            if cached and cached ~= false then
+                body = cached
+            elseif type(sync.ResolveBodyForNPC) == "function" then
+                local snaps = PNC.Network and PNC.Network.ClientState
+                    and PNC.Network.ClientState.snapshots or nil
+                body = sync.ResolveBodyForNPC(context.npcID, snaps and snaps[tostring(context.npcID)] or nil)
+            end
+        end
+        local viewCtx = view and view.spec and view.spec.context or nil
+        local rel = viewCtx and (
+            (viewCtx.actorConversationContext and viewCtx.actorConversationContext.relationship)
+            or viewCtx.relationship
+        ) or nil
+        local affinity = type(rel) == "table"
+            and (tonumber(rel.approval) or tonumber(rel.affinity))
+            or nil
         local accepted, detail = bridge.Perform(
             context.npcID,
             body,
             {
                 choreographyEvent = eventName,
-                choreographyContext = { hasPlayer = true },
+                choreographyContext = { hasPlayer = true, affinity = affinity },
             },
             {
                 view = view,
+                affinity = affinity,
                 channel = view and view.spec and view.spec.channel or nil,
-                channelMedium = view and view.spec and view.spec.context
-                    and view.spec.context.conversationMode or "in_person",
+                channelMedium = viewCtx and viewCtx.conversationMode or "in_person",
             }
         )
         local output = {

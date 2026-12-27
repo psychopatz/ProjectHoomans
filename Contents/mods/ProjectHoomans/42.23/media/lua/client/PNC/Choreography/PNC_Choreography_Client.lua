@@ -98,7 +98,7 @@ local function request(action, payload)
 end
 
 function Client.Start(blueprintID, npcID, loopEnabled, definition,
-    actorBindings)
+    actorBindings, gameplayOwned)
     State.error = nil
     State.status = "requesting"
     if State.snapshot and State.snapshot.preview
@@ -116,6 +116,7 @@ function Client.Start(blueprintID, npcID, loopEnabled, definition,
         actors = type(actorBindings) == "table" and actorBindings or nil,
         loop = loopEnabled == true,
         definition = type(definition) == "table" and definition or nil,
+        gameplayOwned = gameplayOwned == true,
     })
 end
 
@@ -265,6 +266,10 @@ function Client.Stop()
         end
     end
     Client.StopPreview()
+    local bridge = Opera.ConversationBridge
+    if bridge and type(bridge.OnSessionFinished) == "function" then
+        bridge.OnSessionFinished(snapshot)
+    end
     if accepted then
         return accepted, result
     end

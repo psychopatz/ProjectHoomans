@@ -109,12 +109,42 @@ end
 
 -- Register ProjectHoomans live-body sink with Core's Performance Pipeline so
 -- in-person PH conversations spatialize audio onto the live 3D body and run
--- safe body gestures instead of duplicating portrait audio.
+-- safe body gestures / paired Puppet Opera through ONE single path (SP + MP).
+local MAX_SEEN_EVENT_IDS = 64
+local SEEN_EVENT_IDS = {}
+
+local function markSeenEvent(eventID)
+    local key = tostring(eventID or "")
+    if key == "" then return true end
+    if SEEN_EVENT_IDS[key] ~= nil then return false end
+    local now = PNC and PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0
+    SEEN_EVENT_IDS[key] = now
+    local count = 0
+    local oldestKey
+    local oldestAt
+    for k, at in pairs(SEEN_EVENT_IDS) do
+        count = count + 1
+        if oldestAt == nil or (tonumber(at) or 0) < oldestAt then
+            oldestKey = k
+            oldestAt = tonumber(at) or 0
+        end
+    end
+    if count > MAX_SEEN_EVENT_IDS and oldestKey then
+        SEEN_EVENT_IDS[oldestKey] = nil
+    end
+    return true
+end
+
+function Voice.ResetSeenEvents()
+    SEEN_EVENT_IDS = {}
+end
+
 local Pipeline = PsychopatzCore and PsychopatzCore.Performance
     and PsychopatzCore.Performance.Pipeline or nil
 if Pipeline and type(Pipeline.RegisterBodySink) == "function" then
     Pipeline.RegisterBodySink("ProjectHoomans", {
         priority = 100,
+        supportsRemoteCommand = true,
         resolveBody = function(actorID)
             local sync = PNC and PNC.ClientPresenceSync or nil
             if sync and sync.BodyByID then
@@ -127,29 +157,49 @@ if Pipeline and type(Pipeline.RegisterBodySink) == "function" then
             end
             return nil
         end,
-        performBody = function(actorID, body, cue)
-            if not body or type(cue) ~= "table" then return false end
+        performBody = function(actorID, body, cue, ctx)
+            if type(cue) ~= "table" then return false end
             local animID = cue.bodyAnim or cue.anim
             if not animID or animID == "" then return false end
             local Pres = PNC and PNC.PresentationAnimations or nil
-            if Pres and type(Pres.Request) == "function" then
-                local reg = PNC and PNC.Registry or nil
-                local record = reg and type(reg.Get) == "function" and reg.Get(actorID) or nil
-                if not record then
-                    record = {
-                        id = actorID,
-                        presenceState = PNC and PNC.Const and PNC.Const.PRESENCE_LIVE or "live",
-                        alive = true,
-                        zombie = body,
-                    }
-                end
-                local ok, res = pcall(Pres.Request, record, body, animID, {
-                    reason = "core_performance_pipeline",
-                    durationMs = cue.durationMs or 2200,
-                })
-                if ok and res == true then return true end
+            if not Pres or type(Pres.Get) ~= "function" then return false end
+            local def = Pres.Get(animID)
+            if not def then return false end
+
+            local eventID = type(ctx) == "table" and tostring(ctx.eventID or "") or ""
+            if eventID ~= "" and not markSeenEvent(eventID) then
+                return false
             end
-            return false
+
+            -- Dedicated MP client-only: forward to authoritative server command handler.
+            local core = PNC and PNC.Core or nil
+            if core and type(core.IsClientOnly) == "function" and core.IsClientOnly() then
+                if not sendClientCommand then return false end
+                local const = PNC and PNC.Const or nil
+                if not const then return false end
+                sendClientCommand(
+                    const.MODULE,
+                    const.CMD_NPC_PRESENTATION_ANIMATION,
+                    {
+                        id = tostring(actorID),
+                        animationID = def.id,
+                        eventID = eventID,
+                        token = type(ctx) == "table" and ctx.conversationToken or nil,
+                    }
+                )
+                return true
+            end
+
+            if not body or type(Pres.Request) ~= "function" then return false end
+            local reg = PNC and PNC.Registry or nil
+            local record = reg and type(reg.Get) == "function" and reg.Get(actorID) or nil
+            if not record then return false end
+            local ok, res = pcall(Pres.Request, record, body, def.id, {
+                eventID = eventID ~= "" and eventID or nil,
+                reason = "conversation_delivery",
+                durationMs = cue.durationMs or def.durationMs or 2200,
+            })
+            return ok and res == true
         end,
         performChoreography = function(actorID, body, cue, ctx)
             local bridge = PNC and PNC.Choreography and PNC.Choreography.ConversationBridge or nil
