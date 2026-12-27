@@ -261,7 +261,7 @@ end
 function Safety.GetDangerRadius()
     return math.max(
         1,
-        tonumber(settingsValue("conversationDangerRadius", 8.0)) or 8.0
+        tonumber(settingsValue("conversationDangerRadius", 10.0)) or 10.0
     )
 end
 
@@ -341,69 +341,25 @@ function Safety.HasDanger(
     local ignoredTalkingTarget = hostileTalkingTarget or passiveTalkingTarget
     if (runtime.target ~= nil and not ignoredTalkingTarget)
         or (runtime.attackAction ~= nil and not hostileTalkingTarget)
-        -- Presentation/injury holds are not proof of a live threat.  A
-        -- drawn weapon, recent wound, or bleeding state must not keep dialogue
-        -- unsafe after target/attack authority has cleared.
     then
         return true
     end
-    local cell = getCell and getCell() or nil
     radius = tonumber(radius) or Safety.GetDangerRadius()
-    local radiusSq = radius * radius
-    local spatial = PNC.SpatialIndex
-    local indexed = spatial and spatial.QueryZombies
-        and player and player.getX and player.getY
-        and spatial.QueryZombies(player:getX(), player:getY(), radius)
-        or nil
-    local function candidateIsDanger(candidate)
-        local hostile
-        local candidateRecord
-        hostile, candidateRecord = managedCandidateIsEnemy(
-            candidate,
-            record,
-            npcID
-        )
-        if candidate ~= zombie
-            and alive(candidate)
-            and (
-                distanceSq(candidate, player) <= radiusSq
-                or distanceSq(candidate, zombie) <= radiusSq
-            )
-            and hostile == true
-            and candidateTargetsConversation(
-                candidate,
-                candidateRecord,
-                player,
-                zombie,
-                npcID
-            )
-        then
-            return true
-        end
-        return false
+    -- Reuse Core's single cached PerceptionCache ThreatSnapshot (zero duplicate scans!)
+    local pCache = PsychopatzCore and PsychopatzCore.PerceptionCache or nil
+    if not pCache then
+        local okP, loadedP = pcall(require, "PsychopatzCore/World/PsychopatzPerceptionCache")
+        if okP and type(loadedP) == "table" then pCache = loadedP end
     end
-    if type(indexed) == "table" then
-        for _, candidate in ipairs(indexed) do
-            if candidateIsDanger(candidate) then return true end
-        end
-        return false
-    end
-    local envSvc = PsychopatzCore and PsychopatzCore.Environment or nil
-    if envSvc and type(envSvc.GetNearbyThreat) == "function" then
-        local hasThreat = envSvc.GetNearbyThreat(player, {
-            radius = radius,
-            maxScan = 128,
-            filter = candidateIsDanger,
-            stopOnFirst = true,
+    if pCache and type(pCache.GetThreatSnapshot) == "function" then
+        local snap = pCache.GetThreatSnapshot(player, {
+            dangerRadius = radius,
+            speakerNPC = zombie,
+            speakerID = npcID,
+            speakerRecord = record,
+            allowHostileParley = allowTalkingHostile == true,
         })
-        return hasThreat == true
-    end
-    local list = cell and cell.getZombieList
-        and cell:getZombieList() or nil
-    if not list then return false end
-    local count = math.min(list:size(), 128)
-    for index = 0, count - 1 do
-        if candidateIsDanger(list:get(index)) then return true end
+        return snap ~= nil and (snap.approaching == true or snap.panic == true)
     end
     return false
 end

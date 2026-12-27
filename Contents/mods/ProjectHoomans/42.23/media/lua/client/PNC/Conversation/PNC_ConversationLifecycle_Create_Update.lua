@@ -27,7 +27,17 @@ local function update(view, spec, state)
     local safetyChecked = false
     if time >= (tonumber(state.nextSafetyCheckAt) or 0) then
         state.nextSafetyCheckAt = time + 180
-        state.cachedSafetyReason = Safety.Check(spec)
+        local reason = Safety.Check(spec)
+        -- When Core's unified DangerGuard is managing the active Full Conversation /
+        -- Trade UI, let DangerGuard own the 3-second NPC heads-up warning + countdown
+        -- instead of silently instant-closing on the first frame.
+        local dg = PsychopatzCore and PsychopatzCore.UI and PsychopatzCore.UI.DangerGuard or nil
+        if reason == "danger" and dg and type(dg.HasOpenGuardedSurface) == "function"
+            and dg.HasOpenGuardedSurface() == true
+        then
+            reason = nil
+        end
+        state.cachedSafetyReason = reason
         safetyChecked = true
     end
     if safetyChecked

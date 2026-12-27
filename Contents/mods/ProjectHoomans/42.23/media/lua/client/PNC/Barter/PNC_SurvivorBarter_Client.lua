@@ -91,7 +91,10 @@ local function ensureWindow(snapshot)
             conversationHost = convoHost,
             portraitSpec = convoView and convoView.spec and convoView.spec.portrait or nil,
             character = convoView and convoView.spec and convoView.spec.character or nil,
-            onClose = function()
+            onClose = function(_stats, closeOpts)
+                if type(closeOpts) == "table" and closeOpts.suppressResume == true then
+                    return
+                end
                 if convo and type(convo.Resume) == "function" and convo.instance then
                     convo.Resume()
                 end

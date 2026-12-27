@@ -83,10 +83,65 @@ local function candidateNow(value)
     return 0
 end
 
--- The spatial index remains the storage/query primitive. This is the single
--- perception-owned boundary used by hazard, combat, defense, stealth, and
--- frame consumers. Callers retain their own domain filtering; this cache only
--- shares the bounded candidate list and never makes a gameplay decision.
+local okCoreCache, CorePerceptionCache = pcall(require, "PsychopatzCore/World/PsychopatzPerceptionCache")
+if not okCoreCache or type(CorePerceptionCache) ~= "table" then CorePerceptionCache = nil end
+
+if CorePerceptionCache then
+    if type(CorePerceptionCache.RegisterCandidateProvider) == "function" then
+        CorePerceptionCache.RegisterCandidateProvider("projecthoomans.spatial_index", function(x, y, radius, outBuffer)
+            local sp = PNC.SpatialIndex
+            if sp and type(sp.QueryZombies) == "function" then
+                return sp.QueryZombies(x, y, radius, outBuffer)
+            end
+            return nil
+        end, 100)
+    end
+    if type(CorePerceptionCache.RegisterEntityClassifier) == "function" then
+        CorePerceptionCache.RegisterEntityClassifier("projecthoomans.entity_classifier", function(candidate, ctx)
+            if not candidate then return "ignore" end
+            if Perception.IsActualZombieBody(candidate) then
+                return "zombie"
+            end
+            local registry = PNC.Registry
+            local candRec = registry and type(registry.FindRecordByZombie) == "function"
+                and registry.FindRecordByZombie(candidate) or nil
+            if candRec then
+                local speakerID = type(ctx) == "table" and ctx.speakerID or nil
+                if speakerID and tostring(candRec.id or "") == tostring(speakerID) then
+                    return "ignore"
+                end
+                local speakerRec = type(ctx) == "table" and ctx.speakerRecord or nil
+                local rels = PNC.Relationships
+                if speakerRec and rels and type(rels.AreNPCsEnemies) == "function"
+                    and rels.AreNPCsEnemies(speakerRec, candRec) == true
+                then
+                    return "hostile_npc"
+                end
+                if candRec.hostileToPlayer == true
+                    or (type(candRec.hostility) == "table" and candRec.hostility.attackPlayers == true)
+                then
+                    return "hostile_npc"
+                end
+                return "friendly_npc"
+            end
+            local md = candidate.getModData and candidate:getModData() or nil
+            local managedID = md and md.PNC_UUID or nil
+            if managedID then
+                local snaps = PNC.Network and PNC.Network.ClientState and PNC.Network.ClientState.snapshots or nil
+                local snap = snaps and snaps[tostring(managedID)] or nil
+                if snap and type(snap.hostility) == "table" and snap.hostility.attackPlayers == true then
+                    return "hostile_npc"
+                end
+                return "friendly_npc"
+            end
+            return "zombie"
+        end, 100)
+    end
+end
+
+-- The spatial index remains the storage/query primitive. Delegates directly to
+-- PsychopatzCore.PerceptionCache so ProjectHoomans, DynamicTrading, SquadStage,
+-- DangerGuard, and future mods share ONE single zero-alloc candidate cache.
 function Perception.GetZombieCandidatesAt(
     x,
     y,
@@ -97,109 +152,25 @@ function Perception.GetZombieCandidatesAt(
     reuseDistance,
     now
 )
-    local cache = Perception.CandidateCache
-    local keys = Perception.CandidateCacheKeys
-    local scope = tostring(cacheKey or "default")
-    local bucket = cache[scope]
-    local entry
-    local candidateNowValue = candidateNow(now)
-    local distanceSq
-    local reuseSq
-    local queryRadius
-    local candidates
-    local maxScopes
-    local i
-    x = tonumber(x) or 0
-    y = tonumber(y) or 0
-    z = tonumber(z) or 0
-    radius = math.max(0, tonumber(radius) or 0)
-    ttl = math.max(
+    local ttlVal = math.max(
         0,
         tonumber(ttl) or tonumber(Const.PERCEPTION_CANDIDATE_CACHE_MS) or 100
     )
-    reuseDistance = math.max(0, tonumber(reuseDistance) or 0)
-    reuseSq = reuseDistance * reuseDistance
-
-    if bucket then
-        for i = 1, #bucket do
-            entry = bucket[i]
-            if entry
-                and candidateNowValue < (tonumber(entry.expiresAt) or 0)
-                and (tonumber(entry.radius) or 0) >= radius
-                and math.abs((tonumber(entry.z) or z) - z) < 1
-            then
-                distanceSq = Core.DistanceSq(
-                    tonumber(entry.x) or x,
-                    tonumber(entry.y) or y,
-                    x,
-                    y
-                )
-                if distanceSq <= reuseSq then
-                    if Diagnostics and Diagnostics.Increment then
-                        Diagnostics.Increment(
-                            "Perception.CandidateSnapshot.CacheHits"
-                        )
-                    end
-                    return entry.candidates, true
-                end
-            end
+    local nowVal = candidateNow(now)
+    if CorePerceptionCache and type(CorePerceptionCache.GetZombieCandidatesAt) == "function" then
+        local candidates, hit = CorePerceptionCache.GetZombieCandidatesAt(
+            x, y, z, radius, cacheKey, ttlVal, reuseDistance, nowVal
+        )
+        if Diagnostics and Diagnostics.Increment then
+            Diagnostics.Increment(hit and "Perception.CandidateSnapshot.CacheHits"
+                or "Perception.CandidateSnapshot.Queries")
         end
+        return candidates, hit
     end
-
     if not Spatial or type(Spatial.QueryZombies) ~= "function" then
         return {}, false
     end
-
-    if not bucket then
-        maxScopes = math.max(
-            1,
-            math.floor(
-                tonumber(Const.PERCEPTION_CANDIDATE_CACHE_MAX) or 128
-            )
-        )
-        if #keys >= maxScopes then
-            cache[keys[1]] = nil
-            table.remove(keys, 1)
-        end
-        bucket = {}
-        cache[scope] = bucket
-        keys[#keys + 1] = scope
-    end
-
-    queryRadius = radius + reuseDistance
-    local recycledEntry = nil
-    local outBuf = nil
-    if #bucket >= 2 then
-        recycledEntry = bucket[1]
-        bucket[1] = bucket[2]
-        outBuf = type(recycledEntry) == "table" and type(recycledEntry.candidates) == "table"
-            and recycledEntry.candidates or nil
-    end
-    candidates = Spatial.QueryZombies(x, y, queryRadius, outBuf) or {}
-    if recycledEntry then
-        entry = recycledEntry
-        entry.x = x
-        entry.y = y
-        entry.z = z
-        entry.radius = queryRadius
-        entry.candidates = candidates
-        entry.expiresAt = candidateNowValue + ttl
-        bucket[2] = entry
-    else
-        entry = {
-            x = x,
-            y = y,
-            z = z,
-            radius = queryRadius,
-            candidates = candidates,
-            expiresAt = candidateNowValue + ttl,
-        }
-        bucket[#bucket + 1] = entry
-    end
-    if Diagnostics and Diagnostics.Increment then
-        Diagnostics.Increment("Perception.CandidateSnapshot.Queries")
-    end
-    return candidates, false
+    return Spatial.QueryZombies(tonumber(x) or 0, tonumber(y) or 0, math.max(0, tonumber(radius) or 0)) or {}, false
 end
 
 require "PNC/Core/Perception/PNC_Perception/ThreatHistory"

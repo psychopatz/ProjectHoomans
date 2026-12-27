@@ -1,5 +1,7 @@
 local Scene = PNC.ConversationScene
 local Internal = Scene.Internal
+local zombieQueryBuf = {}
+local npcQueryBuf = {}
 
 local function recordTargetsConversation(candidate, record, player, zombie)
     local runtime = candidate and candidate.runtime or {}
@@ -53,7 +55,7 @@ local function hasZombieThreat(
         return false
     end
     candidates = spatial.QueryZombies(
-        player:getX(), player:getY(), radius
+        player:getX(), player:getY(), radius, zombieQueryBuf
     )
     for index = 1, #candidates do
         candidate = candidates[index]
@@ -87,7 +89,8 @@ local function hasNPCThreat(
     candidates = spatial.QueryNPCs(
         tonumber(record.x) or zombie and zombie:getX() or 0,
         tonumber(record.y) or zombie and zombie:getY() or 0,
-        radius
+        radius,
+        npcQueryBuf
     )
     for index = 1, #candidates do
         candidate = candidates[index]
