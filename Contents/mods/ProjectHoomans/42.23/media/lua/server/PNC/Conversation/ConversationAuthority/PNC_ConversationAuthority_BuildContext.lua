@@ -137,6 +137,11 @@ function Authority.BuildContext(player, record, token)
     context.historyLookup = function(subjectID, scope)
         return History.Get(subjectID, { scope = scope }, context)
     end
+    local rh = PsychopatzCore and PsychopatzCore.Conversation
+        and PsychopatzCore.Conversation.RepeatHistory or nil
+    if rh and type(rh.SyncPairToPlayer) == "function" and player and record and record.id then
+        pcall(rh.SyncPairToPlayer, player, context.characterUUID, record.id, context.worldAgeHours)
+    end
     context.blockValidator = function(block)
         return TextCatalog.EnsureSource(
             block.textSource,

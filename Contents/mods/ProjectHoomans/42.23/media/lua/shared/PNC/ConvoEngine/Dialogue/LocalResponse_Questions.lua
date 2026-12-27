@@ -18,6 +18,42 @@ require "PNC/ConvoEngine/Dialogue/LocalResponse_Questions_Context"
 require "PNC/ConvoEngine/Dialogue/LocalResponse_Questions_Conversation"
 require "PNC/ConvoEngine/Dialogue/LocalResponse_Questions_Whereabouts"
 
+local function checkAndCommitStaticRepeat(subjectID, topicName, policy, context)
+    if type(context) ~= "table" or (not context.npcID and not context.actorID) then
+        return nil
+    end
+    local rh = PsychopatzCore and PsychopatzCore.Conversation
+        and PsychopatzCore.Conversation.RepeatHistory or nil
+    if not rh or type(rh.Check) ~= "function" or type(rh.Commit) ~= "function" then
+        return nil
+    end
+    local allowed = rh.Check(subjectID, policy, context)
+    rh.Commit(subjectID, policy, context, topicName)
+    if not allowed and context.enforceRepeatReply == true then
+        pcall(require, "PsychopatzCore/Dialogue/Social/repeat_topic")
+        local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+        local rel = type(context.relationship) == "table" and context.relationship or {}
+        local app = tonumber(rel.approval) or 0
+        local ff = (app <= -15 and "aversive") or (app >= 20 and "positive") or "neutral"
+        local text = (dlg and type(dlg.Select) == "function" and dlg.HasPool("core.social.repeat_topic"))
+            and dlg.Select("core.social.repeat_topic", {
+                actorID = tostring(context.npcID or context.actorID or "npc"),
+                topic = topicName,
+                feelingFamily = ff,
+            }) or "Nothing new on that since you asked earlier."
+        return {
+            templateID = "core.social.repeat_topic." .. tostring(topicName),
+            fallback = text,
+            sourcePoolID = "core.social.repeat_topic",
+            dialogueAct = "FACT_ANSWER",
+            topic = topicName,
+            isRepeat = true,
+            selectionSource = "core_repeat_history",
+        }
+    end
+    return nil
+end
+
 return function(ir, state, context)
     if type(ir) ~= "table" then return nil end
     local world = type(context) == "table" and context.worldContext or nil
@@ -28,7 +64,12 @@ return function(ir, state, context)
     end
     if ir.subject == "TIME" then return Internal.ResolveTime(world, context) end
     if ir.subject == "DATE" then return Internal.ResolveDate(world) end
-    if ir.subject == "WEATHER" then return Internal.ResolveWeather(world) end
+    if ir.subject == "WEATHER" then
+        local rep = checkAndCommitStaticRepeat("ph:static:weather", "weather",
+            { scope = "pair", oncePerDay = true }, context)
+        if rep then return rep end
+        return Internal.ResolveWeather(world)
+    end
     if ir.subject == "IDENTITY" then
         return Internal.ResolveIdentityQuestion(ir, state, context)
     end
@@ -51,6 +92,9 @@ return function(ir, state, context)
         return Internal.ResolveRelationshipStatus(ir, state, context)
     end
     if ir.subject == "ACTIVITY" then
+        local rep = checkAndCommitStaticRepeat("ph:static:recent_activity", "recent_activity",
+            { scope = "pair", oncePerDay = true }, context)
+        if rep then return rep end
         return Internal.ResolveActivity(ir, state, context)
     end
     if ir.subject == "CONVERSATION_TOPIC"

@@ -57,7 +57,18 @@ function Helpers.setPreviewRequirement(ctx, highlighted, requirement)
     end
 end
 
-function Helpers.buildStoryOpener(storyID, ctx)
+function Helpers.latestGossipKey()
+    local gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+    if gossip and type(gossip.GetRecent) == "function" then
+        local recent = gossip.GetRecent({ limit = 1 })
+        if type(recent) == "table" and recent[1] then
+            return tostring(recent[1].id or recent[1].createdAt or "")
+        end
+    end
+    return nil
+end
+
+function Helpers.buildStoryOpener(storyID, ctx, repeatPolicy)
     return function()
         local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
             and PsychopatzCore.ConvoEngine.DialogueStories or nil
@@ -68,6 +79,13 @@ function Helpers.buildStoryOpener(storyID, ctx)
             and internal.ActiveView(ctx.npcID) or nil
         local sess = view and view.session or nil
         if not sess then return false end
+        if type(repeatPolicy) == "table" then
+            local rh = PsychopatzCore and PsychopatzCore.Conversation
+                and PsychopatzCore.Conversation.RepeatHistory or nil
+            if rh and type(rh.Commit) == "function" then
+                rh.Commit(repeatPolicy.subjectID or ("story:" .. tostring(storyID)), repeatPolicy, ctx, "opened")
+            end
+        end
         local dCtx, tokens
         if internal and type(internal.BuildComposerDialogueContext) == "function" then
             dCtx, tokens = internal.BuildComposerDialogueContext(ctx, { channel = "in_person" })

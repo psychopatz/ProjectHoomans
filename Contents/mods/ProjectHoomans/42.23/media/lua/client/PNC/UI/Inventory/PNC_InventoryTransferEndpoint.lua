@@ -168,7 +168,7 @@ end
 end
 require "PNC/UI/Inventory/PNC_InventoryTransferEndpoint/_NPC"
 do -- [folded from _Trade]
-local CoreTradeEndpoint = require "PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint"
+local CoreTradeEndpoint = require "PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint"
 local Endpoint = PNC.InventoryTransferEndpoint
 
 function Endpoint.Trade(traderID, options)

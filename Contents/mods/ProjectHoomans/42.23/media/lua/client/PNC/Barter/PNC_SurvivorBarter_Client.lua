@@ -9,7 +9,7 @@ PNC.SurvivorBarterClient = PNC.SurvivorBarterClient or {}
 
 local Client = PNC.SurvivorBarterClient
 local TradeRegistry = require "PsychopatzCore/Actors/PsychopatzActorTradeRegistry"
-local TradeEndpoint = require "PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint"
+local TradeEndpoint = require "PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint"
 
 Client.CMD_REQUEST = "SurvivorBarterRequest"
 Client.CMD_COMMIT = "SurvivorBarterCommit"
@@ -44,7 +44,7 @@ end
 local function ensureWindow(snapshot)
     local TradeWindow = PsychopatzCore and PsychopatzCore.UI and PsychopatzCore.UI.TradeWindow or nil
     if not TradeWindow then
-        local ok, mod = pcall(require, "PsychopatzCore/UI/Inventory/PsychopatzTradeWindow")
+        local ok, mod = pcall(require, "PsychopatzCore/UI/Trading/PsychopatzTradeWindow")
         if ok and type(mod) == "table" then TradeWindow = mod end
     end
     if not TradeWindow then return nil end
@@ -75,9 +75,27 @@ local function ensureWindow(snapshot)
     end
 
     if type(TradeWindow.Open) == "function" then
+        local convo = PsychopatzCore and PsychopatzCore.Conversation or nil
+        local convoView = convo and convo.instance or nil
+        local convoHost = (convoView and convoView.host)
+            or (convo and type(convo.GetActiveHost) == "function"
+                and (convo.GetActiveHost(npcID) or convo.GetActiveHost()))
+            or nil
+        if convo and type(convo.Suspend) == "function" and convoView then
+            convo.Suspend({ keepHistory = false })
+        end
         Client.ActiveWindow = TradeWindow.Open(endpoint, {
-            title = "Barter - " .. tostring(snapshot.displayName or "Survivor"),
+            titleName = tostring(snapshot.displayName or "Survivor"),
+            archetypeLabel = "Survivor Barter",
             mode = "barter",
+            conversationHost = convoHost,
+            portraitSpec = convoView and convoView.spec and convoView.spec.portrait or nil,
+            character = convoView and convoView.spec and convoView.spec.character or nil,
+            onClose = function()
+                if convo and type(convo.Resume) == "function" and convo.instance then
+                    convo.Resume()
+                end
+            end,
         })
     end
     return Client.ActiveWindow

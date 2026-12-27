@@ -63,7 +63,7 @@ end
 local function getCoreTradeWindow()
     local ui = PsychopatzCore and PsychopatzCore.UI or nil
     if ui and ui.TradeWindow then return ui.TradeWindow end
-    return require "PsychopatzCore/UI/Inventory/PsychopatzTradeWindow"
+    return require "PsychopatzCore/UI/Trading/PsychopatzTradeWindow"
 end
 
 function InventoryWindow.OpenTrade(npcId, traderID, snapshot, options)

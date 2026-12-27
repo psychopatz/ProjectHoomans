@@ -176,6 +176,7 @@ function RootChoices.Register(options)
             speechAct = "QUESTION",
             topic = "companion",
             suggest = false,
+            choiceRepeat = { scope = "pair", maxUses = 1, subjectID = "ph:who_else" },
             when = function(ctx)
                 return not isHostileContext(ctx) and not isTraderContext(ctx)
             end,
@@ -199,6 +200,11 @@ function RootChoices.Register(options)
                             return {
                                 suppressNextPrompt = true,
                                 response = function()
+                                    local rh = PsychopatzCore and PsychopatzCore.Conversation
+                                        and PsychopatzCore.Conversation.RepeatHistory or nil
+                                    if rh and type(rh.Commit) == "function" then
+                                        rh.Commit("ph:who_else", { scope = "pair", maxUses = 1 }, ctx, "asked")
+                                    end
                                     local r = coreInq.HandleRoster(ctx)
                                     return type(r) == "table" and r.text or r
                                 end,
@@ -252,6 +258,7 @@ function RootChoices.Register(options)
             topic = "bond_checkin",
             storyID = "core.social.bond_checkin",
             suggest = false,
+            choiceRepeat = { scope = "pair", cooldownDays = 3, subjectID = "story:core.social.bond_checkin" },
             when = function(ctx)
                 if isHostileContext(ctx) or isTraderContext(ctx) then return false end
                 local rel = type(ctx.relationship) == "table" and ctx.relationship or nil
@@ -283,7 +290,9 @@ function RootChoices.Register(options)
                 resolve = function(ctx)
                     return {
                         text = { fallback = "How are you holding up, really?", text = "How are you holding up, really?" },
-                        action = buildStoryOpener("core.social.bond_checkin", ctx),
+                        action = buildStoryOpener("core.social.bond_checkin", ctx, {
+                            scope = "pair", cooldownDays = 3, subjectID = "story:core.social.bond_checkin",
+                        }),
                     }
                 end,
             },
@@ -296,6 +305,12 @@ function RootChoices.Register(options)
             topic = "road_news",
             storyID = "core.social.road_news_exchange",
             suggest = false,
+            choiceRepeat = {
+                scope = "pair",
+                oncePerDay = true,
+                subjectID = "story:core.social.road_news_exchange",
+                invalidateKey = Helpers.latestGossipKey,
+            },
             when = function(ctx)
                 if isHostileContext(ctx) or isTraderContext(ctx) then return false end
                 local rel = type(ctx.relationship) == "table" and ctx.relationship or nil
@@ -326,7 +341,12 @@ function RootChoices.Register(options)
                 resolve = function(ctx)
                     return {
                         text = { fallback = "Heard any word from the roads lately?", text = "Heard any word from the roads lately?" },
-                        action = buildStoryOpener("core.social.road_news_exchange", ctx),
+                        action = buildStoryOpener("core.social.road_news_exchange", ctx, {
+                            scope = "pair",
+                            oncePerDay = true,
+                            subjectID = "story:core.social.road_news_exchange",
+                            invalidateKey = Helpers.latestGossipKey,
+                        }),
                     }
                 end,
             },

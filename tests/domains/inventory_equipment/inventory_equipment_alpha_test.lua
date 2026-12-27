@@ -3261,7 +3261,7 @@ T.suite("inventory_equipment.inventory_equipment_alpha", function()
         }, player, {})
         T.equal(#stackedRows, 0, "counted stacks are safely disabled for trade")
 
-        local CoreTradeEndpoint = require "PsychopatzCore/UI/Inventory/PsychopatzTradeEndpoint"
+        local CoreTradeEndpoint = require "PsychopatzCore/UI/Trading/PsychopatzTradeEndpoint"
         local endpoint = CoreTradeEndpoint.New("trader-kestrel", {
             snapshot = {
                 items = {

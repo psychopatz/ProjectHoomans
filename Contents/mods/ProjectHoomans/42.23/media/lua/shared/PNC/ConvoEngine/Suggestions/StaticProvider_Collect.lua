@@ -5,6 +5,24 @@ local ABOUT_YOU_FACET_IDS = {
     ["question.identity_nickname"] = true,
     ["question.identity_surname"] = true,
     ["question.identity_faction"] = true,
+    ["question.identity_occupation"] = true,
+}
+
+local function latestGossipInvalidateKey()
+    local gossip = PsychopatzCore and PsychopatzCore.Gossip or nil
+    if gossip and type(gossip.GetRecent) == "function" then
+        local recent = gossip.GetRecent({ limit = 1 })
+        if type(recent) == "table" and recent[1] then
+            return tostring(recent[1].id or recent[1].createdAt or "")
+        end
+    end
+    return nil
+end
+
+local STATIC_BUTTON_REPEAT_POLICIES = {
+    ["question.weather"] = { scope = "pair", oncePerDay = true, subjectID = "ph:static:weather" },
+    ["question.recent_activity"] = { scope = "pair", oncePerDay = true, subjectID = "ph:static:recent_activity" },
+    ["question.gossip"] = { scope = "pair", oncePerDay = true, subjectID = "ph:static:gossip", invalidateKey = latestGossipInvalidateKey },
 }
 
 return function(Provider, Identity, Context, hubCandidate, IdentityAlias)
@@ -14,6 +32,15 @@ return function(Provider, Identity, Context, hubCandidate, IdentityAlias)
         end
         if ABOUT_YOU_FACET_IDS[definition.id] then
             return false
+        end
+        local repPol = STATIC_BUTTON_REPEAT_POLICIES[definition.id]
+        if repPol then
+            local rh = PsychopatzCore and PsychopatzCore.Conversation
+                and PsychopatzCore.Conversation.RepeatHistory or nil
+            if rh and type(rh.Check) == "function" then
+                local ok = rh.Check(repPol.subjectID, repPol, context)
+                if not ok then return false end
+            end
         end
         return true
     end

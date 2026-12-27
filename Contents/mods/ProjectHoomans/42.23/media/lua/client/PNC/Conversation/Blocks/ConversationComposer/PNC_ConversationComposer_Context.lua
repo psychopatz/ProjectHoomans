@@ -242,7 +242,13 @@ function Composer.BuildContext(
     end
     state.conversationHistory = state.conversationHistory or {}
     state.conversationHistory[npcID] = state.conversationHistory[npcID] or {}
-    context.historyLookup = function(subjectID)
+    context.historyLookup = function(subjectID, scope)
+        local rh = PsychopatzCore and PsychopatzCore.Conversation
+            and PsychopatzCore.Conversation.RepeatHistory or nil
+        if rh and type(rh.Get) == "function" then
+            local found = rh.Get(subjectID, { scope = scope or "pair" }, context)
+            if found ~= nil then return found end
+        end
         return state.conversationHistory[npcID][tostring(subjectID or "")]
     end
     context.actorConversationContext = ActorConversationContext.Build(context)
