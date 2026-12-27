@@ -70,6 +70,20 @@ Dialogue.Define({
                 },
             },
             {
+                id = "ph_dep_warn_sad",
+                when = { feeling = "sad" },
+                lines = {
+                    "Hate seeing it come to this... if I walk out, I'm not coming back.",
+                },
+            },
+            {
+                id = "ph_dep_warn_angry",
+                when = { feeling = "angry" },
+                lines = {
+                    "Go ahead - confirm it and watch how fast I walk out that gate.",
+                },
+            },
+            {
                 id = "ph_dep_warn_default",
                 tier = "fallback",
                 lines = {
@@ -121,6 +135,20 @@ Dialogue.Define({
                 },
             },
             {
+                id = "ph_dep_conf_sad",
+                when = { feeling = "sad" },
+                lines = {
+                    "Alright... take care of the rest of them. I'm heading out.",
+                },
+            },
+            {
+                id = "ph_dep_conf_angry",
+                when = { feeling = "angry" },
+                lines = {
+                    "Fine. Done taking orders here anyway - don't follow me.",
+                },
+            },
+            {
                 id = "ph_dep_conf_default",
                 tier = "fallback",
                 lines = {
@@ -141,7 +169,7 @@ Dialogue.Define({
             },
             {
                 id = "ph_dep_rej_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "Easy now - you don't even have the call to dismiss me right now.",
                     "Relax, I'm not going anywhere on that say-so.",
@@ -149,7 +177,7 @@ Dialogue.Define({
             },
             {
                 id = "ph_dep_rej_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "Who put you in charge of me? Save your breath.",
                     "You don't run this outfit and you don't get to send me packing.",
@@ -212,6 +240,20 @@ Dialogue.Define({
                 },
             },
             {
+                id = "ph_rec_acc_grateful",
+                when = { feeling = "grateful" },
+                lines = {
+                    "After how you've looked out for me? I'm with you all the way.",
+                },
+            },
+            {
+                id = "ph_rec_acc_afraid",
+                when = { feeling = "afraid" },
+                lines = {
+                    "Safer with your crew than dying alone out here - I'm in.",
+                },
+            },
+            {
                 id = "ph_rec_acc_default",
                 tier = "fallback",
                 lines = {
@@ -240,7 +282,7 @@ Dialogue.Define({
             },
             {
                 id = "ph_rec_rej_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "I like you, truly, I'm just not ready to uproot everything today.",
                     "Give me a little more time - ask again once things settle down.",
@@ -248,7 +290,7 @@ Dialogue.Define({
             },
             {
                 id = "ph_rec_rej_neg",
-                when = { stance = "negative" },
+                when = { feelingFamily = "aversive" },
                 lines = {
                     "Not a chance I'm taking orders from you. Drop it.",
                     "Find somebody else to follow you into a mess.",
@@ -318,8 +360,15 @@ Dialogue.Define({
         -- ====================================================================
         ["social.settlement_admission.accepted"] = {
             {
+                id = "ph_settle_adm_grateful",
+                when = { feeling = "grateful" },
+                lines = {
+                    "Thank god - you just gave me a real shot at surviving this. I'll earn every meal.",
+                },
+            },
+            {
                 id = "ph_settle_adm_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "Thank you - having solid walls and people I can trust means everything right now.",
                     "I won't let you regret this. Tell me where I can help around the settlement.",
@@ -338,7 +387,7 @@ Dialogue.Define({
         ["social.ambient_visit.accepted"] = {
             {
                 id = "ph_visit_acc_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "Appreciate the hospitality. Good to catch a breather somewhere safe.",
                     "Thanks - I'll stay out of the way and help keep watch while I'm here.",
@@ -359,6 +408,11 @@ Dialogue.Define({
         -- ====================================================================
         ["social.ceasefire.accepted"] = {
             {
+                id = "ph_cease_acc_susp",
+                when = { feeling = "suspicious" },
+                lines = { "Truce for now - try anything funny and I'm shooting first." },
+            },
+            {
                 id = "ph_cease_acc_default",
                 tier = "fallback",
                 lines = {
@@ -369,6 +423,11 @@ Dialogue.Define({
         },
 
         ["social.ceasefire.rejected"] = {
+            {
+                id = "ph_cease_rej_angry",
+                when = { feeling = "angry" },
+                lines = { "Not a chance - you started this, now deal with it!" },
+            },
             {
                 id = "ph_cease_rej_default",
                 tier = "fallback",
@@ -383,6 +442,11 @@ Dialogue.Define({
         -- GIFTS & GIFT PREFERENCES
         -- ====================================================================
         ["social.gift.offer"] = {
+            {
+                id = "ph_gift_offer_flirty",
+                when = { feeling = "flirty", giftVariant = "single" },
+                lines = { "Saw {giftItemName} and thought of you - here, take it." },
+            },
             {
                 id = "ph_gift_offer_single",
                 when = { giftVariant = "single" },
@@ -458,8 +522,13 @@ Dialogue.Define({
                 },
             },
             {
+                id = "ph_gift_disgust",
+                when = { feeling = "disgust" },
+                lines = { "Ugh - keep that to yourself, I don't want it." },
+            },
+            {
                 id = "ph_gift_general_warm",
-                when = { stance = "positive" },
+                when = { feelingFamily = "positive" },
                 lines = {
                     "Thanks - I really appreciate you looking out for me.",
                     "That helps a lot. Thank you.",
@@ -476,6 +545,11 @@ Dialogue.Define({
         },
 
         ["social.gift.preference"] = {
+            {
+                id = "ph_gpref_happy",
+                when = { feelingFamily = "positive", giftDisposition = "like" },
+                lines = { "Oh yeah, love finding those - always worth keeping." },
+            },
             {
                 id = "ph_gpref_like",
                 when = { giftDisposition = "like" },

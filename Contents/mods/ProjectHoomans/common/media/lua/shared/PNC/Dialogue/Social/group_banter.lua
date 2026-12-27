@@ -49,6 +49,16 @@ local groupVariants = {
         },
     },
     {
+        id = "gb_feeling_sad",
+        when = { feeling = "sad" },
+        lines = { "Hard day to keep spirits up... glad we're still sticking together." },
+    },
+    {
+        id = "gb_feeling_happy",
+        when = { feelingFamily = "positive" },
+        lines = { "Good crew to have around - makes even Knox County bearable." },
+    },
+    {
         id = "gb_default",
         tier = "fallback",
         lines = { "Stay close and keep your eyes open." },
@@ -280,7 +290,8 @@ Dialogue.Define({
             { id = "mun_sunset", when = { topic = "reminisce_sunset" }, lines = { "Miss sitting on the porch watching the sunset without checking for walkers." } },
             { id = "mun_comforts", when = { topic = "reminisce_comforts" }, lines = { "Funny what you miss - I'd trade half my pack for a hot shower and a cold soda." } },
             { id = "mun_music", when = { topic = "reminisce_music" }, lines = { "Every old car I pass, I half expect some late-night rock station to kick on." } },
-            { id = "mun_belief_warm", when = { topic = "personal_belief", stance = "positive" }, lines = { "Still think people are worth saving, even after everything we've seen." } },
+            { id = "mun_belief_warm", when = { topic = "personal_belief", feelingFamily = "positive" }, lines = { "Still think people are worth saving, even after everything we've seen." } },
+            { id = "mun_sad", when = { feeling = "sad" }, lines = { "Some nights the quiet gets way too loud out here." } },
             { id = "mun_belief_prag", when = { topic = "personal_belief" }, lines = { "Out here you make it by watching your own back first and trusting slow." } },
             { id = "mun_food", when = { topic = "mundane_food" }, lines = { "If I eat one more cold can of beans out of the tin, I might lose my mind." } },
             { id = "mun_default", tier = "fallback", lines = { "Feet are killing me - feels like we walked half of Knox County this week." } },
@@ -289,12 +300,14 @@ Dialogue.Define({
         ["semantic.banter.mundane.followup"] = {
             { id = "munf_sunset", when = { topic = "reminisce_sunset" }, lines = { "Used to be my favorite part of the day - quiet air, orange sky, nowhere to be." } },
             { id = "munf_comforts", when = { topic = "reminisce_comforts" }, lines = { "You don't realize how much the little things kept you sane until they're gone." } },
-            { id = "munf_belief_warm", when = { topic = "personal_belief", stance = "positive" }, lines = { "If we stop looking out for each other, what's the point of surviving at all?" } },
+            { id = "munf_belief_warm", when = { topic = "personal_belief", feelingFamily = "positive" }, lines = { "If we stop looking out for each other, what's the point of surviving at all?" } },
+            { id = "munf_grateful", when = { feeling = "grateful" }, lines = { "Still grateful I'm not facing all this alone." } },
             { id = "munf_belief_prag", when = { topic = "personal_belief" }, lines = { "Seen too many good folks burned assuming a stranger meant well." } },
             { id = "munf_default", tier = "fallback", lines = { "Dry socks and a warm meal are worth more than gold out here." } },
         },
 
         ["group.interjection"] = {
+            { id = "gi_angry", when = { feeling = "angry", requiresTokens = { "floor.speaker_name" } }, lines = { "Enough, {floor.speaker_name} - drop it before this turns ugly!" } },
             { id = "gi_calm", when = { interjectionKind = "calm_down", requiresTokens = { "floor.speaker_name" } }, lines = { "Easy, {floor.speaker_name} - take a breath, no need to snap." } },
             { id = "gi_back", when = { interjectionKind = "back_up", requiresTokens = { "floor.speaker_name" } }, lines = { "I'm with {floor.speaker_name} on this - give us a second." } },
             { id = "gi_concern_inj", when = { interjectionKind = "concern", injured = true, requiresTokens = { "floor.speaker_name" } }, lines = { "Hey {floor.speaker_name}, you look rough - patch up first." } },

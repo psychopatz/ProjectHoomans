@@ -11,7 +11,7 @@ local MAP_MAX = 64
 local ARRAY_MAX = 64
 
 local function normalizeString(value)
-    if value == nil or value == "" then return nil end
+    if value == nil or value == "" or type(value) == "table" then return nil end
     return string.sub(tostring(value), 1, STRING_MAX)
 end
 
@@ -76,7 +76,11 @@ local function normalizeArray(source)
     local value
     if type(source) ~= "table" then return output end
     for index = 1, math.min(#source, ARRAY_MAX) do
-        value = normalizeString(source[index])
+        local entry = source[index]
+        if type(entry) == "table" then
+            entry = entry.fullType or entry.type
+        end
+        value = normalizeString(entry)
         if value then output[#output + 1] = value end
     end
     return output

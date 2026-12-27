@@ -26,6 +26,15 @@ end
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["semantic.world.alarm.react"] = { feelingPolicy = "contextual" },
+        ["semantic.world.chopper.react"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.flee"] = { feelingPolicy = "contextual" },
+        ["semantic.world.toll.demand"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.surrender"] = { feelingPolicy = "contextual" },
+        ["semantic.world.territory.arrival"] = { feelingPolicy = "contextual" },
+        ["semantic.world.base.setup"] = { feelingPolicy = "contextual" },
+    },
     pools = {
         ["semantic.world.alarm.react"] = {
             r("wc_al_open_l", "house_alarm_open", {
@@ -58,6 +67,8 @@ Dialogue.Define({
                 "Looks clear on my side for now.",
                 "Let's breathe and keep moving smart.",
             }),
+            { id = "wc_al_afr", when = { feeling = "afraid" }, lines = { "That siren's deafening - run before the whole block pours in!" } },
+            { id = "wc_al_ang", when = { feeling = "angry" }, lines = { "Damn burglar alarm - move fast before we're knee-deep in rotters!" } },
             { id = "wc_al_def", tier = "fallback", lines = { "That alarm's going to draw trouble - stay sharp!" } },
         },
 
@@ -87,6 +98,8 @@ Dialogue.Define({
                 "Back to business - watch the corners.",
                 "Next time I hear blades, straight indoors.",
             }),
+            { id = "wc_ch_afr", when = { feeling = "afraid" }, lines = { "Get indoors right now - that bird's dragging the whole county on us!" } },
+            { id = "wc_ch_ang", when = { feeling = "angry" }, lines = { "Damn chopper circling like a vulture - off the street, now!" } },
             { id = "wc_ch_def", tier = "fallback", lines = { "Helicopter noise - keep low and stay under cover!" } },
         },
 
@@ -100,6 +113,8 @@ Dialogue.Define({
             r("wc_fl_spr", "flee_spared_open", { "Running - don't shoot! I'm gone for good!", "Hands clear - clearing out!" }, { tier = "override" }),
             r("wc_fl_brk", "flee_morale_break_open", { "Too hot - bail out!", "Not worth dying over - I'm out!" }, { tier = "override" }),
             r("wc_fl_wit", "flee_witness_reply", { "Look at 'em run! Good riddance.", "Bolting - stay sharp in case they've got friends." }),
+            { id = "wc_fl_afr", when = { feeling = "afraid" }, lines = { "Too many - run, run! Get clear right now!" } },
+            { id = "wc_fl_ang", when = { feeling = "angry" }, lines = { "Tactical retreat - fall back and regroup!" } },
             { id = "wc_fl_def", tier = "fallback", lines = { "Fall back - get out of here!" } },
         },
 
@@ -145,6 +160,8 @@ Dialogue.Define({
             r("wc_tl_zint", "toll_zombie_interrupt_open", { "Deadheads on us! Deal with 'em first - settle this after!" }, { tier = "override" }),
             r("wc_tl_cb", "toll_companion_brave_chime", { "Don't give these rats a dime - give the word and we drop 'em." }),
             r("wc_tl_cc", "toll_companion_cautious_chime", { "They've got the drop on us - maybe just pay or back out." }),
+            { id = "wc_tl_ang", when = { feeling = "angry" }, lines = { "Pay our toll right now or we take it off your corpse!" } },
+            { id = "wc_tl_sus", when = { feeling = "suspicious" }, lines = { "Hands clear of your belt - drop the toll and back off." } },
             { id = "wc_tl_def", tier = "fallback", lines = { "Our turf - pay the toll or turn around!" } },
         },
 
@@ -177,6 +194,8 @@ Dialogue.Define({
             r("wc_sr_ab", "ambush_looter_intimidate_backoff", { "Too much heat! Crew, fall back!" }),
             r("wc_sr_anb", "ambush_neutral_betrayed", { "Wait - don't leave me here! Come back!" }),
             r("wc_sr_anr", "ambush_neutral_rescued_thanks", { "You actually stepped in - I owe you my life! Thank you!" }),
+            { id = "wc_sr_afr", when = { feeling = "afraid" }, lines = { "Please, hold fire! Hands are empty - don't shoot!" } },
+            { id = "wc_sr_gui", when = { feeling = "guilty" }, lines = { "We messed up - dropping weapons, let us leave!" } },
             { id = "wc_sr_def", tier = "fallback", lines = { "Hands up - ceasefire!" } },
         },
 
@@ -196,6 +215,8 @@ Dialogue.Define({
             r("wc_ta_lo", "left_hostile_base_open", { "Clear of their turf. Glad that didn't turn ugly." }),
             r("wc_ta_lr", "left_hostile_base_reply", { "Let's put more distance between us and them." }),
             r("wc_ta_lc", "left_hostile_base_chime", { "Check behind us for a block just in case." }),
+            { id = "wc_ta_sus", when = { feeling = "suspicious" }, lines = { "Claimed turf ahead - watch the rooflines and keep your hands steady." } },
+            { id = "wc_ta_hap", when = { feeling = "happy" }, lines = { "Good seeing a real camp wall ahead - stay sharp on approach." } },
             { id = "wc_ta_def", tier = "fallback", lines = { "Entering claimed territory - stay alert." } },
         },
 
@@ -215,6 +236,8 @@ Dialogue.Define({
             r("wc_bs_rdo", "room_designated_open", { "Proper room set up now. Starting to feel organized." }),
             r("wc_bs_rdr", "room_designated_reply", { "Makes a big difference having a real spot to unwind." }),
             r("wc_bs_rdc", "room_designated_chime", { "Keep expanding like this and nobody'll want to leave." }),
+            { id = "wc_bs_prd", when = { feeling = "proud" }, lines = { "Look at this setup - starting to look like a real fortress!" } },
+            { id = "wc_bs_hap", when = { feeling = "happy" }, lines = { "Feels good putting down roots somewhere solid." } },
             { id = "wc_bs_def", tier = "fallback", lines = { "Base is coming together." } },
         },
     },

@@ -8,6 +8,9 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["semantic.emote.player"] = { feelingPolicy = "utility" },
+    },
     pools = {
         ["semantic.hostile_remark"] = {
             { id = "ph_hr_fed", tier = "override", when = { fed_up = true }, lines = {
@@ -34,11 +37,20 @@ Dialogue.Define({
                 "Whoa - where the hell did that come from?",
                 "Seriously? After everything, you're talking to me like that?",
             } },
-            { id = "ph_hr_warm", when = { stance = "positive" }, lines = {
+            { id = "ph_hr_angry", when = { feeling = "angry" }, lines = {
+                "Say one more word and we're settling this right here.",
+            } },
+            { id = "ph_hr_afraid", when = { feeling = "afraid" }, lines = {
+                "Easy - back off, I'm not looking for a fight with you!",
+            } },
+            { id = "ph_hr_sad", when = { feeling = "sad" }, lines = {
+                "Didn't really need to hear that today... just leave me alone.",
+            } },
+            { id = "ph_hr_warm", when = { feelingFamily = "positive" }, lines = {
                 "Whoa, hold on - what got into you?",
                 "Hey, I thought we were on good terms. Dial it back.",
             } },
-            { id = "ph_hr_neg", when = { stance = "negative" }, lines = {
+            { id = "ph_hr_neg", when = { feelingFamily = "aversive" }, lines = {
                 "Yeah, figured as much from you. Get lost.",
                 "Save it. I've already had enough of your mouth.",
             } },
@@ -50,6 +62,8 @@ Dialogue.Define({
         },
         ["semantic.combat.assault.react"] = {
             { id = "ph_ca_betrayal", when = { assaultKind = "neutral_turned_hostile" }, lines = { "You backstabbing bastard! I wasn't even after you!", "What the hell?! You turned on me - now you're going down!" } },
+            { id = "ph_ca_angry", when = { feeling = "angry" }, lines = { "You just picked the wrong fight - come on then!" } },
+            { id = "ph_ca_afraid", when = { feeling = "afraid" }, lines = { "Stop! Don't hit me - back off!" } },
             { id = "ph_ca_default", tier = "fallback", lines = { "Watch it! Stop swinging!", "Hey! Back off before someone drops!" } },
         },
         ["semantic.threat"] = {
@@ -69,7 +83,13 @@ Dialogue.Define({
                 "Hands where I can see them. Do not test me.",
                 "Take one step back and drop the tough act.",
             } },
-            { id = "ph_th_warm", when = { stance = "positive" }, lines = {
+            { id = "ph_th_afraid", when = { feeling = "afraid" }, lines = {
+                "Whoa, easy! Hands off the weapon - don't do anything crazy!",
+            } },
+            { id = "ph_th_angry", when = { feeling = "angry" }, lines = {
+                "Go ahead and try it - see how fast that goes bad for you.",
+            } },
+            { id = "ph_th_warm", when = { feelingFamily = "positive" }, lines = {
                 "Hold on - are you seriously threatening me right now?",
                 "Back up. I didn't think you'd turn on me like that.",
             } },
@@ -79,7 +99,7 @@ Dialogue.Define({
             } },
         },
         ["semantic.clarify_last"] = {
-            { id = "ph_cl_hostile", when = { stance = "negative" }, lines = {
+            { id = "ph_cl_hostile", when = { feelingFamily = "aversive" }, lines = {
                 "You heard me. Don't play dumb.",
                 "Plain enough the first time. Move along.",
             } },
@@ -91,7 +111,7 @@ Dialogue.Define({
                 "Simple enough - I'm talking straight with you.",
                 "Just laying out how things stand. You looking to trade or chat?",
             } },
-            { id = "ph_cl_warm", when = { stance = "positive" }, lines = {
+            { id = "ph_cl_warm", when = { feelingFamily = "positive" }, lines = {
                 "Just saying it straight - didn't mean anything strange by it.",
                 "Nothing hidden there, just calling it like I see it.",
             } },
@@ -116,7 +136,7 @@ Dialogue.Define({
                 "Didn't copy that clearly on this frequency. Say again, over?",
                 "Static or not, you lost me there - try that again.",
             } },
-            { id = "ph_ac_hostile", when = { stance = "negative" }, lines = {
+            { id = "ph_ac_hostile", when = { feelingFamily = "aversive" }, lines = {
                 "Speak plain or get out of my face.",
                 "No idea what you're on about. Spit it out or leave.",
             } },
@@ -135,7 +155,7 @@ Dialogue.Define({
             { id = "ph_ac_withdrawn", when = { traits = { "Withdrawn" } }, lines = {
                 "Didn't follow. Keep it simple.",
             } },
-            { id = "ph_ac_warm", when = { stance = "positive" }, lines = {
+            { id = "ph_ac_warm", when = { feelingFamily = "positive" }, lines = {
                 "Lost me a bit there - say that another way?",
                 "Not quite sure what you mean, friend. Try me again?",
             } },
@@ -164,6 +184,7 @@ Dialogue.Define({
             { id = "ph_ff_first", when = { friendlyPushTier = "first" }, lines = { "Whoa - watch your step! I'm on your side.", "Easy! Careful where you're shoving." } },
             { id = "ph_ff_warn", when = { friendlyPushTier = "warn" }, lines = { "Hey! Quit shoving me - I mean it!", "Back off! Do that again and we're going to have a problem." } },
             { id = "ph_ff_penalty", when = { friendlyPushTier = "penalty" }, lines = { "That's enough! Keep your hands off me!", "I told you to stop - I'm done putting up with this!" } },
+            { id = "ph_ff_angry", when = { feeling = "angry" }, lines = { "Watch where you swing that thing before I hit back!" } },
             { id = "ph_ff_default", tier = "fallback", lines = { "Whoa - watch your aim! I'm on your side!", "Friendly! Hold your fire!" } },
         },
         ["semantic.combat.assault.hostile_taunt"] = {
@@ -171,9 +192,11 @@ Dialogue.Define({
             { id = "ph_ht_weapon", when = { lootCategory = "weapon", requiresTokens = { "lootItemName" } }, lines = { "Nice {lootItemName} you've got there - hand it over right now!" } },
             { id = "ph_ht_money", when = { lootCategory = "money" }, lines = { "Empty your pockets - hand over that cash before I drop you!" } },
             { id = "ph_ht_general", when = { lootCategory = "general" }, lines = { "Hand over your gear right now! You picked the wrong fight!" } },
+            { id = "ph_ht_angry", when = { feeling = "angry" }, lines = { "You're dead meat - stand still!" } },
             { id = "ph_ht_default", tier = "fallback", lines = { "Come on then!", "You picked the wrong fight!" } },
         },
         ["semantic.combat.assault.fleeing_scared"] = {
+            { id = "ph_fs_afraid", when = { feeling = "afraid" }, lines = { "Please don't follow me - I'm running, just let me go!" } },
             { id = "ph_fs_default", tier = "override", lines = {
                 "Back off! I don't want a fight - just let me go!",
                 "Leave me alone! I'm getting out of here!",
@@ -185,7 +208,8 @@ Dialogue.Define({
 
         ["social.annoyance.nag"] = {
             { id = "ph_nag_fed", tier = "override", when = { fed_up = true }, lines = { "Enough already! Give me some space." } },
-            { id = "ph_nag_annoyed", when = { annoyed = true }, lines = { "You keep repeating yourself. Ease up." } },
+            { id = "ph_nag_angry", when = { feeling = "angry" }, lines = { "Quit nagging me before I lose my temper!" } },
+            { id = "ph_nag_annoyed", when = { feeling = "annoyed" }, lines = { "You keep repeating yourself. Ease up." } },
             { id = "ph_nag_default", tier = "fallback", lines = { "Yeah, I heard you the first time." } },
         },
 
@@ -193,28 +217,34 @@ Dialogue.Define({
             { id = "ph_ll_devoted", when = { leaderGrief = "devoted" }, lines = { "No... they held all of us together. I don't know how we go on without them.", "Not them... they kept every one of us alive. Stay close." } },
             { id = "ph_ll_close", when = { leaderGrief = "close" }, lines = { "No... not them. Who's going to hold us together now?" } },
             { id = "ph_ll_close_bond", when = { relBond = { "friend", "lover", "spouse", "family" } }, lines = { "I can't believe they're gone... they meant too much to us." } },
+            { id = "ph_ll_sad", when = { feeling = "sad" }, lines = { "Everything's falling apart without them... stay close." } },
             { id = "ph_ll_dissent", when = { leaderGrief = "dissent" }, lines = { "Tough break. Still, we keep moving or we drop next." } },
-            { id = "ph_ll_dissent_neg", when = { stance = "negative" }, lines = { "Rough loss, sure - doesn't change that we have to keep moving." } },
+            { id = "ph_ll_dissent_neg", when = { feelingFamily = "aversive" }, lines = { "Rough loss, sure - doesn't change that we have to keep moving." } },
             { id = "ph_ll_default", tier = "fallback", lines = { "Damn it - we lost our leader. Stay tight and figure out the next move.", "Our leader's gone. Regroup and watch the perimeter.", "We lost who was calling the shots. Keep your heads together." } },
         },
 
         ["semantic.companion.reaction"] = {
             { id = "ph_cr_camp_rej", when = { eventType = "companion_command_rejection", commandID = "camp" }, lines = { "Can't find a safe room or campfire nearby." } },
-            { id = "ph_cr_warm", when = { stance = "positive" }, lines = { "Right behind you.", "Count on me." } },
-            { id = "ph_cr_neg", when = { stance = "negative" }, lines = { "Fine. Whatever gets this done." } },
+            { id = "ph_cr_afraid", when = { feeling = "afraid" }, lines = { "Alright, just stay close - my nerves are shot." } },
+            { id = "ph_cr_warm", when = { feelingFamily = "positive" }, lines = { "Right behind you.", "Count on me." } },
+            { id = "ph_cr_neg", when = { feelingFamily = "aversive" }, lines = { "Fine. Whatever gets this done." } },
             { id = "ph_cr_default", tier = "fallback", lines = { "Got it.", "Staying sharp." } },
         },
         ["semantic.social.reaction"] = {
-            { id = "ph_sr_warm", when = { stance = "positive" }, lines = { "Glad we're seeing eye to eye." } },
-            { id = "ph_sr_neg", when = { stance = "negative" }, lines = { "Not buying it." } },
+            { id = "ph_sr_grateful", when = { feeling = "grateful" }, lines = { "Appreciate you saying that - really means something." } },
+            { id = "ph_sr_warm", when = { feelingFamily = "positive" }, lines = { "Glad we're seeing eye to eye." } },
+            { id = "ph_sr_neg", when = { feelingFamily = "aversive" }, lines = { "Not buying it." } },
             { id = "ph_sr_default", tier = "fallback", lines = { "Fair enough." } },
         },
         ["semantic.conversation.safety"] = {
             { id = "ph_cs_danger", tier = "override", when = { mood = "panicked" }, lines = { "Not safe here - keep moving!" } },
+            { id = "ph_cs_afraid", when = { feeling = "afraid" }, lines = { "Too exposed out here - let's talk once we're behind solid walls!" } },
             { id = "ph_cs_alert", when = { eventType = "conversation_safety" }, lines = { "Not safe to talk here - too much danger nearby, keep moving!" } },
             { id = "ph_cs_default", tier = "fallback", lines = { "Looks steady enough for a quick word." } },
         },
         ["semantic.corpse.reaction"] = {
+            { id = "ph_corpse_sad", when = { feeling = "sad", requiresTokens = { "target.name" } }, lines = { "Rest easy, {target.name}... hate losing good people." } },
+            { id = "ph_corpse_disgust", when = { feeling = "disgust" }, lines = { "Ugh - grim sight. Let's move before more show up." } },
             { id = "ph_corpse_named", when = { requiresTokens = { "target.name" } }, lines = { "Damn... {target.name} didn't make it." } },
             { id = "ph_corpse_default", tier = "fallback", lines = { "Rough way to go. Keep moving." } },
         },
@@ -262,9 +292,11 @@ Dialogue.Define({
                 "Weapons up! {target.name} turned - that's not our teammate anymore!",
                 "Look out! {target.name}'s infected body just reanimated!",
             } },
+            { id = "ph_reanim_afraid", when = { feeling = "afraid" }, lines = { "Oh god, it's getting back up - stay back!" } },
             { id = "ph_reanim_default", tier = "fallback", lines = { "Back up - that corpse just turned!", "Damn it, the body reanimated - put it back down!" } },
         },
         ["semantic.corpse.turned_hesitation"] = {
+            { id = "ph_hesit_sad", when = { feeling = "sad" }, lines = { "I can't... give me a second before I swing at them." } },
             { id = "ph_hesit_family", when = { topic = "family", requiresTokens = { "target.name" } }, lines = {
                 "Oh god, {target.name} turned... I can't swing at my own family! Get back!",
                 "No, {target.name}'s a walker now... I can't bring myself to kill them yet!",
@@ -308,9 +340,11 @@ Dialogue.Define({
                 "Damn it... sorry, {target.name}. Stay down for good this time.",
                 "Put {target.name} to rest. Hate doing that to our own.",
             } },
+            { id = "ph_mk_guilty", when = { feeling = "guilty" }, lines = { "Forgive me... couldn't leave you wandering like that." } },
             { id = "ph_mk_default", tier = "fallback", lines = { "Put 'em to rest. Stay down.", "Had to put the turned one down." } },
         },
         ["semantic.corpse.death_witness"] = {
+            { id = "ph_dw_sad", when = { feeling = "sad" }, lines = { "No... we just lost another one of ours!" } },
             { id = "ph_dw_reply_bond", when = { combatReactionRole = "reply", topic = { "family", "lover", "friend" }, requiresTokens = { "target.name" } }, lines = { "Stay with me - we can't save {target.name} now, keep moving!", "Don't freeze up! We have to get out of here!" } },
             { id = "ph_dw_reply_named", when = { combatReactionRole = "reply", requiresTokens = { "target.name" } }, lines = { "Damn it... stay tight, don't let 'em take another one!", "We can't stop for {target.name} right now - cover the flank!" } },
             { id = "ph_dw_reply_default", when = { combatReactionRole = "reply" }, lines = { "Keep moving! Stay together!", "Hold the line - don't break!" } },
@@ -346,8 +380,8 @@ Dialogue.Define({
         },
 
         ["semantic.stance.exchange"] = {
-            { id = "ph_st_al_comp_w", when = { action = "aligned_compassion", stance = "positive", requiresTokens = { "slot.broadcast.topic", "listener.name" } }, lines = { "Glad you feel the same about {slot.broadcast.topic}, {listener.name}. Keeps us human." } },
-            { id = "ph_st_al_comp_c", when = { action = "aligned_compassion", stance = "negative", requiresTokens = { "slot.broadcast.topic", "listener.name" } }, lines = { "Finally someone talking sense about {slot.broadcast.topic}, {listener.name}. Soft hearts get people killed." } },
+            { id = "ph_st_al_comp_w", when = { action = "aligned_compassion", feelingFamily = "positive", requiresTokens = { "slot.broadcast.topic", "listener.name" } }, lines = { "Glad you feel the same about {slot.broadcast.topic}, {listener.name}. Keeps us human." } },
+            { id = "ph_st_al_comp_c", when = { action = "aligned_compassion", feelingFamily = "aversive", requiresTokens = { "slot.broadcast.topic", "listener.name" } }, lines = { "Finally someone talking sense about {slot.broadcast.topic}, {listener.name}. Soft hearts get people killed." } },
             { id = "ph_st_al_comp", when = { action = "aligned_compassion", requiresTokens = { "slot.broadcast.topic", "listener.name" } }, lines = { "Good to know we see {slot.broadcast.topic} the same way, {listener.name}." } },
             { id = "ph_st_cl_comp", when = { action = "clashed_compassion", requiresTokens = { "slot.broadcast.topic", "listener.name" } }, lines = { "We don't see eye to eye on {slot.broadcast.topic}, {listener.name}." } },
             { id = "ph_st_al_caut", when = { action = "aligned_caution", requiresTokens = { "slot.broadcast.topic", "listener.name" } }, lines = { "Smart call on {slot.broadcast.topic}, {listener.name}. Good to be on the same page." } },

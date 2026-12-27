@@ -544,6 +544,36 @@ function Projection.Resolve(actor, opts)
 
     local styleProfile = Projection.ResolveStyle(effective, cond, opts)
 
+    -- Converge temporaryDemeanor + physical condition onto canonical PsychopatzCore.Feeling
+    -- (0 bytes persisted; see Core Docs/Jobs/UnifiedPrimitiveFeeling/ARCHITECTURE.md).
+    local resolvedFeeling = nil
+    local Feeling = (PsychopatzCore and PsychopatzCore.Feeling) or nil
+    if not Feeling then
+        local okF, loadedF = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
+        if okF and type(loadedF) == "table" then Feeling = loadedF end
+    end
+    if Feeling and type(Feeling.Resolve) == "function" then
+        local actorRef = type(actor) == "table" and actor or { actorID = tostring(opts.actorID or "npc") }
+        local fCtx = {
+            actorID = actorRef.coreActorID or actorRef.actorID or actorRef.actorId or actorRef.id,
+            relationshipState = opts.relationshipState,
+            approval = opts.approval,
+            respect = opts.respect,
+            familiarity = opts.familiarity,
+            panicked = (cond.panic >= 0.45) or (vigilanceFear >= 18),
+            grieving = (griefStress >= 15),
+            injured = (cond.injury >= 0.25) or cond.bleeding or (cond.pain >= 0.45),
+            tired = (cond.fatigue >= 0.60),
+            hungry = (scarcityAnxiety >= 18),
+            annoyed = (hostilityIrritability >= 16),
+            hostilityCount = (hostilityIrritability >= 28) and 2 or nil,
+        }
+        if moraleHope >= 18 and (tonumber(fCtx.approval) or 0) >= 0 then
+            fCtx.approval = math.max(tonumber(fCtx.approval) or 0, 30)
+        end
+        resolvedFeeling = Feeling.Resolve(actorRef, fCtx)
+    end
+
     return {
         schemaVersion = Projection.VERSION,
         baseDisposition = baseDisposition,
@@ -553,6 +583,14 @@ function Projection.Resolve(actor, opts)
         styleProfile = styleProfile,
         derivedFromTraits = derivedFromTraits,
         appliedTraits = appliedTraits,
+        feeling = resolvedFeeling and resolvedFeeling.feeling or "calm",
+        feelingFamily = resolvedFeeling and resolvedFeeling.feelingFamily or "baseline",
+        feelingIntensity = resolvedFeeling and resolvedFeeling.feelingIntensity or "mild",
+        secondaryFeeling = resolvedFeeling and resolvedFeeling.secondaryFeeling or nil,
+        feelingSource = resolvedFeeling and resolvedFeeling.source or "baseline",
+        feelingReasons = resolvedFeeling and resolvedFeeling.reasons or nil,
+        feelingTrace = (Feeling and resolvedFeeling and type(Feeling.FormatTrace) == "function")
+            and Feeling.FormatTrace(resolvedFeeling) or nil,
     }
 end
 

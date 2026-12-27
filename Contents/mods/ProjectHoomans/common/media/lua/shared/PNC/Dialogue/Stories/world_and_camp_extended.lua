@@ -15,6 +15,8 @@ Stories.Define({
     opening = {
         { id = "pf_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Pack's stuffed to the zippers, {listener.vocative}. Want me to drop this haul at base so we move lighter?" } },
         { id = "pf_open_tired", when = { tired = true }, lines = { "Straps are digging straight into my shoulders - mind if I dump this haul at base?" } },
+        { id = "pf_open_ann", when = { feeling = "annoyed" }, lines = { "I'm hauling half a hardware store on my back. Mind if I dump this at base?" } },
+        { id = "pf_open_prd", when = { feeling = "proud" }, lines = { "Good haul today - pack's filled to the brim. Want me to drop it at base storage?" } },
         { id = "pf_open_def", tier = "fallback", lines = { "My pack's bursting at the seams. Want me to run this haul back to base storage?", "Maxed out on carry weight - should I unload at the stockpile?" } },
     },
     choices = {
@@ -25,7 +27,7 @@ Stories.Define({
                 "Haul it back to base storage and lighten your load.",
                 "Take it home to the stockpile - no point breaking your back out here.",
             },
-            aiBias = { caution = 2, loyalty = 1, compassion = 2, family = 2 },
+            aiBias = { caution = 2, loyalty = 1, compassion = 2, family = 2, grateful = 2, happy = 1 },
             replies = {
                 {
                     id = "pf_1_warm",
@@ -56,9 +58,9 @@ Stories.Define({
                 "Hang onto it a few more minutes - we're nearly done clearing this block.",
                 "Stick with me a bit longer, then we'll haul everything back together.",
             },
-            aiBias = { materialism = 2, caution = 1, aggression = 1 },
+            aiBias = { materialism = 2, caution = 1, aggression = 1, annoyed = 2, proud = 1 },
             replies = {
-                { id = "pf_3_ann", when = { annoyed = true }, lines = { "Alright, just don't expect me to sprint with fifty pounds on my spine." }, effects = { morale = -1, approval = -1 }, done = true },
+                { id = "pf_3_ann", when = { feelingFamily = "aversive" }, lines = { "Alright, just don't expect me to sprint with fifty pounds on my spine." }, effects = { morale = -1, approval = -1 }, done = true },
                 { id = "pf_3_def", tier = "fallback", lines = { "Fair enough. I'll carry it till we wrap this block." }, done = true },
             },
         },
@@ -85,6 +87,9 @@ Stories.Define({
         { id = "qm_open_estranged", when = { bondClass = "family", isEstranged = true }, lines = { "Quiet evening. Funny - used to think family meant never feeling this far apart." } },
         { id = "qm_open_lover", when = { relBond = { "lover", "spouse" } }, lines = { "Hard to remember the last evening we weren't running or patching wounds. Just glad it's you sitting next to me." } },
         { id = "qm_open_family", when = { bondClass = "family", isEstranged = false }, lines = { "Feels strange having a quiet evening like this, {listener.vocative}. Remember normal Sunday dinners before July?" } },
+        { id = "qm_open_sad", when = { feeling = "sad" }, lines = { "Quiet nights always hit the hardest... keep remembering everyone who didn't make it past July." } },
+        { id = "qm_open_flt", when = { feeling = "flirty" }, lines = { "Quiet evening, no deadheads pounding on the shutters... not bad company to be stuck with either." } },
+        { id = "qm_open_grt", when = { feeling = "grateful" }, lines = { "Nice having a calm evening for once. Honestly just glad you're still sitting beside me." } },
         { id = "qm_open_def", tier = "fallback", lines = { "Strange having a quiet evening with no sirens or groans outside. Ever catch yourself missing life before Knox?" } },
     },
     choices = {
@@ -95,7 +100,7 @@ Stories.Define({
                 "All the time. Miss the old world, sure, but I'm glad I've got people I actually trust beside me.",
                 "Every single day. Still, surviving it with good people keeps me sane.",
             },
-            aiBias = { compassion = 3, sociability = 2, warm = 2, family = 3, lover = 3, friend = 2 },
+            aiBias = { compassion = 3, sociability = 2, warm = 2, family = 3, lover = 3, friend = 2, happy = 3, grateful = 3, flirty = 2, sad = 2 },
             replies = {
                 {
                     id = "qm_p_w",
@@ -156,7 +161,7 @@ Stories.Define({
                 "Waste of breath reminiscing. Getting sentimental gets you bitten.",
                 "Drop the campfire poetry. Check your locks and get some sleep.",
             },
-            aiBias = { aggression = 2, hostile = 2, stressed = 1, rival = 2, estranged = 2 },
+            aiBias = { aggression = 2, hostile = 2, stressed = 1, rival = 2, estranged = 2, annoyed = 3, angry = 2 },
             replies = {
                 { id = "qm_g_w", when = { socialStyle = WARM }, lines = { "No need to be cold. Remembering who we are is half why we're still fighting." }, effects = { approval = -2, respect = -1, morale = -1 }, done = true },
                 { id = "qm_g_a", when = { combatStyle = { "aggressive", "hostile" } }, lines = { "Finally someone not crying over yesterday. Stay alive." }, effects = { respect = 2, approval = 1 }, done = true },
@@ -176,6 +181,7 @@ Stories.Define({
     trigger = { intent = "SUGGEST", subject = "EXCURSION" },
     opening = {
         { id = "te_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Pantry's getting thin, {listener.vocative}. Want to do a quick supply run together before dark?" } },
+        { id = "te_open_afr", when = { feeling = "afraid" }, lines = { "Pantry's thinning out, though going back down the strip right now makes my skin crawl..." } },
         { id = "te_open_def", tier = "fallback", lines = { "Running low on canned goods and spare batteries. Up for a quick supply run down the strip?" } },
     },
     choices = {
@@ -186,7 +192,7 @@ Stories.Define({
                 "Need canned goods and batteries from down the road before sunset. Let's roll.",
                 "Pack light, bring a crowbar, and stick to the side streets.",
             },
-            aiBias = { materialism = 2, bravery = 2, loyalty = 1 },
+            aiBias = { materialism = 2, bravery = 2, loyalty = 1, proud = 2, happy = 1 },
             replies = {
                 {
                     id = "te_sd_warm",
@@ -217,7 +223,7 @@ Stories.Define({
                 "Not worth sticking our necks out right now. We wait for a cleaner window.",
                 "Hold off - too much risk for a handful of cans.",
             },
-            aiBias = { caution = 3, shaken = 2, guarded = 1 },
+            aiBias = { caution = 3, shaken = 2, guarded = 1, afraid = 3, suspicious = 1 },
             replies = {
                 { id = "te_co_d", tier = "fallback", lines = { "Fair enough. Better hungry a few hours than cornered in the dark." }, effects = { respect = 1 }, done = true },
             },
@@ -248,6 +254,8 @@ Stories.Define({
         { id = "wc_open_wind", when = { wind = true }, lines = { "Wind's howling through the trees - drowns out footsteps and groans both." } },
         { id = "wc_open_hot", when = { hot = true }, lines = { "Brutal heat out here today. Carrying heavy packs is going to burn through our water fast." } },
         { id = "wc_open_c", when = { raining = false }, lines = { "Skies are clear for once - clean sightlines down the block, just means anything spotting us sees clean too." } },
+        { id = "wc_open_ann", when = { feeling = "annoyed" }, lines = { "As if the dead weren't enough, Kentucky weather's determined to make us miserable too." } },
+        { id = "wc_open_hap", when = { feeling = "happy" }, lines = { "Not a bad sky to work with today - makes moving between blocks a little easier." } },
         { id = "wc_open_u", tier = "fallback", lines = { "Hard to get a clean read on the sky from in here, though Kentucky weather flips fast." } },
     },
     choices = {
@@ -258,7 +266,7 @@ Stories.Define({
                 "No point fighting the weather and the dead at the same time. Let's hole up till it clears.",
                 "Good excuse to stay dry, mend gear, and wait out the worst of it.",
             },
-            aiBias = { caution = 3, compassion = 1, shaken = 1, family = 1 },
+            aiBias = { caution = 3, compassion = 1, shaken = 1, family = 1, afraid = 2, sad = 1, calm = 2 },
             replies = {
                 {
                     id = "wc_wait_warm",
@@ -309,6 +317,8 @@ Stories.Define({
     opening = {
         { id = "tr_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "I'm hit - don't panic, {listener.vocative}, it's bleeding bad but I'm still standing!" } },
         { id = "tr_open_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Took a hit! Still holding my line - need a quick wrap when there's breathing room." } },
+        { id = "tr_open_afr", when = { feeling = "afraid" }, lines = { "God, I'm bleeding - it got me! Cover me before more pile in!" } },
+        { id = "tr_open_ang", when = { feeling = "angry" }, lines = { "Son of a bitch clipped me! Still standing - watch my flank while I tie it off!" } },
         { id = "tr_open_def", tier = "fallback", lines = { "Caught a bad hit - stinging like hell, still keeping eyes forward!" } },
     },
     choices = {
@@ -319,7 +329,7 @@ Stories.Define({
                 "Step back behind me and tie off that bleed - I've got the front!",
                 "Don't bleed out swinging - duck behind me and bandage up!",
             },
-            aiBias = { loyalty = 3, compassion = 3, family = 3, lover = 3, tactical = 2 },
+            aiBias = { loyalty = 3, compassion = 3, family = 3, lover = 3, tactical = 2, grateful = 2, calm = 2 },
             replies = {
                 {
                     id = "tr_cft_warm",
@@ -351,7 +361,7 @@ Stories.Define({
                 "Tell me straight - scratch or bite? Keep space till we finish clearing.",
                 "Don't hide it if teeth broke skin. Watch the door and stay apart till we check.",
             },
-            aiBias = { caution = 3, guarded = 2, tactical = 2 },
+            aiBias = { caution = 3, guarded = 2, tactical = 2, suspicious = 3, afraid = 2 },
             replies = {
                 { id = "tr_bq", tier = "fallback", lines = { "I know the rules. Help clear the stragglers and I'll show you the wound clean." }, effects = { respect = 1 }, done = true },
             },
@@ -363,7 +373,7 @@ Stories.Define({
                 "Wrap it when they're all down - eyes forward and keep swinging!",
                 "Save the triage till the room's clear!",
             },
-            aiBias = { aggression = 2, bravery = 2, rival = 2, despise = 2 },
+            aiBias = { aggression = 2, bravery = 2, rival = 2, despise = 2, angry = 3, proud = 1 },
             replies = {
                 { id = "tr_ref", tier = "fallback", lines = { "Fine - teeth gritted, still swinging!" }, effects = { approval = -1, respect = 1 }, done = true },
             },

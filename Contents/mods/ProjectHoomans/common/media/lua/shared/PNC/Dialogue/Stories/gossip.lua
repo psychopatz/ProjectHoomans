@@ -29,6 +29,8 @@ Stories.Define({
         { id = "gm_open_vh", when = { topic = "home_vhs" }, lines = { "Weird peeking into somebody else's old tape." } },
         { id = "gm_open_mr_w", when = { topic = "music_radio", socialStyle = WARM }, lines = { "Caught real music on the radio. Really lifted my mood." } },
         { id = "gm_open_mr", when = { topic = "music_radio" }, lines = { "Nice break from all the static on the radio." } },
+        { id = "gm_open_hap", when = { feeling = "happy" }, lines = { "Caught something great on screen earlier - actually made me smile for once." } },
+        { id = "gm_open_sad", when = { feeling = "sad" }, lines = { "Put an old tape on... reminded me how much we've lost since July." } },
         { id = "gm_open_def", tier = "fallback", lines = { "Nice to forget about the dead for five minutes." } },
     },
     choices = {
@@ -39,7 +41,7 @@ Stories.Define({
                 "Holding onto little pieces of normal life keeps us sane.",
                 "Beats staring at boarded windows all evening. Glad you caught it.",
             },
-            aiBias = { compassion = 2, sociability = 2, warm = 2, friend = 2, family = 2, lover = 2 },
+            aiBias = { compassion = 2, sociability = 2, warm = 2, friend = 2, family = 2, lover = 2, happy = 3, grateful = 2 },
             replies = {
                 {
                     id = "gm_pos_w",
@@ -88,7 +90,7 @@ Stories.Define({
                 "Nice to catch a break, just keep the volume low so we don't draw company.",
                 "Fine by me, long as the curtains stay shut and the speaker stays low.",
             },
-            aiBias = { guarded = 1, tactical = 2, caution = 2 },
+            aiBias = { guarded = 1, tactical = 2, caution = 2, suspicious = 2, afraid = 2, calm = 1 },
             replies = {
                 { id = "gm_neu_t", when = { combatStyle = { "tactical", "cold" } }, lines = { "Way ahead of you. Volume down, curtains drawn." }, effects = { respect = 2 }, ["goto"] = "calm_close" },
                 { id = "gm_neu_g", when = { socialStyle = GUARD }, lines = { "Fair point. Kept it barely above a whisper anyway." }, effects = { approval = 1 }, ["goto"] = "tactical_close" },
@@ -102,7 +104,7 @@ Stories.Define({
                 "Feels like a waste of power watching old tapes while the world burns.",
                 "Kill that screen - generator fuel's too scarce for reruns.",
             },
-            aiBias = { aggression = 2, stressed = 1, rival = 2, compassion = -1 },
+            aiBias = { aggression = 2, stressed = 1, rival = 2, compassion = -1, annoyed = 3, angry = 2 },
             replies = {
                 { id = "gm_neg_t", when = { combatStyle = { "tactical", "cold" } }, lines = { "Finally someone thinking straight. Power's too precious for reruns." }, effects = { respect = 3, approval = 1 }, action = "guard_perimeter", done = true },
                 {
@@ -148,6 +150,8 @@ Stories.Define({
         { id = "gr_open_can", when = { topic = "cannibal_radio" }, lines = { "Caught a sick frequency - folks hunting survivors like game. Made my skin crawl." } },
         { id = "gr_open_trp", when = { topic = "looter_trap" }, lines = { "Heard a fake distress call. Classic ambush bait - glad we didn't bite." } },
         { id = "gr_open_pas", when = { topic = "pastor_radio" }, lines = { "Caught a preacher broadcasting on the airwaves. Still trying to keep folks' spirits up." } },
+        { id = "gr_open_afr", when = { feeling = "afraid" }, lines = { "Heard static and voices on the dial - sounded bad out there, real bad." } },
+        { id = "gr_open_sus", when = { feeling = "suspicious" }, lines = { "Picked up a weird signal on the radio. Smells like somebody fishing for strays." } },
         { id = "gr_open_def", tier = "fallback", lines = { "Caught something strange over the radio. Still trying to make sense of it." } },
     },
     choices = {
@@ -158,7 +162,7 @@ Stories.Define({
                 "Good catch letting me know. Whatever's out there, we watch each other's backs.",
                 "Glad you were listening. Together we can plan around whatever's rolling in.",
             },
-            aiBias = { compassion = 2, sociability = 2, warm = 2, family = 2, lover = 2 },
+            aiBias = { compassion = 2, sociability = 2, warm = 2, family = 2, lover = 2, grateful = 3, happy = 2 },
             replies = {
                 {
                     id = "gr_pos_w",
@@ -179,7 +183,7 @@ Stories.Define({
                 "Half the airwaves are traps or dead loops. Keep listening, don't jump at shadows.",
                 "Write down the frequency and wait for a second confirmation before we bet on it.",
             },
-            aiBias = { guarded = 1, tactical = 2, caution = 2 },
+            aiBias = { guarded = 1, tactical = 2, caution = 2, suspicious = 3, afraid = 2, calm = 1 },
             replies = {
                 { id = "gr_neu_t", when = { combatStyle = { "tactical", "cold" } }, lines = { "Exactly my read." }, effects = { respect = 2, familiarity = 1 }, ["goto"] = "verify_close" },
                 { id = "gr_neu_w", when = { socialStyle = WARM }, lines = { "Probably smart. Still hate thinking someone needs help." }, effects = { familiarity = 1 }, ["goto"] = "verify_close" },
@@ -193,7 +197,7 @@ Stories.Define({
                 "Shut that radio off. Listening to ghosts just burns batteries and nerves.",
                 "Dead batteries and trap frequencies - turn it off and watch the yard.",
             },
-            aiBias = { aggression = 2, stressed = 1, rival = 2, compassion = -1 },
+            aiBias = { aggression = 2, stressed = 1, rival = 2, compassion = -1, annoyed = 3, angry = 2 },
             replies = {
                 {
                     id = "gr_neg_tb",
@@ -256,6 +260,8 @@ Stories.Define({
         { id = "gw_open_fg_t", when = { topic = "fight", combatStyle = { "tactical", "brave" } }, lines = { "Shots rang out nearby. Either survivors holding ground or someone got jumped." } },
         { id = "gw_open_fg", when = { topic = "fight" }, lines = { "Heard gunfire nearby. Someone's having a rough day out there." } },
         { id = "gw_open_tok", when = { requiresTokens = { "slot.gossip_time" } }, lines = { "Word's going around {slot.gossip_time} - things are shifting fast out there." } },
+        { id = "gw_open_afr", when = { feeling = "afraid" }, lines = { "Keep your voice down - word's spreading that trouble's moving right toward us." } },
+        { id = "gw_open_ann", when = { feeling = "annoyed" }, lines = { "More mess brewing down the road. Never a quiet day out here." } },
         { id = "gw_open_def", tier = "fallback", lines = { "Word's going around - things are shifting fast out there." } },
     },
     choices = {
@@ -266,7 +272,7 @@ Stories.Define({
                 "Thanks for telling me. If we stick together, we'll make it through.",
                 "Good looking out. Keep close and let's decide our next move.",
             },
-            aiBias = { compassion = 2, sociability = 2, warm = 2, friend = 1, family = 2, lover = 2 },
+            aiBias = { compassion = 2, sociability = 2, warm = 2, friend = 1, family = 2, lover = 2, grateful = 3, happy = 2 },
             replies = {
                 {
                     id = "gw_pos_w",
@@ -287,7 +293,7 @@ Stories.Define({
                 "Let the dust settle before we stick our necks out.",
                 "Stay low, keep watching the street, and don't borrow trouble.",
             },
-            aiBias = { guarded = 1, tactical = 2, caution = 2 },
+            aiBias = { guarded = 1, tactical = 2, caution = 2, suspicious = 2, afraid = 2, calm = 1 },
             replies = {
                 { id = "gw_neu_t", when = { combatStyle = { "tactical", "cold" } }, lines = { "Agreed. Patience keeps you alive." }, effects = { respect = 2 }, ["goto"] = "stay_low" },
                 { id = "gw_neu_g", when = { socialStyle = GUARD }, lines = { "Glad you think so. Last thing we need is somebody else's mess." }, effects = { approval = 1 }, ["goto"] = "stay_low" },
@@ -301,7 +307,7 @@ Stories.Define({
                 "Quit dwelling on rumors. Talking about every noise gets everyone jumpy.",
                 "Save the scary stories - keep your eyes on the treeline instead.",
             },
-            aiBias = { aggression = 2, stressed = 1, rival = 2, compassion = -1 },
+            aiBias = { aggression = 2, stressed = 1, rival = 2, compassion = -1, annoyed = 3, angry = 2 },
             replies = {
                 { id = "gw_neg_t", when = { combatStyle = { "tactical", "cold" } }, lines = { "Fair enough. Less chatter, more watching the doors." }, effects = { respect = 2 }, action = "guard_perimeter", done = true },
                 {
@@ -323,7 +329,7 @@ Stories.Define({
                 "Catch your breath - I'll take first watch.",
                 "Sit down a minute, I'll hold the doorway and listen out.",
             },
-            aiBias = { loyalty = 2, compassion = 2, warm = 1, family = 2, lover = 2 },
+            aiBias = { loyalty = 2, compassion = 2, warm = 1, family = 2, lover = 2, grateful = 2, sad = 2 },
             replies = {
                 { id = "gw_pr_s", when = { combatStyle = { "shaken", "exhausted" } }, lines = { "Thank you. Seriously needed a minute." }, effects = { approval = 4, respect = 2, morale = 3 }, action = "guard_perimeter", done = true },
                 { id = "gw_pr_g", when = { socialStyle = GUARD }, lines = { "Didn't expect that. Wake me if anything moves." }, effects = { approval = 2, respect = 2 }, action = "guard_perimeter", done = true },

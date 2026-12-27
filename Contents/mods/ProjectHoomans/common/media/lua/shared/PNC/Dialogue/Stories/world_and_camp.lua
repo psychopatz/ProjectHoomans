@@ -21,6 +21,8 @@ Stories.Define({
         { id = "ha_open_lov", when = { relBond = { "lover", "spouse" } }, lines = { "Burglar alarm - grab my hand and move! That siren carries for blocks!" } },
         { id = "ha_open_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Burglar alarm tripped! Dinner bell's ringing for the whole neighborhood - what's our call?" } },
         { id = "ha_open_s", when = { combatStyle = "shaken" }, lines = { "Oh god, that alarm's deafening! They're going to swarm us from every side!" } },
+        { id = "ha_open_afr", when = { feeling = "afraid" }, lines = { "That alarm's loud enough to wake the whole town! We have to run right now!" } },
+        { id = "ha_open_ang", when = { feeling = "angry" }, lines = { "Damn burglar alarm! Whole street's about to flood - move or fight?" } },
         { id = "ha_open_d", tier = "fallback", lines = { "House alarm! That siren's going to pull every deadhead on the street - move or hold?" } },
     },
     choices = {
@@ -31,7 +33,7 @@ Stories.Define({
                 "Leave the loot - cut through the back yard and pull two blocks clear!",
                 "Move out now before they box the street in! Stay tight!",
             },
-            aiBias = { caution = 3, tactical = 2, shaken = 2, family = 2, lover = 2 },
+            aiBias = { caution = 3, tactical = 2, shaken = 2, family = 2, lover = 2, afraid = 3, calm = 1 },
             replies = {
                 {
                     id = "ha_po_t",
@@ -65,7 +67,7 @@ Stories.Define({
                 "Weapons up! Funnel them through the porch and drop what rushes us!",
                 "Stand tight on the chokepoint - cover each other's flanks!",
             },
-            aiBias = { bravery = 3, aggression = 2, loyalty = 2, admire = 1 },
+            aiBias = { bravery = 3, aggression = 2, loyalty = 2, admire = 1, angry = 3, proud = 2 },
             replies = {
                 { id = "ha_hc_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Right beside you - nothing's getting past me while that alarm runs!" }, effects = { approval = 2, respect = 2, morale = 2 }, action = "guard_perimeter", done = true },
                 { id = "ha_hc_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Copy that. Holding the door frame - call out if they flank the windows!" }, effects = { respect = 3, morale = 2 }, action = "guard_perimeter", done = true },
@@ -85,6 +87,8 @@ Stories.Define({
         { id = "hs_open_lov", when = { relBond = { "lover", "spouse" } }, lines = { "That's a helicopter circling us - grab my hand and get off the street, love!" } },
         { id = "hs_open_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Rotors directly above us! That bird's dragging half the county onto our grid!" } },
         { id = "hs_open_s", when = { combatStyle = "shaken" }, lines = { "No, no, no - it's hovering right over us! They're all turning toward the noise!" } },
+        { id = "hs_open_afr", when = { feeling = "afraid" }, lines = { "Chopper's right above us - please, get inside before they swarm the block!" } },
+        { id = "hs_open_ang", when = { feeling = "angry" }, lines = { "Bastard chopper's dragging the whole county straight to our doorstep!" } },
         { id = "hs_open_d", tier = "fallback", lines = { "Hear those blades? Chopper's circling low - we're about to have wall-to-wall company!" } },
     },
     choices = {
@@ -95,7 +99,7 @@ Stories.Define({
                 "Inside, now - kill the lights, draw the curtains, and let that noise pass!",
                 "Off the street! Four walls, shut doors, not a whisper till it leaves!",
             },
-            aiBias = { caution = 3, compassion = 1, shaken = 2, guarded = 1, family = 2, lover = 2 },
+            aiBias = { caution = 3, compassion = 1, shaken = 2, guarded = 1, family = 2, lover = 2, afraid = 3, calm = 1 },
             replies = {
                 {
                     id = "hs_tc_t",
@@ -115,7 +119,7 @@ Stories.Define({
                 "Form up on the doorway! Don't let them surround us. Drop whatever pushes through!",
                 "Weapons ready! Hold tight and cover each other's flanks!",
             },
-            aiBias = { bravery = 3, loyalty = 2, tactical = 2, admire = 1 },
+            aiBias = { bravery = 3, loyalty = 2, tactical = 2, admire = 1, proud = 2, angry = 2 },
             replies = {
                 { id = "hs_hp_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Right beside you - nothing gets past me to touch you!" }, effects = { approval = 2, respect = 2, morale = 2 }, action = "guard_perimeter", done = true },
                 { id = "hs_hp_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Copy that. Picking sightlines - watch your corners!" }, effects = { respect = 3, morale = 2 }, action = "guard_perimeter", done = true },
@@ -158,6 +162,8 @@ Stories.Define({
         { id = "he_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Thank god, the blades are finally fading... you alright, {listener.vocative}? No bites?" } },
         { id = "he_open_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Rotors are pulling east. Stay sharp - half the neighborhood's still wandering through our lanes." } },
         { id = "he_open_s", when = { combatStyle = "shaken" }, lines = { "Is it actually gone? My ears are still ringing... whole street's full of stragglers." } },
+        { id = "he_open_grt", when = { feeling = "grateful" }, lines = { "It's finally gone... thank god we stuck together through that mess." } },
+        { id = "he_open_afr", when = { feeling = "afraid" }, lines = { "Rotors are fading, but half the county's still shambling outside our windows..." } },
         { id = "he_open_d", tier = "fallback", lines = { "Chopper's finally heading off. Stirred up every walker within a mile - what's our play?" } },
     },
     choices = {
@@ -168,7 +174,7 @@ Stories.Define({
                 "Everyone check arms and necks first - catch your breath before we make a move.",
                 "Take sixty seconds, drink water, and make sure nobody's hiding a scratch.",
             },
-            aiBias = { compassion = 3, caution = 2, family = 3, lover = 3, friend = 1 },
+            aiBias = { compassion = 3, caution = 2, family = 3, lover = 3, friend = 1, grateful = 2, sad = 1, calm = 2 },
             replies = {
                 {
                     id = "he_rr_warm",
@@ -187,7 +193,7 @@ Stories.Define({
                 "Quietly drop the stragglers drifting against our fences before they bunch up.",
                 "Stay sharp - let's clear the immediate corners while they're still scattered.",
             },
-            aiBias = { bravery = 3, tactical = 2, aggression = 1 },
+            aiBias = { bravery = 3, tactical = 2, aggression = 1, angry = 2, proud = 2 },
             replies = {
                 { id = "he_cs_t", when = { combatStyle = { "tactical", "brave" } }, lines = { "Right call. Pick them off in twos before they pack into a herd." }, effects = { respect = 3 }, action = "guard_perimeter", done = true },
                 { id = "he_cs_d", tier = "fallback", lines = { "With you. Better to sweep now than get jumped at dusk." }, effects = { respect = 2 }, action = "guard_perimeter", done = true },
@@ -200,7 +206,7 @@ Stories.Define({
                 "Too many dead drifting this way. Pack what's light and slip out the back lane.",
                 "This street's cooked for the next day. Let's relocate while there's still a gap.",
             },
-            aiBias = { caution = 3, tactical = 2, shaken = 2 },
+            aiBias = { caution = 3, tactical = 2, shaken = 2, afraid = 3, suspicious = 1 },
             replies = {
                 { id = "he_po_d", tier = "fallback", lines = { "Smart - no pride in fighting over a noisy street. On your lead." }, effects = { respect = 2, familiarity = 1 }, action = "follow", done = true },
             },
@@ -224,6 +230,8 @@ Stories.Define({
         { id = "wd_open_lt", when = { topic = "building_looted_trashed" }, lines = { "Drawers dumped, glass kicked in - raiders already stripped this place to the studs." } },
         { id = "wd_open_ch", when = { topic = "road_crash_horde" }, lines = { "Evacuation pileup ahead - trunks popped, bumpers tangled, and walkers still milling between the doors." } },
         { id = "wd_open_mw", when = { topic = "road_medical_wreck" }, lines = { "Wrecked ambulance up ahead - back doors half open. Might still be trauma kits inside." } },
+        { id = "wd_open_afr", when = { feeling = "afraid" }, lines = { "Bad feeling about this place... whatever happened here left marks everywhere." } },
+        { id = "wd_open_dis", when = { feeling = "disgust" }, lines = { "Ugh, look at this wreck. Smells like rot and old smoke - watch your boots." } },
         { id = "wd_open_def", tier = "fallback", lines = { "Hold up - something ugly went down right here. Eyes up." } },
     },
     choices = {
@@ -234,7 +242,7 @@ Stories.Define({
                 "Worth a quiet sweep - check corners first and grab only what matters.",
                 "Stay close and move room by room. If anything's left, we take it.",
             },
-            aiBias = { materialism = 3, bravery = 1, sociability = 1 },
+            aiBias = { materialism = 3, bravery = 1, sociability = 1, happy = 1, proud = 1 },
             replies = {
                 {
                     id = "wd_cs_t",
@@ -254,7 +262,7 @@ Stories.Define({
                 "Leave it alone. Half these spots are death traps with busted glass and blind doors.",
                 "Not worth a bite for picked-over shelves. Give it a wide berth.",
             },
-            aiBias = { caution = 3, guarded = 2, shaken = 2, family = 1 },
+            aiBias = { caution = 3, guarded = 2, shaken = 2, family = 1, afraid = 3, disgust = 2, suspicious = 2 },
             replies = {
                 { id = "wd_sc_t", when = { combatStyle = { "tactical", "cold" } }, lines = { "Agreed. Live to loot cleaner ground." }, effects = { respect = 2 }, done = true },
                 { id = "wd_sc_d", tier = "fallback", lines = { "Smart call. Marking it in my head and keeping wide." }, effects = { familiarity = 1 }, action = "share_gossip", done = true },
@@ -287,6 +295,7 @@ Stories.Define({
     opening = {
         { id = "cr_open_fam", when = { bondClass = { "family", "lover" }, isEstranged = false, mood = "tired" }, lines = { "My legs are about to fold, {listener.vocative}. Can we stop here and catch five?" } },
         { id = "cr_open_tir", when = { mood = "tired" }, lines = { "Running on fumes and blistered feet - mind if we hold up here and rest?" } },
+        { id = "cr_open_ann", when = { feeling = "annoyed" }, lines = { "We've been marching nonstop for hours. Can we finally stop for five minutes?" } },
         { id = "cr_open_def", tier = "fallback", lines = { "Been on our feet for hours. Think we should set up camp and catch our breath?" } },
     },
     choices = {
@@ -297,7 +306,7 @@ Stories.Define({
                 "Alright, drop packs and take a breather - I'll watch the perimeter.",
                 "Good call. No sense pushing till we drop - let's set up right here.",
             },
-            aiBias = { compassion = 3, caution = 1, family = 2, lover = 2, friend = 1 },
+            aiBias = { compassion = 3, caution = 1, family = 2, lover = 2, friend = 1, grateful = 2, sad = 2, calm = 2 },
             replies = {
                 {
                     id = "cr_1_def",
@@ -366,9 +375,9 @@ Stories.Define({
                 "Can't stop yet. Shake it off and keep moving.",
                 "Rest later - daylight's burning and we're not clear yet.",
             },
-            aiBias = { aggression = 2, caution = -1, despise = 2, rival = 2 },
+            aiBias = { aggression = 2, caution = -1, despise = 2, rival = 2, annoyed = 2, angry = 2 },
             replies = {
-                { id = "cr_3_ann", when = { annoyed = true }, lines = { "Fine. Just don't snap at me when my knees give out." }, effects = { trust = -1, approval = -2, morale = -2 }, done = true },
+                { id = "cr_3_ann", when = { feelingFamily = "aversive" }, lines = { "Fine. Just don't snap at me when my knees give out." }, effects = { trust = -1, approval = -2, morale = -2 }, done = true },
                 { id = "cr_3_def", tier = "fallback", lines = { "Copy that. Digging deep and staying behind you." }, effects = { approval = -1 }, action = "follow", done = true },
             },
         },

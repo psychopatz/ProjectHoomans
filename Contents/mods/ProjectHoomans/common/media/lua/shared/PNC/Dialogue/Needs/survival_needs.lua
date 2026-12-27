@@ -9,6 +9,14 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["semantic.companion.moodle_suggest"] = { feelingPolicy = "contextual" },
+        ["semantic.companion.need_request"] = { feelingPolicy = "contextual" },
+        ["semantic.needs.relief"] = { feelingPolicy = "contextual" },
+        ["semantic.question.needs.offer"] = { feelingPolicy = "contextual" },
+        ["semantic.question.needs.quantity"] = { feelingPolicy = "contextual" },
+        ["semantic.question.needs.proposal"] = { feelingPolicy = "contextual" },
+    },
     pools = {
         ["semantic.companion.moodle_suggest"] = {
             -- Hunger
@@ -78,6 +86,8 @@ Dialogue.Define({
             { id = "ns_ms_rest_def", when = { combatReactionRole = "suggest_rest" }, lines = { "Maybe we should take it slow for a bit." } },
             { id = "ns_ms_rest_ack", when = { combatReactionRole = "ack_rest" }, lines = { "Good call taking it easy. I've got your back.", "Smart move - rest up for a minute." } },
 
+            { id = "ns_ms_pos", when = { feelingFamily = "positive" }, lines = { "Hey, look after yourself - I've got watch while you take a minute." } },
+            { id = "ns_ms_avr", when = { feelingFamily = "aversive" }, lines = { "Patch yourself up or eat quick - don't slow us down." } },
             { id = "ns_ms_default", tier = "fallback", lines = { "Take care of yourself out here." } },
         },
 
@@ -184,6 +194,9 @@ Dialogue.Define({
             { id = "ns_re_rst_crit", when = { combatReactionRole = "reassure_rest", needUrgency = { "critical", "emergency" } }, lines = { "Hold on - we'll find painkillers and a safe spot right away!" } },
             { id = "ns_re_rst_def", when = { combatReactionRole = "reassure_rest" }, lines = { "Take it easy - we'll keep our pace steady until we can stop." } },
 
+            { id = "ns_nr_afr", when = { feeling = "afraid" }, lines = { "Can we stop somewhere safe for a minute? I'm barely holding it together." } },
+            { id = "ns_nr_ann", when = { feeling = "annoyed" }, lines = { "Can we take a break already? Running nonstop here." } },
+            { id = "ns_nr_pos", when = { feelingFamily = "positive" }, lines = { "Mind if we take a quick breather when you spot a quiet porch?" } },
             { id = "ns_nr_default", tier = "fallback", lines = { "Could use a quick break when we get a chance." } },
         },
 
@@ -208,6 +221,8 @@ Dialogue.Define({
             { id = "ns_rl_pnc_r", when = { combatReactionRole = "panic_calmed_reply" }, lines = { "Take a slow breath - we're clear for now.", "You handled it fine. Good to have our nerves steady." } },
             { id = "ns_rl_pnc_c", when = { combatReactionRole = "panic_calmed_chime" }, lines = { "Stay calm and keep watching the corners." } },
 
+            { id = "ns_rl_grt", when = { feeling = "grateful" }, lines = { "Thank goodness for that - feeling human again." } },
+            { id = "ns_rl_hap", when = { feeling = "happy" }, lines = { "Ah, that hit the spot! Ready for anything now." } },
             { id = "ns_rl_default", tier = "fallback", lines = { "Feeling much better now." } },
         },
 
@@ -216,16 +231,22 @@ Dialogue.Define({
             { id = "ns_qno_fatigue", when = { needType = "fatigue", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Some shut-eye would help more than anything - nothing you can count out." } },
             { id = "ns_qno_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Something to eat would help, though I haven't counted how much yet." } },
             { id = "ns_qno_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Clean water would help, though I don't have an exact amount yet." } },
+            { id = "ns_qno_grt", when = { feeling = "grateful" }, lines = { "Really good of you to ask - just whatever essentials you can spare." } },
+            { id = "ns_qno_avr", when = { feelingFamily = "aversive" }, lines = { "I'll tell you if I need something. Don't worry about it." } },
             { id = "ns_qno_def", tier = "fallback", lines = { "Hard to say what I'm shortest on right now." } },
         },
         ["semantic.question.needs.quantity"] = {
             { id = "ns_qnq_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Food's what I need, just can't give you an exact count yet." } },
             { id = "ns_qnq_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Water's what I need, just can't give you an exact count yet." } },
+            { id = "ns_qnq_pos", when = { feelingFamily = "positive" }, lines = { "Whatever you can comfortably spare - no need to guess exact numbers yet." } },
+            { id = "ns_qnq_avr", when = { feelingFamily = "aversive" }, lines = { "Don't have a count for you. Name what you're offering." } },
             { id = "ns_qnq_def", tier = "fallback", lines = { "Can't name a firm count yet. What did you have in mind?" } },
         },
         ["semantic.question.needs.proposal"] = {
             { id = "ns_qnp_hunger", when = { needType = "hunger", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Alright, I'll keep that in mind - just tell me what and how much before we settle it." } },
             { id = "ns_qnp_thirst", when = { needType = "thirst", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "Alright, I'll keep that in mind - just tell me how much water before we settle it." } },
+            { id = "ns_qnp_pos", when = { feelingFamily = "positive" }, lines = { "Sounds fair to me - just confirm what and how much and we're set." } },
+            { id = "ns_qnp_avr", when = { feelingFamily = "aversive" }, lines = { "Name the exact item and count first. Then we'll talk." } },
             { id = "ns_qnp_def", tier = "fallback", lines = { "Alright, I'll keep it open - just confirm the item and amount first." } },
         },
     },

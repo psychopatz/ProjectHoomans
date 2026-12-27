@@ -11,8 +11,11 @@ local function single(id, line)
     return { { id = id, tier = "fallback", lines = { line } } }
 end
 
-local function makeRoleOrTopicPool(prefix, keyName, entries, defLine, req)
+local function makeRoleOrTopicPool(prefix, keyName, entries, defLine, req, extra)
     local out = {}
+    if extra then
+        for i = 1, #extra do out[#out + 1] = extra[i] end
+    end
     for k, line in pairs(entries) do
         local w = { [keyName] = k }
         if req then w.requiresTokens = req end
@@ -20,6 +23,24 @@ local function makeRoleOrTopicPool(prefix, keyName, entries, defLine, req)
     end
     out[#out + 1] = { id = prefix .. "_def", tier = "fallback", lines = { defLine } }
     return out
+end
+
+local function feelKill(prefix, defLines, prdLine, afrLine, angLine)
+    return {
+        { id = prefix .. "_prd", when = { feeling = "proud" }, lines = { prdLine } },
+        { id = prefix .. "_afr", when = { feeling = "afraid" }, lines = { afrLine } },
+        { id = prefix .. "_ang", when = { feeling = "angry" }, lines = { angLine } },
+        { id = prefix, tier = "fallback", lines = defLines },
+    }
+end
+
+local function feelHumanKill(prefix, defLine, guiLine, angLine, afrLine)
+    return {
+        { id = prefix .. "_gui", when = { feeling = "guilty" }, lines = { guiLine } },
+        { id = prefix .. "_ang", when = { feeling = "angry" }, lines = { angLine } },
+        { id = prefix .. "_afr", when = { feeling = "afraid" }, lines = { afrLine } },
+        { id = prefix, tier = "fallback", lines = { defLine } },
+    }
 end
 
 local PAIN_LINES = {
@@ -168,22 +189,85 @@ local GUARD = { "hostile", "guarded", "withdrawn" }
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["semantic.combat.injury.pain_reaction"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.injury.visible_observation"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.wound.ally_reaction"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.wound.received_beat"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.fighting.injured_callout"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.witness.aggressive"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.witness.supportive"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.witness.shaken"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.witness.brave"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.witness.reserved"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.witness.cold"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.witness.practical"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.killer.aggressive"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.killer.supportive"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.killer.shaken"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.killer.brave"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.killer.reserved"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.killer.cold"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.kill.killer.practical"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.human_kill.aggressive"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.human_kill.supportive"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.human_kill.shaken"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.human_kill.brave"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.human_kill.reserved"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.human_kill.cold"] = { feelingPolicy = "contextual" },
+        ["semantic.combat.human_kill.practical"] = { feelingPolicy = "contextual" },
+        ["combat.kill.blade"] = { feelingPolicy = "contextual" },
+        ["combat.kill.firearm"] = { feelingPolicy = "contextual" },
+        ["combat.kill.heavy_melee"] = { feelingPolicy = "contextual" },
+        ["combat.kill.unarmed"] = { feelingPolicy = "contextual" },
+        ["combat.reaction.kill_killer_aggressive"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_killer_brave"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_killer_cold"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_killer_practical"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_killer_reserved"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_killer_shaken"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_killer_supportive"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_witness_aggressive"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_witness_brave"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_witness_cold"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_witness_practical"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_witness_reserved"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_witness_shaken"] = { feelingPolicy = "composed" },
+        ["combat.reaction.kill_witness_supportive"] = { feelingPolicy = "composed" },
+        ["semantic.combat.final_kill"] = { feelingPolicy = "contextual" },
+    },
     pools = {
         -- Wounds & pain (canonical semantic.* IDs only)
-        ["semantic.combat.injury.pain_reaction"] = makeRoleOrTopicPool("wk_spr", "combatReactionRole", PAIN_LINES, "Gah, took a hit!"),
-        ["semantic.combat.injury.visible_observation"] = makeRoleOrTopicPool("wk_svo", "combatReactionRole", OBS_LINES, "You're hurt. Take care of that wound."),
-        ["semantic.combat.wound.ally_reaction"] = makeRoleOrTopicPool("wk_sar", "combatReactionRole", ALLY_REACT_LINES, "Stay sharp on your feet!"),
-        ["semantic.combat.wound.received_beat"] = makeRoleOrTopicPool("wk_srb", "combatWoundType", RECEIVED_LINES, "Took a hit! Watch that angle!"),
-        ["semantic.combat.fighting.injured_callout"] = makeRoleOrTopicPool("wk_sfi", "combatReactionRole", INJURED_FIGHTING, "Still fighting - keep spacing tight!"),
+        ["semantic.combat.injury.pain_reaction"] = makeRoleOrTopicPool("wk_spr", "combatReactionRole", PAIN_LINES, "Gah, took a hit!", nil, {
+            { id = "wk_spr_afr", when = { feeling = "afraid" }, lines = { "Ah! It got me - get it back!" } },
+            { id = "wk_spr_ang", when = { feeling = "angry" }, lines = { "Damn bastard drew blood - I'll finish it!" } },
+        }),
+        ["semantic.combat.injury.visible_observation"] = makeRoleOrTopicPool("wk_svo", "combatReactionRole", OBS_LINES, "You're hurt. Take care of that wound.", nil, {
+            { id = "wk_svo_afr", when = { feeling = "afraid" }, lines = { "Oh god, you're bleeding - let's wrap that right now!" } },
+            { id = "wk_svo_dis", when = { feeling = "disgust" }, lines = { "That wound looks nasty. Clean it before it festers." } },
+            { id = "wk_svo_pos", when = { feelingFamily = "positive" }, lines = { "Hey, slow down a second - let's patch that cut clean." } },
+        }),
+        ["semantic.combat.wound.ally_reaction"] = makeRoleOrTopicPool("wk_sar", "combatReactionRole", ALLY_REACT_LINES, "Stay sharp on your feet!", nil, {
+            { id = "wk_sar_afr", when = { feeling = "afraid" }, lines = { "No, you're hit! Pull back behind me right now!" } },
+            { id = "wk_sar_ang", when = { feeling = "angry" }, lines = { "They clipped you - fall back, I'm dropping the rest!" } },
+        }),
+        ["semantic.combat.wound.received_beat"] = makeRoleOrTopicPool("wk_srb", "combatWoundType", RECEIVED_LINES, "Took a hit! Watch that angle!", nil, {
+            { id = "wk_srb_afr", when = { feeling = "afraid" }, lines = { "I'm hit! Keep 'em off me while I back up!" } },
+            { id = "wk_srb_ang", when = { feeling = "angry" }, lines = { "Clipped me - they're gonna pay for that!" } },
+        }),
+        ["semantic.combat.fighting.injured_callout"] = makeRoleOrTopicPool("wk_sfi", "combatReactionRole", INJURED_FIGHTING, "Still fighting - keep spacing tight!", nil, {
+            { id = "wk_sfi_afr", when = { feeling = "afraid" }, lines = { "Hurting bad - don't let them push past!" } },
+            { id = "wk_sfi_ang", when = { feeling = "angry" }, lines = { "Bleeding won't stop me - keep swinging!" } },
+        }),
 
         -- Dynamic kill reactions (Reaction_Pools resolves semantic.combat.kill.<role>.<style>)
-        ["semantic.combat.kill.witness.aggressive"] = { { id = "wk_kw_agg", tier = "fallback", lines = { "Nice hit! Drop the next one!", "That's how you put 'em down!" } } },
-        ["semantic.combat.kill.witness.supportive"] = { { id = "wk_kw_sup", tier = "fallback", lines = { "Good shot! Still got your back.", "Nice work - stay steady." } } },
-        ["semantic.combat.kill.witness.shaken"] = { { id = "wk_kw_shk", tier = "fallback", lines = { "Too close... is it down?", "Thank god you got it in time." } } },
-        ["semantic.combat.kill.witness.brave"] = { { id = "wk_kw_brv", tier = "fallback", lines = { "Clean takedown! Keep pushing!", "One less - keep moving!" } } },
-        ["semantic.combat.kill.witness.reserved"] = { { id = "wk_kw_res", tier = "fallback", lines = { "Target down. Watch the flank.", "Got it. Keep scanning." } } },
-        ["semantic.combat.kill.witness.cold"] = { { id = "wk_kw_cld", tier = "fallback", lines = { "Dead. Next.", "Down. Don't waste time." } } },
-        ["semantic.combat.kill.witness.practical"] = { { id = "wk_kw_prc", tier = "fallback", lines = { "One down. Check your corners.", "Clear. Stay sharp." } } },
+        ["semantic.combat.kill.witness.aggressive"] = feelKill("wk_kw_agg", { "Nice hit! Drop the next one!", "That's how you put 'em down!" }, "Hell of a strike - keep rolling!", "Keep dropping 'em before they surround us!", "Smash every last one of them!"),
+        ["semantic.combat.kill.witness.supportive"] = feelKill("wk_kw_sup", { "Good shot! Still got your back.", "Nice work - stay steady." }, "Look at that form - glad you're beside me!", "Good catch - stay close to me!", "That's right - don't let them touch us!"),
+        ["semantic.combat.kill.witness.shaken"] = feelKill("wk_kw_shk", { "Too close... is it down?", "Thank god you got it in time." }, "Whoa - you handled that fast!", "Keep 'em off us, there's more coming!", "Make sure it stays down!"),
+        ["semantic.combat.kill.witness.brave"] = feelKill("wk_kw_brv", { "Clean takedown! Keep pushing!", "One less - keep moving!" }, "Textbook drop - keep the momentum!", "Watch the next angle - stay sharp!", "Tear right through the rest!"),
+        ["semantic.combat.kill.witness.reserved"] = feelKill("wk_kw_res", { "Target down. Watch the flank.", "Got it. Keep scanning." }, "Clean work. Hold the line.", "Down, but stay alert.", "Put the rest down just as fast."),
+        ["semantic.combat.kill.witness.cold"] = feelKill("wk_kw_cld", { "Dead. Next.", "Down. Don't waste time." }, "Efficient. Keep moving.", "Watch the corners.", "Finish the rest."),
+        ["semantic.combat.kill.witness.practical"] = feelKill("wk_kw_prc", { "One down. Check your corners.", "Clear. Stay sharp." }, "Solid work. Keep the spacing.", "Good - watch behind us.", "Keep dropping them before they pack up."),
 
         ["semantic.combat.kill.killer.aggressive"] = {
             { id = "wk_kk_agg_stomp", when = { combatTagTeamStomp = true }, lines = { "Stomped it flat! Nice knockdown!", "Finished that crawler - keep 'em coming!" } },
@@ -193,25 +277,33 @@ Dialogue.Define({
             { id = "wk_kk_agg_fn_1", when = { combatWeaponFamily = "firearm", combatSkillBand = "high", combatWeaponNamed = true }, lines = { "Dropped it cold - still got the touch!" } },
             { id = "wk_kk_agg_fn_2", when = { combatWeaponFamily = "firearm", combatSkillBand = "high", combatWeaponNamed = true }, lines = { "Dead center - this piece still shoots straight!" } },
             { id = "wk_kk_agg_f", when = { combatWeaponFamily = "firearm" }, lines = { "Dropped it right where it stood!" } },
+            { id = "wk_kk_agg_ang", when = { feeling = "angry" }, lines = { "Burn in hell, you rotting bastard!" } },
+            { id = "wk_kk_agg_prd", when = { feeling = "proud" }, lines = { "Easy work! Bring on the next one!" } },
             { id = "wk_kk_agg_def", tier = "fallback", lines = { "Stay down, you rotter!", "Who's next?!" } },
         },
         ["semantic.combat.kill.killer.supportive"] = {
             { id = "wk_kk_sup_stomp", when = { combatTagTeamStomp = true }, lines = { "Finished that one on the ground - good shove!", "Got the one you knocked down!" } },
             { id = "wk_kk_sup_bl", when = { combatWeaponFamily = { "long_blunt", "short_blunt" } }, lines = { "Got it - you alright?" } },
+            { id = "wk_kk_sup_prd", when = { feeling = "proud" }, lines = { "Handled it clean - nobody's touching you on my watch." } },
+            { id = "wk_kk_sup_afr", when = { feeling = "afraid" }, lines = { "Got it down... stay right beside me!" } },
             { id = "wk_kk_sup_def", tier = "fallback", lines = { "Got that one off you - stay close!", "It's down, we're okay." } },
         },
         ["semantic.combat.kill.killer.shaken"] = {
             { id = "wk_kk_shk_fl", when = { combatWeaponFamily = "firearm", combatSkillBand = "low" }, lines = { "I actually hit it! Thank god!" } },
+            { id = "wk_kk_shk_afr", when = { feeling = "afraid" }, lines = { "Stay down, stay down... god, my heart's racing!" } },
+            { id = "wk_kk_shk_dis", when = { feeling = "disgust" }, lines = { "Ugh... got it down, don't let it touch me." } },
             { id = "wk_kk_shk_def", tier = "fallback", lines = { "Got it... hands are shaking.", "It's down... tell me that's all of them." } },
         },
         ["semantic.combat.kill.killer.brave"] = {
             { id = "wk_kk_brv_stomp", when = { combatTagTeamStomp = true }, lines = { "Put that downed one out for good!", "Good knockdown - finished it!" } },
             { id = "wk_kk_brv_fh", when = { combatWeaponFamily = "firearm", combatSkillBand = "high" }, lines = { "Clean shot - right where I aimed!" } },
             { id = "wk_kk_brv_bl", when = { combatWeaponFamily = { "long_blunt", "short_blunt" } }, lines = { "Solid swing - not getting back up!" } },
+            { id = "wk_kk_brv_prd", when = { feeling = "proud" }, lines = { "Textbook drop! Still got plenty left in the tank!" } },
+            { id = "wk_kk_brv_ang", when = { feeling = "angry" }, lines = { "Down in the dirt where it belongs!" } },
             { id = "wk_kk_brv_def", tier = "fallback", lines = { "Took it down! Keep the line!", "One more down!" } },
         },
-        ["semantic.combat.kill.killer.reserved"] = { { id = "wk_kk_res", tier = "fallback", lines = { "Down. Moving on.", "Handled. Keep watching." } } },
-        ["semantic.combat.kill.killer.cold"] = { { id = "wk_kk_cld", tier = "fallback", lines = { "Done. Next target.", "Finished it." } } },
+        ["semantic.combat.kill.killer.reserved"] = feelKill("wk_kk_res", { "Down. Moving on.", "Handled. Keep watching." }, "Clean takedown. Continuing.", "Down. Checking behind me.", "Stay down."),
+        ["semantic.combat.kill.killer.cold"] = feelKill("wk_kk_cld", { "Done. Next target.", "Finished it." }, "Clean enough. Next.", "Target down. Watch corners.", "Trash cleared."),
         ["semantic.combat.kill.killer.practical"] = {
             { id = "wk_kk_prc_stomp", when = { combatTagTeamStomp = true }, lines = { "Finished the one on the floor. Good setup.", "Stomped it out - won't get back up." } },
             { id = "wk_kk_prc_un", when = { combatWeaponFamily = "unarmed" }, lines = { "Bare hands got it done. Keep moving." } },
@@ -219,38 +311,52 @@ Dialogue.Define({
             { id = "wk_kk_prc_bd", when = { combatWeaponFamily = { "long_blade", "short_blade", "axe" } }, lines = { "Clean cut. One less." } },
             { id = "wk_kk_prc_fn", when = { combatWeaponFamily = "firearm", combatSkillBand = "high", combatWeaponNamed = true }, lines = { "Dropped it cold - still shoots straight!" } },
             { id = "wk_kk_prc_f", when = { combatWeaponFamily = "firearm" }, lines = { "Shot landed. Watch your ammo." } },
+            { id = "wk_kk_prc_prd", when = { feeling = "proud" }, lines = { "Clean drop. Didn't even break a sweat." } },
+            { id = "wk_kk_prc_afr", when = { feeling = "afraid" }, lines = { "Got it down - watch the blind spots!" } },
             { id = "wk_kk_prc_def", tier = "fallback", lines = { "Got it. Check the perimeter.", "Down. Keep moving." } },
         },
 
-        ["semantic.combat.human_kill.aggressive"] = single("wk_hk_agg", "They picked the wrong fight!"),
-        ["semantic.combat.human_kill.supportive"] = single("wk_hk_sup", "Had to protect us... you hurt?"),
-        ["semantic.combat.human_kill.shaken"] = single("wk_hk_shk", "Didn't have a choice... they were going to kill us."),
-        ["semantic.combat.human_kill.brave"] = single("wk_hk_brv", "Hostile down! Stay ready!"),
-        ["semantic.combat.human_kill.reserved"] = single("wk_hk_res", "Threat neutralized."),
-        ["semantic.combat.human_kill.cold"] = single("wk_hk_cld", "One less raider breathing."),
-        ["semantic.combat.human_kill.practical"] = single("wk_hk_prc", "Hostile's down. Check for more."),
+        ["semantic.combat.human_kill.aggressive"] = feelHumanKill("wk_hk_agg", "They picked the wrong fight!", "Damn it... shouldn't have forced my hand.", "Served 'em right! Come get some more!", "They were trying to end us - had to drop 'em!"),
+        ["semantic.combat.human_kill.supportive"] = feelHumanKill("wk_hk_sup", "Had to protect us... you hurt?", "God forgive me... I didn't want to kill a person.", "They came after my people - they earned it.", "Thought they had us... thank god you're breathing."),
+        ["semantic.combat.human_kill.shaken"] = feelHumanKill("wk_hk_shk", "Didn't have a choice... they were going to kill us.", "I just killed somebody... my hands won't stop shaking.", "They forced me to do that! They shouldn't have attacked!", "Are there more of them?! Tell me that was the last one!"),
+        ["semantic.combat.human_kill.brave"] = feelHumanKill("wk_hk_brv", "Hostile down! Stay ready!", "Hated pulling that trigger, but it was them or us.", "Mess with us and that's what happens!", "Keep low - check if they brought friends!"),
+        ["semantic.combat.human_kill.reserved"] = feelHumanKill("wk_hk_res", "Threat neutralized.", "Nothing to feel good about. Keep moving.", "They chose this fight.", "Watch for more hostiles."),
+        ["semantic.combat.human_kill.cold"] = feelHumanKill("wk_hk_cld", "One less raider breathing.", "Had to be done. Leave it.", "Garbage taken out.", "Check the flanks for their crew."),
+        ["semantic.combat.human_kill.practical"] = feelHumanKill("wk_hk_prc", "Hostile's down. Check for more.", "Hate killing the living, even raiders. Check corners.", "They started it - we finished it.", "Stay low and scan for the rest of their crew."),
 
         ["combat.kill.blade"] = makeRoleOrTopicPool("cd_kb", "topic", {
             aggressive_blade_head = "Took its head clean off.", brave_blade_head = "Clean cut. Next.",
             cold_blade_head = "Head came apart. Moving on.", practical_blade = "Blade did its job. Keep moving.",
             reserved_blade = "Down cleanly.", shaken_blade_head = "God... blood everywhere.",
-        }, "Cut down."),
+        }, "Cut down.", nil, {
+            { id = "cd_kb_prd", when = { feeling = "proud" }, lines = { "Razor clean cut. Next." } },
+            { id = "cd_kb_dis", when = { feeling = "disgust" }, lines = { "Ugh, wipe the blade - what a mess." } },
+        }),
         ["combat.kill.firearm"] = makeRoleOrTopicPool("cd_kf", "topic", {
             aggressive_firearm_high_named_say_1 = "This piece still shoots straight.", aggressive_firearm_high_named_say_2 = "Right where I wanted it. Down.",
             brave_firearm_high = "Dead center. Keep moving.", cold_firearm_high = "Clean shot.",
             practical_firearm_high = "Good shot placement. Check the lane.", practical_firearm_low = "Hit it. Don't count on luck twice.",
             reserved_firearm = "Target down.", shaken_firearm_low = "I actually hit it.", supportive_firearm = "Got it. You good?",
-        }, "Hit."),
+        }, "Hit.", nil, {
+            { id = "cd_kf_prd", when = { feeling = "proud" }, lines = { "Right on the mark. Clean drop." } },
+            { id = "cd_kf_afr", when = { feeling = "afraid" }, lines = { "Dropped it - hope that shot didn't draw half the block." } },
+        }),
         ["combat.kill.heavy_melee"] = makeRoleOrTopicPool("cd_km", "topic", {
             aggressive_axe_head = "Split it wide open.", aggressive_blunt = "Felt that one crack.",
             aggressive_spear = "That's why I like the reach.", brave_axe = "One chop. Done.",
             brave_spear = "Kept it right where I wanted it.", cold_heavy_melee = "Crushed it.",
             practical_axe_spear = "Good reach. Keep the line.", practical_blunt = "Crushed it. Watch the next one.",
             supportive_melee = "It's down. Keep close.",
-        }, "It's down."),
+        }, "It's down.", nil, {
+            { id = "cd_km_ang", when = { feeling = "angry" }, lines = { "Smashed it straight into the pavement!" } },
+            { id = "cd_km_prd", when = { feeling = "proud" }, lines = { "Solid swing - didn't stand a chance." } },
+        }),
         ["combat.kill.unarmed"] = makeRoleOrTopicPool("cd_ku", "topic", {
             practical_unarmed = "It's down. I need a weapon.", shaken_unarmed = "I did that with my hands.",
-        }, "Down."),
+        }, "Down.", nil, {
+            { id = "cd_ku_prd", when = { feeling = "proud" }, lines = { "Bare hands and it's still down!" } },
+            { id = "cd_ku_afr", when = { feeling = "afraid" }, lines = { "Too close - I need a real weapon right now!" } },
+        }),
         ["combat.reaction.kill_killer_aggressive"] = single("cd_rkka", "Got one. Who's next?"),
         ["combat.reaction.kill_killer_brave"] = single("cd_rkkb", "Down. Keep moving."),
         ["combat.reaction.kill_killer_cold"] = single("cd_rkkc", "Done. Keep up."),
@@ -328,6 +434,10 @@ Dialogue.Define({
             fk("fk_cw", "ally_relief_wounded_chime", nil, { "Thought we were goners. Get everyone patched up." }),
             fk("fk_ch_w", "ally_relief_chime", WARM, { "Close one. Glad we've got each other." }),
             fk("fk_ch_d", "ally_relief_chime", nil, { "Too close. Catching my breath." }),
+            { id = "fk_prd", when = { feeling = "proud" }, lines = { "Every last one dropped. Clean work." } },
+            { id = "fk_afr", when = { feeling = "afraid" }, lines = { "My pulse is pounding... thank god that's the last of them." } },
+            { id = "fk_grt", when = { feeling = "grateful" }, lines = { "Made it through together - really glad you're at my side." } },
+            { id = "fk_ang", when = { feeling = "angry" }, lines = { "Finally quiet. Damn rotters never stop coming." } },
             { id = "fk_default", tier = "fallback", lines = { "Phew... looks like the last of them." } },
         },
     },

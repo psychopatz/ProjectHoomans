@@ -47,6 +47,8 @@ local function mediaPack(list)
         out[#out + 1] = r("em_mb_" .. slug .. "_w", slug .. "_wrap", { wrap })
     end
     for i = 1, #list do add(list[i][1], list[i][2], list[i][3], list[i][4], list[i][5], list[i][6], list[i][7]) end
+    out[#out + 1] = { id = "em_mb_hap", when = { feeling = "happy" }, lines = { "Nice catching a clear signal on the airwaves for once." } }
+    out[#out + 1] = { id = "em_mb_afr", when = { feeling = "afraid" }, lines = { "Turn the dial down low - some of these broadcasts make my skin crawl." } }
     out[#out + 1] = { id = "em_mb_def", tier = "fallback", lines = { "Still catching a signal on that broadcast." } }
     return out
 end
@@ -60,6 +62,8 @@ local function lvlPack(entries)
         out[#out + 1] = r("em_lv_" .. slug .. "_r", slug .. "_reply", { rep })
         out[#out + 1] = r("em_lv_" .. slug .. "_c", slug .. "_chime", { chime })
     end
+    out[#out + 1] = { id = "em_lv_prd", when = { feeling = "proud" }, lines = { "Really getting sharp at this - hard work is paying off!" } }
+    out[#out + 1] = { id = "em_lv_hap", when = { feeling = "happy" }, lines = { "Hey, I'm actually getting the hang of this!" } }
     out[#out + 1] = r("em_lv_def_t", nil, { "Getting better at {slot.skill.name} every day." }, { req = { "slot.skill.name" }, tier = "fallback" })
     out[#out + 1] = { id = "em_lv_def", tier = "fallback", lines = { "Feels like I'm getting sharper every day." } }
     return out
@@ -67,6 +71,17 @@ end
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["semantic.world.utility.outage"] = { feelingPolicy = "contextual" },
+        ["semantic.world.object.notice"] = { feelingPolicy = "contextual" },
+        ["semantic.world.chronology.milestone"] = { feelingPolicy = "contextual" },
+        ["semantic.world.event.food_crisis"] = { feelingPolicy = "contextual" },
+        ["semantic.world.event.raider_surge"] = { feelingPolicy = "contextual" },
+        ["semantic.world.event.surplus"] = { feelingPolicy = "contextual" },
+        ["semantic.world.media.broadcast"] = { feelingPolicy = "contextual" },
+        ["semantic.progression.level_up"] = { feelingPolicy = "contextual" },
+        ["chronology.milestone.react"] = { feelingPolicy = "contextual" },
+    },
     pools = {
         ["semantic.world.utility.outage"] = {
             r("em_ut_po_fam", "power_shutoff_open", { "Lights just died for good, {listener.vocative}... stay close till I grab a flashlight." }, { bondClass = { "family", "lover" }, isEstranged = false }),
@@ -77,6 +92,8 @@ Dialogue.Define({
             r("em_ut_wo", "water_shutoff_open", { "Taps just sputtered dry. Water pressure's dead." }),
             r("em_ut_wr", "water_shutoff_reply", { "Time to build rain barrels and boil every drop." }),
             r("em_ut_wc", "water_shutoff_chime", { "Grab every pot, bucket, and empty bottle we find." }),
+            { id = "em_ut_afr", when = { feeling = "afraid" }, lines = { "Lights and taps both gone... we're really on our own out here now." } },
+            { id = "em_ut_sad", when = { feeling = "sad" }, lines = { "There goes the last trace of normal life. Quiet as a grave." } },
             { id = "em_ut_def", tier = "fallback", lines = { "Utilities are dead - the old world just turned off its last switch." } },
         },
         ["semantic.world.object.notice"] = {
@@ -84,6 +101,8 @@ Dialogue.Define({
             r("em_ob_rr", "tv_reminisce_reply", { "Feels like a lifetime ago." }),
             r("em_ob_po", "tv_power_out_open", { "Just dead glass now without power." }),
             r("em_ob_pr", "tv_power_out_reply", { "Nothing left on the air anyway." }),
+            { id = "em_ob_sad", when = { feeling = "sad" }, lines = { "Hurts a little looking at things from before July." } },
+            { id = "em_ob_hap", when = { feeling = "happy" }, lines = { "Wild seeing little pieces of the old world still standing." } },
             { id = "em_ob_def", tier = "fallback", lines = { "Strange reminder of how things used to be." } },
         },
 
@@ -108,6 +127,9 @@ Dialogue.Define({
             r("em_ch_an_d", nil, { "Another year survived out here." }, { milestoneStage = "anniversary" }),
             r("em_ch_ran", "chronology_anniversary", { "Another year on the calendar, and we're still breathing." }),
             r("em_ch_rml", "chronology_milestone", { "Still standing after all this time." }),
+            { id = "em_ch_prd", when = { feeling = "proud" }, lines = { "Still standing against every odd this county threw at us." } },
+            { id = "em_ch_grt", when = { feeling = "grateful" }, lines = { "Never thought we'd make it this far - thankful we made it together." } },
+            { id = "em_ch_sad", when = { feeling = "sad" }, lines = { "Hard marking another stretch when so many didn't make it here." } },
             { id = "em_ch_def", tier = "fallback", lines = { "Hard to believe how long we've kept going." } },
         },
 
@@ -116,6 +138,8 @@ Dialogue.Define({
             r("em_fc_ex", nil, { "Seen the shelves myself - food's dangerously low." }, { epistemicProvenance = { "experienced", "witnessed" } }),
             r("em_fc_un", nil, { "Not sure how bad it is, but talk is food's scarce." }, { epistemicProvenance = "uncertain" }),
             r("em_fc_rm", nil, { "Word going around is food's tight everywhere." }, { epistemicProvenance = { "rumor", "told", "public" } }),
+            { id = "em_fc_afr", when = { feeling = "afraid" }, lines = { "Shelves are bare everywhere - we need to ration before hunger hits hard." } },
+            { id = "em_fc_ann", when = { feeling = "annoyed" }, lines = { "Every store picked clean. Going to be slim pickings for a while." } },
             { id = "em_fc_def", tier = "fallback", lines = { "Sounds like food's getting harder to come by." } },
         },
         ["semantic.world.event.raider_surge"] = {
@@ -124,6 +148,8 @@ Dialogue.Define({
             r("em_rs_wt", nil, { "Spotted raider groups along the road. Stay alert." }, { epistemicProvenance = "witnessed" }),
             r("em_rs_un", nil, { "Can't confirm firsthand, but talk of more raiders lately." }, { epistemicProvenance = "uncertain" }),
             r("em_rs_rm", nil, { "Word is raiders have been hitting camps around here." }, { epistemicProvenance = { "rumor", "told", "public" } }),
+            { id = "em_rs_afr", when = { feeling = "afraid" }, lines = { "Raiders crawling everywhere lately... lock the doors tight tonight." } },
+            { id = "em_rs_ang", when = { feeling = "angry" }, lines = { "Damn highway vultures getting bold - let 'em try our fence." } },
             { id = "em_rs_def", tier = "fallback", lines = { "Keep your head down - raiders have been active." } },
         },
         ["semantic.world.event.surplus"] = {
@@ -131,6 +157,8 @@ Dialogue.Define({
             r("em_sp_ex", nil, { "Supplies looking solid right now - saw plenty stocked." }, { epistemicProvenance = { "experienced", "witnessed" } }),
             r("em_sp_un", nil, { "Heard supplies might be easing up, haven't seen it myself." }, { epistemicProvenance = "uncertain" }),
             r("em_sp_rm", nil, { "Word is there's a surplus making the rounds." }, { epistemicProvenance = { "rumor", "told", "public" } }),
+            { id = "em_sp_hap", when = { feeling = "happy" }, lines = { "Finally some good news - plenty of supplies moving through!" } },
+            { id = "em_sp_sus", when = { feeling = "suspicious" }, lines = { "Surplus sounds nice, just check the cans aren't spoiled or trapped." } },
             { id = "em_sp_def", tier = "fallback", lines = { "Things look a little better on supplies right now." } },
         },
 
@@ -192,26 +220,41 @@ Dialogue.Define({
             { id = "em_er_cl", when = { action = "clap" }, lines = { "Appreciate that!", "Haha, thanks." } },
             { id = "em_er_sl_neg", when = { action = "salute", stance = "negative" }, lines = { "Drop the act." } },
             { id = "em_er_sl", when = { action = "salute" }, lines = { "Right back at you, partner.", "Ready when you are." } },
+            { id = "em_er_hap", when = { feeling = "happy" }, lines = { "Haha, right back at you!" } },
+            { id = "em_er_grt", when = { feeling = "grateful" }, lines = { "Appreciate you - really do." } },
+            { id = "em_er_flt", when = { feeling = "flirty" }, lines = { "Well look at you - trying to make me smile?" } },
+            { id = "em_er_prd", when = { feeling = "proud" }, lines = { "Glad somebody's paying attention." } },
+            { id = "em_er_sad", when = { feeling = "sad" }, lines = { "Thanks... needed a friendly gesture today." } },
+            { id = "em_er_afr", when = { feeling = "afraid" }, lines = { "Okay, okay - just keep your eyes on the street." } },
+            { id = "em_er_ann", when = { feeling = "annoyed" }, lines = { "Yeah, sure. Save it for later." } },
+            { id = "em_er_ang", when = { feeling = "angry" }, lines = { "Not in the mood for hand signals right now." } },
+            { id = "em_er_sus", when = { feeling = "suspicious" }, lines = { "What's that supposed to mean?" } },
             { id = "em_er_def", tier = "fallback", lines = { "Got it." } },
         },
 
         -- Legacy non-semantic mirrors from world_dialogueDialogue
-        ["chronology.milestone.react"] = topicMap("wd_cm", {
-            first_week_steady = "Seven days since the world went sideways. Still breathing.",
-            first_week_warm = "A whole week still standing. Glad I'm not alone.",
-            first_week_guarded = "Week one. Don't get comfortable.",
-            first_month_steady = "Thirty days since it fell apart. Hard to believe calendars still matter.",
-            first_month_warm = "Made it a whole month together. Glad we're still here.",
-            first_month_guarded = "Month gone. Cans thinning out - watch the quiet ones.",
-            first_season_steady = "Whole season gone by. Weather's turning, we're still here.",
-            first_season_warm = "An entire season together. Grateful for a quiet night.",
-            first_season_guarded = "Three months in. Anyone still walking knows how to fight or hide.",
-            first_year_steady = "A full year since Kentucky went dark.",
-            first_year_warm = "A full year. Against every odd, still standing.",
-            first_year_guarded = "One year. Most didn't make it past the first snow.",
-            anniversary_steady = "Funny how a day like today brings old memories back.",
-            anniversary_warm = "Days like today hit harder. Glad we're here to remember.",
-            anniversary_guarded = "Calendar's just numbers. Remembering doesn't patch fences.",
-        }),
+        ["chronology.milestone.react"] = (function()
+            local list = topicMap("wd_cm", {
+                first_week_steady = "Seven days since the world went sideways. Still breathing.",
+                first_week_warm = "A whole week still standing. Glad I'm not alone.",
+                first_week_guarded = "Week one. Don't get comfortable.",
+                first_month_steady = "Thirty days since it fell apart. Hard to believe calendars still matter.",
+                first_month_warm = "Made it a whole month together. Glad we're still here.",
+                first_month_guarded = "Month gone. Cans thinning out - watch the quiet ones.",
+                first_season_steady = "Whole season gone by. Weather's turning, we're still here.",
+                first_season_warm = "An entire season together. Grateful for a quiet night.",
+                first_season_guarded = "Three months in. Anyone still walking knows how to fight or hide.",
+                first_year_steady = "A full year since Kentucky went dark.",
+                first_year_warm = "A full year. Against every odd, still standing.",
+                first_year_guarded = "One year. Most didn't make it past the first snow.",
+                anniversary_steady = "Funny how a day like today brings old memories back.",
+                anniversary_warm = "Days like today hit harder. Glad we're here to remember.",
+                anniversary_guarded = "Calendar's just numbers. Remembering doesn't patch fences.",
+            })
+            list[#list + 1] = { id = "wd_cm_prd", when = { feeling = "proud" }, lines = { "Look how long we've lasted - still standing tall." } }
+            list[#list + 1] = { id = "wd_cm_sad", when = { feeling = "sad" }, lines = { "Another milestone passed... hard not to miss the ones we lost." } }
+            list[#list + 1] = { id = "wd_cm_def", tier = "fallback", lines = { "Still breathing after all this time." } }
+            return list
+        end)(),
     },
 })

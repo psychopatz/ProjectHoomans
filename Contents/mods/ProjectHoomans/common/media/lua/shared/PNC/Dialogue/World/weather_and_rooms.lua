@@ -69,29 +69,63 @@ rooms[#rooms + 1] = r("room_dynamic_r", "room_dynamic_reply", { "Keep your sight
 rooms[#rooms + 1] = r("room_dynamic_c", "room_dynamic_chime", { "Check the back counters and shelves before we move on." })
 addRoom("store", "Storefront here - sweep the aisles quick and clean.", "Watch the glass windows - anything outside can spot us.", "Back storeroom usually has untouched crates.")
 addRoom("garage", "Garage - keep an eye out for tools, gas cans, or a generator.", "Wrenches, duct tape, and spare parts are always useful.", "Check the wall shelves before heading out.")
+rooms[#rooms + 1] = { id = "room_afr", when = { feeling = "afraid" }, lines = { "Check every doorway slow - hate walking into tight rooms blind." } }
+rooms[#rooms + 1] = { id = "room_hap", when = { feeling = "happy" }, lines = { "Let's sweep this room and see what goodies are tucked away!" } }
 rooms[#rooms + 1] = { id = "room_default", tier = "fallback", lines = { "Let's sweep this room and see what's useful." } }
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["semantic.ambient.rain_shelter.enter"] = { feelingPolicy = "contextual" },
+        ["semantic.ambient.rain_shelter.clear"] = { feelingPolicy = "contextual" },
+        ["semantic.ambient.chopper_shelter.enter"] = { feelingPolicy = "contextual" },
+        ["semantic.ambient.chopper_shelter.clear"] = { feelingPolicy = "contextual" },
+        ["semantic.ambient.world_event.react"] = { feelingPolicy = "contextual" },
+        ["semantic.ambient.player_sight"] = { feelingPolicy = "contextual" },
+        ["semantic.world.room.notice"] = { feelingPolicy = "contextual" },
+        ["semantic.world.darkness"] = { feelingPolicy = "contextual" },
+        ["semantic.world.daycycle"] = { feelingPolicy = "contextual" },
+        ["semantic.world.quiet_moment"] = { feelingPolicy = "contextual" },
+        ["semantic.world.exposure.relief"] = { feelingPolicy = "contextual" },
+        ["semantic.world.exposure.suggest"] = { feelingPolicy = "contextual" },
+        ["semantic.world.weather.snow"] = { feelingPolicy = "contextual" },
+        ["semantic.world.weather.fog"] = { feelingPolicy = "contextual" },
+        ["semantic.world.weather.wind"] = { feelingPolicy = "contextual" },
+        ["semantic.world.weather.temperature"] = { feelingPolicy = "contextual" },
+        ["semantic.world.weather.rain"] = { feelingPolicy = "contextual" },
+        ["semantic.world.weather.thunder"] = { feelingPolicy = "contextual" },
+        ["semantic.flow.weather.raining"] = { feelingPolicy = "composed" },
+        ["semantic.flow.weather.clear"] = { feelingPolicy = "composed" },
+        ["semantic.flow.weather.unknown"] = { feelingPolicy = "composed" },
+        ["semantic.world.vehicle.banter"] = { feelingPolicy = "contextual" },
+    },
     pools = {
         ["semantic.ambient.rain_shelter.enter"] = {
             r("wr_rse_o", "open", { "Glad we got under a roof before that soaked us through.", "Wait out this rain inside - no sense catching a chill." }),
             r("wr_rse_r", "reply", { "Better dry in here than trudging through mud.", "Catch our breath until it lets up." }),
+            { id = "wr_rse_grt", when = { feeling = "grateful" }, lines = { "Thank goodness for a dry ceiling - appreciate ducking in here." } },
+            { id = "wr_rse_ann", when = { feeling = "annoyed" }, lines = { "Soaked half to the bone already. At least this roof holds." } },
             { id = "wr_rse_def", tier = "fallback", lines = { "Good to be out of the rain for a bit." } },
         },
         ["semantic.ambient.rain_shelter.clear"] = {
             r("wr_rsc_o", "open", { "Rain's letting up. Let's get moving.", "Looks clear enough - time to hit the road." }),
             r("wr_rsc_r", "reply", { "Right behind you. Eyes open.", "About time. Let's go." }),
+            { id = "wr_rsc_hap", when = { feeling = "happy" }, lines = { "Skies are finally breaking - let's get rolling!" } },
+            { id = "wr_rsc_ann", when = { feeling = "annoyed" }, lines = { "About damn time that rain quit. Move out." } },
             { id = "wr_rsc_def", tier = "fallback", lines = { "Weather's clearing - time to move." } },
         },
         ["semantic.ambient.chopper_shelter.enter"] = {
             r("wr_cse_o", "open", { "Under a roof - stay away from windows till that chopper passes.", "Out of sight in here. Hold tight till it moves on." }),
             r("wr_cse_r", "reply", { "Better cramped in here than spotted on the street.", "Listening at the door - ready if anything bangs." }),
+            { id = "wr_cse_afr", when = { feeling = "afraid" }, lines = { "Keep low, stay off the glass - hope it didn't spot us!" } },
+            { id = "wr_cse_ang", when = { feeling = "angry" }, lines = { "Damn helicopter pinning us indoors. Hold the door." } },
             { id = "wr_cse_def", tier = "fallback", lines = { "Hunkering down until that chopper leaves." } },
         },
         ["semantic.ambient.chopper_shelter.clear"] = {
             r("wr_csc_o", "open", { "Chopper's gone. Ease back out and watch for stragglers.", "Quiet overhead - time to move, weapons ready." }),
             r("wr_csc_r", "reply", { "Right behind you. Watch the corners.", "Let's go - don't get trapped in here." }),
+            { id = "wr_csc_grt", when = { feeling = "grateful" }, lines = { "Thank god those rotors are gone. Ease out slow." } },
+            { id = "wr_csc_afr", when = { feeling = "afraid" }, lines = { "Chopper's gone, though half the street's probably packed with walkers..." } },
             { id = "wr_csc_def", tier = "fallback", lines = { "Chopper passed - heading out carefully." } },
         },
         ["semantic.ambient.world_event.react"] = {
@@ -126,6 +160,8 @@ Dialogue.Define({
             r("wr_we_sg_o", "open", { "Looks like a last stand went down in this building." }, { topic = "building_siege" }),
             r("wr_we_br_o", "open", { "Gutted by fire. Doubt much survived." }, { topic = "building_burnt" }),
             r("wr_we_rep", "reply", { "I see it. Stay alert." }),
+            { id = "wr_we_afr", when = { feeling = "afraid" }, lines = { "Did you hear that? Keep close and don't wander off." } },
+            { id = "wr_we_sus", when = { feeling = "suspicious" }, lines = { "Something's moving nearby - eyes peeled, hands near weapons." } },
             { id = "wr_we_def", tier = "fallback", lines = { "Something's going on nearby - stay sharp." } },
         },
         ["semantic.ambient.player_sight"] = {
@@ -135,6 +171,8 @@ Dialogue.Define({
             { id = "wr_ps_rd", when = { topic = "reunion" }, lines = { "Crossing paths again. Good to see you." } },
             { id = "wr_ps_uf", when = { topic = "unarmed", socialStyle = { "friendly", "protective", "warm" } }, lines = { "Hey there - roads been quiet your way?" } },
             { id = "wr_ps_ug", when = { topic = "unarmed", socialStyle = { "guarded", "withdrawn" } }, lines = { "Keep your distance and we'll get along fine." } },
+            { id = "wr_ps_hap", when = { feeling = "happy" }, lines = { "Hey there! Good seeing a living face on this street." } },
+            { id = "wr_ps_sus", when = { feeling = "suspicious" }, lines = { "Keep your hands where I can see them and we're fine." } },
             { id = "wr_ps_def", tier = "fallback", lines = { "Stay safe out there." } },
         },
 
@@ -147,6 +185,8 @@ Dialogue.Define({
             r("wr_dk_lo", "light_restored_open", { "Finally some light in here! Hate stumbling in the dark." }),
             r("wr_dk_lr", "light_restored_reply", { "Keep curtains shut so we don't advertise where we are." }),
             r("wr_dk_lc", "light_restored_chime", { "Way easier checking gear and patching up with light." }),
+            { id = "wr_dk_afr", when = { feeling = "afraid" }, lines = { "Can't see a damn thing in these shadows... stay right by me." } },
+            { id = "wr_dk_ann", when = { feeling = "annoyed" }, lines = { "Stumbling around in the dark again. Someone grab a flashlight." } },
             { id = "wr_dk_def", tier = "fallback", lines = { "Keep an eye on the shadows." } },
         },
         ["semantic.world.daycycle"] = {
@@ -156,12 +196,17 @@ Dialogue.Define({
             r("wr_dc_ao", "dawn_survived_open", { "Sun's coming up - made it through another night." }),
             r("wr_dc_ar", "dawn_survived_reply", { "Good seeing daylight again. Check supplies before heading out." }),
             r("wr_dc_ac", "dawn_survived_chime", { "One more sunrise in the books." }),
+            { id = "wr_dc_hap", when = { feeling = "happy" }, lines = { "Another day on our feet - let's make good use of the light." } },
+            { id = "wr_dc_afr", when = { feeling = "afraid" }, lines = { "Light's shifting fast - don't want to get caught out after dark." } },
             { id = "wr_dc_def", tier = "fallback", lines = { "Keep an eye on the light." } },
         },
         ["semantic.world.quiet_moment"] = {
             r("wr_qm_o", "quiet_downtime_open", { "Surreal having a quiet minute like this.", "Ever think about what you'd be doing if none of this happened?" }),
             r("wr_qm_r", "quiet_downtime_reply", { "Probably complaining about traffic. Funny how perspective changes.", "Glad I'm not riding this out alone." }),
             r("wr_qm_c", "quiet_downtime_chime", { "Take the quiet when you can get it - tomorrow's always loud enough." }),
+            { id = "wr_qm_sad", when = { feeling = "sad" }, lines = { "Quiet moments always make me think of the people who aren't here anymore." } },
+            { id = "wr_qm_flt", when = { feeling = "flirty" }, lines = { "Quiet evening, no deadheads outside... could get used to company like yours." } },
+            { id = "wr_qm_grt", when = { feeling = "grateful" }, lines = { "Really thankful for a peaceful breath with someone I trust." } },
             { id = "wr_qm_def", tier = "fallback", lines = { "Nice to catch a quiet breath for once." } },
         },
 
@@ -181,6 +226,8 @@ Dialogue.Define({
             r("wr_er_wco", "weather_cleared_open", { "Skies are clearing - nice to see straight again." }),
             r("wr_er_wcr", "weather_cleared_reply", { "Makes scouting way less nerve-wracking." }),
             r("wr_er_wcc", "weather_cleared_chime", { "Clear skies mean walkers can spot us easier too." }),
+            { id = "wr_er_grt", when = { feeling = "grateful" }, lines = { "What a relief - feels amazing getting out of that weather." } },
+            { id = "wr_er_hap", when = { feeling = "happy" }, lines = { "Much better! Ready to keep going now." } },
             { id = "wr_er_def", tier = "fallback", lines = { "Glad that's behind us." } },
         },
         ["semantic.world.exposure.suggest"] = {
@@ -202,6 +249,8 @@ Dialogue.Define({
             r("wr_es_hwo", "exposed_harsh_weather_open", { "Rough weather to be out in the open - find shelter?" }),
             r("wr_es_hwr", "exposed_harsh_weather_reply", { "No sense fighting the weather and the dead at once." }),
             r("wr_es_hwc", "exposed_harsh_weather_chime", { "Say the word and we'll follow you inside." }),
+            { id = "wr_es_ann", when = { feeling = "annoyed" }, lines = { "Can we get under a roof already? Miserable out here." } },
+            { id = "wr_es_afr", when = { feeling = "afraid" }, lines = { "This weather's going to drop us before the dead do - find shelter!" } },
             { id = "wr_es_def", tier = "fallback", lines = { "Shouldn't stay exposed longer than we have to." } },
         },
 
@@ -212,18 +261,24 @@ Dialogue.Define({
             r("wr_sn_so", "weather_snow_open", { "Snow's coming down. Hope everyone's layered up." }),
             r("wr_sn_sr", "weather_snow_reply", { "Slick footing and cold fingers are a bad mix." }),
             r("wr_sn_sc", "weather_snow_chime", { "At least snow makes tracks easy to spot." }),
+            { id = "wr_sn_afr", when = { feeling = "afraid" }, lines = { "Snow's piling up fast - don't want to freeze out in the open." } },
+            { id = "wr_sn_ann", when = { feeling = "annoyed" }, lines = { "Great, freezing snow on top of everything else." } },
             { id = "wr_sn_def", tier = "fallback", lines = { "Snow's coming down - keep warm." } },
         },
         ["semantic.world.weather.fog"] = {
             r("wr_fg_o", "weather_fog_open", { "Fog's getting thick - anything could walk right out of it." }),
             r("wr_fg_r", "weather_fog_reply", { "Listen for footsteps instead of trusting your eyes." }),
             r("wr_fg_c", "weather_fog_chime", { "Waiting this out indoors wouldn't hurt." }),
+            { id = "wr_fg_afr", when = { feeling = "afraid" }, lines = { "Can't see ten feet in this fog - stay right beside me!" } },
+            { id = "wr_fg_ann", when = { feeling = "annoyed" }, lines = { "Pea-soup fog again. Blind as bats out here." } },
             { id = "wr_fg_def", tier = "fallback", lines = { "Thick fog - watch every shadow." } },
         },
         ["semantic.world.weather.wind"] = {
             r("wr_wd_o", "weather_wind_open", { "Wind's howling - hard to hear anything over it." }),
             r("wr_wd_r", "weather_wind_reply", { "Keep eyes moving since we can't rely on hearing." }),
             r("wr_wd_c", "weather_wind_chime", { "Every rattling door sounds like a walker in wind like this." }),
+            { id = "wr_wd_afr", when = { feeling = "afraid" }, lines = { "Can't hear a single footstep over this wind - watch behind us!" } },
+            { id = "wr_wd_ann", when = { feeling = "annoyed" }, lines = { "Damn wind's loud enough to drown out everything." } },
             { id = "wr_wd_def", tier = "fallback", lines = { "Strong wind - stay sharp." } },
         },
         ["semantic.world.weather.temperature"] = {
@@ -233,6 +288,8 @@ Dialogue.Define({
             r("wr_tp_ho", "weather_heat_open", { "Baking out here. Make sure you're drinking water." }),
             r("wr_tp_hr", "weather_heat_reply", { "Hauling gear in this sun is draining." }),
             r("wr_tp_hc", "weather_heat_chime", { "Pace ourselves and check our bottles." }),
+            { id = "wr_tp_ann", when = { feeling = "annoyed" }, lines = { "Kentucky weather's trying to kill us faster than the dead." } },
+            { id = "wr_tp_afr", when = { feeling = "afraid" }, lines = { "Temperature's turning brutal - need shelter before it drops us." } },
             { id = "wr_tp_def", tier = "fallback", lines = { "Rough temperature out here." } },
         },
         ["semantic.world.weather.rain"] = {
@@ -242,6 +299,8 @@ Dialogue.Define({
             r("wr_rn_so", "weather_storm_open", { "Full-blown storm! Get off the street!" }, { tier = "override" }),
             r("wr_rn_sr", "weather_storm_reply", { "Can't hear a thing over this downpour - duck inside!" }),
             r("wr_rn_sc", "weather_storm_chime", { "Watch the corners - wouldn't hear walkers ten feet out!" }),
+            { id = "wr_rn_ann", when = { feeling = "annoyed" }, lines = { "Pouring again. Boots are going to be soaked through." } },
+            { id = "wr_rn_afr", when = { feeling = "afraid" }, lines = { "Can't hear them coming in this rain - get under a roof!" } },
             { id = "wr_rn_def", tier = "fallback", lines = { "Wet weather - stay alert." } },
         },
         ["semantic.world.weather.thunder"] = {
@@ -251,6 +310,8 @@ Dialogue.Define({
             r("wr_th_ro", "thunder_rumble_open", { "Thunder rolling in - plan for shelter soon." }),
             r("wr_th_rr", "thunder_rumble_reply", { "Better find a dry spot before it breaks over us." }),
             r("wr_th_rc", "thunder_rumble_chime", { "At least the rumble gives us a heads-up." }),
+            { id = "wr_th_afr", when = { feeling = "afraid" }, lines = { "God, that thunder made me jump! Get inside!" } },
+            { id = "wr_th_ann", when = { feeling = "annoyed" }, lines = { "Thunder cracking right overhead - just what we needed." } },
             { id = "wr_th_def", tier = "fallback", lines = { "Thunder's rolling - stay alert." } },
         },
         ["semantic.flow.weather.raining"] = { { id = "wr_fwr", tier = "fallback", lines = { "It's raining right now. I'd wait for a break." } } },
@@ -270,6 +331,8 @@ Dialogue.Define({
             r("wr_vb_ro", "vehicle_roadtrip_open", { "Open road almost feels normal for a second." }),
             r("wr_vb_rr", "vehicle_roadtrip_reply", { "Until you pass a burned-out pileup. Still beats hiking ten miles." }),
             r("wr_vb_rc", "vehicle_roadtrip_chime", { "Beats blisters and rain any day." }),
+            { id = "wr_vb_hap", when = { feeling = "happy" }, lines = { "Four wheels and an open stretch - beats walking any day!" } },
+            { id = "wr_vb_afr", when = { feeling = "afraid" }, lines = { "Watch the wrecks ahead - don't get this car pinned!" } },
             { id = "wr_vb_def", tier = "fallback", lines = { "Stay sharp on the road." } },
         },
     },

@@ -16,9 +16,15 @@ local function cmdLifecycle(prefix, lines, extras)
     if lines.pending then out[#out + 1] = { id = prefix .. "_pend", when = { topic = "pending" }, lines = { lines.pending } } end
     if lines.failed then out[#out + 1] = { id = prefix .. "_fail", when = { topic = "failed" }, lines = { lines.failed } } end
     if lines.rejected then out[#out + 1] = { id = prefix .. "_rej", when = { topic = "rejected" }, lines = { lines.rejected } } end
-    if lines.friendly then out[#out + 1] = { id = prefix .. "_qf", when = { topic = "queued", socialStyle = { "warm", "friendly", "protective" } }, lines = { lines.friendly } } end
+    if lines.friendly then
+        out[#out + 1] = { id = prefix .. "_qf", when = { topic = "queued", socialStyle = { "warm", "friendly", "protective" } }, lines = { lines.friendly } }
+        out[#out + 1] = { id = prefix .. "_fpos", when = { feelingFamily = "positive" }, lines = { lines.posLine or ("Glad to - " .. lines.queued) } }
+    end
     if lines.trusted then out[#out + 1] = { id = prefix .. "_qt", when = { topic = "queued", relTier = "trusted" }, lines = { lines.trusted } } end
-    if lines.withdrawn then out[#out + 1] = { id = prefix .. "_qw", when = { topic = "queued", socialStyle = { "withdrawn", "guarded", "hostile" } }, lines = { lines.withdrawn } } end
+    if lines.withdrawn then
+        out[#out + 1] = { id = prefix .. "_qw", when = { topic = "queued", socialStyle = { "withdrawn", "guarded", "hostile" } }, lines = { lines.withdrawn } }
+        out[#out + 1] = { id = prefix .. "_favr", when = { feelingFamily = "aversive" }, lines = { lines.avrLine or ("Fine. " .. lines.withdrawn) } }
+    end
     if lines.repeated then out[#out + 1] = { id = prefix .. "_qr", when = { topic = "queued", repeated = true }, lines = { lines.repeated } } end
     if extras then
         for i = 1, #extras do out[#out + 1] = extras[i] end
@@ -29,6 +35,16 @@ end
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["question.gossip"] = { feelingPolicy = "utility" },
+        ["question.health"] = { feelingPolicy = "utility" },
+        ["question.needs"] = { feelingPolicy = "utility" },
+        ["command.companion.deposit_storage"] = { feelingPolicy = "utility" },
+        ["command.companion.deposit_storage_return"] = { feelingPolicy = "utility" },
+        ["command.player.deposit_storage"] = { feelingPolicy = "utility" },
+        ["command.player.deposit_storage_return"] = { feelingPolicy = "utility" },
+        ["semantic.command.player"] = { feelingPolicy = "utility" },
+    },
     pools = {
         ["question.gossip"] = single("ex_q_gos", "Any gossip?"),
         ["question.health"] = single("ex_q_hlth", "Are you hurt?"),
@@ -132,8 +148,16 @@ Dialogue.Define({
             { id = "ex_cpd_sr_n", when = { requiresTokens = { "listener.name" } }, lines = { "{listener.name}, run that loot back to base and rejoin me." } },
             { id = "ex_cpd_sr", tier = "fallback", lines = { "Drop your haul at storage and come right back." } },
         },
-        ["command.reply.deposit_storage"] = { { id = "ex_crd_st", tier = "fallback", lines = { "Heading back to deposit this loot.", "I'll unload this at base storage.", "On it. Taking this haul back to the stockpile." } } },
-        ["command.reply.deposit_storage_return"] = { { id = "ex_crd_sr", tier = "fallback", lines = { "Running this back to storage - I'll catch up right after.", "I'll drop this at base and head straight back to you." } } },
+        ["command.reply.deposit_storage"] = {
+            { id = "ex_crd_st_pos", when = { feelingFamily = "positive" }, lines = { "Happy to haul this back to base storage for us." } },
+            { id = "ex_crd_st_avr", when = { feelingFamily = "aversive" }, lines = { "Yeah, yeah - hauling this load back to storage." } },
+            { id = "ex_crd_st", tier = "fallback", lines = { "Heading back to deposit this loot.", "I'll unload this at base storage.", "On it. Taking this haul back to the stockpile." } },
+        },
+        ["command.reply.deposit_storage_return"] = {
+            { id = "ex_crd_sr_pos", when = { feelingFamily = "positive" }, lines = { "Quick drop at base and I'm hustling right back to you!" } },
+            { id = "ex_crd_sr_avr", when = { feelingFamily = "aversive" }, lines = { "Fine. Dumping it at base and coming back." } },
+            { id = "ex_crd_sr", tier = "fallback", lines = { "Running this back to storage - I'll catch up right after.", "I'll drop this at base and head straight back to you." } },
+        },
 
         ["semantic.command.player"] = {
             { id = "ex_scp_ds_n", when = { commandID = "deposit_storage", requiresTokens = { "listener.name" } }, lines = { "{listener.name}, deposit your loot at base.", "{listener.name}, drop off your haul at storage." } },
@@ -142,7 +166,11 @@ Dialogue.Define({
             { id = "ex_scp_dsr", when = { commandID = "deposit_storage_return" }, lines = { "Run your haul to storage and rejoin me." } },
         },
         ["semantic.command.reply"] = {
+            { id = "ex_scr_ds_pos", when = { commandID = "deposit_storage", feelingFamily = "positive" }, lines = { "Gladly - heading back to stow this haul at base." } },
+            { id = "ex_scr_ds_avr", when = { commandID = "deposit_storage", feelingFamily = "aversive" }, lines = { "Fine - taking this load back to storage." } },
             { id = "ex_scr_ds", when = { commandID = "deposit_storage" }, lines = { "Heading back to deposit this loot.", "I'll unload this at base storage.", "Got it, hauling this back to the stockpile." } },
+            { id = "ex_scr_dsr_pos", when = { commandID = "deposit_storage_return", feelingFamily = "positive" }, lines = { "On it! Fast drop at base and right back on your six." } },
+            { id = "ex_scr_dsr_avr", when = { commandID = "deposit_storage_return", feelingFamily = "aversive" }, lines = { "Alright - dropping it off and coming right back." } },
             { id = "ex_scr_dsr", when = { commandID = "deposit_storage_return" }, lines = { "I'll drop this at base and head right back.", "Quick supply run to storage, then I'm back on you." } },
         },
     },

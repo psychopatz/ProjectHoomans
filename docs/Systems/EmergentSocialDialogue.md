@@ -21,7 +21,14 @@ This system **does not** create a parallel relationship or trait store. It feeds
 | Directed Personal Relationships | [Relationships.md](Relationships.md) | Owns persistent `approval` (`-100..100`), `respect` (`-100..100`), `familiarity` (`0..100`), `morale` (`-100..100`), decaying memories, cooldown/saturation bounds, and `friend` / `rival` / `enemy` hysteresis. |
 | Social Profiles & Personality | [SocialProfiles.md](SocialProfiles.md) | Owns `record.social.personality` (`socialStyle` + 7 `[0..1]` numeric axes: `compassion`, `sociability`, `forgiveness`, `bravery`, `materialism`, `aggression`, `loyalty`). |
 | NPC Trait Registry | [NPCTraits.md](NPCTraits.md) | Composes dynamic and authored NPC traits into personality axes and category biases. |
-| Runtime ConvoDSL & Story Compiler | [ConvoBlocks README](../../Contents/mods/ProjectHoomans/common/media/translation/EN/ConvoBlocks/README.md) | Streams `.convo` files at runtime, compiles `story` graphs into `FlowRegistry` + `ResponseCatalog`, and resolves personality reactions via `ConvoDSL.ResolveReaction`. |
+| Unified Primitive Feeling & Lua Dialogue | Core `Docs/Jobs/UnifiedPrimitiveFeeling/ARCHITECTURE.md` & `ConvoEngine/DIALOGUE_GUIDE.md` | Owns the 12 canonical feelings (`positive`: `happy|grateful|flirty|proud`; `vulnerable`: `sad|afraid|guilty`; `aversive`: `annoyed|angry|disgust|suspicious`; `baseline`: `calm`), 3-slot compositional speech (`feeling.opener` + domain body + branching tail), `SocialActRegistry`, and unified self-registering Lua `Dialogue` / `DialogueStories` / `DialogueCircle` packs (superseding legacy `.convo` files). |
+
+### Unified Core Feeling Primitive (Anti-Split Rule)
+
+Project Hoomans does **not** maintain a separate demeanor enum alongside `PsychopatzCore`:
+- Transient emotional states (such as world-event `temporaryDemeanor`, moodle/injury stress, and player/NPC social acts) feed `PsychopatzCore.Feeling` stimuli/context (0 bytes persisted, lazy `WorldAgeHours` decay).
+- All social acts (`INSULT`, `THREATEN`, `APOLOGIZE`, `COMPLIMENT`, `THANK`, `GIFT`, `FLIRT`, `COMFORT`, `JOKE`, `BRAG`, `MOCK`, `CONFESS`, etc.) route through `PsychopatzSocialNLU` + `SocialActRegistry`, with PH conduct/morale/faction effects attached via `SocialActRegistry.RegisterConsequenceHook`.
+- Dialogue pools, `DialogueStories`, and `DialogueCircle` scenes author against canonical `feeling` / `feelingFamily` / `feelingIntensity` predicates using the automatic fallback ladder (`feeling+voiceRegister -> feeling -> feelingFamily -> stance -> fallback`).
 
 ### Why `approval` vs `respect` Breeds Real Drama
 

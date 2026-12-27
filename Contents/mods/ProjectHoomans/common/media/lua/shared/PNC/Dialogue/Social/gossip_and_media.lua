@@ -23,8 +23,8 @@ Dialogue.Define({
             { id = "gw_aebs_util", when = { topic = "aebs_utilities", requiresTokens = { "slot.gossip_headline" } }, lines = { "Emergency broadcast warned about the grid: {slot.gossip_headline}" } },
             { id = "gw_aebs_power", when = { topic = "aebs_power_warning" }, lines = { "Caught a warning on the emergency band - power grid's failing." } },
             { id = "gw_aebs_weather", when = { topic = "aebs_weather_warning" }, lines = { "Emergency band warned rough weather's rolling in." } },
-            { id = "gw_pastor_w", when = { topic = "pastor_radio", stance = "positive" }, lines = { "Caught that pastor on the radio - honestly gave me a little comfort." } },
-            { id = "gw_pastor_c", when = { topic = "pastor_radio", stance = "negative" }, lines = { "Caught some preacher on the band. Prayers don't stop walkers." } },
+            { id = "gw_pastor_w", when = { topic = "pastor_radio", feelingFamily = "positive" }, lines = { "Caught that pastor on the radio - honestly gave me a little comfort." } },
+            { id = "gw_pastor_c", when = { topic = "pastor_radio", feelingFamily = "aversive" }, lines = { "Caught some preacher on the band. Prayers don't stop walkers." } },
             { id = "gw_pastor", when = { topic = "pastor_radio" }, lines = { "Heard a preacher still broadcasting out there." } },
             { id = "gw_news_out", when = { topic = "news_outbreak" }, lines = { "Caught a grim news report on the radio - sounds worse past the county line." } },
             { id = "gw_ob_refugee", when = { topic = "open_band_refugee" }, lines = { "Heard refugees calling on open band - hope they find solid walls." } },
@@ -39,10 +39,12 @@ Dialogue.Define({
             { id = "gw_hvhs", when = { topic = "home_vhs" }, lines = { "Watched an old home tape. Reminds you what normal felt like." } },
             { id = "gw_music", when = { topic = "music_radio" }, lines = { "Caught a bit of music on the dial. Forgot how much I missed that." } },
             { id = "gw_ent", when = { topic = "entertainment_tv" }, lines = { "Caught part of an old show. Nice break from the noise outside." } },
+            { id = "gw_afraid_gen", when = { feeling = "afraid" }, lines = { "Heard bad chatter on the road earlier - keep your eyes peeled." } },
             { id = "gw_default", tier = "fallback", lines = { "Spotted something strange out on the roads earlier." } },
         },
 
         ["semantic.gossip.world.followup"] = {
+            { id = "gwf_afraid", when = { feeling = "afraid" }, lines = { "Didn't stick around to check closely - way too risky out there." } },
             { id = "gwf_pos", when = { action = "stance_positive" }, lines = { "Glad we see it the same way. Makes moving together easier." } },
             { id = "gwf_neu", when = { action = "stance_neutral" }, lines = { "Hard to call either way. We'll see how it plays out." } },
             { id = "gwf_neg", when = { action = "stance_negative" }, lines = { "Fair enough - better skeptical than dead out here." } },
@@ -57,6 +59,8 @@ Dialogue.Define({
         },
 
         ["semantic.gossip.world.closure"] = {
+            { id = "gwc_afraid", when = { feeling = "afraid" }, lines = { "Stay off the open roads until we know it's clear." } },
+            { id = "gwc_warm", when = { feelingFamily = "positive" }, lines = { "Watch yourself out there - glad I could pass it along." } },
             { id = "gwc_default", tier = "fallback", lines = { "Best keep our heads up either way.", "Just thought you should know." } },
         },
     },

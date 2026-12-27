@@ -8,13 +8,39 @@ local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["semantic.question.event_follow_up.what_happened"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.location"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.quantity"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.attacker"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.need"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.deceased"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.next"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.health"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.pursuer"] = { feelingPolicy = "composed" },
+        ["semantic.question.event_follow_up.what"] = { feelingPolicy = "composed" },
+        ["semantic.question.current_location.unfamiliar_room"] = { feelingPolicy = "composed" },
+        ["semantic.question.current_location.unfamiliar"] = { feelingPolicy = "composed" },
+        ["semantic.question.current_location.unknown"] = { feelingPolicy = "composed" },
+        ["question.residence.responses"] = { feelingPolicy = "composed" },
+        ["question.backstory.known"] = { feelingPolicy = "composed" },
+        ["semantic.question.community_role_whereabouts.unknown"] = { feelingPolicy = "composed" },
+        ["semantic.question.community_role_whereabouts.home"] = { feelingPolicy = "composed" },
+        ["semantic.question.community_role_whereabouts.preparing"] = { feelingPolicy = "composed" },
+        ["semantic.question.community_role_whereabouts.away"] = { feelingPolicy = "composed" },
+        ["semantic.question.community_role_whereabouts.returning"] = { feelingPolicy = "composed" },
+        ["semantic.question.community_role_whereabouts.visiting"] = { feelingPolicy = "composed" },
+        ["semantic.question.community_role_whereabouts.visiting_eta"] = { feelingPolicy = "composed" },
+    },
     pools = {
         ["semantic.question.about_you"] = {
-            { id = "qa_about_warm", when = { socialStyle = { "friendly", "protective", "warm" } }, lines = { "Sure thing - what do you want to know about me?" } },
-            { id = "qa_about_guarded", when = { socialStyle = { "withdrawn", "guarded", "hostile" } }, lines = { "Depends on what you're asking. What about me?" } },
+            { id = "qa_about_flirty", when = { feeling = "flirty" }, lines = { "Curious about me already? Ask whatever you want." } },
+            { id = "qa_about_warm", when = { feelingFamily = "positive" }, lines = { "Sure thing - what do you want to know about me?" } },
+            { id = "qa_about_guarded", when = { feelingFamily = "aversive" }, lines = { "Depends on what you're asking. What about me?" } },
             { id = "qa_about_default", tier = "fallback", lines = { "What do you want to know about me?" } },
         },
         ["semantic.question.about_you.gated"] = {
+            { id = "qa_gate_susp", when = { feeling = "suspicious" }, lines = { "Slow down - I barely know you well enough for personal questions." } },
             { id = "qa_gate_fac_g", when = { topic = "faction", socialStyle = { "withdrawn", "guarded", "hostile" } }, lines = { "I don't hand out who I run with to someone I barely know." } },
             { id = "qa_gate_fac", when = { topic = "faction" }, lines = { "We haven't known each other long enough for me to get into who I'm with." } },
             { id = "qa_gate_sur_g", when = { topic = "surname", socialStyle = { "withdrawn", "guarded", "hostile" } }, lines = { "First name's enough for now. We're not that close." } },
@@ -45,6 +71,8 @@ Dialogue.Define({
             { id = "qa_act_bored", when = { mood = "bored" }, lines = { "Honestly? Just killing time and bored out of my mind. Got something for me to do?" } },
             { id = "qa_act_unhappy", when = { mood = "unhappy" }, lines = { "Nothing much - just trying to keep my head above water." } },
             { id = "qa_act_cheerful", when = { mood = "cheerful" }, lines = { "Just enjoying a quiet moment. Everything's looking alright for once." } },
+            { id = "qa_act_afraid", when = { feeling = "afraid" }, lines = { "Trying to stay quiet and keep off the dead's radar right now." } },
+            { id = "qa_act_proud", when = { feeling = "proud" }, lines = { "Keeping everything running tight and pulling my weight." } },
             { id = "qa_act_default", tier = "fallback", lines = { "Just doing what I can to keep things moving." } },
         },
 
@@ -65,9 +93,11 @@ Dialogue.Define({
             { id = "qa_loc_lover", when = { relBond = { "lover", "spouse" }, requiresTokens = { "scene.location" } }, lines = { "We're {scene.location}. Stick close to me." } },
             { id = "qa_loc_trader", when = { role = "trader", requiresTokens = { "scene.location" } }, lines = { "We're {scene.location}. Good landmark to keep on your map." } },
             { id = "qa_loc_bandit", when = { role = { "looter", "bandit" }, requiresTokens = { "scene.location" } }, lines = { "You're {scene.location}. Why do you care?" } },
+            { id = "qa_loc_afraid", when = { feeling = "afraid", requiresTokens = { "scene.location" } }, lines = { "We're {scene.location} - let's not stay out in the open here!" } },
             { id = "qa_loc_default", tier = "fallback", when = { requiresTokens = { "scene.location" } }, lines = { "We're {scene.location}.", "Looks like we're {scene.location}.", "Right now we're {scene.location}." } },
         },
         ["semantic.question.current_location.local"] = {
+            { id = "qa_loc_local_proud", when = { feeling = "proud", requiresTokens = { "scene.location" } }, lines = { "Know every alley around here - we're {scene.location}." } },
             { id = "qa_loc_local_lover", when = { relBond = { "lover", "spouse" }, requiresTokens = { "scene.location" } }, lines = { "I grew up around here - we're {scene.location}." } },
             { id = "qa_loc_local_trader", when = { role = "trader", requiresTokens = { "scene.location" } }, lines = { "Home turf for me - we're {scene.location}." } },
             { id = "qa_loc_local_def", tier = "fallback", when = { requiresTokens = { "scene.location" } }, lines = { "I know this area well - we're {scene.location}.", "I grew up around here. We're {scene.location}.", "Familiar ground - we're {scene.location}." } },
@@ -83,24 +113,30 @@ Dialogue.Define({
         },
 
         ["semantic.question.relationship_status.committed"] = {
+            { id = "qa_rel_comm_flirty", when = { feeling = "flirty" }, lines = { "Careful teasing me - you know I'm already yours." } },
             { id = "qa_rel_comm", tier = "fallback", lines = { "I thought we were already together." } },
         },
         ["semantic.question.relationship_status.unknown"] = {
-            { id = "qa_rel_unk_w", when = { socialStyle = "withdrawn" }, lines = { "I'd rather not get into that. There's too much going on right now." } },
+            { id = "qa_rel_unk_flirty", when = { feeling = "flirty" }, lines = { "Nobody tying me down right now... why, you asking for a reason?" } },
+            { id = "qa_rel_unk_w", when = { feelingFamily = "aversive" }, lines = { "I'd rather not get into that. There's too much going on right now." } },
             { id = "qa_rel_unk_def", tier = "fallback", lines = { "I haven't really thought about dating. Right now, I'm focused on surviving.", "Honestly, I haven't had much room to think about relationships lately." } },
         },
         ["semantic.question.relationship_status.committed_after_compliment"] = {
+            { id = "qa_rel_comm_c_flirty", when = { feeling = "flirty" }, lines = { "Heh, sweet talker - you know we're already together." } },
             { id = "qa_rel_comm_c", tier = "fallback", lines = { "Thanks for the compliment, but I thought we were already together." } },
         },
         ["semantic.question.relationship_status.unknown_after_compliment"] = {
-            { id = "qa_rel_unk_c_w", when = { socialStyle = "withdrawn" }, lines = { "Thanks, but I'd rather keep that personal." } },
+            { id = "qa_rel_unk_c_flirty", when = { feeling = "flirty" }, lines = { "Heh, smooth - I'm not with anyone right now, if that's what you're wondering." } },
+            { id = "qa_rel_unk_c_w", when = { feelingFamily = "aversive" }, lines = { "Thanks, but I'd rather keep that personal." } },
             { id = "qa_rel_unk_c_def", tier = "fallback", lines = { "That's kind of you to ask. I don't have a clear answer right now.", "Thanks for saying that. I can't give you a clear answer about relationships right now." } },
         },
         ["semantic.question.relationship_status.acknowledged"] = {
-            { id = "qa_rel_ack_w", when = { socialStyle = "withdrawn" }, lines = { "Thanks. I'd rather leave it there for now." } },
+            { id = "qa_rel_ack_grat", when = { feeling = "grateful" }, lines = { "Appreciate you being decent about it - hard enough keeping our heads on straight." } },
+            { id = "qa_rel_ack_w", when = { feelingFamily = "aversive" }, lines = { "Thanks. I'd rather leave it there for now." } },
             { id = "qa_rel_ack_def", tier = "fallback", lines = { "Thanks for understanding. It's hard to think about relationships with everything going on.", "I appreciate you listening. It's hard to make plans while we're trying to survive." } },
         },
         ["question.relationship_status.responses"] = {
+            { id = "qa_rel_resp_flirty", when = { feeling = "flirty" }, lines = { "Well aren't you forward - ask me again once things quiet down." } },
             { id = "qa_rel_resp_def", tier = "fallback", lines = { "That's kind of you to ask. I don't have a clear answer right now." } },
         },
         ["question.residence.responses"] = {
@@ -120,6 +156,7 @@ Dialogue.Define({
         ["semantic.question.repeat_known"] = {
             { id = "qa_rep_fed", tier = "override", when = { fed_up = true, requiresTokens = { "slot.known_value" } }, lines = { "Stop asking me the same thing over and over - it's {slot.known_value}. Move on." } },
             { id = "qa_rep_ask3", tier = "override", when = { askCount = { min = 3 }, requiresTokens = { "slot.known_value" } }, lines = { "Enough already - {slot.known_value}. Quit asking." } },
+            { id = "qa_rep_ann_angry", when = { feeling = "angry", requiresTokens = { "slot.known_value" } }, lines = { "I already told you - {slot.known_value}! Quit pushing my buttons." } },
             { id = "qa_rep_ann_id", when = { annoyed = true, topic = "identity", requiresTokens = { "slot.known_value" } }, lines = { "Seriously? It's {slot.known_value}. You already asked me that." } },
             { id = "qa_rep_ann_fac", when = { annoyed = true, topic = "faction", requiresTokens = { "slot.known_value" } }, lines = { "You've asked me twice now - {slot.known_value}. Are you even listening?" } },
             { id = "qa_rep_ann_sur", when = { annoyed = true, topic = "surname", requiresTokens = { "slot.known_value" } }, lines = { "Again? It's {slot.known_value}. Try to keep up." } },
@@ -132,7 +169,7 @@ Dialogue.Define({
         },
 
         ["semantic.question.time.estimated"] = {
-            { id = "qa_time_ng", when = { action = "night", socialStyle = { "hostile", "guarded", "withdrawn" }, requiresTokens = { "slot.time_estimate" } }, lines = { "Do I look like I'm wearing a watch? It's dark out - probably {slot.time_estimate}." } },
+            { id = "qa_time_ng", when = { action = "night", feelingFamily = "aversive", requiresTokens = { "slot.time_estimate" } }, lines = { "Do I look like I'm wearing a watch? It's dark out - probably {slot.time_estimate}." } },
             { id = "qa_time_nw", when = { action = "night", socialStyle = { "warm", "friendly", "protective" }, requiresTokens = { "slot.time_estimate", "listener.name" } }, lines = { "Sorry {listener.name}, no watch on me and it's too dark to tell by the sky. Feels like {slot.time_estimate}." } },
             { id = "qa_time_n", when = { action = "night", requiresTokens = { "slot.time_estimate" } }, lines = { "No watch on me, and it's too dark to check the sun - best guess is {slot.time_estimate}.", "Hard to say in the dark without a watch, probably {slot.time_estimate}." } },
             { id = "qa_time_sg", when = { action = "sun", socialStyle = { "hostile", "guarded", "withdrawn" }, requiresTokens = { "slot.time_estimate" } }, lines = { "Don't have a watch. Going by the sun, I'd say {slot.time_estimate}." } },
@@ -151,17 +188,23 @@ Dialogue.Define({
             { id = "qa_wb_fatigue", when = { needType = "fatigue", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "I'm worn out, but I can still manage.", "I'm tired. A little rest would help." } },
             { id = "qa_wb_injured", when = { healthState = { "injured", "wounded", "critical" } }, lines = { "A little banged up, but I'll manage." } },
             { id = "qa_wb_cheerful", when = { mood = "cheerful" }, lines = { "Doing pretty well, all things considered! How about you?" } },
+            { id = "qa_wb_sad", when = { feeling = "sad" }, lines = { "Honestly? Feeling pretty weighed down today... appreciate you asking." } },
+            { id = "qa_wb_afraid", when = { feeling = "afraid" }, lines = { "My nerves are shot right now - just trying to stay steady." } },
+            { id = "qa_wb_happy", when = { feeling = "happy" }, lines = { "Holding up great today, honestly - glad you asked." } },
+            { id = "qa_wb_grateful", when = { feeling = "grateful" }, lines = { "Doing a lot better with folks like you around. Thanks for checking in." } },
             { id = "qa_wb_default", tier = "fallback", lines = { "I'm okay. How about you?" } },
         },
         ["semantic.question.wellbeing.grounded"] = {
-            { id = "qa_wbg_w", when = { healthState = { "injured", "wounded", "critical" }, socialStyle = { "friendly", "protective", "warm" } }, lines = { "I took a bad hit, but I'm steady enough to keep moving. Thanks for checking in." } },
-            { id = "qa_wbg_g", when = { healthState = { "injured", "wounded", "critical" }, socialStyle = "withdrawn" }, lines = { "I'm hurt, but I'm managing. I'd rather not make a big thing of it." } },
+            { id = "qa_wbg_w", when = { healthState = { "injured", "wounded", "critical" }, feelingFamily = "positive" }, lines = { "I took a bad hit, but I'm steady enough to keep moving. Thanks for checking in." } },
+            { id = "qa_wbg_g", when = { healthState = { "injured", "wounded", "critical" }, feelingFamily = "aversive" }, lines = { "I'm hurt, but I'm managing. I'd rather not make a big thing of it." } },
             { id = "qa_wbg_def", tier = "fallback", lines = { "I took a hit, but I'm holding together." } },
         },
         ["semantic.question.wellbeing.unknown"] = {
+            { id = "qa_wbu_sad", when = { feelingFamily = "vulnerable" }, lines = { "Honestly hard to say right now... head's all over the place." } },
             { id = "qa_wbu_def", tier = "fallback", lines = { "I'm not sure how I'm doing right now." } },
         },
         ["semantic.question.wellbeing.follow_up"] = {
+            { id = "qa_wbf_sad", when = { feeling = "sad" }, lines = { "Just feels heavy carrying everything we've lost." } },
             { id = "qa_wbf_panic", tier = "override", when = { emotionType = "panic", emotionUrgency = { "critical", "emergency" } }, lines = { "I'm still pretty shaken up!" } },
             { id = "qa_wbf_stress", when = { emotionType = "stress", emotionUrgency = { "critical", "emergency" } }, lines = { "I'm still tense and having trouble settling down." } },
             { id = "qa_wbf_fatigue", when = { needType = "fatigue", needUrgency = { "moderate", "medium", "severe", "emergency", "critical" } }, lines = { "I'm still worn out." } },
@@ -171,6 +214,7 @@ Dialogue.Define({
             { id = "qa_wbf_def", tier = "fallback", lines = { "I don't have enough detail to say what's wrong yet." } },
         },
         ["semantic.self_state"] = {
+            { id = "qa_ss_grat", when = { feeling = "grateful" }, lines = { "Appreciate you telling me - we'll keep looking out for each other." } },
             { id = "qa_ss_wb", when = { subject = "WELLBEING" }, lines = { "I'm glad to hear it. Thanks for checking in.", "That's good to hear. I appreciate you asking." } },
             { id = "qa_ss_fatigue", when = { subject = "FATIGUE" }, lines = { "I hear you. I hope you get a chance to rest soon.", "This is wearing. Take a breather when you can." } },
             { id = "qa_ss_hunger", when = { subject = "HUNGER" }, lines = { "Sorry to hear that. I hope we find something to eat soon.", "That sounds rough. Let's keep an eye out for food." } },
@@ -209,6 +253,10 @@ Dialogue.Define({
             { id = "qa_wu_vreg_tactical", when = { voiceRegister = "tactical" }, lines = { "Checking sightlines and keeping the pack tight. Quiet on my end.", "Perimeter's calm for now. Staying ready." } },
             { id = "qa_wu_vreg_warm", when = { voiceRegister = "warm" }, lines = { "Holding up alright, thanks for asking. Always nice to hear a friendly voice.", "Taking it one day at a time - glad to see folks still looking out for each other." } },
             { id = "qa_wu_verb_terse", when = { verbosity = "terse" }, lines = { "Quiet. You?", "Not much. Staying sharp." } },
+            { id = "qa_wu_feeling_sad", when = { feeling = "sad" }, lines = { "Just trying to keep my head up... rough week all around." } },
+            { id = "qa_wu_feeling_flirty", when = { feeling = "flirty" }, lines = { "Nothing much - day definitely just got better though." } },
+            { id = "qa_wu_feeling_angry", when = { feeling = "angry" }, lines = { "Short on patience right now - you need something or not?" } },
+            { id = "qa_wu_feeling_afraid", when = { feeling = "afraid" }, lines = { "Watching every doorway - something out there's got me on edge." } },
             { id = "qa_wu_def", tier = "fallback", lines = { "Not much. Just trying to keep things together.", "Same as ever. Staying alive and watching the road." } },
         },
 
@@ -220,8 +268,8 @@ Dialogue.Define({
             { id = "qa_fu_guard", when = { role = "guard" }, lines = { "Just standard watch habits - you stay alive out here by not taking chances." } },
             { id = "qa_fu_trader", when = { role = "trader" }, lines = { "Comes down to supply and risk on the roads. Nothing out here stays cheap or safe for long." } },
             { id = "qa_fu_companion", when = { role = "companion" }, lines = { "Just trying to keep us both breathing. Every quiet minute counts out here." } },
-            { id = "qa_fu_warm", when = { stance = "positive" }, lines = { "Just the way things have been running lately - nothing you need to worry over." } },
-            { id = "qa_fu_guarded", when = { stance = "negative" }, lines = { "Because that's how it is. No need to overthink it." } },
+            { id = "qa_fu_warm", when = { feelingFamily = "positive" }, lines = { "Just the way things have been running lately - nothing you need to worry over." } },
+            { id = "qa_fu_guarded", when = { feelingFamily = "aversive" }, lines = { "Because that's how it is. No need to overthink it." } },
             { id = "qa_fu_def", tier = "fallback", lines = { "Just trying to stay ahead of trouble out here - same reason as everyone else.", "No big mystery to it - just taking things one day at a time." } },
         },
 
@@ -249,16 +297,18 @@ Dialogue.Define({
 
         -- Consolidated unique trust/status pools from blocks/social_{check_in,ask_about,companion_topics}Dialogue
         ["social.wellbeing.trust"] = {
-            { id = "qa_swt_blk", tier = "override", when = { stance = "negative" }, lines = { "Save it." } },
-            { id = "qa_swt_acc", when = { stance = "positive" }, lines = { "Always. I appreciate you watching my back." } },
+            { id = "qa_swt_blk", tier = "override", when = { feelingFamily = "aversive" }, lines = { "Save it." } },
+            { id = "qa_swt_acc", when = { feelingFamily = "positive" }, lines = { "Always. I appreciate you watching my back." } },
             { id = "qa_swt_def", tier = "fallback", lines = { "I hear you. Watch each other's backs." } },
         },
         ["social.ask_about"] = {
+            { id = "qa_sab_flirty", when = { feeling = "flirty" }, lines = { "Ask away - happy to keep talking with you." } },
             { id = "qa_sab_lov", when = { relBond = { "lover", "spouse" } }, lines = { "You can ask me anything." } },
             { id = "qa_sab_mem", when = { relBond = "member" }, lines = { "Go ahead. What do you want to ask about?" } },
             { id = "qa_sab_def", tier = "fallback", lines = { "What do you want to know?" } },
         },
         ["work_orders.member.status"] = {
+            { id = "qa_wom_proud", when = { feeling = "proud" }, lines = { "Everything's squared away - point me to the next job." } },
             { id = "qa_wom_ord", when = { topic = "orders" }, lines = { "Tell me what needs doing." } },
             { id = "qa_wom_sts", when = { topic = "status" }, lines = { "Everything's on track for now." } },
             { id = "qa_wom_def", tier = "fallback", lines = { "I'm ready. What needs doing?" } },

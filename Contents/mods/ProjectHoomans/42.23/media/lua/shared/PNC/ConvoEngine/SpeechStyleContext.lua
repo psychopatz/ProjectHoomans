@@ -291,6 +291,11 @@ function Style.Resolve(source)
         baseDisposition = proj and proj.baseDisposition or nil,
         temporaryDemeanor = proj and proj.temporaryDemeanor or nil,
         effectiveDisposition = proj and proj.effectiveDisposition or nil,
+        feeling = proj and proj.feeling or "calm",
+        feelingFamily = proj and proj.feelingFamily or "baseline",
+        feelingIntensity = proj and proj.feelingIntensity or "mild",
+        secondaryFeeling = proj and proj.secondaryFeeling or nil,
+        feelingTrace = proj and proj.feelingTrace or nil,
         reason = resolvedVariant == "guarded"
             and "hostile_or_defensive_context"
             or "actor_context_style_resolution",
@@ -316,6 +321,10 @@ function Style.PublicView(value)
         schemaVersion = value.schemaVersion,
         schema = value.schema,
         variant = value.variant or "neutral",
+        feeling = value.feeling or "calm",
+        feelingFamily = value.feelingFamily or "baseline",
+        feelingIntensity = value.feelingIntensity or "mild",
+        secondaryFeeling = value.secondaryFeeling or nil,
         dimensions = value.dimensions,
         provenance = value.provenance,
         reason = value.variant == "guarded"

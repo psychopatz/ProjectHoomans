@@ -19,6 +19,30 @@ end
 
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["ui.semantic_suggestions.title"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.availability.tooltips"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.back.label"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.check_in"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.companion_camp"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.companion_orders.label"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.follow"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.greeting_report_fine"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.greeting_thank"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.group"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.identity.lie"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.identity.real"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.identity.rude"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.needs_destination.tooltip"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.personal_check_in"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.stay"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.talk_again_about.label"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.talk_something_else.label"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.trade"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.unavailable.tooltip"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.wait_at"] = { feelingPolicy = "utility" },
+        ["ui.suggestion.whats_up.label"] = { feelingPolicy = "utility" },
+    },
     pools = {
         ["ui.semantic_suggestions.title"] = single("ui_sst_title", "CONTEXTUAL SUGGESTIONS"),
         ["ui.suggestion.availability.tooltips"] = topicMap("ui_sat", {

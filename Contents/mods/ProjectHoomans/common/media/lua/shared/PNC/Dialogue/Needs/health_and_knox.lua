@@ -6,64 +6,97 @@
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
+local function feel3(prefix, defLine, posLine, avrLine)
+    return {
+        { id = prefix .. "_pos", when = { feelingFamily = "positive" }, lines = { posLine } },
+        { id = prefix .. "_avr", when = { feelingFamily = "aversive" }, lines = { avrLine } },
+        { id = prefix, tier = "fallback", lines = { defLine } },
+    }
+end
+
 Dialogue.Define({
     owner = "ProjectHoomans",
+    poolMeta = {
+        ["flow.needs.exchange"] = { feelingPolicy = "utility" },
+        ["semantic.companion.need_request"] = { feelingPolicy = "contextual" },
+        ["semantic.question.medical_bite.positive"] = { feelingPolicy = "contextual" },
+        ["semantic.question.medical_bite.negative"] = { feelingPolicy = "contextual" },
+        ["semantic.question.medical_bite.unknown"] = { feelingPolicy = "contextual" },
+        ["semantic.medical.distress"] = { feelingPolicy = "contextual" },
+        ["semantic.medical.distress.call"] = { feelingPolicy = "contextual" },
+        ["semantic.medical.distress.update"] = { feelingPolicy = "contextual" },
+        ["semantic.medical.distress.repeat"] = { feelingPolicy = "contextual" },
+        ["semantic.medical.distress.teammate"] = { feelingPolicy = "contextual" },
+        ["semantic.medical.distress.treatment"] = { feelingPolicy = "contextual" },
+        ["semantic.medical.care.assisted"] = { feelingPolicy = "contextual" },
+    },
     pools = {
         ["flow.needs.exchange"] = {
             { id = "hk_fne_def", tier = "fallback", lines = { "Do you need anything?" } },
         },
         ["flow.needs.exchange.completed"] = {
+            { id = "hk_fnec_grt", when = { feeling = "grateful" }, lines = { "Seriously, thank you - you're a lifesaver." } },
+            { id = "hk_fnec_pos", when = { feelingFamily = "positive" }, lines = { "Appreciate it - really helps a lot." } },
+            { id = "hk_fnec_avr", when = { feelingFamily = "aversive" }, lines = { "Yeah, thanks. That'll do." } },
             { id = "hk_fnec_def", tier = "fallback", lines = { "Thanks, that helps." } },
         },
 
         ["question.health_state.healthy"] = {
-            { id = "hk_hsh_g", when = { topic = "guarded" }, lines = { "I'm fine. Don't make a thing of it." } },
+            { id = "hk_hsh_g", when = { feelingFamily = "aversive" }, lines = { "I'm fine. Don't make a thing of it." } },
             { id = "hk_hsh_t", when = { topic = "terse" }, lines = { "I'm okay." } },
-            { id = "hk_hsh_w", when = { topic = "warm" }, lines = { "I'm doing okay. Thanks for checking in." } },
+            { id = "hk_hsh_w", when = { feelingFamily = "positive" }, lines = { "I'm doing okay. Thanks for checking in." } },
             { id = "hk_hsh_n", tier = "fallback", lines = { "I'm doing okay." } },
         },
         ["question.health_state.injured"] = {
             { id = "hk_hsi_forth", when = { traits = { "Forthcoming" } }, lines = { "I'm hurt - took a bad hit and shouldn't hide it. Could use a bandage." } },
             { id = "hk_hsi_with", when = { traits = { "Withdrawn" } }, lines = { "I'm fine. Just a scrape, drop it." } },
-            { id = "hk_hsi_g", when = { topic = "guarded" }, lines = { "I'm hurt. Give me space." } },
+            { id = "hk_hsi_afr", when = { feeling = "afraid" }, lines = { "I'm hurt pretty bad... please help me patch this up." } },
+            { id = "hk_hsi_g", when = { feelingFamily = "aversive" }, lines = { "I'm hurt. Give me space." } },
             { id = "hk_hsi_t", when = { topic = "terse" }, lines = { "I'm hurt." } },
-            { id = "hk_hsi_w", when = { topic = "warm" }, lines = { "I'm hurt, but I'm managing. Thanks for asking." } },
+            { id = "hk_hsi_w", when = { feelingFamily = "positive" }, lines = { "I'm hurt, but I'm managing. Thanks for asking." } },
             { id = "hk_hsi_n", tier = "fallback", lines = { "I'm hurt, but I'm managing." } },
         },
         ["question.health_state.unknown"] = {
-            { id = "hk_hsu_g", when = { topic = "guarded" }, lines = { "I can't confirm that." } },
+            { id = "hk_hsu_g", when = { feelingFamily = "aversive" }, lines = { "I can't confirm that." } },
             { id = "hk_hsu_t", when = { topic = "terse" }, lines = { "Can't confirm." } },
-            { id = "hk_hsu_w", when = { topic = "warm" }, lines = { "I can't confirm it right now, but thanks for asking." } },
+            { id = "hk_hsu_w", when = { feelingFamily = "positive" }, lines = { "I can't confirm it right now, but thanks for asking." } },
             { id = "hk_hsu_n", tier = "fallback", lines = { "I can't confirm my health status right now." } },
         },
 
         ["question.wellbeing.dataset.getting_by"] = {
-            { id = "hk_wbg_g", when = { topic = "guarded" }, lines = { "I'm getting by. Leave it there." } },
+            { id = "hk_wbg_sad", when = { feeling = "sad" }, lines = { "Trying to hold it together... some days weigh heavier than others." } },
+            { id = "hk_wbg_g", when = { feelingFamily = "aversive" }, lines = { "I'm getting by. Leave it there." } },
             { id = "hk_wbg_t", when = { topic = "terse" }, lines = { "Getting by." } },
-            { id = "hk_wbg_w", when = { topic = "warm" }, lines = { "I'm getting by. Thanks for asking." } },
+            { id = "hk_wbg_w", when = { feelingFamily = "positive" }, lines = { "I'm getting by. Thanks for asking." } },
             { id = "hk_wbg_n", tier = "fallback", lines = { "I'm getting by, one day at a time. How about you?" } },
         },
         ["question.wellbeing.default"] = {
-            { id = "hk_wbd_g", when = { topic = "guarded" }, lines = { "I'm managing. Don't press me." } },
+            { id = "hk_wbd_sad", when = { feeling = "sad" }, lines = { "Feeling pretty low today, honestly. Still hanging on." } },
+            { id = "hk_wbd_g", when = { feelingFamily = "aversive" }, lines = { "I'm managing. Don't press me." } },
             { id = "hk_wbd_t", when = { topic = "terse" }, lines = { "I'm okay." } },
-            { id = "hk_wbd_w", when = { topic = "warm" }, lines = { "I'm doing okay. Thanks for asking." } },
+            { id = "hk_wbd_w", when = { feelingFamily = "positive" }, lines = { "I'm doing okay. Thanks for asking." } },
             { id = "hk_wbd_n", tier = "fallback", lines = { "I'm okay. How about you?" } },
         },
-        ["question.wellbeing.fatigue"] = { { id = "hk_wb_fat", tier = "fallback", lines = { "I'm worn out, but I can still manage." } } },
-        ["question.wellbeing.fatigue_alt"] = { { id = "hk_wb_fata", tier = "fallback", lines = { "I'm tired. A little rest would help." } } },
-        ["question.wellbeing.follow_up.responses"] = { { id = "hk_wb_fu", tier = "fallback", lines = { "Doing okay, all things considered." } } },
-        ["question.wellbeing.hunger"] = { { id = "hk_wb_hun", tier = "fallback", lines = { "I'm pretty hungry, if I'm honest. Do you have anything to eat?" } } },
-        ["question.wellbeing.hunger_alt"] = { { id = "hk_wb_huna", tier = "fallback", lines = { "I'm getting hungry. Could you spare something to eat?" } } },
+        ["question.wellbeing.fatigue"] = feel3("hk_wb_fat", "I'm worn out, but I can still manage.", "Beat to hell, honestly - thanks for checking on me.", "Exhausted. Let's not drag this out."),
+        ["question.wellbeing.fatigue_alt"] = feel3("hk_wb_fata", "I'm tired. A little rest would help.", "Running low on steam - a breather sounds good right now.", "I'm tired. Quit poking at me."),
+        ["question.wellbeing.follow_up.responses"] = feel3("hk_wb_fu", "Doing okay, all things considered.", "Holding up alright - glad we're looking out for each other.", "Getting by. Nothing else to add."),
+        ["question.wellbeing.hunger"] = feel3("hk_wb_hun", "I'm pretty hungry, if I'm honest. Do you have anything to eat?", "Stomach's growling - wouldn't say no if you've got a snack to spare.", "Starving out here. Got any food or not?"),
+        ["question.wellbeing.hunger_alt"] = feel3("hk_wb_huna", "I'm getting hungry. Could you spare something to eat?", "Could really go for a bite if you've got extra.", "Need food soon. Don't suppose you're sharing."),
         ["question.wellbeing.injured"] = {
-            { id = "hk_wbi_g", when = { topic = "guarded" }, lines = { "I'm hurt. That's all I can say." } },
+            { id = "hk_wbi_afr", when = { feeling = "afraid" }, lines = { "Hurting pretty bad... hoping this heals clean." } },
+            { id = "hk_wbi_g", when = { feelingFamily = "aversive" }, lines = { "I'm hurt. That's all I can say." } },
             { id = "hk_wbi_t", when = { topic = "terse" }, lines = { "I'm hurt. I can manage." } },
-            { id = "hk_wbi_w", when = { topic = "warm" }, lines = { "I took a hit, but I'm steady enough to keep going." } },
+            { id = "hk_wbi_w", when = { feelingFamily = "positive" }, lines = { "I took a hit, but I'm steady enough to keep going." } },
             { id = "hk_wbi_n", tier = "fallback", lines = { "A little banged up, but I'll manage." } },
         },
-        ["question.wellbeing.panic"] = { { id = "hk_wb_pan", tier = "fallback", lines = { "I'm pretty shaken up right now." } } },
-        ["question.wellbeing.stress"] = { { id = "hk_wb_str", tier = "fallback", lines = { "I'm tense, but I can keep going." } } },
-        ["question.wellbeing.thirst"] = { { id = "hk_wb_thi", tier = "fallback", lines = { "I'm pretty thirsty. Could you spare some water?" } } },
-        ["question.wellbeing.thirst_alt"] = { { id = "hk_wb_thia", tier = "fallback", lines = { "I could really use a drink. Do you have any water?" } } },
+        ["question.wellbeing.panic"] = {
+            { id = "hk_wb_pan_afr", when = { feeling = "afraid" }, lines = { "Heart's hammering out of my chest... I can't calm down." } },
+            { id = "hk_wb_pan_pos", when = { feelingFamily = "positive" }, lines = { "Still rattled, though having you nearby helps." } },
+            { id = "hk_wb_pan", tier = "fallback", lines = { "I'm pretty shaken up right now." } },
+        },
+        ["question.wellbeing.stress"] = feel3("hk_wb_str", "I'm tense, but I can keep going.", "Nerves are frayed, though talking helps a little.", "Edge is wearing thin. Give me room."),
+        ["question.wellbeing.thirst"] = feel3("hk_wb_thi", "I'm pretty thirsty. Could you spare some water?", "Throat's bone dry - hate to ask, got any spare water?", "Parched out here. Got water or not?"),
+        ["question.wellbeing.thirst_alt"] = feel3("hk_wb_thia", "I could really use a drink. Do you have any water?", "A sip of clean water would save my life right now.", "Need water. Any left?"),
 
         -- Bleeding and Knox virus extensions on semantic.companion.need_request
         ["semantic.companion.need_request"] = {
@@ -145,6 +178,9 @@ Dialogue.Define({
 
         -- Canonical semantic.question.medical_bite.*
         ["semantic.question.medical_bite.positive"] = {
+            { id = "hk_smb_p_afr", when = { feeling = "afraid" }, lines = { "Yes... it bit me. Please don't shoot me yet." } },
+            { id = "hk_smb_p_sad", when = { feeling = "sad" }, lines = { "Yeah... I got bit. Guess my luck finally ran out." } },
+            { id = "hk_smb_p_gui", when = { feeling = "guilty" }, lines = { "I got bit... I should have told you sooner. Step back." } },
             { id = "hk_smb_p_forth", when = { traits = { "Forthcoming" } }, lines = { "Yeah... I'm bitten. You deserve to know right now before it gets worse." } },
             { id = "hk_smb_p_with", when = { traits = { "Withdrawn" } }, lines = { "I said leave it alone. It's not your problem." } },
             { id = "hk_smb_p_g", when = { socialStyle = { "guarded", "hostile" } }, lines = { "Yes. I've been bitten. That's all." } },
@@ -153,12 +189,16 @@ Dialogue.Define({
             { id = "hk_smb_p_def", tier = "fallback", lines = { "Yes, I've been bitten." } },
         },
         ["semantic.question.medical_bite.negative"] = {
+            { id = "hk_smb_n_ang", when = { feeling = "angry" }, lines = { "No bite! Quit checking me like I'm already dead." } },
+            { id = "hk_smb_n_pos", when = { feelingFamily = "positive" }, lines = { "Clean skin - no bites, thank goodness!" } },
             { id = "hk_smb_n_g", when = { socialStyle = { "guarded", "hostile" } }, lines = { "No bite. Leave it there." } },
             { id = "hk_smb_n_t", when = { topic = "terse" }, lines = { "No bite." } },
             { id = "hk_smb_n_w", when = { socialStyle = { "warm", "friendly", "protective" } }, lines = { "No, I don't have a recorded bite. Thanks for checking." } },
             { id = "hk_smb_n_def", tier = "fallback", lines = { "No, I don't have a recorded bite." } },
         },
         ["semantic.question.medical_bite.unknown"] = {
+            { id = "hk_smb_u_afr", when = { feeling = "afraid" }, lines = { "I honestly can't tell if teeth broke skin... hope not." } },
+            { id = "hk_smb_u_sus", when = { feeling = "suspicious" }, lines = { "Why are you staring at my arms? I don't know yet." } },
             { id = "hk_smb_u_g", when = { socialStyle = { "guarded", "hostile" } }, lines = { "I can't confirm that. Don't press me." } },
             { id = "hk_smb_u_t", when = { topic = "terse" }, lines = { "Can't confirm." } },
             { id = "hk_smb_u_w", when = { socialStyle = { "warm", "friendly", "protective" } }, lines = { "I can't confirm it, but thanks for checking." } },
@@ -169,6 +209,8 @@ Dialogue.Define({
         ["semantic.medical.distress"] = {
             { id = "hk_md_mercy", when = { downedNeed = "mercy" }, lines = { "Please. Help with this wound - don't let me die." } },
             { id = "hk_md_urg", tier = "override", when = { downedNeed = { "bleedout", "rescue" } }, lines = { "I'm hurt! Need help now!" } },
+            { id = "hk_md_afr", when = { feeling = "afraid" }, lines = { "Please, it hurts so bad - don't leave me here!" } },
+            { id = "hk_md_ang", when = { feeling = "angry" }, lines = { "Damn it, I'm down - get over here and help!" } },
             { id = "hk_md_def", tier = "fallback", lines = { "I need help with this wound." } },
         },
         ["semantic.medical.distress.call"] = {
@@ -183,6 +225,7 @@ Dialogue.Define({
             { id = "hk_mdc_deh", when = { downedNeed = "dehydration" }, lines = { "Need water... can barely move." } },
             { id = "hk_mdc_str", when = { downedNeed = "starvation" }, lines = { "Starving... no strength to stand." } },
             { id = "hk_mdc_exh", when = { downedNeed = "exhaustion" }, lines = { "Completely spent... give me a hand up." } },
+            { id = "hk_mdc_afr", when = { feeling = "afraid" }, lines = { "Please - anybody! I can't get up, help me!" } },
             { id = "hk_mdc_def", tier = "fallback", lines = { "I'm down! Somebody help me!" } },
         },
         ["semantic.medical.distress.update"] = {
@@ -198,6 +241,7 @@ Dialogue.Define({
             { id = "hk_mdu_deh", when = { downedNeed = "dehydration" }, lines = { "Still need water before I pass out." } },
             { id = "hk_mdu_str", when = { downedNeed = "starvation" }, lines = { "Still weak - need food soon." } },
             { id = "hk_mdu_exh", when = { downedNeed = "exhaustion" }, lines = { "Still trying to catch my breath down here." } },
+            { id = "hk_mdu_afr", when = { feeling = "afraid" }, lines = { "Please hurry - I can't stay on the ground much longer!" } },
             { id = "hk_mdu_def", tier = "fallback", lines = { "Still down here - don't forget about me!" } },
         },
         ["semantic.medical.distress.repeat"] = {
@@ -213,15 +257,18 @@ Dialogue.Define({
             { id = "hk_mdr_deh", when = { downedNeed = "dehydration" }, lines = { "Water... please, anything to drink." } },
             { id = "hk_mdr_str", when = { downedNeed = "starvation" }, lines = { "Please, need something to eat." } },
             { id = "hk_mdr_exh", when = { downedNeed = "exhaustion" }, lines = { "Still can't stand on my own." } },
+            { id = "hk_mdr_afr", when = { feeling = "afraid" }, lines = { "Anybody hear me?! Please don't leave me out here!" } },
             { id = "hk_mdr_def", tier = "fallback", lines = { "Hey! Still need help over here!" } },
         },
         ["semantic.medical.distress.teammate"] = {
             { id = "hk_mdt_mis", tier = "override", when = { medicalBandageStatus = "missing" }, lines = { "They're hurt and I'm out of bandages - anyone got medical supplies?" } },
             { id = "hk_mdt_fnd", when = { medicalBandageStatus = "found" }, lines = { "Found bandages - cover me while I patch them up!" } },
+            { id = "hk_mdt_afr", when = { feeling = "afraid" }, lines = { "They're down - hurry, help me keep them alive!" } },
             { id = "hk_mdt_def", tier = "fallback", lines = { "They're hurt! Stay with them while I cover you." } },
         },
         ["semantic.medical.distress.treatment"] = {
             { id = "hk_mdtr_bnd", when = { downedNeed = "bandage" }, lines = { "Bandage is on - thanks, stopped the worst of it." } },
+            { id = "hk_mdtr_grt", when = { feeling = "grateful" }, lines = { "You saved my skin - thank you so much." } },
             { id = "hk_mdtr_def", tier = "fallback", lines = { "Wound's treated. Ready to move when you are." } },
         },
         ["semantic.medical.care.assisted"] = {
@@ -235,6 +282,8 @@ Dialogue.Define({
             { id = "hk_mca_mw_w", when = { combatReactionRole = "patient_moved_away", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Whoa, hold still a second so I can finish wrapping that." } },
             { id = "hk_mca_mw_d", when = { combatReactionRole = "patient_moved_away" }, lines = { "Stop moving - can't wrap you while you're walking away." } },
             { id = "hk_mca_hi", tier = "override", when = { combatReactionRole = "hostile_interrupted" }, lines = { "Forget the bandage - hostiles! Watch out!" } },
+            { id = "hk_mca_grt", when = { feeling = "grateful" }, lines = { "Let me return the favor - sit tight while I patch you clean." } },
+            { id = "hk_mca_afr", when = { feeling = "afraid" }, lines = { "Hold still - hands are shaking, let me get this wrapped fast!" } },
             { id = "hk_mca_def", tier = "fallback", lines = { "Hold still, let me patch that up." } },
         },
     },

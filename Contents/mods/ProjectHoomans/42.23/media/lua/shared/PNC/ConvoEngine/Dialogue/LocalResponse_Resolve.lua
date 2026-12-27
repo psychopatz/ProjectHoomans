@@ -539,6 +539,20 @@ function Response.Resolve(ir, state, context, branch)
         })
     end
     if branch == "SOCIAL_ACKNOWLEDGED" then
+        local emoAct = ir.speechAct or ir.intent
+        if emoAct == "FLIRT" then
+            return catalogResponse("social.act.flirt", ir, state, context)
+        elseif emoAct == "COMFORT" then
+            return catalogResponse("social.act.comfort", ir, state, context)
+        elseif emoAct == "JOKE" then
+            return catalogResponse("social.act.joke", ir, state, context)
+        elseif emoAct == "BRAG" then
+            return catalogResponse("social.act.brag", ir, state, context)
+        elseif emoAct == "MOCK" then
+            return catalogResponse("social.act.mock", ir, state, context)
+        elseif emoAct == "CONFESS" then
+            return catalogResponse("social.act.confess", ir, state, context)
+        end
         if ir.intent == "APOLOGIZE" then
             return catalogResponse("semantic.apology", ir, state, context)
         end
