@@ -236,42 +236,31 @@ function CommunityLayer.Render(map)
                 hoveredColor = color
                 bestDistance = distance
             end
-            map:drawRect(
-                sx - (hovered and 5 or 3),
-                sy - (hovered and 5 or 3),
-                hovered and 10 or 6,
-                hovered and 10 or 6,
-                1,
-                color.r,
-                color.g,
-                color.b
-            )
             local relation = relationFor(snapshot, community)
             local banner = relation and relation.banner
-            if banner and BannerRenderer
-                and BannerRenderer.DrawBanner
-            then
-                BannerRenderer.DrawBanner(
-                    map,
-                    banner,
-                    sx - 9,
-                    sy - 26,
-                    18,
-                    26,
-                    { useBannerBackground = true }
+            local isPlayerFac = relation and relation.isPlayerFaction == true
+            if BannerRenderer and type(BannerRenderer.DrawMapSettlementMarker) == "function" then
+                BannerRenderer.DrawMapSettlementMarker(map, sx, sy, {
+                    banner = banner,
+                    isPlayer = isPlayerFac,
+                    unknown = (banner == nil and community == nil),
+                    hovered = hovered,
+                    label = labelFor(site, community),
+                    subtitle = isPlayerFac and "YOUR SETTLEMENT" or nil,
+                    color = color,
+                })
+            else
+                map:drawRect(
+                    sx - (hovered and 5 or 3), sy - (hovered and 5 or 3),
+                    hovered and 10 or 6, hovered and 10 or 6,
+                    1, color.r, color.g, color.b
+                )
+                local labelColor = darkTextColor(color)
+                map:drawTextCentre(
+                    labelFor(site, community), sx, sy + 10,
+                    labelColor.r, labelColor.g, labelColor.b, 1, UIFont.Small
                 )
             end
-            local labelColor = darkTextColor(color)
-            map:drawTextCentre(
-                labelFor(site, community),
-                sx,
-                sy + 10,
-                labelColor.r,
-                labelColor.g,
-                labelColor.b,
-                1,
-                UIFont.Small
-            )
         end
     end
     if hoveredSite then
@@ -297,15 +286,35 @@ function CommunityLayer.Render(map)
                 and (tonumber(ent.phase) or 0) >= minPhase
                 and tonumber(ent.x) and tonumber(ent.y)
             then
-                local col = { r = 0.52, g = 0.38, b = 0.92 }
-                drawRadius(map, { x = ent.x, y = ent.y, radius = tonumber(ent.radius) or 45 }, col)
+                local col = { r = 0.52, g = 0.78, b = 1.00 }
                 local sx = map.mapAPI:worldToUIX(ent.x, ent.y)
                 local sy = map.mapAPI:worldToUIY(ent.x, ent.y)
-                map:drawRect(sx - 4, sy - 4, 8, 8, 1, col.r, col.g, col.b)
-                map:drawTextCentre(
-                    tostring(ent.factionName or ent.name or "Settlement"),
-                    sx, sy + 10, 0.95, 0.95, 0.95, 1, UIFont.Small
-                )
+                local bannerInfo = BannerRenderer and type(BannerRenderer.ResolveBanner) == "function"
+                    and BannerRenderer.ResolveBanner({
+                        factionKnown = ent.factionKnown == true,
+                        factionName = ent.factionName,
+                        factionPresentation = ent.factionPresentation,
+                        factionBanner = ent.factionBanner,
+                        factionColor = ent.factionColor,
+                    }) or nil
+                if BannerRenderer and type(BannerRenderer.DrawMapSettlementMarker) == "function" then
+                    BannerRenderer.DrawMapSettlementMarker(map, sx, sy, {
+                        banner = bannerInfo and bannerInfo.banner or nil,
+                        unknown = (ent.factionKnown ~= true) and (bannerInfo == nil),
+                        label = tostring(ent.factionName or ent.name or "Unknown settlement"),
+                        color = (bannerInfo and bannerInfo.accentColor) or col,
+                        territoryRadius = tonumber(ent.radius) or 50,
+                        worldX = ent.x,
+                        worldY = ent.y,
+                    })
+                else
+                    drawRadius(map, { x = ent.x, y = ent.y, radius = tonumber(ent.radius) or 45 }, col)
+                    map:drawRect(sx - 4, sy - 4, 8, 8, 1, col.r, col.g, col.b)
+                    map:drawTextCentre(
+                        tostring(ent.factionName or ent.name or "Settlement"),
+                        sx, sy + 10, 0.95, 0.95, 0.95, 1, UIFont.Small
+                    )
+                end
             end
         end
     end

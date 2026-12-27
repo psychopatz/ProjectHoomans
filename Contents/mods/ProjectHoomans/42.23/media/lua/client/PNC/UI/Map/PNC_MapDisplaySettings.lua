@@ -1,4 +1,7 @@
 -- Per-client world-map presentation controls.
+-- Delegates cleanly to PsychopatzCore.MapDisplaySettings so Map Tools exposes
+-- ONE unified set of SETTLEMENTS & ZONES / NAME TAGS / TRAVEL ROUTES toggles
+-- across both ProjectHoomans and standalone DynamicTrading (zero split toggles).
 
 require "ISUI/Maps/ISWorldMap"
 
@@ -6,10 +9,11 @@ PNC = PNC or {}
 PNC.MapDisplay = PNC.MapDisplay or {}
 
 local Display = PNC.MapDisplay
+local CoreDisplay = require "PsychopatzCore/UI/Map/PsychopatzMapDisplaySettings"
 local Menu = require "PsychopatzCore/UI/Map/PsychopatzMapToolsMenu"
 
-Display.NamesVisible = Display.NamesVisible == true
-if Display.BasesVisible == nil then Display.BasesVisible = true end
+Display.NamesVisible = CoreDisplay.AreNamesVisible()
+Display.BasesVisible = CoreDisplay.AreSettlementsVisible()
 
 local function text(key, fallback)
     local value = getText and PNC.Translation.GetKey(key) or nil
@@ -18,57 +22,56 @@ local function text(key, fallback)
 end
 
 function Display.GetNamesTitle()
+    local on = Display.AreNamesVisible()
     return text(
-        Display.NamesVisible and "UI_PNC_MapNamesOn" or "UI_PNC_MapNamesOff",
-        Display.NamesVisible and "SURVIVOR NAME TAGS: ON" or "SURVIVOR NAME TAGS: OFF"
+        on and "UI_PNC_MapNamesOn" or "UI_PNC_MapNamesOff",
+        on and "SURVIVOR NAME TAGS: ON" or "SURVIVOR NAME TAGS: OFF"
     )
 end
 
 function Display.GetNamesTooltip()
+    local on = Display.AreNamesVisible()
     return text(
-        Display.NamesVisible and "UI_PNC_MapNamesOnHelp"
-            or "UI_PNC_MapNamesOffHelp",
-        Display.NamesVisible
-            and "Hide survivor name tags on the map (selected/hovered still show)"
+        on and "UI_PNC_MapNamesOnHelp" or "UI_PNC_MapNamesOffHelp",
+        on and "Hide survivor name tags on the map (selected/hovered still show)"
             or "Show survivor name tags on the map"
     )
 end
 
 function Display.GetBasesTitle()
+    local on = Display.AreBasesVisible()
     return text(
-        Display.BasesVisible and "UI_PNC_MapWorldOn" or "UI_PNC_MapWorldOff",
-        Display.BasesVisible and "SETTLEMENTS & ZONES: ON" or "SETTLEMENTS & ZONES: OFF"
+        on and "UI_PNC_MapWorldOn" or "UI_PNC_MapWorldOff",
+        on and "SETTLEMENTS & ZONES: ON" or "SETTLEMENTS & ZONES: OFF"
     )
 end
 
 function Display.GetBasesTooltip()
+    local on = Display.AreBasesVisible()
     return text(
-        Display.BasesVisible and "UI_PNC_MapWorldOnHelp"
-            or "UI_PNC_MapWorldOffHelp",
-        Display.BasesVisible
-            and "Hide discovered settlement banners, base radii, and survivor groups"
+        on and "UI_PNC_MapWorldOnHelp" or "UI_PNC_MapWorldOffHelp",
+        on and "Hide discovered settlement banners, base radii, and survivor groups"
             or "Show discovered settlement banners, base radii, and survivor groups"
     )
 end
 
 function Display.AreNamesVisible()
-    return Display.NamesVisible == true
+    Display.NamesVisible = CoreDisplay.AreNamesVisible()
+    return Display.NamesVisible
 end
 
 function Display.SetNamesVisible(visible)
-    Display.NamesVisible = visible == true
-    if Menu and Menu.instance and Menu.instance.syncButtons then
-        Menu.instance:syncButtons()
-    end
+    Display.NamesVisible = CoreDisplay.SetNamesVisible(visible == true)
     return Display.NamesVisible
 end
 
 function Display.AreBasesVisible()
-    return Display.BasesVisible == true
+    Display.BasesVisible = CoreDisplay.AreSettlementsVisible()
+    return Display.BasesVisible
 end
 
 function Display.SetBasesVisible(visible)
-    Display.BasesVisible = visible == true
+    Display.BasesVisible = CoreDisplay.SetSettlementsVisible(visible == true)
     if Display.BasesVisible
         and PNC.CommunityDebugOverlay
         and PNC.CommunityDebugOverlay.Update
@@ -81,35 +84,37 @@ function Display.SetBasesVisible(visible)
     then
         PNC.AbstractGroupMapLayer.Update(true)
     end
-    if Menu and Menu.instance and Menu.instance.syncButtons then
-        Menu.instance:syncButtons()
-    end
     return Display.BasesVisible
 end
 
 function Display.ToggleBases()
-    return Display.SetBasesVisible(
-        not Display.BasesVisible
-    )
+    return Display.SetBasesVisible(not Display.AreBasesVisible())
 end
 
 function Display.ToggleNames()
-    return Display.SetNamesVisible(not Display.NamesVisible)
+    return Display.SetNamesVisible(not Display.AreNamesVisible())
 end
 
-if Menu and Menu.Register then
-    Menu.Register("ProjectHoomans:npc_names", {
-        order = 20,
-        title = function() return Display.GetNamesTitle() end,
-        tooltip = function() return Display.GetNamesTooltip() end,
-        onActivate = function() return Display.ToggleNames() end,
-    })
-    Menu.Register("ProjectHoomans:npc_world", {
-        order = 30,
-        title = function() return Display.GetBasesTitle() end,
-        tooltip = function() return Display.GetBasesTooltip() end,
-        onActivate = function() return Display.ToggleBases() end,
-    })
+CoreDisplay.Subscribe("projecthoomans.map_display", function(field, value)
+    if field == "settlements" then
+        Display.BasesVisible = value == true
+        if value == true then
+            if PNC.CommunityDebugOverlay and PNC.CommunityDebugOverlay.Update then
+                pcall(PNC.CommunityDebugOverlay.Update, true)
+            end
+            if PNC.AbstractGroupMapLayer and PNC.AbstractGroupMapLayer.Update then
+                pcall(PNC.AbstractGroupMapLayer.Update, true)
+            end
+        end
+    elseif field == "names" then
+        Display.NamesVisible = value == true
+    end
+end)
+
+-- Retire legacy duplicate entries if hot-reloaded on an existing session
+if Menu and type(Menu.Unregister) == "function" then
+    Menu.Unregister("ProjectHoomans:npc_names")
+    Menu.Unregister("ProjectHoomans:npc_world")
 end
 
 return Display

@@ -103,26 +103,128 @@ local function coreNavigator()
     return (ok and type(loaded) == "table") and loaded or nil
 end
 
-local function syncBasePinToCore(target)
+local function syncBasePinToCore(target, settlement)
     local mt = coreMapTracking()
     if not mt or type(mt.Pin) ~= "function" then return end
     if type(target) == "table" and tonumber(target.x) ~= nil and tonumber(target.y) ~= nil then
+        local customName = type(settlement) == "table" and type(settlement.name) == "string"
+            and settlement.name ~= "" and settlement.name or nil
+        local fallbackLabel = markerDescription()
+        if fallbackLabel == "UI_PNC_MapTrack_Marker" then fallbackLabel = "Home Settlement" end
         mt.Pin({
             id = BASE_PIN_ID,
             kind = "waypoint",
-            category = "base",
+            category = "settlement",
             pinnedBy = "auto_base",
-            label = markerDescription() ~= "UI_PNC_MapTrack_Marker" and markerDescription() or "Home Base",
-            status = "HOME",
+            label = customName or fallbackLabel,
+            status = "YOUR SETTLEMENT",
             x = tonumber(target.x),
             y = tonumber(target.y),
             z = tonumber(target.z) or 0,
-            color = { r = 0.25, g = 0.88, b = 1.00, a = 1.0 },
-            meta = { requiresRadio = false, markerIcon = MARKER_ICON },
+            color = { r = 0.25, g = 0.90, b = 1.00, a = 1.0 },
+            meta = { requiresRadio = false, markerIcon = MARKER_ICON, isPlayerSettlement = true },
         })
     elseif type(mt.Unpin) == "function" then
         mt.Unpin(BASE_PIN_ID, { onlyPinnedBy = "auto_base" })
     end
+end
+
+-- Auto-sync known/discovered settlements into `category = "settlement"` and
+-- rumored sites/discovered places into `category = "place"` (strictly honoring
+-- player knowledge — never exposes undiscovered settlements).
+function Tracking.SyncKnownSettlementPins()
+    local mt = coreMapTracking()
+    if not mt or type(mt.Pin) ~= "function" or type(mt.Unpin) ~= "function" then return 0 end
+
+    -- 1. Keep player settlement base synced
+    local baseTarget = Tracking.GetBaseTarget()
+    local colonySnap = readSnapshot()
+    if baseTarget then
+        syncBasePinToCore(baseTarget, type(colonySnap) == "table" and colonySnap.settlement or nil)
+    end
+
+    local state = PNC.Network and PNC.Network.ClientState or nil
+    local discovery = type(state) == "table" and type(state.worldDiscovery) == "table"
+        and state.worldDiscovery or nil
+    local types = PNC.WorldDiscoveryTypes or {}
+    local kindSettlement = types.KIND_SETTLEMENT or "settlement"
+    local phaseRumored = tonumber(types.PHASE_RUMORED) or 1
+    local phaseLocated = tonumber(types.PHASE_LOCATED) or 2
+    local phaseContacted = tonumber(types.PHASE_CONTACTED) or 3
+    local presentation = PNC.WorldDiscoveryPresentation
+
+    local activeSettlements = {}
+    local activePlaces = {}
+    local count = 0
+
+    if discovery and type(discovery.entities) == "table" then
+        for i = 1, #discovery.entities do
+            local e = discovery.entities[i]
+            if type(e) == "table" and tonumber(e.x) ~= nil and tonumber(e.y) ~= nil then
+                local kind = tostring(e.kind or "")
+                local eid = tostring(e.entityID or "")
+                local phase = tonumber(e.phase) or 0
+                if eid ~= "" and kind == kindSettlement and phase >= phaseRumored then
+                    local label = tostring(e.name or eid)
+                    if presentation and type(presentation.SignalName) == "function" then
+                        label = presentation.SignalName(e)
+                    end
+                    if e.factionKnown == true and type(e.factionName) == "string" and e.factionName ~= "" then
+                        label = tostring(e.factionName)
+                    end
+                    if phase >= phaseLocated then
+                        local pinID = "pnc:settlement:" .. eid
+                        activeSettlements[pinID] = true
+                        mt.Pin({
+                            id = pinID,
+                            kind = "waypoint",
+                            category = "settlement",
+                            pinnedBy = "auto_settlement",
+                            label = label,
+                            status = phase >= phaseContacted and "KNOWN SETTLEMENT" or "LOCATED",
+                            x = tonumber(e.x),
+                            y = tonumber(e.y),
+                            z = tonumber(e.z) or 0,
+                            color = { r = 0.52, g = 0.78, b = 1.00, a = 1.0 },
+                            meta = { requiresRadio = false, markerIcon = "tent.png", entityID = eid },
+                        })
+                        count = count + 1
+                    else
+                        local pinID = "pnc:place:" .. eid
+                        activePlaces[pinID] = true
+                        mt.Pin({
+                            id = pinID,
+                            kind = "waypoint",
+                            category = "place",
+                            pinnedBy = "auto_place",
+                            label = label .. " (?)",
+                            status = "RUMORED SITE",
+                            x = tonumber(e.x),
+                            y = tonumber(e.y),
+                            z = tonumber(e.z) or 0,
+                            color = { r = 0.85, g = 0.72, b = 0.34, a = 1.0 },
+                            meta = { requiresRadio = false, markerIcon = "roadblock.png", entityID = eid },
+                        })
+                        count = count + 1
+                    end
+                end
+            end
+        end
+    end
+
+    if type(mt.ListPins) == "function" then
+        for _, pin in ipairs(mt.ListPins({ pinnedBy = "auto_settlement" })) do
+            if pin and not activeSettlements[tostring(pin.id or "")] then
+                mt.Unpin(pin.id, { onlyPinnedBy = "auto_settlement" })
+            end
+        end
+        for _, pin in ipairs(mt.ListPins({ pinnedBy = "auto_place" })) do
+            if pin and not activePlaces[tostring(pin.id or "")] then
+                mt.Unpin(pin.id, { onlyPinnedBy = "auto_place" })
+            end
+        end
+    end
+    return count
 end
 
 function Tracking.GetBaseTarget()
@@ -139,7 +241,7 @@ function Tracking.GetBaseTarget()
     if Tracking.cachedSnapshotSignature ~= signature then
         Tracking.cachedSnapshotSignature = signature
         Tracking.cachedTarget = Target.FromSettlement(settlement)
-        syncBasePinToCore(Tracking.cachedTarget)
+        syncBasePinToCore(Tracking.cachedTarget, settlement)
     end
     return Tracking.cachedTarget
 end
@@ -308,6 +410,34 @@ end
 if Events and Events.OnResetLua and not Tracking.resetHookRegistered then
     Events.OnResetLua.Add(onResetLua)
     Tracking.resetHookRegistered = true
+end
+if Events and not Tracking.settlementSyncHookRegistered then
+    Tracking.settlementSyncHookRegistered = true
+    local function syncSettlements()
+        pcall(Tracking.SyncKnownSettlementPins)
+    end
+    if Events.OnGameStart and type(Events.OnGameStart.Add) == "function" then
+        Events.OnGameStart.Add(syncSettlements)
+    end
+    if Events.OnCreatePlayer and type(Events.OnCreatePlayer.Add) == "function" then
+        Events.OnCreatePlayer.Add(syncSettlements)
+    end
+    if Events.EveryOneMinute and type(Events.EveryOneMinute.Add) == "function" then
+        Events.EveryOneMinute.Add(syncSettlements)
+    end
+end
+do
+    local mapHost = PsychopatzCore and PsychopatzCore.MapEventRegistry or nil
+    if mapHost and type(mapHost.Register) == "function" and not Tracking.mapOpenSyncRegistered then
+        Tracking.mapOpenSyncRegistered = true
+        mapHost.Register("ProjectHoomans:KnownSettlementPins", {
+            order = 30,
+            onOpen = function()
+                pcall(Tracking.SyncKnownSettlementPins)
+                return false
+            end,
+        })
+    end
 end
 if not Tracking.tickHookRegistered then
     local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil

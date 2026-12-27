@@ -187,14 +187,28 @@ function Layer.Render(map)
     local centerY = (minY + maxY + 1) / 2
     local screenX = map.mapAPI:worldToUIX(centerX, centerY)
     local screenY = map.mapAPI:worldToUIY(centerX, centerY)
-    local size = hovered and 12 or 8
-    map:drawRect(screenX - size / 2, screenY - size / 2, size, size,
-        1, color.r, color.g, color.b)
-    map:drawRectBorder(screenX - size / 2, screenY - size / 2,
-        size, size, 1, 0.03, 0.03, 0.03)
-    map:drawTextCentre(Presentation.Name(snapshot, settlement), screenX,
-        screenY + 11, COLORS.label.r, COLORS.label.g, COLORS.label.b,
-        1, UIFont.Small)
+    local BannerRenderer = PsychopatzCore and PsychopatzCore.FactionBannerRenderer
+        or require "PsychopatzCore/UI/Components/PsychopatzFactionBannerRenderer"
+    local playerBanner = snapshot and snapshot.faction and snapshot.faction.banner or nil
+    if BannerRenderer and type(BannerRenderer.DrawMapSettlementMarker) == "function" then
+        BannerRenderer.DrawMapSettlementMarker(map, screenX, screenY, {
+            banner = playerBanner,
+            isPlayer = true,
+            hovered = hovered,
+            label = Presentation.Name(snapshot, settlement),
+            subtitle = "YOUR SETTLEMENT",
+            color = color,
+        })
+    else
+        local size = hovered and 12 or 8
+        map:drawRect(screenX - size / 2, screenY - size / 2, size, size,
+            1, color.r, color.g, color.b)
+        map:drawRectBorder(screenX - size / 2, screenY - size / 2,
+            size, size, 1, 0.03, 0.03, 0.03)
+        map:drawTextCentre(Presentation.Name(snapshot, settlement), screenX,
+            screenY + 11, COLORS.label.r, COLORS.label.g, COLORS.label.b,
+            1, UIFont.Small)
+    end
     if hovered then
         Presentation.DrawHover(map, snapshot, settlement,
             mouseX, mouseY, color)

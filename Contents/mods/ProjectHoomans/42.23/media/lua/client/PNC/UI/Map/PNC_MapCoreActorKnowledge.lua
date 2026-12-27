@@ -184,6 +184,89 @@ if Hover and type(Hover.RegisterProvider) == "function" then
     Hover.RegisterProvider("ProjectHoomans", Adapter)
 end
 
+-- Live <-> Abstract coordinate & portrait provider for Core MapTracking.
+-- Keeps physically spawned (LIVE) colonists, survivors, and DTLive traders
+-- updating smoothly at body coordinates and seamlessly hands back to abstract
+-- colony/snapshot/Core-projected coordinates when dematerialized.
+local okMT, CoreMapTracking = pcall(require, "PsychopatzCore/World/PsychopatzMapTracking")
+if okMT and type(CoreMapTracking) == "table" and type(CoreMapTracking.RegisterMetadataProvider) == "function" then
+    CoreMapTracking.RegisterMetadataProvider("ProjectHoomans:Actor", {
+        priority = 80,
+        resolve = function(pin, resolved)
+            if type(pin) ~= "table" or pin.kind ~= "actor" then return nil end
+            local id = tostring(pin.actorID or pin.id or "")
+            if id == "" then return nil end
+
+            local x, y, z, presence = nil, nil, nil, nil
+            local reg = PNC.Registry
+            -- 1. Live physical body always wins (exact frame-accurate position)
+            if reg and type(reg.GetLiveZombie) == "function" then
+                local okB, body = pcall(reg.GetLiveZombie, id)
+                if okB and body then
+                    local dead = type(body.isDead) == "function" and select(2, pcall(body.isDead, body)) == true
+                    if not dead and type(body.getX) == "function" and type(body.getY) == "function" then
+                        local okX, bx = pcall(body.getX, body)
+                        local okY, by = pcall(body.getY, body)
+                        local okZ, bz = type(body.getZ) == "function" and pcall(body.getZ, body) or true, 0
+                        if okX and okY and tonumber(bx) ~= nil and tonumber(by) ~= nil then
+                            x, y, z, presence = tonumber(bx), tonumber(by), tonumber(bz) or 0, "live"
+                        end
+                    end
+                end
+            end
+
+            -- 2. Replicated MP client snapshots & colony management people (when not already live)
+            local state = PNC.Network and PNC.Network.ClientState or nil
+            local snap = state and ((type(state.npcSnapshots) == "table" and state.npcSnapshots[id])
+                or (type(state.snapshots) == "table" and state.snapshots[id])) or nil
+            if x == nil and type(snap) == "table" and tonumber(snap.x) ~= nil and tonumber(snap.y) ~= nil then
+                x, y, z = tonumber(snap.x), tonumber(snap.y), tonumber(snap.z) or 0
+                presence = tostring(snap.presenceState or (snap.materialized and "live" or "abstract"))
+            end
+            if x == nil and state then
+                local colony = state.colonyManagement or state.colonyBase
+                if type(colony) == "table" and type(colony.people) == "table" then
+                    for i = 1, #colony.people do
+                        local p = colony.people[i]
+                        if type(p) == "table" and tostring(p.id or "") == id then
+                            local lx = tonumber(p.x) or (type(p.location) == "table" and tonumber(p.location.x))
+                            local ly = tonumber(p.y) or (type(p.location) == "table" and tonumber(p.location.y))
+                            if lx and ly then
+                                x, y, z = lx, ly, tonumber(p.z) or 0
+                                presence = tostring(p.presenceState or "abstract")
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+            if x == nil and reg and type(reg.Get) == "function" then
+                local okR, rec = pcall(reg.Get, id)
+                if okR and type(rec) == "table" and tonumber(rec.x) ~= nil and tonumber(rec.y) ~= nil then
+                    x, y, z, presence = tonumber(rec.x), tonumber(rec.y), tonumber(rec.z) or 0, "abstract"
+                end
+            end
+
+            local pSpec = nil
+            if not (type(resolved) == "table" and type(resolved.portraitSpec) == "table") then
+                local okP, spec = pcall(portraitSpec, resolved and resolved.actorEntry or { id = id, actorID = id })
+                if okP and type(spec) == "table" then pSpec = spec end
+            end
+
+            if x == nil and pSpec == nil then return nil end
+            local patch = { portraitSpec = pSpec }
+            -- Only overwrite coords if we found a live body OR if higher-priority provider didn't already supply live coords
+            if x ~= nil and (presence == "live" or (type(resolved) ~= "table" or resolved.presence ~= "live")) then
+                patch.x = x
+                patch.y = y
+                patch.z = z
+                patch.presence = presence
+            end
+            return patch
+        end,
+    })
+end
+
 -- Mirror Core-confirmed actor knowledge snapshots into PNC client presentation
 -- state so world nametags, portraits, and dossiers stay synchronized.
 local coreKnowledgeClient = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient
