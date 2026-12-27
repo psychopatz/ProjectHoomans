@@ -46,6 +46,13 @@ function Traversal.Arrive(groupOrID, at)
         and PNC.Core and PNC.Core.DeepCopy
         and PNC.Core.DeepCopy(mobile.travel) or nil
     local target = Locations.Get(group.targetLocation.id)
+    if not target and type(group.targetLocation) == "table"
+        and string.lower(tostring(group.targetLocation.type or "")) == "rendezvous"
+        and tonumber(group.targetLocation.x) ~= nil
+        and tonumber(group.targetLocation.y) ~= nil
+    then
+        target = group.targetLocation
+    end
     if not target then
         if group.journey then
             CoreGroupTravel.Cancel(group, "target_missing")
@@ -215,6 +222,27 @@ function Traversal.Advance(group, at)
     end
     local lod = Groups.RefreshLOD(group, at)
     if lod == "ACTIVE" then
+        -- If a summoned rendezvous caravan has already materialized inside
+        -- standoff range of its rendezvous destination, complete arrival into
+        -- WAITING instead of stalling indefinitely in paused transit.
+        local rvTarget = type(group.targetLocation) == "table"
+            and string.lower(tostring(group.targetLocation.type or "")) == "rendezvous"
+            and group.targetLocation or nil
+        if rvTarget and tonumber(rvTarget.x) ~= nil and tonumber(rvTarget.y) ~= nil then
+            if type(Groups.SyncLocationFromMembers) == "function" then
+                pcall(Groups.SyncLocationFromMembers, group)
+            end
+            local gx = group.location and tonumber(group.location.x) or nil
+            local gy = group.location and tonumber(group.location.y) or nil
+            local closeEnough = false
+            if gx and gy then
+                local dx, dy = gx - tonumber(rvTarget.x), gy - tonumber(rvTarget.y)
+                closeEnough = (dx * dx + dy * dy) <= (65 * 65)
+            end
+            if closeEnough or (type(group.journey) == "table" and group.journey.state == "arrived") then
+                return Traversal.Arrive(group, at)
+            end
+        end
         -- Pause the abstract Core journey while members are live/materialized so
         -- the map stops extrapolating them forward (eliminates rubber-banding)
         -- and they don't teleport forward after talking/fighting when abstracted.
