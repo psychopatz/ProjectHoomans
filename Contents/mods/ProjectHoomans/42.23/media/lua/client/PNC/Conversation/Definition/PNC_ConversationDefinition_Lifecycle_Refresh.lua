@@ -44,15 +44,6 @@ local function refreshForNPC(npcID)
     }) do
         if context[key] ~= nil then updatedContext[key] = context[key] end
     end
-    if context.pendingDepartureWarning == true
-        and type(updatedContext.conversationBlockContext) == "table"
-    then
-        updatedContext.conversationBlockContext.pendingDepartureWarning = true
-        updated.nodes.menu = Composer.BuildMenuNode(
-            updatedContext.conversationBlockContext,
-            updatedContext.conversationBlockContext.conversationMenuOptions
-        )
-    end
     updated.context = updatedContext
     updated.lifecycle = spec.lifecycle or updated.lifecycle
     updated.surface = spec.surface or updated.surface
@@ -91,9 +82,16 @@ local function refreshForNPC(npcID)
         return false
     end
     local view = host.view or host
+    local session = view and view.session or host.session or nil
+    local branchActive = session ~= nil
+        and type(session.isExclusiveBranchActive) == "function"
+        and session:isExclusiveBranchActive() == true
     local input = PNC.ConvoEngine and PNC.ConvoEngine.DialogueInput or nil
     local internal = input and input.Internal or nil
-    if internal and type(internal.RefreshRootSuggestions) == "function" then
+    if not branchActive
+        and internal
+        and type(internal.RefreshRootSuggestions) == "function"
+    then
         internal.RefreshRootSuggestions(view)
     end
     local extParts = (view and view.extensionParts) or host.extensionParts

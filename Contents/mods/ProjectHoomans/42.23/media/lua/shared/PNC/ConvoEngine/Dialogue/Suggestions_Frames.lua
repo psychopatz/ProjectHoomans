@@ -127,7 +127,7 @@ function Suggestions.BuildBackFrame(revision, fromGroupID, context)
     )
     local labelKey =
         "UI_PNC_Conversation_Suggestion_TalkSomethingElse_Label"
-    local label = resolvedText(labelKey, "Let's talk something else")
+    local label = resolvedText(labelKey, "Back to topics")
     local seed = context.saveSeed
         or context.playerIdentitySeed
         or context.npcID

@@ -184,6 +184,37 @@ local function activeQuickReplies(view)
             return rows
         end
     end
+    local host = view or (InlineChat.State and InlineChat.State.host) or nil
+    local session = host and host.session or nil
+    if session
+        and type(session.isExclusiveBranchActive) == "function"
+        and session:isExclusiveBranchActive() == true
+        and type(session.presentedChoices) == "table"
+        and #session.presentedChoices > 0
+    then
+        local rows = {}
+        for i = 1, #session.presentedChoices do
+            local c = session.presentedChoices[i]
+            if type(c) == "table" then
+                rows[#rows + 1] = {
+                    id = tostring(c.id or ("branch_" .. tostring(i))),
+                    label = resolveRowLabel(c),
+                    tooltip = resolveRowTooltip(c),
+                    enabled = c.enabled ~= false,
+                    semanticRole = c.semanticRole,
+                    isFarewell = c.isFarewell == true,
+                    isBackout = c.isBackout == true,
+                    variant = c.variant,
+                    _source = "session_branch",
+                    _sessionChoice = c,
+                }
+            end
+        end
+        if #rows > 0 then
+            InlineChat.State.activeQuickReplies = rows
+            return rows
+        end
+    end
     if InlineChat.State and InlineChat.State.hasUserSubmitted == true then
         local semanticRows = extractSemanticQuickReplies(view or InlineChat.State.host)
         InlineChat.State.activeQuickReplies = semanticRows

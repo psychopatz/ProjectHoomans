@@ -340,6 +340,20 @@ function InlineChat.Open(binding)
                 return accepted == true
             end
         end
+        if matched and matched._source == "session_branch"
+            and matched._sessionChoice
+            and host and host.session
+            and type(host.session.selectChoice) == "function"
+        then
+            local accepted = host.session:selectChoice(matched._sessionChoice) == true
+            if accepted then
+                State.hasUserSubmitted = true
+                if State.part and State.part.refreshControls then
+                    State.part:refreshControls()
+                end
+            end
+            return accepted
+        end
         if matched and matched._source == "semantic_host" then
             local accepted = false
             if type(matched.action) == "function" then

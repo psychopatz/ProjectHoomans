@@ -225,27 +225,6 @@ function Conversation.OpenRadio(entry, player, radioOpts)
         return nil, "core_open_inline_unavailable"
     end
 
-    local definition = Conversation.BuildDefinition(entry, player, nil, nil)
-    definition.mode = "radio"
-    definition.surface = "inline_radio"
-    definition.surfaceProfile = "radio"
-    definition.channelFreqKhz = tonumber(radioOpts.channelFreqKhz) or nil
-    definition.signalInfo = radioOpts.signalInfo
-    definition.maxTranscriptLines = 4
-    definition.draggable = false
-    -- Strict radio speaker isolation: NEVER mirror nearby street combat/squad
-    -- chatter (e.g., Floyd shouting next to you) into a radio call with Iris.
-    definition.matchActorID = function(aKey, sKey)
-        return tostring(aKey or "") == npcID
-            or (sKey ~= nil and sKey ~= "" and tostring(sKey) == npcID)
-    end
-    definition.context = type(definition.context) == "table" and definition.context or {}
-    definition.context.channel = "radio"
-    definition.context.channelMedium = "radio"
-    definition.context.channelRemote = true
-    definition.context.abstractConversation = true
-    definition.context.signalInfo = radioOpts.signalInfo
-
     -- Detect nearby-live radio call (<= 18 tiles on same floor): live NPC
     -- turns to face you and reacts with confusion why you're calling them on
     -- the walkie while standing right next to them!
@@ -283,146 +262,55 @@ function Conversation.OpenRadio(entry, player, radioOpts)
             end
         end
     end
-    definition.nearbyLive = nearbyLive
-    definition.nearbyDistance = nearbyDist
-    definition.context.channelNearbyLive = nearbyLive
-    definition.context.channelNearbyDistance = nearbyDist
 
-    -- Build pinned radio-bridge choices (and preserve them through
-    -- choicePresentation so PresentSemanticChoices never overwrites them!).
     local isCompanion = radioOpts.isCompanion == true
         or entry.recruited == true
         or entry.colonyOwned == true
         or (PNC.ClientCompanionAuthority
             and type(PNC.ClientCompanionAuthority.IsCompanion) == "function"
             and PNC.ClientCompanionAuthority.IsCompanion(entry) == true)
-    local pinnedRadioChoices = {}
-    if nearbyLive then
+
+    -- Pass mode="radio" directly into BuildDefinition so TopicRegistry
+    -- evaluates modes={"radio"} and RootChoices_RadioSpecs natively with zero
+    -- ad-hoc choicePresentation wrappers.
+    local definition = Conversation.BuildDefinition(entry, player, nil, nil, {
+        mode = "radio",
+        channel = "radio",
+        channelNearbyLive = nearbyLive,
+        channelNearbyDistance = nearbyDist,
+        signalInfo = radioOpts.signalInfo,
+        isCompanion = isCompanion,
+    })
+    definition.mode = "radio"
+    definition.surface = "inline_radio"
+    definition.surfaceProfile = "radio"
+    definition.channelFreqKhz = tonumber(radioOpts.channelFreqKhz) or nil
+    definition.signalInfo = radioOpts.signalInfo
+    definition.maxTranscriptLines = 4
+    definition.draggable = false
+    -- Strict radio speaker isolation: NEVER mirror nearby street combat/squad
+    -- chatter (e.g., Floyd shouting next to you) into a radio call with Iris.
+    definition.matchActorID = function(aKey, sKey)
+        return tostring(aKey or "") == npcID
+            or (sKey ~= nil and sKey ~= "" and tostring(sKey) == npcID)
+    end
+    definition.context = type(definition.context) == "table" and definition.context or {}
+    definition.context.channel = "radio"
+    definition.context.channelMedium = "radio"
+    definition.context.channelRemote = true
+    definition.context.abstractConversation = true
+    definition.context.signalInfo = radioOpts.signalInfo
+    definition.nearbyLive = nearbyLive
+    definition.nearbyDistance = nearbyDist
+    definition.context.channelNearbyLive = nearbyLive
+    definition.context.channelNearbyDistance = nearbyDist
+
+    if nearbyLive and type(definition.nodes) == "table" and type(definition.nodes.greeting) == "table" then
         local gruff = type(entry.personality) == "table"
             and (tonumber(entry.personality.aggression) or 0) >= 55
-        local confusedLine = gruff
+        definition.nodes.greeting.text = gruff
             and "Turn that down - I'm standing right here! You trying to pull every walker on the block?"
             or "Uh... I'm standing right next to you. Why are you calling me on the walkie?"
-        if type(definition.nodes) == "table" and type(definition.nodes.greeting) == "table" then
-            definition.nodes.greeting.text = confusedLine
-        end
-        pinnedRadioChoices[#pinnedRadioChoices + 1] = {
-            id = "pnc.radio.nearby_testing",
-            text = "Just testing the radio.",
-            utterance = "Relax, just doing a radio check.",
-            order = 2,
-            response = gruff
-                and "Loud and clear. Now shut it off before you draw company."
-                or "Haha, loud and clear. Save the battery next time, alright?",
-        }
-        pinnedRadioChoices[#pinnedRadioChoices + 1] = {
-            id = "pnc.radio.nearby_face_to_face",
-            text = "Habit - let's talk face-to-face.",
-            utterance = "Force of habit - let's just talk in person.",
-            order = 3,
-            log = false,
-            action = function()
-                if coreConv and type(coreConv.CloseInline) == "function" then
-                    coreConv.CloseInline("handoff_in_person")
-                end
-                if type(Conversation.Open) == "function" then
-                    return Conversation.Open(entry, player)
-                end
-                return false
-            end,
-        }
-    end
-    if isCompanion then
-        local sig = type(radioOpts.signalInfo) == "table" and radioOpts.signalInfo or nil
-        local function formatCheckIn()
-            local statusLabel = tostring(entry.activity or entry.job or entry.presenceState or "holding steady")
-            local healthLabel = type(entry.health) == "string" and entry.health
-                or (type(entry.health) == "table" and entry.health.state) or "alright"
-            local locHint = (sig and sig.bearing and sig.distBand and sig.bearing ~= "HERE")
-                and ("about " .. tostring(sig.distBand) .. " " .. tostring(sig.bearing) .. " of you")
-                or "not far from your grid"
-            return "Copy - I'm " .. locHint .. ", " .. statusLabel .. ". Feeling " .. tostring(healthLabel) .. "."
-        end
-        if not nearbyLive then
-            pinnedRadioChoices[#pinnedRadioChoices + 1] = {
-                id = "pnc.radio.follow_me",
-                text = "Head my way (Follow me)",
-                utterance = "Pack up and head toward my position.",
-                order = 5,
-                response = function()
-                    if PNC.Client and type(PNC.Client.RequestColonyAction) == "function" then
-                        local ok, reason = PNC.Client.RequestColonyAction("colonist_follow", { npcID = npcID })
-                        if ok then
-                            return "Copy that - heading toward your coordinates now."
-                        end
-                        if tostring(reason or "") == "WORK_ORDER_IN_PROGRESS" then
-                            return "Hands are full finishing a build here - call back once I'm clear."
-                        end
-                        return "Can't break away right now (" .. tostring(reason or "busy") .. ")."
-                    end
-                    return "Can't lock onto your channel right now."
-                end,
-            }
-        end
-        pinnedRadioChoices[#pinnedRadioChoices + 1] = {
-            id = "pnc.radio.return_home",
-            text = "Head back to base",
-            utterance = "Fall back to base when you can.",
-            order = 6,
-            response = function()
-                if PNC.Client and type(PNC.Client.RequestColonyAction) == "function" then
-                    local ok, reason = PNC.Client.RequestColonyAction("colonist_home", { npcID = npcID })
-                    if ok then
-                        return "Roger - heading back to base now."
-                    end
-                    return "Can't head back right now (" .. tostring(reason or "no_base") .. ")."
-                end
-                return "Radio relay unavailable right now."
-            end,
-        }
-        pinnedRadioChoices[#pinnedRadioChoices + 1] = {
-            id = "pnc.radio.check_in",
-            text = "Report in (status & location)",
-            utterance = "Status check - where are you and how are you holding up?",
-            order = 7,
-            response = formatCheckIn,
-        }
-    end
-
-    if #pinnedRadioChoices > 0 and type(definition.nodes) == "table"
-        and type(definition.nodes.greeting) == "table"
-    then
-        local existing = type(definition.nodes.greeting.choices) == "table"
-            and definition.nodes.greeting.choices or {}
-        local merged = {}
-        for i = 1, #pinnedRadioChoices do merged[#merged + 1] = pinnedRadioChoices[i] end
-        for i = 1, #existing do merged[#merged + 1] = existing[i] end
-        definition.nodes.greeting.choices = merged
-        if type(definition.nodes.menu) == "table" then
-            definition.nodes.menu.choices = merged
-        end
-        local basePresent = definition.choicePresentation
-        definition.choicePresentation = function(view, authoredChoices)
-            local semRows = type(basePresent) == "function"
-                and basePresent(view, authoredChoices) or nil
-            local out = {}
-            local seen = {}
-            for i = 1, #pinnedRadioChoices do
-                local c = pinnedRadioChoices[i]
-                out[#out + 1] = c
-                seen[tostring(c.id or "")] = true
-            end
-            local source = type(semRows) == "table" and semRows or (type(authoredChoices) == "table" and authoredChoices or {})
-            for i = 1, #source do
-                local row = source[i]
-                local rid = type(row) == "table" and tostring(row.id or "") or ""
-                if rid ~= "" and not seen[rid] and not string.find(rid, "dismiss", 1, true) then
-                    seen[rid] = true
-                    out[#out + 1] = row
-                end
-            end
-            return out
-        end
     end
 
     definition.onInlineSubmit = function(owner, value, widget)

@@ -21,9 +21,23 @@ local suggestionTooltip = Internal.suggestionTooltip
 local restoreSemanticChoices = Internal.restoreSemanticChoices
 local recordSemanticChoiceClick = Internal.recordSemanticChoiceClick
 
+local function isExclusiveBranchLocked(view)
+    local session = view and view.session or nil
+    if not session or type(session.isExclusiveBranchActive) ~= "function" then
+        return false
+    end
+    if session:isExclusiveBranchActive() ~= true then
+        return false
+    end
+    local branch = type(session.getActiveBranch) == "function"
+        and session:getActiveBranch() or nil
+    return not (branch and branch.allowSemanticOverlay == true)
+end
+
 function Internal.RefreshSuggestions(view, result)
     if not view or type(result) ~= "table"
         or type(Suggestions.Build) ~= "function"
+        or isExclusiveBranchLocked(view)
     then
         return nil
     end
@@ -87,6 +101,7 @@ end
 function Internal.RefreshRootSuggestions(view)
     if not view or type(Suggestions.Build) ~= "function"
         or type(Internal.ShallowContext) ~= "function"
+        or isExclusiveBranchLocked(view)
     then
         return nil
     end

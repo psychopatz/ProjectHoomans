@@ -381,8 +381,10 @@ function Conversation.BuildDefinition(
     entry,
     player,
     forcedTime,
-    talkStartProjection
+    talkStartProjection,
+    buildOptions
 )
+    buildOptions = type(buildOptions) == "table" and buildOptions or {}
     local time = conversationTime()
     local timeID = forcedTime or time.Resolve()
     local semanticFactory = semanticInputFactory()
@@ -398,6 +400,33 @@ function Conversation.BuildDefinition(
         npcID,
         projection
     )
+    local mode = tostring(buildOptions.mode or "in_person")
+    local channel = tostring(buildOptions.channel or mode)
+    local blockCtx = contextData.blockContext
+    local presCtx = contextData.presentationContext
+    if type(blockCtx) == "table" then
+        blockCtx.mode = mode
+        blockCtx.conversationMode = mode
+        blockCtx.channel = channel
+        blockCtx.isRadio = (mode == "radio" or channel == "radio")
+        if buildOptions.channelNearbyLive ~= nil then
+            blockCtx.channelNearbyLive = buildOptions.channelNearbyLive == true
+        end
+        if buildOptions.channelNearbyDistance ~= nil then
+            blockCtx.channelNearbyDistance = buildOptions.channelNearbyDistance
+        end
+        if buildOptions.signalInfo ~= nil then
+            blockCtx.signalInfo = buildOptions.signalInfo
+        end
+        if buildOptions.isCompanion ~= nil then
+            blockCtx.isRadioCompanion = buildOptions.isCompanion == true
+        end
+    end
+    if type(presCtx) == "table" then
+        presCtx.mode = mode
+        presCtx.channel = channel
+        presCtx.isRadio = (mode == "radio" or channel == "radio")
+    end
     local root = buildConversationMenu(contextData, npcID)
     return {
         namespace = "ProjectHoomans",
@@ -447,6 +476,23 @@ function Conversation.BuildDefinition(
             local context = view and view.spec and view.spec.context or nil
             return type(context) ~= "table"
                 or context.pendingConversationRequest == nil
+        end,
+        -- Re-evaluate root lander choices immediately when a repeatPolicy or
+        -- knowledgeFacet hides a button inside the same open conversation.
+        onRefreshLander = function(view)
+            local ctx = view and view.spec and view.spec.context or nil
+            local bCtx = ctx and ctx.conversationBlockContext or nil
+            if type(bCtx) == "table" and view.spec and view.spec.nodes then
+                view.spec.nodes.menu = Composer.BuildMenuNode(
+                    bCtx,
+                    bCtx.conversationMenuOptions
+                )
+            end
+            local input = PNC.ConvoEngine and PNC.ConvoEngine.DialogueInput or nil
+            local internal = input and input.Internal or nil
+            if internal and type(internal.RefreshRootSuggestions) == "function" then
+                internal.RefreshRootSuggestions(view)
+            end
         end,
         -- Standardized close-as-goodbye: clicking X or pressing ESC routes
         -- through the exact same actor-agnostic farewell controller as the red

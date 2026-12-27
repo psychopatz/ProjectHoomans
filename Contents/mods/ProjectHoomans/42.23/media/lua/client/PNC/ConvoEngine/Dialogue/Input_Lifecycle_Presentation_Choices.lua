@@ -43,14 +43,19 @@ local function buildCoreChoices(view, projection, authoredChoices)
             groupID = selectedGroup and selectedGroup.id
                 or row.groupID,
         }
+        local isBackout = (type(row.source) == "table"
+            and row.source.kind == "semantic_back_navigation")
+            or row.isBackout == true
+            or (authoredChoice and authoredChoice.isBackout == true)
         local isUtility = (row.kind == "ui_utility")
             or (type(row.display) == "table" and row.display.kind == "ui_utility")
             or (frame.kind == "ui_utility")
-            or (type(row.source) == "table" and row.source.kind == "semantic_back_navigation")
+            or isBackout
             or (authoredChoice and authoredChoice.kind == "ui_utility")
         rows[#rows + 1] = {
             id = row.id or row.action or ("semantic:" .. tostring(#rows + 1)),
             kind = isUtility and "ui_utility" or (row.kind or (authoredChoice and authoredChoice.kind) or "spoken"),
+            isBackout = isBackout,
             text = suggestionText(row),
             enabled = rowEnabled,
             tooltip = authoredChoice and authoredChoice.tooltip
@@ -219,11 +224,25 @@ local function buildCoreChoices(view, projection, authoredChoices)
     return rows
 end
 
+local function isExclusiveBranchLocked(view)
+    local session = view and view.session or nil
+    if not session or type(session.isExclusiveBranchActive) ~= "function" then
+        return false
+    end
+    if session:isExclusiveBranchActive() ~= true then
+        return false
+    end
+    local branch = type(session.getActiveBranch) == "function"
+        and session:getActiveBranch() or nil
+    return not (branch and branch.allowSemanticOverlay == true)
+end
+
 -- This callback is installed in the Core conversation definition. Core calls
 -- it after every authored choice normalization, including pending-response
 -- completion and in-place spec refresh. Returning nil preserves Core's
 -- normalized authored choices as the safe fallback.
 local function presentSemanticChoices(view, authoredChoices)
+    if isExclusiveBranchLocked(view) then return nil end
     local projection = view and view.semanticSuggestions or nil
     if type(projection) ~= "table" then return nil end
     if view then view.semanticAuthoredChoices = authoredChoices end
@@ -247,6 +266,9 @@ local function presentSemanticChoices(view, authoredChoices)
 end
 
 local function applyCoreChoices(view, projection, authoredChoices)
+    if isExclusiveBranchLocked(view) then
+        return false, "exclusive_branch_active"
+    end
     local session = view and view.session or nil
     if not session or type(session.setPresentedChoices) ~= "function" then
         return false, "core_choices_unavailable"

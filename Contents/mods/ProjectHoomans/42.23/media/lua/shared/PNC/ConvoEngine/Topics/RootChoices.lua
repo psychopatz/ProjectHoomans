@@ -13,6 +13,7 @@ RootChoices.OWNER = "ProjectHoomans"
 
 local Helpers = require "PNC/ConvoEngine/Topics/RootChoices_Helpers"
 local CompanionSpecs = require "PNC/ConvoEngine/Topics/RootChoices_CompanionSpecs"
+local RadioSpecs = require "PNC/ConvoEngine/Topics/RootChoices_RadioSpecs"
 
 local isHostileContext = Helpers.isHostileContext
 local isTraderContext = Helpers.isTraderContext
@@ -49,6 +50,8 @@ function RootChoices.Register(options)
             intent = "REQUEST",
             speechAct = "REQUEST",
             topic = "greeting",
+            roles = { "hostile" },
+            modes = { "in_person", "radio" },
             suggest = false,
             when = function(ctx) return isHostileContext(ctx) end,
             choice = {
@@ -98,6 +101,8 @@ function RootChoices.Register(options)
             intent = "APOLOGIZE",
             speechAct = "APOLOGIZE",
             topic = "deescalate",
+            roles = { "hostile" },
+            modes = { "in_person", "radio" },
             suggest = false,
             when = function(ctx, opts)
                 if not isHostileContext(ctx) then return false end
@@ -121,6 +126,8 @@ function RootChoices.Register(options)
             speechAct = "QUESTION",
             topic = "identity",
             subject = "IDENTITY",
+            excludeRoles = { "hostile", "trader" },
+            modes = { "in_person", "radio" },
             suggest = false,
             when = function(ctx, opts)
                 if isHostileContext(ctx) or isTraderContext(ctx) then return false end
@@ -154,6 +161,8 @@ function RootChoices.Register(options)
             intent = "QUESTION",
             speechAct = "QUESTION",
             topic = "backstory",
+            excludeRoles = { "hostile", "trader" },
+            modes = { "in_person", "radio" },
             suggest = false,
             when = function(ctx, opts)
                 if isHostileContext(ctx) or isTraderContext(ctx) then return false end
@@ -175,6 +184,8 @@ function RootChoices.Register(options)
             intent = "QUESTION",
             speechAct = "QUESTION",
             topic = "companion",
+            excludeRoles = { "hostile", "trader" },
+            modes = { "in_person", "radio" },
             suggest = false,
             choiceRepeat = { scope = "pair", maxUses = 1, subjectID = "ph:who_else" },
             when = function(ctx)
@@ -223,6 +234,8 @@ function RootChoices.Register(options)
             intent = "NAVIGATE",
             speechAct = "NAVIGATE",
             topic = "dossier",
+            excludeRoles = { "hostile" },
+            modes = { "in_person", "radio" },
             suggest = false,
             when = function(ctx, opts)
                 return not isHostileContext(ctx)
@@ -257,6 +270,8 @@ function RootChoices.Register(options)
             speechAct = "QUESTION",
             topic = "bond_checkin",
             storyID = "core.social.bond_checkin",
+            excludeRoles = { "hostile", "trader" },
+            modes = { "in_person", "radio" },
             suggest = false,
             choiceRepeat = { scope = "pair", cooldownDays = 3, subjectID = "story:core.social.bond_checkin" },
             when = function(ctx)
@@ -304,6 +319,8 @@ function RootChoices.Register(options)
             speechAct = "GOSSIP",
             topic = "road_news",
             storyID = "core.social.road_news_exchange",
+            excludeRoles = { "hostile", "trader" },
+            modes = { "in_person", "radio" },
             suggest = false,
             choiceRepeat = {
                 scope = "pair",
@@ -358,6 +375,11 @@ function RootChoices.Register(options)
         specs[#specs + 1] = companionSpecs[i]
     end
 
+    local radioSpecs = RadioSpecs.Build(RootChoices.OWNER, Helpers)
+    for i = 1, #radioSpecs do
+        specs[#specs + 1] = radioSpecs[i]
+    end
+
     -- 6. Universal Dynamic Farewell
     specs[#specs + 1] = {
         id = "ph.root.goodbye",
@@ -365,6 +387,8 @@ function RootChoices.Register(options)
         intent = "FAREWELL",
         speechAct = "FAREWELL",
         topic = "farewell",
+        band = "farewell",
+        modes = { "in_person", "radio" },
         suggest = false,
         choice = {
             id = "goodbye",
@@ -394,6 +418,8 @@ function RootChoices.Register(options)
         intent = "NAVIGATE",
         speechAct = "NAVIGATE",
         topic = "debug",
+        band = "utility",
+        modes = { "in_person", "radio" },
         suggest = false,
         when = function(_ctx, opts)
             local comp = composerHandle()

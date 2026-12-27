@@ -19,6 +19,8 @@ function CompanionSpecs.Build(owner, H)
             intent = "REQUEST",
             speechAct = "REQUEST",
             topic = "settlement_admission",
+            excludeRoles = { "hostile", "trader", "colonist", "companion" },
+            modes = { "in_person" },
             suggest = false,
             when = function(ctx)
                 return not isHostileContext(ctx)
@@ -53,6 +55,8 @@ function CompanionSpecs.Build(owner, H)
             intent = "REQUEST",
             speechAct = "REQUEST",
             topic = "ambient_visit",
+            excludeRoles = { "hostile", "trader", "colonist", "companion" },
+            modes = { "in_person" },
             suggest = false,
             when = function(ctx)
                 return not isHostileContext(ctx)
@@ -87,6 +91,8 @@ function CompanionSpecs.Build(owner, H)
             intent = "RECRUIT",
             speechAct = "RECRUIT",
             topic = "recruit",
+            excludeRoles = { "hostile", "trader", "colonist", "companion" },
+            modes = { "in_person" },
             suggest = false,
             when = function(ctx, opts)
                 if isHostileContext(ctx) or isRecruitedContext(ctx) or isTraderContext(ctx) then
@@ -122,96 +128,16 @@ function CompanionSpecs.Build(owner, H)
             },
         },
         {
-            id = "ph.root.disband_confirm",
-            owner = owner,
-            intent = "DISMISS",
-            speechAct = "DISMISS",
-            topic = "disband_confirm",
-            suggest = false,
-            when = function(ctx)
-                return not isHostileContext(ctx)
-                    and isRecruitedContext(ctx)
-                    and ctx.pendingDepartureWarning == true
-            end,
-            choice = {
-                id = "disband_confirm",
-                kind = "action",
-                variant = "danger",
-                label = "I'm sure. Pack your things and go.",
-                utterance = "I'm sure. Pack your things and go.",
-                order = 75,
-                noDefaultResponse = true,
-                semantic = {
-                    route = "conversation_root_choice",
-                    actionID = "disband_confirm",
-                    groupID = "conversation_actions",
-                },
-                resolve = function(ctx)
-                    local comp = composerHandle()
-                    return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_DisbandConfirm", ctx, "I'm sure. Pack your things and go."),
-                        onHighlightChanged = function(_, highlighted)
-                            setPreviewRequirement(ctx, highlighted, "departure")
-                        end,
-                        action = comp and function()
-                            setPreviewRequirement(ctx, true, "departure")
-                            comp.RequestDeparture(ctx.npcID, true)
-                        end or nil,
-                    }
-                end,
-            },
-        },
-        {
-            id = "ph.root.disband_cancel",
-            owner = owner,
-            intent = "REFUSE",
-            speechAct = "REFUSE",
-            topic = "disband_cancel",
-            suggest = false,
-            when = function(ctx)
-                return not isHostileContext(ctx)
-                    and isRecruitedContext(ctx)
-                    and ctx.pendingDepartureWarning == true
-            end,
-            choice = {
-                id = "disband_cancel",
-                kind = "action",
-                label = "Forget I said that. Stay with us.",
-                utterance = "Forget I said that. Stay with us.",
-                order = 76,
-                next = "menu",
-                noDefaultResponse = true,
-                semantic = {
-                    route = "conversation_root_choice",
-                    actionID = "disband_cancel",
-                    groupID = "conversation_actions",
-                },
-                resolve = function(ctx)
-                    local comp = composerHandle()
-                    local internal = comp and comp.Internal or nil
-                    return {
-                        text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_DisbandCancel", ctx, "Forget I said that. Stay with us."),
-                        action = function()
-                            ctx.pendingDepartureWarning = nil
-                            local view = internal and type(internal.ActiveView) == "function"
-                                and internal.ActiveView(ctx.npcID) or nil
-                            if view and view.spec and view.spec.context then
-                                view.spec.context.pendingDepartureWarning = nil
-                            end
-                        end,
-                    }
-                end,
-            },
-        },
-        {
             id = "ph.root.disband",
             owner = owner,
             intent = "DISMISS",
             speechAct = "DISMISS",
             topic = "disband",
+            excludeRoles = { "hostile" },
+            modes = { "in_person" },
             suggest = false,
             when = function(ctx, opts)
-                if isHostileContext(ctx) or not isRecruitedContext(ctx) or ctx.pendingDepartureWarning == true then
+                if isHostileContext(ctx) or not isRecruitedContext(ctx) then
                     return false
                 end
                 return type(opts) == "table" and opts.liveComposer == true
@@ -221,6 +147,12 @@ function CompanionSpecs.Build(owner, H)
                 kind = "action",
                 label = "I think it's time we went our separate ways.",
                 utterance = "I think it's time we went our separate ways.",
+                aliases = {
+                    "I think it's time we went our separate ways",
+                    "go our separate ways",
+                    "leave the group",
+                    "banish",
+                },
                 order = 75,
                 noDefaultResponse = true,
                 semantic = {
@@ -251,6 +183,8 @@ function CompanionSpecs.Build(owner, H)
             intent = "COMMAND",
             speechAct = "COMMAND",
             topic = "follow",
+            excludeRoles = { "hostile" },
+            modes = { "in_person", "radio" },
             suggest = false,
             when = function(ctx, opts)
                 if isHostileContext(ctx) or not isRecruitedContext(ctx) then return false end
@@ -271,6 +205,8 @@ function CompanionSpecs.Build(owner, H)
             intent = "COMMAND",
             speechAct = "COMMAND",
             topic = "stay",
+            excludeRoles = { "hostile" },
+            modes = { "in_person", "radio" },
             suggest = false,
             when = function(ctx, opts)
                 if isHostileContext(ctx) or not isRecruitedContext(ctx) then return false end

@@ -52,6 +52,7 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
+      "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/convo_token_standard_guard_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
@@ -1367,6 +1368,7 @@
       "tests/domains/presence_body/presence_body_hotel_test.lua"
     ],
     "PNC_Registry": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
@@ -2524,6 +2526,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "RootChoices": [
+      "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "ScavengerCrew": [
@@ -2611,6 +2614,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "TopicRegistry": [
+      "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "UtterancePlan": [
@@ -2894,6 +2898,7 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
+      "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/convo_token_standard_guard_test.lua",
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
@@ -3552,6 +3557,13 @@
         "file": "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
         "start": 152,
         "end": 166
+      }
+    ],
+    "all_root_choices_declare_modes_and_forbid_confirm_cancel_bleed": [
+      {
+        "file": "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
+        "start": 15,
+        "end": 32
       }
     ],
     "ally_reactions_split_by_personality": [
@@ -5147,14 +5159,14 @@
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
         "start": 3725,
-        "end": 3929
+        "end": 3926
       }
     ],
     "conversation_live_animation": [
       {
         "file": "tests/domains/conversation_director/conversation_director_alpha_test.lua",
-        "start": 3931,
-        "end": 4064
+        "start": 3928,
+        "end": 4058
       }
     ],
     "conversation_memory_sync": [
@@ -8909,6 +8921,13 @@
         "end": 724
       }
     ],
+    "radio_vs_in_person_lander_filtering_and_zero_duplicate_ids": [
+      {
+        "file": "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
+        "start": 34,
+        "end": 72
+      }
+    ],
     "ranged_and_shove_freeze_invariants": [
       {
         "file": "tests/domains/combat_zombies/zombie_bite_and_reaction_freeze_test.lua",
@@ -8955,7 +8974,7 @@
       {
         "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
         "start": 78,
-        "end": 236
+        "end": 238
       }
     ],
     "real_clothing_insulation_protects_npc_physiology_against_cold_and_rain": [

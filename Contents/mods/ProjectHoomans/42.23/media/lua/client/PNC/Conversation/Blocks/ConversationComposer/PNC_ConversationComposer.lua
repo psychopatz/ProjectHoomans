@@ -254,8 +254,71 @@ function Composer.ReceiveDepartureOutcome(args)
             })
         end
         if session then
-            session:queueMessage("npc", warningLine)
-            returnToMenu(view, context)
+            local npcID = args.npcID
+            local function setPreview(highlighted)
+                local rel = PNC.Conversation and PNC.Conversation.Relationship or nil
+                if rel and type(rel.SetPreviewRequirement) == "function" then
+                    rel.SetPreviewRequirement(npcID, highlighted and "departure" or "inspect")
+                end
+            end
+            local confirmText = dialoguePayload(
+                nil,
+                "UI_PsychopatzConversation_Choice_DisbandConfirm",
+                context
+            )
+            local cancelText = dialoguePayload(
+                nil,
+                "UI_PsychopatzConversation_Choice_DisbandCancel",
+                context
+            )
+            if type(session.openConfirmBranch) == "function" then
+                session:queueMessage("npc", warningLine)
+                session:openConfirmBranch({
+                    id = "departure_confirm",
+                    kind = "confirmation",
+                    owner = "ProjectHoomans",
+                    returnNode = "menu",
+                    confirm = {
+                        id = "disband_confirm",
+                        kind = "action",
+                        variant = "danger",
+                        text = confirmText,
+                        utterance = confirmText,
+                        aliases = {
+                            "I'm sure. Pack your things and go.",
+                            "pack your things",
+                            "go",
+                            "leave",
+                            "yes",
+                            "confirm",
+                        },
+                        intent = "CONFIRM",
+                        stance = "positive",
+                        polarity = "positive",
+                        onHighlightChanged = function(_, highlighted)
+                            setPreview(highlighted)
+                        end,
+                        action = function()
+                            setPreview(true)
+                            Composer.RequestDeparture(npcID, true)
+                        end,
+                    },
+                    cancelID = "disband_cancel",
+                    cancelLabel = cancelText,
+                    cancelLog = true,
+                    onExit = function()
+                        if view and view.spec and view.spec.context then
+                            view.spec.context.pendingDepartureWarning = nil
+                        end
+                        if context then context.pendingDepartureWarning = nil end
+                        setPreview(false)
+                    end,
+                })
+                if #session.queue == 0 then session:finishPending() end
+            else
+                session:queueMessage("npc", warningLine)
+                returnToMenu(view, context)
+            end
         end
         return false, args.reason
     end
@@ -272,7 +335,11 @@ function Composer.ReceiveDepartureOutcome(args)
                 { reason = args.reason or "departure_rejected" },
                 "I am not leaving right now. That decision is not yours to make."
             ))
-            returnToMenu(view, context)
+            if type(session.popBranch) == "function" and session:getActiveBranch() ~= nil then
+                session:popBranch({ reason = "departure_rejected", returnNode = "menu" })
+            else
+                returnToMenu(view, context)
+            end
         else
             notifyFailure(view, "UI_PsychopatzConversation_Status_ChoiceRejected", args.reason)
         end
