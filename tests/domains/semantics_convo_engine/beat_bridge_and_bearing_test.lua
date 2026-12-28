@@ -29,9 +29,8 @@ T.suite("semantics_convo_engine.beat_bridge_and_bearing", function()
             { "ProjectHoomans", "common" },
             { "ProjectHoomans", "shared" },
         })
-        package.path = "./Contents/mods/ProjectHoomans/common/media/lua/shared/?.lua;" .. package.path
         local Dialogue = require("PsychopatzCore/ConvoEngine/Dialogue")
-        require("ProjectHoomans/Dialogue/Social/medical_rescue")
+        dofile("Contents/mods/ProjectHoomans/common/media/lua/shared/PNC/Dialogue/Social/medical_rescue.lua")
         local required = {
             "ph.medical_rescue.no_rags_notice",
             "ph.medical_rescue.no_rags_curtain",

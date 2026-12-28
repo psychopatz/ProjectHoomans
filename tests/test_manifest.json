@@ -6937,8 +6937,8 @@
     "input_actions_core_hostility_gate_excludes_swear_vent": [
       {
         "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
-        "start": 22,
-        "end": 28
+        "start": 26,
+        "end": 32
       }
     ],
     "input_presentation_parity": [
@@ -8982,7 +8982,7 @@
       {
         "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
         "start": 5,
-        "end": 20
+        "end": 24
       }
     ],
     "population_director": [
@@ -9562,8 +9562,8 @@
     "resolve_routes_complain_third_party_protest_reported_and_last_mirrored": [
       {
         "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
-        "start": 68,
-        "end": 101
+        "start": 72,
+        "end": 105
       }
     ],
     "respects_perception_los_hiding_and_never_demands_zero_dollars": [
@@ -9744,15 +9744,15 @@
     "selector_context_forwards_coherency_flags": [
       {
         "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
-        "start": 103,
-        "end": 115
+        "start": 107,
+        "end": 119
       }
     ],
     "selector_context_forwards_insult_primitives_and_slur_guard": [
       {
         "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
-        "start": 30,
-        "end": 66
+        "start": 34,
+        "end": 70
       }
     ],
     "self_registering_presentation_animations_and_scenes": [

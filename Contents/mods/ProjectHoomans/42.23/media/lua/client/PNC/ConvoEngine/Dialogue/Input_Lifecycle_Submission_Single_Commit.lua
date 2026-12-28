@@ -134,8 +134,34 @@ function Internal.CommitSingleSubmission(view, prepared, interpretation)
         patMod.EnrichContext(preview and preview.ir or nil, context)
     end
 
+    local previewDec = type(preview) == "table" and type(preview.decision) == "table" and preview.decision or nil
     local result = preview
-    if service and type(service.ProcessIR) == "function" then
+    if previewDec and (previewDec.route == "patience_cutoff" or previewDec.branch == "PATIENCE_EXHAUSTED") then
+        -- Preserve exhausted-patience refusal; do NOT overwrite via ProcessIR.
+        if view.session and type(previewDec.responseText) == "string" and previewDec.responseText ~= "" then
+            if type(view.session.queueMessage) == "function" then
+                view.session:queueMessage("npc", {
+                    text = previewDec.responseText,
+                    fallback = previewDec.responseText,
+                }, { portraitAnimation = "shrug" })
+            end
+            view.session.pendingClose = true
+            view.session.pendingCloseReason = "patience_exhausted"
+        end
+        view.lastSemanticDialogueResult = result
+        return true
+    elseif previewDec and previewDec.route == "beat_followup" then
+        if view.session and type(previewDec.responseText) == "string" and previewDec.responseText ~= "" then
+            if type(view.session.queueMessage) == "function" then
+                view.session:queueMessage("npc", {
+                    text = previewDec.responseText,
+                    fallback = previewDec.responseText,
+                })
+            end
+        end
+        view.lastSemanticDialogueResult = result
+        return true
+    elseif service and type(service.ProcessIR) == "function" then
         result = service:ProcessIR(preview.ir, context, options)
     elseif type(router.Preview) == "function" then
         result = router:ProcessIR(preview.ir, context, options)

@@ -259,9 +259,33 @@ function Group:Submit(value, part)
         primary.spec.context.workingMemory = wm
         primary.spec.context.groupFloor = CoreFloor and CoreFloor.Get(self.id) or nil
     end
-    -- Build the shared player/world context snapshot ONCE per submit (reused across all members).
-    self._sharedTurnSnapshot = (type(internal.ShallowContext) == "function")
-        and internal.ShallowContext(primary) or nil
+    -- Build the actor-independent shared player/world snapshot ONCE per submit.
+    -- Never share primary's npcID, relationship, npcState, npcKnowledge, or orderKind.
+    local SHARED_SNAPSHOT_KEYS = {
+        "playerTraits",
+        "worldContext",
+        "locationObservation",
+        "engineFacts",
+        "llmEnabled",
+        "llmAvailable",
+        "llmProviderStatus",
+        "llmProviderReason",
+    }
+    if type(internal.ShallowContext) == "function" then
+        local fullPrimaryCtx = internal.ShallowContext(primary)
+        if type(fullPrimaryCtx) == "table" then
+            local snap = {}
+            for i = 1, #SHARED_SNAPSHOT_KEYS do
+                local k = SHARED_SNAPSHOT_KEYS[i]
+                if fullPrimaryCtx[k] ~= nil then snap[k] = fullPrimaryCtx[k] end
+            end
+            self._sharedTurnSnapshot = snap
+        else
+            self._sharedTurnSnapshot = nil
+        end
+    else
+        self._sharedTurnSnapshot = nil
+    end
     primary.semanticRequestID = self:RequestID(
         tostring(primary.spec and primary.spec.npcID or "primary")
     )

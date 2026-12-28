@@ -43,6 +43,35 @@ function Presentation.Receive(ambientFlavor, summary, networkArgs)
         payload
     )
     reason = enqueueReason
+    if accepted == true then
+        -- Stamp delivered overhead beat/callout into shared client WorkingMemory
+        -- so pressing "/" seconds later and asking "where?" / "how many?" / "what was that?" works live.
+        local evType = receive.context and receive.context.eventType or (receive.ambientFlavor and receive.ambientFlavor.eventType) or nil
+        if evType ~= nil and tostring(evType) ~= "" then
+            local WM = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+            if not WM then
+                local okW, wmMod = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+                WM = (okW and type(wmMod) == "table") and wmMod or nil
+            end
+            if WM and type(WM.RecordBeat) == "function" then
+                if not PNC.ConvoEngine.SharedBeatMemory then
+                    PNC.ConvoEngine.SharedBeatMemory = WM.New()
+                end
+                local toks = receive.context and receive.context.tokens or (receive.ambientFlavor and receive.ambientFlavor.tokens) or {}
+                local bearing = toks["scene.location"] or (receive.context and receive.context.location) or nil
+                local count = tonumber(toks["target.count"] or (receive.context and receive.context.enemyCount)) or nil
+                WM.RecordBeat(PNC.ConvoEngine.SharedBeatMemory, {
+                    eventType = tostring(evType),
+                    threatBearing = bearing,
+                    threatCount = count,
+                    location = bearing,
+                    topic = tostring(receive.context and receive.context.topic or "threat"),
+                    speakerID = tostring(receive.npcID or ""),
+                    at = currentTime(),
+                })
+            end
+        end
+    end
     if accepted ~= true then
         local diag = PNC.PerformanceScalingDiagnostics
         if diag ~= nil and diag.BeatsAuditEnabled == true then

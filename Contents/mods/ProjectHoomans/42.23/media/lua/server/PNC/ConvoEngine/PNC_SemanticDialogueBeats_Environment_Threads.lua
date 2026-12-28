@@ -28,13 +28,16 @@ function Threads.attach(Beats, findNearestPlayerName)
                 then
                     local cid = tostring(cand.id)
                     byID[cid] = cand
+                    local candRels = (type(cand.social) == "table" and type(cand.social.relationships) == "table" and cand.social.relationships)
+                        or cand.relationships
+                        or nil
                     candidates[#candidates + 1] = {
                         id = cand.id,
                         name = cand.name or cand.fullName,
                         alive = true,
                         socialStyle = cand.socialStyle,
                         personality = cand.personality,
-                        relationships = cand.relationships,
+                        relationships = candRels,
                         isInjured = cand.isInjured == true or cand.injured == true,
                     }
                 end

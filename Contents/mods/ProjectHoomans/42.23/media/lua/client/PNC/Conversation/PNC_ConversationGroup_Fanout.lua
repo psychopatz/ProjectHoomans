@@ -73,6 +73,11 @@ function Group:Fanout(value, primaryResult)
             membersByID[mid] = member
             local host = member.host
             local ctx = host and host.spec and host.spec.context or {}
+            local rec = host and (host.record or (host.spec and host.spec.record)) or nil
+            local rels = (type(rec) == "table" and type(rec.social) == "table" and type(rec.social.relationships) == "table" and rec.social.relationships)
+                or (type(ctx.relationships) == "table" and ctx.relationships)
+                or (type(rec) == "table" and type(rec.relationships) == "table" and rec.relationships)
+                or nil
             floorParticipants[#floorParticipants + 1] = {
                 id = member.id,
                 name = member.name,
@@ -82,8 +87,8 @@ function Group:Fanout(value, primaryResult)
                 socialStyle = ctx.socialStyle,
                 isInjured = ctx.isInjured == true or ctx.injured == true,
                 moodPrimary = ctx.moodPrimary,
-                personality = ctx.personality,
-                relationships = ctx.relationships,
+                personality = ctx.personality or (type(rec) == "table" and rec.personality) or nil,
+                relationships = rels,
                 npcAnnoyed = ctx.npcAnnoyed == true,
                 npcFedUp = ctx.npcFedUp == true,
             }
@@ -98,6 +103,7 @@ function Group:Fanout(value, primaryResult)
             outcome = decision.outcome,
         }, addressing)
         local primaryID = primaryMember and tostring(primaryMember.id) or ""
+        local resolvedPrimaryID = tostring(resolved and resolved.primaryID or "")
         local interjector = resolved and resolved.interjector or nil
         local interjectorID = interjector and tostring(interjector.id or "") or ""
         local cmdTargets = {}
@@ -106,15 +112,18 @@ function Group:Fanout(value, primaryResult)
             cmdTargets[tostring(rawTargets[i])] = true
         end
 
-        local queued = (primaryMember and (primaryID == tostring(resolved.primaryID or ""))) and 1 or 0
-        for mid, member in pairs(membersByID) do
-            local host = member.host
-            if host ~= primary then
+        local queued = (primaryMember and (primaryID == resolvedPrimaryID)) and 1 or 0
+        for index = 1, #self.members do
+            local member = self.members[index]
+            local host = member and member.host or nil
+            if member and member.id ~= nil and host ~= primary then
+                local mid = tostring(member.id)
                 local needsCommand = cmdTargets[mid] == true
                 local isInterjector = (interjectorID ~= "" and mid == interjectorID)
-                if needsCommand or isInterjector then
+                local isResolvedPrimary = (resolvedPrimaryID ~= "" and mid == resolvedPrimaryID)
+                if needsCommand or isInterjector or isResolvedPrimary then
                     queued = queued + dispatch.Process(self, value, primaryResult, member, {
-                        suppressDialogue = not isInterjector,
+                        suppressDialogue = (not isInterjector) and (not isResolvedPrimary),
                         interjection = isInterjector and interjector or nil,
                     })
                 end

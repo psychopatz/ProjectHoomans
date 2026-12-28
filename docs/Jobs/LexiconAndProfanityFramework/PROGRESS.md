@@ -1,8 +1,8 @@
 # Progress: Reusable Lexicon Framework, Compiler & English Profanity/Insult NLU
 
 ## Status
-- **Current State:** `READY FOR USER LIVE TEST`
-- **Active Next Chunk:** User live in-game verification across `psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`. All 6 post-`L4` audit gaps are closed and verified (`L1`–`L5` complete).
+- **Current State:** `L1-L5 COMPLETE (L6 PROMOTED INTO UnifiedConvoFoundation F1-F4)`
+- **Active Next Chunk:** Superseded cleanly by `ProjectHoomans/docs/Jobs/UnifiedConvoFoundation/` (**Phase `F1`–`F4`**), which bundles `L6` foundation generalization alongside N-actor `ConversationFloor`, epistemic per-turn token binding, world-perspective patience/hooks, `survival_slang` Proof Pack #2, and the legacy retirement audit.
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -39,6 +39,12 @@
   4. Passed `options` into all 3 `Pragmatics.AnnotateResult(text, ..., options)` call sites in `PsychopatzSemanticParser_Pipeline.lua` and wired `PragmaticCoherency.GroundContext` + `EvaluateRepairMomentum` into `LocalResponse_Resolve.lua` and `LocalResponse_SelectorContext.lua`.
   5. Fixed `lastMirroredTurn` in `LocalResponse_Resolve.lua` to inspect `resp.text or resp.fallback`.
   6. Split `ProfanityPragmatics.lua` (`326` LOC + `ProfanityPragmatics_Matchers.lua` `204` LOC) and `LexiconRegistry.lua` (`340` LOC + `LexiconRegistry_Audit.lua` `177` LOC); synced verified counts (`458` entries, `894` aliases, `116` `hate_speech`, `61` `mirrorable`, `30/30` profanity / `72/72` total NLU eval).
+- [ ] **`L6`** (`psychopatzCore` primary, `ProjectHoomans` & `DynamicTrading` verification): Generalize the foundation before adding more lexicons or retiring legacy convos:
+  1. `LexiconRegistry.RegisterDomain(domainID, schema)` (self-registering closed `forms`, `kinds`, `severities`, additive `whenKeys` auto-registered on `Dialogue`, optional invariants — removing hardcoded `DOMAIN_KINDS`/`VALID_FORMS`/`VALID_SEVERITIES` from `LexiconRegistry.lua`).
+  2. `PsychopatzSemanticParser.RegisterPragmaticAnnotator(id, fn, opts)` (priority-ordered, `PC_Util.sort` static comparator) replacing hardcoded `require(".../ProfanityPragmatics")` in `PsychopatzSemanticParser_Pipeline.lua`.
+  3. `Definitions/Lexicons/LoadBuiltins.lua` for deterministic headless test loading while live PZ stays 100% self-registering.
+  4. Schema-driven, compact, auto-sharded `tools/compile_lexicon.py` (reads `enums`/`whenKeys` from each JSON header, omits empty `exceptions = {}` and default `mirrorable = false` to cut RAM ~40-45%, auto-shards >600 entries, and filters modern internet-meme/porn-site shock entries from `profanity_en.json` while keeping 100% of real profanity, survival insults, and hate speech).
+  5. Multi-domain extensibility test proving a brand-new domain (`compliment_features`) + pragmatic annotator drops in with zero Core edits.
 
 ## Final Verification Notes
 - `compile_lexicon.py --all --check`: `OK (checked ProfanityLexicon_EN.lua, 458 entries, 0 collisions)`

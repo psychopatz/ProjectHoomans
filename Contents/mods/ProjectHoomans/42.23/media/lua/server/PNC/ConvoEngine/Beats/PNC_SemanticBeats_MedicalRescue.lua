@@ -27,7 +27,7 @@ local VARIANT_COUNTS = {
 }
 
 local function resolveFallback(role, tokens)
-    pcall(require, "ProjectHoomans/Dialogue/Social/medical_rescue")
+    pcall(require, "PNC/Dialogue/Social/medical_rescue")
     local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
     local poolID = "ph.medical_rescue." .. tostring(role or "")
     if dlg and type(dlg.Select) == "function" and type(dlg.HasPool) == "function" and dlg.HasPool(poolID) then

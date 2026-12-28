@@ -28,14 +28,15 @@ function Dispatch.Process(group, value, primaryResult, member, dispatchOpts)
         if not router or type(router.ProcessIR) ~= "function" then
             error("group_member_router_unavailable")
         end
-        -- Reuse the single shared player/world context snapshot built once per submit
-        -- instead of re-querying Java world/player state for every group member.
-        local context = {}
+        -- Always build this member's OWN identity/relationship/state projection,
+        -- then overlay ONLY actor-independent player/world fields from _sharedTurnSnapshot.
+        local context = internal.ShallowContext(host)
+        if type(context) ~= "table" then context = {} end
         local shared = group._sharedTurnSnapshot
         if type(shared) == "table" then
-            for k, v in pairs(shared) do context[k] = v end
-        else
-            context = internal.ShallowContext(host)
+            for k, v in pairs(shared) do
+                if context[k] == nil then context[k] = v end
+            end
         end
         if dispatchOpts.interjection and type(dispatchOpts.interjection.context) == "table" then
             for k, v in pairs(dispatchOpts.interjection.context) do
@@ -44,11 +45,21 @@ function Dispatch.Process(group, value, primaryResult, member, dispatchOpts)
         end
         local ConvoEngine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
         if ConvoEngine and type(ConvoEngine.BindTurnTokens) == "function" then
-            local observer = { id = member.id, name = member.name, relationships = context.relationships }
+            local rec = host and (host.record or (host.spec and host.spec.record)) or nil
+            local rels = (type(rec) == "table" and type(rec.social) == "table" and type(rec.social.relationships) == "table" and rec.social.relationships)
+                or context.relationships
+            local observer = { id = member.id, name = member.name, relationships = rels }
+            local pObj = group.player
+            local pName = context.playerSelfLabel
+                or (pObj and type(pObj.getDescriptor) == "function" and pObj:getDescriptor() and pObj:getDescriptor():getForename())
+                or (pObj and type(pObj.getUsername) == "function" and pObj:getUsername())
+                or nil
+            local pID = context.characterUUID or (pObj and type(pObj.getOnlineID) == "function" and tostring(pObj:getOnlineID())) or "player"
+            local listener = pObj and { id = pID, isPlayer = true, name = pName } or nil
             context.tokens = ConvoEngine.BindTurnTokens(
                 observer,
                 observer,
-                group.player and { id = "player", isPlayer = true, name = "you" } or nil,
+                listener,
                 primaryResult.target or nil,
                 context.tokens
             )

@@ -164,21 +164,57 @@ function Internal.InterpretSingleSubmission(view, prepared)
         end
     end
 
+    -- Answer elliptical beat follow-ups ("where?", "how many?", "what was that?")
+    -- strictly from the latest overhead beat stamped into WorkingMemory (session or shared client WM).
+    local clientWM = PNC.ConvoEngine and PNC.ConvoEngine.SharedBeatMemory or nil
+    local WMModRef = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+    if not semanticFrame and WMModRef and type(WMModRef.AnswerBeatFollowUp) == "function" then
+        local nowMs = (type(Internal.Now) == "function") and tonumber(Internal.Now()) or nil
+        local beatAns = (wm and WMModRef.AnswerBeatFollowUp(wm, value, { now = nowMs }))
+            or (clientWM and clientWM ~= wm and WMModRef.AnswerBeatFollowUp(clientWM, value, { now = nowMs }))
+            or nil
+        if beatAns then
+            preview.ir.intent = beatAns.intent
+            preview.ir.speechAct = beatAns.intent
+            preview.ir.subject = beatAns.subject
+            preview.decision = type(preview.decision) == "table" and preview.decision or {}
+            preview.decision.branch = "BEAT_FOLLOWUP"
+            preview.decision.responseText = beatAns.text
+            preview.decision.route = "beat_followup"
+        end
+    end
+
     -- World-perspective patience cutoff: politely decline routine small talk when
     -- exhausted in rain/cold/injury/watch while keeping urgent commands/trade/medical open.
     local Atmo = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConvoAtmosphere or nil
-    if Atmo and type(Atmo.TickTurn) == "function" and type(Atmo.IsSmallTalkIntent) == "function" and view.session then
+    if Atmo and type(Atmo.TickTurn) == "function" and type(Atmo.IsSmallTalkIntent) == "function" and view.session
+        and not (type(preview.decision) == "table" and preview.decision.route == "beat_followup")
+    then
+        -- Flatten nested worldContext/weather & dialogueSituation.npc fields for ConvoAtmosphere.
+        local wc = type(context) == "table" and type(context.worldContext) == "table" and context.worldContext or {}
+        local wth = type(wc.weather) == "table" and wc.weather or {}
+        local sitNpc = type(context) == "table" and type(context.dialogueSituation) == "table"
+            and type(context.dialogueSituation.npc) == "table" and context.dialogueSituation.npc or {}
+        local atmoCtx = {}
+        if type(context) == "table" then
+            for k, v in pairs(context) do atmoCtx[k] = v end
+        end
+        if atmoCtx.raining == nil then atmoCtx.raining = (wc.raining == true or wth.raining == true or wth.isRaining == true) end
+        if atmoCtx.snowing == nil then atmoCtx.snowing = (wc.snowing == true or wth.snowing == true or wth.isSnowing == true) end
+        if atmoCtx.cold == nil then atmoCtx.cold = (wc.cold == true or wth.cold == true) end
+        if atmoCtx.injured == nil then atmoCtx.injured = (sitNpc.injured == true or sitNpc.isInjured == true or context.isInjured == true) end
+        if atmoCtx.role == nil and sitNpc.role ~= nil then atmoCtx.role = sitNpc.role end
         if not view.session._atmospherePatience and type(Atmo.NewPatience) == "function" then
-            view.session._atmospherePatience = Atmo.NewPatience(context and context.actor or nil, context)
+            view.session._atmospherePatience = Atmo.NewPatience(context and context.actor or nil, atmoCtx)
         end
         local pTick = view.session._atmospherePatience
-            and Atmo.TickTurn(view.session._atmospherePatience, context and context.actor or nil, context, { isRepeat = false })
+            and Atmo.TickTurn(view.session._atmospherePatience, context and context.actor or nil, atmoCtx, { isRepeat = false })
             or nil
         if pTick and pTick.level == "exhausted" and Atmo.IsSmallTalkIntent(preview.ir) then
             pcall(require, "PsychopatzCore/Dialogue/Social/social_patience")
             local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
             local refusal = (dlg and type(dlg.Select) == "function")
-                and dlg.Select("social.patience.exhausted", context or {})
+                and dlg.Select("social.patience.exhausted", atmoCtx)
                 or "I've got a lot on my plate - let's pick up the chatting later."
             preview.decision = type(preview.decision) == "table" and preview.decision or {}
             preview.decision.branch = "PATIENCE_EXHAUSTED"

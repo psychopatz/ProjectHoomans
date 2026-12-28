@@ -223,7 +223,11 @@ function S.OnTargetChanged(event, record)
                 targetCount = desc and desc.enemyCount or 1,
             }) or nil
         if (wr and wr.emitted == true) or (aud and aud.includesPlayer == true) or #listeners > 0 then
-            local firstAlly = listeners[1] or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true }) or nil
+            local livePlayer = (aud and aud.player)
+                or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+                or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true })
+                or nil
+            local firstAlly = listeners[1] or livePlayer
             local prelimRole, isBreachRole = resolveSpatialCalloutRole(desc, false)
             local prevThreat = type(record.runtime) == "table" and record.runtime.lastSpatialThreat or nil
             local isBreachBroken = false
@@ -418,7 +422,11 @@ function S.OnBarrierThump(listeners, thumpInfo, now)
             playerRadius = math.max(18, S.WITNESS_RADIUS or 12),
             targetCount = desc.enemyCount,
         }) or nil
-    local firstAddr = peers[1] or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true }) or nil
+    local livePlayer = (aud and aud.player)
+        or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+        or (aud and aud.includesPlayer and { id = "player", name = aud.playerName, isPlayer = true })
+        or nil
+    local firstAddr = peers[1] or livePlayer
     local toks = S.BuildRichSpeechTokens and S.BuildRichSpeechTokens(speaker, firstAddr, desc, now, tone, {
         audience = aud,
         forBreach = true,

@@ -27,7 +27,7 @@ T.suite("semantics_convo_engine.multi_actor_floor_and_patience", function()
             {
                 id = "dad", name = "Frank", socialStyle = "neutral", orderKind = "stay",
                 personality = { loyalty = 0.9, bravery = 0.9 },
-                relationships = { mom = { bond = "spouse", trust = 95, approval = 95 } },
+                social = { relationships = { mom = { bond = "spouse", trust = 95, approval = 95 } } },
             },
             { id = "kid", name = "Tim", socialStyle = "withdrawn", orderKind = "stay" },
             { id = "guard", name = "Cole", socialStyle = "neutral", orderKind = "stay" },

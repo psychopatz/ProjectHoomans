@@ -104,3 +104,22 @@ Close all 6 verified gaps uncovered by post-`L4` live auditing:
 3. **Mandatory Verification (`L5`):**
    - Live `convo_sandbox.py --say` proves grounded non-`"Understood."` replies for `"fuck this rain"`, `"he's an idiot"`, `"he called you a crook"`, `"don't call me an idiot"`, and `realityMismatch` (`"fuck this rain"` when sunny).
    - `ProjectHoomans` `--case semantic_social`, `--case profanity_lexicon_routing`, `--case mp_server_file_guard`, `psychopatzCore` `--domain social_conversation`, `DynamicTrading` `dt_standalone` + `dt_expanded`, `compile_lexicon.py --all --check`, `convo_sandbox.py --audit-lexicon all --eval-nlu --repo all --audit-ui --audit-affordances --strict`, and `pz_verify.py --kahlua --severity WARNING` all PASS.
+
+---
+
+## Phase `L6` — Self-Registering Foundation Generalization, Compact/Sharded Compiler & 1993 Knox Curation (`psychopatzCore` Primary)
+Generalize the lexicon & pragmatic foundation so future domains (`compliment_features`, `survival_slang`, modder packs, future languages) drop in with zero Core edits, and optimize Kahlua2 RAM/constant-pool headroom before retiring legacy handwritten convos:
+1. **`LexiconRegistry.RegisterDomain(domainID, schema)` (`psychopatzCore`):**
+   - Replace private hardcoded `DOMAIN_KINDS` / `VALID_FORMS` / `VALID_SEVERITIES` inside `LexiconRegistry.lua` with declarative `RegisterDomain(domainID, { owner, whenKeys, forms, kinds, severities, forbidMirrorKinds })` (auto-registering `whenKeys` onto `Dialogue.RegisterKnownWhenKeys`, and enforcing `forbidMirrorKinds` such as `{ hate_speech = true }` in both `RegisterPack` and `Audit()`).
+2. **`PsychopatzSemanticParser.RegisterPragmaticAnnotator(id, fn, opts)` (`psychopatzCore`):**
+   - Replace hardcoded `require(".../ProfanityPragmatics")` inside `PsychopatzSemanticParser_Pipeline.lua` with an ordered (`priority_desc`, `PC_Util.sort` static comparator) self-registering annotator registry passing `(text, result, options)`.
+   - Have `ProfanityPragmatics.lua` self-register as `"core.profanity"` (`priority = 80`) on load.
+3. **Self-Registering `Definitions/Lexicons/LoadBuiltins.lua` (`psychopatzCore`):**
+   - Add a thin `LoadBuiltins.lua` helper for headless `lua5.1` tests while live Project Zomboid remains 100% drop-in self-registering.
+4. **Schema-Driven, Compact, Auto-Sharded `compile_lexicon.py` + 1993 Knox Curation (`psychopatzCore`):**
+   - Read domain `enums` (`form`, `kind`, `severity`), `whenKeys`, and `forbidMirrorKinds` from each JSON header (`schemaVersion = 1`) so new lexicon domains compile with zero Python edits.
+   - Emit compact Lua: omit empty `exceptions = {}` and default `mirrorable = false` (cutting runtime RAM ~40-45% and table allocations on boot), and auto-shard into `<Domain>Lexicon_EN_01.lua`, `_02.lua` whenever a lexicon exceeds `600` entries (protecting Kahlua2's 65,535-constant limit).
+   - Add a 1993 Knox Country curation filter (`exclude_tags` / `drop_modern_shock`) pruning modern internet-meme/porn-site noise (`1m1j`, `2g1c`, `bangbros`, `bellesa`, `alabama hot pocket`, `ballcuzi`, etc.) from `profanity_en.json` while keeping 100% of real profanity, survival insults, and hate speech.
+5. **Multi-Domain Extensibility Proof & Cross-Repo Gates:**
+   - Add a unit test registering a synthetic second domain (`compliment_features`) + custom pragmatic annotator proving zero Core edits are required and `LexiconRegistry.Audit("compliment_features")` + `convo_sandbox --audit-lexicon all` pass cleanly.
+   - Verify `compile_lexicon.py --all --check`, `convo_sandbox.py --audit-lexicon all`, `convo_sandbox.py --eval-nlu --repo all` (`72/72`), `psychopatzCore` `social_conversation` + `--tier 0`, `ProjectHoomans` `profanity_lexicon_routing` + `semantic_social` + `mp_server_file_guard`, `DynamicTrading` `dt_standalone` + `dt_expanded`, `pz_verify.py --kahlua --severity WARNING`, and `git diff --check`.

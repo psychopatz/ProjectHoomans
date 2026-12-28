@@ -5,7 +5,11 @@ T.suite("semantics_convo_engine.profanity_lexicon_routing", function()
     T.test("policy_intent_branch_routes_hate_speech_and_swear_vent", function()
         T.addPackagePaths({ { "ProjectHoomans", "shared" } })
         local buildBranch = require("PNC/ConvoEngine/Dialogue/Policy_IntentBranch")
-        local classify = buildBranch({ commandActions = { FOLLOW = true } })
+        local classify = buildBranch({
+            commandActions = { FOLLOW = true },
+            isIdentityClaim = function() return false end,
+            isIdentityEvasion = function() return false end,
+        })
 
         local bHate, rHate = classify({ intent = "HATE_SPEECH", speechAct = "HATE_SPEECH" }, {}, {}, nil)
         T.equal(bHate, "HOSTILE_REMARK_RECEIVED")

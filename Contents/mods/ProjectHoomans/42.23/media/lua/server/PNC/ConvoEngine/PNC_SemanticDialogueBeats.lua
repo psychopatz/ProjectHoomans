@@ -11,6 +11,7 @@ require "PNC/ConvoEngine/PNC_SemanticAudienceContext"
 require "PNC/ConvoEngine/PNC_ConversationDirector"
 local Transport = require "PNC/ConvoEngine/PNC_SemanticSpeechTransport"
 local SpeechPerf = require "PNC/ConvoEngine/PNC_SemanticSpeechPerformance"
+local CoreBeatReg = require "PsychopatzCore/ConvoEngine/EventBeatRegistry"
 
 local Beats = PNC.ConvoEngine.DialogueBeats or {}
 PNC.ConvoEngine.DialogueBeats = Beats
@@ -177,7 +178,6 @@ function Beats.RegisterHook(id, spec)
         evaluate = spec.evaluate,
     }
     -- Bridge cleanly onto Core EventBeatRegistry (zero parallel beat registries).
-    local CoreBeatReg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.EventBeatRegistry or nil
     if CoreBeatReg and type(CoreBeatReg.RegisterBeat) == "function" then
         CoreBeatReg.RegisterBeat(id, {
             owner = "ProjectHoomans",
