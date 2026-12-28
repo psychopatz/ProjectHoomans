@@ -3,6 +3,8 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
 
 local Service = PNC.AutonomyExecutors.RoamingSeat
 local Internal = Service.Internal or {}
+local FollowSeatPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy
+    or require "PNC/Tasking/Autonomy/PNC_FollowSeatPolicy"
 
 local facilityResources = Internal.facilityResources
 local interactionTargets = Internal.interactionTargets
@@ -111,7 +113,17 @@ local function findSeat(record, zombie, opts)
             character = zombie,
             detectorIDs = { "seat" },
         })
-        if furnitureOnly then return best end
+        if furnitureOnly then
+            if best and FollowSeatPolicy then
+                local t = best.target or best.resource or best
+                if FollowSeatPolicy.IsSeatBlacklisted(record, t.x or t.originX, t.y or t.originY, t.z or t.originZ)
+                    or not FollowSeatPolicy.IsSeatReachableFromBody(zombie, best, cell)
+                then
+                    return nil
+                end
+            end
+            return best
+        end
         return best or floorSeatCandidate(record, zombie, cell)
     end
     local resourcesService = facilityResources()

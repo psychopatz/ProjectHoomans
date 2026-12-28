@@ -62,6 +62,12 @@ function Service.Tick(record, zombie, at)
         return true
     end
     if state.seatUntil and at >= state.seatUntil then
+        if tostring(state.ownerKind or "") == "follow"
+            and FollowSeatPolicy and type(FollowSeatPolicy.BlacklistSeat) == "function"
+            and not (runtime.animationScene and runtime.animationScene.id == state.sceneId)
+        then
+            FollowSeatPolicy.BlacklistSeat(record, state.x, state.y, state.z, at)
+        end
         stop(record, zombie, "roaming_seat_timeout")
         return true
     end
@@ -89,6 +95,11 @@ function Service.Tick(record, zombie, at)
         or runtime.pathing.ownerMode == "blocked")
     then
         if not seating.RetryApproach(record, zombie, state, state) then
+            if tostring(state.ownerKind or "") == "follow"
+                and FollowSeatPolicy and type(FollowSeatPolicy.BlacklistSeat) == "function"
+            then
+                FollowSeatPolicy.BlacklistSeat(record, state.x, state.y, state.z, at)
+            end
             stop(record, zombie, state.failedReason
                 or "roaming_seat_unreachable")
             return true

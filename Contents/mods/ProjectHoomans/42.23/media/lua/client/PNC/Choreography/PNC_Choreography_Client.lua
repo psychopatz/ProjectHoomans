@@ -536,4 +536,19 @@ end
 Client.RegisterDangerGuardSurface = registerDangerGuardSurface
 registerDangerGuardSurface()
 
+local function registerPlayerAnimVarOwner()
+    local corePlayer = PsychopatzCore and PsychopatzCore.Animation
+        and PsychopatzCore.Animation.Player or nil
+    if corePlayer and type(corePlayer.RegisterAnimVarOwner) == "function" then
+        corePlayer.RegisterAnimVarOwner("projecthoomans:choreography", function()
+            local snap = State.snapshot
+            if not snap or not snap.sessionId then return false end
+            if finalPhase(snap.phase) then return false end
+            return true
+        end)
+    end
+end
+
+registerPlayerAnimVarOwner()
+
 return Client

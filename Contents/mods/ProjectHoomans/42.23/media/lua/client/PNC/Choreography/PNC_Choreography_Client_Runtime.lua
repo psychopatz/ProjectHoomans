@@ -121,16 +121,75 @@ local function pumpPendingReleases()
     end
 end
 
+local CLIENT_SESSION_HARD_CAP_MS = 20000
+
+local function isSustainedOrCarrySnapshot(snapshot)
+    if type(snapshot) ~= "table" then return false end
+    if snapshot.preview == true then return true end
+    local bpID = string.lower(tostring(snapshot.blueprintId or ""))
+    if string.find(bpID, "carry", 1, true) ~= nil then return true end
+    local bp = Blueprints and Blueprints.Get and Blueprints.Get(snapshot.blueprintId) or nil
+    if type(bp) == "table" and type(bp.beats) == "table" then
+        local beat = bp.beats[tonumber(snapshot.beatIndex) or 1]
+        if type(beat) == "table" and beat.completionMode == "sustained" then
+            return true
+        end
+    end
+    return false
+end
+
 function Client.Pump()
+    local now = timestamp()
     local bridge = Opera.ConversationBridge
     if bridge and type(bridge.CheckHandoffTimeout) == "function" then
-        bridge.CheckHandoffTimeout(timestamp())
+        bridge.CheckHandoffTimeout(now)
     end
     pumpPendingReleases()
     pumpPreviewLoop()
     local snapshot = State.snapshot
-    if not snapshot or finalPhase(snapshot.phase) then return end
+    if not snapshot or finalPhase(snapshot.phase) then
+        State.watchguardSessionId = nil
+        State.watchguardStartedAt = nil
+        return
+    end
     local sessionID = snapshot.sessionId
+    if tostring(State.watchguardSessionId or "") ~= tostring(sessionID or "") then
+        State.watchguardSessionId = tostring(sessionID or "")
+        State.watchguardStartedAt = now
+    elseif not isSustainedOrCarrySnapshot(snapshot)
+        and (tonumber(State.watchguardStartedAt) or 0) > 0
+        and now > 0
+        and (now - (tonumber(State.watchguardStartedAt) or 0)) >= CLIENT_SESSION_HARD_CAP_MS
+    then
+        -- Hard client-side watchguard cap: recovers local player if MP finish
+        -- packet is lost or server stalls mid-scene.
+        local stopOwned = Internal.stopOwnedLocals
+        if type(stopOwned) == "function" then
+            stopOwned(sessionID)
+        end
+        local body = Movement and Movement.GetPlayer and Movement.GetPlayer() or nil
+        local animDriver = PNC and PNC.AnimationDriver or nil
+        if body and animDriver and type(animDriver.ClearAnimVars) == "function" then
+            animDriver.ClearAnimVars(body)
+        end
+        local capReason = "watchguard_client_timeout"
+        setError(capReason)
+        request("player_cancelled", {
+            sessionId = sessionID,
+            reason = capReason,
+        })
+        snapshot.phase = Opera.Phases.ABORTED
+        snapshot.stopReason = capReason
+        snapshot.lastError = capReason
+        State.status = Opera.Phases.ABORTED
+        State.watchguardSessionId = nil
+        State.watchguardStartedAt = nil
+        print("[PNC][WATCHGUARD] client hard-cap recovered stale session=" .. tostring(sessionID))
+        if bridge and type(bridge.OnSessionFinished) == "function" then
+            bridge.OnSessionFinished(snapshot)
+        end
+        return
+    end
     local activeLocalActorID = localActor(snapshot)
     if snapshot.phase == Opera.Phases.MOVING
         and activeLocalActorID ~= nil

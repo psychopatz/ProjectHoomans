@@ -21,6 +21,8 @@ Policy.SEARCH_RADIUS = 4
 Policy.DWELL_TIRED_MS = 2500
 Policy.DWELL_FRESH_MS = 4500
 Policy.SCAN_COOLDOWN_MS = 15000
+Policy.BLACKLIST_MS = 30000
+Policy.BLACKLIST_MAX_ENTRIES = 8
 Policy.SQUAD_SEAT_BEAT_COOLDOWN_MS = 18000
 Policy.SQUAD_REJOIN_BEAT_COOLDOWN_MS = 14000
 
@@ -395,6 +397,94 @@ function Policy.EmitRejoinBeat(record, at)
         Policy._lastRejoinBeatAt = at
     end
     return ok, line
+end
+
+local function seatTileKey(x, y, z)
+    return tostring(math.floor(tonumber(x) or 0))
+        .. "," .. tostring(math.floor(tonumber(y) or 0))
+        .. "," .. tostring(math.floor(tonumber(z) or 0))
+end
+
+function Policy.BlacklistSeat(record, x, y, z, at)
+    if type(record) ~= "table" then return false end
+    at = nowMs(at)
+    record.runtime = type(record.runtime) == "table" and record.runtime or {}
+    local list = record.runtime._followSeatBlacklist
+    if type(list) ~= "table" then
+        list = {}
+        record.runtime._followSeatBlacklist = list
+    end
+    local key = seatTileKey(x, y, z)
+    list[key] = at + Policy.BLACKLIST_MS
+    -- Bound RAM-only table to BLACKLIST_MAX_ENTRIES by pruning expired/oldest.
+    local count = 0
+    local oldestKey = nil
+    local oldestExp = nil
+    for k, exp in pairs(list) do
+        if exp <= at then
+            list[k] = nil
+        else
+            count = count + 1
+            if not oldestExp or exp < oldestExp then
+                oldestExp = exp
+                oldestKey = k
+            end
+        end
+    end
+    if count > Policy.BLACKLIST_MAX_ENTRIES and oldestKey then
+        list[oldestKey] = nil
+    end
+    return true
+end
+
+function Policy.IsSeatBlacklisted(record, x, y, z, at)
+    local list = type(record) == "table" and record.runtime
+        and record.runtime._followSeatBlacklist or nil
+    if type(list) ~= "table" then return false end
+    local key = seatTileKey(x, y, z)
+    local exp = tonumber(list[key])
+    if not exp then return false end
+    at = nowMs(at)
+    if at >= exp then
+        list[key] = nil
+        return false
+    end
+    return true
+end
+
+function Policy.IsSeatReachableFromBody(zombie, candidate, cell)
+    if not zombie or type(candidate) ~= "table" then return true end
+    local fromSq = zombie.getSquare and zombie:getSquare() or nil
+    if not fromSq then return true end
+    local target = candidate.target or candidate.resource or candidate
+    local tx = math.floor(tonumber(target.x or target.originX) or 0)
+    local ty = math.floor(tonumber(target.y or target.originY) or 0)
+    local tz = math.floor(tonumber(target.z or target.originZ) or 0)
+    local obj = candidate.object
+    local toSq = (obj and obj.getSquare and obj:getSquare()) or nil
+    if not toSq then
+        cell = cell or (type(getCell) == "function" and getCell() or nil)
+        if cell and cell.getGridSquare then
+            toSq = cell:getGridSquare(tx, ty, tz)
+        end
+    end
+    if not toSq or toSq == fromSq then return true end
+    -- Reject chairs across indoor/outdoor or separate-building walls.
+    if fromSq.getBuilding and toSq.getBuilding then
+        local b1 = fromSq:getBuilding()
+        local b2 = toSq:getBuilding()
+        if b1 ~= b2 then return false end
+    end
+    -- Reject directly wall/fence-blocked adjacent tiles.
+    if fromSq.isBlockedTo then
+        local dx = math.abs((fromSq.getX and fromSq:getX() or tx) - tx)
+        local dy = math.abs((fromSq.getY and fromSq:getY() or ty) - ty)
+        if dx <= 1 and dy <= 1 then
+            local ok, blocked = pcall(fromSq.isBlockedTo, fromSq, toSq)
+            if ok and blocked == true then return false end
+        end
+    end
+    return true
 end
 
 return Policy

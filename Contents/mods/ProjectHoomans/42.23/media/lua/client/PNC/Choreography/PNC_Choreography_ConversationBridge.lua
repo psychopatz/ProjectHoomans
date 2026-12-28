@@ -23,7 +23,94 @@ local TriggerRegistry = Opera.TriggerRegistry
 
 Bridge.MAX_INTERACTION_TILES = 4.5
 Bridge.HANDOFF_MAX_MS = 15000
+Bridge.RETRIGGER_DEBOUNCE_MS = 1000
+Bridge.NOTIFY_COOLDOWN_MS = 2500
 Bridge.ActiveHandoff = Bridge.ActiveHandoff or nil
+Bridge._lastFinishedAt = Bridge._lastFinishedAt or 0
+Bridge._lastNotifyByKey = Bridge._lastNotifyByKey or {}
+
+local resolveLocalPlayer
+
+local REASON_MESSAGES = {
+    blocked_space = { key = "IGUI_PNC_ChoreoErr_BlockedSpace", fallback = "Not enough room here." },
+    player_anchor_square_unavailable = { key = "IGUI_PNC_ChoreoErr_BlockedSpace", fallback = "Not enough room here." },
+    player_movement_busy = { key = "IGUI_PNC_ChoreoErr_PlayerBusy", fallback = "Finish what you're doing first." },
+    scene_already_active = { key = "IGUI_PNC_ChoreoErr_Busy", fallback = "Already in a scene." },
+    scene_debounce = { key = "IGUI_PNC_ChoreoErr_Cooldown", fallback = "Give it a moment." },
+    out_of_range = { key = "IGUI_PNC_ChoreoErr_OutOfRange", fallback = "Move closer first." },
+    player_in_vehicle = { key = "IGUI_PNC_ChoreoErr_InVehicle", fallback = "Step out of the vehicle first." },
+    player_in_combat = { key = "IGUI_PNC_ChoreoErr_InCombat", fallback = "Too dangerous right now." },
+    npc_in_combat = { key = "IGUI_PNC_ChoreoErr_InCombat", fallback = "Too dangerous right now." },
+    npc_sleeping = { key = "IGUI_PNC_ChoreoErr_Sleeping", fallback = "They're asleep." },
+    npc_dead = { key = "IGUI_PNC_ChoreoErr_Unavailable", fallback = "Can't do that right now." },
+    actor_unavailable = { key = "IGUI_PNC_ChoreoErr_Unavailable", fallback = "Can't do that right now." },
+    phase_timeout = { key = "IGUI_PNC_ChoreoErr_Recovered", fallback = "Scene timed out and was recovered." },
+    watchguard_client_timeout = { key = "IGUI_PNC_ChoreoErr_Recovered", fallback = "Scene timed out and was recovered." },
+    watchguard_error = { key = "IGUI_PNC_ChoreoErr_Recovered", fallback = "Scene interrupted and recovered." },
+}
+
+local function formatFailureMessage(reason)
+    local raw = string.lower(tostring(reason or ""))
+    if raw == "" then return nil end
+    local entry = REASON_MESSAGES[raw]
+    if not entry then
+        if string.find(raw, "danger", 1, true) ~= nil
+            or string.find(raw, "threat", 1, true) ~= nil
+            or string.find(raw, "combat", 1, true) ~= nil
+        then
+            entry = REASON_MESSAGES.player_in_combat
+        elseif string.find(raw, "timeout", 1, true) ~= nil
+            or string.find(raw, "watchguard", 1, true) ~= nil
+        then
+            entry = REASON_MESSAGES.phase_timeout
+        elseif string.find(raw, "blocked", 1, true) ~= nil
+            or string.find(raw, "space", 1, true) ~= nil
+        then
+            entry = REASON_MESSAGES.blocked_space
+        elseif string.find(raw, "busy", 1, true) ~= nil then
+            entry = REASON_MESSAGES.player_movement_busy
+        end
+    end
+    if not entry then return nil end
+    if type(getTextOrNull) == "function" then
+        local localized = getTextOrNull(entry.key)
+        if type(localized) == "string" and localized ~= "" then
+            return localized
+        end
+    end
+    return entry.fallback
+end
+
+function Bridge.NotifyFailure(reason, opts)
+    opts = type(opts) == "table" and opts or {}
+    local msg = formatFailureMessage(reason)
+    if not msg then return false, nil end
+    local now = tonumber(opts.now) or nowMs()
+    local throttleKey = tostring(opts.actorID or "local") .. ":" .. tostring(reason or "")
+    local lastAt = tonumber(Bridge._lastNotifyByKey[throttleKey]) or 0
+    if now > 0 and lastAt > 0 and (now - lastAt) < Bridge.NOTIFY_COOLDOWN_MS then
+        return false, msg
+    end
+    Bridge._lastNotifyByKey[throttleKey] = now
+
+    local view = opts.view
+    if view and type(view.isVisible) == "function" and view:isVisible() == true
+        and type(view.session) == "table" and type(view.session.append) == "function"
+    then
+        pcall(view.session.append, view.session, {
+            speakerKind = "system",
+            text = msg,
+        })
+        return true, msg
+    end
+    local player = opts.player or resolveLocalPlayer(opts)
+    if player and HaloTextHelper and type(HaloTextHelper.addText) == "function" then
+        local color = HaloTextHelper.getColorRed and HaloTextHelper.getColorRed() or nil
+        pcall(HaloTextHelper.addText, player, msg, color)
+        return true, msg
+    end
+    return false, msg
+end
 
 local function nowMs()
     local core = PNC and PNC.Core or nil
@@ -113,7 +200,7 @@ local function hasPhysicalContact(ctx)
     return medium ~= "radio" and medium ~= "walkie"
 end
 
-local function resolveLocalPlayer(ctx)
+resolveLocalPlayer = function(ctx)
     if type(ctx) == "table" and ctx.player then return ctx.player end
     local client = Opera.Client
     if client and type(client.GetLocalPlayer) == "function" then
@@ -364,12 +451,41 @@ function Bridge.Perform(actorID, body, cue, ctx)
         return false, "choreography_client_unavailable"
     end
 
+    local curNow = nowMs()
+    if Bridge.ActiveHandoff ~= nil then
+        Bridge.NotifyFailure("scene_already_active", {
+            actorID = actorID,
+            view = type(ctx) == "table" and ctx.view or nil,
+            now = curNow,
+        })
+        return false, "scene_already_active"
+    end
+    if not (type(ctx) == "table" and ctx.bypassDebounce == true)
+        and curNow > 0
+        and Bridge._lastFinishedAt > 0
+        and Bridge._lastFinishedActorID == actorID
+        and (curNow - Bridge._lastFinishedAt) < Bridge.RETRIGGER_DEBOUNCE_MS
+    then
+        Bridge.NotifyFailure("scene_debounce", {
+            actorID = actorID,
+            view = type(ctx) == "table" and ctx.view or nil,
+            now = curNow,
+        })
+        return false, "scene_debounce"
+    end
+
     local cueCtx = type(cue.choreographyContext) == "table" and cue.choreographyContext or {}
     local hasPlayer = cueCtx.hasPlayer ~= false
     local player = hasPlayer and resolveLocalPlayer(ctx) or nil
     if hasPlayer then
         local safe, reason = isActorSafeForContact(actorID, body, player)
         if not safe then
+            Bridge.NotifyFailure(reason, {
+                actorID = actorID,
+                player = player,
+                view = type(ctx) == "table" and ctx.view or nil,
+                now = curNow,
+            })
             return false, reason
         end
     end
@@ -391,15 +507,37 @@ function Bridge.Perform(actorID, body, cue, ctx)
     Bridge.ActiveHandoff = {
         view = hiddenView,
         actorID = actorID,
+        player = player,
         eventName = eventName,
         blueprintId = picked.blueprintId,
-        startedAt = nowMs(),
+        startedAt = curNow,
     }
 
-    local accepted, startResult = startFn(picked.blueprintId, actorID, false, nil, actorBindings, true)
+    local okCall, accepted, startResult = pcall(
+        startFn, picked.blueprintId, actorID, false, nil, actorBindings, true
+    )
+    if not okCall then
+        print("[PNC][WATCHGUARD] choreography start error actor=" .. actorID
+            .. " err=" .. tostring(accepted))
+        restoreConversationView(Bridge.ActiveHandoff)
+        Bridge.ActiveHandoff = nil
+        Bridge.NotifyFailure("watchguard_error", {
+            actorID = actorID,
+            player = player,
+            view = hiddenView,
+            now = nowMs(),
+        })
+        return false, "watchguard_error"
+    end
     if accepted ~= true then
         restoreConversationView(Bridge.ActiveHandoff)
         Bridge.ActiveHandoff = nil
+        Bridge.NotifyFailure(startResult or "choreography_start_rejected", {
+            actorID = actorID,
+            player = player,
+            view = hiddenView,
+            now = nowMs(),
+        })
         return false, startResult or "choreography_start_rejected"
     end
     return true, picked.blueprintId
@@ -413,6 +551,12 @@ function Bridge.CheckHandoffTimeout(now)
     if startedAt > 0 and cur > 0 and (cur - startedAt) >= Bridge.HANDOFF_MAX_MS then
         Bridge.ActiveHandoff = nil
         restoreConversationView(handoff)
+        Bridge.NotifyFailure("phase_timeout", {
+            actorID = handoff.actorID,
+            player = handoff.player,
+            view = handoff.view,
+            now = cur,
+        })
         return true
     end
     return false
@@ -423,6 +567,11 @@ function Bridge.CloseOnDanger(reason)
     if not handoff then return false end
     Bridge.ActiveHandoff = nil
     closeConversationViewOnDanger(handoff, reason or "danger")
+    Bridge.NotifyFailure(reason or "danger_interrupt", {
+        actorID = handoff.actorID,
+        player = handoff.player,
+        now = nowMs(),
+    })
     return true
 end
 
@@ -430,14 +579,31 @@ function Bridge.OnSessionFinished(snapshot)
     local handoff = Bridge.ActiveHandoff
     if not handoff then return false end
     Bridge.ActiveHandoff = nil
+    local finishedAt = nowMs()
+    Bridge._lastFinishedAt = finishedAt
+    Bridge._lastFinishedActorID = handoff.actorID
+    local reason = type(snapshot) == "table"
+        and (snapshot.stopReason or snapshot.lastReason or snapshot.lastError)
+        or nil
     if isDangerOrCombatAbort(snapshot) or isDangerGuardActive() then
-        local reason = type(snapshot) == "table"
-            and (snapshot.stopReason or snapshot.lastReason or snapshot.lastError)
-            or "danger_abort"
-        closeConversationViewOnDanger(handoff, reason)
+        closeConversationViewOnDanger(handoff, reason or "danger_abort")
+        Bridge.NotifyFailure(reason or "danger_abort", {
+            actorID = handoff.actorID,
+            player = handoff.player,
+            now = finishedAt,
+        })
         return true
     end
     restoreConversationView(handoff)
+    local phase = type(snapshot) == "table" and string.lower(tostring(snapshot.phase or "")) or ""
+    if phase == "aborted" and reason and SAFE_TERMINAL_REASONS[string.lower(tostring(reason))] ~= true then
+        Bridge.NotifyFailure(reason, {
+            actorID = handoff.actorID,
+            player = handoff.player,
+            view = handoff.view,
+            now = finishedAt,
+        })
+    end
     return true
 end
 
@@ -446,6 +612,9 @@ function Bridge.Reset()
         restoreConversationView(Bridge.ActiveHandoff)
         Bridge.ActiveHandoff = nil
     end
+    Bridge._lastFinishedAt = 0
+    Bridge._lastFinishedActorID = nil
+    Bridge._lastNotifyByKey = {}
 end
 
 if Events and Events.OnResetLua then

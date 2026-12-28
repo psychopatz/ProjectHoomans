@@ -4,9 +4,110 @@ local LiveBodyControl = PNC.LiveBodyControl
 local Internal = LiveBodyControl.Internal
 local Core = PNC.Core
 local BODY_MAINTENANCE_INTERVAL_MS = 500
+local ORPHAN_ANIM_GRACE_MS = 2500
 local NEXT_AUDIO_SUPPRESSION_AT = setmetatable({}, { __mode = "k" })
 local NEXT_BODY_MAINTENANCE_AT = setmetatable({}, { __mode = "k" })
 local LAST_KEEP_ENGINE_ACTIVE = setmetatable({}, { __mode = "k" })
+local ORPHAN_ANIM_SINCE = setmetatable({}, { __mode = "k" })
+
+local function hasAnimVarsActive(zombie)
+    if not zombie then return false end
+    if zombie.getVariableBoolean then
+        local ok, v = pcall(zombie.getVariableBoolean, zombie, "PNC_AnimActive")
+        if ok and v == true then return true end
+    end
+    if zombie.getVariableString then
+        local ok, s = pcall(zombie.getVariableString, zombie, "PNC_AnimActive")
+        if ok and tostring(s or "") == "true" then return true end
+    end
+    return false
+end
+
+local function hasLegitimateAnimVarOwner(zombie, record, now)
+    local runtime = type(record) == "table" and record.runtime or nil
+    if type(runtime) == "table" then
+        if runtime.choreographyOverride ~= nil then return true end
+        if runtime.animationScene ~= nil then return true end
+        if runtime.facilityActivity ~= nil then return true end
+        if runtime.roamingSeat ~= nil then return true end
+        if type(runtime.companionMirrorSit) == "table"
+            and runtime.companionMirrorSit.active == true
+        then
+            return true
+        end
+        if type(runtime.secondaryChannel) == "table"
+            and type(runtime.secondaryChannel.secondaryState) == "string"
+            and runtime.secondaryChannel.secondaryState ~= ""
+        then
+            return true
+        end
+        if type(runtime.presentationAnim) == "table"
+            and now <= (tonumber(runtime.presentationAnim.expiresAt) or 0)
+        then
+            return true
+        end
+    end
+    local choreo = PNC and PNC.Choreography or nil
+    if choreo and choreo.Override and type(choreo.Override.IsOwned) == "function"
+        and record and choreo.Override.IsOwned(record) == true
+    then
+        return true
+    end
+    -- Dedicated MP client visual sync owns P2P choreography on remote bodies.
+    if choreo and choreo.ClientVisualSync
+        and type(choreo.ClientVisualSync.HasActiveForBody) == "function"
+        and choreo.ClientVisualSync.HasActiveForBody(zombie) == true
+    then
+        return true
+    end
+    return false
+end
+
+function LiveBodyControl.SweepOrphanedAnimVars(zombie, record, now, immediate)
+    if not zombie then return false, "no_body" end
+    if not hasAnimVarsActive(zombie) then
+        ORPHAN_ANIM_SINCE[zombie] = nil
+        return false, "clean"
+    end
+    now = tonumber(now) or (Core and Core.Now and Core.Now() or 0)
+    if not record then
+        local modData = zombie.getModData and zombie:getModData() or nil
+        local id = modData and (modData.PNC_ID or modData.pncId) or nil
+        if id and PNC and PNC.Registry and type(PNC.Registry.Get) == "function" then
+            record = PNC.Registry.Get(id)
+        end
+    end
+    if hasLegitimateAnimVarOwner(zombie, record, now) then
+        ORPHAN_ANIM_SINCE[zombie] = nil
+        return false, "owned"
+    end
+    local since = tonumber(ORPHAN_ANIM_SINCE[zombie])
+    if not since and immediate ~= true then
+        ORPHAN_ANIM_SINCE[zombie] = now
+        return false, "orphan_grace"
+    end
+    if immediate ~= true and (now - since) < ORPHAN_ANIM_GRACE_MS then
+        return false, "orphan_grace"
+    end
+
+    local driver = PNC and PNC.AnimationDriver or nil
+    if driver and type(driver.ClearAnimVars) == "function" then
+        pcall(driver.ClearAnimVars, zombie)
+    elseif zombie.clearVariable then
+        pcall(zombie.clearVariable, zombie, "PNC_AnimActive")
+        pcall(zombie.clearVariable, zombie, "PNC_AnimStyle")
+        pcall(zombie.clearVariable, zombie, "PNC_AnimRole")
+        pcall(zombie.clearVariable, zombie, "PNC_AnimPhase")
+    end
+    if zombie.setUseless then pcall(zombie.setUseless, zombie, false) end
+    if zombie.setCollidable then pcall(zombie.setCollidable, zombie, true) end
+    if zombie.setSolid then pcall(zombie.setSolid, zombie, true) end
+    ORPHAN_ANIM_SINCE[zombie] = nil
+    local actorID = record and record.id or "?"
+    print("[PNC][WATCHGUARD] recovered orphaned NPC AnimVars actor="
+        .. tostring(actorID) .. " elapsedMs=" .. tostring(since and (now - since) or 0))
+    return true, "watchguard_cleared_orphan_npc_anim_vars"
+end
 
 function LiveBodyControl.MaintainHumanizedBody(
     zombie,
@@ -43,6 +144,7 @@ function LiveBodyControl.MaintainHumanizedBody(
                 keepEngineMovementActive
             )
         end
+        LiveBodyControl.SweepOrphanedAnimVars(zombie, nil, now, false)
         NEXT_BODY_MAINTENANCE_AT[zombie] =
             now + BODY_MAINTENANCE_INTERVAL_MS
         LAST_KEEP_ENGINE_ACTIVE[zombie] = keepEngineMovementActive == true

@@ -204,6 +204,116 @@ T.suite("animation_choreography.choreo_arrival_nlu_and_follow_seat", function()
 
         _G.getSpecificPlayer = origGetPlayer
     end)
+
+    T.test("watchguard_orphan_recovery_debounce_feedback_and_blacklist", function()
+        T.addPackagePaths()
+        package.loaded["TimedActions/ISBaseTimedAction"] = package.loaded["TimedActions/ISBaseTimedAction"] or {}
+        package.loaded["TimedActions/ISTimedActionQueue"] = package.loaded["TimedActions/ISTimedActionQueue"] or {}
+        _G.ISBaseTimedAction = _G.ISBaseTimedAction or { derive = function() return {} end }
+        require("PNC/Core/Base/PNC_Constants")
+        require("PNC/Core/Base/PNC_Core")
+        local PlayerAnim = require("PsychopatzCore/Animation/PsychopatzPlayerAnimationController")
+        require("PNC/Core/Pathing/PNC_LiveBodyControl")
+        local LiveBodyControl = PNC.LiveBodyControl
+        local Bridge = require("PNC/Choreography/PNC_Choreography_ConversationBridge")
+        local Policy = require("PNC/Tasking/Autonomy/PNC_FollowSeatPolicy")
+
+        -- 1. Player AnimVar watchguard respects registered owner & clears orphans after grace
+        local pVars = { PNC_AnimActive = "true", PNC_AnimStyle = "emo_happy" }
+        local fakePlayer = {
+            getVariableString = function(_, k) return tostring(pVars[k] or "") end,
+            clearVariable = function(_, k) pVars[k] = nil end,
+            setVariable = function(_, k, v) pVars[k] = v end,
+        }
+        local extOwned = true
+        PlayerAnim.RegisterAnimVarOwner("test_watchguard_owner", function() return extOwned end)
+        local cleared1, r1 = PlayerAnim.WatchguardCheck(1000, fakePlayer)
+        T.equal(cleared1, false)
+        T.equal(r1, "owned_externally")
+        extOwned = false
+        local cleared2, r2 = PlayerAnim.WatchguardCheck(2000, fakePlayer)
+        T.equal(cleared2, false)
+        T.equal(r2, "orphan_grace")
+        local cleared3, r3 = PlayerAnim.WatchguardCheck(5000, fakePlayer)
+        T.equal(cleared3, true, "orphaned player AnimVars cleared after grace")
+        T.equal(r3, "watchguard_cleared_orphan_anim_vars")
+        T.falsy(pVars.PNC_AnimActive)
+        PlayerAnim.UnregisterAnimVarOwner("test_watchguard_owner")
+
+        -- 2. NPC orphaned AnimVar watchguard respects owner & heals stuck NPC
+        local nVars = { PNC_AnimActive = "true", PNC_AnimStyle = "social_kiss" }
+        local nUseless, nCollidable = true, false
+        local fakeNPC = {
+            getVariableString = function(_, k) return tostring(nVars[k] or "") end,
+            clearVariable = function(_, k) nVars[k] = nil end,
+            setVariable = function(_, k, v) nVars[k] = v end,
+            setUseless = function(_, v) nUseless = v == true end,
+            setCollidable = function(_, v) nCollidable = v == true end,
+            setSolid = function() end,
+        }
+        local rec = { id = "npc_wg_1", runtime = { choreographyOverride = { sessionId = "s1" } } }
+        local nc1, nr1 = LiveBodyControl.SweepOrphanedAnimVars(fakeNPC, rec, 1000, false)
+        T.equal(nc1, false)
+        T.equal(nr1, "owned")
+        rec.runtime.choreographyOverride = nil
+        local nc2, nr2 = LiveBodyControl.SweepOrphanedAnimVars(fakeNPC, rec, 2000, false)
+        T.equal(nc2, false)
+        T.equal(nr2, "orphan_grace")
+        local nc3, nr3 = LiveBodyControl.SweepOrphanedAnimVars(fakeNPC, rec, 5000, false)
+        T.equal(nc3, true, "orphaned NPC AnimVars recovered")
+        T.equal(nr3, "watchguard_cleared_orphan_npc_anim_vars")
+        T.falsy(nVars.PNC_AnimActive)
+        T.equal(nUseless, false, "NPC setUseless restored")
+        T.equal(nCollidable, true, "NPC setCollidable restored")
+
+        -- 3. Bridge failure feedback + overlapping start rejection
+        Bridge.Reset()
+        local systemNotices = {}
+        local fakeView = {
+            isVisible = function() return true end,
+            setVisible = function() end,
+            session = {
+                append = function(_, msg) systemNotices[#systemNotices + 1] = msg end,
+            },
+        }
+        local notified, msg = Bridge.NotifyFailure("blocked_space", {
+            actorID = "npc_wg_1", view = fakeView, now = 10000,
+        })
+        T.equal(notified, true, "failure notice sent to visible chat session")
+        T.truthy(type(msg) == "string" and #msg > 0)
+        T.equal(#systemNotices, 1)
+        -- Throttle suppresses duplicate notice within cooldown
+        local notified2 = Bridge.NotifyFailure("blocked_space", {
+            actorID = "npc_wg_1", view = fakeView, now = 10500,
+        })
+        T.equal(notified2, false, "duplicate failure notice throttled")
+        Bridge.ActiveHandoff = { actorID = "npc_wg_1", startedAt = 10000 }
+        local okOverlap, overlapReason = Bridge.Perform("npc_wg_1", fakeNPC, {
+            choreographyEvent = "social_kiss",
+        }, {
+            channelMedium = "in_person",
+            view = fakeView,
+            startChoreography = function() return true end,
+        })
+        T.equal(okOverlap, false)
+        T.equal(overlapReason, "scene_already_active")
+        Bridge.Reset()
+
+        -- 4. FollowSeatPolicy blacklist & wall/building reachability
+        local fRec = { id = "npc_wg_2", runtime = {} }
+        Policy.BlacklistSeat(fRec, 10.4, 20.8, 0, 10000)
+        T.equal(Policy.IsSeatBlacklisted(fRec, 10.1, 20.2, 0, 20000), true, "seat blacklisted within 30s")
+        T.equal(Policy.IsSeatBlacklisted(fRec, 10.1, 20.2, 0, 41000), false, "blacklist expires after 30s")
+
+        local bldgA, bldgB = {}, {}
+        local sqA = { getX = function() return 10 end, getY = function() return 20 end, getBuilding = function() return bldgA end, isBlockedTo = function() return false end }
+        local sqB = { getX = function() return 11 end, getY = function() return 20 end, getBuilding = function() return bldgB end, isBlockedTo = function() return false end }
+        local sqWall = { getX = function() return 11 end, getY = function() return 20 end, getBuilding = function() return bldgA end }
+        sqA.isBlockedTo = function(_, other) return other == sqWall end
+        local bodySqA = { getSquare = function() return sqA end }
+        T.equal(Policy.IsSeatReachableFromBody(bodySqA, { object = { getSquare = function() return sqB end }, target = { x = 11, y = 20, z = 0 } }), false, "rejects cross-building seat")
+        T.equal(Policy.IsSeatReachableFromBody(bodySqA, { object = { getSquare = function() return sqWall end }, target = { x = 11, y = 20, z = 0 } }), false, "rejects wall-blocked adjacent seat")
+    end)
 end)
 
 T.finish()
