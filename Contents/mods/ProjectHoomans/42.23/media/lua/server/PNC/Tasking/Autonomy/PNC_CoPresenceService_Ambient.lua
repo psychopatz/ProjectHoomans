@@ -118,7 +118,25 @@ function Service.TryTriggerAmbientBubble(at, opts)
             end
         end
     end
+    if #calm < 1 then
+        auditAmbientProbe(false, "INSUFFICIENT_CALM_NPCS", { "queried=" .. tostring(#nearby), "calm=" .. tostring(#calm) })
+        return false, "INSUFFICIENT_CALM_NPCS"
+    end
+
+    -- Lazily expire any active NPC->Player affection offer if the player walked > 7 tiles away.
+    if type(Service.CheckPlayerAffectionOfferProximity) == "function" then
+        Service.CheckPlayerAffectionOfferProximity(anchorPlayer, current)
+    end
+
+    -- When only 1 calm bonded NPC is near the player (or on explicit offer probe),
+    -- allow NPC->Player overhead "/" affection initiative without hijacking player controls.
     if #calm < 2 then
+        if type(Service.TryTriggerPlayerAffectionOffer) == "function" then
+            local offerOk, offerReason, offerRes = Service.TryTriggerPlayerAffectionOffer(anchorPlayer, calm, current, opts)
+            if offerOk then
+                return true, offerReason, offerRes
+            end
+        end
         auditAmbientProbe(false, "INSUFFICIENT_CALM_NPCS", { "queried=" .. tostring(#nearby), "calm=" .. tostring(#calm) })
         return false, "INSUFFICIENT_CALM_NPCS"
     end
@@ -416,4 +434,317 @@ function Service.EvaluatePlayerSight(record, player, at, opts)
         }, at)
     end
     return true, topic
+end
+
+-- ============================================================================
+-- NPC -> Player Overhead "/" Affection Initiative (RAM-only, 0 bytes saved)
+-- ============================================================================
+Service.PLAYER_AFFECTION_OFFER_COOLDOWN_MS = 180000
+Service.PLAYER_AFFECTION_OFFER_TTL_MS = 14000
+Service.PLAYER_AFFECTION_OFFER_RADIUS = 6.0
+Service.PLAYER_AFFECTION_WALKAWAY_TILES = 7.0
+Service.PLAYER_AFFECTION_REUNION_HOURS = 12.0
+
+Service._lastSeenNearPlayerHour = Service._lastSeenNearPlayerHour or {}
+Service._playerAffectionOfferCooldownUntil = Service._playerAffectionOfferCooldownUntil or {}
+Service._activePlayerAffectionOffer = Service._activePlayerAffectionOffer or nil
+
+local function resolveOfferPlayerKey(player)
+    if player and PNC.PlayerCharacters and type(PNC.PlayerCharacters.GetEntityKey) == "function" then
+        local key = PNC.PlayerCharacters.GetEntityKey(player)
+        if type(key) == "string" and key ~= "" then return key end
+    end
+    if player and PNC.EntityRef and type(PNC.EntityRef.ForPlayerIdentity) == "function" then
+        local acc = (player.getUsername and player:getUsername()) or "local"
+        local uid = (player.getOnlineID and tostring(player:getOnlineID())) or "0"
+        local key = PNC.EntityRef.ForPlayerIdentity(acc, uid)
+        if type(key) == "string" and key ~= "" then return key end
+    end
+    return "player:local"
+end
+
+local function buildPlayerAffectionOffers(npcID, eventRef, isLover)
+    local offers = {
+        {
+            id = "social.offer.accept_hug",
+            label = "Come here, give me a hug.",
+            utterance = "Come here, give me a hug.",
+            rank = 1,
+            frame = {
+                kind = "semantic_click_frame",
+                topic = "relationship",
+                intent = "REQUEST",
+                speechAct = "REQUEST",
+                action = "SOCIAL_HUG",
+                subject = "SOCIAL_HUG",
+                eventRef = eventRef,
+                target = { kind = "conversation_actor", ref = "npc" },
+                slots = { npcID = tostring(npcID) },
+                extensions = { choreographyEvent = "social_hug", actionID = "social_hug" },
+                textFallback = "Come here, give me a hug.",
+            },
+        },
+    }
+    if isLover then
+        offers[#offers + 1] = {
+            id = "social.offer.accept_kiss",
+            label = "Come here, give me a kiss.",
+            utterance = "Come here, give me a kiss.",
+            rank = 2,
+            frame = {
+                kind = "semantic_click_frame",
+                topic = "relationship",
+                intent = "REQUEST",
+                speechAct = "REQUEST",
+                action = "SOCIAL_KISS",
+                subject = "SOCIAL_KISS",
+                eventRef = eventRef,
+                target = { kind = "conversation_actor", ref = "npc" },
+                slots = { npcID = tostring(npcID) },
+                extensions = { choreographyEvent = "social_kiss", actionID = "social_kiss" },
+                textFallback = "Come here, give me a kiss.",
+            },
+        }
+    end
+    offers[#offers + 1] = {
+        id = "social.offer.say_love_too",
+        label = "I love you too.",
+        utterance = "I love you too.",
+        rank = 3,
+        frame = {
+            kind = "semantic_click_frame",
+            topic = "relationship",
+            intent = "EXPRESS_LOVE",
+            speechAct = "EXPRESS_LOVE",
+            subject = "RECIPIENT",
+            eventRef = eventRef,
+            socialContext = { directed = true, affiliative = true },
+            target = { kind = "conversation_actor", ref = "npc" },
+            slots = { npcID = tostring(npcID) },
+            textFallback = "I love you too.",
+        },
+    }
+    offers[#offers + 1] = {
+        id = "social.offer.rain_check",
+        label = "Rain check - not right now.",
+        utterance = "Rain check - not right now.",
+        rank = 4,
+        frame = {
+            kind = "semantic_click_frame",
+            topic = "relationship",
+            intent = "REFUSE",
+            speechAct = "REFUSE",
+            subject = "AFFECTION",
+            eventRef = eventRef,
+            extensions = { rainCheck = true },
+            textFallback = "Rain check - not right now.",
+        },
+    }
+    return offers
+end
+
+function Service.CheckPlayerAffectionOfferProximity(player, at, opts)
+    local active = Service._activePlayerAffectionOffer
+    if type(active) ~= "table" then return false, "no_active_offer" end
+    local current = nowMs(at)
+    local expired = current >= (tonumber(active.expiresAt) or 0)
+    local walkedAway = false
+    if not expired and player then
+        local px = player.getX and tonumber(player:getX()) or tonumber(player.x)
+        local py = player.getY and tonumber(player:getY()) or tonumber(player.y)
+        local rec = resolveRecordById(active.npcID) or active.record
+        local nx = rec and tonumber(rec.x) or tonumber(active.x)
+        local ny = rec and tonumber(rec.y) or tonumber(active.y)
+        if px and py and nx and ny then
+            local dx, dy = px - nx, py - ny
+            local maxD = Service.PLAYER_AFFECTION_WALKAWAY_TILES
+            if (dx * dx + dy * dy) > (maxD * maxD) then
+                walkedAway = true
+            end
+        end
+    end
+    if not expired and not walkedAway then return false, "still_active" end
+
+    Service._activePlayerAffectionOffer = nil
+    Service._playerAffectionOfferCooldownUntil[tostring(active.npcID)] = current + Service.PLAYER_AFFECTION_OFFER_COOLDOWN_MS
+
+    local rec = resolveRecordById(active.npcID) or active.record
+    local transport = (type(opts) == "table" and opts.transport)
+        or (PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport) or nil
+    local softLine = "Alright - later then."
+    if rec and transport and type(transport.Deliver) == "function" then
+        transport.Deliver(rec, current, {
+            eventType = "social_affection_offer_expired",
+            eventRef = tostring(active.eventRef) .. ":expired",
+            act = "REACT",
+            topic = "affection_offer_expired",
+            text = softLine,
+            poolID = "social.affection.cancelled",
+            lane = "beat",
+            priority = 32,
+            witnessRadius = 16,
+            ttlMs = 3500,
+        })
+    end
+    return true, walkedAway and "walked_away" or "ttl_expired", softLine
+end
+
+function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
+    opts = type(opts) == "table" and opts or {}
+    if not player or type(candidates) ~= "table" or #candidates == 0 then
+        return false, "no_candidates"
+    end
+    local current = nowMs(at)
+    if Service._activePlayerAffectionOffer and current < (tonumber(Service._activePlayerAffectionOffer.expiresAt) or 0) then
+        return false, "offer_already_active"
+    end
+
+    local interactions = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialInteractionRegistry or nil
+    local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialCadence or nil
+    local Dialogue = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.Dialogue or nil
+    if not interactions or not Dialogue then return false, "core_unavailable" end
+
+    local wh = tonumber(opts.worldAgeHours)
+        or (PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function" and tonumber(PNC.Core.NowWorldAgeHours()))
+        or 0
+    local playerKey = opts.playerKey or resolveOfferPlayerKey(player)
+    local px = player.getX and tonumber(player:getX()) or tonumber(player.x) or 0
+    local py = player.getY and tonumber(player:getY()) or tonumber(player.y) or 0
+    local maxR = tonumber(opts.radius) or Service.PLAYER_AFFECTION_OFFER_RADIUS
+    local maxRSq = maxR * maxR
+
+    local chosen, chosenRel, chosenCtxName, chosenIsLover = nil, nil, nil, false
+    for i = 1, #candidates do
+        local rec = candidates[i]
+        if type(rec) == "table" and rec.alive ~= false and rec.id then
+            local id = tostring(rec.id)
+            local rx, ry = tonumber(rec.x) or 0, tonumber(rec.y) or 0
+            local dx, dy = rx - px, ry - py
+            if (dx * dx + dy * dy) <= maxRSq then
+                local lastSeen = tonumber(Service._lastSeenNearPlayerHour[id])
+                local reunionGap = (lastSeen ~= nil and wh > lastSeen) and (wh - lastSeen) or 0
+                Service._lastSeenNearPlayerHour[id] = wh
+
+                local cdUntil = tonumber(Service._playerAffectionOfferCooldownUntil[id]) or 0
+                if opts.bypassCooldown == true or current >= cdUntil then
+                    local rel = nil
+                    if PNC.Relationships and PNC.RelationshipTypes ~= nil and type(PNC.Relationships.Get) == "function" then
+                        rel = PNC.Relationships.Get(rec.id, playerKey)
+                    end
+                    if type(rel) ~= "table" and rec.social and rec.social.relationships then
+                        rel = rec.social.relationships[playerKey] or rec.social.relationships.player
+                    end
+                    local bClass = type(rel) == "table" and type(rel.bond) == "table"
+                        and string.lower(tostring(rel.bond.class or "")) or ""
+                    if bClass == "lover" or bClass == "family" or bClass == "friend" then
+                        local hugEval = interactions.Evaluate("social.hug", rel or {}, { medium = "in_person" })
+                        if hugEval.allowed then
+                            local cad = cadence and cadence.Evaluate(playerKey, id, "hug", {
+                                worldAgeHours = wh,
+                                bondClass = bClass,
+                                reunionHours = reunionGap,
+                            }) or { stage = "genuine", allowPhysical = true }
+                            if cad.allowPhysical ~= false then
+                                local ctxName = "quiet_camp"
+                                if reunionGap >= Service.PLAYER_AFFECTION_REUNION_HOURS then
+                                    ctxName = "reunion_12h"
+                                elseif rec.runtime and tonumber(rec.runtime.inCombatUntil)
+                                    and current >= tonumber(rec.runtime.inCombatUntil)
+                                    and (current - tonumber(rec.runtime.inCombatUntil)) <= 30000
+                                then
+                                    ctxName = "post_combat_relief"
+                                elseif opts.playerInjured == true or rec.injured == true then
+                                    ctxName = "comfort_injured"
+                                elseif opts.grieving == true then
+                                    ctxName = "grief_support"
+                                end
+                                chosen = rec
+                                chosenRel = rel
+                                chosenCtxName = ctxName
+                                chosenIsLover = (bClass == "lover")
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    if not chosen then return false, "no_eligible_bonded_npc" end
+
+    local npcID = tostring(chosen.id)
+    local eventRef = "aff_offer:" .. npcID .. ":" .. tostring(current)
+    local poolID = (chosenIsLover and chosenCtxName ~= "comfort_injured" and chosenCtxName ~= "grief_support")
+        and "social.affection.kiss.offer" or "social.affection.hug.offer"
+    local bClass = chosenRel and chosenRel.bond and chosenRel.bond.class or "friend"
+    local line = Dialogue.Select(poolID, {
+        actorID = npcID,
+        bondClass = bClass,
+        affectionContext = chosenCtxName,
+    }, nil, eventRef)
+    if type(line) ~= "string" or line == "" then
+        line = "Hey - got a quiet second? Come here."
+    end
+
+    local offers = buildPlayerAffectionOffers(npcID, eventRef, chosenIsLover)
+    local offerIDs = {}
+    for i = 1, #offers do offerIDs[i] = offers[i].id end
+
+    local body = chosen.zombie
+    if body and type(body.faceLocation) == "function" then
+        body:faceLocation(px, py)
+    end
+
+    local ttlMs = Service.PLAYER_AFFECTION_OFFER_TTL_MS
+    Service._activePlayerAffectionOffer = {
+        npcID = npcID,
+        record = chosen,
+        eventRef = eventRef,
+        contextName = chosenCtxName,
+        promptKind = "affection",
+        offers = offers,
+        offerIDs = offerIDs,
+        x = chosen.x,
+        y = chosen.y,
+        startedAt = current,
+        expiresAt = current + ttlMs,
+    }
+    Service._playerAffectionOfferCooldownUntil[npcID] = current + Service.PLAYER_AFFECTION_OFFER_COOLDOWN_MS
+
+    local transport = opts.transport or (PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport) or nil
+    if transport and type(transport.Deliver) == "function" then
+        transport.Deliver(chosen, current, {
+            eventType = "social_affection_offer",
+            eventRef = eventRef,
+            speechEventID = eventRef,
+            act = "OFFER",
+            topic = "relationship",
+            text = line,
+            poolID = poolID,
+            lane = "beat",
+            priority = 48,
+            witnessRadius = 18,
+            ttlMs = ttlMs,
+            presentationClass = "SOCIAL_PROMPT",
+            promptKind = "affection",
+            offerIDs = offerIDs,
+            offers = offers,
+            context = {
+                npcID = npcID,
+                eventRef = eventRef,
+                topic = "relationship",
+                presentationClass = "SOCIAL_PROMPT",
+                promptKind = "affection",
+                affectionContext = chosenCtxName,
+                offerIDs = offerIDs,
+                offers = offers,
+            },
+        })
+    end
+
+    return true, "PLAYER_AFFECTION_OFFER_SENT", Service._activePlayerAffectionOffer
 end

@@ -247,19 +247,53 @@ local function selectAmbientTopicSeed(record, sitId, now, partner, pairCtx)
                 storyID = "core.social.conflict_argument",
                 modifiers = { storyID = "core.social.conflict_argument", situationId = sitId, bondDriven = true },
             }
-        elseif (bClass == "family" or bClass == "lover") and not isTense then
-            storyRotationSeq = (storyRotationSeq % 2) + 1
-            local pickID = (storyRotationSeq == 1 and stories.Get("core.social.bond_checkin"))
-                and "core.social.bond_checkin" or "convo.quiet_moment.downtime"
-            if stories.Get(pickID) then
-                return {
+        elseif (bClass == "family" or bClass == "lover" or bClass == "friend") and not isTense then
+            local factionID = record.affiliation and record.affiliation.factionID or nil
+            local scopeKey = factionID and ("faction:" .. tostring(factionID)) or "world:nearby"
+            local pool = {}
+            if stories.Get("core.social.affection_moment")
+                and not isStoryOnCooldown(scopeKey, "core.social.affection_moment", now)
+            then
+                pool[#pool + 1] = {
+                    storyID = "core.social.affection_moment",
+                    topic = "social_affection",
+                    motive = "AFFECTION",
+                    intent = "SOCIAL_AFFECTION",
+                    speechAct = "CHAT",
+                    subject = "AFFECTION",
+                }
+            end
+            if stories.Get("core.social.bond_checkin") then
+                pool[#pool + 1] = {
+                    storyID = "core.social.bond_checkin",
+                    topic = "bond_checkin",
                     motive = "CHECK",
                     intent = "SOCIAL_CHECKIN",
                     speechAct = "ASK",
                     subject = "WELLBEING",
-                    topic = pickID == "core.social.bond_checkin" and "bond_checkin" or "quiet_moment",
-                    storyID = pickID,
-                    modifiers = { storyID = pickID, situationId = sitId, bondDriven = true },
+                }
+            end
+            if stories.Get("convo.quiet_moment.downtime") then
+                pool[#pool + 1] = {
+                    storyID = "convo.quiet_moment.downtime",
+                    topic = "quiet_moment",
+                    motive = "CHECK",
+                    intent = "SOCIAL_CHECKIN",
+                    speechAct = "ASK",
+                    subject = "WELLBEING",
+                }
+            end
+            if #pool > 0 then
+                storyRotationSeq = (storyRotationSeq % #pool) + 1
+                local chosen = pool[storyRotationSeq]
+                return {
+                    motive = chosen.motive,
+                    intent = chosen.intent,
+                    speechAct = chosen.speechAct,
+                    subject = chosen.subject,
+                    topic = chosen.topic,
+                    storyID = chosen.storyID,
+                    modifiers = { storyID = chosen.storyID, situationId = sitId, bondDriven = true },
                 }
             end
         end

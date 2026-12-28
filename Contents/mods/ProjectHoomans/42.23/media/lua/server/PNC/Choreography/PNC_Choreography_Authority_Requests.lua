@@ -51,6 +51,7 @@ Internal.ownsRequest = ownsRequest
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Session"
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Readonly"
 require "PNC/Definitions/Social/SocialAffectionInteractions"
+require "PNC/Choreography/PNC_Choreography_SocialFeedback"
 
 local function blueprintHasLocalPlayerSlot(bp)
     if type(bp) ~= "table" or type(bp.actors) ~= "table" then

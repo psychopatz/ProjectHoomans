@@ -263,14 +263,69 @@ function Surface.ObserveReceive(receive)
         ambient.eventRef or receive.eventID or context.eventRef or ""
     )
     local npcID = tostring(receive.npcID or ambient.npcID or "")
+    local promptKind = tostring(
+        ambient.promptKind or context.promptKind
+        or (promptClass == "SOCIAL_PROMPT" and "social" or "tactical")
+    )
     local offerIDs = boundedList(
         ambient.offerIDs or context.offerIDs, 8
     )
     local factRefs = boundedList(
         ambient.factRefs or context.factRefs, 8
     )
-    if eventRef == "" or npcID == ""
-        or not ambient.responsePlanID
+    local directOffers = (type(ambient.offers) == "table" and #ambient.offers > 0 and ambient.offers)
+        or (type(context.offers) == "table" and #context.offers > 0 and context.offers)
+        or nil
+
+    if eventRef == "" or npcID == "" then
+        return false, "tactical_prompt_incomplete"
+    end
+
+    -- Direct 1st-person social/affection prompt offers (e.g. NPC->Player overhead "/" hug/kiss/love offer)
+    if directOffers and promptKind == "affection" then
+        local lifecycle = lifecycleFor(receive, eventRef, offerIDs, factRefs)
+        local view = buildTransientView(receive, lifecycle)
+        local rows = {}
+        for i = 1, #directOffers do
+            local off = directOffers[i]
+            if type(off) == "table" and type(off.frame) == "table" then
+                rows[#rows + 1] = {
+                    id = tostring(off.id or ("aff_offer_" .. tostring(i))),
+                    label = tostring(off.label or off.utterance or off.id or ""),
+                    utterance = tostring(off.utterance or off.label or ""),
+                    frame = off.frame,
+                    rank = tonumber(off.rank) or i,
+                    enabled = true,
+                }
+            end
+        end
+        if #rows == 0 then return false, "tactical_offers_unavailable" end
+        PC_Util.sort(rows, _compareSort1)
+        local ttlMs = math.max(1000, tonumber(ambient.ttlMs or context.ttlMs) or 14000)
+        hide("replaced")
+        Surface.active = {
+            eventRef = eventRef,
+            npcID = npcID,
+            eventType = receive.eventType,
+            presentationClass = promptClass,
+            promptKind = promptKind,
+            responsePlanID = ambient.responsePlanID or "social.affection.offer",
+            realizationID = ambient.realizationID or eventRef,
+            offerIDs = offerIDs,
+            rows = rows,
+            view = view,
+            receivedAt = now(),
+            expiresAt = now() + ttlMs,
+            uiVisible = false,
+        }
+        if conversationOpen(npcID) then
+            return true, "conversation_owns_prompt"
+        end
+        show()
+        return true, "combat_surface_shown"
+    end
+
+    if not ambient.responsePlanID
         or not ambient.realizationID
         or #offerIDs == 0 or #factRefs == 0
     then
@@ -319,6 +374,7 @@ function Surface.ObserveReceive(receive)
         npcID = npcID,
         eventType = receive.eventType,
         presentationClass = promptClass,
+        promptKind = promptKind,
         responsePlanID = ambient.responsePlanID,
         realizationID = ambient.realizationID,
         offerIDs = offerIDs,
@@ -444,6 +500,7 @@ function Surface.Snapshot()
         eventRef = active.eventRef,
         npcID = active.npcID,
         presentationClass = active.presentationClass,
+        promptKind = active.promptKind or "tactical",
         responsePlanID = active.responsePlanID,
         realizationID = active.realizationID,
         offerIDs = boundedList(active.offerIDs, 8),

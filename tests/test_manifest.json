@@ -17,6 +17,7 @@
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "carry": [
@@ -376,6 +377,7 @@
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
     ],
     "CombatResponseSurface": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua"
     ],
     "CommandIRBridge": [
@@ -794,6 +796,9 @@
     "PNC_Choreography_PlayerMovementAdapter": [
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
     ],
+    "PNC_Choreography_SocialFeedback": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
+    ],
     "PNC_Choreography_TriggerRegistry": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
@@ -809,6 +814,7 @@
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
     ],
     "PNC_CoPresenceService": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
@@ -918,6 +924,8 @@
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
@@ -971,6 +979,8 @@
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
@@ -1027,6 +1037,8 @@
     "PNC_EntityRef": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
@@ -1136,6 +1148,9 @@
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PNC_InlineChatConfig": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "PNC_InlineChatSession": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
@@ -1291,6 +1306,9 @@
     "PNC_NPCWounds_TruthValidation": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
+    "PNC_NameplateDialoguePromptIndicator": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
+    ],
     "PNC_NameplatePresentation_Actions": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua"
     ],
@@ -1427,6 +1445,8 @@
     "PNC_Registry": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
@@ -1435,6 +1455,8 @@
     "PNC_RelationshipConstants": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
@@ -1445,6 +1467,8 @@
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
     ],
     "PNC_RelationshipMath": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
@@ -1457,12 +1481,18 @@
     "PNC_RelationshipService": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
     "PNC_RelationshipStates": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
     "PNC_RelationshipTypes": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
@@ -1985,7 +2015,6 @@
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua"
     ],
     "Policy": [
-      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -2174,6 +2203,7 @@
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
     "PsychopatzConvoHooks": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PsychopatzCore": [
@@ -2225,6 +2255,9 @@
       "tests/domains/presence_body/presence_body_foxtrot_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PsychopatzFeeling": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
     ],
     "PsychopatzGossip": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua"
@@ -2651,9 +2684,11 @@
       "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
     ],
     "SocialAffectionInteractions": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "SocialCadence": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "SocialProvider": [
@@ -2981,6 +3016,7 @@
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
@@ -3665,6 +3701,13 @@
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
         "start": 429,
         "end": 720
+      }
+    ],
+    "all_5_cancel_abort_buckets_emit_grounded_dialogue": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+        "start": 145,
+        "end": 180
       }
     ],
     "all_convo_files_conform_to_canonical_token_and_filter_standard": [
@@ -4358,13 +4401,6 @@
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
         "start": 2203,
         "end": 2537
-      }
-    ],
-    "canonical_uuid_key_inlinechat_handoff_family_graph_and_ambient_memory": [
-      {
-        "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
-        "start": 134,
-        "end": 256
       }
     ],
     "caravans_blocked_from_passive_scavenge_and_pack_full_cooldown_works": [
@@ -5190,7 +5226,7 @@
       {
         "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
         "start": 4,
-        "end": 84
+        "end": 83
       }
     ],
     "compositional_nlg": [
@@ -7573,6 +7609,13 @@
         "end": 156
       }
     ],
+    "mom_dad_autonomous_kiss_feedback_memory_afterglow_and_sibling_witness": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+        "start": 4,
+        "end": 143
+      }
+    ],
     "movement_door_priority_and_fire": [
       {
         "file": "tests/domains/presence_body/presence_body_echo_test.lua",
@@ -8306,6 +8349,13 @@
         "file": "tests/domains/social_relationships/social_relationships_bravo_test.lua",
         "start": 241,
         "end": 383
+      }
+    ],
+    "npc_to_player_overhead_offer_reunion_walkaway_and_prompt_kind_icons": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+        "start": 182,
+        "end": 263
       }
     ],
     "npc_trait_debug_model": [
@@ -9237,6 +9287,13 @@
         "file": "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
         "start": 2057,
         "end": 3051
+      }
+    ],
+    "real_production_uuid_inlinechat_family_graph_and_ambient_memory": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
+        "start": 133,
+        "end": 277
       }
     ],
     "reanimation tragedy beat bypasses neutral stream cooldown and death/reanim pools define distinct reply rules": [
@@ -10789,8 +10846,8 @@
     "social_provider_1st_person_pills_and_bond_gates": [
       {
         "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
-        "start": 86,
-        "end": 132
+        "start": 85,
+        "end": 131
       }
     ],
     "social_threat_identity": [

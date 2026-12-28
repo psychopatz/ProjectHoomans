@@ -7,14 +7,43 @@ PNC = PNC or {}
 PNC.NameplateDialoguePromptIndicator = PNC.NameplateDialoguePromptIndicator or {}
 
 local Indicator = PNC.NameplateDialoguePromptIndicator
+local TEXTURE_PATHS_BY_KIND = {
+    affection = {
+        "media/ui/emotes/thankyou.png",
+        "media/ui/emotes/comehere.png",
+        "media/ui/emotes/insult.png",
+    },
+    social = {
+        "media/ui/emotes/wavehello.png",
+        "media/ui/emotes/insult.png",
+    },
+    tactical = {
+        "media/ui/emotes/insult.png",
+    },
+}
 local PROMPT_TEXTURE_PATH = "media/ui/emotes/insult.png"
-local PROMPT_TEXTURE = getTexture and getTexture(PROMPT_TEXTURE_PATH) or nil
+local TEXTURE_CACHE = {}
 
-local function resolveTexture()
-    if not PROMPT_TEXTURE and getTexture then
-        PROMPT_TEXTURE = getTexture(PROMPT_TEXTURE_PATH)
+function Indicator.ResolveTexturePath(promptKind)
+    local kind = string.lower(tostring(promptKind or "tactical"))
+    local chain = TEXTURE_PATHS_BY_KIND[kind] or TEXTURE_PATHS_BY_KIND.tactical
+    if type(getTexture) == "function" then
+        for i = 1, #chain do
+            local path = chain[i]
+            local tex = TEXTURE_CACHE[path]
+            if tex == nil then
+                tex = getTexture(path) or false
+                TEXTURE_CACHE[path] = tex
+            end
+            if tex then return path, tex end
+        end
     end
-    return PROMPT_TEXTURE
+    return chain[1] or PROMPT_TEXTURE_PATH, nil
+end
+
+local function resolveTexture(promptKind)
+    local _, tex = Indicator.ResolveTexturePath(promptKind)
+    return tex
 end
 
 local function isFullConversationOpen()
@@ -28,7 +57,11 @@ local function resolveActivePrompt()
     local active = surface and surface.active or nil
     if type(active) == "table" and type(active.rows) == "table" and #active.rows > 0 then
         local npcID = tostring(active.npcID or "")
-        if npcID ~= "" then return npcID, active end
+        if npcID ~= "" then
+            local kind = active.promptKind
+                or (active.presentationClass == "SOCIAL_PROMPT" and "social" or "tactical")
+            return npcID, active, kind
+        end
     end
     local inline = PNC.Conversation and PNC.Conversation.InlineChat and PNC.Conversation.InlineChat.State or nil
     if type(inline) == "table"
@@ -37,7 +70,7 @@ local function resolveActivePrompt()
         and #inline.activeQuickReplies > 0
         and tostring(inline.targetID or "") ~= ""
     then
-        return tostring(inline.targetID), inline.activeQuickReplies
+        return tostring(inline.targetID), inline.activeQuickReplies, "social"
     end
     return nil
 end
@@ -65,13 +98,13 @@ function Indicator.Render(manager)
         return false
     end
     if isFullConversationOpen() then return false end
-    local npcID = resolveActivePrompt()
+    local npcID, _, promptKind = resolveActivePrompt()
     if not npcID then return false end
     local body = resolveNPCBody(manager, npcID)
     if not body or not body.getX or not body.getY or not body.getZ then
         return false
     end
-    local texture = resolveTexture()
+    local texture = resolveTexture(promptKind)
     if not texture or not texture.getWidth or not texture.getHeight then
         return false
     end
