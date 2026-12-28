@@ -86,6 +86,27 @@ local function validPlayer(body)
     return true
 end
 
+local function playerManuallyCancelled(body)
+    if not body then return true end
+    if body.pressedCancelAction and body:pressedCancelAction() == true then return true end
+    if body.isAttacking and body:isAttacking() == true then return true end
+    if body.isAiming and body:isAiming() == true then return true end
+    return false
+end
+
+local function snapPlayerToSubTile(body, target)
+    if not body or type(target) ~= "table" then return false end
+    local point = Anchors and Anchors.WorldPoint and Anchors.WorldPoint(target) or nil
+    if not point then return false end
+    if body.setX then body:setX(point.x) end
+    if body.setY then body:setY(point.y) end
+    if body.setLx then body:setLx(point.x) end
+    if body.setLy then body:setLy(point.y) end
+    if body.setMoving then body:setMoving(false) end
+    if body.setPath2 then body:setPath2(nil) end
+    return true
+end
+
 function Adapter.Start(sessionID, target, callbacks)
     local body = player()
     local valid, reason = validPlayer(body)
@@ -102,9 +123,37 @@ function Adapter.Start(sessionID, target, callbacks)
     if not square then return false, "player_anchor_square_unavailable" end
 
     callbacks = type(callbacks) == "table" and callbacks or {}
+
+    -- When already within 1 tile of the sub-tile anchor, snap directly into
+    -- position without risking ISWalkToTimedAction finishing at tile center.
+    -- Let Adapter.Observe report "arrived" on the next tick (non-reentrant).
+    if Anchors and Anchors.IsAt and Anchors.IsAt(body, target, 1.0) then
+        snapPlayerToSubTile(body, target)
+        Adapter.Active = {
+            sessionId = tostring(sessionID),
+            body = body,
+            action = nil,
+            target = target,
+            startedAt = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0,
+            walkCompleted = true,
+            completed = true,
+        }
+        return true, "player_movement_requested", Adapter.Active
+    end
+
+    local active = {
+        sessionId = tostring(sessionID),
+        body = body,
+        action = nil,
+        target = target,
+        startedAt = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0,
+        walkCompleted = false,
+        completed = false,
+    }
     local context = {
         sessionId = tostring(sessionID),
         onArrived = callbacks.onArrived,
+        active = active,
     }
     local action = ISWalkToTimedAction:new(body, square)
     action.choreographySessionId = tostring(sessionID)
@@ -113,22 +162,19 @@ function Adapter.Start(sessionID, target, callbacks)
         y = target.y,
         z = target.z,
     }
+    active.action = action
     if action.setOnComplete then
         action:setOnComplete(function(completion)
+            if completion and type(completion.active) == "table" then
+                completion.active.walkCompleted = true
+            end
             if completion and type(completion.onArrived) == "function" then
                 completion.onArrived(completion.sessionId)
             end
         end, context)
     end
     ISTimedActionQueue.add(action)
-    Adapter.Active = {
-        sessionId = tostring(sessionID),
-        body = body,
-        action = action,
-        target = target,
-        startedAt = PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0,
-        completed = false,
-    }
+    Adapter.Active = active
     return true, "player_movement_requested", Adapter.Active
 end
 
@@ -146,16 +192,25 @@ function Adapter.Observe(sessionID, tolerance)
     if body ~= active.body then return false, "local_player_changed" end
     local valid, reason = validPlayer(body)
     if not valid then return false, reason end
+    if playerManuallyCancelled(body) then
+        return false, "player_movement_cancelled"
+    end
     local tol = tonumber(tolerance) or 0.45
+    if active.completed then
+        return true, "arrived"
+    end
     local queue = queueOf(body)
-    if queue and queue.current == active.action then
+    if active.action and queue and queue.current == active.action then
         if Anchors.IsAt(body, active.target, tol) then
             active.completed = true
             return true, "arrived"
         end
         return true, "moving"
     end
-    if active.completed or Anchors.IsAt(body, active.target, tol) then
+    -- ISWalkToTimedAction walks to the integer tile center (~0.32-0.50 tiles
+    -- from sub-tile paired anchors) and then exits the queue cleanly.
+    if active.walkCompleted == true or Anchors.IsAt(body, active.target, math.max(tol, 1.05)) then
+        snapPlayerToSubTile(body, active.target)
         active.completed = true
         return true, "arrived"
     end
@@ -183,7 +238,7 @@ function Adapter.Stop(sessionID)
         return false, "player_movement_not_owned"
     end
     local queue = queueOf(active.body)
-    if queue and queue.current == active.action then
+    if active.action and queue and queue.current == active.action then
         if queue.queue and #queue.queue > 1 then
             return false, "player_movement_has_queued_actions"
         end
@@ -195,6 +250,9 @@ function Adapter.Stop(sessionID)
         return false, "player_movement_stop_api_unavailable"
     end
     stopBodyWalk(active.body)
+    if active.action == nil then
+        return true, "player_movement_stop_requested"
+    end
     return false, "player_movement_already_released"
 end
 

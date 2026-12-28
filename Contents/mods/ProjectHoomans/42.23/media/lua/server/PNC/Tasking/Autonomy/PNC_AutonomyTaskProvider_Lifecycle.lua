@@ -7,6 +7,8 @@ local I = Provider.Internal
 local Scorer, CoPresence = I.Scorer, I.CoPresence
 local executors, nowMs, liveZombie, resolveRecord, buildContextMap =
     I.executors, I.nowMs, I.liveZombie, I.resolveRecord, I.buildContextMap
+local FollowSeatPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy
+    or require "PNC/Tasking/Autonomy/PNC_FollowSeatPolicy"
 
 function Provider.Assign(intent)
     local record = resolveRecord(intent.npcId)
@@ -78,11 +80,19 @@ function Provider.Assign(intent)
     if ctx.kind == "facility_seat" then
         if ambient and type(ambient.StartSeat) == "function" then
             ok, startReason = ambient.StartSeat(record, acquired, ctx.camp, live)
+            if ok and FollowSeatPolicy and FollowSeatPolicy.IsFollowing(record) then
+                local seatInfo = FollowSeatPolicy.DescribeSeatObject(acquired)
+                FollowSeatPolicy.EmitSeatBeat(record, seatInfo, at)
+            end
         end
     elseif ctx.kind == "roaming_seat" then
         local roamingSeat = exec.RoamingSeat
         if roamingSeat and type(roamingSeat.StartCandidate) == "function" then
             ok, startReason = roamingSeat.StartCandidate(record, live, ctx.candidate, at, ctx.ownerKind or "roam")
+            if ok and ctx.ownerKind == "follow" and FollowSeatPolicy then
+                local seatInfo = FollowSeatPolicy.DescribeSeatObject(ctx.candidate)
+                FollowSeatPolicy.EmitSeatBeat(record, seatInfo, at)
+            end
         end
     elseif ctx.kind == "roam_ambient" then
         local roamAmbient = exec.RoamAmbient
@@ -166,6 +176,12 @@ function Provider.CanContinue(lease)
     if type(lease) ~= "table" then return false, "LEASE_REQUIRED" end
     local record = resolveRecord(lease.npcId)
     if not record or record.alive == false then return false, "NPC_UNAVAILABLE" end
+    if FollowSeatPolicy then
+        local shouldSnap, snapReason = FollowSeatPolicy.ShouldSnapOutOfRelax(record)
+        if shouldSnap then
+            return false, snapReason or "follow_owner_moved_away"
+        end
+    end
     local meta = Provider.RegistryByLease[lease.leaseId]
     local runtime = type(record.runtime) == "table" and record.runtime or {}
     local kind = meta and meta.kind or runtime.autonomyKind
@@ -197,6 +213,17 @@ function Provider.Tick(lease)
     local runtime = type(record.runtime) == "table" and record.runtime or {}
     local kind = meta and meta.kind or runtime.autonomyKind
     local live = liveZombie(lease.npcId)
+
+    if FollowSeatPolicy then
+        local shouldSnap, snapReason = FollowSeatPolicy.ShouldSnapOutOfRelax(record)
+        if shouldSnap then
+            FollowSeatPolicy.MarkScanAttempt(record, at)
+            if snapReason == "follow_owner_moved_away" then
+                FollowSeatPolicy.EmitRejoinBeat(record, at)
+            end
+            return PNC.Tasking.Commands.Cancel(lease.leaseId, snapReason or "follow_owner_moved_away")
+        end
+    end
 
     if kind == "facility_seat" then
         if not runtime.facilityActivity then

@@ -185,6 +185,24 @@ function MirrorSit.OnSceneTick(record, zombie, scene, now)
         return false
     end
     if hasActiveBreakSit(record, now) then
+        local common = PNC.BehaviorCommon
+        local owner = common and common.GetOwner and common.GetOwner(record) or nil
+        if owner then
+            if owner.getVehicle and owner:getVehicle() ~= nil then
+                MirrorSit.Stop(record, zombie, "owner_vehicle")
+                return false
+            end
+            local ox = owner.getX and owner:getX() or tonumber(record.x) or 0
+            local oy = owner.getY and owner:getY() or tonumber(record.y) or 0
+            local oz = owner.getZ and owner:getZ() or tonumber(record.z) or 0
+            local dx = (tonumber(record.x) or 0) - ox
+            local dy = (tonumber(record.y) or 0) - oy
+            if math.abs((tonumber(record.z) or 0) - oz) >= 1 or (dx * dx + dy * dy) > 64.0 then
+                if record.runtime then record.runtime.companionBreakSitUntil = nil end
+                MirrorSit.Stop(record, zombie, "owner_moved_away")
+                return false
+            end
+        end
         return true
     end
     local common = PNC.BehaviorCommon

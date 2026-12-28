@@ -5,6 +5,8 @@ local Service = PNC.AutonomyExecutors.RoamingSeat
 local Internal = Service.Internal or {}
 local ActorControl = PNC.ActorControl
     or require "PNC/Core/ActorControl/PNC_ActorControl"
+local FollowSeatPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy
+    or require "PNC/Tasking/Autonomy/PNC_FollowSeatPolicy"
 
 local facilityJobs = Internal.facilityJobs
 local currentTime = Internal.currentTime
@@ -35,6 +37,17 @@ function Service.Tick(record, zombie, at)
     then
         stop(record, zombie, "roaming_seat_order_changed")
         return true
+    end
+    if tostring(state.ownerKind or "") == "follow" and FollowSeatPolicy then
+        local shouldSnap, snapReason = FollowSeatPolicy.ShouldSnapOutOfRelax(record)
+        if shouldSnap then
+            FollowSeatPolicy.MarkScanAttempt(record, at)
+            if snapReason == "follow_owner_moved_away" then
+                FollowSeatPolicy.EmitRejoinBeat(record, at)
+            end
+            stop(record, zombie, snapReason or "follow_owner_moved_away")
+            return true
+        end
     end
     local isIncapacitated = (record.health and record.health.incapacitated == true)
         or (PNC.Health and type(PNC.Health.IsIncapacitated) == "function"

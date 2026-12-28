@@ -9,6 +9,8 @@ PNC.AutonomyExecutors.FacilitySeat = PNC.AutonomyExecutors.FacilitySeat or {}
 local Service = PNC.AutonomyExecutors.FacilitySeat
 local ActorControl = PNC.ActorControl
     or require "PNC/Core/ActorControl/PNC_ActorControl"
+local FollowSeatPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy
+    or require "PNC/Tasking/Autonomy/PNC_FollowSeatPolicy"
 
 local function isCamp(record)
     local order = record and record.orderSpec or nil
@@ -73,6 +75,11 @@ function Service.IsEligible(record)
             return false
         end
         if ctx.sleepActionable or ctx.combatActive then return false end
+        if FollowSeatPolicy and FollowSeatPolicy.IsFollowing(record) then
+            if not FollowSeatPolicy.CanFollowStartRelax(record) then
+                return false
+            end
+        end
         if ctx.isCamp then
             if ctx.campPlacementLocked then return false end
             return true, true, nil
@@ -115,6 +122,11 @@ function Service.IsEligible(record)
     end
     if sleepActionable(record) then return false end
     if record.runtime and record.runtime.target then return false end
+    if FollowSeatPolicy and FollowSeatPolicy.IsFollowing(record) then
+        if not FollowSeatPolicy.CanFollowStartRelax(record) then
+            return false
+        end
+    end
     local camp = isCamp(record)
     if camp then
         local placement = string.lower(tostring(

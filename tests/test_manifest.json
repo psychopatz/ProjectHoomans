@@ -14,6 +14,7 @@
     "animation_choreography": [
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua"
     ],
@@ -758,6 +759,9 @@
     "PNC_ChoreographyStorage": [
       "tests/domains/tasking_work/tasking_work_bravo_test.lua"
     ],
+    "PNC_Choreography_Anchors": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
+    ],
     "PNC_Choreography_Authority": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua"
@@ -775,6 +779,9 @@
     ],
     "PNC_Choreography_PlayerAnimationAdapter": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "PNC_Choreography_PlayerMovementAdapter": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
     ],
     "PNC_Choreography_TriggerRegistry": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
@@ -896,6 +903,7 @@
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua"
     ],
     "PNC_Constants": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
@@ -945,6 +953,7 @@
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_Core": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
@@ -1075,6 +1084,9 @@
     ],
     "PNC_Farming": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_FollowSeatPolicy": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
     ],
     "PNC_GenerationQueue": [
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
@@ -1522,6 +1534,7 @@
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_SemanticCatalog": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
@@ -1593,6 +1606,9 @@
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
+    "PNC_SemanticDialogueParser": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
     ],
     "PNC_SemanticDiscourseResolver": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
@@ -2926,6 +2942,7 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
@@ -4333,7 +4350,7 @@
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
         "start": 611,
-        "end": 1195
+        "end": 1197
       }
     ],
     "choreography_actor_control": [
@@ -4375,42 +4392,42 @@
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
         "start": 2639,
-        "end": 2920
+        "end": 2922
       }
     ],
     "choreography_debug_window_modules": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 2922,
-        "end": 3102
+        "start": 2924,
+        "end": 3104
       }
     ],
     "choreography_drafts_modules": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 3104,
-        "end": 3229
+        "start": 3106,
+        "end": 3231
       }
     ],
     "choreography_layout_failure": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 3231,
-        "end": 3336
+        "start": 3233,
+        "end": 3338
       }
     ],
     "choreography_layout_tab_modules": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 3338,
-        "end": 3575
+        "start": 3340,
+        "end": 3577
       }
     ],
     "choreography_model_modules": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 3577,
-        "end": 3705
+        "start": 3579,
+        "end": 3707
       }
     ],
     "choreography_mp_visual_sync": [
@@ -4423,15 +4440,15 @@
     "choreography_multi_actor": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 3707,
-        "end": 4213
+        "start": 3709,
+        "end": 4215
       }
     ],
     "choreography_noncombat_bump": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
-        "start": 4215,
-        "end": 4283
+        "start": 4217,
+        "end": 4285
       }
     ],
     "choreography_owner_heartbeat": [
@@ -4479,15 +4496,15 @@
     "choreography_storage": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1197,
-        "end": 1273
+        "start": 1199,
+        "end": 1275
       }
     ],
     "choreography_studio": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1275,
-        "end": 1431
+        "start": 1277,
+        "end": 1433
       }
     ],
     "choreography_transport": [
@@ -4654,8 +4671,8 @@
     "colonist_task": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1433,
-        "end": 1616
+        "start": 1435,
+        "end": 1618
       }
     ],
     "colonist_ui": [
@@ -4745,8 +4762,8 @@
     "colony_management_workshop_catalog": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1618,
-        "end": 1753
+        "start": 1620,
+        "end": 1755
       }
     ],
     "colony_name_prompt": [
@@ -5578,50 +5595,50 @@
     "corpse_haul_manual_tasking": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1755,
-        "end": 1975
+        "start": 1757,
+        "end": 1977
       }
     ],
     "corpse_haul_scan_guard": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 1977,
-        "end": 2044
+        "start": 1979,
+        "end": 2046
       }
     ],
     "corpse_haul_selector": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2046,
-        "end": 2184
+        "start": 2048,
+        "end": 2186
       }
     ],
     "corpse_haul_sequence": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2186,
-        "end": 2278
+        "start": 2188,
+        "end": 2280
       }
     ],
     "corpse_haul_toil_and_backdrag": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2280,
-        "end": 2620
+        "start": 2282,
+        "end": 2622
       }
     ],
     "corpse_haul_work_pipeline": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 2622,
-        "end": 3376
+        "start": 2624,
+        "end": 3378
       }
     ],
     "corpse_haul_zone_stats": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 3378,
-        "end": 3424
+        "start": 3380,
+        "end": 3426
       }
     ],
     "corpse_identity_cleanup": [
@@ -5886,8 +5903,8 @@
     "equipment_lease": [
       {
         "file": "tests/domains/tasking_work/tasking_work_bravo_test.lua",
-        "start": 3426,
-        "end": 3499
+        "start": 3428,
+        "end": 3501
       }
     ],
     "equipment_visual": [
@@ -6359,6 +6376,13 @@
         "end": 628
       }
     ],
+    "follow_seat_policy_dwell_watch_split_snap_out_and_dialogue": [
+      {
+        "file": "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
+        "start": 119,
+        "end": 207
+      }
+    ],
     "follow_stop_native_cancel": [
       {
         "file": "tests/domains/companion_orders/companion_orders_bravo_test.lua",
@@ -6385,6 +6409,13 @@
         "file": "tests/domains/companion_orders/companion_orders_bravo_test.lua",
         "start": 1211,
         "end": 1313
+      }
+    ],
+    "free_text_nlu_kiss_and_hug_patterns": [
+      {
+        "file": "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
+        "start": 96,
+        "end": 117
       }
     ],
     "generator_toggle_after_shutoff_does_not_false_trigger_power_outage": [
@@ -8639,6 +8670,13 @@
         "file": "tests/domains/social_relationships/social_relationships_bravo_test.lua",
         "start": 1237,
         "end": 1434
+      }
+    ],
+    "player_movement_adapter_subtile_snap_and_genuine_cancel": [
+      {
+        "file": "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
+        "start": 10,
+        "end": 94
       }
     ],
     "player_reaction": [

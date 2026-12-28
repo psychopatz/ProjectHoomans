@@ -221,9 +221,6 @@ local function isActorSafeForContact(actorID, body, player)
             then
                 return false, "npc_in_combat"
             end
-            if type(lbc.IsSeated) == "function" and lbc.IsSeated(rec) then
-                return false, "npc_seated"
-            end
             if type(lbc.IsSleeping) == "function" and lbc.IsSleeping(rec) then
                 return false, "npc_sleeping"
             end

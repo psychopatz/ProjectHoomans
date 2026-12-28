@@ -51,6 +51,26 @@ function Override.Acquire(session, actor)
     })
     if accepted ~= true then return false, info end
     continuation = continuationOf(record, info.context)
+    -- Cleanly stand up casually seated NPCs before claiming the choreography lease
+    -- so standing social scenes (kiss/hug) do not abort on tick 1 with npc_became_seated.
+    if runtime.facilityActivity and runtime.facilityActivity.seating == true
+        and PNC.FacilityJobs and type(PNC.FacilityJobs.Stop) == "function"
+    then
+        PNC.FacilityJobs.Stop(record, "choreography_override")
+    end
+    if runtime.roamingSeat and PNC.AutonomyExecutors
+        and PNC.AutonomyExecutors.RoamingSeat
+        and type(PNC.AutonomyExecutors.RoamingSeat.Stop) == "function"
+    then
+        PNC.AutonomyExecutors.RoamingSeat.Stop(record, body, "choreography_override")
+    end
+    if runtime.companionMirrorSit and runtime.companionMirrorSit.active == true
+        and PNC.BehaviorCompanion and PNC.BehaviorCompanion.Internal
+        and PNC.BehaviorCompanion.Internal.MirrorSit
+        and type(PNC.BehaviorCompanion.Internal.MirrorSit.Stop) == "function"
+    then
+        PNC.BehaviorCompanion.Internal.MirrorSit.Stop(record, body, "choreography_override")
+    end
     currentScene = runtime.animationScene
     if currentScene then
         local scenes = Internal.Scenes

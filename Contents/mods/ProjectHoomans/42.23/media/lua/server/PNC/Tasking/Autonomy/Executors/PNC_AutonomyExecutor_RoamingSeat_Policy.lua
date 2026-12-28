@@ -11,6 +11,8 @@ local Targets = PNC.FacilityInteractionTargets
 local Reservations = PNC.FacilityReservations
 local ActorControl = PNC.ActorControl
     or require "PNC/Core/ActorControl/PNC_ActorControl"
+local FollowSeatPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy
+    or require "PNC/Tasking/Autonomy/PNC_FollowSeatPolicy"
 
 local function facilityJobs()
     return PNC.FacilityJobs or Jobs
@@ -57,6 +59,10 @@ local function isGuardOrder(record)
     return orderKind(record) == tostring(Const.ORDER_GUARD or "guard")
 end
 
+local function isFollowOrder(record)
+    return orderKind(record) == tostring(Const.ORDER_FOLLOW or "follow")
+end
+
 local function isSeatOrder(record, state)
     if state and state.debugForce == true then
         return true
@@ -65,6 +71,9 @@ local function isSeatOrder(record, state)
         return state == nil
             or tostring(state.ownerKind or "") == ""
             or tostring(state.ownerKind or "") == "roam"
+    end
+    if isFollowOrder(record) then
+        return state and tostring(state.ownerKind or "") == "follow"
     end
     return isGuardOrder(record) and state
         and tostring(state.ownerKind or "") == "guard"
@@ -187,6 +196,37 @@ local function canAttemptGuard(record, zombie, order, at)
     return distance <= math.max(0.45, stopDistance)
 end
 
+local function canAttemptFollow(record, zombie, at)
+    local runtime = record and record.runtime or nil
+    local target = runtime and runtime.target or nil
+    local core = PNC.Core or Core
+    if (core and core.IsAuthority and not core.IsAuthority()) or not record or not zombie
+        or record.alive == false or not isFollowOrder(record)
+    then
+        return false
+    end
+    if ActorControl and ActorControl.IsPuppetOwned
+        and ActorControl.IsPuppetOwned(record)
+    then
+        return false
+    end
+    if runtime and (runtime.facilityActivity or runtime.workOrderId
+        or runtime.attackAction or runtime.combatTarget
+        or runtime.roamingSeat
+        or at < (tonumber(runtime.inCombatUntil) or 0))
+    then
+        return false
+    end
+    if type(target) == "table" and target.kind ~= nil then return false end
+    if runtime.animationScene ~= nil or hasActivePath(record) then
+        return false
+    end
+    if FollowSeatPolicy and type(FollowSeatPolicy.CanFollowStartRelax) == "function" then
+        return FollowSeatPolicy.CanFollowStartRelax(record, at) == true
+    end
+    return false
+end
+
 local function idHash(value, modulus)
     local hash = 0
     local text = tostring(value or "npc")
@@ -214,3 +254,4 @@ Internal.canAttemptGuard = canAttemptGuard
 Internal.idHash = idHash
 Service.CanAttempt = canAttempt
 Service.CanAttemptGuard = canAttemptGuard
+Service.CanAttemptFollow = canAttemptFollow

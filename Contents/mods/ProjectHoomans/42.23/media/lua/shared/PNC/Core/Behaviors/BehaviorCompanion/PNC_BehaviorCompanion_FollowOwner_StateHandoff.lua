@@ -47,7 +47,35 @@ function H.Prepare(record, zombie, owner, now)
         Registry.MarkDirty(record, "owner")
     end
     local followState = Internal.UpdateOwnerMotionState(record, owner, now)
+    if followState.ownerMoving == true then
+        record.runtime._followOwnerIdleSince = nil
+    elseif record.runtime._followOwnerIdleSince == nil then
+        record.runtime._followOwnerIdleSince = now
+    end
     local ownerEngaged = Internal.UpdateOwnerCombatState(record, owner, now)
+    -- O(1) snap-out safety net: if the follower still holds a relaxing autonomy
+    -- seat/facility activity while the owner moved away, changed floors, or
+    -- boarded a vehicle, immediately release it so FollowOwner takes over.
+    local followPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy or nil
+    if followPolicy and type(followPolicy.ShouldSnapOutOfRelax) == "function" then
+        local rt = record.runtime
+        if rt and (rt.facilityActivity or rt.roamingSeat or rt.autonomyKind == "facility_seat" or rt.autonomyKind == "roaming_seat") then
+            local shouldSnap, snapReason = followPolicy.ShouldSnapOutOfRelax(record)
+            if shouldSnap then
+                if rt.taskLeaseId and PNC.Tasking and PNC.Tasking.Commands
+                    and type(PNC.Tasking.Commands.Cancel) == "function"
+                then
+                    PNC.Tasking.Commands.Cancel(rt.taskLeaseId, snapReason or "follow_owner_moved_away")
+                elseif rt.facilityActivity and PNC.FacilityJobs and type(PNC.FacilityJobs.Stop) == "function" then
+                    PNC.FacilityJobs.Stop(record, snapReason or "follow_owner_moved_away")
+                elseif rt.roamingSeat and PNC.AutonomyExecutors and PNC.AutonomyExecutors.RoamingSeat
+                    and type(PNC.AutonomyExecutors.RoamingSeat.Stop) == "function"
+                then
+                    PNC.AutonomyExecutors.RoamingSeat.Stop(record, zombie, snapReason or "follow_owner_moved_away")
+                end
+            end
+        end
+    end
     local intentService = getEncounterIntent()
     if intentService
         and type(intentService.ObserveOwnerEngaged) == "function"

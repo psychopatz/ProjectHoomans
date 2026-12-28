@@ -92,7 +92,10 @@ local function floorSeatCandidate(record, zombie, cell)
     return nil
 end
 
-local function findSeat(record, zombie)
+local function findSeat(record, zombie, opts)
+    opts = type(opts) == "table" and opts or nil
+    local searchRadius = (opts and tonumber(opts.radius)) or Service.SEARCH_RADIUS
+    local furnitureOnly = opts and opts.furnitureOnly == true or false
     local cell = type(getCell) == "function" and getCell() or nil
     if not cell or not cell.getGridSquare then return nil end
     -- Prefer the unified single-pass spatial-bucket scanner when available so
@@ -103,11 +106,12 @@ local function findSeat(record, zombie)
         and type(PNC.FacilityResources.InspectSquare) == "function"
     then
         local best = scanner.FindBestInRadius(record, zombie, "living", {
-            radius = Service.SEARCH_RADIUS,
+            radius = searchRadius,
             maxObjects = Service.MAX_OBJECTS,
             character = zombie,
             detectorIDs = { "seat" },
         })
+        if furnitureOnly then return best end
         return best or floorSeatCandidate(record, zombie, cell)
     end
     local resourcesService = facilityResources()
@@ -189,7 +193,7 @@ local function findSeat(record, zombie)
                 }
             end
         end
-        local maxR = math.max(1, tonumber(Service.SEARCH_RADIUS) or 8)
+        local maxR = math.max(1, tonumber(searchRadius) or 8)
         local maxRSq = maxR * maxR
         local function inspectSquare(dx, dy)
             if dx * dx + dy * dy > maxRSq then return end
@@ -239,6 +243,7 @@ local function findSeat(record, zombie)
             end
         end
     end
+    if furnitureOnly then return best end
     return best or floorSeatCandidate(record, zombie, cell)
 end
 

@@ -11,6 +11,8 @@ local CoPresence = PNC.CoPresenceService
     or require "PNC/Tasking/Autonomy/PNC_CoPresenceService"
 local Executors = PNC.AutonomyExecutors
     or require "PNC/Tasking/Autonomy/Executors/PNC_AutonomyExecutors"
+local FollowSeatPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy
+    or require "PNC/Tasking/Autonomy/PNC_FollowSeatPolicy"
 
 local function executors()
     return PNC.AutonomyExecutors or Executors or {}
@@ -117,6 +119,27 @@ local function buildContextMap(record, at)
                 contexts["ad.rest_seat"] = {
                     kind = "roaming_seat",
                     ownerKind = "guard",
+                    candidate = seat,
+                    x = tonumber(seat.target.x) or record.x,
+                    y = tonumber(seat.target.y) or record.y,
+                    claimKey = "roaming_seat:" .. tostring(seat.resource.resourceKey or record.id),
+                    situationId = "situation.camp_chat",
+                }
+            end
+        elseif type(roamingSeat.CanAttemptFollow) == "function"
+            and roamingSeat.CanAttemptFollow(record, live, at)
+        then
+            if FollowSeatPolicy and type(FollowSeatPolicy.MarkScanAttempt) == "function" then
+                FollowSeatPolicy.MarkScanAttempt(record, at)
+            end
+            local seat = roamingSeat.FindCandidate(record, live, {
+                radius = FollowSeatPolicy and FollowSeatPolicy.SEARCH_RADIUS or 4,
+                furnitureOnly = true,
+            })
+            if seat and seat.resource and seat.target then
+                contexts["ad.rest_seat"] = {
+                    kind = "roaming_seat",
+                    ownerKind = "follow",
                     candidate = seat,
                     x = tonumber(seat.target.x) or record.x,
                     y = tonumber(seat.target.y) or record.y,

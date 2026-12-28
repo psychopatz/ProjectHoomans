@@ -200,6 +200,65 @@ function Internal.RegisterSocialSpeechActs()
         0.96,
         74
     )
+
+    -- Free-text social affection requests (in-person Puppet Opera kiss/hug).
+    local kissPhrases = {
+        { id = "pnc.social.kiss.lets_apos", tokens = { "let's", "kiss" } },
+        { id = "pnc.social.kiss.lets", tokens = { "let", "us", "kiss" } },
+        { id = "pnc.social.kiss.lets_short", tokens = { "lets", "kiss" } },
+        { id = "pnc.social.kiss.me", tokens = { "kiss", "me" } },
+        { id = "pnc.social.kiss.can_i", tokens = { "can", "i", "kiss", "you" } },
+        { id = "pnc.social.kiss.may_i", tokens = { "may", "i", "kiss", "you" } },
+        { id = "pnc.social.kiss.give_me", tokens = { "give", "me", "a", "kiss" } },
+        { id = "pnc.social.kiss.want_to", tokens = { "i", "want", "to", "kiss", "you" } },
+        { id = "pnc.social.kiss.come_here", tokens = { "come", "here", "and", "kiss", "me" } },
+        { id = "pnc.social.kiss.let_me", tokens = { "let", "me", "kiss", "you" } },
+    }
+    for i = 1, #kissPhrases do
+        local p = kissPhrases[i]
+        registerPattern(
+            p.id,
+            p.tokens,
+            {
+                intent = "REQUEST",
+                speechAct = "REQUEST",
+                action = "SOCIAL_KISS",
+                subject = "SOCIAL_KISS",
+                topic = "relationship",
+            },
+            0.96,
+            82
+        )
+    end
+
+    local hugPhrases = {
+        { id = "pnc.social.hug.lets_apos", tokens = { "let's", "hug" } },
+        { id = "pnc.social.hug.lets", tokens = { "let", "us", "hug" } },
+        { id = "pnc.social.hug.lets_short", tokens = { "lets", "hug" } },
+        { id = "pnc.social.hug.me", tokens = { "hug", "me" } },
+        { id = "pnc.social.hug.can_i", tokens = { "can", "i", "hug", "you" } },
+        { id = "pnc.social.hug.give_me", tokens = { "give", "me", "a", "hug" } },
+        { id = "pnc.social.hug.need_a", tokens = { "i", "need", "a", "hug" } },
+        { id = "pnc.social.hug.want_a", tokens = { "i", "want", "a", "hug" } },
+        { id = "pnc.social.hug.come_here", tokens = { "come", "here", "and", "hug", "me" } },
+        { id = "pnc.social.hug.let_me", tokens = { "let", "me", "hug", "you" } },
+    }
+    for i = 1, #hugPhrases do
+        local p = hugPhrases[i]
+        registerPattern(
+            p.id,
+            p.tokens,
+            {
+                intent = "REQUEST",
+                speechAct = "REQUEST",
+                action = "SOCIAL_HUG",
+                subject = "SOCIAL_HUG",
+                topic = "relationship",
+            },
+            0.96,
+            82
+        )
+    end
 end
 
 return Internal
