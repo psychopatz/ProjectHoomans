@@ -1,8 +1,8 @@
 # Progress: Unified N-Actor Conversation, Self-Registering Lexicon, World-Perspective & Beat Bridge Foundation
 
 ## Status
-- **Current State:** `IN PROGRESS - F1-F3 COMPLETE, STARTING F4`
-- **Active Next Chunk:** **Phase `F4`** — Proof Pack #2 (`survival_slang_en.json` -> `SurvivalSlangLexicon_EN.lua` + `SurvivalSlangAnnotator.lua`), `eval_suites/multi_actor_group.json`, and read-only `LEGACY_AUDIT.md`.
+- **Current State:** `IN PROGRESS - F1-F4 COMPLETE, STARTING F5`
+- **Active Next Chunk:** **Phase `F5`** — Core `EventBeatRegistry`, `WorkingMemory` overhead-beat fields, PH beat/callout bridge + player-relative directional bearings + `MedicalRescue` pure-data pool parity, `convo_sandbox --beat`, and final cross-repo closure.
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -32,5 +32,5 @@
 - [x] **`F1`** (`psychopatzCore`): `LexiconRegistry.RegisterDomain`, `Parser.RegisterPragmaticAnnotator`, `LoadBuiltins.lua`, schema-driven compact/auto-sharded `compile_lexicon.py` (+ 1993 Knox curation: `458 -> 363` entries, `442.1 KB` pack RAM delta, `72/72` NLU eval, `29/29` social_conversation, `18/18` tier0), coreference-safe `ParseCacheKey`, synthetic 2nd-domain extensibility test + local commit.
 - [x] **`F2`** (`psychopatzCore`): Unified Core `ConversationFloor` (`MAX_PARTICIPANTS = 6`, 1 primary + 0-1 bystander 1-hop cap, retired orphaned `DialogueCircle.lua`), `BindTurnTokens` over `EpistemicReference`, `social.patience.exhausted` + `Atmosphere.IsSmallTalkIntent` + `ConvoAtmosphere`/`ConvoHooks` live session wiring, `unified_convo_foundation_test.lua` (`30/30` social_conversation, `18/18` tier0) + local commit.
 - [x] **`F3`** (`ProjectHoomans` + `DynamicTrading` verify): Folded PH `GroupFloor.lua` onto Core `ConversationFloor`, replaced chorus fanout + 1x shared player/world context snapshot per submit, wired live `WorkingMemory` + `groupFloor` + exhausted-patience small-talk cutoff into `Input_Lifecycle_Submission_Single_Interpretation.lua`, added `multi_actor_floor_and_patience_test.lua` (`animation_choreography` 7/7, `mp_server_file_guard` 1/1, `tier0` 18/18, DT `dt_standalone` 26/26 & `dt_expanded` 26/26) + local commit.
-- [ ] **`F4`** (`psychopatzCore` -> `ProjectHoomans`): Proof Pack #2 `survival_slang_en.json` -> `SurvivalSlangLexicon_EN.lua` (zero Core edits), `eval_suites/multi_actor_group.json`, read-only `LEGACY_AUDIT.md` retirement manifest (`Conversation/Blocks/` & `PNC_DialogueMicroBeatDirector`), verification + local commits.
+- [x] **`F4`** (`psychopatzCore` -> `ProjectHoomans`): Proof Pack #2 `survival_slang_en.json` -> `SurvivalSlangLexicon_EN.lua` (32 entries, 0 collisions, zero Core parser edits) + self-registering `SurvivalSlangAnnotator.lua`, `eval_suites/multi_actor_group.json` (`78/78` NLU eval, `0/4` OOD FP, `0` strict audit findings), read-only `LEGACY_AUDIT.md` (11 KEEP / 8 RETIRE) + local commits.
 - [ ] **`F5`** (All 3 Repos): Core `EventBeatRegistry` (`PC_Registry`), Beat -> `WorkingMemory` + `PsychopatzCore.Gossip` continuity, `BuildDynamicResponderResolver` -> `ConversationFloor`, player-relative directional bearing (`< 0.002 ms`), migrate `MedicalRescue` inline strings to pure-data `Dialogue` pools, `convo_sandbox --beat` injection, full cross-repo verification + final closure (`READY FOR USER LIVE TEST`).
