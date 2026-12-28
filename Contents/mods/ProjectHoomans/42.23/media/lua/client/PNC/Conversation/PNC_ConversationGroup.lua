@@ -85,6 +85,8 @@ function Group:AddressedIDs(result, rawText)
     local count = 0
     for _ in pairs(addressed) do count = count + 1 end
     if count > 0 then return addressed end
+    -- Skip duplicate raw name scan when Core GroupAddressing already resolved scope.
+    if ext and type(ext.addressing) == "table" then return addressed end
 
     local normalized = normalizedName(rawText, self.entityResolver)
     if normalized == "" then return addressed end
@@ -248,9 +250,18 @@ function Group:Submit(value, part)
     end
     local prevParticipants = primary.spec and primary.spec.context
         and primary.spec.context.groupParticipants or nil
+    local prevWM = primary.spec and primary.spec.context and primary.spec.context.workingMemory or nil
+    local prevFloor = primary.spec and primary.spec.context and primary.spec.context.groupFloor or nil
+    local wm = self:GetWorkingMemory()
+    local CoreFloor = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConversationFloor or nil
     if primary.spec and type(primary.spec.context) == "table" then
         primary.spec.context.groupParticipants = participants
+        primary.spec.context.workingMemory = wm
+        primary.spec.context.groupFloor = CoreFloor and CoreFloor.Get(self.id) or nil
     end
+    -- Build the shared player/world context snapshot ONCE per submit (reused across all members).
+    self._sharedTurnSnapshot = (type(internal.ShallowContext) == "function")
+        and internal.ShallowContext(primary) or nil
     primary.semanticRequestID = self:RequestID(
         tostring(primary.spec and primary.spec.npcID or "primary")
     )
@@ -259,8 +270,11 @@ function Group:Submit(value, part)
     primary.semanticRequestID = nil
     if primary.spec and type(primary.spec.context) == "table" then
         primary.spec.context.groupParticipants = prevParticipants
+        primary.spec.context.workingMemory = prevWM
+        primary.spec.context.groupFloor = prevFloor
     end
     if not ok then
+        self._sharedTurnSnapshot = nil
         self.submitting = false
         audit(self, "semantic.group.submit_failed", {
             groupID = self.id,
@@ -296,8 +310,23 @@ function Group:Submit(value, part)
             self:Fanout(value, primaryResult)
         end
     end
+    self._sharedTurnSnapshot = nil
     self.submitting = false
     return accepted, reason
+end
+
+function Group:GetWorkingMemory()
+    if self.workingMemory == nil then
+        local WM = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+        if not WM then
+            local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzConvoWorkingMemory")
+            WM = (ok and type(mod) == "table") and mod or nil
+        end
+        if WM and type(WM.New) == "function" then
+            self.workingMemory = WM.New()
+        end
+    end
+    return self.workingMemory
 end
 
 function Group:SubmitSemanticNavigationFrame(frame, value)

@@ -134,6 +134,7 @@
     ],
     "semantics_convo_engine": [
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
@@ -396,6 +397,9 @@
     "ConversationDirector = {\n            EvaluateCandidate = function() return true end,\n            SelectSuggestionForNPC = function() return { speechAct = ": [
       "tests/domains/health_medical/health_medical_charlie_test.lua"
     ],
+    "ConversationFloor": [
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
+    ],
     "ConversationSwitchAndFarewell": [
       "tests/domains/presence_body/presence_body_hotel_test.lua"
     ],
@@ -417,6 +421,7 @@
     "Dialogue": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
@@ -483,7 +488,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
     ],
     "GroupFloor": [
-      "tests/domains/factions_communities/factions_communities_bravo_test.lua"
+      "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
     ],
     "Handle(": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
@@ -548,6 +554,9 @@
     ],
     "Load()\n        local loadedAlice = makePlayer(": [
       "tests/domains/presence_body/presence_body_golf_test.lua"
+    ],
+    "LoadBuiltins": [
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
     ],
     "LoadFile(": [
       "tests/domains/presence_body/presence_body_kilo_test.lua"
@@ -2067,6 +2076,9 @@
     "Policy_IntentBranch": [
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
     ],
+    "ProfanityPragmatics": [
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
+    ],
     "Project(": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
@@ -2250,9 +2262,15 @@
     "PsychopatzConversationText": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
+    "PsychopatzConvoAtmosphere": [
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
+    ],
     "PsychopatzConvoHooks": [
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+    ],
+    "PsychopatzConvoWorkingMemory": [
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
     ],
     "PsychopatzCore": [
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
@@ -3148,6 +3166,7 @@
       "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
@@ -3369,6 +3388,9 @@
     ],
     "social_acts": [
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
+    ],
+    "social_patience": [
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
     ],
     "social_profanity": [
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
@@ -7260,6 +7282,13 @@
         "end": 3936
       }
     ],
+    "live_working_memory_coreference_he_is_an_idiot": [
+      {
+        "file": "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
+        "start": 55,
+        "end": 69
+      }
+    ],
     "living_corridor_and_economy": [
       {
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -8793,6 +8822,13 @@
         "end": 46
       }
     ],
+    "ph_group_floor_delegates_to_core_conversation_floor": [
+      {
+        "file": "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
+        "start": 14,
+        "end": 53
+      }
+    ],
     "phase0_hotfixes": [
       {
         "file": "tests/domains/presence_body/presence_body_golf_test.lua",
@@ -9288,6 +9324,13 @@
         "file": "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
         "start": 34,
         "end": 72
+      }
+    ],
+    "rain_exhausted_patience_declines_small_talk_allows_follow": [
+      {
+        "file": "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
+        "start": 71,
+        "end": 88
       }
     ],
     "ranged_and_shove_freeze_invariants": [

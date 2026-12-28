@@ -59,6 +59,81 @@ function Group:Fanout(value, primaryResult)
     end
 
     local primaryMember = self:MemberForHost(primary)
+    local floor = PNC.ConvoEngine and PNC.ConvoEngine.GroupFloor
+        or (PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConversationFloor)
+    local ir = primaryResult.ir
+    local ext = type(ir.extensions) == "table" and ir.extensions or {}
+    local addressing = ext.audienceScope or ext.addressing or nil
+    local membersByID = {}
+    local floorParticipants = {}
+    for index = 1, #self.members do
+        local member = self.members[index]
+        if member and member.id ~= nil then
+            local mid = tostring(member.id)
+            membersByID[mid] = member
+            local host = member.host
+            local ctx = host and host.spec and host.spec.context or {}
+            floorParticipants[#floorParticipants + 1] = {
+                id = member.id,
+                name = member.name,
+                firstName = member.firstName,
+                alive = member.alive ~= false,
+                orderKind = ctx.orderKind,
+                socialStyle = ctx.socialStyle,
+                isInjured = ctx.isInjured == true or ctx.injured == true,
+                moodPrimary = ctx.moodPrimary,
+                personality = ctx.personality,
+                relationships = ctx.relationships,
+                npcAnnoyed = ctx.npcAnnoyed == true,
+                npcFedUp = ctx.npcFedUp == true,
+            }
+        end
+    end
+
+    if floor and type(floor.ResolveTurn) == "function" then
+        local resolved = floor.ResolveTurn(self.id, floorParticipants, {
+            intent = ir.intent or ir.speechAct,
+            action = decision.action or ir.action,
+            subject = ir.subject,
+            outcome = decision.outcome,
+        }, addressing)
+        local primaryID = primaryMember and tostring(primaryMember.id) or ""
+        local interjector = resolved and resolved.interjector or nil
+        local interjectorID = interjector and tostring(interjector.id or "") or ""
+        local cmdTargets = {}
+        local rawTargets = resolved and (resolved.commandTargetIDs or resolved.executors) or {}
+        for i = 1, #rawTargets do
+            cmdTargets[tostring(rawTargets[i])] = true
+        end
+
+        local queued = (primaryMember and (primaryID == tostring(resolved.primaryID or ""))) and 1 or 0
+        for mid, member in pairs(membersByID) do
+            local host = member.host
+            if host ~= primary then
+                local needsCommand = cmdTargets[mid] == true
+                local isInterjector = (interjectorID ~= "" and mid == interjectorID)
+                if needsCommand or isInterjector then
+                    queued = queued + dispatch.Process(self, value, primaryResult, member, {
+                        suppressDialogue = not isInterjector,
+                        interjection = isInterjector and interjector or nil,
+                    })
+                end
+            end
+        end
+        if primaryMember and type(floor.RecordTurn) == "function" then
+            floor.RecordTurn(self.id, {
+                speakerID = primaryMember.id,
+                speakerName = primaryMember.name,
+                intent = ir.intent or ir.speechAct,
+                action = decision.action or ir.action,
+                subject = ir.subject,
+                outcome = decision.outcome,
+            })
+        end
+        if self.activeTurn then self.activeTurn.responseCount = queued end
+        return queued
+    end
+
     local queued = primaryMember
         and self:ShouldRespond(primaryMember, primaryResult, value) and 1
         or 0

@@ -88,12 +88,25 @@ function Internal.InterpretSingleSubmission(view, prepared)
             prepared.semanticFrame = semanticFrame
         end
     end
+    local wm = (type(context) == "table" and context.workingMemory)
+        or (view.groupConversation and type(view.groupConversation.GetWorkingMemory) == "function" and view.groupConversation:GetWorkingMemory())
+        or (view.session and view.session._workingMemory)
+        or nil
+    if wm == nil and view.session then
+        local WMMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+        if WMMod and type(WMMod.New) == "function" then
+            wm = WMMod.New()
+            view.session._workingMemory = wm
+        end
+    end
     local options = {
         timestamp = Internal.Now(),
         groupParticipants = type(context) == "table"
             and type(context.groupParticipants) == "table"
             and #context.groupParticipants > 0
             and context.groupParticipants or nil,
+        workingMemory = wm,
+        groupFloor = type(context) == "table" and context.groupFloor or nil,
     }
     local preview
     if semanticFrame then
@@ -136,6 +149,43 @@ function Internal.InterpretSingleSubmission(view, prepared)
     end
     if preview.accepted ~= true then
         return rejected(view, value, preview.reason)
+    end
+
+    -- Track mentioned actor/topic in RAM-only WorkingMemory for 3rd-person coreference.
+    if wm and type(preview.ir) == "table" then
+        local targetName = (type(preview.ir.target) == "table" and (preview.ir.target.name or preview.ir.target.displayName))
+            or (type(preview.ir.slots) == "table" and type(preview.ir.slots.targetName) == "table" and preview.ir.slots.targetName.value)
+            or nil
+        if type(targetName) == "string" and targetName ~= "" then
+            wm.lastActorName = targetName
+        end
+        if preview.ir.subject ~= nil and tostring(preview.ir.subject) ~= "" then
+            wm.lastTopic = tostring(preview.ir.subject)
+        end
+    end
+
+    -- World-perspective patience cutoff: politely decline routine small talk when
+    -- exhausted in rain/cold/injury/watch while keeping urgent commands/trade/medical open.
+    local Atmo = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConvoAtmosphere or nil
+    if Atmo and type(Atmo.TickTurn) == "function" and type(Atmo.IsSmallTalkIntent) == "function" and view.session then
+        if not view.session._atmospherePatience and type(Atmo.NewPatience) == "function" then
+            view.session._atmospherePatience = Atmo.NewPatience(context and context.actor or nil, context)
+        end
+        local pTick = view.session._atmospherePatience
+            and Atmo.TickTurn(view.session._atmospherePatience, context and context.actor or nil, context, { isRepeat = false })
+            or nil
+        if pTick and pTick.level == "exhausted" and Atmo.IsSmallTalkIntent(preview.ir) then
+            pcall(require, "PsychopatzCore/Dialogue/Social/social_patience")
+            local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+            local refusal = (dlg and type(dlg.Select) == "function")
+                and dlg.Select("social.patience.exhausted", context or {})
+                or "I've got a lot on my plate - let's pick up the chatting later."
+            preview.decision = type(preview.decision) == "table" and preview.decision or {}
+            preview.decision.branch = "PATIENCE_EXHAUSTED"
+            preview.decision.closeConversation = true
+            preview.decision.responseText = refusal
+            preview.decision.route = "patience_cutoff"
+        end
     end
 
     -- Recover only a bounded, question-shaped no-match when the current

@@ -15,7 +15,8 @@ if not cloneIR or not runtimeNow or not audit then
     return Dispatch
 end
 
-function Dispatch.Process(group, value, primaryResult, member)
+function Dispatch.Process(group, value, primaryResult, member, dispatchOpts)
+    dispatchOpts = type(dispatchOpts) == "table" and dispatchOpts or {}
     local input = group.dialogueInput
     local internal = input and input.Internal or nil
     local host = member.host
@@ -27,7 +28,31 @@ function Dispatch.Process(group, value, primaryResult, member)
         if not router or type(router.ProcessIR) ~= "function" then
             error("group_member_router_unavailable")
         end
-        local context = internal.ShallowContext(host)
+        -- Reuse the single shared player/world context snapshot built once per submit
+        -- instead of re-querying Java world/player state for every group member.
+        local context = {}
+        local shared = group._sharedTurnSnapshot
+        if type(shared) == "table" then
+            for k, v in pairs(shared) do context[k] = v end
+        else
+            context = internal.ShallowContext(host)
+        end
+        if dispatchOpts.interjection and type(dispatchOpts.interjection.context) == "table" then
+            for k, v in pairs(dispatchOpts.interjection.context) do
+                context[k] = v
+            end
+        end
+        local ConvoEngine = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+        if ConvoEngine and type(ConvoEngine.BindTurnTokens) == "function" then
+            local observer = { id = member.id, name = member.name, relationships = context.relationships }
+            context.tokens = ConvoEngine.BindTurnTokens(
+                observer,
+                observer,
+                group.player and { id = "player", isPlayer = true, name = "you" } or nil,
+                primaryResult.target or nil,
+                context.tokens
+            )
+        end
         local options = {
             timestamp = internal.Now and internal.Now() or runtimeNow(),
             groupID = group.id,
@@ -49,7 +74,7 @@ function Dispatch.Process(group, value, primaryResult, member)
             if internal.DispatchAction then
                 actionResult = internal.DispatchAction(host, result, value)
             end
-            if internal.QueueDeterministicResponse then
+            if dispatchOpts.suppressDialogue ~= true and internal.QueueDeterministicResponse then
                 local responseQueued =
                     internal.QueueDeterministicResponse(
                     host, value, result, actionResult, {
@@ -61,6 +86,7 @@ function Dispatch.Process(group, value, primaryResult, member)
                         groupID = group.id,
                         groupTurnID = group.activeTurn
                             and group.activeTurn.id,
+                        interjection = dispatchOpts.interjection,
                     }
                 )
                 if responseQueued == true then queued = queued + 1 end
