@@ -7,38 +7,30 @@ PNC = PNC or {}
 PNC.NameplateDialoguePromptIndicator = PNC.NameplateDialoguePromptIndicator or {}
 
 local Indicator = PNC.NameplateDialoguePromptIndicator
-local TEXTURE_PATHS_BY_KIND = {
-    affection = {
-        "media/ui/emotes/thankyou.png",
-        "media/ui/emotes/comehere.png",
-        "media/ui/emotes/insult.png",
-    },
-    social = {
-        "media/ui/emotes/wavehello.png",
-        "media/ui/emotes/insult.png",
-    },
-    tactical = {
-        "media/ui/emotes/insult.png",
-    },
-}
 local PROMPT_TEXTURE_PATH = "media/ui/emotes/insult.png"
+local TARGET_ICON_SIZE = 22
 local TEXTURE_CACHE = {}
 
-function Indicator.ResolveTexturePath(promptKind)
-    local kind = string.lower(tostring(promptKind or "tactical"))
-    local chain = TEXTURE_PATHS_BY_KIND[kind] or TEXTURE_PATHS_BY_KIND.tactical
+function Indicator.ResolveTexturePath(_promptKind)
     if type(getTexture) == "function" then
-        for i = 1, #chain do
-            local path = chain[i]
-            local tex = TEXTURE_CACHE[path]
-            if tex == nil then
-                tex = getTexture(path) or false
-                TEXTURE_CACHE[path] = tex
-            end
-            if tex then return path, tex end
+        local tex = TEXTURE_CACHE[PROMPT_TEXTURE_PATH]
+        if tex == nil then
+            tex = getTexture(PROMPT_TEXTURE_PATH) or false
+            TEXTURE_CACHE[PROMPT_TEXTURE_PATH] = tex
         end
+        if tex then return PROMPT_TEXTURE_PATH, tex end
     end
-    return chain[1] or PROMPT_TEXTURE_PATH, nil
+    return PROMPT_TEXTURE_PATH, nil
+end
+
+function Indicator.ComputeDrawSize(rawWidth, rawHeight, zoom)
+    local w = math.max(1, tonumber(rawWidth) or TARGET_ICON_SIZE)
+    local h = math.max(1, tonumber(rawHeight) or TARGET_ICON_SIZE)
+    local z = tonumber(zoom) or 1
+    if z <= 0 then z = 1 end
+    local maxDim = math.max(w, h)
+    local scale = math.min(1.0, (TARGET_ICON_SIZE / maxDim) / math.max(0.75, math.min(1.5, z)))
+    return math.max(12, math.floor(w * scale + 0.5)), math.max(12, math.floor(h * scale + 0.5))
 end
 
 local function resolveTexture(promptKind)
@@ -124,12 +116,13 @@ function Indicator.Render(manager)
         if zoom <= 0 then zoom = 1 end
     end
     local alpha = body.getAlpha and body:getAlpha(playerIndex) or 1
+    local drawW, drawH = Indicator.ComputeDrawSize(width, height, zoom)
     manager:drawTextureScaled(
         texture,
-        screenX - (width / 2),
-        screenY - (140 / zoom) - height,
-        width,
-        height,
+        screenX - (drawW / 2),
+        screenY - (128 / zoom) - drawH,
+        drawW,
+        drawH,
         alpha,
         1,
         1,
@@ -139,5 +132,6 @@ function Indicator.Render(manager)
 end
 
 Indicator.TEXTURE_PATH = PROMPT_TEXTURE_PATH
+Indicator.TARGET_ICON_SIZE = TARGET_ICON_SIZE
 
 return Indicator

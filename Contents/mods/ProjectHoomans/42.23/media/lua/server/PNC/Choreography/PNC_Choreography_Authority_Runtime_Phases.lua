@@ -29,7 +29,12 @@ local pumpNPCAnimationTimeline = Internal.pumpNPCAnimationTimeline
 local function moveToFacing(session, timestamp)
     for _, actor in pairs(session.actors or {}) do
         if actor.kind == "nearby_live_npc" then
-            if actor.movementOwned then NPCMovement.Release(session, actor) end
+            -- Keep choreography movement ownership held through FACING so normal
+            -- NPC/FollowOwner pathing cannot resume and walk the NPC in circles
+            -- while waiting for the partner to finish facing.
+            if actor.movementOwned and NPCMovement.HoldForFacing then
+                NPCMovement.HoldForFacing(session, actor)
+            end
         end
         actor.state = "facing"
         actor.lastReason = "movement_barrier_complete"
@@ -74,6 +79,9 @@ local function prepareBeat(session, timestamp)
     session.beatStartedBy = {}
     session.beatFinishedBy = {}
     for _, actor in pairs(session.actors or {}) do
+        if actor.kind == "nearby_live_npc" and actor.movementOwned then
+            NPCMovement.Release(session, actor)
+        end
         actor.animationStartedAt = nil
         actor.animationOwned = false
         actor.timelineStartedAt = nil
@@ -201,6 +209,9 @@ local function pumpFacing(session, timestamp)
                 if not point then
                     return false, "npc_facing_target_unavailable:"
                         .. tostring(actorID)
+                end
+                if NPCMovement and NPCMovement.HoldForFacing then
+                    NPCMovement.HoldForFacing(session, actor)
                 end
                 actor.body:faceLocation(point.x, point.y)
                 actor.facing = Anchors.IsFacing(actor.body, target, 0.70)

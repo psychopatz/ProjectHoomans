@@ -219,7 +219,27 @@ function InlineChat.Open(binding)
         State.mode or Config.DEFAULT_MODE or Config.MODE_NEARBY
     )
     State.scope = Resolver.NormalizeScope(State.scope or Config.SCOPE_COLONISTS)
-    local resolved = Targets.ResolveRecipients(player)
+    -- When an NPC has a live, unexpired overhead trigger prompt (CombatResponseSurface.active),
+    -- automatically switch TALK TO into single-target mode exclusively locked onto that NPC.
+    local surface = PNC.ConvoEngine and PNC.ConvoEngine.CombatResponseSurface or nil
+    local activePrompt = surface and surface.active or nil
+    local activeOfferNpcID = type(activePrompt) == "table"
+        and type(activePrompt.rows) == "table"
+        and #activePrompt.rows > 0
+        and tostring(activePrompt.npcID or "") or ""
+    local now = (PNC.Core and PNC.Core.Now and PNC.Core.Now())
+        or (getTimeInMillis and getTimeInMillis()) or 0
+    local offerExpiresAt = type(activePrompt) == "table" and tonumber(activePrompt.expiresAt) or 0
+    local hasActiveOfferPrompt = activeOfferNpcID ~= ""
+        and (offerExpiresAt == 0 or now < offerExpiresAt)
+    if hasActiveOfferPrompt then
+        State.mode = Config.MODE_NEAREST
+        State.targetID = nil
+    end
+    local resolved = Targets.ResolveRecipients(player, hasActiveOfferPrompt and {
+        mode = Config.MODE_NEAREST,
+        preferActivePrompt = true,
+    } or nil)
     local candidate = resolved and resolved.primary
     if not candidate then
         return reject("no_primary_target",

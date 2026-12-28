@@ -179,10 +179,11 @@ function Targets.ResolveRecipients(player, options)
         if social and social.target then resolved = social end
     end
     local primary = resolved.target
-    -- If CombatResponseSurface has a live, unexpired overhead prompt (e.g. Mom's "/"
-    -- affection offer) and the player opened "/" fresh without manually cycling targets,
-    -- prefer that offering NPC as primary if they are in range.
-    if not options.cycleNearest and not State.targetID then
+    local lockedToOffer = false
+    -- If CombatResponseSurface has a live, unexpired overhead trigger prompt and
+    -- the player is not manually cycling targets, lock exclusively onto that
+    -- offering NPC (single-target highlight & pills) if they are in range.
+    if not options.cycleNearest and (not State.targetID or options.preferActivePrompt == true) then
         local surface = PNC.ConvoEngine and PNC.ConvoEngine.CombatResponseSurface or nil
         local active = surface and surface.active or nil
         local offerNpcID = type(active) == "table" and tostring(active.npcID or "") or ""
@@ -203,13 +204,25 @@ function Targets.ResolveRecipients(player, options)
                         break
                     end
                 end
+                if not foundOfferTarget and Config.SCOPE_SOCIAL and (resolved.scope or scope) ~= Config.SCOPE_SOCIAL then
+                    local socialPool = Resolver.CollectNearbyTargets(player, nil, Config.SCOPE_SOCIAL) or {}
+                    for _, candidate in ipairs(socialPool) do
+                        if tostring(candidate.id) == offerNpcID then
+                            foundOfferTarget = candidate
+                            break
+                        end
+                    end
+                end
             end
             if foundOfferTarget then
                 primary = foundOfferTarget
+                mode = Config.MODE_NEAREST
+                resolved.targets = { primary }
+                lockedToOffer = true
             end
         end
     end
-    if State.targetID and not options.cycleNearest and not options.selectClosest then
+    if not lockedToOffer and State.targetID and not options.cycleNearest and not options.selectClosest then
         local candidates = resolved.targets
         if mode == Config.MODE_NEAREST and #candidates == 0 then
             candidates = Resolver.CollectNearbyTargets(player, nil, scope)

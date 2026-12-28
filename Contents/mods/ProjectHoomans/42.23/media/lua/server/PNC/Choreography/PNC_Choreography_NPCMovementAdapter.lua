@@ -103,9 +103,29 @@ local function holdArrivedBody(session, record, body)
             }
         MoveIntent.Hold(record, "choreography_arrived", owner)
     end
-    if body and body.setPath2 then
-        body:setPath2(nil)
+    if body then
+        if body.setPath2 then body:setPath2(nil) end
+        if body.getPathFindBehavior2 then
+            local pfb = body:getPathFindBehavior2()
+            if pfb and pfb.cancel then pfb:cancel() end
+            if pfb and pfb.reset then pfb:reset() end
+        end
+        if body.setMoving then body:setMoving(false) end
+        if body.setTarget then body:setTarget(nil) end
     end
+end
+
+function Adapter.HoldForFacing(session, actor)
+    if type(session) ~= "table" or type(actor) ~= "table" then return false end
+    local record = actor.record
+    local body = actor.body
+    if not record or not body then return false end
+    holdArrivedBody(session, record, body)
+    if actor.target and Anchors and Anchors.IsAt and not Anchors.IsAt(body, actor.target, 0.15) then
+        local target = targetPoint(actor.target)
+        if target then snapBodyToTarget(record, body, target) end
+    end
+    return true
 end
 
 function Adapter.Start(session, actor)
@@ -238,6 +258,11 @@ function Adapter.Start(session, actor)
             then
                 participant.body:setCollidable(false)
                 participant.collisionDisabled = true
+            end
+            if participant and participant.kind == "nearby_live_npc"
+                and participant.body and participant.body.setTarget
+            then
+                participant.body:setTarget(nil)
             end
         end
     end

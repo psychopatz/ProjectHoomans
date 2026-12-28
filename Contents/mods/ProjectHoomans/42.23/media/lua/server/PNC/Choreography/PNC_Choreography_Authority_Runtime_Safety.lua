@@ -42,6 +42,11 @@ local HARD_INTERRUPT_NPC_STATES = {
 
 local SOCIAL_THREAT_RADIUS = 4.5
 
+local function isSocialAffectionSession(session)
+    local bpID = session and tostring(session.blueprintId or "") or ""
+    return bpID:sub(1, 7) == "social."
+end
+
 local function isCarrySession(session)
     local bpID = session and tostring(session.blueprintId or "") or ""
     return string.find(string.lower(bpID), "carry", 1, true) ~= nil
@@ -216,8 +221,18 @@ local function activeSafety(session, timestamp)
             local actionState = Internal.npcActionState(actor.body)
             local allowedDowned = actor.allowIncapacitated == true
                 and DOWNED_ACTION_STATES[actionState] == true
+            local benignSocialLunge = actionState == "lunge"
+                and isSocialAffectionSession(session)
+                and (session.phase == Opera.Phases.ACQUIRING
+                    or session.phase == Opera.Phases.MOVING
+                    or session.phase == Opera.Phases.FACING)
+                and actor.record and actor.record.alive ~= false
+                and (not actor.record.health or actor.record.health.state == nil or actor.record.health.state == "normal")
+            if benignSocialLunge and actor.body and actor.body.setTarget then
+                actor.body:setTarget(nil)
+            end
             local isHardInterrupt = HARD_INTERRUPT_NPC_STATES[actionState] == true
-            if isHardInterrupt and not allowedDowned then
+            if isHardInterrupt and not allowedDowned and not benignSocialLunge then
                 -- Never let npcAnimation.IsOwned mask injury/stagger/fall/knockdown/combat states.
                 return false, actorFailureReason(
                     "npc_action_state_interrupted",
@@ -229,6 +244,7 @@ local function activeSafety(session, timestamp)
                 and npcAnimation.IsOwned(actor.body, session.sessionId)
             if unsafeNPCActionState(actor.body)
                 and not allowedDowned
+                and not benignSocialLunge
                 and not ownedBumpOnly
                 and not managedBumpCanBeReleased(actor.body)
                 and not traversalOwned

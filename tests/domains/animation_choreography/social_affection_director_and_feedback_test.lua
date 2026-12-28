@@ -317,10 +317,13 @@ T.suite("animation_choreography.social_affection_director_and_feedback", functio
         })
         T.equal(okGroupOffer, true, "Group camp (#calm == 6) still triggers NPC->Player affection offer")
 
-        -- Nameplate indicator maps promptKind to verified B42 textures
-        T.equal(Indicator.ResolveTexturePath("affection"), "media/ui/emotes/thankyou.png", "affection -> thankyou.png")
-        T.equal(Indicator.ResolveTexturePath("social"), "media/ui/emotes/wavehello.png", "social -> wavehello.png")
-        T.equal(Indicator.ResolveTexturePath("tactical"), "media/ui/emotes/insult.png", "tactical -> insult.png")
+        -- Nameplate indicator uses agnostic insult.png across all promptKinds and scales down cleanly
+        T.equal(Indicator.ResolveTexturePath("affection"), "media/ui/emotes/insult.png", "affection -> agnostic insult.png")
+        T.equal(Indicator.ResolveTexturePath("social"), "media/ui/emotes/insult.png", "social -> agnostic insult.png")
+        T.equal(Indicator.ResolveTexturePath("tactical"), "media/ui/emotes/insult.png", "tactical -> agnostic insult.png")
+        local drawW, drawH = Indicator.ComputeDrawSize(64, 64, 1.0)
+        T.equal(drawW, 22, "64px icon scales down to compact 22px width at 1x zoom")
+        T.equal(drawH, 22, "64px icon scales down to compact 22px height at 1x zoom")
 
         -- Walking > 7 tiles away cleanly closes offer with soft line
         player.x = 25
@@ -782,11 +785,41 @@ T.suite("animation_choreography.social_affection_director_and_feedback", functio
         PNC.Registry.LiveByID["sa6_dad"] = dadBody
         PNC.Registry.LiveByID["sa6_mom"] = momBody
         Surface.active = { npcID = "sa6_mom", expiresAt = 999999999999 }
-        InlineChat.State.targetID = nil
-        InlineChat.State.mode = "nearest"
-        local recips = Targets.ResolveRecipients(fakePlayer, { mode = "nearest" })
+        -- Even if State.mode was MODE_NEARBY and State.targetID previously pointed at Dad,
+        -- preferActivePrompt=true locks exclusively onto Mom ({ sa6_mom } only).
+        InlineChat.State.targetID = "sa6_dad"
+        InlineChat.State.mode = "nearby"
+        local recips = Targets.ResolveRecipients(fakePlayer, { mode = "nearest", preferActivePrompt = true })
         T.equal(recips and recips.primary and recips.primary.id, "sa6_mom",
-            "SA6: Targets.ResolveRecipients prefers active CombatResponseSurface offering NPC (Mom) over closer Dad")
+            "Targets.ResolveRecipients locks onto active CombatResponseSurface offering NPC (Mom) over stale Dad")
+        T.equal(recips and recips.targets and #recips.targets, 1,
+            "Active trigger prompt narrows recipients exclusively to that single offering NPC")
+
+        -- Verify PlayerMovement.Face snaps forwardDirection in-place for stationary Build 42 player
+        require("PNC/Core/Choreography/PNC_Choreography_Anchors")
+        package.preload["TimedActions/WalkToTimedAction"] = function() return true end
+        package.preload["TimedActions/ISTimedActionQueue"] = function() return true end
+        local PlayerMovement = require("PNC/Choreography/PNC_Choreography_PlayerMovementAdapter")
+        local fdX, fdY = 0, 1
+        local facedF = false
+        local stationaryPlayer = {
+            isDead = function() return false end,
+            isSeatedInVehicle = function() return false end,
+            getX = function() return 10.5 end,
+            getY = function() return 10.8 end,
+            getForwardDirection = function()
+                return { set = function(_, nx, ny) fdX, fdY = nx, ny end }
+            end,
+            setForwardDirection = function() end,
+            faceLocationF = function() facedF = true end,
+            faceLocation = function() end,
+        }
+        _G.getSpecificPlayer = function() return stationaryPlayer end
+        local okFace = PlayerMovement.Face({ worldX = 10.5, worldY = 10.4, z = 0 })
+        T.equal(okFace, true, "PlayerMovement.Face succeeds on stationary player")
+        T.equal(facedF, true, "PlayerMovement.Face uses faceLocationF when available")
+        T.truthy(fdY < -0.9, "PlayerMovement.Face snaps forwardDirection toward partner (fdY=" .. tostring(fdY) .. ")")
+        _G.getSpecificPlayer = function() return fakePlayer end
 
         Surface.ResetRuntime()
         Cadence.Reset()

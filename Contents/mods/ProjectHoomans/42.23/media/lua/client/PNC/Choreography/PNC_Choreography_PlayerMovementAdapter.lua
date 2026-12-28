@@ -270,13 +270,31 @@ function Adapter.Face(target)
     local body = player()
     local valid, reason = validPlayer(body)
     if not valid then return false, reason end
-    if not body.faceLocation then return false, "player_facing_api_unavailable" end
+    if not body.faceLocation and not body.faceLocationF then
+        return false, "player_facing_api_unavailable"
+    end
     local point = Anchors.WorldPoint(target)
     if not point then return false, "player_facing_target_unavailable" end
-    body:faceLocation(
-        point.x,
-        point.y
-    )
+    if body.faceLocationF then
+        body:faceLocationF(point.x, point.y)
+    elseif body.faceLocation then
+        body:faceLocation(point.x, point.y)
+    end
+    -- Stationary Build 42 players can ignore or slowly interpolate faceLocation
+    -- at sub-tile paired distances (< 0.8 tiles); update forwardDirection in-place
+    -- when available so the facing barrier completes deterministically.
+    if body.getX and body.getY and body.getForwardDirection and body.setForwardDirection then
+        local dx = point.x - (tonumber(body:getX()) or 0)
+        local dy = point.y - (tonumber(body:getY()) or 0)
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len >= 0.05 then
+            local fd = body:getForwardDirection()
+            if fd and fd.set then
+                fd:set(dx / len, dy / len)
+                body:setForwardDirection(fd)
+            end
+        end
+    end
     return true, "player_facing_requested"
 end
 
