@@ -110,6 +110,10 @@ function Internal.ApplyNPCKnowledgeSnapshot(snapshot, reason)
             return false
         end
         ClientState.npcKnowledge[npcID] = snapshot
+        local coreKC = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+        if coreKC and type(coreKC.ProjectFromExternal) == "function" then
+            pcall(coreKC.ProjectFromExternal, npcID, snapshot)
+        end
         if PNC.KnowledgePresentation
             and PNC.KnowledgePresentation.ShowLearnedFacts
         then

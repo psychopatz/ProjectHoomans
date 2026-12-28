@@ -57,7 +57,13 @@ end
 function Identity.GetKnowledge(npc)
     local id = normalizeID(npc)
     local state = clientState()
-    return id and state and state.npcKnowledge and state.npcKnowledge[id] or nil
+    local localSnap = id and state and state.npcKnowledge and state.npcKnowledge[id] or nil
+    if localSnap ~= nil then return localSnap end
+    local coreKC = PsychopatzCore and PsychopatzCore.ActorKnowledgeClient or nil
+    if id and coreKC and type(coreKC.Get) == "function" then
+        return coreKC.Get(id)
+    end
+    return nil
 end
 
 function Identity.GetFact(npc, descriptorID)

@@ -232,17 +232,37 @@ local function hasDescriptorFact(knowledge, descriptorID)
         return true
     end
     for _, category in ipairs(knowledge.categories or {}) do
-        for _, entry in ipairs(category.facts or category.entries or {}) do
-            if tostring(entry.id or entry.descriptorID or "") == descriptorID then
-                return true
+        if type(category) == "table" then
+            for _, list in ipairs({ category.descriptors, category.facts, category.entries }) do
+                if type(list) == "table" then
+                    for _, entry in ipairs(list) do
+                        if type(entry) == "table"
+                            and tostring(entry.descriptorID or entry.id or "") == descriptorID
+                            and (entry.status ~= nil or entry.value ~= nil)
+                        then
+                            return true
+                        end
+                    end
+                end
             end
         end
     end
     return false
 end
 
+local function coreFoundation()
+    local eng = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    if eng and type(eng.Foundation) == "table" then return eng.Foundation end
+    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/Foundation")
+    return (ok and type(mod) == "table") and mod or nil
+end
+
 function AboutYou.IsFacetKnown(context, facet)
     if type(facet) ~= "table" then return false end
+    local fnd = coreFoundation()
+    if fnd and type(fnd.IsFacetKnown) == "function" then
+        return fnd.IsFacetKnown(context, facet.facetKey, facet.descriptorID) == true
+    end
     context = type(context) == "table" and context or {}
     local knowledge = type(context.npcKnowledge) == "table" and context.npcKnowledge
         or type(context.knowledge) == "table" and context.knowledge

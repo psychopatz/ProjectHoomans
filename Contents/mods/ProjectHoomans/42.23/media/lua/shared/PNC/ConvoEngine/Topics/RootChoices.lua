@@ -126,6 +126,8 @@ function RootChoices.Register(options)
             speechAct = "QUESTION",
             topic = "identity",
             subject = "IDENTITY",
+            knowledgeFacet = "identity",
+            band = "identity",
             excludeRoles = { "hostile", "trader" },
             modes = { "in_person", "radio" },
             suggest = false,

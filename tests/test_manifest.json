@@ -51,6 +51,7 @@
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
@@ -311,6 +312,7 @@
       "tests/domains/presence_body/presence_body_charlie_test.lua"
     ],
     "AboutYouCatalog": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
     "Acknowledge({ ": [
@@ -393,6 +395,12 @@
     "ConvoSessionNLP": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
     ],
+    "CoreEmotions": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "CoreGestures": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "DTCommon_SemanticPack": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
@@ -413,6 +421,7 @@
     "DialogueStories": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
@@ -426,6 +435,9 @@
     ],
     "FindHuskEntry(legacyBody),\n            ": [
       "tests/domains/presence_body/presence_body_charlie_test.lua"
+    ],
+    "Foundation": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua"
     ],
     "GeneratedAffordanceProvider": [
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
@@ -755,6 +767,9 @@
     "PNC_Choreography_ConversationBridge": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
+    "PNC_Choreography_PlayerAnimationAdapter": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "PNC_Choreography_TriggerRegistry": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
@@ -978,6 +993,7 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
     ],
     "PNC_EntityRef": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
@@ -1375,6 +1391,7 @@
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PNC_RelationshipConstants": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
@@ -1395,6 +1412,7 @@
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_RelationshipService": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
     "PNC_RelationshipStates": [
@@ -2038,6 +2056,9 @@
     "PsychopatzActorJourney": [
       "tests/domains/factions_communities/factions_communities_alpha_test.lua"
     ],
+    "PsychopatzActorKnowledgeClient": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua"
+    ],
     "PsychopatzActorMonitorWindow": [
       "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
     ],
@@ -2078,6 +2099,9 @@
     "PsychopatzConversationChat_Layout": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
     ],
+    "PsychopatzConversationDangerGuard": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "PsychopatzConversationHost": [
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
@@ -2089,6 +2113,12 @@
       "tests/domains/presence_body/presence_body_delta_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "PsychopatzConversationRepeatHistory": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua"
+    ],
+    "PsychopatzConversationSession": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua"
     ],
     "PsychopatzConversationText": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
@@ -2201,6 +2231,9 @@
     ],
     "PsychopatzNameParts": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
+    ],
+    "PsychopatzPerceptionCache": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
     "PsychopatzPerformanceAnimations": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
@@ -2526,6 +2559,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "RootChoices": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
@@ -2561,6 +2595,9 @@
     "SocialProvider": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
+    "SocialReactions": [
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
     "Spawn({\n            id = ": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
     ],
@@ -2575,6 +2612,9 @@
     "StaticProvider": [
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "StaticProvider_Identity": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua"
     ],
     "Stimulus": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
@@ -2614,6 +2654,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "TopicRegistry": [
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
@@ -2897,6 +2938,7 @@
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
@@ -4110,6 +4152,13 @@
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
         "start": 914,
         "end": 1346
+      }
+    ],
+    "button_hiding_oncePerDay_invalidateKey_maxUses_and_knowledgeFacet": [
+      {
+        "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
+        "start": 441,
+        "end": 513
       }
     ],
     "bystander_ambush_hold_fire_and_intimidate_nerve_check": [
@@ -5750,6 +5799,13 @@
         "end": 150
       }
     ],
+    "enemy_proximity_and_danger_guard_teardown": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 443,
+        "end": 623
+      }
+    ],
     "engine_native_owner": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
@@ -6639,6 +6695,13 @@
         "end": 1386
       }
     ],
+    "inputbox_triggers_banish_branch_confirms_and_cancels_with_zero_bleed": [
+      {
+        "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
+        "start": 308,
+        "end": 379
+      }
+    ],
     "inventory_backpack_utilization": [
       {
         "file": "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
@@ -7087,6 +7150,13 @@
         "end": 4750
       }
     ],
+    "mandatory_crossroads_toll_and_surrender_mercy_inputbox_lock_and_failsafe": [
+      {
+        "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
+        "start": 381,
+        "end": 439
+      }
+    ],
     "manual_activity_commands": [
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
@@ -7176,6 +7246,13 @@
         "file": "tests/domains/companion_orders/starting_companion_budget_and_traits_test.lua",
         "start": 101,
         "end": 212
+      }
+    ],
+    "matrix_all_10_archetypes_x_channels_lander_purity": [
+      {
+        "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
+        "start": 180,
+        "end": 306
       }
     ],
     "media_xp_and_levelup_beats": [
@@ -7535,6 +7612,13 @@
         "end": 4184
       }
     ],
+    "named_vs_unnamed_npc_knowledge_unification_across_core_and_hoomans": [
+      {
+        "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
+        "start": 515,
+        "end": 601
+      }
+    ],
     "nameplate_debug": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
@@ -7708,6 +7792,13 @@
         "file": "tests/domains/conversation_director/conversation_director_charlie_test.lua",
         "start": 6,
         "end": 246
+      }
+    ],
+    "no_portrait_hijacking_core_and_social_reactions": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 265,
+        "end": 332
       }
     ],
     "non_companion_authority_blocks_command_and_companion_uses_ack_pool": [
@@ -7953,6 +8044,13 @@
         "file": "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
         "start": 975,
         "end": 1069
+      }
+    ],
+    "npc_damage_bite_incapacitation_and_unsafe_state_abort": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 625,
+        "end": 740
       }
     ],
     "npc_damage_commit": [
@@ -8973,8 +9071,8 @@
     "real_authority_e2e_conversation_bridge_and_lease_suspension": [
       {
         "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
-        "start": 78,
-        "end": 238
+        "start": 95,
+        "end": 263
       }
     ],
     "real_clothing_insulation_protects_npc_physiology_against_cold_and_rain": [
@@ -9295,8 +9393,8 @@
     "self_registering_presentation_animations_and_scenes": [
       {
         "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
-        "start": 50,
-        "end": 76
+        "start": 67,
+        "end": 93
       }
     ],
     "self_treatment": [
@@ -10265,6 +10363,13 @@
         "end": 316
       }
     ],
+    "server_admission_mp_trust_gate_and_handoff_timeout": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 742,
+        "end": 857
+      }
+    ],
     "server_authority_diagnostic_command_handler": [
       {
         "file": "tests/domains/presence_body/presence_body_india_test.lua",
@@ -11108,8 +11213,8 @@
     "trigger_registry_fail_closed_and_affinity_selection": [
       {
         "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
-        "start": 4,
-        "end": 48
+        "start": 21,
+        "end": 65
       }
     ],
     "turn_by_turn_pacing_combat_abort_and_non_fatal_shock_pause": [
@@ -11432,6 +11537,13 @@
         "file": "tests/domains/conversation_director/conversation_director_charlie_test.lua",
         "start": 3351,
         "end": 3497
+      }
+    ],
+    "voluntary_escape_frame_zero_and_carry_preserved": [
+      {
+        "file": "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+        "start": 334,
+        "end": 441
       }
     ],
     "w0_work_unblock": [

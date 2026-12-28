@@ -1,6 +1,17 @@
 -- Identity-exchange candidate projection and context checks.
 
+local function coreFoundation()
+    local eng = PsychopatzCore and PsychopatzCore.ConvoEngine or nil
+    if eng and type(eng.Foundation) == "table" then return eng.Foundation end
+    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/Foundation")
+    return (ok and type(mod) == "table") and mod or nil
+end
+
 local function identityKnown(context)
+    local fnd = coreFoundation()
+    if fnd and type(fnd.IsNameKnown) == "function" then
+        return fnd.IsNameKnown(context) == true
+    end
     context = type(context) == "table" and context or {}
     if context.identityState == "known"
         or context.identityKnown == true
@@ -22,6 +33,10 @@ local function identityKnown(context)
 end
 
 local function identityFacetKnown(context, facet)
+    local fnd = coreFoundation()
+    if fnd and type(fnd.IsFacetKnown) == "function" then
+        return fnd.IsFacetKnown(context, facet) == true
+    end
     context = type(context) == "table" and context or {}
     local knowledge = type(context.npcKnowledge) == "table"
         and context.npcKnowledge or {}
