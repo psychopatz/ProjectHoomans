@@ -212,6 +212,7 @@ function Audience.Resolve(speaker, listeners, opts)
     local includesPlayer = false
     local playerName = nil
     local playerInjured = false
+    local playerObj = nil
 
     local function addListener(entry)
         if type(entry) ~= "table" then return end
@@ -237,6 +238,7 @@ function Audience.Resolve(speaker, listeners, opts)
             includesPlayer = true
             playerName = n or "friend"
             if entry.injured == true then playerInjured = true end
+            if entry.player ~= nil then playerObj = entry.player end
         end
         names[#names + 1] = n or "friend"
     end
@@ -296,6 +298,7 @@ function Audience.Resolve(speaker, listeners, opts)
         count = count,
         isPlural = isPlural,
         includesPlayer = includesPlayer,
+        player = playerObj,
         playerName = playerName,
         playerInjured = playerInjured,
         label = label,

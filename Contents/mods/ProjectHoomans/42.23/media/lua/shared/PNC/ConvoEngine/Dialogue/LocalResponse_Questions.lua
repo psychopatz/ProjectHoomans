@@ -145,6 +145,21 @@ return function(ir, state, context)
     if ir.subject == "CURRENT_LOCATION" then
         return Internal.ResolveCurrentLocation(ir, state, context)
     end
+    if ir.subject == "AREA_SAFETY" then
+        pcall(require, "PsychopatzCore/Dialogue/Social/social_beats")
+        local zp = type(context) == "table" and string.lower(tostring(context.zombiePressure or "")) or ""
+        local obs = type(context) == "table" and type(context.zombieObservation) == "table" and context.zombieObservation or nil
+        local obsCount = obs and (tonumber(obs.count) or tonumber(obs.nearbyCount) or 0) or 0
+        local band = "clear"
+        if zp == "high" or zp == "heavy" or zp == "critical" or zp == "horde" or obsCount >= 6 then
+            band = "heavy"
+        elseif zp == "medium" or zp == "moderate" or zp == "low" or zp == "present" or obsCount >= 1 then
+            band = "present"
+        end
+        return Internal.CatalogResponse("social.area.safety", ir, state, context, {
+            areaThreatBand = band,
+        })
+    end
     if ir.subject == "NEEDS" or ir.subject == "QUANTITY" then
         return Internal.ResolveNeeds(ir, state, context)
     end
