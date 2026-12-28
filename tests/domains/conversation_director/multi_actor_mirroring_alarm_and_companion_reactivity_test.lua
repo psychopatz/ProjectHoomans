@@ -494,6 +494,139 @@ T.suite("conversation_director.multi_actor_mirroring_alarm_and_companion_reactiv
         T.equal(fastFired, true, "10s CheckEnvironment fires fast room_entered watcher using followed player room despite stale active_skirmish")
         T.truthy(#sentPackets > packetsBefore, "delivered room notice beat packet over real PC_Transport")
     end)
+
+    T.test("one_on_one_conversation_isolates_nearby_ambient_chatter_to_nameplates", function()
+        T.addPackagePaths()
+        local nowBox = { t = 75000 }
+        isServer = function() return false end
+        isClient = function() return false end
+        installMinimalUIStubs(nowBox)
+        local playerObj = {
+            getUsername = function() return "PsychoPatz" end,
+            getX = function() return 10 end,
+            getY = function() return 10 end,
+            getZ = function() return 0 end,
+            Say = function() end,
+        }
+        getSpecificPlayer = function() return playerObj end
+        getPlayer = getSpecificPlayer
+        Events = {
+            OnTick = { Add = function() end, Remove = function() end },
+            OnServerCommand = { Add = function() end, Remove = function() end },
+            OnResetLua = { Add = function() end, Remove = function() end },
+        }
+
+        local EventBus = require "PsychopatzCore/Events/PC_EventBus"
+        local FlavorClient = require "PsychopatzCore/Conversation/PsychopatzSocialFlavorClient"
+        local Message = require "PsychopatzCore/Conversation/PsychopatzConversationMessage"
+        local Host = require "PsychopatzCore/UI/Conversation/PsychopatzConversationHost"
+        require "PNC/Core/Base/PNC_Constants"
+        require "PNC/Core/Base/PNC_Core"
+        require "PNC/Core/Networking/PNC_Network"
+        require "PNC/Conversation/PNC_ConversationDiary"
+        require "PNC/Conversation/PNC_SemanticSpeechPresentation_Core"
+        require "PNC/Conversation/PNC_SemanticSpeechPresentation_Delivery"
+        local NameplateSpeech = require "PNC/UI/Nameplates/PNC_NameplateSpeech"
+        NameplateSpeech.Clear()
+
+        PNC.Network.ClientState = PNC.Network.ClientState or {}
+        PNC.Network.ClientState.npcPresentations = PNC.Network.ClientState.npcPresentations or {}
+        local presMap = PNC.Network.ClientState.npcPresentations
+        presMap["mitzi_1"] = { state = "known", displayName = "Mitzi" }
+        presMap["cyrus_2"] = { state = "known", displayName = "Cyrus" }
+        presMap["yi_3"] = { state = "known", displayName = "Yi Patz" }
+        -- Place Cyrus and Yi right next to the player (within 2 tiles, well inside old 14-tile radius)
+        PNC.Network.ClientState.npcSnapshots = PNC.Network.ClientState.npcSnapshots or {}
+        local snapMap = PNC.Network.ClientState.npcSnapshots
+        snapMap["mitzi_1"] = { id = "mitzi_1", alive = true, x = 11, y = 10, z = 0 }
+        snapMap["cyrus_2"] = { id = "cyrus_2", alive = true, x = 11, y = 11, z = 0 }
+        snapMap["yi_3"] = { id = "yi_3", alive = true, x = 10, y = 12, z = 0 }
+
+        -- Standard 1-on-1 conversation host with Mitzi (no squadMembers, no groupActorIDs)
+        local host = Host.New({
+            npcID = "mitzi_1",
+            npcName = "Mitzi",
+            mode = "in_person",
+            persistHistory = false,
+            matchActorID = function(aKey, sKey)
+                return tostring(aKey or "") == "mitzi_1"
+                    or (sKey ~= nil and sKey ~= "" and tostring(sKey) == "mitzi_1")
+            end,
+            start = "start",
+            nodes = { start = { choices = {} } },
+        }, { surface = "full", skipLifecycle = true })
+
+        local convAPI = PsychopatzCore.Conversation
+        convAPI.instance = { spec = host.spec, host = host, session = host.session }
+
+        -- Verify strict 1-on-1 host ownership: nearby Cyrus and Yi do NOT match Mitzi's host
+        T.equal(convAPI.GetActiveHost("mitzi_1"), host, "GetActiveHost matches target Mitzi")
+        T.equal(convAPI.GetActiveHost("cyrus_2"), nil, "GetActiveHost does NOT match nearby bystander Cyrus")
+        T.equal(convAPI.GetActiveHost("yi_3"), nil, "GetActiveHost does NOT match nearby bystander Yi")
+        T.equal(host:getAmbientMirrorPolicy(), "none", "1-on-1 host uses ambientMirrorPolicy=none")
+
+        -- Emit ambient gossip lines for Cyrus and Yi (both Message.Publish for nameplates and EVENT_DELIVERED for delivery sink)
+        local cyrusMsg = Message.New({
+            messageID = "social-flavor:gossip_cyrus_1",
+            conversationID = "ambient",
+            speaker = "npc",
+            speakerID = "cyrus_2",
+            speakerName = "Cyrus",
+            speakerKind = "npc",
+            npcUUID = "cyrus_2",
+            text = "Save the scary stories - keep your eyes on the treeline instead.",
+            presentationState = { nameplate = true, conversationUI = false },
+        })
+        Message.Publish(cyrusMsg)
+        EventBus.emit(FlavorClient.EVENT_DELIVERED, {
+            item = { eventID = "gossip_cyrus_1", speakerID = "cyrus_2", speakerName = "Cyrus", source = { kind = "social_flavor", eventType = "gossip" } },
+            message = cyrusMsg,
+            text = cyrusMsg.text,
+        })
+
+        local yiMsg = Message.New({
+            messageID = "social-flavor:gossip_yi_1",
+            conversationID = "ambient",
+            speaker = "npc",
+            speakerID = "yi_3",
+            speakerName = "Yi Patz",
+            speakerKind = "npc",
+            npcUUID = "yi_3",
+            text = "Alright, dropping it. Eyes on the perimeter.",
+            presentationState = { nameplate = true, conversationUI = false },
+        })
+        Message.Publish(yiMsg)
+        EventBus.emit(FlavorClient.EVENT_DELIVERED, {
+            item = { eventID = "gossip_yi_1", speakerID = "yi_3", speakerName = "Yi Patz", source = { kind = "social_flavor", eventType = "gossip" } },
+            message = yiMsg,
+            text = yiMsg.text,
+        })
+
+        -- 1-on-1 CONVERSATION LOG must have ZERO ambient bleed
+        T.equal(#host.historyPart.messages, 0, "nearby bystander gossip never bleeds into 1-on-1 CONVERSATION LOG")
+
+        -- Overhead nameplates must STILL display Cyrus and Yi's lines in the world
+        local cyrusPlate = NameplateSpeech.Get("cyrus_2")
+        local yiPlate = NameplateSpeech.Get("yi_3")
+        T.truthy(cyrusPlate ~= nil, "Cyrus ambient speech stays on overhead nameplate")
+        T.equal(cyrusPlate.text, "Save the scary stories - keep your eyes on the treeline instead.", "Cyrus nameplate text preserved")
+        T.truthy(yiPlate ~= nil, "Yi ambient speech stays on overhead nameplate")
+        T.equal(yiPlate.text, "Alright, dropping it. Eyes on the perimeter.", "Yi nameplate text preserved")
+
+        -- Direct conversation turn with Mitzi still appends cleanly to 1-on-1 log
+        host.session:append("npc", "Holding together alright?")
+        T.equal(#host.historyPart.messages, 1, "direct target turn appends to 1-on-1 CONVERSATION LOG")
+        T.equal(host.historyPart.messages[1].speakerID, "mitzi_1", "direct turn belongs to target Mitzi")
+
+        -- Source regression guard: BuildDefinition must NOT reintroduce proximity earshot matching
+        local builderSrc = T.read("runtime_client", "PNC/Conversation/Definition/PNC_ConversationDefinition_Builder.lua")
+        T.equal(string.find(builderSrc, "isNearbyConversationParticipant", 1, true), nil,
+            "BuildDefinition does not use proximity earshot matcher for 1-on-1 conversations")
+
+        convAPI.instance = nil
+        NameplateSpeech.Clear()
+        host:close("test_done")
+    end)
 end)
 
 return T.finish("conversation_director.multi_actor_mirroring_alarm_and_companion_reactivity")

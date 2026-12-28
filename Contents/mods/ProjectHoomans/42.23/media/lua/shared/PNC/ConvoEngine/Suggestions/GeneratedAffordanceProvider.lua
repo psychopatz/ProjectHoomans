@@ -222,17 +222,47 @@ function Provider.collect(context)
     }
     local response = type(decision.response) == "table" and decision.response or {}
     local subjectKey = upper(ir.subject or frame.subject)
+    local actionKey = upper(ir.action or frame.action)
+    local templateID = tostring(response.templateID or "")
     local isIdentityDisclosure = (subjectKey == "IDENTITY"
         or string.lower(tostring(frame.topic or "")) == "identity")
         and (branch == "QUESTION_RECEIVED" or branch == "IDENTITY_CLAIM_RECEIVED"
             or upper(ir.speechAct or ir.intent) == "QUESTION")
-    local isPersonalRefusal = (tostring(response.templateID or "") == "semantic.question.backstory.refusal")
+    local isPersonalRefusal = (templateID == "semantic.question.backstory.refusal")
         or (subjectKey == "NPC_BACKSTORY"
-            and tostring(response.templateID or ""):find("refusal", 1, true) ~= nil)
+            and templateID:find("refusal", 1, true) ~= nil)
     local isFactualStatusAnswer = (TRADER_INFO_BRANCHES[branch] == true)
         or (FACTUAL_STATUS_SUBJECTS[subjectKey] == true
             and (branch == "QUESTION_RECEIVED"
                 or upper(ir.speechAct or ir.intent) == "QUESTION"))
+    local isSocialAffection = (subjectKey == "SOCIAL_KISS" or subjectKey == "SOCIAL_HUG"
+        or actionKey == "SOCIAL_KISS" or actionKey == "SOCIAL_HUG"
+        or templateID == "semantic.social.choreography.rejected")
+    local isActionOutcome = (branch == "ACTION_REJECTED"
+        or branch == "ACTION_UNAVAILABLE"
+        or branch == "COMMAND_ACCEPTED"
+        or branch == "REQUEST_ACKNOWLEDGED")
+
+    if isSocialAffection then
+        if branch == "ACTION_REJECTED" or branch == "ACTION_UNAVAILABLE"
+            or templateID == "semantic.social.choreography.rejected"
+        then
+            add(output, seen, candidate("APOLOGIZE", "POSITIVE", context, "affection_rejected_apology"))
+            add(output, seen, candidate("ACKNOWLEDGE", "NEUTRAL", context, "affection_rejected_ack"))
+        else
+            add(output, seen, candidate("THANK", "POSITIVE", context, "affection_accepted_thank"))
+            add(output, seen, candidate("ACKNOWLEDGE", "NEUTRAL", context, "affection_accepted_ack"))
+        end
+        return output
+    end
+
+    if isActionOutcome then
+        if branch == "COMMAND_ACCEPTED" or branch == "REQUEST_ACKNOWLEDGED" then
+            add(output, seen, candidate("THANK", "POSITIVE", context, "action_accepted_thank"))
+        end
+        add(output, seen, candidate("ACKNOWLEDGE", "NEUTRAL", context, "action_outcome_ack"))
+        return output
+    end
 
     if not isIdentityDisclosure and not isPersonalRefusal and not isFactualStatusAnswer then
         for _, act in ipairs(Relations.ContextualActs()) do

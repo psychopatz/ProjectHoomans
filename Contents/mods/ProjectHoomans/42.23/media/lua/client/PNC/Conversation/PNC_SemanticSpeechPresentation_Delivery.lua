@@ -70,25 +70,21 @@ local function mirrorDeliveredLineToActiveHost(npcID, item, message, resolvedUiT
         end
     end
     if not host then return false end
+    if type(host.canMirrorAmbient) == "function" then
+        local allowed = host:canMirrorAmbient(npcID)
+        if allowed ~= true then return false end
+    end
+    if type(host.mirrorAmbientLine) ~= "function" then
+        return false
+    end
     local safeName = resolveSafeMirrorSpeakerName(npcID, item, message, host)
-    if type(host.mirrorAmbientLine) == "function" then
-        local ok = host:mirrorAmbientLine(npcID, safeName, resolvedUiText, {
-            eventID = item and item.eventID or nil,
-            message = message,
-            source = source,
-            skipInlineOverhead = true,
-        })
-        return ok == true
-    end
-    if host.historyPart and type(host.historyPart.addMessage) == "function" then
-        local copy = {}
-        for k, v in pairs(message) do copy[k] = v end
-        copy.speakerID = npcID
-        copy.speakerName = safeName
-        host.historyPart:addMessage(copy)
-        return true
-    end
-    return false
+    local ok = host:mirrorAmbientLine(npcID, safeName, resolvedUiText, {
+        eventID = item and item.eventID or nil,
+        message = message,
+        source = source,
+        skipInlineOverhead = true,
+    })
+    return ok == true
 end
 
 local function onDelivered(payload)

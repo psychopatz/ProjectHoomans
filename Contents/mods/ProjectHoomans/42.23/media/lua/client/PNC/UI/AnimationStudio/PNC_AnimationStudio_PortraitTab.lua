@@ -17,7 +17,6 @@ require "ISUI/ISTextEntryBox"
 require "PsychopatzCore/UI/PsychopatzUI"
 require "PsychopatzCore/UI/Conversation/Parts/PsychopatzConversationPortrait"
 require "PsychopatzCore/Performance/PsychopatzPerformanceAnimations"
-local ConvoContext = require "PNC/Conversation/Definition/PNC_ConversationDefinition_Context"
 
 PNC = PNC or {}
 PNC.AnimationStudioTabs = PNC.AnimationStudioTabs or {}
@@ -104,13 +103,13 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
 
     local bridge = ensureOwnerBridge(self)
 
-    -- Embed the EXACT production PsychopatzConversationPortrait part so the
-    -- live world backdrop, CRT scanlines, faction banner, nameplate, and inner
-    -- PsychopatzPortraitPanel match live conversations 1:1 (zero split system).
+    -- Embed the production PsychopatzConversationPortrait part so the live
+    -- world backdrop, CRT scanlines, and inner PsychopatzPortraitPanel match
+    -- live conversations 1:1 without the conversation nameplate/faction banner.
     if PsychopatzConversationPortrait and type(PsychopatzConversationPortrait.new) == "function" then
         self.portraitPart = PsychopatzConversationPortrait:new(10, 10, 240, 280, {
             owner = bridge,
-            showNameplate = true,
+            showNameplate = false,
             backgroundID = "auto",
             minimumWidth = 150,
             minimumHeight = 150,
@@ -144,7 +143,12 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
             setBtn(self.faceOnlyBtn,
                 self.faceOnly and "Framing: Face" or "Framing: Full",
                 self.faceOnly and "selected" or "quiet")
-            if self.portrait then self.portrait.faceOnly = self.faceOnly end
+            if self.portrait then
+                self.portrait.faceOnly = self.faceOnly
+                if type(self.portrait.setViewRegion) == "function" then
+                    self.portrait:setViewRegion(self.faceOnly and "head" or "body", true, false)
+                end
+            end
             self:refreshPortraitTarget(true)
         end),
         variant = "selected",
@@ -344,44 +348,28 @@ function ISPNCAnimationStudioPortraitTab:refreshPortraitTarget(force)
     spec.faceOnly = self.faceOnly == true
 
     local entry = (not self.useLocalPlayer) and resolveNpcEntry(spec.npcID) or nil
-    local faction = nil
-    if entry and ConvoContext and type(ConvoContext.FactionPresentation) == "function" then
-        faction = ConvoContext.FactionPresentation(entry)
-    end
-
     local bridge = ensureOwnerBridge(self)
     local displayName = tostring(spec.name or (entry and entry.name) or "TARGET NPC")
-    local factionKnown = faction ~= nil and (faction.name ~= nil or faction.banner ~= nil)
     bridge.spec = {
         character = char,
         npcID = spec.npcID,
         backgroundID = "auto",
-        factionKnown = factionKnown,
-        factionName = faction and faction.name or nil,
-        factionRole = faction and faction.role or nil,
-        factionBanner = faction and faction.banner or nil,
-        factionPresentation = faction,
-        factionColor = faction and faction.color or nil,
+        factionKnown = false,
         context = {
-            actorID = spec.npcID,
-            npcID = spec.npcID,
             npcName = displayName,
-            factionKnown = factionKnown,
-            factionName = faction and faction.name or nil,
-            factionRole = faction and faction.role or nil,
-            factionBanner = faction and faction.banner or nil,
-            factionPresentation = faction,
-            factionColor = faction and faction.color or nil,
+            factionKnown = false,
         },
     }
 
-    self.portraitPart.factionKnown = factionKnown
-    self.portraitPart.factionName = faction and faction.name or nil
-    self.portraitPart.factionPresentation = faction
-    self.portraitPart.factionBanner = faction and faction.banner or nil
-    self.portraitPart.factionColor = faction and faction.color or nil
+    self.portraitPart.showNameplate = false
+    self.portraitPart.factionKnown = false
+    self.portraitPart.factionName = nil
+    self.portraitPart.factionPresentation = nil
+    self.portraitPart.factionBanner = nil
+    self.portraitPart.factionColor = nil
     self.portraitPart._cachedBannerKey = nil
     self.portraitPart._cachedBannerInfo = nil
+    self.portraitPart._bannerOverlay = nil
 
     self.portrait = self.portraitPart.portrait
     if self.portrait then
@@ -573,6 +561,7 @@ function ISPNCAnimationStudioPortraitTab:prerender()
 end
 
 function ISPNCAnimationStudioPortraitTab:onResponsiveLayout()
+    if (self.width or 0) <= 1 or (self.height or 0) <= 1 then return end
     local w = math.max(1, self.width)
     local h = math.max(1, self.height)
     local pad = 10

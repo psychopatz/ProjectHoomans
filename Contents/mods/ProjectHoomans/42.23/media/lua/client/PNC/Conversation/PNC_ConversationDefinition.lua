@@ -290,6 +290,7 @@ function Conversation.OpenRadio(entry, player, radioOpts)
     definition.draggable = false
     -- Strict radio speaker isolation: NEVER mirror nearby street combat/squad
     -- chatter (e.g., Floyd shouting next to you) into a radio call with Iris.
+    definition.ambientMirrorPolicy = "none"
     definition.matchActorID = function(aKey, sKey)
         return tostring(aKey or "") == npcID
             or (sKey ~= nil and sKey ~= "" and tostring(sKey) == npcID)

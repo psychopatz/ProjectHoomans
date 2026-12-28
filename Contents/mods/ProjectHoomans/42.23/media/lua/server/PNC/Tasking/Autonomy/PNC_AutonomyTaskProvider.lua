@@ -155,8 +155,12 @@ local function buildContextMap(record, at)
     then
         local orderKind = tostring(record.orderSpec and record.orderSpec.kind or "")
         local roaming = record.runtime and record.runtime.roaming or nil
+        local noShelterHold = record.runtime
+            and record.runtime.mobileNoShelterHold == true
         local eligibleAmbient = false
-        if roaming and roamAmbient.CanAttempt(record, live, roaming, at) then
+        if (roaming or noShelterHold)
+            and roamAmbient.CanAttempt(record, live, roaming, at)
+        then
             eligibleAmbient = true
         elseif orderKind == "camp" and record.orderSpec and record.orderSpec.ambientVisit == true then
             eligibleAmbient = PNC.AmbientVisitService

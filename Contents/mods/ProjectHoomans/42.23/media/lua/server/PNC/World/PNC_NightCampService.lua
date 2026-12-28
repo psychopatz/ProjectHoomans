@@ -387,6 +387,11 @@ function Service.ReleaseMember(record)
     end
     if groupCamp.builderNpcId == npcId then
         groupCamp.builderNpcId = nil
+        if groupCamp.fireBuilt ~= true then
+            groupCamp.buildPhase = "pending"
+            groupCamp.buildStartedAt = nil
+            groupCamp.buildFinishAt = nil
+        end
     end
     if groupCamp.sentryNpcId == npcId then
         groupCamp.sentryNpcId = nil

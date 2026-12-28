@@ -16,6 +16,36 @@ local routeOrder = Internal.routeOrder
 local campWater = Internal.campWater
 local liveBody = Internal.liveBody
 
+local function isCampOutsideAnchoredBuilding(record)
+    local order = routeOrder and routeOrder(record)
+        or (record and record.orderSpec) or nil
+    if type(order) ~= "table" then return false end
+    local scope = string.lower(tostring(order.scope or order.siteScope or ""))
+    local anchored = scope == "room"
+        or scope == "inside"
+        or scope == "building"
+        or order.buildingID ~= nil
+        or order.campRootBuildingID ~= nil
+        or type(order.roomBounds) == "table"
+        or type(order.campRootRoomBounds) == "table"
+    if not anchored then return false end
+    local live = liveBody and liveBody(record) or nil
+    if not live then return false end
+    local square = live.getCurrentSquare and live:getCurrentSquare() or nil
+    if not square then return false end
+    local query = PNC.TraversalQuery
+    if query and type(query.GetInteriorState) == "function" then
+        local interior = query.GetInteriorState(square)
+        if interior == false then return true end
+        if interior == true then return false end
+    end
+    if type(square.isOutside) == "function" then
+        local ok, outside = pcall(square.isOutside, square)
+        if ok and outside == true then return true end
+    end
+    return false
+end
+
 Routes.Register({
     sourceRef = "camp_sleep",
     needId = "sleep",
@@ -23,11 +53,15 @@ Routes.Register({
     IsAvailable = function(record)
         return Routes.IsCamped(record)
             and not Routes.IsCombatActive(record)
+            and not isCampOutsideAnchoredBuilding(record)
             and PNC.CampResourceService ~= nil
     end,
     Validate = function(record)
         if not Routes.IsCamped(record) then return false, "NOT_CAMPED" end
         if Routes.IsCombatActive(record) then return false, "NPC_BUSY" end
+        if isCampOutsideAnchoredBuilding(record) then
+            return false, "CAMP_RETURN_INDOORS_FIRST"
+        end
         if not PNC.CampResourceService then
             return false, "CAMP_RESOURCES_UNAVAILABLE"
         end

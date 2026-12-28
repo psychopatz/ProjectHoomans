@@ -50,6 +50,39 @@ local function boundsContain(bounds, x, y, z)
         or math.abs((tonumber(z) or 0) - boundZ) <= 0.75
 end
 
+local function hasAnchoredBuilding(order)
+    if type(order) ~= "table" then return false end
+    if normalizeScope(order.scope) == ROOM_SCOPE
+        or normalizeScope(order.siteScope) == ROOM_SCOPE
+    then
+        return true
+    end
+    if order.buildingID ~= nil or order.campRootBuildingID ~= nil
+        or type(order.roomBounds) == "table"
+        or type(order.campRootRoomBounds) == "table"
+    then
+        return true
+    end
+    return false
+end
+
+local function isSquareOutside(square)
+    if not square then return nil end
+    local query = PNC.TraversalQuery
+    if query and type(query.GetInteriorState) == "function" then
+        local interior = query.GetInteriorState(square)
+        if interior == false then return true end
+        if interior == true then return false end
+    end
+    if type(square.isOutside) == "function" then
+        local ok, outside = pcall(square.isOutside, square)
+        if ok and type(outside) == "boolean" then
+            return outside
+        end
+    end
+    return nil
+end
+
 local function isWithinCamp(record, zombie, anchorX, anchorY, anchorZ, radius,
     order)
     local query = PNC.TraversalQuery
@@ -86,6 +119,13 @@ local function isWithinCamp(record, zombie, anchorX, anchorY, anchorZ, radius,
             return Core.Distance(px, py, anchorX, anchorY) <= slotStop
         end
         return true
+    end
+    if zombie and hasAnchoredBuilding(order) then
+        bodySquare = zombie.getCurrentSquare
+            and zombie:getCurrentSquare() or nil
+        if isSquareOutside(bodySquare) == true then
+            return false
+        end
     end
     local distance = Core.Distance(record.x, record.y, anchorX, anchorY)
     if distance > radius then return false end
@@ -227,16 +267,25 @@ function AtCamp.Tick(record, zombie)
         or record.anchorZ or record.z or 0
     local radius = math.max(0.5, tonumber(order.radius)
         or tonumber(Const.CAMP_RADIUS) or 3)
-    if placementState == "queued" or placementState == "failed"
-        or placementState == "skipped" or placementState == "cancelled"
-    then
-        record.activeBehavior = "AtCamp:" .. placementState
-        Common.ClearCombatTarget(record, "camp_placement_hold", zombie)
-        Common.HaltMovement(record, zombie, "camp_placement_hold")
-        if zombie and Animation and Animation.Apply then
-            Animation.Apply(zombie, record, "Idle")
+    -- Only hold in place while explicitly waiting for a turn in an active
+    -- group-camp queue. A failed/skipped/cancelled placement must fall through
+    -- to normal return-to-anchor movement so NPCs are never frozen outdoors
+    -- after combat or pathing interruptions.
+    if placementState == "queued" then
+        local coordinator = PNC.CampMovementCoordinator
+        local campSessionId = order.placementCampID or order.campId
+        local sessionActive = not coordinator
+            or type(coordinator.Get) ~= "function"
+            or (campSessionId ~= nil and coordinator.Get(campSessionId) ~= nil)
+        if sessionActive then
+            record.activeBehavior = "AtCamp:" .. placementState
+            Common.ClearCombatTarget(record, "camp_placement_hold", zombie)
+            Common.HaltMovement(record, zombie, "camp_placement_hold")
+            if zombie and Animation and Animation.Apply then
+                Animation.Apply(zombie, record, "Idle")
+            end
+            return true
         end
-        return true
     end
     if not isWithinCamp(
         record, zombie, anchorX, anchorY, anchorZ, radius, order

@@ -101,6 +101,18 @@ function Service.Finish(record, zombie, reason, ownerReason)
             PNC.NightCampService.ReleaseMember(record)
         end
         releaseReservation(state, reason)
+        -- Only keep the full-night lockout when waking naturally at dawn.
+        -- Combat/preemption interruptions should allow re-entering night camp
+        -- after the normal ACTION_COOLDOWN_MS retry window.
+        if tostring(reason or "") ~= "roam_ambient_sleep_wake"
+            and state.scheduleKey ~= nil
+            and type(Service.ScheduleState) == "function"
+        then
+            local schedule = Service.ScheduleState(record)
+            if schedule and schedule.lastAttemptKey == state.scheduleKey then
+                schedule.lastAttemptKey = nil
+            end
+        end
     end
     runtime.roamAmbient = nil
     Service.NextAttemptAt[id] = Service.CurrentTime()

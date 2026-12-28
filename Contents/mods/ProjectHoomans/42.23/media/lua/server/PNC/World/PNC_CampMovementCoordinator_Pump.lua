@@ -87,6 +87,17 @@ local function advanceSession(session, at)
             session.nextEligibleAt = at + Coordinator.NEXT_PLACEMENT_DELAY_MS
             return
         end
+        -- Do not burn movement/blocked timeouts while ThreatGuard or combat
+        -- owns the tick; once the fight ends AtCamp resumes moving indoors.
+        local rt = record.runtime
+        if rt and ((rt.threatGuard and rt.threatGuard.active == true)
+            or rt.attackAction ~= nil or rt.combatTarget ~= nil
+            or rt.inCombat == true)
+        then
+            entry.startedAt = (tonumber(entry.startedAt) or at)
+                + Coordinator.PUMP_INTERVAL_MS
+            return
+        end
         path = movementState(record, body, at)
         progressAt = path and tonumber(path.lastProgressAt) or nil
         if path and path.forceRecovery == true then

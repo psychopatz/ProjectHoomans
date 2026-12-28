@@ -50,6 +50,9 @@ local function refreshForNPC(npcID)
     updated.surfaceProfile = spec.surfaceProfile or updated.surfaceProfile
     updated.mode = spec.mode or updated.mode
     if spec.groupActorIDs then updated.groupActorIDs = spec.groupActorIDs end
+    if spec.ambientMirrorPolicy ~= nil then
+        updated.ambientMirrorPolicy = spec.ambientMirrorPolicy
+    end
     for _, inlineKey in ipairs({
         "inlineWidth", "inlineHeight", "quickReplyLayout", "maxTranscriptLines",
         "draggable", "inlineTitle", "onInlineSubmit", "getInlineState",

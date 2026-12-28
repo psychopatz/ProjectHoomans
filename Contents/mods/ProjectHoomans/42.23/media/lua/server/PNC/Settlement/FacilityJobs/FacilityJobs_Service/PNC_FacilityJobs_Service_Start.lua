@@ -21,7 +21,7 @@ local function campPlacementLocked(record)
     local state = placement and placement.state
         or order and order.placementState or nil
     state = string.lower(tostring(state or ""))
-    return state == "queued" or state == "moving" or state == "failed"
+    return state == "queued" or state == "moving"
 end
 
 function Jobs.Start(record, facilityOrId, capability, options)

@@ -144,6 +144,46 @@ local function clearContainerOrder(record)
     end
 end
 
+local function isCampedOutsideAnchoredBuilding(record)
+    local order = record and record.orderSpec or nil
+    if type(order) ~= "table" then return false end
+    local campKind = tostring(PNC.Const and PNC.Const.ORDER_CAMP or "camp")
+    if tostring(order.kind or "") ~= campKind then return false end
+    local scope = string.lower(tostring(order.scope or order.siteScope or ""))
+    local anchored = scope == "room"
+        or scope == "inside"
+        or scope == "building"
+        or order.buildingID ~= nil
+        or order.campRootBuildingID ~= nil
+        or type(order.roomBounds) == "table"
+        or type(order.campRootRoomBounds) == "table"
+    if not anchored then return false end
+    local live = PNC.Registry and PNC.Registry.GetLiveZombie
+        and PNC.Registry.GetLiveZombie(record.id) or nil
+    local square = live and live.getCurrentSquare and live:getCurrentSquare() or nil
+    if not square and type(getCell) == "function" then
+        local cell = getCell()
+        local x = tonumber(live and live.getX and live:getX() or record.x)
+        local y = tonumber(live and live.getY and live:getY() or record.y)
+        local z = tonumber(live and live.getZ and live:getZ() or record.z) or 0
+        if cell and cell.getGridSquare and x and y then
+            square = cell:getGridSquare(math.floor(x), math.floor(y), math.floor(z))
+        end
+    end
+    if not square then return false end
+    local query = PNC.TraversalQuery
+    if query and type(query.GetInteriorState) == "function" then
+        local interior = query.GetInteriorState(square)
+        if interior == false then return true end
+        if interior == true then return false end
+    end
+    if type(square.isOutside) == "function" then
+        local ok, outside = pcall(square.isOutside, square)
+        if ok and outside == true then return true end
+    end
+    return false
+end
+
 local function isBlockedByHigherPriority(record)
     local rt = type(record.runtime) == "table" and record.runtime or nil
     if not rt then return false end
@@ -166,6 +206,9 @@ local function isBlockedByHigherPriority(record)
         local orderKind = record.orderSpec and tostring(record.orderSpec.kind or "") or ""
         local roamMode = record.orderSpec and tostring(record.orderSpec.roamMode or "") or ""
         if orderKind == "travel" or record.travel ~= nil or roamMode == "shelter" then
+            return true
+        end
+        if isCampedOutsideAnchoredBuilding(record) then
             return true
         end
     end

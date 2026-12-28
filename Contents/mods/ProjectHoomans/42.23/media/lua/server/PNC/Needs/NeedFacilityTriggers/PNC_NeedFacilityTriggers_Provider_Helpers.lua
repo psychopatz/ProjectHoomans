@@ -64,7 +64,7 @@ local function campPlacementLocked(record)
     state = placement and placement.state
         or order and order.placementState or ""
     state = string.lower(tostring(state))
-    return state == "queued" or state == "moving" or state == "failed"
+    return state == "queued" or state == "moving"
 end
 
 

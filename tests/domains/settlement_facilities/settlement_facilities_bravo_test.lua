@@ -549,8 +549,8 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         Coordinator.Pump(11300)
         T.equal(Coordinator.PendingCount, 0,
             "failure session also drains completely")
-        T.equal(Coordinator.IsPlacementLocked(records["npc-charlie"]), true,
-            "failed target remains held for explicit recovery")
+        T.equal(Coordinator.IsPlacementLocked(records["npc-charlie"]), false,
+            "failed target releases placement lock so AtCamp can return indoors")
 
         -- Reassigning a queued member must not be overwritten when its old session
         -- reaches that queue slot.

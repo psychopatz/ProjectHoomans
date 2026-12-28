@@ -135,8 +135,6 @@ local function semanticInputFactory()
     return Conversation.CreateSemanticDialogueInput
 end
 
-local NEARBY_PARTY_EARSHOT_SQ = 14 * 14
-
 local function resolveVisibleSpeakerName(speakerID)
     local id = tostring(speakerID or "")
     if id == "" then return "Stranger" end
@@ -172,59 +170,6 @@ local function resolveVisibleSpeakerName(speakerID)
         if type(nm) == "string" and nm ~= "" then return nm end
     end
     return "Stranger"
-end
-
-local function isNearbyConversationParticipant(primaryNpcID, candidateID, player)
-    local cid = tostring(candidateID or "")
-    if cid == "" then return false end
-    if cid == tostring(primaryNpcID or "") then return true end
-    -- Check active server-side ConvoSession circle in SP loopback / local host
-    local sessSvc = PNC.ConvoEngine and PNC.ConvoEngine.ConvoSessionService or nil
-    if type(sessSvc) == "table" and type(sessSvc._sessionByActor) == "table" then
-        local pSid = sessSvc._sessionByActor[tostring(primaryNpcID or "")]
-        local cSid = sessSvc._sessionByActor[cid]
-        if pSid ~= nil and pSid == cSid then return true end
-    end
-    -- Check nearby live squadmates / co-present NPCs around the player or primary NPC
-    local cs = PNC.Network and PNC.Network.ClientState or nil
-    local snaps = cs and cs.npcSnapshots or nil
-    local cSnap = type(snaps) == "table" and snaps[cid] or nil
-    if type(cSnap) == "table" and cSnap.alive ~= false then
-        local cx, cy, cz = tonumber(cSnap.x), tonumber(cSnap.y), tonumber(cSnap.z) or 0
-        local px, py, pz = nil, nil, 0
-        if player and type(player.getX) == "function" then
-            px = tonumber(player:getX())
-            py = tonumber(player:getY())
-            pz = type(player.getZ) == "function" and tonumber(player:getZ()) or 0
-        elseif type(snaps) == "table" and type(snaps[tostring(primaryNpcID or "")]) == "table" then
-            local pSnap = snaps[tostring(primaryNpcID or "")]
-            px, py, pz = tonumber(pSnap.x), tonumber(pSnap.y), tonumber(pSnap.z) or 0
-        end
-        if cx and cy and px and py and math.abs(cz - pz) < 1 then
-            local dx, dy = cx - px, cy - py
-            if (dx * dx + dy * dy) <= NEARBY_PARTY_EARSHOT_SQ then
-                return true
-            end
-        end
-    end
-    local reg = PNC.Registry
-    if reg and type(reg.Get) == "function" then
-        local cRec = reg.Get(cid)
-        local pRec = reg.Get(primaryNpcID)
-        if type(cRec) == "table" and cRec.alive ~= false
-            and type(pRec) == "table" and pRec.alive ~= false
-        then
-            local cx, cy, cz = tonumber(cRec.x), tonumber(cRec.y), tonumber(cRec.z) or 0
-            local px, py, pz = tonumber(pRec.x), tonumber(pRec.y), tonumber(pRec.z) or 0
-            if cx and cy and px and py and math.abs(cz - pz) < 1 then
-                local dx, dy = cx - px, cy - py
-                if (dx * dx + dy * dy) <= NEARBY_PARTY_EARSHOT_SQ then
-                    return true
-                end
-            end
-        end
-    end
-    return false
 end
 
 local function buildConversationContext(
@@ -431,9 +376,13 @@ function Conversation.BuildDefinition(
     return {
         namespace = "ProjectHoomans",
         npcID = npcID,
+        -- Strict 1-on-1 target isolation by default. Multi-actor surfaces
+        -- (Inline nearby group chat, DTAbstract squad stage) opt in via
+        -- explicit spec.groupActorIDs / spec.squadMembers instead of a
+        -- proximity earshot heuristic.
         matchActorID = function(aKey, sKey)
-            return isNearbyConversationParticipant(npcID, aKey, player)
-                or (sKey ~= nil and sKey ~= "" and isNearbyConversationParticipant(npcID, sKey, player))
+            return tostring(aKey or "") == npcID
+                or (sKey ~= nil and sKey ~= "" and tostring(sKey) == npcID)
         end,
         characterUUID = contextData.clientState.playerContext
             and contextData.clientState.playerContext.characterUUID or "unbound",

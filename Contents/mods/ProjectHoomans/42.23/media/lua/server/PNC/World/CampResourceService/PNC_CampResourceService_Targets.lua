@@ -19,6 +19,67 @@ local function number(value, fallback)
     return Internal.Number(value, fallback)
 end
 
+local function isRaining()
+    local weatherSvc = PNC and PNC.WeatherDressingService or nil
+    if weatherSvc and type(weatherSvc.IsRaining) == "function" then
+        return weatherSvc.IsRaining() == true
+    end
+    if PsychopatzCore and PsychopatzCore.Environment
+        and type(PsychopatzCore.Environment.Get) == "function"
+    then
+        local snap = PsychopatzCore.Environment.Get(false)
+        return (snap and tonumber(snap.rainIntensity) or 0) >= 0.25
+    end
+    if type(getClimateManager) == "function" then
+        local cm = getClimateManager()
+        local intensity = cm and cm.getRainIntensity
+            and tonumber(cm:getRainIntensity()) or 0
+        return intensity >= 0.25
+    end
+    return false
+end
+
+local function campHasAnchoredBuilding(order)
+    if type(order) ~= "table" then return false end
+    if Internal.CampScope(order) == CampSite.SCOPES.ROOM then
+        return true
+    end
+    return order.buildingID ~= nil
+        or order.campRootBuildingID ~= nil
+        or type(order.roomBounds) == "table"
+        or type(order.campRootRoomBounds) == "table"
+end
+
+local function isSquareIndoor(x, y, z)
+    local query = PNC.TraversalQuery
+    local square = nil
+    if query and type(query.GetSquare) == "function" then
+        square = query.GetSquare(x, y, z)
+    elseif type(getCell) == "function" then
+        local cell = getCell()
+        if cell and type(cell.getGridSquare) == "function" then
+            square = cell:getGridSquare(
+                math.floor(tonumber(x) or 0),
+                math.floor(tonumber(y) or 0),
+                math.floor(tonumber(z) or 0)
+            )
+        end
+    end
+    if not square then return nil end
+    if query and type(query.GetInteriorState) == "function" then
+        local interior = query.GetInteriorState(square)
+        if interior == true then return true end
+        if interior == false then return false end
+    end
+    if type(square.isOutside) == "function" then
+        local ok, outside = pcall(square.isOutside, square)
+        if ok and type(outside) == "boolean" then
+            return not outside
+        end
+    end
+    return nil
+end
+
 local function floorSlot(record, order)
     local hash = 0
     local id = tostring(record and record.id or "npc")
@@ -29,7 +90,7 @@ local function floorSlot(record, order)
         { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
         { 1, 1 }, { -1, 1 }, { 1, -1 },
     }
-    local slot = Internal.CampScope(order) == CampSite.SCOPES.ROOM
+    local slot = campHasAnchoredBuilding(order)
         and offsets[1] or offsets[hash + 1]
     local x = math.floor(number(order.x, record.x or 0)) + slot[1] + 0.5
     local y = math.floor(number(order.y, record.y or 0)) + slot[2] + 0.5
@@ -56,7 +117,7 @@ local function floorSeatSlot(record, order)
         { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
         { 1, 1 }, { -1, 1 }, { 1, -1 },
     }
-    local slot = Internal.CampScope(order) == CampSite.SCOPES.ROOM
+    local slot = campHasAnchoredBuilding(order)
         and offsets[1] or offsets[hash + 1]
     local x = math.floor(number(order.x, record.x or 0)) + slot[1] + 0.5
     local y = math.floor(number(order.y, record.y or 0)) + slot[2] + 0.5
@@ -242,7 +303,20 @@ function Service.FindSleep(record, options)
         return selected.resource, selected.target, selected.targets
     end
     if options.allowFloor ~= false then
-        local resource = floorSlot(record, Internal.CampContext(record) or {})
+        local campCtx = Internal.CampContext(record) or {}
+        local resource = floorSlot(record, campCtx)
+        local anchored = campHasAnchoredBuilding(campCtx)
+        local indoor = isSquareIndoor(resource.x, resource.y, resource.z)
+        if indoor == false then
+            if isRaining() then
+                return nil, nil, nil, "CAMP_SLEEP_RAIN_BLOCKED"
+            end
+            if anchored then
+                return nil, nil, nil, "CAMP_SLEEP_OUTDOOR_BLOCKED"
+            end
+        elseif indoor == nil and not anchored and isRaining() then
+            return nil, nil, nil, "CAMP_SLEEP_RAIN_BLOCKED"
+        end
         return resource, {
             x = resource.x, y = resource.y, z = resource.z,
             sceneId = resource.sceneId, sleepSurface = resource.sleepSurface,
@@ -305,7 +379,20 @@ function Service.FindSeat(record, options)
         return best.resource, best.target, best.targets
     end
     if options.allowFloor ~= false then
-        local resource = floorSeatSlot(record, Internal.CampContext(record) or {})
+        local campCtx = Internal.CampContext(record) or {}
+        local resource = floorSeatSlot(record, campCtx)
+        local anchored = campHasAnchoredBuilding(campCtx)
+        local indoor = isSquareIndoor(resource.x, resource.y, resource.z)
+        if indoor == false then
+            if isRaining() then
+                return nil, nil, nil, "CAMP_SEAT_RAIN_BLOCKED"
+            end
+            if anchored then
+                return nil, nil, nil, "CAMP_SEAT_OUTDOOR_BLOCKED"
+            end
+        elseif indoor == nil and not anchored and isRaining() then
+            return nil, nil, nil, "CAMP_SEAT_RAIN_BLOCKED"
+        end
         local target = floorSeatTarget(resource)
         if Internal.TargetWithinCamp(record, target) then
             return resource, target, nil

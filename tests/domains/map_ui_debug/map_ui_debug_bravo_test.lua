@@ -904,20 +904,19 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
 
         T.truthy(map.psychopatzMapToolsButton,
             "map did not receive the Core map tools button")
-        T.truthy(map.pncTrackButton,
-            "Core host did not receive the standalone Track toolbar button")
-        T.equal(map.pncTrackButton.title, "Track", "Track translation")
-        T.equal(map.pncTrackButton.iconTexture, "media/ui/MP/mp_ui_internet.png",
-            "Track uses the multiplayer internet icon")
-        T.equal(map.pncTrackButton.tooltip, "Open Hoomans tracking options.",
-            "Track tooltip does not expose a raw translation key")
+        T.falsy(map.pncTrackButton,
+            "Legacy ProjectHoomans:track_base toolbar button should be retired in favor of Core Tracking Hub")
         T.falsy(Menu.instance and Menu.instance.entryButtons
             and Menu.instance.entryButtons["ProjectHoomans:track_base"],
             "Track still leaked into the Map Tools menu")
-        map.pncTrackButton.onclick()
-        local modal = Tracking.instance
-        T.truthy(modal and modal.baseButton, "Track button did not open its modal")
-        T.truthy(modal.baseButton.enabled, "Base button disabled despite valid base geometry")
+
+        local hubOpened = 0
+        PsychopatzCore.MapTrackingHub = {
+            Open = function() hubOpened = hubOpened + 1 return { kind = "core_hub" } end,
+            Close = function() return true end,
+        }
+        Tracking.Open(map)
+        T.equal(hubOpened, 1, "Tracking.Open did not delegate to Core MapTrackingHub")
         T.truthy(requests > 0, "opening Track did not refresh colony data")
 
         local target = Tracking.GetBaseTarget()
@@ -925,7 +924,8 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         T.near(target.y, 101.5, 0.001, "base target y")
         T.equal(target.z, 0, "base target z")
 
-        T.truthy(modal:onButton(modal.baseButton), "enabling Base tracking failed")
+        T.truthy(Tracking.CanTrackBase(), "Base tracking disabled despite valid base geometry")
+        T.truthy(Tracking.ToggleBase(), "enabling Base tracking failed")
         T.truthy(Tracking.IsBaseTracked(), "Base tracking did not become active")
         T.truthy(markerHandler.markers[Tracking.MarkerID], "base marker was not created")
         T.equal(markerHandler.markers[Tracking.MarkerID].icon, "tent.png",
@@ -944,19 +944,16 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
             "arrival did not remove the base marker")
 
         player.x, player.y = 0, 0
-        T.truthy(modal:onButton(modal.baseButton), "second Base enable failed")
-        T.falsy(modal:onButton(modal.baseButton), "Base toggle-off returned active")
+        T.truthy(Tracking.ToggleBase(), "second Base enable failed")
+        T.falsy(Tracking.ToggleBase(), "Base toggle-off returned active")
         T.falsy(markerHandler.markers[Tracking.MarkerID],
             "untoggle did not remove the base marker")
 
         player.x, player.y = target.x, target.y
-        modal:syncButtons()
-        T.falsy(modal.baseButton.enabled,
-            "Base button stayed enabled when player was already home")
-        T.equal(modal.baseButton.tooltip, "You are already at your base.",
-            "already-home tooltip was not shown")
-        T.falsy(modal:onButton(modal.baseButton),
-            "already-home Base button still attempted to toggle")
+        T.truthy(Tracking.IsAtBase(),
+            "already-home check did not recognize player at base")
+        T.falsy(Tracking.CanTrackBase(),
+            "Base tracking stayed enabled when player was already home")
 
         local geometry = PNC.Network.ClientState.colonyManagement.settlement.geometry
         geometry.revision = 2
@@ -966,26 +963,24 @@ T.suite("map_ui_debug.map_ui_debug_bravo", function()
         } } } }
         PNC.Network.ClientState.colonyManagementRevision = 2
         player.x, player.y = 100.5, 100.5
-        modal:syncButtons()
         T.truthy(Tracking.IsAtBase(),
             "base containment did not recognize the settlement border")
-        T.falsy(modal.baseButton.enabled,
-            "Base button stayed enabled inside a large settlement")
-        T.equal(modal.baseButton.tooltip, "You are already at your base.",
-            "large-settlement already-home tooltip was not shown")
+        T.falsy(Tracking.CanTrackBase(),
+            "Base tracking stayed enabled inside a large settlement")
 
         player.x, player.y = 0, 0
         PNC.Network.ClientState.colonyManagementRevision = 2
         PNC.Network.ClientState.colonyManagement = {}
-        modal:syncButtons()
-        T.falsy(modal.baseButton.enabled, "Base button stayed enabled without a base")
-        T.falsy(modal:onButton(modal.baseButton),
-            "disabled Base button still toggled tracking")
+        T.falsy(Tracking.HasBase(), "HasBase stayed true without a base")
+        T.falsy(Tracking.CanTrackBase(), "Base tracking stayed enabled without a base")
+        T.falsy(Tracking.ToggleBase(),
+            "disabled Base tracking still toggled active")
 
-        map.pncTrackButton.onclick()
-        T.truthy(Tracking.instance, "Track modal could not be reopened")
+        local hubClosed = 0
+        PsychopatzCore.MapTrackingHub.Close = function() hubClosed = hubClosed + 1 return true end
+        Tracking.Close()
+        T.equal(hubClosed, 1, "Tracking.Close did not delegate to Core MapTrackingHub")
         map:close()
-        T.falsy(Tracking.instance, "closing the map did not close Track modal")
         T.equal(map.closed, true, "map close hook did not preserve vanilla close")
     end)
 

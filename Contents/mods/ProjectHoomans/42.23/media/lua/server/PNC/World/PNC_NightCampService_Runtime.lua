@@ -148,9 +148,53 @@ function Service.CommitTemporaryCampfire(groupCamp, at)
     return fireEntry
 end
 
+local function isRaining()
+    local weatherSvc = PNC and PNC.WeatherDressingService or nil
+    if weatherSvc and type(weatherSvc.IsRaining) == "function" then
+        return weatherSvc.IsRaining() == true
+    end
+    if PsychopatzCore and PsychopatzCore.Environment
+        and type(PsychopatzCore.Environment.Get) == "function"
+    then
+        local snap = PsychopatzCore.Environment.Get(false)
+        return (snap and tonumber(snap.rainIntensity) or 0) >= 0.25
+    end
+    if type(getClimateManager) == "function" then
+        local cm = getClimateManager()
+        local intensity = cm and cm.getRainIntensity
+            and tonumber(cm:getRainIntensity()) or 0
+        return intensity >= 0.25
+    end
+    return false
+end
+
+local function findOutdoorCampfireSquare(cell, ox, oy, oz)
+    for r = 1, 4 do
+        for dx = -r, r do
+            for dy = -r, r do
+                if math.abs(dx) == r or math.abs(dy) == r then
+                    local sq = getSquare(cell, ox + dx, oy + dy, oz)
+                    if isOutdoorCampfireSquare(sq) then
+                        return sq
+                    end
+                end
+            end
+        end
+    end
+    local center = getSquare(cell, ox, oy, oz)
+    if isOutdoorCampfireSquare(center) then
+        return center
+    end
+    return nil
+end
+
 local function resolveOutdoorCampCandidate(record, zombie, cell, plan, at)
     local tod = plan and plan.timeOfDay or currentTimeOfDay()
     if not Service.IsNightTime(tod) then
+        return nil
+    end
+    -- Do not build or sleep around an outdoor campfire in the rain.
+    if isRaining() then
         return nil
     end
     local ox = math.floor(zombie:getX())
@@ -165,18 +209,7 @@ local function resolveOutdoorCampCandidate(record, zombie, cell, plan, at)
         local existingFireSq = findExistingCampfireNear(cell, ox, oy, oz, 5)
         local fireSq = existingFireSq
         if not fireSq then
-            local candidates = {
-                { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
-                { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 },
-                { 0, 0 },
-            }
-            for i = 1, #candidates do
-                local sq = getSquare(cell, ox + candidates[i][1], oy + candidates[i][2], oz)
-                if isOutdoorCampfireSquare(sq) then
-                    fireSq = sq
-                    break
-                end
-            end
+            fireSq = findOutdoorCampfireSquare(cell, ox, oy, oz)
         end
         if not fireSq then return nil end
         local fx, fy, fz = fireSq:getX(), fireSq:getY(), fireSq:getZ()
@@ -218,6 +251,12 @@ local function resolveOutdoorCampCandidate(record, zombie, cell, plan, at)
     -- While the campfire is not yet built, the designated builder goes to the
     -- adjacent build spot to perform the LootLow build ritual + dialogue beats,
     -- while other group members gather in the radius-2 circle facing the spot.
+    -- If a previous builder was interrupted/released before finishing, hand off
+    -- builder ownership to the next live member so the campfire still gets built.
+    if groupCamp.fireBuilt ~= true and groupCamp.builderNpcId == nil then
+        groupCamp.builderNpcId = npcId
+        groupCamp.buildPhase = "pending"
+    end
     if groupCamp.fireBuilt ~= true and groupCamp.builderNpcId == npcId then
         local bx, by, bz, bFacing = findBuildStandSpot(groupCamp, cell)
         if not bx then return nil end

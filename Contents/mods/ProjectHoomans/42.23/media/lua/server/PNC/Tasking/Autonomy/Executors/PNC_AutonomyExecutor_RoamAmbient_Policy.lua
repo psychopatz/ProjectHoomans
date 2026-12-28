@@ -105,6 +105,7 @@ end
 
 function Service.IsRoamOrder(record)
     local order = record and record.orderSpec or nil
+    local runtime = record and record.runtime or nil
     local kind = tostring(order and order.kind or "")
     local mode = tostring(order and order.roamMode or "area")
     if kind == tostring(Const.ORDER_CAMP or "camp")
@@ -115,7 +116,13 @@ function Service.IsRoamOrder(record)
     then
         return true
     end
-    return kind == tostring(Const.ORDER_ROAM or "roam") and mode == "area"
+    if kind == tostring(Const.ORDER_GUARD or "guard")
+        and runtime and runtime.mobileNoShelterHold == true
+    then
+        return true
+    end
+    return kind == tostring(Const.ORDER_ROAM or "roam")
+        and (mode == "area" or mode == "shelter")
 end
 
 function Service.IsUnowned(record)
@@ -203,17 +210,22 @@ end
 function Service.CanAttempt(record, zombie, roaming, at)
     local runtime = record and record.runtime or nil
     at = Service.CurrentTime(at)
-    if not Service.LiveEligible(record, zombie) or not roaming
-        or roaming.phase ~= "idle"
-    then
+    if not Service.LiveEligible(record, zombie) then
         return false
     end
-    if at < (tonumber(roaming.idleSince) or at) + Service.MIN_IDLE_MS then
-        return false
+    local noShelterHold = runtime and runtime.mobileNoShelterHold == true
+    if not noShelterHold then
+        if not roaming or roaming.phase ~= "idle" then
+            return false
+        end
+        if at < (tonumber(roaming.idleSince) or at) + Service.MIN_IDLE_MS then
+            return false
+        end
+        if at < (tonumber(roaming.ambientCooldownUntil) or 0) then
+            return false
+        end
     end
-    if at < (tonumber(Service.NextAttemptAt[tostring(record.id)]) or 0)
-        or at < (tonumber(roaming.ambientCooldownUntil) or 0)
-    then
+    if at < (tonumber(Service.NextAttemptAt[tostring(record.id)]) or 0) then
         return false
     end
     return runtime and runtime.animationScene == nil
