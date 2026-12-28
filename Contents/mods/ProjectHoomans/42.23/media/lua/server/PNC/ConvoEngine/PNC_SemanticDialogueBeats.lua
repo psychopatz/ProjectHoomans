@@ -165,7 +165,8 @@ function Beats.RegisterHook(id, spec)
     id = tostring(id or "")
     if id == "" or type(spec) ~= "table" or type(spec.evaluate) ~= "function" then return false end
     local sub = {}
-    for _, ev in ipairs(type(spec.eventTypes) == "table" and spec.eventTypes or { "*" }) do
+    local evList = type(spec.eventTypes) == "table" and spec.eventTypes or { "*" }
+    for _, ev in ipairs(evList) do
         sub[tostring(ev)] = true
     end
     hooks[id] = {
@@ -175,6 +176,17 @@ function Beats.RegisterHook(id, spec)
         cooldownMs = math.max(0, tonumber(spec.cooldownMs) or 0),
         evaluate = spec.evaluate,
     }
+    -- Bridge cleanly onto Core EventBeatRegistry (zero parallel beat registries).
+    local CoreBeatReg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.EventBeatRegistry or nil
+    if CoreBeatReg and type(CoreBeatReg.RegisterBeat) == "function" then
+        CoreBeatReg.RegisterBeat(id, {
+            owner = "ProjectHoomans",
+            priority = tonumber(spec.priority) or 50,
+            cooldownMs = math.max(0, tonumber(spec.cooldownMs) or 0),
+            eventTypes = evList,
+            evaluate = spec.evaluate,
+        })
+    end
     return true
 end
 

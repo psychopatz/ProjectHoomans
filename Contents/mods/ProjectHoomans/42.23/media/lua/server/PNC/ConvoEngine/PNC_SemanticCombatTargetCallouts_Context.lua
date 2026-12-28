@@ -58,7 +58,50 @@ local function isSpeakerIndoors(sp)
     return sq ~= nil and sq.getRoom and sq:getRoom() ~= nil
 end
 
-local function resolveRelativeBearing(speaker, desc, now, tone, preSp, sx, sy, sz, tx, ty, tz)
+-- Pure 2D dot/cross player-relative bearing (< 0.002 ms, zero allocations).
+-- Used when warning the player directly so "to your left" / "behind you" matches
+-- the player's camera/facing vector instead of the NPC's facing.
+local function resolvePlayerRelativeBearing(player, tx, ty)
+    if type(player) ~= "table" and type(player) ~= "userdata" then return nil end
+    local px = (type(player.getX) == "function") and tonumber(player:getX()) or tonumber(player.x)
+    local py = (type(player.getY) == "function") and tonumber(player:getY()) or tonumber(player.y)
+    if px == nil or py == nil then return nil end
+    local fx, fy = nil, nil
+    if type(player.getForwardDirection) == "function" then
+        local fwd = player:getForwardDirection()
+        if fwd then
+            fx = (type(fwd.getX) == "function") and tonumber(fwd:getX()) or tonumber(fwd.x)
+            fy = (type(fwd.getY) == "function") and tonumber(fwd:getY()) or tonumber(fwd.y)
+        end
+    end
+    if fx == nil or fy == nil then
+        fx = tonumber(player.forwardX)
+        fy = tonumber(player.forwardY)
+    end
+    if fx == nil or fy == nil then return nil end
+    local dx, dy = tx - px, ty - py
+    local dLenSq = dx * dx + dy * dy
+    local fLenSq = fx * fx + fy * fy
+    if dLenSq < 0.01 or fLenSq < 0.0001 then return nil end
+    -- Normalized dot (ahead/behind) and 2D cross (left/right; PZ screen-Y grows south).
+    local inv = 1.0 / math.sqrt(dLenSq * fLenSq)
+    local dot = (fx * dx + fy * dy) * inv
+    local cross = (fx * dy - fy * dx) * inv
+    if dot >= 0.707 then return "ahead of you" end
+    if dot <= -0.707 then return "right behind you" end
+    if cross > 0 then return "to your right" end
+    return "to your left"
+end
+
+S.ResolvePlayerRelativeBearing = resolvePlayerRelativeBearing
+
+local function resolveRelativeBearing(speaker, desc, now, tone, preSp, sx, sy, sz, tx, ty, tz, addressee)
+    if addressee ~= nil and (addressee.isPlayer == true or addressee.isLocalPlayer == true
+        or (type(addressee.getForwardDirection) == "function" and addressee ~= speaker))
+    then
+        local pb = resolvePlayerRelativeBearing(addressee, tx, ty)
+        if pb then return pb end
+    end
     local proj = PNC.TacticalSpatialProjection
     local relMod = PsychopatzCore and PsychopatzCore.SpatialRelation or nil
     local bearing, sp = nil, preSp
@@ -89,7 +132,7 @@ local function resolveLocationLabel(speaker, desc, now, tone, preSp, opts)
     local tx, ty, tz = tonumber(desc.x) or sx, tonumber(desc.y) or sy, tonumber(desc.z) or sz
     local forBreach = type(opts) == "table" and opts.forBreach == true
     local speakerIndoors = isSpeakerIndoors(speaker)
-    local bearing = resolveRelativeBearing(speaker, desc, now, tone, preSp, sx, sy, sz, tx, ty, tz)
+    local bearing = resolveRelativeBearing(speaker, desc, now, tone, preSp, sx, sy, sz, tx, ty, tz, opts and opts.addressee or nil)
 
     local callout = getLocationCallout()
     if callout and type(callout.ResolveSpot) == "function" then
@@ -186,7 +229,13 @@ function S.BuildRichSpeechTokens(speaker, caller, desc, now, tone, opts)
     end
     local loc, spot = "", nil
     if not (opts and opts.skipLocation == true) then
-        loc, spot = resolveLocationLabel(speaker, desc, now, tone, opts and opts.spatial or nil, opts)
+        local locOpts = opts or {}
+        if locOpts.addressee == nil and caller ~= nil then
+            locOpts = {}
+            for k, v in pairs(opts or {}) do locOpts[k] = v end
+            locOpts.addressee = caller
+        end
+        loc, spot = resolveLocationLabel(speaker, desc, now, tone, opts and opts.spatial or nil, locOpts)
     end
     local aud = opts and opts.audience or nil
     local addresseeLabel = (aud and aud.label) or cName

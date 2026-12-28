@@ -133,6 +133,7 @@
       "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua"
     ],
     "semantics_convo_engine": [
+      "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
@@ -420,6 +421,7 @@
     ],
     "Dialogue": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
@@ -1647,6 +1649,9 @@
     ],
     "PNC_SemanticCombatTargetCallouts_AllyReplies": [
       "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
+    ],
+    "PNC_SemanticCombatTargetCallouts_Context": [
+      "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua"
     ],
     "PNC_SemanticCombatTargetCallouts_InjuryScene": [
       "tests/domains/health_medical/health_medical_charlie_test.lua"
@@ -3165,6 +3170,7 @@
       "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua",
+      "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
@@ -3309,6 +3315,9 @@
       "tests/domains/tasking_work/tasking_work_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_delta_test.lua",
       "tests/domains/tasking_work/tasking_work_echo_test.lua"
+    ],
+    "medical_rescue": [
+      "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua"
     ],
     "morale <= 1, ": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
@@ -7285,8 +7294,8 @@
     "live_working_memory_coreference_he_is_an_idiot": [
       {
         "file": "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
-        "start": 55,
-        "end": 69
+        "start": 61,
+        "end": 79
       }
     ],
     "living_corridor_and_economy": [
@@ -7539,6 +7548,13 @@
         "file": "tests/domains/health_medical/health_medical_bravo_test.lua",
         "start": 2680,
         "end": 2798
+      }
+    ],
+    "medical_rescue_pure_data_dialogue_pools_registered": [
+      {
+        "file": "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
+        "start": 25,
+        "end": 47
       }
     ],
     "medical_rescue_rip_and_beats": [
@@ -8826,7 +8842,7 @@
       {
         "file": "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
         "start": 14,
-        "end": 53
+        "end": 59
       }
     ],
     "phase0_hotfixes": [
@@ -8918,6 +8934,13 @@
         "file": "tests/domains/presence_body/presence_body_golf_test.lua",
         "start": 2020,
         "end": 2171
+      }
+    ],
+    "player_relative_bearing_left_right_behind_ahead": [
+      {
+        "file": "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
+        "start": 6,
+        "end": 23
       }
     ],
     "player_roam": [
@@ -9329,8 +9352,8 @@
     "rain_exhausted_patience_declines_small_talk_allows_follow": [
       {
         "file": "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
-        "start": 71,
-        "end": 88
+        "start": 81,
+        "end": 102
       }
     ],
     "ranged_and_shove_freeze_invariants": [

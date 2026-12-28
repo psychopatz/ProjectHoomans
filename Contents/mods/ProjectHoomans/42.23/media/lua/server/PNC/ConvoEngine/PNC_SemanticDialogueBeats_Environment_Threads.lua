@@ -16,7 +16,8 @@ function Threads.attach(Beats, findNearestPlayerName)
             local sp = PNC and PNC.SpatialIndex
             if not sp or type(sp.QueryNPCs) ~= "function" then return nil end
             local near = sp.QueryNPCs(tonumber(lastSpk.x), tonumber(lastSpk.y), tonumber(spec.radius) or 12) or {}
-            local best, bestDistSq = nil, math.huge
+            local candidates = {}
+            local byID = {}
             local lz = tonumber(lastSpk.z) or 0
             for i = 1, #near do
                 local cand = near[i]
@@ -25,13 +26,34 @@ function Threads.attach(Beats, findNearestPlayerName)
                     and cand.alive ~= false and (not rt or (rt.target == nil and rt.attackAction == nil))
                     and math.abs((tonumber(cand.z) or 0) - lz) < 1
                 then
-                    local dx = (tonumber(cand.x) or 0) - tonumber(lastSpk.x)
-                    local dy = (tonumber(cand.y) or 0) - tonumber(lastSpk.y)
-                    local dSq = dx * dx + dy * dy
-                    if dSq < bestDistSq then
-                        best, bestDistSq = cand, dSq
-                    end
+                    local cid = tostring(cand.id)
+                    byID[cid] = cand
+                    candidates[#candidates + 1] = {
+                        id = cand.id,
+                        name = cand.name or cand.fullName,
+                        alive = true,
+                        socialStyle = cand.socialStyle,
+                        personality = cand.personality,
+                        relationships = cand.relationships,
+                        isInjured = cand.isInjured == true or cand.injured == true,
+                    }
                 end
+            end
+            if #candidates == 0 then return nil end
+            local best = nil
+            local CoreFloor = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConversationFloor or nil
+            if CoreFloor and type(CoreFloor.ResolveTurn) == "function" then
+                local floorGroup = tostring(thread and (thread.groupKey or thread.threadID) or "beat_dyn")
+                local resolved = CoreFloor.ResolveTurn(floorGroup, candidates, {
+                    intent = spec.replyAct or "REACT",
+                    subject = spec.topic or "world_event",
+                }, nil, { allowInterjection = false })
+                if resolved and resolved.primaryID ~= nil then
+                    best = byID[tostring(resolved.primaryID)]
+                end
+            end
+            if not best then
+                best = byID[tostring(candidates[1].id)]
             end
             if not best then return nil end
             emittedDynamic = emittedDynamic + 1

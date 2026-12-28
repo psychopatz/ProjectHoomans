@@ -26,21 +26,16 @@ local VARIANT_COUNTS = {
     stabilized_reply = 3,
 }
 
-local FALLBACKS = {
-    no_rags_notice = "Out of bandages... better check that corpse for some cloth to rip.",
-    no_rags_curtain = "No bandages left... I'll pull down that curtain and rip it into rags.",
-    no_rags_drawer = "Running empty on rags... let me grab some clothes out of that drawer to rip.",
-    no_rags_reply = "Good thinking, {listener.name}. Never hurts to keep extra rags on hand.",
-    scavenge_open = "Hold on, {listener.name}! I'm out of bandages - I'll rip some rags off a corpse right here!",
-    scavenge_curtain_open = "Hold on, {listener.name}! I'm pulling down that curtain to rip into bandages right now!",
-    scavenge_drawer_open = "Stay with me, {listener.name}! Grabbing some clothes from that drawer to rip for bandages!",
-    scavenge_reply = "Hurry, {listener.name}... I'm losing too much blood!",
-    approach_burn_open = "Stay still, {listener.name} - those burns look bad, I'm wrapping your {slot.wound.part} now.",
-    approach_bleed_open = "Hang in there, {listener.name}, I've got bandages - I'm patching your {slot.wound.part} right now!",
-    approach_reply = "Thank god, {listener.name}... don't let me bleed out here.",
-    stabilized_open = "That should hold, {listener.name}. Catch your breath - we've got you.",
-    stabilized_reply = "You saved my skin, {listener.name}. Thought I was done for.",
-}
+local function resolveFallback(role, tokens)
+    pcall(require, "ProjectHoomans/Dialogue/Social/medical_rescue")
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    local poolID = "ph.medical_rescue." .. tostring(role or "")
+    if dlg and type(dlg.Select) == "function" and type(dlg.HasPool) == "function" and dlg.HasPool(poolID) then
+        local line = dlg.Select(poolID, { tokens = tokens or {} })
+        if type(line) == "string" and line ~= "" then return line end
+    end
+    return ""
+end
 
 local function pickTemplateID(role, speaker, now)
     local count = VARIANT_COUNTS[role] or 1
@@ -82,7 +77,8 @@ local function makeTurn(speaker, addressee, role, opts)
         act = opts.act or "REASSURE",
         role = role,
         templateID = pickTemplateID(role, speaker, opts.now),
-        fallback = FALLBACKS[role] or "",
+        poolID = "ph.medical_rescue." .. tostring(role),
+        fallback = resolveFallback(role, opts.tokens),
         family = opts.family or ("medical_rescue_" .. tostring(role)),
         delayMs = tonumber(opts.delayMs) or 0,
         priority = tonumber(opts.priority) or 74,
