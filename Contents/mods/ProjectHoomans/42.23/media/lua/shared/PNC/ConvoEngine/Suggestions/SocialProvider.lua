@@ -80,7 +80,10 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
     local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.SocialCadence or nil
     local npcID = tostring(context.npcID or actor.npcID or actor.id or "npc")
-    local playerKey = tostring(context.playerKey or context.characterUUID or "player:local")
+    local defs = PNC and PNC.Definitions and PNC.Definitions.SocialAffection or nil
+    local playerKey = (defs and type(defs.ResolveCanonicalPlayerKey) == "function")
+        and defs.ResolveCanonicalPlayerKey(context)
+        or tostring(context.playerKey or context.characterUUID or "player:local")
     local hugCad = cadence and cadence.Evaluate(playerKey, npcID, "hug", evalCtx) or nil
     local kissCad = cadence and cadence.Evaluate(playerKey, npcID, "kiss", evalCtx) or nil
     local canPhysicalHug = canPhysical and (not hugCad or hugCad.allowPhysical ~= false)

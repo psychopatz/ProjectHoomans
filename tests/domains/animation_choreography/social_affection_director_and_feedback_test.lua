@@ -684,6 +684,54 @@ T.suite("animation_choreography.social_affection_director_and_feedback", functio
         T.equal(uOk, true, "SA6: Urgent reunion_12h fires immediately in group even with groupQuietRoll=0.99")
         T.equal(uState and uState.contextName, "reunion_12h", "SA6: Urgent context is reunion_12h")
 
+        -- Verify live SP bare characterUUID ("char_...") resolves identically to server GetEntityKey
+        -- so LocalResponse_Resolve and SocialProvider see server-recorded cadence (no silent key mismatch!).
+        local bareUUID = PNC.PlayerCharacters.GetCharacterUUID(fakePlayer)
+        T.truthy(type(bareUUID) == "string" and string.sub(bareUUID, 1, 5) == "char_",
+            "SA6: Real bare characterUUID retrieved (" .. tostring(bareUUID) .. ")")
+        local LocalResponse = require("PNC/ConvoEngine/Dialogue/LocalResponse")
+        local SocialProvider = require("PNC/ConvoEngine/Suggestions/SocialProvider")
+        local bareLoveResp = LocalResponse.Resolve(
+            { intent = "EXPRESS_LOVE", speechAct = "EXPRESS_LOVE", rawText = "I love you" },
+            {},
+            {
+                npcID = "sa6_spouse",
+                characterUUID = bareUUID,
+                worldAgeHours = 40.06,
+                bondClass = "lover",
+                bondKind = "spouse",
+                approval = 90,
+            },
+            "SOCIAL_ACKNOWLEDGED"
+        )
+        T.equal(bareLoveResp and bareLoveResp.cadenceStage, "annoyed",
+            "SA6: Bare characterUUID resolves to canonical server GetEntityKey and hits Stage 4 annoyed")
+
+        -- Record 4 rapid hugs under canonical server playerKey and verify SocialProvider hides hug pill
+        -- when queried with bare characterUUID (exact live SP client context shape).
+        for h = 1, 4 do
+            Cadence.Record(playerKey, "sa6_spouse", "hug", 40.0 + h * 0.01, 2.0)
+        end
+        local providerRows = SocialProvider.collect({
+            npcID = "sa6_spouse",
+            characterUUID = bareUUID,
+            worldAgeHours = 40.06,
+            conversationMode = "in_person",
+            actorConversationContext = {
+                npcID = "sa6_spouse",
+                relationship = { approval = 90, state = "friend" },
+                bond = { class = "lover", kind = "spouse" },
+            },
+        })
+        local hasHugPillAfterSpam = false
+        for i = 1, #(providerRows or {}) do
+            if providerRows[i] and providerRows[i].id == "social.choreography.hug" then
+                hasHugPillAfterSpam = true
+            end
+        end
+        T.equal(hasHugPillAfterSpam, false,
+            "SA6: SocialProvider hides Hug pill at Stage 4 annoyed even when passed bare characterUUID")
+
         -- 4. InlineChat landing pill before submit + Targets.ResolveRecipients prefers active offer NPC
         Surface.ResetRuntime()
         InlineChat.State.hasUserSubmitted = false
@@ -709,11 +757,11 @@ T.suite("animation_choreography.social_affection_director_and_feedback", functio
         }
         InlineChat.State.host = fakeHost
         local st = InlineChat.GetState and InlineChat.GetState(fakeHost) or nil
-        if not st then
-            -- Fallback check via activeQuickReplies on state
-            local activeRows = InlineChat.State.activeQuickReplies
-            T.truthy(activeRows == nil or #activeRows >= 0, "InlineChat state checked")
-        end
+        T.truthy(type(st) == "table" and type(st.quickReplies) == "table" and #st.quickReplies == 1,
+            "SA6: InlineChat.GetState surfaces exactly 1 promoted landing affection pill before submit")
+        T.equal(st and st.quickReplies and st.quickReplies[1] and st.quickReplies[1].id,
+            "social.choreography.kiss",
+            "SA6: Promoted landing affection pill is social.choreography.kiss")
 
         -- Verify Targets.ResolveRecipients prefers active CombatResponseSurface prompt NPC (Mom at dist 2)
         -- over closer non-offering NPC (Dad at dist 1) using REAL PNC_CompanionTargetResolver (zero mocks!)

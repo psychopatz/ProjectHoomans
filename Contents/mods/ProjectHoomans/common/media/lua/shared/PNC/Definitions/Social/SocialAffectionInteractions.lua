@@ -24,6 +24,60 @@ local function normLower(v)
     return s
 end
 
+-- Single canonical player-key normalizer shared by LocalResponse_Resolve,
+-- SocialProvider, and Input_Actions_Social so client cadence lookups match
+-- server PlayerCharacters.GetEntityKey ("player:<account>:<charUUID>") in SP & MP.
+function Defs.ResolveCanonicalPlayerKey(context, player)
+    context = type(context) == "table" and context or {}
+    local pk = type(context.playerKey) == "string" and context.playerKey or nil
+    if pk and string.sub(pk, 1, 7) == "player:" then
+        return pk
+    end
+    local ctxPC = type(context.playerContext) == "table" and context.playerContext or nil
+    local ctxEK = ctxPC and type(ctxPC.entityKey) == "string" and ctxPC.entityKey or nil
+    if ctxEK and string.sub(ctxEK, 1, 7) == "player:" then
+        return ctxEK
+    end
+    local rawUUID = type(context.characterUUID) == "string" and context.characterUUID
+        or (type(context.playerUUID) == "string" and context.playerUUID) or nil
+    if rawUUID and string.sub(rawUUID, 1, 7) == "player:" then
+        return rawUUID
+    end
+    local netPC = PNC and PNC.Network and PNC.Network.ClientState
+        and PNC.Network.ClientState.playerContext or nil
+    local netEK = type(netPC) == "table" and type(netPC.entityKey) == "string" and netPC.entityKey or nil
+    if netEK and string.sub(netEK, 1, 7) == "player:" then
+        return netEK
+    end
+    local livePlayer = player or context.player
+        or (type(getSpecificPlayer) == "function" and getSpecificPlayer(0))
+        or (type(getPlayer) == "function" and getPlayer())
+        or nil
+    if livePlayer and PNC and PNC.PlayerCharacters
+        and type(PNC.PlayerCharacters.GetEntityKey) == "function"
+    then
+        local resolved = PNC.PlayerCharacters.GetEntityKey(livePlayer)
+        if type(resolved) == "string" and resolved ~= "" then
+            return resolved
+        end
+    end
+    if rawUUID and rawUUID ~= "" and rawUUID ~= "unbound" then
+        if PNC and PNC.EntityRef and type(PNC.EntityRef.ForPlayerIdentity) == "function" then
+            local acc = (livePlayer and type(livePlayer.getUsername) == "function" and livePlayer:getUsername())
+                or (ctxPC and ctxPC.accountKey)
+                or context.accountKey
+                or "local"
+            local built = PNC.EntityRef.ForPlayerIdentity(acc, rawUUID)
+            if type(built) == "string" and built ~= "" then
+                return built
+            end
+        end
+        return rawUUID
+    end
+    if pk and pk ~= "" then return pk end
+    return "player:local"
+end
+
 -- Context-smart kiss blueprint picker:
 --   * Danger / outdoors / recent combat -> social.kiss_short (quick reassuring peck)
 --   * Distressed / injured / sad / grieving -> social.kiss_forehead

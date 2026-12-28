@@ -58,10 +58,13 @@ return function(Input, Internal, Support)
             local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
                 and PsychopatzCore.ConvoEngine.SocialCadence or nil
             if cadence and type(cadence.Record) == "function" then
-                local pKey = tostring(
-                    (type(viewCtx) == "table" and (viewCtx.playerKey or viewCtx.characterUUID))
-                    or "player:local"
-                )
+                local defs = PNC and PNC.Definitions and PNC.Definitions.SocialAffection or nil
+                local pKey = (defs and type(defs.ResolveCanonicalPlayerKey) == "function")
+                    and defs.ResolveCanonicalPlayerKey(viewCtx)
+                    or tostring(
+                        (type(viewCtx) == "table" and (viewCtx.playerKey or viewCtx.characterUUID))
+                        or "player:local"
+                    )
                 local wh = (type(viewCtx) == "table" and tonumber(viewCtx.worldAgeHours))
                     or (PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
                         and tonumber(PNC.Core.NowWorldAgeHours()))

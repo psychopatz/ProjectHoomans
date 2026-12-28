@@ -56,7 +56,10 @@ local function extractAffectionRelAndCtx(context)
         personality = type(context.npcPersonality) == "table" and context.npcPersonality.axes or nil,
     }
     local actorID = tostring(context.npcID or context.actorID or actorCtx.npcID or "npc")
-    local playerKey = tostring(context.playerKey or context.characterUUID or "player:local")
+    local defs = PNC and PNC.Definitions and PNC.Definitions.SocialAffection or nil
+    local playerKey = (defs and type(defs.ResolveCanonicalPlayerKey) == "function")
+        and defs.ResolveCanonicalPlayerKey(context)
+        or tostring(context.playerKey or context.characterUUID or "player:local")
     return relObj, evalCtx, actorID, playerKey
 end
 

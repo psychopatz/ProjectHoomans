@@ -43,6 +43,7 @@
   5. Honored `preferUrgentInGroup` in `PNC_CoPresenceService_Ambient.lua` (`TryTriggerPlayerAffectionOffer`): urgent triggers (`reunion_12h`, `post_combat_relief`, `comfort_injured`, `grief_support`) fire immediately in groups while plain `quiet_camp` offers gate behind `<= 0.25` (injectable `groupQuietRoll`).
   6. Surfaced the single promoted `conversation_landing` affection pill before first submit in `PNC_InlineChat.lua`, and preferred an active unexpired `CombatResponseSurface` offering NPC (across `resolved.scope or scope`) in `PNC_InlineChatTargets.lua`.
   7. Resolved `resolveRequestedTargetNPC(args, bp)` into `ClearPlayerAffectionOffer` in `PNC_Choreography_Authority_Requests.lua` and forwarded top-level `promptKind` onto `ambientFlavor` in `PNC_SemanticSpeechTransport.lua`.
+  8. Added single canonical `PNC.Definitions.SocialAffection.ResolveCanonicalPlayerKey(context, player)` across `LocalResponse_Resolve.lua`, `SocialProvider.lua`, and `Input_Actions_Social.lua` so live SP bare `char_...` UUIDs match server `PlayerCharacters.GetEntityKey` (`player:<account>:char_...`) in `SocialCadence`, plus tightened `InlineChat.GetState` landing-pill and bare-UUID Stage-4 tests.
   - **Verification Gates Passed:**
     - `ProjectHoomans`: `animation_choreography` `PASS 7/7 lua | tier0=18/18`, `mp_server_file_guard` `PASS 1/1 lua | tier0=18/18`, `--tier 0` `PASS 18/18`
     - `psychopatzCore`: `social_conversation` `PASS 27/27 lua | tier0=18/18`, `--tier 0` `PASS 18/18`

@@ -548,6 +548,7 @@
       "tests/domains/presence_body/presence_body_kilo_test.lua"
     ],
     "LocalResponse": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
@@ -2728,6 +2729,7 @@
     ],
     "SocialProvider": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "SocialReactions": [
@@ -9559,7 +9561,7 @@
       {
         "file": "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
         "start": 419,
-        "end": 751
+        "end": 799
       }
     ],
     "sandbox_options_translation": [
