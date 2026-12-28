@@ -215,10 +215,42 @@ local function buildTransientView(receive, lifecycle)
     function session:queueMessage(speaker, payload, meta)
         local entry = self:append(speaker, payload, meta)
         if affectionPrompt and entry.speaker == "npc" and entry.text ~= "" then
-            local liveBody = PNC.Registry and type(PNC.Registry.GetLive) == "function"
-                and PNC.Registry.GetLive(npcID) or nil
-            if liveBody and type(liveBody.Say) == "function" then
-                liveBody:Say(entry.text)
+            local client = PsychopatzCore and PsychopatzCore.SocialFlavorClient or nil
+            if client and type(client.Enqueue) == "function" then
+                client.Enqueue({
+                    eventID = "semantic-affection:" .. tostring(npcID) .. ":" .. tostring(now()),
+                    flavorID = "social.affection.reply",
+                    text = entry.text,
+                    semanticOwned = true,
+                    family = "social_affection",
+                    priority = 72,
+                    weight = 1,
+                    speakerID = tostring(npcID),
+                    speakerName = context and context.npcFullName or tostring(npcID),
+                    speakerKind = "npc",
+                    playerUUID = uuid,
+                    llmEligible = false,
+                    memoryEligible = false,
+                    ttlMs = 7000,
+                    cooldowns = { ambientMs = 0, familyMs = 0, speakerMs = 0 },
+                    presentationState = { nameplate = true, conversationUI = false, interrupt = false, tts = true },
+                    source = {
+                        kind = "semantic_speech",
+                        eventType = "social_affection_reply",
+                        topic = "relationship",
+                    },
+                })
+            else
+                local liveBody = PNC.Registry and type(PNC.Registry.GetLiveZombie) == "function"
+                    and PNC.Registry.GetLiveZombie(npcID) or nil
+                if not liveBody and PNC.ClientPresenceSync
+                    and type(PNC.ClientPresenceSync.ResolveBodyForNPC) == "function"
+                then
+                    liveBody = PNC.ClientPresenceSync.ResolveBodyForNPC(npcID, snapshot)
+                end
+                if liveBody and type(liveBody.Say) == "function" then
+                    liveBody:Say(entry.text)
+                end
             end
         end
         return entry
@@ -529,30 +561,86 @@ function Surface.Submit(candidateID)
         return false, "tactical_choice_unavailable"
     end
     row.enabled = false
-    if active.promptKind == "affection" and PNC.CoPresenceService
-        and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function"
+    local targetView = active.view
+    local inlineState = PNC.Conversation and PNC.Conversation.InlineChat
+        and PNC.Conversation.InlineChat.State or nil
+    if active.promptKind == "affection"
+        and type(inlineState) == "table"
+        and type(inlineState.host) == "table"
+        and tostring(inlineState.host.spec and inlineState.host.spec.npcID or "") == tostring(active.npcID)
     then
-        PNC.CoPresenceService.ClearPlayerAffectionOffer(active.npcID, "player_replied")
+        targetView = inlineState.host
     end
+    if type(targetView) == "table" and type(targetView.spec) == "table"
+        and type(targetView.spec.context) == "table"
+    then
+        targetView.spec.context.offerEventRef = active.eventRef
+    end
+
+    -- Handle "Rain check - not right now." directly (never send as raw text to NLU -> ASK_CLARIFICATION).
+    if active.promptKind == "affection"
+        and (tostring(row.id or "") == "social.offer.rain_check"
+            or (type(row.frame) == "table" and row.frame.intent == "REFUSE"))
+    then
+        if PNC.CoPresenceService
+            and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function"
+        then
+            PNC.CoPresenceService.ClearPlayerAffectionOffer(active.npcID, "rain_check")
+        end
+        if PNC.Client and type(PNC.Client.RequestSemanticSocialInteraction) == "function"
+            and PNC.Core and type(PNC.Core.IsClientOnly) == "function"
+            and PNC.Core.IsClientOnly() == true
+        then
+            PNC.Client.RequestSemanticSocialInteraction({
+                npcID = active.npcID,
+                speechAct = "REFUSE",
+                offerEventRef = active.eventRef,
+            })
+        end
+        local Dialogue = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.Dialogue or nil
+        local ack = Dialogue and type(Dialogue.Select) == "function"
+            and Dialogue.Select("social.affection.cancelled", {
+                actorID = active.npcID,
+                cancelReason = "rain_check",
+            }, nil, tostring(active.eventRef or "") .. ":rain_check") or nil
+        if type(ack) ~= "string" or ack == "" then
+            ack = "Alright - no pressure. Later then."
+        end
+        if type(targetView) == "table" and type(targetView.session) == "table"
+            and type(targetView.session.queueMessage) == "function"
+        then
+            targetView.session:queueMessage("npc", { text = ack }, { branch = "SOCIAL_ACKNOWLEDGED", speechAct = "REFUSE" })
+        end
+        local outDetails = type(targetView) == "table" and targetView.session or nil
+        Surface.Clear("tactical_choice_submitted")
+        return true, "affection_rain_check", outDetails
+    end
+
     local input = dialogueInput()
     local accepted, reason, details
     if active.promptKind == "affection" and type(input.Submit) == "function" then
         local utterance = tostring(row.utterance or row.label or "")
-        accepted, reason, details = input.Submit(active.view, utterance)
+        accepted, reason, details = input.Submit(targetView, utterance)
     else
         local submitOpts = active.promptKind == "affection"
             and { transientCombatSurface = false }
             or { transientCombatSurface = true }
         accepted, reason, details = input.SubmitSemanticFrame(
-            active.view,
+            targetView,
             row.frame,
             submitOpts
         )
     end
     if accepted == true then
+        if active.promptKind == "affection" and PNC.CoPresenceService
+            and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function"
+        then
+            PNC.CoPresenceService.ClearPlayerAffectionOffer(active.npcID, "player_replied")
+        end
         local outDetails = details
-        if outDetails == nil and type(active.view) == "table" then
-            outDetails = active.view.session
+        if outDetails == nil and type(targetView) == "table" then
+            outDetails = targetView.session
         end
         Surface.Clear("tactical_choice_submitted")
         return true, reason, outDetails

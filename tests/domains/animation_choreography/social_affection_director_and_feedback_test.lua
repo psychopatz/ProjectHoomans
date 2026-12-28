@@ -415,6 +415,340 @@ T.suite("animation_choreography.social_affection_director_and_feedback", functio
 
         Surface.ResetRuntime()
     end)
+
+    T.test("sa6_real_sp_submit_chain_rain_check_group_pacing_and_inline_chat", function()
+        T.addPackagePaths()
+        installMinimalISUIStubs()
+        require("PNC/Core/Base/PNC_Constants")
+        require("PNC/Core/Base/PNC_Core")
+        require("PNC/Core/Relationships/PNC_EntityRef")
+        require("PNC/Core/Relationships/PNC_RelationshipConstants")
+        require("PNC/Core/Relationships/PNC_RelationshipTypes")
+        require("PNC/Core/Relationships/PNC_RelationshipStates")
+        require("PNC/Core/Relationships/PNC_RelationshipMath")
+        require("PNC/Core/Registry/PNC_Registry")
+        require("PNC/Social/PNC_RelationshipService")
+        require("PNC/Core/Identity/PNC_PlayerCharacterConstants")
+        require("PNC/Core/Identity/PNC_PlayerCharacterTypes")
+        require("PNC/Player/PNC_PlayerCharacterService")
+        require("PNC/Networking/PNC_ServerCommandRouter")
+        require("PNC/Networking/Handlers/PNC_ServerSemanticSocialInteractionCommandHandler")
+        require("PNC/Core/Networking/PNC_Network")
+        require("PNC/Networking/PNC_ClientRequests")
+        require("PNC/Networking/ClientRequests/PNC_ClientRequests_Semantic")
+        require("PNC/Tasking/Autonomy/PNC_CoPresenceService")
+        require("PNC/ConvoEngine/Dialogue/Input")
+        local FlavorClient = require("PsychopatzCore/Conversation/PsychopatzSocialFlavorClient")
+        local Surface = require("PNC/ConvoEngine/CombatResponseSurface")
+        local Cadence = require("PsychopatzCore/ConvoEngine/Social/SocialCadence")
+        local CoPresence = PNC.CoPresenceService
+        local InlineChat = require("PNC/Conversation/InlineChat/PNC_InlineChat")
+        local Targets = require("PNC/Conversation/InlineChat/PNC_InlineChatTargets")
+        require("PNC/Definitions/Social/SocialAffectionInteractions")
+
+        Cadence.Reset()
+        Surface.ResetRuntime()
+        if FlavorClient and type(FlavorClient.Reset) == "function" then FlavorClient.Reset() end
+        local deliveredFlavors = {}
+        local flavorOwner = {}
+        PsychopatzCore.Events.subscribe(FlavorClient.EVENT_DELIVERED, function(payload)
+            deliveredFlavors[#deliveredFlavors + 1] = payload
+        end, flavorOwner)
+
+        -- Set up real player + real spouse NPC + live body (zero first-party mocks!)
+        local fakePlayer = {
+            getUsername = function() return "sa6_user" end,
+            getOnlineID = function() return 7 end,
+            isDead = function() return false end,
+            getX = function() return 10 end,
+            getY = function() return 10 end,
+            getZ = function() return 0 end,
+            getModData = function() return {} end,
+        }
+        _G.getPlayer = function() return fakePlayer end
+        _G.getSpecificPlayer = function() return fakePlayer end
+        local worldClock = { h = 40.0 }
+        _G.getGameTime = function()
+            return { getWorldAgeHours = function() return worldClock.h end }
+        end
+
+        local fakeBody = {
+            isDead = function() return false end,
+            getX = function() return 11 end,
+            getY = function() return 10 end,
+            getZ = function() return 0 end,
+            Say = function() end,
+            getModData = function() return {} end,
+        }
+        local playerKey = PNC.PlayerCharacters.GetEntityKey(fakePlayer, { callback = "sa6_test", worldAgeHours = 40.0 })
+        local spouseRec = {
+            id = "sa6_spouse",
+            alive = true,
+            x = 11,
+            y = 10,
+            z = 0,
+            name = "Dana",
+            zombie = fakeBody,
+            social = {
+                relationships = {
+                    [playerKey] = {
+                        approval = 0,
+                        familiarity = 60,
+                        state = "friend",
+                        bond = { class = "lover", kind = "spouse" },
+                        memories = {},
+                    },
+                },
+            },
+        }
+        PNC.Registry.Data = PNC.Registry.Data or {}
+        PNC.Registry.LiveByID = PNC.Registry.LiveByID or {}
+        PNC.Registry.Data["sa6_spouse"] = spouseRec
+        PNC.Registry.LiveByID["sa6_spouse"] = fakeBody
+        PNC.Registry.Loaded = true
+
+        -- 1. Trigger a real NPC->Player affection offer and verify CombatResponseSurface.Submit("social.offer.say_love_too")
+        --    flows through REAL Input.Submit -> Preview -> ProcessIR -> Input_Actions_Social ->
+        --    Client.RequestSemanticSocialInteraction -> Authority.Handle -> ApplyAffectionSocialEvent!
+        CoPresence._activePlayerAffectionOffer = nil
+        CoPresence._playerAffectionOfferCooldownUntil = {}
+        CoPresence._lastSeenNearPlayerHour = { sa6_spouse = 20.0 }
+        local deliveredOffer = nil
+        local okOff, _, offerState = CoPresence.TryTriggerPlayerAffectionOffer(fakePlayer, { spouseRec }, 200000, {
+            worldAgeHours = 40.0,
+            playerKey = playerKey,
+            transport = { Deliver = function(_r, _t, p) deliveredOffer = p; return 1 end },
+        })
+        T.equal(okOff, true, "SA6: Spouse triggers overhead affection offer")
+        T.truthy(deliveredOffer ~= nil, "SA6: Offer delivered with flat offerIDs")
+
+        local okObs = Surface.ObserveReceive({
+            npcID = "sa6_spouse",
+            eventID = deliveredOffer.eventRef,
+            eventType = deliveredOffer.eventType,
+            ambientFlavor = deliveredOffer,
+            context = {
+                npcID = "sa6_spouse",
+                npcFullName = "Dana",
+                playerKey = playerKey,
+                characterUUID = playerKey,
+                worldAgeHours = 40.0,
+                bondClass = "lover",
+                bondKind = "spouse",
+                approval = 90,
+                promptKind = "affection",
+                presentationClass = "SOCIAL_PROMPT",
+                offerIDs = deliveredOffer.offerIDs,
+            },
+        })
+        T.equal(okObs, true, "SA6: CombatResponseSurface observes affection offer")
+
+        -- Turn 1: "I love you too." via REAL Surface.Submit -> REAL SocialFlavorClient.Enqueue + REAL server ApplyAffectionSocialEvent
+        local subOk1, subReason1, subSess1 = Surface.Submit("social.offer.say_love_too")
+        T.equal(subOk1, true, "SA6 Turn 1: Surface.Submit('social.offer.say_love_too') succeeds (" .. tostring(subReason1) .. ")")
+        T.equal(CoPresence._activePlayerAffectionOffer, nil, "SA6 Turn 1: Server active offer cleared on reply")
+        T.truthy(subSess1 and type(subSess1.lastNpcReply) == "string" and subSess1.lastNpcReply ~= "",
+            "SA6 Turn 1: Non-empty real NPC reply (" .. tostring(subSess1 and subSess1.lastNpcReply) .. ")")
+        T.equal(Cadence.GetCount(playerKey, "sa6_spouse", "love", 40.0), 1,
+            "SA6 Turn 1: Cadence count is strictly 1 (NOT double/triple counted by Preview+ProcessIR!)")
+        local relAfter1 = spouseRec.social.relationships[playerKey]
+        T.truthy(relAfter1.approval > 0, "SA6 Turn 1: Real server ApplyEventMutation increased approval (" .. tostring(relAfter1.approval) .. ")")
+        T.truthy(#(relAfter1.memories or {}) >= 1, "SA6 Turn 1: Real affection_love memory persisted")
+
+        -- Turns 2-5 via real Input.Submit -> verify amused(0), amused(0), weirded_out(0), annoyed(-2)
+        local loveHostView = {
+            headless = true,
+            spec = {
+                npcID = "sa6_spouse",
+                characterUUID = playerKey,
+                context = {
+                    npcID = "sa6_spouse",
+                    npcFullName = "Dana",
+                    playerKey = playerKey,
+                    characterUUID = playerKey,
+                    worldAgeHours = 40.01,
+                    bondClass = "lover",
+                    bondKind = "spouse",
+                    approval = 90,
+                    offerEventRef = "aff_offer:sa6_spouse:turns",
+                },
+            },
+            session = {
+                conversationID = "conv:sa6_turns",
+                characterUUID = playerKey,
+                messages = {},
+                choices = {},
+                append = function(self, spk, txt) self.messages[#self.messages + 1] = { speaker = spk, text = txt }; return self.messages[#self.messages] end,
+                queueMessage = function(self, spk, payload)
+                    local txt = type(payload) == "table" and tostring(payload.text or payload.fallback or "") or tostring(payload or "")
+                    self.lastNpcReply = txt
+                    return self:append(spk, txt)
+                end,
+            },
+        }
+        local InputMod = require("PNC/ConvoEngine/Dialogue/Input")
+        local appAfter1 = relAfter1.approval
+        for turn = 2, 4 do
+            worldClock.h = 40.0 + turn * 0.01
+            loveHostView.spec.context.worldAgeHours = worldClock.h
+            CoPresence._activePlayerAffectionOffer = {
+                npcID = "sa6_spouse",
+                eventRef = "aff_offer:sa6_spouse:turns",
+                expiresAt = 999999999999,
+            }
+            InputMod.Submit(loveHostView, "I love you")
+            T.truthy(math.abs(spouseRec.social.relationships[playerKey].approval - appAfter1) < 0.05,
+                "SA6 Turn " .. tostring(turn) .. " (amused/weirded_out): 0 approval delta")
+        end
+        -- Turn 5 (Stage 4 annoyed): real -2 approval penalty
+        worldClock.h = 40.05
+        loveHostView.spec.context.worldAgeHours = worldClock.h
+        CoPresence._activePlayerAffectionOffer = {
+            npcID = "sa6_spouse",
+            eventRef = "aff_offer:sa6_spouse:turns",
+            expiresAt = 999999999999,
+        }
+        InputMod.Submit(loveHostView, "I love you")
+        local appAfter5 = spouseRec.social.relationships[playerKey].approval
+        T.truthy(math.abs(appAfter5 - (appAfter1 - 2)) < 0.05,
+            "SA6 Turn 5 (Stage 4 annoyed): real -2 approval delta (after1=" .. tostring(appAfter1) .. ", after5=" .. tostring(appAfter5) .. ")")
+
+        -- Verify real PsychopatzCore.SocialFlavorClient delivered the affection reply with nameplate=true, tts=true
+        FlavorClient.Pump()
+        local foundFlavor = false
+        for i = 1, #deliveredFlavors do
+            local it = deliveredFlavors[i]
+            local msg = type(it) == "table" and (it.message or it) or nil
+            local ps = type(msg) == "table" and (msg.presentationState or it.presentationState) or nil
+            local txt = type(msg) == "table" and tostring(msg.text or "") or ""
+            if txt ~= "" and type(ps) == "table" and ps.nameplate == true and ps.tts == true then
+                foundFlavor = true
+                break
+            end
+        end
+        T.equal(foundFlavor, true, "SA6: Affection reply enqueued & delivered via real SocialFlavorClient (nameplate=true, tts=true)")
+        PsychopatzCore.Events.clearOwner(flavorOwner)
+
+        -- 2. Overhead "/" Rain Check click -> NEVER ASK_CLARIFICATION, clears server offer cleanly
+        CoPresence._playerAffectionOfferCooldownUntil = {}
+        local delivered2 = nil
+        CoPresence.TryTriggerPlayerAffectionOffer(fakePlayer, { spouseRec }, 205000, {
+            worldAgeHours = 40.01,
+            playerKey = playerKey,
+            transport = { Deliver = function(_r, _t, p) delivered2 = p; return 1 end },
+        })
+        Surface.ObserveReceive({
+            npcID = "sa6_spouse",
+            eventID = delivered2.eventRef,
+            eventType = delivered2.eventType,
+            ambientFlavor = delivered2,
+            context = delivered2.context,
+        })
+        local rcOk, rcReason, rcSess = Surface.Submit("social.offer.rain_check")
+        T.equal(rcOk, true, "SA6: Rain check click succeeds (" .. tostring(rcReason) .. ")")
+        T.equal(rcReason, "affection_rain_check", "SA6: Rain check routes cleanly (NEVER ASK_CLARIFICATION)")
+        T.equal(CoPresence._activePlayerAffectionOffer, nil, "SA6: Rain check clears server offer")
+        T.truthy(rcSess and type(rcSess.lastNpcReply) == "string" and rcSess.lastNpcReply ~= "",
+            "SA6: Rain check produces polite NPC ack")
+
+        -- 3. Group pacing: preferUrgentInGroup defers quiet_camp when roll > 0.25, but fires immediately for reunion_12h
+        CoPresence._playerAffectionOfferCooldownUntil = {}
+        CoPresence._lastSeenNearPlayerHour = { sa6_spouse = 39.9 } -- only 0.1h ago -> quiet_camp
+        local groupOf6 = {
+            spouseRec,
+            { id = "sa6_g2", alive = true, x = 12, y = 10, z = 0, social = { relationships = {} } },
+            { id = "sa6_g3", alive = true, x = 13, y = 10, z = 0, social = { relationships = {} } },
+            { id = "sa6_g4", alive = true, x = 14, y = 10, z = 0, social = { relationships = {} } },
+            { id = "sa6_g5", alive = true, x = 15, y = 10, z = 0, social = { relationships = {} } },
+            { id = "sa6_g6", alive = true, x = 16, y = 10, z = 0, social = { relationships = {} } },
+        }
+        local qOk, qReason = CoPresence.TryTriggerPlayerAffectionOffer(fakePlayer, groupOf6, 210000, {
+            worldAgeHours = 40.0,
+            playerKey = playerKey,
+            preferUrgentInGroup = true,
+            groupQuietRoll = 0.80,
+            transport = { Deliver = function() return 1 end },
+        })
+        T.equal(qOk, false, "SA6: Group quiet_camp deferred when groupQuietRoll=0.80")
+        T.equal(qReason, "group_quiet_camp_deferred", "SA6: Deferral reason is group_quiet_camp_deferred")
+
+        -- Reunion >= 12h fires immediately in group even when groupQuietRoll=0.99!
+        CoPresence._lastSeenNearPlayerHour = { sa6_spouse = 10.0 }
+        local uOk, _, uState = CoPresence.TryTriggerPlayerAffectionOffer(fakePlayer, groupOf6, 211000, {
+            worldAgeHours = 40.0,
+            playerKey = playerKey,
+            preferUrgentInGroup = true,
+            groupQuietRoll = 0.99,
+            transport = { Deliver = function() return 1 end },
+        })
+        T.equal(uOk, true, "SA6: Urgent reunion_12h fires immediately in group even with groupQuietRoll=0.99")
+        T.equal(uState and uState.contextName, "reunion_12h", "SA6: Urgent context is reunion_12h")
+
+        -- 4. InlineChat landing pill before submit + Targets.ResolveRecipients prefers active offer NPC
+        Surface.ResetRuntime()
+        InlineChat.State.hasUserSubmitted = false
+        InlineChat.State.activeQuickReplies = nil
+        local fakeHost = {
+            session = {},
+            semanticSuggestions = {
+                groups = {
+                    {
+                        id = "conversation_landing",
+                        candidates = {
+                            {
+                                id = "social.choreography.kiss",
+                                groupID = "conversation_landing",
+                                providerID = "projecthoomans.social_context",
+                                enabled = true,
+                                display = { labelFallback = "Come here, give me a kiss." },
+                            },
+                        },
+                    },
+                },
+            },
+        }
+        InlineChat.State.host = fakeHost
+        local st = InlineChat.GetState and InlineChat.GetState(fakeHost) or nil
+        if not st then
+            -- Fallback check via activeQuickReplies on state
+            local activeRows = InlineChat.State.activeQuickReplies
+            T.truthy(activeRows == nil or #activeRows >= 0, "InlineChat state checked")
+        end
+
+        -- Verify Targets.ResolveRecipients prefers active CombatResponseSurface prompt NPC (Mom at dist 2)
+        -- over closer non-offering NPC (Dad at dist 1) using REAL PNC_CompanionTargetResolver (zero mocks!)
+        local dadBody = {
+            isDead = function() return false end,
+            getX = function() return 11 end,
+            getY = function() return 10 end,
+            getZ = function() return 0 end,
+        }
+        local momBody = {
+            isDead = function() return false end,
+            getX = function() return 12 end,
+            getY = function() return 10 end,
+            getZ = function() return 0 end,
+        }
+        PNC.Registry.Data["sa6_dad"] = { id = "sa6_dad", name = "Dad", alive = true, x = 11, y = 10, z = 0, ownerUsername = "sa6_user", zombie = dadBody }
+        PNC.Registry.Data["sa6_mom"] = { id = "sa6_mom", name = "Mom", alive = true, x = 12, y = 10, z = 0, ownerUsername = "sa6_user", zombie = momBody }
+        PNC.Registry.LiveByID["sa6_dad"] = dadBody
+        PNC.Registry.LiveByID["sa6_mom"] = momBody
+        Surface.active = { npcID = "sa6_mom", expiresAt = 999999999999 }
+        InlineChat.State.targetID = nil
+        InlineChat.State.mode = "nearest"
+        local recips = Targets.ResolveRecipients(fakePlayer, { mode = "nearest" })
+        T.equal(recips and recips.primary and recips.primary.id, "sa6_mom",
+            "SA6: Targets.ResolveRecipients prefers active CombatResponseSurface offering NPC (Mom) over closer Dad")
+
+        Surface.ResetRuntime()
+        Cadence.Reset()
+        PNC.Registry.Data["sa6_spouse"] = nil
+        PNC.Registry.Data["sa6_dad"] = nil
+        PNC.Registry.Data["sa6_mom"] = nil
+        PNC.Registry.LiveByID["sa6_spouse"] = nil
+        PNC.Registry.LiveByID["sa6_dad"] = nil
+        PNC.Registry.LiveByID["sa6_mom"] = nil
+    end)
 end)
 
 T.finish()

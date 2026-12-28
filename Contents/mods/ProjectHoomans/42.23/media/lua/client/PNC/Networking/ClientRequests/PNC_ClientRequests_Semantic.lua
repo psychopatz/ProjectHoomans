@@ -267,6 +267,8 @@ function Client.RequestSemanticSocialInteraction(request, context)
     local speechAct = string.upper(tostring(request.speechAct or ""))
     if speechAct ~= "INSULT" and speechAct ~= "HOSTILE_REMARK"
         and speechAct ~= "THREATEN"
+        and speechAct ~= "EXPRESS_LOVE" and speechAct ~= "MISS_YOU"
+        and speechAct ~= "REFUSE"
     then
         return false, "unsupported_social_speech_act"
     end
@@ -277,6 +279,7 @@ function Client.RequestSemanticSocialInteraction(request, context)
     if requestID == "" then
         requestID = Internal.RequestID("semantic_social")
     end
+    local offerEventRef = request.offerEventRef or context.offerEventRef
     local payload = {
         requestID = requestID,
         npcID = tostring(request.npcID or context.npcID or context.targetID
@@ -286,6 +289,8 @@ function Client.RequestSemanticSocialInteraction(request, context)
             or context.conversationID or ""),
         conversationToken = request.conversationToken
             or context.conversationToken or context.token,
+        offerEventRef = (offerEventRef ~= nil and tostring(offerEventRef) ~= "")
+            and tostring(offerEventRef) or nil,
     }
     if payload.npcID == "" or payload.requestID == "" then
         return false, "semantic_social_identity_missing"

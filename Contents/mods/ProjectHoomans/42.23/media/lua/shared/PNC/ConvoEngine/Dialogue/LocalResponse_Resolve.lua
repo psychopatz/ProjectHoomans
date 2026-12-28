@@ -681,8 +681,9 @@ function Response.Resolve(ir, state, context, branch)
                 and PsychopatzCore.ConvoEngine.SocialCadence or nil
             local category = emoAct == "EXPRESS_LOVE" and "love" or "reunion"
             if cadence and type(cadence.Evaluate) == "function" then
+                -- Strictly read-only here (LocalResponse_Resolve runs on Preview + ProcessIR).
+                -- Cadence is recorded once per committed turn on server authority (or remote MP client).
                 local cad = cadence.Evaluate(playerKey, actorID, category, evalCtx)
-                cadence.Record(playerKey, actorID, category, evalCtx.worldAgeHours, 2.0)
                 if cad and cad.stage ~= "genuine" and cad.poolID then
                     dlgCtx.cadenceStage = cad.stage
                     local spamResp = catalogResponse(cad.poolID, ir, state, dlgCtx)

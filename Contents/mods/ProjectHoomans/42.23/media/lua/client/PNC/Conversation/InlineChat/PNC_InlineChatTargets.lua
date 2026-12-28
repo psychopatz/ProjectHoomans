@@ -179,6 +179,36 @@ function Targets.ResolveRecipients(player, options)
         if social and social.target then resolved = social end
     end
     local primary = resolved.target
+    -- If CombatResponseSurface has a live, unexpired overhead prompt (e.g. Mom's "/"
+    -- affection offer) and the player opened "/" fresh without manually cycling targets,
+    -- prefer that offering NPC as primary if they are in range.
+    if not options.cycleNearest and not State.targetID then
+        local surface = PNC.ConvoEngine and PNC.ConvoEngine.CombatResponseSurface or nil
+        local active = surface and surface.active or nil
+        local offerNpcID = type(active) == "table" and tostring(active.npcID or "") or ""
+        local expiresAt = type(active) == "table" and tonumber(active.expiresAt) or 0
+        if offerNpcID ~= "" and (expiresAt == 0 or nowMs() < expiresAt) then
+            local foundOfferTarget = nil
+            for _, candidate in ipairs(resolved.targets or {}) do
+                if tostring(candidate.id) == offerNpcID then
+                    foundOfferTarget = candidate
+                    break
+                end
+            end
+            if not foundOfferTarget and Resolver.CollectNearbyTargets then
+                local nearbyPool = Resolver.CollectNearbyTargets(player, nil, resolved.scope or scope) or {}
+                for _, candidate in ipairs(nearbyPool) do
+                    if tostring(candidate.id) == offerNpcID then
+                        foundOfferTarget = candidate
+                        break
+                    end
+                end
+            end
+            if foundOfferTarget then
+                primary = foundOfferTarget
+            end
+        end
+    end
     if State.targetID and not options.cycleNearest and not options.selectClosest then
         local candidates = resolved.targets
         if mode == Config.MODE_NEAREST and #candidates == 0 then

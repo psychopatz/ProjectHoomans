@@ -1,8 +1,8 @@
 # Progress: Social Affection, Human Cadence & Autonomous Initiative
 
 ## Status
-- **Current State:** `AUDIT REOPENED - PHASE SA6 REQUIRED (7 REMAINING VERIFIED DEFECTS)`
-- **Active Next Chunk:** **Phase `SA6`** — Close the 7 remaining live-path defects in `ProjectHoomans` (SP `Preview`+`ProcessIR`+Server triple-counted `SocialCadence`, client whitelist blocking `EXPRESS_LOVE`/`MISS_YOU` in `PNC_ClientRequests_Semantic`, `"Rain check"` `ASK_CLARIFICATION` + missing lease on `/` offer clicks, non-existent `Registry.GetLive` in `CombatResponseSurface`, unused `preferUrgentInGroup` starving NPC<->NPC circles, `TALK TO` landing pill gating & active-offer targeting, and MP offer-clear/`promptKind` polish).
+- **Current State:** `READY FOR USER LIVE TEST`
+- **Active Next Chunk:** None (`SA1`–`SA6` complete and verified across `ProjectHoomans`, `psychopatzCore`, and `DynamicTrading`).
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note (Preserve Unrelated Dirty Work) |
@@ -35,11 +35,18 @@
 - [x] **`SA3`** (`ProjectHoomans` @ `d40c11347`): Server autonomous NPC<->NPC affection (`StartAutonomousSession`), NPC->Player overhead `/` prompt offers + 12h reunion + `promptKind` icon (`thankyou.png` / `wavehello.png` / `insult.png`), `Authority.CloseListeners` memory/relief/afterglow/5-bucket cancel lines + `SocialWitness` banter, domain tests (`7/7 animation_choreography`, `18/18 tier0`, `pz_verify` 0 warnings) + local commit.
 - [x] **`SA4`** (All 3 Repos): Initial cross-repo test run completed, then reopened by independent real-path audit (`17` defects found; see `SA5` below).
 - [x] **`SA5`** (`psychopatzCore` @ `e1bdb67f` + `b2dcf1ff`, `ProjectHoomans` @ `54201ccac`, `DynamicTrading` read-only non-regression verified): Closed 13/17 defects and achieved 19/19 live `convo_sandbox.py` 4-persona matrix pass (`Stranger`, `Spouse`, `Mother`, `Friend` + negations), real `ApplyEventMutation` memory payload, Build 42 `CharacterStat` relief, `mp_server_file_guard` pass, and `interCompanionBondsVersion` persistence.
-- [ ] **`SA6`** (`ProjectHoomans`, with `psychopatzCore` & `DynamicTrading` non-regression): Close the 7 remaining verified live-path runtime/UX defects caught in post-`SA5` audit:
-  1. Remove `cadence.Record` side effect from read-only `LocalResponse_Resolve.lua:669` so `Preview` -> `ProcessIR` -> Server `ApplyAffectionSocialEvent` stops triple-counting SP cadence and skipping Turn-1 `"I love you"` memory/approval.
-  2. Allow `EXPRESS_LOVE` and `MISS_YOU` in `PNC_ClientRequests_Semantic.lua:269-272` (`RequestSemanticSocialInteraction`) so love/miss-you requests actually reach the server in SP and MP.
-  3. Submit `row.frame` (not raw text) for `"Rain check - not right now."` and ensure `/` offer replies route with valid lease or active-offer verification (no `ASK_CLARIFICATION` / Semantic Telemetry popup).
-  4. Replace non-existent `PNC.Registry.GetLive(npcID)` in `CombatResponseSurface.lua:218-221` with real overhead speech + TTS via `SocialFlavorClient.Enqueue` (with `GetLiveZombie` / `ClientPresenceSync` fallback).
-  5. Honor `preferUrgentInGroup` inside `PNC_CoPresenceService_Ambient.lua` (`TryTriggerPlayerAffectionOffer`) so group NPC->Player `quiet_camp` offers do not starve Mom<->Dad and squad NPC<->NPC banter.
-  6. Expose promoted `conversation_landing` affection pill on `TALK TO` (`/`) open in `PNC_InlineChat.lua:218` and prefer active `CombatResponseSurface` prompt NPC in `PNC_InlineChatTargets.lua`.
-  7. Pass `resolveRequestedTargetNPC(args, bp)` into `ClearPlayerAffectionOffer` in `PNC_Choreography_Authority_Requests.lua:284`, forward `opts.promptKind` onto `ambientFlavor.promptKind` in `PNC_SemanticSpeechTransport.lua`, and clear server `_activePlayerAffectionOffer` cleanly on Dedicated MP `"Rain check"`.
+- [x] **`SA6`** (`ProjectHoomans`, with `psychopatzCore` & `DynamicTrading` non-regression): Closed all 7 remaining verified live-path runtime/UX defects caught in post-`SA5` audit, backed by real non-mocked E2E tests:
+  1. Removed `cadence.Record` side effect from read-only `LocalResponse_Resolve.lua` and mirrored cadence only on pure remote MP clients (`Core.IsClientOnly()`) in `Input_Actions_Social.lua` so SP `Preview` -> `ProcessIR` -> Server `ApplyAffectionSocialEvent` records strictly once (`GetCount == 1` on Turn 1, real `+4` approval + `affection_love` memory, Turns 2–4 `0` delta, Turn 5 `-2` approval).
+  2. Allowed `EXPRESS_LOVE`, `MISS_YOU`, and `REFUSE` (with `offerEventRef`) in `PNC_ClientRequests_Semantic.lua` (`RequestSemanticSocialInteraction`) so love/miss-you/rain-check packets reach the server in SP and MP.
+  3. Handled `"social.offer.rain_check"` cleanly in `CombatResponseSurface.lua` (grounded polite ack, never `ASK_CLARIFICATION`), routed clicks through open `PNC_InlineChat` host when present, and added active-offer authorization + MP `"Rain check"` clear in `PNC_ServerSemanticSocialInteractionCommandHandler_Handle.lua`.
+  4. Replaced non-existent `PNC.Registry.GetLive(npcID)` in `CombatResponseSurface.lua` with real `PsychopatzCore.SocialFlavorClient.Enqueue` (`nameplate = true, tts = true`) plus `PNC.Registry.GetLiveZombie` / `PNC.ClientPresenceSync` fallback.
+  5. Honored `preferUrgentInGroup` in `PNC_CoPresenceService_Ambient.lua` (`TryTriggerPlayerAffectionOffer`): urgent triggers (`reunion_12h`, `post_combat_relief`, `comfort_injured`, `grief_support`) fire immediately in groups while plain `quiet_camp` offers gate behind `<= 0.25` (injectable `groupQuietRoll`).
+  6. Surfaced the single promoted `conversation_landing` affection pill before first submit in `PNC_InlineChat.lua`, and preferred an active unexpired `CombatResponseSurface` offering NPC (across `resolved.scope or scope`) in `PNC_InlineChatTargets.lua`.
+  7. Resolved `resolveRequestedTargetNPC(args, bp)` into `ClearPlayerAffectionOffer` in `PNC_Choreography_Authority_Requests.lua` and forwarded top-level `promptKind` onto `ambientFlavor` in `PNC_SemanticSpeechTransport.lua`.
+  - **Verification Gates Passed:**
+    - `ProjectHoomans`: `animation_choreography` `PASS 7/7 lua | tier0=18/18`, `mp_server_file_guard` `PASS 1/1 lua | tier0=18/18`, `--tier 0` `PASS 18/18`
+    - `psychopatzCore`: `social_conversation` `PASS 27/27 lua | tier0=18/18`, `--tier 0` `PASS 18/18`
+    - `DynamicTrading`: `dt_standalone` `PASS 26/26 lua | tier0=18/18`, `dt_expanded` `PASS 26/26 lua | tier0=18/18`
+    - `convo_sandbox.py --audit-all --audit-ui --audit-affordances --strict`: `findings=0` across 42 files
+    - `pz_anim_verify.py`: `0` errors (`60` `.x` clips, `1958` AnimSet XMLs, `88` blueprint tracks)
+    - `pz_verify.py --kahlua --severity WARNING` across all 10 SA6 touched Lua files: `0` errors, `0` warnings; `git diff --check` clean across all 3 repos.

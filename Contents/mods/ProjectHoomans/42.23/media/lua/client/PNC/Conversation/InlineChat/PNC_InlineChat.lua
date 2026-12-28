@@ -220,6 +220,55 @@ local function activeQuickReplies(view)
         InlineChat.State.activeQuickReplies = semanticRows
         return semanticRows
     end
+    -- Before the user submits, still surface the single promoted conversation_landing
+    -- affection pill (e.g. Hug / Kiss / "I love you.") if present on the host's landing
+    -- suggestions, without crowding the bar with general topic rows.
+    local hostView = view or (InlineChat.State and InlineChat.State.host) or nil
+    local proj = type(hostView) == "table" and hostView.semanticSuggestions or nil
+    local landingCandidates = nil
+    if type(proj) == "table" then
+        for _, grp in ipairs(proj.groups or {}) do
+            if grp.id == "conversation_landing" and type(grp.candidates) == "table" then
+                landingCandidates = grp.candidates
+                break
+            end
+        end
+        landingCandidates = landingCandidates or proj.candidates
+    end
+    if type(landingCandidates) == "table" then
+        for i = 1, #landingCandidates do
+            local cand = landingCandidates[i]
+            local cid = type(cand) == "table" and tostring(cand.id or "") or ""
+            local gid = type(cand) == "table" and tostring(cand.groupID or "") or ""
+            local pid = type(cand) == "table" and tostring(cand.providerID or "") or ""
+            if gid == "conversation_landing"
+                and (pid == "projecthoomans.social_context"
+                    or cid:sub(1, 20) == "social.choreography."
+                    or cid:sub(1, 17) == "social.affection.")
+                and cand.enabled ~= false
+            then
+                local lbl = resolveRowLabel(cand)
+                if lbl ~= "" then
+                    local frame = cand.frame or (cand.source and cand.source.semanticFrame) or nil
+                    local promotedRow = {
+                        {
+                            id = cid,
+                            label = lbl,
+                            tooltip = resolveRowTooltip(cand),
+                            enabled = true,
+                            frame = frame,
+                            action = cand.action,
+                            semanticRole = cand.semanticRole,
+                            variant = cand.variant,
+                            _source = "semantic_host",
+                        },
+                    }
+                    InlineChat.State.activeQuickReplies = promotedRow
+                    return promotedRow
+                end
+            end
+        end
+    end
     InlineChat.State.activeQuickReplies = nil
     return nil
 end

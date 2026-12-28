@@ -812,8 +812,14 @@
     "PNC_ClientPresenceBodies_Registry": [
       "tests/domains/presence_body/presence_body_delta_test.lua"
     ],
+    "PNC_ClientRequests": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
+    ],
     "PNC_ClientRequests_Bootstrap": [
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua"
+    ],
+    "PNC_ClientRequests_Semantic": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
     ],
     "PNC_ClientRosterCommands": [
       "tests/domains/networking_sp_mp/networking_sp_mp_alpha_test.lua",
@@ -1155,11 +1161,17 @@
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
     ],
+    "PNC_InlineChat": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
+    ],
     "PNC_InlineChatConfig": [
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "PNC_InlineChatSession": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
+    ],
+    "PNC_InlineChatTargets": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
     ],
     "PNC_InteractionTargetResolver": [
       "tests/domains/presence_body/presence_body_india_test.lua",
@@ -1335,6 +1347,7 @@
       "tests/domains/health_medical/health_medical_charlie_test.lua"
     ],
     "PNC_Network": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
       "tests/domains/conversation_director/convo_beat_performance_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
@@ -1402,9 +1415,14 @@
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_PlayerCharacterConstants": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
+    "PNC_PlayerCharacterService": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
+    ],
     "PNC_PlayerCharacterTypes": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "PNC_PlayerKnowledgeCommands_IdentityPolicy": [
@@ -2456,6 +2474,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
     ],
     "PsychopatzSocialFlavorClient": [
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
       "tests/domains/companion_orders/companion_orders_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
@@ -5242,7 +5261,7 @@
       {
         "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
         "start": 4,
-        "end": 98
+        "end": 106
       }
     ],
     "compositional_nlg": [
@@ -9308,8 +9327,8 @@
     "real_production_uuid_inlinechat_family_graph_and_ambient_memory": [
       {
         "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
-        "start": 166,
-        "end": 316
+        "start": 174,
+        "end": 324
       }
     ],
     "reanimation tragedy beat bypasses neutral stream cooldown and death/reanim pools define distinct reply rules": [
@@ -9534,6 +9553,13 @@
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
         "start": 1343,
         "end": 1354
+      }
+    ],
+    "sa6_real_sp_submit_chain_rain_check_group_pacing_and_inline_chat": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+        "start": 419,
+        "end": 751
       }
     ],
     "sandbox_options_translation": [
@@ -10862,8 +10888,8 @@
     "social_provider_1st_person_pills_and_bond_gates": [
       {
         "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
-        "start": 100,
-        "end": 164
+        "start": 108,
+        "end": 172
       }
     ],
     "social_threat_identity": [

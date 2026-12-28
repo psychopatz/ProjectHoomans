@@ -316,6 +316,7 @@ function Transport.Deliver(rec, now, opts)
                 presentationState = { tts = tts, urgent = opts.urgent == true, interrupt = opts.interrupt == true },
                 context = ctx,
                 presentationClass = pres,
+                promptKind = opts.promptKind or ctx.promptKind,
                 source = {
                     kind = "semantic_speech", channel = channel, lane = lane,
                     topic = topic, domain = domain, eventType = ev,

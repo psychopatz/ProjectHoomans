@@ -142,6 +142,7 @@ function Service.TryTriggerAmbientBubble(at, opts)
                 playerInjured = opts.playerInjured,
                 grieving = opts.grieving,
                 preferUrgentInGroup = true,
+                groupQuietRoll = opts.groupQuietRoll,
             }
         end
         local offerOk, offerReason, offerRes = Service.TryTriggerPlayerAffectionOffer(anchorPlayer, calm, current, offerOpts)
@@ -685,11 +686,14 @@ function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
                                 elseif opts.grieving == true then
                                     ctxName = "grief_support"
                                 end
-                                chosen = rec
-                                chosenRel = rel
-                                chosenCtxName = ctxName
-                                chosenIsLover = (bClass == "lover")
-                                break
+                                local isUrgent = ctxName ~= "quiet_camp"
+                                if not chosen or (isUrgent and chosenCtxName == "quiet_camp") then
+                                    chosen = rec
+                                    chosenRel = rel
+                                    chosenCtxName = ctxName
+                                    chosenIsLover = (bClass == "lover")
+                                    if isUrgent then break end
+                                end
                             end
                         end
                     end
@@ -699,6 +703,15 @@ function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
     end
 
     if not chosen then return false, "no_eligible_bonded_npc" end
+    if opts.preferUrgentInGroup == true and chosenCtxName == "quiet_camp" then
+        local roll = tonumber(opts.groupQuietRoll)
+        if roll == nil then
+            roll = (ZombRand and (ZombRand(100) / 100.0)) or math.random()
+        end
+        if roll > 0.25 then
+            return false, "group_quiet_camp_deferred"
+        end
+    end
 
     local npcID = tostring(chosen.id)
     local eventRef = "aff_offer:" .. npcID .. ":" .. tostring(current)

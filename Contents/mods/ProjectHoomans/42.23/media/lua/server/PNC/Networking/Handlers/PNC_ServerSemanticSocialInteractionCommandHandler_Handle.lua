@@ -37,7 +37,10 @@ function Authority.Handle(player, args)
         args.conversationToken or args.token,
         128
     )
+    local offerEventRef = text(args.offerEventRef, 128)
+    local isAffectionAct = (speechAct == "EXPRESS_LOVE" or speechAct == "MISS_YOU" or speechAct == "REFUSE")
     local eventType = EVENT_TYPE_BY_SPEECH_ACT[speechAct]
+        or (speechAct == "REFUSE" and offerEventRef ~= "" and "affection_offer_rain_check" or nil)
     local record
     local body
     local validateLease
@@ -57,7 +60,7 @@ function Authority.Handle(player, args)
     if requestID == "" then
         return rejected(requestID, npcID, speechAct, "request_id_required")
     end
-    if npcID == "" or conversationID == "" then
+    if npcID == "" or (conversationID == "" and not (isAffectionAct and offerEventRef ~= "")) then
         return rejected(requestID, npcID, speechAct,
             "conversation_identity_required")
     end
@@ -79,19 +82,50 @@ function Authority.Handle(player, args)
         return rejected(requestID, npcID, speechAct, "npc_unavailable")
     end
 
+    local offerAuthorized = false
+    if isAffectionAct and offerEventRef ~= "" then
+        local coPresence = PNC.CoPresenceService
+        local activeOffer = coPresence and coPresence._activePlayerAffectionOffer or nil
+        if type(activeOffer) == "table"
+            and tostring(activeOffer.npcID or "") == npcID
+            and tostring(activeOffer.eventRef or "") == offerEventRef
+        then
+            offerAuthorized = true
+        end
+    end
+
+    if speechAct == "REFUSE" and offerAuthorized then
+        if PNC.CoPresenceService
+            and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function"
+        then
+            PNC.CoPresenceService.ClearPlayerAffectionOffer(npcID, "rain_check")
+        end
+        return {
+            accepted = true,
+            authority = "server",
+            status = "applied",
+            requestID = requestID,
+            npcID = npcID,
+            speechAct = speechAct,
+            eventType = eventType,
+        }
+    end
+
     local conversationAuthority = PNC.Conversation
         and PNC.Conversation.Authority or nil
     local authorityInternal = conversationAuthority
         and conversationAuthority.Internal or nil
     validateLease = authorityInternal and authorityInternal.ValidateLease
-    if type(validateLease) ~= "function" then
-        return rejected(requestID, npcID, speechAct,
-            "conversation_authority_unavailable")
-    end
-    valid, reason = validateLease(player, record, conversationToken)
-    if valid ~= true then
-        return rejected(requestID, npcID, speechAct,
-            reason or "invalid_conversation")
+    if not offerAuthorized then
+        if type(validateLease) ~= "function" then
+            return rejected(requestID, npcID, speechAct,
+                "conversation_authority_unavailable")
+        end
+        valid, reason = validateLease(player, record, conversationToken)
+        if valid ~= true then
+            return rejected(requestID, npcID, speechAct,
+                reason or "invalid_conversation")
+        end
     end
 
     if not PlayerCharacters or type(PlayerCharacters.GetEntityKey)

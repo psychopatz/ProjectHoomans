@@ -37,13 +37,39 @@ return function(Input, Internal, Support)
                 reason = "semantic_social_transport_unavailable",
             }
         end
+        local viewCtx = view and view.spec and view.spec.context or nil
+        local offerEventRef = context.offerEventRef
+            or (type(viewCtx) == "table" and viewCtx.offerEventRef or nil)
         accepted, reason, details = submit({
             npcID = context.npcID,
             requestID = context.requestID,
             conversationID = context.conversationID,
             conversationToken = context.conversationToken,
             speechAct = speechAct,
+            offerEventRef = offerEventRef,
         }, context)
+        -- Mirror cadence locally ONLY on pure remote MP clients; in SP the server
+        -- shares SocialCadence._buckets and already records once in ApplyAffectionSocialEvent.
+        if accepted == true
+            and (speechAct == "EXPRESS_LOVE" or speechAct == "MISS_YOU")
+            and PNC.Core and type(PNC.Core.IsClientOnly) == "function"
+            and PNC.Core.IsClientOnly() == true
+        then
+            local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
+                and PsychopatzCore.ConvoEngine.SocialCadence or nil
+            if cadence and type(cadence.Record) == "function" then
+                local pKey = tostring(
+                    (type(viewCtx) == "table" and (viewCtx.playerKey or viewCtx.characterUUID))
+                    or "player:local"
+                )
+                local wh = (type(viewCtx) == "table" and tonumber(viewCtx.worldAgeHours))
+                    or (PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
+                        and tonumber(PNC.Core.NowWorldAgeHours()))
+                    or 0
+                local cat = speechAct == "EXPRESS_LOVE" and "love" or "reunion"
+                cadence.Record(pKey, tostring(context.npcID or ""), cat, wh, 2.0)
+            end
+        end
         details = type(details) == "table" and details or {
             accepted = accepted == true,
             status = accepted == true and "dispatched" or "rejected",

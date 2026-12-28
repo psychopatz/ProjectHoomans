@@ -86,11 +86,19 @@ T.suite("animation_choreography.social_affection_policy_and_nlu", function()
         }
         local r1 = LocalResponse.Resolve(pLove, {}, loveCtx, "SOCIAL_ACKNOWLEDGED")
         T.truthy(r1 and r1.cadenceStage == nil, "1st 'I love you' is genuine")
+        T.equal(Cadence.GetCount("player:uuid-1", "npc_friend", "love", 12.0), 0,
+            "LocalResponse.Resolve is strictly read-only (never records cadence on Preview/ProcessIR)")
+        Cadence.Record("player:uuid-1", "npc_friend", "love", 12.0, 2.0)
+        loveCtx.worldAgeHours = 12.01
         local r2 = LocalResponse.Resolve(pLove, {}, loveCtx, "SOCIAL_ACKNOWLEDGED")
         T.equal(r2 and r2.cadenceStage, "amused", "2nd rapid 'I love you' is amused")
+        Cadence.Record("player:uuid-1", "npc_friend", "love", 12.01, 2.0)
+        loveCtx.worldAgeHours = 12.02
         local r3 = LocalResponse.Resolve(pLove, {}, loveCtx, "SOCIAL_ACKNOWLEDGED")
         T.equal(r3 and r3.cadenceStage, "weirded_out", "3rd rapid 'I love you' is weirded_out")
-        LocalResponse.Resolve(pLove, {}, loveCtx, "SOCIAL_ACKNOWLEDGED")
+        Cadence.Record("player:uuid-1", "npc_friend", "love", 12.02, 2.0)
+        Cadence.Record("player:uuid-1", "npc_friend", "love", 12.03, 2.0)
+        loveCtx.worldAgeHours = 12.04
         local r5 = LocalResponse.Resolve(pLove, {}, loveCtx, "SOCIAL_ACKNOWLEDGED")
         T.equal(r5 and r5.cadenceStage, "annoyed", "5th rapid 'I love you' reaches annoyed")
 

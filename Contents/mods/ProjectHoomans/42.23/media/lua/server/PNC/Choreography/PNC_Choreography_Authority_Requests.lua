@@ -281,7 +281,10 @@ function Authority.HandleRequest(player, args)
         if accepted and gameplayStart and type(result) == "table" then
             result.gameplayOwned = true
             if PNC.CoPresenceService and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function" then
-                PNC.CoPresenceService.ClearPlayerAffectionOffer(args.npcID, "choreography_started")
+                local bp = Opera.Blueprints and type(Opera.Blueprints.Get) == "function"
+                    and Opera.Blueprints.Get(tostring(args.blueprintId or "")) or nil
+                local targetNPC = resolveRequestedTargetNPC(args, bp) or args.npcID
+                PNC.CoPresenceService.ClearPlayerAffectionOffer(targetNPC, "choreography_started")
             end
         end
         if not accepted and not reported then
