@@ -46,5 +46,9 @@
     "UI_PNC_ChoreoErr_InCombat": "Masyadong delikado ngayon.",
     "UI_PNC_ChoreoErr_Sleeping": "Tulog pa siya.",
     "UI_PNC_ChoreoErr_Unavailable": "Hindi iyan puwede ngayon.",
-    "UI_PNC_ChoreoErr_Recovered": "Naputol ang eksena at naibalik na sa ayos."
+    "UI_PNC_ChoreoErr_Recovered": "Naputol ang eksena at naibalik na sa ayos.",
+    "UI_PNC_Conversation_Suggestion_Hug_Utterance": "Halika, payakap nga.",
+    "UI_PNC_Conversation_Suggestion_Kiss_Utterance": "Halika, pahalik nga.",
+    "UI_PNC_Conversation_Suggestion_ForeheadKiss_Utterance": "Halika - hahalikan kita sa noo.",
+    "UI_PNC_Conversation_Suggestion_ExpressLove_Utterance": "Mahal kita."
 }

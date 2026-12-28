@@ -111,6 +111,22 @@ function Authority.Handle(player, args)
         return rejected(requestID, npcID, speechAct,
             "social_identity_unavailable")
     end
+    if (speechAct == "EXPRESS_LOVE" or speechAct == "MISS_YOU")
+        and type(H.ApplyAffectionSocialEvent) == "function"
+    then
+        return H.ApplyAffectionSocialEvent({
+            player = player,
+            npcID = npcID,
+            record = record,
+            requestID = requestID,
+            speechAct = speechAct,
+            conversationID = conversationID,
+            actorKey = actorKey,
+            targetKey = targetKey,
+            eventType = eventType,
+            occurredAt = at,
+        })
+    end
     definition = Definitions and Definitions[eventType] or nil
     if not definition
         or not definition.allowedSourceSystems

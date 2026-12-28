@@ -76,13 +76,15 @@ local function selectorContext(ir, state, context)
             end
         end
     end
-    local topic = ir and ir.extensions and ir.extensions.topic or nil
+    local topic = (type(context.topic) == "string" and context.topic ~= "" and context.topic)
+        or (ir and ir.extensions and ir.extensions.topic) or nil
     if type(topic) == "table" then
         topic = topic.id or topic.key
     end
     local injury = type(npc.injury) == "table" and npc.injury or resolveInjury(context) or {}
     return {
         npcID = context.npcID,
+        topic = topic,
         currentTopic = topic or state and state.currentTopic
             or context.currentTopic,
         previousTopic = state and state.previousTopic
@@ -166,9 +168,12 @@ local function selectorContext(ir, state, context)
         feelingFamily = context.feelingFamily or (type(situation.feeling) == "table" and situation.feeling.family or nil) or nil,
         feelingIntensity = context.feelingIntensity or (type(situation.feeling) == "table" and situation.feeling.intensity or nil) or nil,
         secondaryFeeling = context.secondaryFeeling or (type(situation.feeling) == "table" and situation.feeling.secondary or nil) or nil,
-        relBond = context.relBond,
+        relBond = context.relBond or context.bondKind,
         bondClass = context.bondClass,
+        bondKind = context.bondKind or context.relBond,
         isEstranged = context.isEstranged,
+        cadenceStage = context.cadenceStage,
+        affectionContext = context.affectionContext,
         relationQuadrant = context.relationQuadrant,
         mood = context.mood or context.moodPrimary,
         combatReactionRole = context.combatReactionRole,

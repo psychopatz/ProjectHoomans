@@ -128,15 +128,29 @@ function Service.TryTriggerAmbientBubble(at, opts)
         Service.CheckPlayerAffectionOfferProximity(anchorPlayer, current)
     end
 
-    -- When only 1 calm bonded NPC is near the player (or on explicit offer probe),
-    -- allow NPC->Player overhead "/" affection initiative without hijacking player controls.
-    if #calm < 2 then
-        if type(Service.TryTriggerPlayerAffectionOffer) == "function" then
-            local offerOk, offerReason, offerRes = Service.TryTriggerPlayerAffectionOffer(anchorPlayer, calm, current, opts)
-            if offerOk then
-                return true, offerReason, offerRes
-            end
+    -- Allow NPC->Player overhead "/" affection initiative both solo (#calm == 1) and in
+    -- groups (#calm >= 2) when a bonded spouse/family/friend is within 6 tiles and off cooldown.
+    if type(Service.TryTriggerPlayerAffectionOffer) == "function"
+        and opts.allowPlayerOffer ~= false
+    then
+        local offerOpts = opts
+        if #calm >= 2 and opts.forcePlayerOffer ~= true then
+            offerOpts = {
+                worldAgeHours = opts.worldAgeHours,
+                playerKey = opts.playerKey,
+                transport = opts.transport,
+                playerInjured = opts.playerInjured,
+                grieving = opts.grieving,
+                preferUrgentInGroup = true,
+            }
         end
+        local offerOk, offerReason, offerRes = Service.TryTriggerPlayerAffectionOffer(anchorPlayer, calm, current, offerOpts)
+        if offerOk then
+            return true, offerReason, offerRes
+        end
+    end
+
+    if #calm < 2 then
         auditAmbientProbe(false, "INSUFFICIENT_CALM_NPCS", { "queried=" .. tostring(#nearby), "calm=" .. tostring(#calm) })
         return false, "INSUFFICIENT_CALM_NPCS"
     end
@@ -543,6 +557,16 @@ local function buildPlayerAffectionOffers(npcID, eventRef, isLover)
     return offers
 end
 
+function Service.ClearPlayerAffectionOffer(npcID, _reason)
+    local active = Service._activePlayerAffectionOffer
+    if type(active) ~= "table" then return false end
+    if npcID ~= nil and tostring(npcID) ~= "" and tostring(active.npcID) ~= tostring(npcID) then
+        return false
+    end
+    Service._activePlayerAffectionOffer = nil
+    return true
+end
+
 function Service.CheckPlayerAffectionOfferProximity(player, at, opts)
     local active = Service._activePlayerAffectionOffer
     if type(active) ~= "table" then return false, "no_active_offer" end
@@ -690,9 +714,12 @@ function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
         line = "Hey - got a quiet second? Come here."
     end
 
-    local offers = buildPlayerAffectionOffers(npcID, eventRef, chosenIsLover)
-    local offerIDs = {}
-    for i = 1, #offers do offerIDs[i] = offers[i].id end
+    local offerIDs = { "social.offer.accept_hug" }
+    if chosenIsLover then
+        offerIDs[#offerIDs + 1] = "social.offer.accept_kiss"
+    end
+    offerIDs[#offerIDs + 1] = "social.offer.say_love_too"
+    offerIDs[#offerIDs + 1] = "social.offer.rain_check"
 
     local body = chosen.zombie
     if body and type(body.faceLocation) == "function" then
@@ -706,7 +733,7 @@ function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
         eventRef = eventRef,
         contextName = chosenCtxName,
         promptKind = "affection",
-        offers = offers,
+        isLover = chosenIsLover,
         offerIDs = offerIDs,
         x = chosen.x,
         y = chosen.y,
@@ -715,6 +742,8 @@ function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
     }
     Service._playerAffectionOfferCooldownUntil[npcID] = current + Service.PLAYER_AFFECTION_OFFER_COOLDOWN_MS
 
+    -- Strictly flat wire payload (assertFlatPayload compliant): client CombatResponseSurface
+    -- reconstructs 1st-person semantic_click_frame rows from offerIDs + npcID + eventRef.
     local transport = opts.transport or (PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport) or nil
     if transport and type(transport.Deliver) == "function" then
         transport.Deliver(chosen, current, {
@@ -732,7 +761,6 @@ function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
             presentationClass = "SOCIAL_PROMPT",
             promptKind = "affection",
             offerIDs = offerIDs,
-            offers = offers,
             context = {
                 npcID = npcID,
                 eventRef = eventRef,
@@ -740,8 +768,8 @@ function Service.TryTriggerPlayerAffectionOffer(player, candidates, at, opts)
                 presentationClass = "SOCIAL_PROMPT",
                 promptKind = "affection",
                 affectionContext = chosenCtxName,
+                isLover = chosenIsLover,
                 offerIDs = offerIDs,
-                offers = offers,
             },
         })
     end

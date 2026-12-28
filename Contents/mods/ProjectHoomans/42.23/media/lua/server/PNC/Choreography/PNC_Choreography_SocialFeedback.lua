@@ -1,7 +1,9 @@
--- Server-side Puppet Opera social affection feedback, contextual cancel lines,
--- autonomous NPC<->NPC story actions, and witness banter bridge.
+-- Server-side Puppet Opera social affection feedback & contextual cancel lines.
 -- Subscribes once to Authority.CloseListeners["social_interaction_feedback"].
--- Kahlua2-safe Lua 5.1 (zero OnTick loops, RAM-only player relief cooldowns).
+-- Commits real canonical Relationship memories (via ApplyEventMutation),
+-- Build 42 CharacterStat survival relief, Feeling stimuli, afterglow lines,
+-- 5-bucket cancel reactions, and witness banter via PNC.SocialWitness.
+-- Kahlua2-safe Lua 5.1 (<= 320 LOC, zero OnTick loops, RAM-only cooldowns).
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode()
@@ -12,7 +14,7 @@ local Feeling = require "PsychopatzCore/Actors/PsychopatzFeeling"
 local SocialInteractions = require "PsychopatzCore/ConvoEngine/Social/SocialInteractionRegistry"
 local SocialCadence = require "PsychopatzCore/ConvoEngine/Social/SocialCadence"
 require "PNC/Definitions/Social/SocialAffectionInteractions"
-local Witness = require "PNC/Choreography/PNC_SocialWitnessService"
+local Witness = require "PNC/Social/PNC_SocialWitnessService"
 
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
@@ -23,11 +25,10 @@ Opera.Authority = Authority
 
 local Feedback = Opera.SocialFeedback or {}
 Opera.SocialFeedback = Feedback
+Opera.SocialWitness = Witness
 
-Feedback.VERSION = 1
-Feedback.AUTONOMOUS_MAX_RANGE = 5.0
+Feedback.VERSION = 2
 Feedback._playerReliefUntilHours = Feedback._playerReliefUntilHours or {}
-Feedback._autonomousPairCooldownUntil = Feedback._autonomousPairCooldownUntil or {}
 
 local function nowMs(explicit)
     if tonumber(explicit) ~= nil then return tonumber(explicit) end
@@ -86,15 +87,6 @@ function Feedback.ClassifyAbortReason(rawReason)
     then
         return "cramped_blocked"
     end
-    if string.find(r, "vehicle", 1, true) ~= nil
-        or string.find(r, "seated", 1, true) ~= nil
-        or string.find(r, "sleep", 1, true) ~= nil
-        or string.find(r, "replaced", 1, true) ~= nil
-        or string.find(r, "watchguard", 1, true) ~= nil
-        or string.find(r, "busy", 1, true) ~= nil
-    then
-        return "distracted_busy"
-    end
     return "distracted_busy"
 end
 
@@ -115,11 +107,19 @@ end
 
 local function extractSessionParticipants(session)
     local npcs = {}
+    local seen = {}
     local player = session and session.ownerPlayer or nil
+    local reg = PNC.Registry
     for _, actor in pairs(type(session) == "table" and session.actors or {}) do
         if type(actor) == "table" and actor.kind == "nearby_live_npc" then
-            local rec = actor.record or (actor.npcID and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(actor.npcID)) or nil
-            if rec then npcs[#npcs + 1] = rec end
+            local lookupId = actor.npcID or actor.bindingID
+            local rec = actor.record
+                or (lookupId and reg and type(reg.Get) == "function" and reg.Get(lookupId))
+                or nil
+            if rec and rec.id and not seen[tostring(rec.id)] then
+                seen[tostring(rec.id)] = true
+                npcs[#npcs + 1] = rec
+            end
         end
     end
     return npcs, player
@@ -139,6 +139,7 @@ local function resolvePlayerKey(player)
     return "player:local"
 end
 
+-- Build 42 CharacterStat.STRESS / CharacterStat.PANIC player relief with safe fallback.
 local function applyPlayerRelief(player, playerKey, reliefSpec, nowHours)
     if not player or type(reliefSpec) ~= "table" then return false end
     local untilH = tonumber(Feedback._playerReliefUntilHours[playerKey]) or 0
@@ -146,15 +147,29 @@ local function applyPlayerRelief(player, playerKey, reliefSpec, nowHours)
     local applied = false
     local stats = player.getStats and player:getStats() or nil
     if stats then
-        if tonumber(reliefSpec.stress) and stats.getStress and stats.setStress then
-            local cur = tonumber(stats:getStress()) or 0
-            stats:setStress(math.max(0, cur + tonumber(reliefSpec.stress)))
-            applied = true
+        if tonumber(reliefSpec.stress) then
+            local delta = tonumber(reliefSpec.stress)
+            if stats.get and stats.set and CharacterStat and CharacterStat.STRESS then
+                local cur = tonumber(stats:get(CharacterStat.STRESS)) or 0
+                stats:set(CharacterStat.STRESS, math.max(0, cur + delta))
+                applied = true
+            elseif stats.getStress and stats.setStress then
+                local cur = tonumber(stats:getStress()) or 0
+                stats:setStress(math.max(0, cur + delta))
+                applied = true
+            end
         end
-        if tonumber(reliefSpec.panic) and stats.getPanic and stats.setPanic then
-            local cur = tonumber(stats:getPanic()) or 0
-            stats:setPanic(math.max(0, cur + tonumber(reliefSpec.panic)))
-            applied = true
+        if tonumber(reliefSpec.panic) then
+            local delta = tonumber(reliefSpec.panic)
+            if stats.get and stats.set and CharacterStat and CharacterStat.PANIC then
+                local cur = tonumber(stats:get(CharacterStat.PANIC)) or 0
+                stats:set(CharacterStat.PANIC, math.max(0, cur + delta))
+                applied = true
+            elseif stats.getPanic and stats.setPanic then
+                local cur = tonumber(stats:getPanic()) or 0
+                stats:setPanic(math.max(0, cur + delta))
+                applied = true
+            end
         end
     end
     local bd = player.getBodyDamage and player:getBodyDamage() or nil
@@ -164,10 +179,63 @@ local function applyPlayerRelief(player, playerKey, reliefSpec, nowHours)
         applied = true
     end
     if applied then
+        if player.getMoodles then
+            local moodles = player:getMoodles()
+            if moodles and moodles.Update then moodles:Update() end
+        end
         local cd = tonumber(reliefSpec.cooldownHours) or 3.0
         Feedback._playerReliefUntilHours[playerKey] = nowHours + cd
     end
     return applied
+end
+
+-- Builds a complete canonical mutation matching PNC_RelationshipService_EventMutation_Apply.
+function Feedback.BuildAffectionMutation(eventID, targetKey, def, wh, overrides)
+    overrides = type(overrides) == "table" and overrides or {}
+    local memDef = type(def) == "table" and type(def.memory) == "table" and def.memory or {}
+    local memType = tostring(overrides.memoryType or memDef.type or "affection_hug")
+    local appDelta = tonumber(overrides.approvalDelta ~= nil and overrides.approvalDelta or memDef.approval) or 3
+    local respDelta = tonumber(overrides.respectDelta ~= nil and overrides.respectDelta or memDef.respect) or 1
+    local famDelta = tonumber(overrides.familiarityDelta ~= nil and overrides.familiarityDelta or memDef.familiarity) or 2
+    local moraleDelta = tonumber(overrides.moraleDelta ~= nil and overrides.moraleDelta or memDef.morale) or 3
+    local satMax = tonumber(overrides.saturationMax or memDef.saturationMax) or 25
+    local decay = tonumber(overrides.decayPerDay or memDef.decayPerDay) or 0.12
+    local curSatApp = tonumber(overrides.currentSaturationApproval) or 0
+    local nextSatApp = math.min(satMax, curSatApp + math.max(0, appDelta))
+    if appDelta > 0 and curSatApp >= satMax then
+        appDelta = 0
+    end
+    return {
+        eventID = tostring(eventID),
+        interactionType = memType,
+        worldAgeHours = wh,
+        familiarityDelta = famDelta,
+        moraleDelta = moraleDelta,
+        saturationType = memType,
+        saturation = {
+            approval = nextSatApp,
+            respect = tonumber(overrides.currentSaturationRespect) or 0,
+        },
+        memory = {
+            id = "mem:" .. tostring(eventID),
+            type = memType,
+            aboutKey = tostring(targetKey),
+            createdAt = wh,
+            lastEvaluatedAt = wh,
+            approvalEffect = appDelta,
+            respectEffect = respDelta,
+            strength = 1.0,
+            decayPerDay = decay,
+            permanent = false,
+            retentionClass = tostring(memDef.retentionClass or "MEDIUM"),
+            shareable = memDef.shareable == true,
+            knowledgeSource = "experienced",
+            tags = {
+                social_affection = true,
+                interaction = tostring(type(def) == "table" and def.id or memType),
+            },
+        },
+    }
 end
 
 local function speakLine(speakerRec, poolID, ctx, opts)
@@ -227,31 +295,22 @@ function Feedback.HandleSessionClosed(session, finalPhase, reason, _errorText, o
             bondClass = bondClass,
             bondKind = bondKind,
         })
+        local memoryCommitted = false
         if cad.stage == "genuine" then
             if type(def.memory) == "table" and rels and type(rels.ApplyEventMutation) == "function" then
-                rels.ApplyEventMutation(primaryNPC.id, targetKey, {
-                    eventID = "aff:" .. tostring(session.sessionId or now),
-                    eventType = def.memory.type or "affection_hug",
-                    worldAgeHours = wh,
-                    approvalDelta = def.memory.approval or 3,
-                    respectDelta = def.memory.respect or 1,
-                    familiarityDelta = def.memory.familiarity or 2,
-                    moraleDelta = def.memory.morale or 3,
-                    saturationMax = def.memory.saturationMax or 25,
-                    decayPerDay = def.memory.decayPerDay or 0.12,
+                local existingRel = PNC.RelationshipTypes ~= nil and type(rels.Get) == "function"
+                    and rels.Get(primaryNPC.id, targetKey) or nil
+                local memType = def.memory.type or "affection_hug"
+                local curSat = existingRel and existingRel.saturation and existingRel.saturation[memType] or nil
+                local mut = Feedback.BuildAffectionMutation("aff:" .. tostring(session.sessionId or now), targetKey, def, wh, {
+                    currentSaturationApproval = curSat and curSat.approval or 0,
+                    currentSaturationRespect = curSat and curSat.respect or 0,
                 })
+                local okMut = rels.ApplyEventMutation(primaryNPC.id, targetKey, mut)
+                memoryCommitted = okMut == true
                 if partnerNPC then
-                    rels.ApplyEventMutation(partnerNPC.id, "npc:" .. tostring(primaryNPC.id), {
-                        eventID = "aff_rec:" .. tostring(session.sessionId or now),
-                        eventType = def.memory.type or "affection_hug",
-                        worldAgeHours = wh,
-                        approvalDelta = def.memory.approval or 3,
-                        respectDelta = def.memory.respect or 1,
-                        familiarityDelta = def.memory.familiarity or 2,
-                        moraleDelta = def.memory.morale or 3,
-                        saturationMax = def.memory.saturationMax or 25,
-                        decayPerDay = def.memory.decayPerDay or 0.12,
-                    })
+                    local recMut = Feedback.BuildAffectionMutation("aff_rec:" .. tostring(session.sessionId or now), "npc:" .. tostring(primaryNPC.id), def, wh)
+                    rels.ApplyEventMutation(partnerNPC.id, "npc:" .. tostring(primaryNPC.id), recMut)
                 end
             end
             if player and type(def.playerRelief) == "table" then
@@ -299,6 +358,7 @@ function Feedback.HandleSessionClosed(session, finalPhase, reason, _errorText, o
         return true, "completed", {
             afterglowLine = afterLine,
             cadenceStage = cad.stage,
+            memoryCommitted = memoryCommitted,
             witnessTriggered = witOk == true,
             witnessId = witId,
             witnessLine = witLine,
@@ -328,131 +388,12 @@ function Feedback.HandleSessionClosed(session, finalPhase, reason, _errorText, o
     return false, "ignored_phase"
 end
 
--- Server-side autonomous NPC<->NPC social choreography launcher (e.g. Mom & Dad
--- kissing/hugging during calm camp moments via core.social.affection_moment).
-function Feedback.StartAutonomousSocialAct(eventName, actorAID, actorBID, opts)
-    opts = type(opts) == "table" and opts or {}
-    local def = SocialInteractions.GetByChoreographyEvent(eventName)
-    if not def then return false, "unknown_social_event" end
-    local reg = PNC.Registry
-    local recA = opts.recA or (reg and type(reg.Get) == "function" and reg.Get(actorAID)) or nil
-    local recB = opts.recB or (reg and type(reg.Get) == "function" and reg.Get(actorBID)) or nil
-    if not recA or not recB or recA.alive == false or recB.alive == false then
-        return false, "actor_missing"
-    end
-    local current = nowMs(opts.now)
-    local pKey = SocialCadence.PairKey(tostring(recA.id), tostring(recB.id)) .. ":" .. tostring(def.category)
-    if opts.bypassCooldown ~= true and current < (tonumber(Feedback._autonomousPairCooldownUntil[pKey]) or 0) then
-        return false, "pair_cooldown"
-    end
-
-    -- Range check
-    if recA.x and recA.y and recB.x and recB.y then
-        local dx = (tonumber(recA.x) or 0) - (tonumber(recB.x) or 0)
-        local dy = (tonumber(recA.y) or 0) - (tonumber(recB.y) or 0)
-        if (dx * dx + dy * dy) > (Feedback.AUTONOMOUS_MAX_RANGE * Feedback.AUTONOMOUS_MAX_RANGE) then
-            return false, "out_of_range"
-        end
-    end
-
-    -- Relationship + registry + cadence check
-    local keyB = "npc:" .. tostring(recB.id)
-    local rel = nil
-    if PNC.Relationships and PNC.RelationshipTypes ~= nil and type(PNC.Relationships.Get) == "function" then
-        rel = PNC.Relationships.Get(recA.id, keyB)
-    end
-    if type(rel) ~= "table" and recA.social and recA.social.relationships then
-        rel = recA.social.relationships[keyB] or recA.social.relationships[tostring(recB.id)]
-    end
-    local eval = SocialInteractions.Evaluate(def, rel or {}, { medium = "in_person" })
-    if not eval.allowed then
-        if eval.redirectTo then
-            local redir = SocialInteractions.Get(eval.redirectTo)
-            if redir then
-                local redirEval = SocialInteractions.Evaluate(redir, rel or {}, { medium = "in_person" })
-                if redirEval.allowed then
-                    def = redir
-                    eval = redirEval
-                end
-            end
-        end
-    end
-    if not eval.allowed then
-        return false, eval.reason or "not_allowed"
-    end
-
-    local wh = worldAgeHours(opts.worldAgeHours)
-    local cad = SocialCadence.Evaluate(tostring(recA.id), tostring(recB.id), def.category, {
-        worldAgeHours = wh,
-        bondClass = eval.bondClass,
-        bondKind = eval.bondKind,
-    })
-    if cad.allowPhysical == false then
-        return false, "cadence_" .. tostring(cad.stage)
-    end
-
-    local bpId = SocialInteractions.PickVariant(def, {
-        approval = eval.approval,
-        allowLongVariant = cad.allowLongVariant,
-        indoors = opts.indoors == true,
-        outdoors = opts.outdoors == true,
-        inDanger = opts.inDanger == true,
-    }) or def.defaultVariant or def.id
-
-    local startFn = opts.startAutonomous or (Authority and Authority.StartAutonomousSession) or nil
-    if type(startFn) ~= "function" then
-        return false, "autonomous_authority_unavailable"
-    end
-    local ok, res = startFn({
-        blueprintId = bpId,
-        actors = {
-            actor_1 = tostring(recA.id),
-            actor_2 = tostring(recB.id),
-        },
-        ownerPrefix = "system:social_affection:",
-    })
-    if ok then
-        local cdMins = (def.aiDirector and tonumber(def.aiDirector.pairCooldownMinutes)) or 10
-        Feedback._autonomousPairCooldownUntil[pKey] = current + (cdMins * 60000)
-    end
-    return ok, res, bpId
-end
-
-function Feedback.RegisterServerStoryActions()
-    local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
-        and PsychopatzCore.ConvoEngine.DialogueStories or nil
-    if not Stories or type(Stories.RegisterActionHandler) ~= "function" then
-        local okS, modS = pcall(require, "PsychopatzCore/ConvoEngine/DialogueStories")
-        if okS and type(modS) == "table" then Stories = modS end
-    end
-    if not Stories or type(Stories.RegisterActionHandler) ~= "function" then return false end
-
-    local function makeServerHandler(evName)
-        return function(actorID, targetKey, ctx, opts)
-            local partnerID = (type(ctx) == "table" and ctx.partnerID) or nil
-            if not partnerID and type(targetKey) == "string" and string.sub(targetKey, 1, 4) == "npc:" then
-                partnerID = string.sub(targetKey, 5)
-            end
-            if not partnerID or partnerID == "" then
-                return false, "missing_npc_partner"
-            end
-            return Feedback.StartAutonomousSocialAct(evName, actorID, partnerID, {
-                now = opts and opts.now,
-                worldAgeHours = ctx and ctx.worldAgeHours,
-            })
-        end
-    end
-
-    Stories.RegisterActionHandler("social_hug", makeServerHandler("social_hug"))
-    Stories.RegisterActionHandler("social_kiss", makeServerHandler("social_kiss"))
-    Stories.RegisterActionHandler("social_kiss_forehead", makeServerHandler("social_kiss_forehead"))
-    return true
-end
-
 function Feedback.Reset()
     Feedback._playerReliefUntilHours = {}
-    Feedback._autonomousPairCooldownUntil = {}
-    Witness.Reset()
+    if Opera.SocialAutonomous and type(Opera.SocialAutonomous.Reset) == "function" then
+        Opera.SocialAutonomous.Reset()
+    end
+    Witness.ResetAffectionWitness()
 end
 
 if type(Authority.RegisterCloseListener) == "function" then
@@ -461,7 +402,5 @@ else
     Authority.CloseListeners = Authority.CloseListeners or {}
     Authority.CloseListeners["social_interaction_feedback"] = Feedback.HandleSessionClosed
 end
-
-Feedback.RegisterServerStoryActions()
 
 return Feedback

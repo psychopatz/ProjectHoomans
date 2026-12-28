@@ -167,8 +167,13 @@ local function buildTransientView(receive, lifecycle)
     local identityPrompt = lifecycle.activeBeat.flowID == "social.identity.ask_name_proactive"
         or type(context.pendingIdentityExchange) == "table"
         or (type(receive.ambientFlavor) == "table" and type(receive.ambientFlavor.pendingIdentityExchange) == "table")
-    context.currentTopic = identityPrompt and "identity"
-        or (injuryPrompt and "combat_injury" or "combat")
+    local affectionPrompt = tostring(
+        (type(receive.ambientFlavor) == "table" and receive.ambientFlavor.promptKind)
+        or context.promptKind or ""
+    ) == "affection"
+    context.currentTopic = affectionPrompt and "relationship"
+        or (identityPrompt and "identity"
+            or (injuryPrompt and "combat_injury" or "combat"))
     if identityPrompt then
         context.pendingIdentityExchange = context.pendingIdentityExchange
             or (type(receive.ambientFlavor) == "table" and receive.ambientFlavor.pendingIdentityExchange)
@@ -177,24 +182,50 @@ local function buildTransientView(receive, lifecycle)
                 initiator = "npc",
                 eventRef = lifecycle.activeBeat.eventRef,
             }
-    elseif not injuryPrompt then
+    elseif not injuryPrompt and not affectionPrompt then
         context.actorAuthority = context.actorAuthority or { owned = true, companion = true }
     end
     context.npcState = context.npcState
         or type(snapshot) == "table" and snapshot
         or { activeBehavior = "FollowOwner" }
-    context.combatTacticalPrompt = (not injuryPrompt) and (not identityPrompt)
-    context.presentationClass = identityPrompt and "SOCIAL_PROMPT" or "TACTICAL_PROMPT"
+    context.combatTacticalPrompt = (not injuryPrompt) and (not identityPrompt) and (not affectionPrompt)
+    context.presentationClass = (identityPrompt or affectionPrompt) and "SOCIAL_PROMPT" or "TACTICAL_PROMPT"
 
     local session = {
         conversationID = "combat-prompt:"
             .. tostring(lifecycle.activeBeat.eventRef),
         characterUUID = uuid,
         semanticInteractionLifecycle = lifecycle,
+        messages = {},
+        choices = {},
     }
+    function session:append(speaker, text, meta)
+        local textStr = type(text) == "table" and tostring(text.text or text.fallback or "") or tostring(text or "")
+        local entry = {
+            speaker = tostring(speaker or ""),
+            text = textStr,
+            meta = meta,
+        }
+        self.messages[#self.messages + 1] = entry
+        if entry.speaker == "npc" and entry.text ~= "" then
+            self.lastNpcReply = entry.text
+        end
+        return entry
+    end
+    function session:queueMessage(speaker, payload, meta)
+        local entry = self:append(speaker, payload, meta)
+        if affectionPrompt and entry.speaker == "npc" and entry.text ~= "" then
+            local liveBody = PNC.Registry and type(PNC.Registry.GetLive) == "function"
+                and PNC.Registry.GetLive(npcID) or nil
+            if liveBody and type(liveBody.Say) == "function" then
+                liveBody:Say(entry.text)
+            end
+        end
+        return entry
+    end
     local view = {
         headless = true,
-        semanticTransientSurface = true,
+        semanticTransientSurface = not affectionPrompt,
         spec = {
             npcID = npcID,
             characterUUID = uuid,
@@ -281,34 +312,109 @@ function Surface.ObserveReceive(receive)
         return false, "tactical_prompt_incomplete"
     end
 
-    -- Direct 1st-person social/affection prompt offers (e.g. NPC->Player overhead "/" hug/kiss/love offer)
-    if directOffers and promptKind == "affection" then
+local function buildAffectionRowsFromOfferIDs(offerIDs, npcID, eventRef)
+    local specs = {
+        ["social.offer.accept_hug"] = {
+            rank = 1,
+            label = "Come here, give me a hug.",
+            frame = {
+                kind = "semantic_click_frame",
+                topic = "relationship",
+                intent = "REQUEST",
+                speechAct = "REQUEST",
+                action = "SOCIAL_HUG",
+                subject = "SOCIAL_HUG",
+                eventRef = eventRef,
+                target = { kind = "conversation_actor", ref = "npc" },
+                slots = { npcID = tostring(npcID) },
+                extensions = { choreographyEvent = "social_hug", actionID = "social_hug" },
+                textFallback = "Come here, give me a hug.",
+            },
+        },
+        ["social.offer.accept_kiss"] = {
+            rank = 2,
+            label = "Come here, give me a kiss.",
+            frame = {
+                kind = "semantic_click_frame",
+                topic = "relationship",
+                intent = "REQUEST",
+                speechAct = "REQUEST",
+                action = "SOCIAL_KISS",
+                subject = "SOCIAL_KISS",
+                eventRef = eventRef,
+                target = { kind = "conversation_actor", ref = "npc" },
+                slots = { npcID = tostring(npcID) },
+                extensions = { choreographyEvent = "social_kiss", actionID = "social_kiss" },
+                textFallback = "Come here, give me a kiss.",
+            },
+        },
+        ["social.offer.say_love_too"] = {
+            rank = 3,
+            label = "I love you too.",
+            frame = {
+                kind = "semantic_click_frame",
+                topic = "relationship",
+                intent = "EXPRESS_LOVE",
+                speechAct = "EXPRESS_LOVE",
+                subject = "RECIPIENT",
+                eventRef = eventRef,
+                socialContext = { directed = true, affiliative = true },
+                target = { kind = "conversation_actor", ref = "npc" },
+                slots = { npcID = tostring(npcID) },
+                textFallback = "I love you too.",
+            },
+        },
+        ["social.offer.rain_check"] = {
+            rank = 4,
+            label = "Rain check - not right now.",
+            frame = {
+                kind = "semantic_click_frame",
+                topic = "relationship",
+                intent = "REFUSE",
+                speechAct = "REFUSE",
+                subject = "AFFECTION",
+                eventRef = eventRef,
+                extensions = { rainCheck = true },
+                textFallback = "Rain check - not right now.",
+            },
+        },
+    }
+    local rows = {}
+    for i = 1, #(offerIDs or {}) do
+        local oid = tostring(offerIDs[i] or "")
+        local spec = specs[oid]
+        if spec then
+            spec.frame.schemaVersion = 1
+            spec.frame.candidateID = oid
+            spec.frame.requestRevision = 0
+            rows[#rows + 1] = {
+                id = oid,
+                label = spec.label,
+                utterance = spec.label,
+                frame = spec.frame,
+                rank = spec.rank,
+                enabled = true,
+            }
+        end
+    end
+    PC_Util.sort(rows, _compareSort1)
+    return rows
+end
+
+    -- Reconstruct 1st-person affection prompt rows client-side from flat offerIDs (MP-safe).
+    if promptKind == "affection" and #offerIDs > 0 then
         local lifecycle = lifecycleFor(receive, eventRef, offerIDs, factRefs)
         local view = buildTransientView(receive, lifecycle)
-        local rows = {}
-        for i = 1, #directOffers do
-            local off = directOffers[i]
-            if type(off) == "table" and type(off.frame) == "table" then
-                rows[#rows + 1] = {
-                    id = tostring(off.id or ("aff_offer_" .. tostring(i))),
-                    label = tostring(off.label or off.utterance or off.id or ""),
-                    utterance = tostring(off.utterance or off.label or ""),
-                    frame = off.frame,
-                    rank = tonumber(off.rank) or i,
-                    enabled = true,
-                }
-            end
-        end
+        local rows = buildAffectionRowsFromOfferIDs(offerIDs, npcID, eventRef)
         if #rows == 0 then return false, "tactical_offers_unavailable" end
-        PC_Util.sort(rows, _compareSort1)
         local ttlMs = math.max(1000, tonumber(ambient.ttlMs or context.ttlMs) or 14000)
         hide("replaced")
         Surface.active = {
             eventRef = eventRef,
             npcID = npcID,
             eventType = receive.eventType,
-            presentationClass = promptClass,
-            promptKind = promptKind,
+            presentationClass = "SOCIAL_PROMPT",
+            promptKind = "affection",
             responsePlanID = ambient.responsePlanID or "social.affection.offer",
             realizationID = ambient.realizationID or eventRef,
             offerIDs = offerIDs,
@@ -423,15 +529,33 @@ function Surface.Submit(candidateID)
         return false, "tactical_choice_unavailable"
     end
     row.enabled = false
+    if active.promptKind == "affection" and PNC.CoPresenceService
+        and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function"
+    then
+        PNC.CoPresenceService.ClearPlayerAffectionOffer(active.npcID, "player_replied")
+    end
     local input = dialogueInput()
-    local accepted, reason = input.SubmitSemanticFrame(
-        active.view,
-        row.frame,
-        { transientCombatSurface = true }
-    )
+    local accepted, reason, details
+    if active.promptKind == "affection" and type(input.Submit) == "function" then
+        local utterance = tostring(row.utterance or row.label or "")
+        accepted, reason, details = input.Submit(active.view, utterance)
+    else
+        local submitOpts = active.promptKind == "affection"
+            and { transientCombatSurface = false }
+            or { transientCombatSurface = true }
+        accepted, reason, details = input.SubmitSemanticFrame(
+            active.view,
+            row.frame,
+            submitOpts
+        )
+    end
     if accepted == true then
+        local outDetails = details
+        if outDetails == nil and type(active.view) == "table" then
+            outDetails = active.view.session
+        end
         Surface.Clear("tactical_choice_submitted")
-        return true, reason
+        return true, reason, outDetails
     end
     row.enabled = true
     if tostring(reason or "") == "suggestion_stale"

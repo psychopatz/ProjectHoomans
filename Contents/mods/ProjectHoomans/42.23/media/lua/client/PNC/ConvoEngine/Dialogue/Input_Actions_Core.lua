@@ -21,11 +21,14 @@ Support.INVENTORY_DISPATCH_BRANCHES = {
 Support.DIRECTED_HOSTILITY_BRANCHES = {
     HOSTILE_REMARK_RECEIVED = true,
     THREAT_RECEIVED = true,
+    SOCIAL_ACKNOWLEDGED = true,
 }
 Support.DIRECTED_HOSTILITY_ACTS = {
     INSULT = true,
     HOSTILE_REMARK = true,
     THREATEN = true,
+    EXPRESS_LOVE = true,
+    MISS_YOU = true,
 }
 
 function Support.dispatchBranchEligibility(decision, executableBranches)

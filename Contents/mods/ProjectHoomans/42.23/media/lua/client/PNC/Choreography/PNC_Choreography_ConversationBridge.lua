@@ -840,8 +840,42 @@ if Events and Events.OnResetLua then
     Events.OnResetLua.Add(Bridge.Reset)
 end
 
--- Register declarative DialogueStories actions ("social_hug" and "social_kiss")
--- gated on physicalContact and routed directly through Bridge.Perform.
+function Bridge.ExecuteStoryAction(eventName, actorID, targetKey, ctx, opts)
+    local performCtx = {}
+    if type(ctx) == "table" then
+        for k, v in pairs(ctx) do performCtx[k] = v end
+    end
+    if type(opts) == "table" then
+        if opts.session and opts.session.view and not performCtx.view then
+            performCtx.view = opts.session.view
+        end
+        if opts.autonomous == true then
+            performCtx.hasPlayer = false
+        end
+    end
+    if not hasPhysicalContact(performCtx) then
+        return false, "no_physical_contact"
+    end
+    local body = performCtx.body
+    if not body then
+        local reg = PNC and PNC.Registry or nil
+        if reg and type(reg.GetLiveZombie) == "function" then
+            body = reg.GetLiveZombie(actorID)
+        end
+    end
+    return Bridge.Perform(actorID, body, {
+        choreographyEvent = eventName,
+        choreographyContext = {
+            hasPlayer = performCtx.hasPlayer ~= false,
+            partnerID = performCtx.partnerID,
+            affinity = performCtx.affinity,
+        },
+    }, performCtx)
+end
+
+-- Register declarative DialogueStories actions ("social_hug", "social_kiss",
+-- "social_kiss_forehead") via the unified SP/MP router so SP load order never
+-- clobbers autonomous NPC<->NPC vs. Player<->NPC handlers.
 local function registerStoryChoreographyActions()
     local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.DialogueStories or nil
@@ -852,37 +886,14 @@ local function registerStoryChoreographyActions()
     if not Stories or type(Stories.RegisterAction) ~= "function" then return end
 
     local function makeStoryActionHandler(eventName)
-        return function(actorID, _targetKey, ctx, opts)
-            local performCtx = {}
-            if type(ctx) == "table" then
-                for k, v in pairs(ctx) do performCtx[k] = v end
+        return function(actorID, targetKey, ctx, opts)
+            local isAutonomous = (type(opts) == "table" and opts.autonomous == true)
+                or (type(targetKey) == "string" and string.sub(targetKey, 1, 4) == "npc:")
+            local auton = Opera.SocialAutonomous
+            if isAutonomous and auton and type(auton.RouteStorySocialAction) == "function" then
+                return auton.RouteStorySocialAction(eventName, actorID, targetKey, ctx, opts)
             end
-            if type(opts) == "table" then
-                if opts.session and opts.session.view and not performCtx.view then
-                    performCtx.view = opts.session.view
-                end
-                if opts.autonomous == true then
-                    performCtx.hasPlayer = false
-                end
-            end
-            if not hasPhysicalContact(performCtx) then
-                return false, "no_physical_contact"
-            end
-            local body = performCtx.body
-            if not body then
-                local reg = PNC and PNC.Registry or nil
-                if reg and type(reg.GetLiveZombie) == "function" then
-                    body = reg.GetLiveZombie(actorID)
-                end
-            end
-            return Bridge.Perform(actorID, body, {
-                choreographyEvent = eventName,
-                choreographyContext = {
-                    hasPlayer = performCtx.hasPlayer ~= false,
-                    partnerID = performCtx.partnerID,
-                    affinity = performCtx.affinity,
-                },
-            }, performCtx)
+            return Bridge.ExecuteStoryAction(eventName, actorID, targetKey, ctx, opts)
         end
     end
 

@@ -2,7 +2,7 @@
 
 ## Status
 - **Current State:** `READY FOR USER LIVE TEST`
-- **Active Next Chunk:** User native SP/MP live playtest verification (all automated `SA1`–`SA4` gates complete).
+- **Active Next Chunk:** None (`SA1`–`SA5` complete and verified across `psychopatzCore`, `ProjectHoomans`, and `DynamicTrading`).
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note (Preserve Unrelated Dirty Work) |
@@ -33,7 +33,15 @@
 - [x] **`SA1`** (`psychopatzCore` @ `1333d502`): `SocialInteractionRegistry`, `SocialCadence`, `EXPRESS_LOVE` / `MISS_YOU` NLU & SocialActs, pure-data Lua `Dialogue` packs (`EN` + `TL`), `ConvoHooks` callbacks, domain tests (`27/27 lua`, `18/18 tier0`, `pz_verify` 0 warnings) + local commit.
 - [x] **`SA2`** (`ProjectHoomans` @ `b63ebae74`): Self-registering PH affection definitions, compositional NLU, policy/UUID/InlineChat/auto-stand fixes, Mom<->Dad & family `SeedReciprocalBond` backfill (+ `SetDurableBond` before `SetInitialBaseline` fix), ambient repeat fix, domain tests (`6/6 animation_choreography`, `18/18 tier0`, `pz_verify` 0 warnings) + local commit.
 - [x] **`SA3`** (`ProjectHoomans` @ `d40c11347`): Server autonomous NPC<->NPC affection (`StartAutonomousSession`), NPC->Player overhead `/` prompt offers + 12h reunion + `promptKind` icon (`thankyou.png` / `wavehello.png` / `insult.png`), `Authority.CloseListeners` memory/relief/afterglow/5-bucket cancel lines + `SocialWitness` banter, domain tests (`7/7 animation_choreography`, `18/18 tier0`, `pz_verify` 0 warnings) + local commit.
-- [x] **`SA4`** (All 3 Repos): Full cross-repo verification complete:
-  - `psychopatzCore`: `PASS 61/61 lua | py=19/19 | tier0=18/18`; `convo_sandbox.py --audit-all --audit-ui --audit-affordances --strict` (`0` findings across 42 files); live `--say` probes for `"I love you"`, `"hug"`, `"forehead kiss"`, `"lets kiss"`, `"lets kiss and hug"` all `100%`.
-  - `ProjectHoomans`: `7/7 animation_choreography`, `18/18 tier0`, `pz_verify --kahlua --severity WARNING` `0` errors/warnings across all touched files (note: 9 unrelated tests fail in the full suite due to pre-existing dirty worktree files untouched by `SA1`–`SA4`, plus `mp_server_file_guard` count delta from the 2 new server files).
-  - `DynamicTrading`: `PASS 26/26 lua | tier0=18/18` (`dt_standalone` `PNC == nil`) and `PASS 26/26 lua | tier0=18/18` (`dt_expanded`) — zero regressions.
+- [x] **`SA4`** (All 3 Repos): Initial cross-repo test run completed, then reopened by independent real-path audit (`17` defects found; see `SA5` below).
+- [x] **`SA5`** (`psychopatzCore` @ `e1bdb67f` + `b2dcf1ff`, `ProjectHoomans` @ pending local commit, `DynamicTrading` read-only non-regression verified): Closed all 17 verified real-path defects with zero first-party mocks:
+  - **Core (`e1bdb67f`, `b2dcf1ff`):** 3-arg `RepeatHistory.GetLastVisitGapHours` reunion reset + smooth tolerance-scaled cadence curves; bounded `AFFECTION_SAFE_LEAD` (priority 1, 0 alias collisions with DT) + explicit negation guards in `PsychopatzSocialNLU.lua`, `PsychopatzSemanticClausePreParser.lua`, and `PsychopatzSemanticParser.lua`; `sandbox_worker.lua` top-level `bond.class`/`bond.kind` resolution.
+  - **Hoomans:** Canonical `BuildAffectionMutation` (`mutation.memory`) proven on real `PNC.Relationships.ApplyEventMutation`; Build 42 `CharacterStat.STRESS`/`PANIC` relief; `PNC_Choreography_SocialFeedback.lua` (`<= 350` LOC) + `PNC_Choreography_SocialAutonomous.lua` (`<= 190` LOC) split with unified SP/MP `DialogueStories` action router, `actor.bindingID`, and `opts.worldAgeHours`; duplicate `Choreography/PNC_SocialWitnessService.lua` deleted into canonical `Social/PNC_SocialWitnessService.lua` (`mp_server_file_guard` PASS); server-authoritative `EXPRESS_LOVE`/`MISS_YOU` mutation with `SocialCadence` genuine memory + Stage 4 `-2` approval penalty; `LocalResponse_SelectorContext` preserves all 7 affection predicates + `topic`; `LocalResponse_Resolve` top-level `bond`/`relBond` extraction + `affectionBlocked` dispatch guard + `SOCIAL_KISS_FOREHEAD` refusal preservation; `social.kiss` restricted to `lover` only; natural Hug/Kiss/Forehead-Kiss exact NLU paraphrases + negation guard in `Policy_IntentBranch`; group (`#calm >= 2`) NPC->Player offers + flat wire `offerIDs` + clear-on-reply + `CombatResponseSurface` non-suppressed affection `Submit` with real NPC reply; `NormalizeStartingCompanionState` preserves `interCompanionBondsVersion`; `SocialProvider` reserves 1 contextual affection pill on `TALK TO` (`conversation_landing`) + hides physical pills on Stage 4 `annoyed` + EN/TL `UI.json` keys.
+  - **Verification Gates Passed:**
+    - `psychopatzCore`: `PASS 61/61 lua | py=19/19 | tier0=18/18`
+    - `ProjectHoomans`: `animation_choreography` `PASS 7/7 lua | tier0=18/18`, `mp_server_file_guard` `PASS 1/1 lua | tier0=18/18`, `--tier 0` `PASS 18/18`
+    - `DynamicTrading`: `dt_standalone` `PASS 26/26 lua | tier0=18/18`, `dt_expanded` `PASS 26/26 lua | tier0=18/18`
+    - `convo_sandbox.py --audit-all --audit-ui --audit-affordances --strict`: `findings=0` across 42 files
+    - Live `convo_sandbox.py` 4-persona matrix (Neutral Stranger, Spouse, Mother, Platonic Friend + negated phrases): 19/19 exact expected variants & parses
+    - `pz_anim_verify.py`: `0` errors (`60` `.x` clips, `1958` AnimSet XMLs, `88` blueprint tracks)
+    - `pz_verify.py --kahlua --severity WARNING` across all 23 touched Lua files: `0` errors, `0` warnings; `git diff --check` clean across all 3 repos.

@@ -72,13 +72,22 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
         isEstranged = bond.estranged == true,
         distressed = distressed,
         feeling = feeling,
+        worldAgeHours = context.worldAgeHours,
     }
 
     local out = {}
     local canPhysical = contextAllowsPhysicalContact(context)
+    local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialCadence or nil
+    local npcID = tostring(context.npcID or actor.npcID or actor.id or "npc")
+    local playerKey = tostring(context.playerKey or context.characterUUID or "player:local")
+    local hugCad = cadence and cadence.Evaluate(playerKey, npcID, "hug", evalCtx) or nil
+    local kissCad = cadence and cadence.Evaluate(playerKey, npcID, "kiss", evalCtx) or nil
+    local canPhysicalHug = canPhysical and (not hugCad or hugCad.allowPhysical ~= false)
+    local canPhysicalKiss = canPhysical and (not kissCad or kissCad.allowPhysical ~= false)
 
     -- 1. Hug (spouse, family, friend, or high-approval / distressed survivor)
-    local hugDef = canPhysical and interactions.Get("social.hug") or nil
+    local hugDef = canPhysicalHug and interactions.Get("social.hug") or nil
     if hugDef then
         local hugEval = interactions.Evaluate(hugDef, relObj, evalCtx)
         if hugEval.allowed then
@@ -91,7 +100,7 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
                 groupID = groupID or "topic:relationship",
                 providerID = Provider.id,
                 providerOrder = Provider.order,
-                rank = 2,
+                rank = 1,
                 semanticOwner = "projecthoomans.choreography.social",
                 contextReason = distressed and "comfort_distressed_actor" or "affection_hug_eligible",
                 eligibility = { status = "allowed", allowed = true, reason = "physical_contact_eligible" },
@@ -126,8 +135,8 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
         end
     end
 
-    -- 2. Romantic Kiss (strictly lover/spouse only; never family)
-    local kissDef = canPhysical and interactions.Get("social.kiss") or nil
+    -- 2. Romantic Kiss (strictly lover/spouse only; never family or platonic friends)
+    local kissDef = canPhysicalKiss and interactions.Get("social.kiss") or nil
     if kissDef then
         local kissEval = interactions.Evaluate(kissDef, relObj, evalCtx)
         if kissEval.allowed then
@@ -138,7 +147,7 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
                 groupID = groupID or "topic:relationship",
                 providerID = Provider.id,
                 providerOrder = Provider.order,
-                rank = 3,
+                rank = 2,
                 semanticOwner = "projecthoomans.choreography.social",
                 contextReason = "affection_kiss_eligible",
                 eligibility = { status = "allowed", allowed = true, reason = "physical_contact_eligible" },
@@ -174,7 +183,7 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
     end
 
     -- 3. Forehead Kiss (family or distressed lover)
-    local fkDef = canPhysical and interactions.Get("social.kiss_forehead") or nil
+    local fkDef = canPhysicalKiss and interactions.Get("social.kiss_forehead") or nil
     if fkDef and (bondClass == "family" or distressed) then
         local fkEval = interactions.Evaluate(fkDef, relObj, evalCtx)
         if fkEval.allowed then
@@ -261,6 +270,33 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
             },
             visibility = "player",
         }
+    end
+
+    -- Reserve 1 contextual affection pill directly on the TALK TO (/) landing
+    -- surface for in-person non-despised spouse/family/friends without crowding
+    -- core rows; remaining affection pills stay in topic:relationship.
+    if not groupID and canPhysical and #out > 0
+        and (bondClass == "lover" or bondClass == "family" or bondClass == "friend")
+    then
+        local preferredID = nil
+        if distressed then
+            preferredID = "social.choreography.hug"
+        elseif bondClass == "lover" then
+            preferredID = "social.choreography.kiss"
+        else
+            preferredID = "social.choreography.hug"
+        end
+        local promoted = false
+        for i = 1, #out do
+            if out[i].id == preferredID then
+                out[i].groupID = "conversation_landing"
+                promoted = true
+                break
+            end
+        end
+        if not promoted then
+            out[1].groupID = "conversation_landing"
+        end
     end
 
     return out

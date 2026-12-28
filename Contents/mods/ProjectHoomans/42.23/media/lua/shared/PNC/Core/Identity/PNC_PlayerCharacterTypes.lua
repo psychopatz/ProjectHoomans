@@ -89,10 +89,16 @@ function Types.NormalizeStartingCompanionGrant(value)
 end
 
 function Types.NormalizeStartingCompanionState(value)
-    local output = { resolved = false, unspentCashGranted = false, grants = {} }
+    local output = {
+        resolved = false,
+        unspentCashGranted = false,
+        interCompanionBondsVersion = 0,
+        grants = {},
+    }
     if type(value) ~= "table" then return output end
     output.resolved = value.resolved == true
     output.unspentCashGranted = value.unspentCashGranted == true
+    output.interCompanionBondsVersion = revision(value.interCompanionBondsVersion)
     local source = type(value.grants) == "table" and value.grants or {}
     local traitID
     local grant

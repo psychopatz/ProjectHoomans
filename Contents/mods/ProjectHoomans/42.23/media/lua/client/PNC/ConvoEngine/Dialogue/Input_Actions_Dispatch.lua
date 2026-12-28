@@ -220,6 +220,22 @@ return function(Input, Internal, Support)
         if decision.actionIntent.action == "RELATIONSHIP_PROPOSAL" then
             return Internal.DispatchRelationshipProposal(view, result, value)
         end
+        local respObj = (type(decision.response) == "table" and decision.response)
+            or (type(result) == "table" and type(result.response) == "table" and result.response)
+            or nil
+        if (decision.actionIntent.action == "SOCIAL_HUG"
+            or decision.actionIntent.action == "SOCIAL_KISS"
+            or decision.actionIntent.action == "SOCIAL_KISS_FOREHEAD")
+            and respObj and respObj.affectionBlocked == true
+        then
+            return {
+                status = "skipped",
+                accepted = false,
+                reason = tostring(respObj.affectionBlockReason or "affection_blocked"),
+                action = decision.actionIntent.action,
+                npcID = context.npcID,
+            }
+        end
         if decision.actionIntent.action == "SOCIAL_HUG" then
             return Internal.DispatchSocialChoreography(view, result, value, "social_hug")
         end

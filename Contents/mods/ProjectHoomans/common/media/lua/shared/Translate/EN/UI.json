@@ -46,5 +46,9 @@
     "UI_PNC_ChoreoErr_InCombat": "Too dangerous right now.",
     "UI_PNC_ChoreoErr_Sleeping": "They're asleep.",
     "UI_PNC_ChoreoErr_Unavailable": "Can't do that right now.",
-    "UI_PNC_ChoreoErr_Recovered": "Scene interrupted and recovered."
+    "UI_PNC_ChoreoErr_Recovered": "Scene interrupted and recovered.",
+    "UI_PNC_Conversation_Suggestion_Hug_Utterance": "Come here, give me a hug.",
+    "UI_PNC_Conversation_Suggestion_Kiss_Utterance": "Come here, give me a kiss.",
+    "UI_PNC_Conversation_Suggestion_ForeheadKiss_Utterance": "Come here - let me kiss your forehead.",
+    "UI_PNC_Conversation_Suggestion_ExpressLove_Utterance": "I love you."
 }

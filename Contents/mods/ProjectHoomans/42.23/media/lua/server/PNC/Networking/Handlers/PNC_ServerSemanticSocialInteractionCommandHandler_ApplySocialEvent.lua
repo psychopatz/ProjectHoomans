@@ -138,4 +138,122 @@ function H.ApplySocialEvent(context)
     }
 end
 
+-- Server-authoritative EXPRESS_LOVE / MISS_YOU handler with SocialCadence
+-- anti-farm & Stage 4 annoyed (-2 approval, -1 morale) enforcement.
+function H.ApplyAffectionSocialEvent(context)
+    context = type(context) == "table" and context or {}
+    local player = context.player
+    local npcID = context.npcID
+    local requestID = context.requestID
+    local speechAct = context.speechAct
+    local actorKey = context.actorKey
+    local eventType = context.eventType
+    local at = tonumber(context.occurredAt) or 0
+
+    local rels = PNC.Relationships
+    if not rels or type(rels.ApplyEventMutation) ~= "function" then
+        return rejected(requestID, npcID, speechAct, "relationships_unavailable")
+    end
+    local interactions = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialInteractionRegistry or nil
+    local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialCadence or nil
+    local feedback = PNC.Choreography and PNC.Choreography.SocialFeedback or nil
+    if not feedback then
+        local okFb, modFb = pcall(require, "PNC/Choreography/PNC_Choreography_SocialFeedback")
+        if okFb and type(modFb) == "table" then feedback = modFb end
+    end
+
+    -- Clear any active NPC->Player affection offer since the player responded.
+    if PNC.CoPresenceService and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function" then
+        PNC.CoPresenceService.ClearPlayerAffectionOffer(npcID, "player_replied")
+    end
+
+    local relBefore = PNC.RelationshipTypes ~= nil and type(rels.Get) == "function"
+        and rels.Get(npcID, actorKey) or nil
+    local bond = type(relBefore) == "table" and type(relBefore.bond) == "table" and relBefore.bond or nil
+    local isDespised = interactions and interactions.IsDespised(relBefore or {}, nil, {}) or false
+    local category = speechAct == "EXPRESS_LOVE" and "love" or "reunion"
+
+    local cad = cadence and cadence.Evaluate(actorKey, tostring(npcID), category, {
+        worldAgeHours = at,
+        bondClass = bond and bond.class or "none",
+        bondKind = bond and bond.kind or nil,
+        characterUUID = actorKey,
+        npcID = tostring(npcID),
+        checkRepeatHistory = true,
+    }) or { stage = "genuine", allowStatGain = true, allowMemoryWrite = true, approvalDelta = 0, moraleDelta = 0 }
+
+    if cadence and type(cadence.Record) == "function" then
+        cadence.Record(actorKey, tostring(npcID), category, at, 2.0)
+    end
+
+    local eventID = "social:affection:" .. tostring(actorKey) .. ":" .. tostring(npcID) .. ":" .. tostring(requestID)
+    local applied = false
+    local memoryRecorded = false
+
+    if not isDespised and cad.stage == "genuine" and feedback and type(feedback.BuildAffectionMutation) == "function" then
+        local isLove = speechAct == "EXPRESS_LOVE"
+        local curSat = relBefore and relBefore.saturation and relBefore.saturation[eventType] or nil
+        local mut = feedback.BuildAffectionMutation(eventID, actorKey, { id = isLove and "social.express_love" or "social.miss_you" }, at, {
+            memoryType = eventType,
+            approvalDelta = isLove and 4 or 3,
+            respectDelta = 1,
+            familiarityDelta = 2,
+            moraleDelta = isLove and 3 or 2,
+            saturationMax = isLove and 25 or 20,
+            decayPerDay = isLove and 0.12 or 0.14,
+            currentSaturationApproval = curSat and curSat.approval or 0,
+            currentSaturationRespect = curSat and curSat.respect or 0,
+        })
+        local okMut = rels.ApplyEventMutation(npcID, actorKey, mut)
+        applied = okMut == true
+        memoryRecorded = applied
+    elseif cad.stage == "annoyed" and feedback and type(feedback.BuildAffectionMutation) == "function" then
+        local mut = feedback.BuildAffectionMutation(eventID, actorKey, { id = "social.affection_spam" }, at, {
+            memoryType = "affection_spam_annoyed",
+            approvalDelta = tonumber(cad.approvalDelta) or -2,
+            respectDelta = 0,
+            familiarityDelta = 0,
+            moraleDelta = tonumber(cad.moraleDelta) or -1,
+            saturationMax = 50,
+            decayPerDay = 0.25,
+        })
+        local okMut = rels.ApplyEventMutation(npcID, actorKey, mut)
+        applied = okMut == true
+        memoryRecorded = applied
+    end
+
+    local relAfter = PNC.RelationshipTypes ~= nil and type(rels.Get) == "function"
+        and rels.Get(npcID, actorKey) or nil
+    local beforeSummary = relBefore and relationshipSummary(relBefore, true, npcID) or nil
+    local afterSummary = relAfter and relationshipSummary(relAfter, true, npcID) or nil
+    local delta = relationshipDelta(beforeSummary, afterSummary)
+
+    if applied and relAfter and type(sendRelationship) == "function" then
+        sendRelationship(player, npcID, requestID, eventID, eventType, {
+            relationshipBefore = relBefore,
+            relationshipAfter = relAfter,
+        })
+    end
+
+    return {
+        accepted = true,
+        authority = "server",
+        status = applied and "applied" or "cadence_suppressed",
+        reason = isDespised and "despised" or (not applied and ("cadence_" .. tostring(cad.stage)) or nil),
+        requestID = requestID,
+        npcID = npcID,
+        speechAct = speechAct,
+        cadenceStage = cad.stage,
+        eventID = eventID,
+        eventType = eventType,
+        relationshipBefore = beforeSummary,
+        relationshipAfter = afterSummary,
+        relationshipDelta = delta,
+        memoryRecorded = memoryRecorded,
+        visibleRelationshipChange = hasVisibleRelationshipChange(delta),
+    }
+end
+
 return Authority

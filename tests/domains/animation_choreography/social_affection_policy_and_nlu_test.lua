@@ -29,6 +29,21 @@ T.suite("animation_choreography.social_affection_policy_and_nlu", function()
         local pBoth = Semantic.Parse("lets kiss and hug")
         T.equal(pBoth and pBoth.action, "SOCIAL_KISS", "'lets kiss and hug' -> SOCIAL_KISS")
 
+        local pCanHug = Semantic.Parse("can i hug you")
+        T.equal(pCanHug and pCanHug.action, "SOCIAL_HUG", "'can i hug you' -> SOCIAL_HUG")
+
+        local pGiveFk = Semantic.Parse("give me a forehead kiss")
+        T.equal(pGiveFk and pGiveFk.action, "SOCIAL_KISS_FOREHEAD", "'give me a forehead kiss' -> SOCIAL_KISS_FOREHEAD")
+
+        local pOnFk = Semantic.Parse("kiss me on the forehead")
+        T.equal(pOnFk and pOnFk.action, "SOCIAL_KISS_FOREHEAD", "'kiss me on the forehead' -> SOCIAL_KISS_FOREHEAD")
+
+        -- Negation guards: negated kiss/hug MUST NEVER emit SOCIAL_KISS / SOCIAL_HUG
+        local pNegKiss = Semantic.Parse("dont kiss me")
+        T.truthy(pNegKiss and pNegKiss.action ~= "SOCIAL_KISS", "'dont kiss me' must NOT emit SOCIAL_KISS")
+        local pNegHug = Semantic.Parse("i don't want a hug")
+        T.truthy(pNegHug and pNegHug.action ~= "SOCIAL_HUG", "'i don't want a hug' must NOT emit SOCIAL_HUG")
+
         -- 2. Warm pre-act lines (replacing robotic "Okay.") & family boundary refusal
         local spouseCtx = {
             npcID = "npc_spouse",
@@ -87,10 +102,11 @@ T.suite("animation_choreography.social_affection_policy_and_nlu", function()
         local SocialProvider = require("PNC/ConvoEngine/Suggestions/SocialProvider")
         require("PNC/Definitions/Social/SocialAffectionInteractions")
 
-        local function collectIdsAndLabels(bond, approval, state)
+        local function collectIdsAndLabels(bond, approval, state, worldAgeHours)
             local ctx = {
                 npcID = "npc_1",
                 currentTopic = "greeting",
+                worldAgeHours = worldAgeHours,
                 actorAuthority = { owned = true, eligible = true },
                 actorConversationContext = {
                     npcID = "npc_1",
@@ -123,11 +139,28 @@ T.suite("animation_choreography.social_affection_policy_and_nlu", function()
         T.truthy(momById["social.choreography.kiss_forehead"] ~= nil, "Mom has forehead kiss pill")
         T.equal(momById["social.choreography.kiss"], nil, "Mom NEVER gets romantic kiss pill")
 
+        -- Platonic friend (approval 75): gets hug, NEVER romantic kiss
+        local friendById = collectIdsAndLabels({ class = "friend" }, 75)
+        T.truthy(friendById["social.choreography.hug"] ~= nil, "Platonic friend has hug pill")
+        T.equal(friendById["social.choreography.kiss"], nil, "Platonic friend at 75 NEVER gets romantic kiss pill")
+
         -- Despised spouse (approval <= -20): zero affection pills
         local despisedById = collectIdsAndLabels({ class = "lover", kind = "spouse" }, -25)
         T.equal(despisedById["social.choreography.hug"], nil, "Despised spouse has no hug pill")
         T.equal(despisedById["social.choreography.kiss"], nil, "Despised spouse has no kiss pill")
         T.equal(despisedById["social.affection.express_love"], nil, "Despised spouse has no express_love pill")
+
+        -- Stage 4 annoyed hides physical Hug/Kiss pills until cooled down
+        local Cadence = require("PsychopatzCore/ConvoEngine/Social/SocialCadence")
+        Cadence.Reset()
+        for k = 1, 5 do
+            Cadence.Record("player:local", "npc_1", "hug", 10.0 + k * 0.01, 2.0)
+            Cadence.Record("player:local", "npc_1", "kiss", 10.0 + k * 0.01, 2.0)
+        end
+        local annoyedSpouseById = collectIdsAndLabels({ class = "lover", kind = "spouse" }, 90, nil, 10.1)
+        T.equal(annoyedSpouseById["social.choreography.hug"], nil, "Stage 4 annoyed hides physical hug pill")
+        T.equal(annoyedSpouseById["social.choreography.kiss"], nil, "Stage 4 annoyed hides physical kiss pill")
+        Cadence.Reset()
     end)
 
     T.test("real_production_uuid_inlinechat_family_graph_and_ambient_memory", function()
@@ -246,6 +279,12 @@ T.suite("animation_choreography.social_affection_policy_and_nlu", function()
 
         local loverToMom = PNC.Relationships.GetDurableBond("sa2_lover", "npc:sa2_mom")
         T.equal(loverToMom and loverToMom.class, "friend", "Player Lover -> Mom seeded as friend")
+
+        -- 2b. NormalizeStartingCompanionState preserves interCompanionBondsVersion across reload
+        require("PNC/Core/Identity/PNC_PlayerCharacterConstants")
+        local PCTypes = require("PNC/Core/Identity/PNC_PlayerCharacterTypes")
+        local normState = PCTypes.NormalizeStartingCompanionState(state)
+        T.equal(normState.interCompanionBondsVersion, 1, "interCompanionBondsVersion persists across normalization")
 
         -- 3. Ambient NPC<->NPC session records discussed topic in SessionMemory (fixes camp_rest_break repeat)
         SessionMemory.ResetAll()

@@ -40,6 +40,29 @@ return function(dependencies)
         HOLD_FIRE = true,
     }
 
+    local AFFECTION_PHYSICAL_ACTIONS = {
+        SOCIAL_HUG = true,
+        SOCIAL_KISS = true,
+        SOCIAL_KISS_FOREHEAD = true,
+    }
+
+    local function isNegatedAffection(ir)
+        if type(ir) ~= "table" or AFFECTION_PHYSICAL_ACTIONS[ir.action] ~= true then
+            return false
+        end
+        if ir.polarity == "negative" then return true end
+        if type(ir.extensions) == "table" and ir.extensions.negated == true then return true end
+        local raw = string.lower(tostring(ir.rawText or ""))
+        if raw:match("^%s*don'?t%s+") or raw:match("^%s*do%s+not%s+")
+            or raw:match("^%s*never%s+") or raw:match("^%s*stop%s+")
+            or raw:match("^%s*no%s+") or raw:match("^%s*i%s+don'?t%s+want%s+")
+            or raw:match("^%s*i%s+do%s+not%s+want%s+")
+        then
+            return true
+        end
+        return false
+    end
+
     local function isActorAuthorityBlocked(action, context)
         if not action or NON_COMPANION_ALLOWED_ACTIONS[action] == true then
             return false
@@ -102,6 +125,9 @@ return function(dependencies)
         elseif ir.action == "RECRUIT" then
             branch = "CONVERSATION_RECRUITMENT_REQUESTED"
             reason = "recognized_conversation_recruitment"
+        elseif isNegatedAffection(ir) then
+            branch = "SOCIAL_ACKNOWLEDGED"
+            reason = "negated_affection_request"
         elseif ir.action and commandActions[ir.action] then
             if isActorAuthorityBlocked(ir.action, context) then
                 branch = "ACTION_UNAVAILABLE"

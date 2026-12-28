@@ -22,19 +22,30 @@ local function extractAffectionRelAndCtx(context)
         and context.actorConversationContext or {}
     local rel = type(actorCtx.relationship) == "table" and actorCtx.relationship
         or (type(context.relationship) == "table" and context.relationship or {})
-    local bond = type(actorCtx.bond) == "table" and actorCtx.bond
-        or (type(rel.bond) == "table" and rel.bond or {})
+    local bond = (type(actorCtx.bond) == "table" and actorCtx.bond.class and actorCtx.bond)
+        or (type(rel.bond) == "table" and rel.bond.class and rel.bond)
+        or (type(context.bond) == "table" and context.bond)
+        or {}
+    local bondClass = bond.class or context.bondClass or rel.bondClass or "none"
+    local bondKind = bond.kind or context.bondKind or context.relBond or rel.bondKind
+    local isEstranged = (bond.estranged == true) or (context.isEstranged == true) or (rel.isEstranged == true)
+    local approval = tonumber(rel.approval) or tonumber(rel.affinity)
+        or tonumber(bond.approval) or tonumber(context.approval) or 0
     local relObj = {
-        approval = tonumber(rel.approval) or tonumber(rel.affinity) or tonumber(context.approval) or 0,
+        approval = approval,
         state = rel.state or context.relationshipState,
-        bond = bond,
+        bond = {
+            class = bondClass,
+            kind = bondKind,
+            estranged = isEstranged,
+        },
     }
     local evalCtx = {
         channel = context.channel,
         medium = context.channelMedium or context.medium or context.conversationMode or "in_person",
-        bondClass = bond.class or context.bondClass,
-        bondKind = bond.kind or context.bondKind,
-        isEstranged = (bond.estranged == true) or (context.isEstranged == true),
+        bondClass = bondClass,
+        bondKind = bondKind,
+        isEstranged = isEstranged,
         feeling = context.feeling,
         injured = context.injured == true,
         panicked = context.panicked == true,
@@ -67,10 +78,14 @@ local function resolveAffectionActionResponse(action, ir, state, context)
     if not eval.allowed then
         if eval.reason == "bond_forbidden" and eval.bondClass == "family" and action == "SOCIAL_KISS" then
             dlgCtx.topic = "kiss_boundary"
-        elseif eval.reason == "approval_too_low" then
+            dlgCtx.feelingFamily = "baseline"
+        elseif eval.reason == "approval_too_low" or eval.reason == "bond_not_allowed" then
             dlgCtx.topic = "approval_too_low"
+            dlgCtx.feelingFamily = "baseline"
         elseif eval.reason == "despised" then
             dlgCtx.feelingFamily = "aversive"
+        elseif eval.reason == "channel_no_physical_contact" then
+            dlgCtx.channel = "radio"
         end
         local refPool = (def.pools and def.pools.refuse) or "social.affection.refuse"
         local resp = catalogResponse(refPool, ir, state, dlgCtx)

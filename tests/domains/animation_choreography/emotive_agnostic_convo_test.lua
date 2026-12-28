@@ -84,7 +84,7 @@ T.suite("animation_choreography.emotive_agnostic_convo", function()
             alive = true,
             presenceState = "live",
             health = { state = "normal" },
-            social = { relationships = { ["player:local_tester:1"] = { approval = 80 } } },
+            social = { relationships = { ["player:local_tester:1"] = { approval = 80, bond = { class = "lover", kind = "spouse" } } } },
             runtime = {},
         }
         local npcB = {
@@ -92,7 +92,7 @@ T.suite("animation_choreography.emotive_agnostic_convo", function()
             alive = true,
             presenceState = "live",
             health = { state = "incapacitated" },
-            social = { relationships = { ["player:local_tester:1"] = { approval = 80 } } },
+            social = { relationships = { ["player:local_tester:1"] = { approval = 80, bond = { class = "lover", kind = "spouse" } } } },
             runtime = {},
         }
         local bodyA = makeMockBody("npc_ag_a", 50.0, 50.0)
@@ -121,12 +121,13 @@ T.suite("animation_choreography.emotive_agnostic_convo", function()
         Registry.Data["npc_ag_b"] = npcB
         Registry.LiveByID["npc_ag_b"] = bodyB
 
-        -- 1. social.kiss: Player<->NPC AND NPC<->NPC on the exact same blueprint
+        -- 1. social.kiss: Player<->NPC AND NPC<->NPC on the exact same blueprint (lover bond)
         local okP1, sessP1 = Authority.HandleRequest(fakePlayer, {
             action = "start",
             blueprintId = "social.kiss",
             actors = { actor_1 = "__local_player__", actor_2 = "npc_ag_a" },
             gameplayOwned = true,
+            bondClass = "lover",
         })
         T.equal(okP1, true, "social.kiss admitted for Player<->NPC")
         Authority.AbortSession(sessP1, "user_stop")
@@ -135,6 +136,7 @@ T.suite("animation_choreography.emotive_agnostic_convo", function()
         local okN1, sessN1 = Authority.StartAutonomousSession({
             blueprintId = "social.kiss",
             actors = { actor_1 = "npc_ag_a", actor_2 = "npc_ag_b" },
+            bondClass = "lover",
         })
         T.equal(okN1, true, "social.kiss admitted for NPC<->NPC")
         Authority.AbortSession(sessN1, "user_stop")
@@ -235,6 +237,7 @@ T.suite("animation_choreography.emotive_agnostic_convo", function()
             player = fakePlayer,
             body = fakeBody,
             affinity = 75,
+            bond = { class = "lover" },
             startChoreography = function(bpId)
                 started[#started + 1] = bpId
                 return true

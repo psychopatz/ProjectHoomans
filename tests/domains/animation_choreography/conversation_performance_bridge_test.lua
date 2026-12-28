@@ -96,14 +96,14 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         T.addPackagePaths()
         local SocialProvider = require("PNC/ConvoEngine/Suggestions/SocialProvider")
 
-        -- 1. SocialProvider gates hug & kiss on physicalContact
+        -- 1. SocialProvider gates hug & kiss on physicalContact (lover bond for kiss)
         local inPersonChoices = SocialProvider.collect({
             channelMedium = "in_person",
             activeHubID = "whats_up",
             actorConversationContext = {
                 roles = { companion = true, owned = true, authorityEligible = true },
                 relationship = { state = "friend", approval = 60, familiarity = 40 },
-                bond = { class = "friend" },
+                bond = { class = "lover" },
                 situation = { healthState = "normal", activeBehavior = "idle" },
             },
         })
@@ -221,6 +221,7 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
                     conversationMode = "in_person",
                     actorConversationContext = {
                         relationship = { approval = 72 },
+                        bond = { class = "lover", kind = "spouse" },
                     },
                 },
             },
@@ -551,7 +552,7 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         local closedOnDanger = false
         local closeSuppressResume = false
         local fakeView = {
-            spec = { npcID = "npc-dg-1", context = { conversationMode = "in_person", actorConversationContext = { relationship = { approval = 70 } } } },
+            spec = { npcID = "npc-dg-1", context = { conversationMode = "in_person", actorConversationContext = { relationship = { approval = 70 }, bond = { class = "lover", kind = "spouse" } } } },
             isVisible = function() return visible end,
             setVisible = function(_, v) visible = v == true end,
             closeImmediate = function(_, _, opts)
@@ -648,7 +649,7 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
             id = "npc-safe-1",
             alive = true,
             presenceState = "live",
-            social = { relationships = { ["player:tester-d:2"] = { approval = 60 } } },
+            social = { relationships = { ["player:tester-d:2"] = { approval = 60, bond = { class = "lover", kind = "spouse" } } } },
             health = { state = "normal", recentDamageUntil = 0 },
             runtime = {},
         }
@@ -690,6 +691,7 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
             blueprintId = "social.kiss",
             npcID = "npc-safe-1",
             gameplayOwned = true,
+            bondClass = "lover",
         })
         T.equal(okStart, true, "kiss started for safety checks")
         local npcActor = session.actors.actor_2

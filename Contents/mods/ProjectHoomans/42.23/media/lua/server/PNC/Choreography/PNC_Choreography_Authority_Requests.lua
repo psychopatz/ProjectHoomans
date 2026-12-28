@@ -52,6 +52,7 @@ require "PNC/Choreography/PNC_Choreography_Authority_Requests_Session"
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Readonly"
 require "PNC/Definitions/Social/SocialAffectionInteractions"
 require "PNC/Choreography/PNC_Choreography_SocialFeedback"
+require "PNC/Choreography/PNC_Choreography_SocialAutonomous"
 
 local function blueprintHasLocalPlayerSlot(bp)
     if type(bp) ~= "table" or type(bp.actors) ~= "table" then
@@ -279,6 +280,9 @@ function Authority.HandleRequest(player, args)
     if handled then
         if accepted and gameplayStart and type(result) == "table" then
             result.gameplayOwned = true
+            if PNC.CoPresenceService and type(PNC.CoPresenceService.ClearPlayerAffectionOffer) == "function" then
+                PNC.CoPresenceService.ClearPlayerAffectionOffer(args.npcID, "choreography_started")
+            end
         end
         if not accepted and not reported then
             Internal.sendError(player, result, session)

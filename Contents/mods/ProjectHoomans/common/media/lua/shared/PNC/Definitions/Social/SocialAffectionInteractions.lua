@@ -176,8 +176,6 @@ function Defs.RegisterAll()
         despiseCutoff = -20,
         allowedBonds = {
             lover = { minApproval = -19 },
-            friend = { minApproval = 45 },
-            none = { minApproval = 45 },
         },
         forbidBonds = { family = true, enmity = true },
         redirectOnForbidBond = { family = "social.kiss_forehead" },

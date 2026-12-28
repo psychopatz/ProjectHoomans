@@ -109,8 +109,16 @@ function ResponseAdapter.ActionRejected(result, actionResult)
             },
         })
     end
-    if action == "SOCIAL_HUG" or action == "SOCIAL_KISS" then
+    if action == "SOCIAL_HUG" or action == "SOCIAL_KISS" or action == "SOCIAL_KISS_FOREHEAD" then
         local reason = tostring(actionResult.reason or "")
+        -- Do not overwrite rich authored refusal/cadence lines from LocalResponse_Resolve.
+        if reason == "despised" or reason == "estranged"
+            or reason == "bond_forbidden" or reason == "bond_not_allowed"
+            or reason == "approval_too_low"
+            or string.sub(reason, 1, 8) == "cadence_"
+        then
+            return nil
+        end
         local fallback = "Not right now."
         if reason == "out_of_range" then
             fallback = "Step a little closer first."
@@ -118,7 +126,7 @@ function ResponseAdapter.ActionRejected(result, actionResult)
             fallback = "Give me a moment to get up first."
         elseif reason == "npc_in_combat" or reason == "player_in_combat" then
             fallback = "Not now - stay focused!"
-        elseif reason == "no_physical_contact" then
+        elseif reason == "no_physical_contact" or reason == "channel_no_physical_contact" then
             fallback = "Wish I could, but we're only talking over the radio."
         elseif reason == "no_matching_blueprint" then
             fallback = "Let's take things slow for now."
