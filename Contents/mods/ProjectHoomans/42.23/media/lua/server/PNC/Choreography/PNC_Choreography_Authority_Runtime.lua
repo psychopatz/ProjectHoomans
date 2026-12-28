@@ -64,8 +64,28 @@ local function maintainOverrides(session, timestamp)
     return true
 end
 
+local function isDedicatedOwnerDisconnected(session)
+    if type(isServer) ~= "function" or isServer() ~= true then return false end
+    local owner = session and session.ownerPlayer or nil
+    if not owner then return false end
+    if type(getOnlinePlayers) ~= "function" then return false end
+    local online = getOnlinePlayers()
+    if not online or type(online.size) ~= "function" then return false end
+    local count = tonumber(online:size()) or 0
+    for i = 0, count - 1 do
+        if online:get(i) == owner then
+            return false
+        end
+    end
+    return true
+end
+
 function Authority.PumpSession(session, timestamp)
     if not session or session.closed then return false end
+    if isDedicatedOwnerDisconnected(session) then
+        Internal.abortSession(session, "player_disconnected")
+        return false
+    end
     local safe
     local reason
     safe, reason = activeSafety(session, timestamp)

@@ -36,5 +36,15 @@
     "UI_PNC_Carry_Target": "Buhatin si %1",
     "UI_PNC_Carry_OrderTeammate": "Utusan ang Kasama na Bumuhat",
     "UI_PNC_Carry_PutDown": "Ibaba si %1",
-    "UI_PNC_Carry_PutDownGeneric": "Ibaba"
+    "UI_PNC_Carry_PutDownGeneric": "Ibaba",
+    "UI_PNC_ChoreoErr_BlockedSpace": "Walang sapat na espasyo rito.",
+    "UI_PNC_ChoreoErr_PlayerBusy": "Tapusin muna ang ginagawa mo.",
+    "UI_PNC_ChoreoErr_Busy": "May eksena nang nagaganap.",
+    "UI_PNC_ChoreoErr_Cooldown": "Sandali lang muna.",
+    "UI_PNC_ChoreoErr_OutOfRange": "Lumapit ka muna.",
+    "UI_PNC_ChoreoErr_InVehicle": "Bumaba muna sa sasakyan.",
+    "UI_PNC_ChoreoErr_InCombat": "Masyadong delikado ngayon.",
+    "UI_PNC_ChoreoErr_Sleeping": "Tulog pa siya.",
+    "UI_PNC_ChoreoErr_Unavailable": "Hindi iyan puwede ngayon.",
+    "UI_PNC_ChoreoErr_Recovered": "Naputol ang eksena at naibalik na sa ayos."
 }

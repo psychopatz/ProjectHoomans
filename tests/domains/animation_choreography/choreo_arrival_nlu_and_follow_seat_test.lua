@@ -313,6 +313,57 @@ T.suite("animation_choreography.choreo_arrival_nlu_and_follow_seat", function()
         local bodySqA = { getSquare = function() return sqA end }
         T.equal(Policy.IsSeatReachableFromBody(bodySqA, { object = { getSquare = function() return sqB end }, target = { x = 11, y = 20, z = 0 } }), false, "rejects cross-building seat")
         T.equal(Policy.IsSeatReachableFromBody(bodySqA, { object = { getSquare = function() return sqWall end }, target = { x = 11, y = 20, z = 0 } }), false, "rejects wall-blocked adjacent seat")
+
+        -- 5. LiveBodyControl.ForceRecover clears stuck state unconditionally
+        nVars.PNC_AnimActive = "true"
+        nUseless, nCollidable = true, false
+        rec.runtime.choreographyOverride = { sessionId = "s2" }
+        local frOk, frReason = LiveBodyControl.ForceRecover(rec, fakeNPC, "test_unstick")
+        T.equal(frOk, true)
+        T.equal(frReason, "watchguard_force_recovered")
+        T.falsy(nVars.PNC_AnimActive)
+        T.equal(rec.runtime.choreographyOverride, nil)
+        T.equal(nUseless, false)
+        T.equal(nCollidable, true)
+
+        -- 6. Post-scene kiss afterglow updates portrait resting mood to positive
+        local moodSet = nil
+        local afterglowView = {
+            isVisible = function() return true end,
+            setVisible = function() end,
+            portrait = { setRestingMood = function(_, m) moodSet = m end },
+        }
+        Bridge.ActiveHandoff = {
+            actorID = "npc_wg_1",
+            eventName = "social_kiss",
+            blueprintId = "social.kiss",
+            view = afterglowView,
+            startedAt = 10000,
+        }
+        Bridge.OnSessionFinished({ phase = "completed", blueprintId = "social.kiss" })
+        T.equal(moodSet, "positive", "kiss completion sets positive resting mood")
+        Bridge.Reset()
+
+        -- 7. Rest-together dwell shortcut when owner is seated
+        local origGetPlayer = _G.getSpecificPlayer
+        _G.getSpecificPlayer = function()
+            return {
+                getUsername = function() return "leader" end,
+                isDead = function() return false end,
+                getVehicle = function() return nil end,
+                isMoving = function() return false end,
+                isSitOnGround = function() return true end,
+                getX = function() return 100.0 end,
+                getY = function() return 100.0 end,
+                getZ = function() return 0 end,
+            }
+        end
+        local rtFollower = { id = "npc_rt_1", alive = true, x = 101.0, y = 100.0, z = 0, orderSpec = { kind = "follow" }, runtime = {} }
+        local ok0 = Policy.CanFollowStartRelax(rtFollower, 10000)
+        T.equal(ok0, false, "dwell starts at t=10000")
+        local ok1 = Policy.CanFollowStartRelax(rtFollower, 11500)
+        T.equal(ok1, true, "seated owner shortens follower dwell to ~1s")
+        _G.getSpecificPlayer = origGetPlayer
     end)
 end)
 

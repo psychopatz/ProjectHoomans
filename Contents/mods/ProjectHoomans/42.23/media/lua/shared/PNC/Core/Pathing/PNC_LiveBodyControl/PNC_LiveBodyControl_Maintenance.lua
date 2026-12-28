@@ -109,6 +109,65 @@ function LiveBodyControl.SweepOrphanedAnimVars(zombie, record, now, immediate)
     return true, "watchguard_cleared_orphan_npc_anim_vars"
 end
 
+-- One-click / programmatic failsafe: unconditionally clears active choreography,
+-- seating leases, AnimVars, and engine lock flags on an NPC.
+function LiveBodyControl.ForceRecover(record, zombie, reason)
+    if not record and not zombie then return false, "no_actor" end
+    reason = tostring(reason or "manual_force_recover")
+    local actorID = record and record.id or nil
+    if not zombie and actorID and PNC and PNC.Registry
+        and type(PNC.Registry.GetLiveZombie) == "function"
+    then
+        zombie = PNC.Registry.GetLiveZombie(actorID)
+    end
+    if actorID and PNC and PNC.Choreography and PNC.Choreography.Authority
+        and type(PNC.Choreography.Authority.InterruptActor) == "function"
+    then
+        pcall(PNC.Choreography.Authority.InterruptActor, actorID, reason)
+    end
+    local runtime = type(record) == "table" and record.runtime or nil
+    if type(runtime) == "table" then
+        if runtime.facilityActivity and PNC and PNC.FacilityJobs
+            and type(PNC.FacilityJobs.Stop) == "function"
+        then
+            pcall(PNC.FacilityJobs.Stop, record, reason)
+        end
+        if runtime.roamingSeat and PNC and PNC.AutonomyExecutors
+            and PNC.AutonomyExecutors.RoamingSeat
+            and type(PNC.AutonomyExecutors.RoamingSeat.Stop) == "function"
+        then
+            pcall(PNC.AutonomyExecutors.RoamingSeat.Stop, record, zombie, reason)
+        end
+        if runtime.companionMirrorSit and runtime.companionMirrorSit.active == true
+            and PNC and PNC.BehaviorCompanion and PNC.BehaviorCompanion.Internal
+            and PNC.BehaviorCompanion.Internal.MirrorSit
+            and type(PNC.BehaviorCompanion.Internal.MirrorSit.Stop) == "function"
+        then
+            pcall(PNC.BehaviorCompanion.Internal.MirrorSit.Stop, record, zombie, reason)
+        end
+        runtime.choreographyOverride = nil
+        runtime.animationScene = nil
+    end
+    if zombie then
+        local driver = PNC and PNC.AnimationDriver or nil
+        if driver and type(driver.ClearAnimVars) == "function" then
+            pcall(driver.ClearAnimVars, zombie)
+        elseif zombie.clearVariable then
+            pcall(zombie.clearVariable, zombie, "PNC_AnimActive")
+            pcall(zombie.clearVariable, zombie, "PNC_AnimStyle")
+            pcall(zombie.clearVariable, zombie, "PNC_AnimRole")
+            pcall(zombie.clearVariable, zombie, "PNC_AnimPhase")
+        end
+        if zombie.setUseless then pcall(zombie.setUseless, zombie, false) end
+        if zombie.setCollidable then pcall(zombie.setCollidable, zombie, true) end
+        if zombie.setSolid then pcall(zombie.setSolid, zombie, true) end
+        ORPHAN_ANIM_SINCE[zombie] = nil
+    end
+    print("[PNC][WATCHGUARD] force-recovered actor=" .. tostring(actorID or "?")
+        .. " reason=" .. reason)
+    return true, "watchguard_force_recovered"
+end
+
 function LiveBodyControl.MaintainHumanizedBody(
     zombie,
     now,

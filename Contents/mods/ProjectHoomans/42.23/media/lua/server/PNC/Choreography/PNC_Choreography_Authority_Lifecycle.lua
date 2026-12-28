@@ -257,6 +257,31 @@ function Authority.InterruptActor(npcID, reason)
 end
 
 
+-- Instant release on Dedicated MP client disconnect so NPC partners are freed on frame 0.
+function Authority.AbortForDisconnectedPlayer(player)
+    if not player then return false end
+    local ownerID = Internal.ownerIdOf and Internal.ownerIdOf(player) or nil
+    local abortedAny = false
+    if ownerID and Authority.ByOwner[ownerID] then
+        local session = Authority.ByOwner[ownerID]
+        if session and not session.closed then
+            abortSession(session, "player_disconnected")
+            abortedAny = true
+        end
+    end
+    for _, session in pairs(Authority.Sessions or {}) do
+        if type(session) == "table" and not session.closed then
+            if session.ownerPlayer == player
+                or (ownerID and tostring(session.ownerId or "") == tostring(ownerID))
+            then
+                abortSession(session, "player_disconnected")
+                abortedAny = true
+            end
+        end
+    end
+    return abortedAny
+end
+
 Internal.setPhase = setPhase
 Internal.indexSession = indexSession
 Internal.releaseActors = releaseActors

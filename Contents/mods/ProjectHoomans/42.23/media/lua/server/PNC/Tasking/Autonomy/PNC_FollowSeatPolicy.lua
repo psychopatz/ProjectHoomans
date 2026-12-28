@@ -18,6 +18,7 @@ Policy.SNAP_OUT_DIST = 5.5
 Policy.SNAP_OUT_DIST_SQ = 30.25
 Policy.BREAK_SIT_MAX_DIST_SQ = 64.0
 Policy.SEARCH_RADIUS = 4
+Policy.DWELL_OWNER_SEATED_MS = 1000
 Policy.DWELL_TIRED_MS = 2500
 Policy.DWELL_FRESH_MS = 4500
 Policy.SCAN_COOLDOWN_MS = 15000
@@ -224,9 +225,24 @@ function Policy.CanFollowStartRelax(record, at)
     if Policy.IsDesignatedSquadWatcher(record, owner) then
         return false, "squad_watcher"
     end
-    -- Dwell timer: zero scans during brief stops or travel.
-    local dwellMs = isFatigued(record) and Policy.DWELL_TIRED_MS or Policy.DWELL_FRESH_MS
-    local staggerMs = (hashId(record.id) % 1200)
+    -- Dwell timer: zero scans during brief stops or travel; faster when owner is resting/seated.
+    local ownerResting = false
+    if owner.isSitOnGround and owner:isSitOnGround() == true then
+        ownerResting = true
+    elseif owner.getVariableBoolean
+        and (owner:getVariableBoolean("sitonground") == true
+            or owner:getVariableBoolean("SitOnGround") == true)
+    then
+        ownerResting = true
+    elseif owner.getActionStateName then
+        local st = string.lower(tostring(owner:getActionStateName() or ""))
+        if string.find(st, "sit", 1, true) ~= nil then
+            ownerResting = true
+        end
+    end
+    local dwellMs = ownerResting and Policy.DWELL_OWNER_SEATED_MS
+        or (isFatigued(record) and Policy.DWELL_TIRED_MS or Policy.DWELL_FRESH_MS)
+    local staggerMs = hashId(record.id) % (ownerResting and 400 or 1200)
     if not rt._followOwnerIdleSince then
         rt._followOwnerIdleSince = at
         return false, "owner_dwell_pending"

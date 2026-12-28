@@ -32,21 +32,21 @@ Bridge._lastNotifyByKey = Bridge._lastNotifyByKey or {}
 local resolveLocalPlayer
 
 local REASON_MESSAGES = {
-    blocked_space = { key = "IGUI_PNC_ChoreoErr_BlockedSpace", fallback = "Not enough room here." },
-    player_anchor_square_unavailable = { key = "IGUI_PNC_ChoreoErr_BlockedSpace", fallback = "Not enough room here." },
-    player_movement_busy = { key = "IGUI_PNC_ChoreoErr_PlayerBusy", fallback = "Finish what you're doing first." },
-    scene_already_active = { key = "IGUI_PNC_ChoreoErr_Busy", fallback = "Already in a scene." },
-    scene_debounce = { key = "IGUI_PNC_ChoreoErr_Cooldown", fallback = "Give it a moment." },
-    out_of_range = { key = "IGUI_PNC_ChoreoErr_OutOfRange", fallback = "Move closer first." },
-    player_in_vehicle = { key = "IGUI_PNC_ChoreoErr_InVehicle", fallback = "Step out of the vehicle first." },
-    player_in_combat = { key = "IGUI_PNC_ChoreoErr_InCombat", fallback = "Too dangerous right now." },
-    npc_in_combat = { key = "IGUI_PNC_ChoreoErr_InCombat", fallback = "Too dangerous right now." },
-    npc_sleeping = { key = "IGUI_PNC_ChoreoErr_Sleeping", fallback = "They're asleep." },
-    npc_dead = { key = "IGUI_PNC_ChoreoErr_Unavailable", fallback = "Can't do that right now." },
-    actor_unavailable = { key = "IGUI_PNC_ChoreoErr_Unavailable", fallback = "Can't do that right now." },
-    phase_timeout = { key = "IGUI_PNC_ChoreoErr_Recovered", fallback = "Scene timed out and was recovered." },
-    watchguard_client_timeout = { key = "IGUI_PNC_ChoreoErr_Recovered", fallback = "Scene timed out and was recovered." },
-    watchguard_error = { key = "IGUI_PNC_ChoreoErr_Recovered", fallback = "Scene interrupted and recovered." },
+    blocked_space = { key = "UI_PNC_ChoreoErr_BlockedSpace", fallback = "Not enough room here." },
+    player_anchor_square_unavailable = { key = "UI_PNC_ChoreoErr_BlockedSpace", fallback = "Not enough room here." },
+    player_movement_busy = { key = "UI_PNC_ChoreoErr_PlayerBusy", fallback = "Finish what you're doing first." },
+    scene_already_active = { key = "UI_PNC_ChoreoErr_Busy", fallback = "Already in a scene." },
+    scene_debounce = { key = "UI_PNC_ChoreoErr_Cooldown", fallback = "Give it a moment." },
+    out_of_range = { key = "UI_PNC_ChoreoErr_OutOfRange", fallback = "Move closer first." },
+    player_in_vehicle = { key = "UI_PNC_ChoreoErr_InVehicle", fallback = "Step out of the vehicle first." },
+    player_in_combat = { key = "UI_PNC_ChoreoErr_InCombat", fallback = "Too dangerous right now." },
+    npc_in_combat = { key = "UI_PNC_ChoreoErr_InCombat", fallback = "Too dangerous right now." },
+    npc_sleeping = { key = "UI_PNC_ChoreoErr_Sleeping", fallback = "They're asleep." },
+    npc_dead = { key = "UI_PNC_ChoreoErr_Unavailable", fallback = "Can't do that right now." },
+    actor_unavailable = { key = "UI_PNC_ChoreoErr_Unavailable", fallback = "Can't do that right now." },
+    phase_timeout = { key = "UI_PNC_ChoreoErr_Recovered", fallback = "Scene interrupted and recovered." },
+    watchguard_client_timeout = { key = "UI_PNC_ChoreoErr_Recovered", fallback = "Scene interrupted and recovered." },
+    watchguard_error = { key = "UI_PNC_ChoreoErr_Recovered", fallback = "Scene interrupted and recovered." },
 }
 
 local function formatFailureMessage(reason)
@@ -596,7 +596,41 @@ function Bridge.OnSessionFinished(snapshot)
     end
     restoreConversationView(handoff)
     local phase = type(snapshot) == "table" and string.lower(tostring(snapshot.phase or "")) or ""
-    if phase == "aborted" and reason and SAFE_TERMINAL_REASONS[string.lower(tostring(reason))] ~= true then
+    if phase == "completed" then
+        local ev = string.lower(tostring(handoff.eventName or ""))
+        local bp = string.lower(tostring(handoff.blueprintId or ""))
+        local isKiss = ev == "social_kiss" or string.find(bp, "social.kiss", 1, true) ~= nil
+        local isHug = ev == "social_hug" or string.find(bp, "social.hug", 1, true) ~= nil
+        if isKiss or isHug then
+            local feeling = isKiss and "flirty" or "happy"
+            local view = handoff.view
+            if view and view.portrait and type(view.portrait.setRestingMood) == "function" then
+                pcall(view.portrait.setRestingMood, view.portrait, "positive")
+            end
+            local pipeline = PsychopatzCore and PsychopatzCore.Performance
+                and PsychopatzCore.Performance.Pipeline or nil
+            if pipeline and type(pipeline.HandleConversationMessage) == "function" then
+                pcall(pipeline.HandleConversationMessage, {
+                    speakerKind = "npc",
+                    speakerId = handoff.actorID,
+                    feeling = feeling,
+                    feelingFamily = "positive",
+                    feelingIntensity = isKiss and 0.85 or 0.75,
+                    performance = {
+                        feeling = feeling,
+                        feelingIntensity = isKiss and 0.85 or 0.75,
+                    },
+                }, {
+                    channelMedium = "in_person",
+                    surfaceID = view and "conversation_ui" or "overhead_world",
+                    view = view,
+                    feeling = feeling,
+                    feelingFamily = "positive",
+                    feelingIntensity = isKiss and 0.85 or 0.75,
+                })
+            end
+        end
+    elseif phase == "aborted" and reason and SAFE_TERMINAL_REASONS[string.lower(tostring(reason))] ~= true then
         Bridge.NotifyFailure(reason, {
             actorID = handoff.actorID,
             player = handoff.player,

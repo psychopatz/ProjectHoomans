@@ -36,5 +36,15 @@
     "UI_PNC_Carry_Target": "Carry %1",
     "UI_PNC_Carry_OrderTeammate": "Order Teammate to Carry",
     "UI_PNC_Carry_PutDown": "Put Down %1",
-    "UI_PNC_Carry_PutDownGeneric": "Put Down"
+    "UI_PNC_Carry_PutDownGeneric": "Put Down",
+    "UI_PNC_ChoreoErr_BlockedSpace": "Not enough room here.",
+    "UI_PNC_ChoreoErr_PlayerBusy": "Finish what you're doing first.",
+    "UI_PNC_ChoreoErr_Busy": "Already in a scene.",
+    "UI_PNC_ChoreoErr_Cooldown": "Give it a moment.",
+    "UI_PNC_ChoreoErr_OutOfRange": "Move closer first.",
+    "UI_PNC_ChoreoErr_InVehicle": "Step out of the vehicle first.",
+    "UI_PNC_ChoreoErr_InCombat": "Too dangerous right now.",
+    "UI_PNC_ChoreoErr_Sleeping": "They're asleep.",
+    "UI_PNC_ChoreoErr_Unavailable": "Can't do that right now.",
+    "UI_PNC_ChoreoErr_Recovered": "Scene interrupted and recovered."
 }
