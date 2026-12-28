@@ -166,8 +166,8 @@ return function(Input, Internal, Support)
             )
             if okReq and type(loaded) == "table" then bridge = loaded end
         end
-        local actionName = eventName == "social_kiss"
-            and "SOCIAL_KISS" or "SOCIAL_HUG"
+        local actionName = eventName == "social_kiss" and "SOCIAL_KISS"
+            or (eventName == "social_kiss_forehead" and "SOCIAL_KISS_FOREHEAD" or "SOCIAL_HUG")
         if not bridge or type(bridge.Perform) ~= "function" then
             return {
                 status = "social_choreography_unavailable",
@@ -192,10 +192,11 @@ return function(Input, Internal, Support)
             end
         end
         local viewCtx = view and view.spec and view.spec.context or nil
-        local rel = viewCtx and (
-            (viewCtx.actorConversationContext and viewCtx.actorConversationContext.relationship)
-            or viewCtx.relationship
-        ) or nil
+        local actorCtx = viewCtx and viewCtx.actorConversationContext or nil
+        local rel = (actorCtx and actorCtx.relationship)
+            or (viewCtx and viewCtx.relationship) or nil
+        local bond = (actorCtx and actorCtx.bond)
+            or (type(rel) == "table" and rel.bond) or nil
         local affinity = type(rel) == "table"
             and (tonumber(rel.approval) or tonumber(rel.affinity))
             or nil
@@ -204,11 +205,21 @@ return function(Input, Internal, Support)
             body,
             {
                 choreographyEvent = eventName,
-                choreographyContext = { hasPlayer = true, affinity = affinity },
+                choreographyContext = {
+                    hasPlayer = true,
+                    affinity = affinity,
+                    relationship = rel,
+                    bond = bond,
+                    bondClass = bond and bond.class or nil,
+                    bondKind = bond and bond.kind or nil,
+                    isEstranged = bond and bond.estranged == true or false,
+                },
             },
             {
                 view = view,
                 affinity = affinity,
+                relationship = rel,
+                bond = bond,
                 channel = view and view.spec and view.spec.channel or nil,
                 channelMedium = viewCtx and viewCtx.conversationMode or "in_person",
             }

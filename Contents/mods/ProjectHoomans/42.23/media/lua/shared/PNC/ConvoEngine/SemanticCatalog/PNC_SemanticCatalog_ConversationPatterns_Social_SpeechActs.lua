@@ -201,63 +201,91 @@ function Internal.RegisterSocialSpeechActs()
         74
     )
 
-    -- Free-text social affection requests (in-person Puppet Opera kiss/hug).
+    -- Free-text social affection requests (compositional Hug / Kiss / Forehead Kiss).
+    local optTail = { kind = "any_phrase", minTokens = 1, maxTokens = 5, allowVerbForms = true, optional = true }
+    local optLead = { kind = "any_phrase", minTokens = 1, maxTokens = 5, allowVerbForms = true, optional = true }
+
+    local foreheadKissEmit = {
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        action = "SOCIAL_KISS_FOREHEAD",
+        subject = "SOCIAL_KISS_FOREHEAD",
+        topic = "relationship",
+    }
+    local foreheadPhrases = {
+        { id = "pnc.social.fkiss.bare", tokens = { { kind = "literal", value = "forehead" }, { kind = "literal", value = "kiss" }, optTail } },
+        { id = "pnc.social.fkiss.give", tokens = { optLead, { kind = "literal", value = "forehead" }, { kind = "literal", value = "kiss" }, optTail } },
+        { id = "pnc.social.fkiss.my", tokens = { optLead, { kind = "literal", value = "kiss" }, { kind = "literal", value = "my" }, { kind = "literal", value = "forehead" }, optTail } },
+        { id = "pnc.social.fkiss.your", tokens = { optLead, { kind = "literal", value = "kiss" }, { kind = "literal", value = "your" }, { kind = "literal", value = "forehead" }, optTail } },
+        { id = "pnc.social.fkiss.on", tokens = { optLead, { kind = "literal", value = "kiss" }, { kind = "literal", value = "on" }, { kind = "literal", value = "the" }, { kind = "literal", value = "forehead" }, optTail } },
+    }
+    for i = 1, #foreheadPhrases do
+        registerPattern(foreheadPhrases[i].id, foreheadPhrases[i].tokens, foreheadKissEmit, 0.98, 152)
+    end
+
+    local kissAndHugEmit = {
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        action = "SOCIAL_KISS",
+        subject = "SOCIAL_KISS",
+        topic = "relationship",
+        extensions = { multiAffection = true, secondaryAction = "SOCIAL_HUG" },
+    }
+    registerPattern("pnc.social.kiss_and_hug", {
+        optLead,
+        { kind = "literal", value = "kiss" },
+        { kind = "literal", value = "and" },
+        { kind = "literal", value = "hug" },
+        optTail,
+    }, kissAndHugEmit, 0.98, 150)
+    registerPattern("pnc.social.hug_and_kiss", {
+        optLead,
+        { kind = "literal", value = "hug" },
+        { kind = "literal", value = "and" },
+        { kind = "literal", value = "kiss" },
+        optTail,
+    }, kissAndHugEmit, 0.98, 150)
+
+    local kissEmit = {
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        action = "SOCIAL_KISS",
+        subject = "SOCIAL_KISS",
+        topic = "relationship",
+    }
     local kissPhrases = {
-        { id = "pnc.social.kiss.lets_apos", tokens = { "let's", "kiss" } },
-        { id = "pnc.social.kiss.lets", tokens = { "let", "us", "kiss" } },
-        { id = "pnc.social.kiss.lets_short", tokens = { "lets", "kiss" } },
-        { id = "pnc.social.kiss.me", tokens = { "kiss", "me" } },
-        { id = "pnc.social.kiss.can_i", tokens = { "can", "i", "kiss", "you" } },
-        { id = "pnc.social.kiss.may_i", tokens = { "may", "i", "kiss", "you" } },
-        { id = "pnc.social.kiss.give_me", tokens = { "give", "me", "a", "kiss" } },
-        { id = "pnc.social.kiss.want_to", tokens = { "i", "want", "to", "kiss", "you" } },
-        { id = "pnc.social.kiss.come_here", tokens = { "come", "here", "and", "kiss", "me" } },
-        { id = "pnc.social.kiss.let_me", tokens = { "let", "me", "kiss", "you" } },
+        { id = "pnc.social.kiss.bare", tokens = { { kind = "literal", value = "kiss" } }, pri = 145 },
+        { id = "pnc.social.kiss.lets_apos", tokens = { optLead, { kind = "literal", value = "let's" }, { kind = "literal", value = "kiss" }, optTail }, pri = 148 },
+        { id = "pnc.social.kiss.lets", tokens = { optLead, { kind = "literal", value = "let" }, { kind = "literal", value = "us" }, { kind = "literal", value = "kiss" }, optTail }, pri = 148 },
+        { id = "pnc.social.kiss.lets_short", tokens = { optLead, { kind = "literal", value = "lets" }, { kind = "literal", value = "kiss" }, optTail }, pri = 148 },
+        { id = "pnc.social.kiss.me", tokens = { optLead, { kind = "literal", value = "kiss" }, { kind = "literal", value = "me" }, optTail }, pri = 148 },
+        { id = "pnc.social.kiss.you", tokens = { optLead, { kind = "literal", value = "kiss" }, { kind = "literal", value = "you" }, optTail }, pri = 147 },
+        { id = "pnc.social.kiss.a_kiss", tokens = { optLead, { kind = "literal", value = "a" }, { kind = "literal", value = "kiss" }, optTail }, pri = 146 },
     }
     for i = 1, #kissPhrases do
         local p = kissPhrases[i]
-        registerPattern(
-            p.id,
-            p.tokens,
-            {
-                intent = "REQUEST",
-                speechAct = "REQUEST",
-                action = "SOCIAL_KISS",
-                subject = "SOCIAL_KISS",
-                topic = "relationship",
-            },
-            0.96,
-            82
-        )
+        registerPattern(p.id, p.tokens, kissEmit, 0.97, p.pri)
     end
 
+    local hugEmit = {
+        intent = "REQUEST",
+        speechAct = "REQUEST",
+        action = "SOCIAL_HUG",
+        subject = "SOCIAL_HUG",
+        topic = "relationship",
+    }
     local hugPhrases = {
-        { id = "pnc.social.hug.lets_apos", tokens = { "let's", "hug" } },
-        { id = "pnc.social.hug.lets", tokens = { "let", "us", "hug" } },
-        { id = "pnc.social.hug.lets_short", tokens = { "lets", "hug" } },
-        { id = "pnc.social.hug.me", tokens = { "hug", "me" } },
-        { id = "pnc.social.hug.can_i", tokens = { "can", "i", "hug", "you" } },
-        { id = "pnc.social.hug.give_me", tokens = { "give", "me", "a", "hug" } },
-        { id = "pnc.social.hug.need_a", tokens = { "i", "need", "a", "hug" } },
-        { id = "pnc.social.hug.want_a", tokens = { "i", "want", "a", "hug" } },
-        { id = "pnc.social.hug.come_here", tokens = { "come", "here", "and", "hug", "me" } },
-        { id = "pnc.social.hug.let_me", tokens = { "let", "me", "hug", "you" } },
+        { id = "pnc.social.hug.bare", tokens = { { kind = "literal", value = "hug" } }, pri = 145 },
+        { id = "pnc.social.hug.lets_apos", tokens = { optLead, { kind = "literal", value = "let's" }, { kind = "literal", value = "hug" }, optTail }, pri = 148 },
+        { id = "pnc.social.hug.lets", tokens = { optLead, { kind = "literal", value = "let" }, { kind = "literal", value = "us" }, { kind = "literal", value = "hug" }, optTail }, pri = 148 },
+        { id = "pnc.social.hug.lets_short", tokens = { optLead, { kind = "literal", value = "lets" }, { kind = "literal", value = "hug" }, optTail }, pri = 148 },
+        { id = "pnc.social.hug.me", tokens = { optLead, { kind = "literal", value = "hug" }, { kind = "literal", value = "me" }, optTail }, pri = 148 },
+        { id = "pnc.social.hug.you", tokens = { optLead, { kind = "literal", value = "hug" }, { kind = "literal", value = "you" }, optTail }, pri = 147 },
+        { id = "pnc.social.hug.a_hug", tokens = { optLead, { kind = "literal", value = "a" }, { kind = "literal", value = "hug" }, optTail }, pri = 146 },
     }
     for i = 1, #hugPhrases do
         local p = hugPhrases[i]
-        registerPattern(
-            p.id,
-            p.tokens,
-            {
-                intent = "REQUEST",
-                speechAct = "REQUEST",
-                action = "SOCIAL_HUG",
-                subject = "SOCIAL_HUG",
-                topic = "relationship",
-            },
-            0.96,
-            82
-        )
+        registerPattern(p.id, p.tokens, hugEmit, 0.97, p.pri)
     end
 end
 

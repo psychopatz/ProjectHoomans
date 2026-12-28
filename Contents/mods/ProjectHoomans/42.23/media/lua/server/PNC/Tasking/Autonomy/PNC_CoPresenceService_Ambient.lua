@@ -298,8 +298,36 @@ function Service.TryTriggerAmbientBubble(at, opts)
         at = current,
     })
     if ok == true then
+        local gScope = seed.gossipGroupKey
+            or ((bestA.affiliation and bestA.affiliation.factionID) and ("faction:" .. tostring(bestA.affiliation.factionID)) or "world:nearby")
+        if seed.storyID and type(markStoryCooldown) == "function" then
+            markStoryCooldown(gScope, seed.storyID, current)
+        end
+        local sessMem = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.ConvoSessionMemory or nil
+        if sessMem and type(sessMem.RecordEpisode) == "function"
+            and type(seed.topic) == "string" and seed.topic ~= ""
+        then
+            local wh = PNC.Core and type(PNC.Core.NowWorldAgeHours) == "function"
+                and tonumber(PNC.Core.NowWorldAgeHours()) or 0
+            sessMem.RecordEpisode(tostring(bestA.id), {
+                storyID = seed.storyID,
+                topic = seed.topic,
+                outcome = "submitted",
+                atHours = wh,
+            })
+            sessMem.RecordEpisode(tostring(bestB.id), {
+                storyID = seed.storyID,
+                topic = seed.topic,
+                outcome = "submitted",
+                atHours = wh,
+            })
+        end
         Service.AmbientGlobalCooldownUntil = current + math.floor(Service.AMBIENT_GLOBAL_COOLDOWN_MS * cdScale)
         Service.PairCooldownUntil[pKey] = current + math.floor(Service.AMBIENT_PAIR_COOLDOWN_MS * cdScale)
+        if not isGrounded then
+            Service.IdleFallbackCooldownUntil = current + math.floor((Service.IDLE_FALLBACK_COOLDOWN_MS or 28000) * cdScale)
+        end
         setDiagnostic(tostring(bestA.id), {
             at = current,
             situationId = "ambient_bubble",

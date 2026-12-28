@@ -4,6 +4,7 @@ if PsychopatzCore and PsychopatzCore.RuntimeRole
 
 local ResponsePlan = require "PNC/ConvoEngine/Dialogue/ResponsePlan"
 local SceneStaging = require "PNC/ConvoEngine/Interaction/SceneStaging"
+local SessionMemory = require "PsychopatzCore/ConvoEngine/ConvoSessionMemory"
 
 local Delivery = {}
 
@@ -165,6 +166,29 @@ function Delivery.Create(Service)
 
     local function recordSessionTopicMemory(session)
         if type(session) ~= "table" then return end
+        -- Always record NPC<->NPC and NPC<->Player discussed topics in SessionMemory
+        -- so ambient circles (e.g. convo.camp_rest_break) cannot loop back-to-back.
+        local wh = 0
+        if type(getGameTime) == "function" then
+            local gt = getGameTime()
+            if gt and type(gt.getWorldAgeHours) == "function" then
+                wh = tonumber(gt:getWorldAgeHours()) or 0
+            end
+        end
+        if SessionMemory and type(SessionMemory.RecordEpisode) == "function"
+            and type(session.topic) == "string" and session.topic ~= ""
+        then
+            for pid, p in pairs(session.participants or {}) do
+                if p and not p.isPlayer then
+                    SessionMemory.RecordEpisode(tostring(pid), {
+                        storyID = session.storyID,
+                        topic = session.topic,
+                        outcome = "completed",
+                        atHours = wh,
+                    })
+                end
+            end
+        end
         local playerUUID = session.playerUUID
         if not playerUUID then
             for _, p in pairs(session.participants or {}) do

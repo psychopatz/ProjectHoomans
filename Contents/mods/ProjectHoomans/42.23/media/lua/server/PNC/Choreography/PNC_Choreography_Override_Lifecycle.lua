@@ -53,9 +53,11 @@ function Override.Acquire(session, actor)
     continuation = continuationOf(record, info.context)
     -- Cleanly stand up casually seated NPCs before claiming the choreography lease
     -- so standing social scenes (kiss/hug) do not abort on tick 1 with npc_became_seated.
-    if runtime.facilityActivity and runtime.facilityActivity.seating == true
-        and PNC.FacilityJobs and type(PNC.FacilityJobs.Stop) == "function"
-    then
+    local activeJobStr = tostring(record.activeJob or "")
+    local isFacilitySit = (runtime.facilityActivity and runtime.facilityActivity.seating == true)
+        or (runtime.facilityActivity and tostring(runtime.facilityActivity.jobID or "") == "facility.living.sit")
+        or activeJobStr == "facility.living.sit"
+    if isFacilitySit and PNC.FacilityJobs and type(PNC.FacilityJobs.Stop) == "function" then
         PNC.FacilityJobs.Stop(record, "choreography_override")
     end
     if runtime.roamingSeat and PNC.AutonomyExecutors
@@ -70,6 +72,16 @@ function Override.Acquire(session, actor)
         and type(PNC.BehaviorCompanion.Internal.MirrorSit.Stop) == "function"
     then
         PNC.BehaviorCompanion.Internal.MirrorSit.Stop(record, body, "choreography_override")
+    end
+    if body.isSitOnGround and body:isSitOnGround() == true and body.setSitOnGround then
+        body:setSitOnGround(false)
+    end
+    if PNC.LiveBodyControl and type(PNC.LiveBodyControl.StandUp) == "function" then
+        local isSeated = (type(PNC.LiveBodyControl.IsSeated) == "function" and PNC.LiveBodyControl.IsSeated(record, body))
+            or isFacilitySit
+        if isSeated then
+            PNC.LiveBodyControl.StandUp(record, body, "choreography_override")
+        end
     end
     currentScene = runtime.animationScene
     if currentScene then

@@ -19,16 +19,8 @@ if type(SemanticOffer) ~= "table" then
 end
 local Policy = PNC.ConvoEngine.DialoguePolicy or {}
 PNC.ConvoEngine.DialoguePolicy = Policy
-local LocalResponse = PNC.ConvoEngine.LocalResponse
-if type(LocalResponse) ~= "table" then
-    local loaded = require "PNC/ConvoEngine/Dialogue/LocalResponse"
-    LocalResponse = type(loaded) == "table" and loaded or nil
-end
-local InteractionDirector = PNC.ConvoEngine.InteractionDirector
-if type(InteractionDirector) ~= "table" then
-    local loaded = require "PNC/ConvoEngine/Interaction/Director"
-    InteractionDirector = type(loaded) == "table" and loaded or nil
-end
+local LocalResponse = require "PNC/ConvoEngine/Dialogue/LocalResponse"
+local InteractionDirector = require "PNC/ConvoEngine/Interaction/Director"
 
 Policy.VERSION = 1
 Policy.DEFAULT_HIGH_THRESHOLD = 0.85
@@ -68,6 +60,7 @@ local COMMAND_ACTIONS = {
     RELATIONSHIP_PROPOSAL = true,
     SOCIAL_HUG = true,
     SOCIAL_KISS = true,
+    SOCIAL_KISS_FOREHEAD = true,
     COMBAT_ENGAGE = true,
     COMBAT_AVOID = true,
     COMBAT_HOLD = true,

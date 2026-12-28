@@ -33,6 +33,7 @@ return function(dependencies)
         RELATIONSHIP_PROPOSAL = true,
         SOCIAL_HUG = true,
         SOCIAL_KISS = true,
+        SOCIAL_KISS_FOREHEAD = true,
         QUEST_ACCEPT = true,
         QUEST_STATUS = true,
         QUEST_TURN_IN = true,
@@ -165,12 +166,16 @@ return function(dependencies)
             or ir.intent == "BRAG"
             or ir.intent == "MOCK"
             or ir.intent == "CONFESS"
+            or ir.intent == "EXPRESS_LOVE"
+            or ir.intent == "MISS_YOU"
             or ir.speechAct == "FLIRT"
             or ir.speechAct == "COMFORT"
             or ir.speechAct == "JOKE"
             or ir.speechAct == "BRAG"
             or ir.speechAct == "MOCK"
             or ir.speechAct == "CONFESS"
+            or ir.speechAct == "EXPRESS_LOVE"
+            or ir.speechAct == "MISS_YOU"
         then
             branch = "SOCIAL_ACKNOWLEDGED"
             reason = "recognized_emotional_social_act"

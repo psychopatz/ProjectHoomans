@@ -32,8 +32,13 @@ local function contextAllowsPhysicalContact(context)
     return medium ~= "radio" and medium ~= "walkie"
 end
 
+require "PNC/Definitions/Social/SocialAffectionInteractions"
+
 local function socialChoreographyCandidates(context, relationship, bond, groupID)
-    if not contextAllowsPhysicalContact(context) then return {} end
+    local interactions = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialInteractionRegistry or nil
+    if not interactions or type(interactions.Evaluate) ~= "function" then return {} end
+
     local actor = context.actorConversationContext or {}
     local situation = actor.situation or {}
     local healthState = string.lower(tostring(situation.healthState or ""))
@@ -54,90 +59,210 @@ local function socialChoreographyCandidates(context, relationship, bond, groupID
         or ""
     ))
     local distressed = feeling == "sad" or feeling == "afraid" or feeling == "guilty"
-    local isLover = bondClass == "lover" or bondClass == "partner" or bondClass == "spouse"
+    local relObj = {
+        approval = approval,
+        state = relationship.state,
+        bond = bond,
+    }
+    local evalCtx = {
+        channel = context.channel,
+        medium = context.channelMedium or context.medium or context.conversationMode or "in_person",
+        bondClass = bondClass,
+        bondKind = bond.kind,
+        isEstranged = bond.estranged == true,
+        distressed = distressed,
+        feeling = feeling,
+    }
+
     local out = {}
+    local canPhysical = contextAllowsPhysicalContact(context)
 
-    if approval >= 35 or distressed or isLover then
+    -- 1. Hug (spouse, family, friend, or high-approval / distressed survivor)
+    local hugDef = canPhysical and interactions.Get("social.hug") or nil
+    if hugDef then
+        local hugEval = interactions.Evaluate(hugDef, relObj, evalCtx)
+        if hugEval.allowed then
+            local utterance = distressed
+                and "Come here, let me hold you a second."
+                or ((hugDef.pill and hugDef.pill.utteranceFallback) or "Come here, give me a hug.")
+            out[#out + 1] = {
+                id = "social.choreography.hug",
+                topic = "relationship",
+                groupID = groupID or "topic:relationship",
+                providerID = Provider.id,
+                providerOrder = Provider.order,
+                rank = 2,
+                semanticOwner = "projecthoomans.choreography.social",
+                contextReason = distressed and "comfort_distressed_actor" or "affection_hug_eligible",
+                eligibility = { status = "allowed", allowed = true, reason = "physical_contact_eligible" },
+                source = { kind = Provider.sourceKind, providerID = Provider.id, reason = "physical_contact_eligible" },
+                frame = {
+                    kind = "semantic_click_frame",
+                    topic = "relationship",
+                    intent = "REQUEST",
+                    speechAct = "REQUEST",
+                    action = "SOCIAL_HUG",
+                    subject = "SOCIAL_HUG",
+                    target = { kind = "conversation_actor", ref = "npc" },
+                    slots = { npcID = { kind = "conversation_actor", ref = "npc" } },
+                    extensions = {
+                        route = "semantic_provider",
+                        providerID = Provider.id,
+                        actionID = "social_hug",
+                        choreographyEvent = "social_hug",
+                    },
+                    textKey = "UI_PNC_Conversation_Suggestion_Hug_Utterance",
+                    textFallback = utterance,
+                    labelKey = "UI_PNC_Conversation_Suggestion_Hug_Utterance",
+                },
+                display = {
+                    labelKey = "UI_PNC_Conversation_Suggestion_Hug_Utterance",
+                    labelFallback = utterance,
+                    utteranceKey = "UI_PNC_Conversation_Suggestion_Hug_Utterance",
+                    utteranceFallback = utterance,
+                },
+                visibility = "player",
+            }
+        end
+    end
+
+    -- 2. Romantic Kiss (strictly lover/spouse only; never family)
+    local kissDef = canPhysical and interactions.Get("social.kiss") or nil
+    if kissDef then
+        local kissEval = interactions.Evaluate(kissDef, relObj, evalCtx)
+        if kissEval.allowed then
+            local utterance = (kissDef.pill and kissDef.pill.utteranceFallback) or "Come here, give me a kiss."
+            out[#out + 1] = {
+                id = "social.choreography.kiss",
+                topic = "relationship",
+                groupID = groupID or "topic:relationship",
+                providerID = Provider.id,
+                providerOrder = Provider.order,
+                rank = 3,
+                semanticOwner = "projecthoomans.choreography.social",
+                contextReason = "affection_kiss_eligible",
+                eligibility = { status = "allowed", allowed = true, reason = "physical_contact_eligible" },
+                source = { kind = Provider.sourceKind, providerID = Provider.id, reason = "physical_contact_eligible" },
+                frame = {
+                    kind = "semantic_click_frame",
+                    topic = "relationship",
+                    intent = "REQUEST",
+                    speechAct = "REQUEST",
+                    action = "SOCIAL_KISS",
+                    subject = "SOCIAL_KISS",
+                    target = { kind = "conversation_actor", ref = "npc" },
+                    slots = { npcID = { kind = "conversation_actor", ref = "npc" } },
+                    extensions = {
+                        route = "semantic_provider",
+                        providerID = Provider.id,
+                        actionID = "social_kiss",
+                        choreographyEvent = "social_kiss",
+                    },
+                    textKey = "UI_PNC_Conversation_Suggestion_Kiss_Utterance",
+                    textFallback = utterance,
+                    labelKey = "UI_PNC_Conversation_Suggestion_Kiss_Utterance",
+                },
+                display = {
+                    labelKey = "UI_PNC_Conversation_Suggestion_Kiss_Utterance",
+                    labelFallback = utterance,
+                    utteranceKey = "UI_PNC_Conversation_Suggestion_Kiss_Utterance",
+                    utteranceFallback = utterance,
+                },
+                visibility = "player",
+            }
+        end
+    end
+
+    -- 3. Forehead Kiss (family or distressed lover)
+    local fkDef = canPhysical and interactions.Get("social.kiss_forehead") or nil
+    if fkDef and (bondClass == "family" or distressed) then
+        local fkEval = interactions.Evaluate(fkDef, relObj, evalCtx)
+        if fkEval.allowed then
+            local utterance = (fkDef.pill and fkDef.pill.utteranceFallback) or "Come here - let me kiss your forehead."
+            out[#out + 1] = {
+                id = "social.choreography.kiss_forehead",
+                topic = "relationship",
+                groupID = groupID or "topic:relationship",
+                providerID = Provider.id,
+                providerOrder = Provider.order,
+                rank = 4,
+                semanticOwner = "projecthoomans.choreography.social",
+                contextReason = "affection_forehead_kiss_eligible",
+                eligibility = { status = "allowed", allowed = true, reason = "physical_contact_eligible" },
+                source = { kind = Provider.sourceKind, providerID = Provider.id, reason = "physical_contact_eligible" },
+                frame = {
+                    kind = "semantic_click_frame",
+                    topic = "relationship",
+                    intent = "REQUEST",
+                    speechAct = "REQUEST",
+                    action = "SOCIAL_KISS_FOREHEAD",
+                    subject = "SOCIAL_KISS_FOREHEAD",
+                    target = { kind = "conversation_actor", ref = "npc" },
+                    slots = { npcID = { kind = "conversation_actor", ref = "npc" } },
+                    extensions = {
+                        route = "semantic_provider",
+                        providerID = Provider.id,
+                        actionID = "social_kiss_forehead",
+                        choreographyEvent = "social_kiss_forehead",
+                    },
+                    textKey = "UI_PNC_Conversation_Suggestion_ForeheadKiss_Utterance",
+                    textFallback = utterance,
+                    labelKey = "UI_PNC_Conversation_Suggestion_ForeheadKiss_Utterance",
+                },
+                display = {
+                    labelKey = "UI_PNC_Conversation_Suggestion_ForeheadKiss_Utterance",
+                    labelFallback = utterance,
+                    utteranceKey = "UI_PNC_Conversation_Suggestion_ForeheadKiss_Utterance",
+                    utteranceFallback = utterance,
+                },
+                visibility = "player",
+            }
+        end
+    end
+
+    -- 4. Spoken "I love you." (in-person or radio for non-despised lover/family)
+    if (bondClass == "lover" or bondClass == "family") and not interactions.IsDespised(relObj, nil, evalCtx) then
+        local loveDef = interactions.Get("social.express_love")
+        local utterance = (loveDef and loveDef.pill and loveDef.pill.utteranceFallback) or "I love you."
         out[#out + 1] = {
-            id = "social.choreography.hug",
+            id = "social.affection.express_love",
             topic = "relationship",
             groupID = groupID or "topic:relationship",
             providerID = Provider.id,
             providerOrder = Provider.order,
-            rank = 3,
-            semanticOwner = "projecthoomans.choreography.social",
-            contextReason = distressed and "comfort_distressed_actor" or "affection_hug_eligible",
-            eligibility = { status = "allowed", allowed = true, reason = "physical_contact_eligible" },
-            source = { kind = Provider.sourceKind, providerID = Provider.id, reason = "physical_contact_eligible" },
+            rank = 5,
+            semanticOwner = "projecthoomans.social.affection",
+            contextReason = "affection_express_love_eligible",
+            eligibility = { status = "allowed", allowed = true, reason = "bond_eligible" },
+            source = { kind = Provider.sourceKind, providerID = Provider.id, reason = "bond_eligible" },
             frame = {
                 kind = "semantic_click_frame",
                 topic = "relationship",
-                intent = "REQUEST",
-                speechAct = "REQUEST",
-                action = "SOCIAL_HUG",
-                subject = "SOCIAL_HUG",
+                intent = "EXPRESS_LOVE",
+                speechAct = "EXPRESS_LOVE",
+                subject = "RECIPIENT",
                 target = { kind = "conversation_actor", ref = "npc" },
                 slots = { npcID = { kind = "conversation_actor", ref = "npc" } },
+                socialContext = { directed = true, affiliative = true },
                 extensions = {
                     route = "semantic_provider",
                     providerID = Provider.id,
-                    actionID = "social_hug",
-                    choreographyEvent = "social_hug",
+                    actionID = "express_love",
                 },
-                textKey = "UI_PNC_Conversation_Suggestion_Hug_Utterance",
-                textFallback = "Come here, let me give you a hug.",
-                labelKey = "UI_PNC_Conversation_Suggestion_Hug_Label",
+                textKey = "UI_PNC_Conversation_Suggestion_ExpressLove_Utterance",
+                textFallback = utterance,
+                labelKey = "UI_PNC_Conversation_Suggestion_ExpressLove_Utterance",
             },
             display = {
-                labelKey = "UI_PNC_Conversation_Suggestion_Hug_Label",
-                labelFallback = distressed and "Comfort with a hug" or "Give a hug",
-                utteranceKey = "UI_PNC_Conversation_Suggestion_Hug_Utterance",
-                utteranceFallback = "Come here, let me give you a hug.",
+                labelKey = "UI_PNC_Conversation_Suggestion_ExpressLove_Utterance",
+                labelFallback = utterance,
+                utteranceKey = "UI_PNC_Conversation_Suggestion_ExpressLove_Utterance",
+                utteranceFallback = utterance,
             },
             visibility = "player",
         }
     end
 
-    if approval >= 45 or isLover then
-        out[#out + 1] = {
-            id = "social.choreography.kiss",
-            topic = "relationship",
-            groupID = groupID or "topic:relationship",
-            providerID = Provider.id,
-            providerOrder = Provider.order,
-            rank = 4,
-            semanticOwner = "projecthoomans.choreography.social",
-            contextReason = "affection_kiss_eligible",
-            eligibility = { status = "allowed", allowed = true, reason = "physical_contact_eligible" },
-            source = { kind = Provider.sourceKind, providerID = Provider.id, reason = "physical_contact_eligible" },
-            frame = {
-                kind = "semantic_click_frame",
-                topic = "relationship",
-                intent = "REQUEST",
-                speechAct = "REQUEST",
-                action = "SOCIAL_KISS",
-                subject = "SOCIAL_KISS",
-                target = { kind = "conversation_actor", ref = "npc" },
-                slots = { npcID = { kind = "conversation_actor", ref = "npc" } },
-                extensions = {
-                    route = "semantic_provider",
-                    providerID = Provider.id,
-                    actionID = "social_kiss",
-                    choreographyEvent = "social_kiss",
-                },
-                textKey = "UI_PNC_Conversation_Suggestion_Kiss_Utterance",
-                textFallback = "Come here...",
-                labelKey = "UI_PNC_Conversation_Suggestion_Kiss_Label",
-            },
-            display = {
-                labelKey = "UI_PNC_Conversation_Suggestion_Kiss_Label",
-                labelFallback = "Kiss",
-                utteranceKey = "UI_PNC_Conversation_Suggestion_Kiss_Utterance",
-                utteranceFallback = "Come here...",
-            },
-            visibility = "player",
-        }
-    end
     return out
 end
 

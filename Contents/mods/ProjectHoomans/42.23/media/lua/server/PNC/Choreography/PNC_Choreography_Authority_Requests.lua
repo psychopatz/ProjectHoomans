@@ -50,6 +50,7 @@ Internal.ownsRequest = ownsRequest
 
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Session"
 require "PNC/Choreography/PNC_Choreography_Authority_Requests_Readonly"
+require "PNC/Definitions/Social/SocialAffectionInteractions"
 
 local function blueprintHasLocalPlayerSlot(bp)
     if type(bp) ~= "table" or type(bp.actors) ~= "table" then
@@ -119,20 +120,50 @@ local function resolveServerPlayerKey(player)
     return "player"
 end
 
-local function resolveServerApproval(npcID, player)
-    if not npcID or tostring(npcID) == "" then return nil end
-    local rel = PNC and PNC.Relationships or nil
-    if not rel or type(rel.GetApproval) ~= "function" then
-        return nil
-    end
+local function resolveServerRelationship(npcID, player)
+    if not npcID or tostring(npcID) == "" then return nil, "player" end
     local playerKey = resolveServerPlayerKey(player)
-    local rawApproval = rel.GetApproval(npcID, playerKey)
-    local approval = tonumber(rawApproval)
-    if approval == nil and playerKey ~= "player" then
-        rawApproval = rel.GetApproval(npcID, "player")
-        approval = tonumber(rawApproval)
+    local out = {}
+    local rel = PNC and PNC.Relationships or nil
+    if rel then
+        if type(rel.GetRecord) == "function" then
+            local recRel = rel.GetRecord(npcID, playerKey)
+                or (playerKey ~= "player" and rel.GetRecord(npcID, "player") or nil)
+            if type(recRel) == "table" then
+                out.approval = tonumber(recRel.approval)
+                out.state = recRel.state
+                out.bond = recRel.bond
+            end
+        end
+        if out.approval == nil and type(rel.GetApproval) == "function" then
+            local rawApproval = rel.GetApproval(npcID, playerKey)
+            if tonumber(rawApproval) == nil and playerKey ~= "player" then
+                rawApproval = rel.GetApproval(npcID, "player")
+            end
+            out.approval = tonumber(rawApproval)
+        end
+        local getBondFn = (PNC.RelationshipTypes ~= nil and type(rel.GetDurableBond) == "function" and rel.GetDurableBond)
+            or (type(rel.GetBond) == "function" and rel.GetBond) or nil
+        if out.bond == nil and getBondFn then
+            local b = getBondFn(npcID, playerKey)
+            if type(b) ~= "table" and playerKey ~= "player" then
+                b = getBondFn(npcID, "player")
+            end
+            if type(b) == "table" then out.bond = b end
+        end
     end
-    return approval
+    local reg = PNC and PNC.Registry or nil
+    local rec = reg and type(reg.Get) == "function" and reg.Get(npcID) or nil
+    local rels = rec and (rec.relationships or (rec.social and rec.social.relationships)) or nil
+    local stored = type(rels) == "table" and (rels[playerKey] or rels.player) or nil
+    if type(stored) == "table" then
+        if out.approval == nil and tonumber(stored.approval) ~= nil then
+            out.approval = tonumber(stored.approval)
+        end
+        out.state = out.state or stored.state
+        out.bond = out.bond or stored.bond
+    end
+    return out, playerKey
 end
 
 local function isGameplaySocialStartPermitted(player, args, action)
@@ -154,26 +185,46 @@ local function isGameplaySocialStartPermitted(player, args, action)
         return false
     end
     local targetNPCID = resolveRequestedTargetNPC(args, bp)
-    local cachedApproval = nil
-    local approvalResolved = false
+    local interactions = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialInteractionRegistry or nil
+    local cachedRel = nil
+    local relResolved = false
     local permitted = false
     for i = 1, #bp.triggers do
         local trig = bp.triggers[i]
         local filters = type(trig) == "table" and type(trig.filters) == "table"
             and trig.filters or nil
         if not filters or filters.allowPlayer ~= false then
-            local minAffinity = filters and tonumber(filters.minAffinity) or nil
-            if minAffinity == nil then
-                permitted = true
-                break
-            else
-                if not approvalResolved then
-                    cachedApproval = resolveServerApproval(targetNPCID, player)
-                    approvalResolved = true
+            local evName = type(trig) == "table" and tostring(trig.event or "") or ""
+            local socialDef = interactions and evName ~= ""
+                and interactions.GetByChoreographyEvent(evName) or nil
+            if socialDef then
+                if not relResolved then
+                    cachedRel = resolveServerRelationship(targetNPCID, player)
+                    relResolved = true
                 end
-                if cachedApproval ~= nil and cachedApproval >= minAffinity then
+                local eval = interactions.Evaluate(socialDef, cachedRel or {}, {
+                    medium = "in_person",
+                })
+                if eval.allowed == true then
                     permitted = true
                     break
+                end
+            else
+                local minAffinity = filters and tonumber(filters.minAffinity) or nil
+                if minAffinity == nil then
+                    permitted = true
+                    break
+                else
+                    if not relResolved then
+                        cachedRel = resolveServerRelationship(targetNPCID, player)
+                        relResolved = true
+                    end
+                    local app = cachedRel and tonumber(cachedRel.approval) or nil
+                    if app ~= nil and app >= minAffinity then
+                        permitted = true
+                        break
+                    end
                 end
             end
         end

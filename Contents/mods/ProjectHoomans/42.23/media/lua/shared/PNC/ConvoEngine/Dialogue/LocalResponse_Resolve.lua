@@ -14,6 +14,92 @@ local followsRelationshipStatusAnswer =
 local followsQuestionAnswer = Internal.FollowsQuestionAnswer
 local resolveQuestion = Internal.ResolveQuestion
 local FarewellRole = require "PNC/ConvoEngine/Dialogue/FarewellRole"
+require "PNC/Definitions/Social/SocialAffectionInteractions"
+
+local function extractAffectionRelAndCtx(context)
+    context = type(context) == "table" and context or {}
+    local actorCtx = type(context.actorConversationContext) == "table"
+        and context.actorConversationContext or {}
+    local rel = type(actorCtx.relationship) == "table" and actorCtx.relationship
+        or (type(context.relationship) == "table" and context.relationship or {})
+    local bond = type(actorCtx.bond) == "table" and actorCtx.bond
+        or (type(rel.bond) == "table" and rel.bond or {})
+    local relObj = {
+        approval = tonumber(rel.approval) or tonumber(rel.affinity) or tonumber(context.approval) or 0,
+        state = rel.state or context.relationshipState,
+        bond = bond,
+    }
+    local evalCtx = {
+        channel = context.channel,
+        medium = context.channelMedium or context.medium or context.conversationMode or "in_person",
+        bondClass = bond.class or context.bondClass,
+        bondKind = bond.kind or context.bondKind,
+        isEstranged = (bond.estranged == true) or (context.isEstranged == true),
+        feeling = context.feeling,
+        injured = context.injured == true,
+        panicked = context.panicked == true,
+        grieving = context.grieving == true,
+        raining = context.raining == true,
+        snowing = context.snowing == true,
+        worldAgeHours = context.worldAgeHours,
+        personality = type(context.npcPersonality) == "table" and context.npcPersonality.axes or nil,
+    }
+    local actorID = tostring(context.npcID or context.actorID or actorCtx.npcID or "npc")
+    local playerKey = tostring(context.playerKey or context.characterUUID or "player:local")
+    return relObj, evalCtx, actorID, playerKey
+end
+
+local function resolveAffectionActionResponse(action, ir, state, context)
+    local interactions = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialInteractionRegistry or nil
+    local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialCadence or nil
+    local def = interactions and interactions.GetByAction(action) or nil
+    if not def then return nil end
+
+    local relObj, evalCtx, actorID, playerKey = extractAffectionRelAndCtx(context)
+    local eval = interactions.Evaluate(def, relObj, evalCtx)
+    local dlgCtx = copyArgs(context)
+    dlgCtx.bondClass = eval.bondClass
+    dlgCtx.bondKind = eval.bondKind
+    dlgCtx.isEstranged = eval.isEstranged == true
+
+    if not eval.allowed then
+        if eval.reason == "bond_forbidden" and eval.bondClass == "family" and action == "SOCIAL_KISS" then
+            dlgCtx.topic = "kiss_boundary"
+        elseif eval.reason == "approval_too_low" then
+            dlgCtx.topic = "approval_too_low"
+        elseif eval.reason == "despised" then
+            dlgCtx.feelingFamily = "aversive"
+        end
+        local refPool = (def.pools and def.pools.refuse) or "social.affection.refuse"
+        local resp = catalogResponse(refPool, ir, state, dlgCtx)
+        if type(resp) == "table" then
+            resp.affectionBlocked = true
+            resp.affectionBlockReason = eval.reason
+            resp.affectionRedirectTo = eval.redirectTo
+            return resp
+        end
+        return nil
+    end
+
+    if cadence and type(cadence.Evaluate) == "function" then
+        local cad = cadence.Evaluate(playerKey, actorID, def.category or "affection", evalCtx)
+        if cad and cad.stage ~= "genuine" and cad.allowPhysical == false and cad.poolID then
+            dlgCtx.cadenceStage = cad.stage
+            local resp = catalogResponse(cad.poolID, ir, state, dlgCtx)
+            if type(resp) == "table" then
+                resp.affectionBlocked = true
+                resp.affectionBlockReason = "cadence_" .. tostring(cad.stage)
+                resp.cadenceStage = cad.stage
+                return resp
+            end
+        end
+    end
+
+    local accPool = (def.pools and def.pools.accept) or "social.affection.hug.accept"
+    return catalogResponse(accPool, ir, state, dlgCtx)
+end
 
 local function wellbeingFactsUnknown(context)
     local situation = type(context) == "table"
@@ -327,6 +413,12 @@ function Response.Resolve(ir, state, context, branch)
         }
     end
     if branch == "COMMAND_ACCEPTED" and ir.action then
+        if ir.action == "SOCIAL_HUG" or ir.action == "SOCIAL_KISS" or ir.action == "SOCIAL_KISS_FOREHEAD" then
+            local affResp = resolveAffectionActionResponse(ir.action, ir, state, context)
+            if type(affResp) == "table" then
+                return affResp
+            end
+        end
         local ACK_ROLE = {
             FOLLOW = "ack_follow",
             STAY = "ack_stay",
@@ -552,6 +644,42 @@ function Response.Resolve(ir, state, context, branch)
             return catalogResponse("social.act.mock", ir, state, context)
         elseif emoAct == "CONFESS" then
             return catalogResponse("social.act.confess", ir, state, context)
+        elseif emoAct == "EXPRESS_LOVE" or emoAct == "MISS_YOU" then
+            local relObj, evalCtx, actorID, playerKey = extractAffectionRelAndCtx(context)
+            local dlgCtx = copyArgs(context)
+            local bond = type(relObj.bond) == "table" and relObj.bond or {}
+            dlgCtx.bondClass = bond.class or dlgCtx.bondClass or "none"
+            dlgCtx.bondKind = bond.kind or dlgCtx.bondKind
+            dlgCtx.isEstranged = (bond.estranged == true) or (dlgCtx.isEstranged == true)
+            if (tonumber(relObj.approval) or 0) <= -20 or tostring(relObj.state or "") == "enemy" then
+                dlgCtx.feelingFamily = "aversive"
+            elseif dlgCtx.bondClass == "lover" then
+                dlgCtx.feeling = dlgCtx.feeling or "flirty"
+            elseif dlgCtx.bondClass == "family" then
+                dlgCtx.feeling = dlgCtx.feeling or "happy"
+            elseif dlgCtx.bondClass == "friend" then
+                dlgCtx.feeling = dlgCtx.feeling or "grateful"
+            elseif dlgCtx.bondClass == "none" and (tonumber(relObj.approval) or 0) < 30 then
+                dlgCtx.feeling = dlgCtx.feeling or "suspicious"
+            end
+            local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
+                and PsychopatzCore.ConvoEngine.SocialCadence or nil
+            local category = emoAct == "EXPRESS_LOVE" and "love" or "reunion"
+            if cadence and type(cadence.Evaluate) == "function" then
+                local cad = cadence.Evaluate(playerKey, actorID, category, evalCtx)
+                cadence.Record(playerKey, actorID, category, evalCtx.worldAgeHours, 2.0)
+                if cad and cad.stage ~= "genuine" and cad.poolID then
+                    dlgCtx.cadenceStage = cad.stage
+                    local spamResp = catalogResponse(cad.poolID, ir, state, dlgCtx)
+                    if type(spamResp) == "table" then
+                        spamResp.cadenceStage = cad.stage
+                        spamResp.allowStatGain = false
+                        return spamResp
+                    end
+                end
+            end
+            local poolID = emoAct == "EXPRESS_LOVE" and "social.act.express_love" or "social.act.miss_you"
+            return catalogResponse(poolID, ir, state, dlgCtx)
         end
         if ir.intent == "APOLOGIZE" then
             return catalogResponse("semantic.apology", ir, state, context)

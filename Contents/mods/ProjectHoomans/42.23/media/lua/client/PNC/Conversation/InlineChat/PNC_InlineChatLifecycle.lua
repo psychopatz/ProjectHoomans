@@ -121,6 +121,7 @@ local function recoverHosts(player, current)
 end
 
 function InlineChat.Update()
+    if State._choreographyHidden == true then return end
     if Targets.CurrentView() then
         if State.part then InlineChat.Close("conversation_opened") end
         return

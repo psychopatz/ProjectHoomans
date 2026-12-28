@@ -64,6 +64,123 @@ function H.DefinitionsForState(state)
     return output
 end
 
+Starting.INTER_COMPANION_BONDS_VERSION = 1
+
+-- Seeds reciprocal inter-companion family/friend bonds (Mom <-> Dad = spouse,
+-- Parents <-> Siblings, Siblings <-> Siblings, Player Lover <-> Player Kin).
+-- Idempotent so existing saves get repaired cleanly without respawning anyone.
+function H.SeedInterCompanionFamilyBonds(player, characterUUID, state, selections, at)
+    local rels = PNC and PNC.Relationships or nil
+    if not rels or type(rels.SeedReciprocalBond) ~= "function" then
+        return false, "relationships_unavailable"
+    end
+    local byKind = {}
+    local records = {}
+    local reg = PNC.Registry or Registry
+    for i = 1, #(selections or {}) do
+        local spec = selections[i]
+        local grant = state.grants[spec.id]
+        local rec = grant and grant.npcID and reg and type(reg.Get) == "function"
+            and reg.Get(grant.npcID) or nil
+        if rec and rec.alive ~= false then
+            local k = string.lower(tostring(spec.relationshipKind or ""))
+            byKind[k] = byKind[k] or {}
+            byKind[k][#byKind[k] + 1] = rec
+            records[#records + 1] = { rec = rec, kind = k }
+        end
+    end
+    if #records < 2 then
+        state.interCompanionBondsVersion = Starting.INTER_COMPANION_BONDS_VERSION
+        return false, "insufficient_companions"
+    end
+
+    local familyId = "fam:" .. tostring(characterUUID or "local")
+    local seeded = 0
+
+    local function seedPair(recA, recB, kindAB, opts)
+        if not recA or not recB or tostring(recA.id) == tostring(recB.id) then return end
+        local ok = rels.SeedReciprocalBond(recA.id, recB.id, kindAB, opts)
+        if ok then seeded = seeded + 1 end
+    end
+
+    local moms = byKind.mother or {}
+    local dads = byKind.father or {}
+    local bros = byKind.brother or {}
+    local siss = byKind.sister or {}
+    local lovers = byKind.lover or {}
+
+    -- 1. Mom <-> Dad as spouse (class = "lover", kind = "spouse")
+    for i = 1, #moms do
+        for j = 1, #dads do
+            seedPair(moms[i], dads[j], "spouse", {
+                worldAgeHours = at,
+                source = "starting_companion_family_graph",
+                skipAgeCheck = true,
+                standingAB = { approval = 90, respect = 80, familiarity = 100 },
+                standingBA = { approval = 90, respect = 80, familiarity = 100 },
+            })
+        end
+    end
+
+    -- 2. Parents <-> Siblings (son/daughter <-> mother/father) with shared familyId
+    local parents = {}
+    for i = 1, #moms do parents[#parents + 1] = { rec = moms[i], kind = "mother" } end
+    for i = 1, #dads do parents[#parents + 1] = { rec = dads[i], kind = "father" } end
+
+    local siblings = {}
+    for i = 1, #bros do siblings[#siblings + 1] = { rec = bros[i], kind = "brother", childKind = "son" } end
+    for i = 1, #siss do siblings[#siblings + 1] = { rec = siss[i], kind = "sister", childKind = "daughter" } end
+
+    for i = 1, #parents do
+        for j = 1, #siblings do
+            seedPair(parents[i].rec, siblings[j].rec, siblings[j].childKind, {
+                worldAgeHours = at,
+                source = "starting_companion_family_graph",
+                reciprocalKind = parents[i].kind,
+                familyId = familyId,
+                skipAgeCheck = true,
+                standingAB = { approval = 85, respect = 70, familiarity = 100 },
+                standingBA = { approval = 85, respect = 75, familiarity = 100 },
+            })
+        end
+    end
+
+    -- 3. Siblings <-> Siblings (brother/sister) with shared familyId
+    for i = 1, #siblings - 1 do
+        for j = i + 1, #siblings do
+            seedPair(siblings[i].rec, siblings[j].rec, siblings[j].kind, {
+                worldAgeHours = at,
+                source = "starting_companion_family_graph",
+                reciprocalKind = siblings[i].kind,
+                familyId = familyId,
+                skipAgeCheck = true,
+                standingAB = { approval = 80, respect = 65, familiarity = 100 },
+                standingBA = { approval = 80, respect = 65, familiarity = 100 },
+            })
+        end
+    end
+
+    -- 4. Player lover/spouse <-> player parents & siblings as warm friends
+    local kin = {}
+    for i = 1, #parents do kin[#kin + 1] = parents[i].rec end
+    for i = 1, #siblings do kin[#kin + 1] = siblings[i].rec end
+    for i = 1, #lovers do
+        for j = 1, #kin do
+            seedPair(lovers[i], kin[j], "friend", {
+                worldAgeHours = at,
+                source = "starting_companion_family_graph",
+                skipAgeCheck = true,
+                standingAB = { approval = 65, respect = 60, familiarity = 75 },
+                standingBA = { approval = 65, respect = 60, familiarity = 75 },
+            })
+        end
+    end
+
+    state.interCompanionBondsVersion = Starting.INTER_COMPANION_BONDS_VERSION
+    H.UpdateState(characterUUID, state, "starting_companion_family_bonds")
+    return seeded > 0, seeded
+end
+
 function Starting.Ensure(player, characterUUID, at, options)
     if not player or not characterUUID then return false, "invalid_player" end
     local now = H.NowMs()
@@ -152,6 +269,9 @@ function Starting.Ensure(player, characterUUID, at, options)
         end
     end
     if not needsWork then
+        if (tonumber(state.interCompanionBondsVersion) or 0) < Starting.INTER_COMPANION_BONDS_VERSION then
+            H.SeedInterCompanionFamilyBonds(player, characterUUID, state, selections, at)
+        end
         ensurePlayerUnspentCash(player, characterUUID, state, selections, options)
         return false, "granted"
     end
@@ -195,6 +315,7 @@ function Starting.Ensure(player, characterUUID, at, options)
         return false, "staggered_pending", { npcIDs = granted, staggered = true }
     end
     Starting.NextRetryAt[characterUUID] = nil
+    H.SeedInterCompanionFamilyBonds(player, characterUUID, state, selections, at)
     ensurePlayerUnspentCash(player, characterUUID, state, selections, options)
     if PNC.Core and PNC.Core.LogInfo then
         PNC.Core.LogInfo("PNC starting companions ready character="

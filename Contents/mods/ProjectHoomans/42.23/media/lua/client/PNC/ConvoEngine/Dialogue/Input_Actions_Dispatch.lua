@@ -226,6 +226,9 @@ return function(Input, Internal, Support)
         if decision.actionIntent.action == "SOCIAL_KISS" then
             return Internal.DispatchSocialChoreography(view, result, value, "social_kiss")
         end
+        if decision.actionIntent.action == "SOCIAL_KISS_FOREHEAD" then
+            return Internal.DispatchSocialChoreography(view, result, value, "social_kiss_forehead")
+        end
         if decision.actionIntent.action == "RECRUIT" then
             return Internal.DispatchRecruitment(view, result, value)
         end

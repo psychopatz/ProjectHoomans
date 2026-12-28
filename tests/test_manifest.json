@@ -16,7 +16,8 @@
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
-      "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua"
+      "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "carry": [
       "tests/domains/carry/carry_flee_rescue_test.lua",
@@ -146,6 +147,7 @@
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "settlement_facilities": [
+      "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
@@ -394,6 +396,9 @@
     "ConversationSwitchAndFarewell": [
       "tests/domains/presence_body/presence_body_hotel_test.lua"
     ],
+    "ConvoSessionMemory": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
+    ],
     "ConvoSessionNLP": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
     ],
@@ -538,6 +543,7 @@
       "tests/domains/presence_body/presence_body_kilo_test.lua"
     ],
     "LocalResponse": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
@@ -773,9 +779,14 @@
     "PNC_Choreography_Client": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
+    "PNC_Choreography_Client_VisualSync": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
+    ],
     "PNC_Choreography_ConversationBridge": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
-      "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua"
+      "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "PNC_Choreography_PlayerAnimationAdapter": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
@@ -784,7 +795,8 @@
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
     ],
     "PNC_Choreography_TriggerRegistry": [
-      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "PNC_ClientPresenceBodies_Registry": [
       "tests/domains/presence_body/presence_body_delta_test.lua"
@@ -951,6 +963,9 @@
     "PNC_ConvoSessionService": [
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
+    "PNC_ConvoSessionService_Delivery": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "PNC_Core": [
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
@@ -1160,6 +1175,9 @@
     "PNC_KnowledgeRepository": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
     ],
+    "PNC_LiveBodyControl": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
+    ],
     "PNC_LiveBodyControl_State_Presentation": [
       "tests/domains/health_medical/health_medical_alpha_test.lua"
     ],
@@ -1277,7 +1295,8 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua"
     ],
     "PNC_NameplateSpeech": [
-      "tests/domains/conversation_director/conversation_director_bravo_test.lua"
+      "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "PNC_NeedFacilityEffects": [
       "tests/domains/tasking_work/tasking_work_charlie_test.lua"
@@ -1535,6 +1554,7 @@
     ],
     "PNC_SemanticCatalog": [
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
@@ -1606,9 +1626,6 @@
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
-    ],
-    "PNC_SemanticDialogueParser": [
-      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
     ],
     "PNC_SemanticDiscourseResolver": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
@@ -1811,6 +1828,7 @@
       "tests/domains/presence_body/presence_body_foxtrot_test.lua"
     ],
     "PNC_StartingCompanionService_Ensure": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "PNC_StartingCompanionService_Grant": [
@@ -1967,6 +1985,7 @@
       "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua"
     ],
     "Policy": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -2055,6 +2074,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
@@ -2139,6 +2159,7 @@
       "tests/domains/companion_orders/companion_orders_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/presence_body/presence_body_delta_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
@@ -2270,6 +2291,9 @@
     "PsychopatzPerformancePipeline": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua"
     ],
+    "PsychopatzPlayerAnimationController": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
+    ],
     "PsychopatzPlayerIdentity": [
       "tests/domains/presence_body/presence_body_bravo_test.lua"
     ],
@@ -2309,6 +2333,7 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
     ],
     "PsychopatzSemantic": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/companion_orders/companion_orders_charlie_test.lua",
       "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
@@ -2352,6 +2377,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "PsychopatzSemanticParser": [
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/presence_body/presence_body_charlie_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
@@ -2391,6 +2417,9 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
+    ],
+    "PsychopatzSocialNLU": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "PsychopatzSocialProjections": [
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
@@ -2621,8 +2650,15 @@
     "SocialActRegistry": [
       "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua"
     ],
+    "SocialAffectionInteractions": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
+    ],
+    "SocialCadence": [
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
+    ],
     "SocialProvider": [
-      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+      "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
     "SocialReactions": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
@@ -2945,6 +2981,7 @@
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/emotive_agnostic_convo_test.lua",
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/carry/carry_flee_rescue_test.lua",
       "tests/domains/carry/carry_incapacitated_test.lua",
       "tests/domains/combat/combat_constraints_and_squad_tactics_test.lua",
@@ -3037,6 +3074,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
+      "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
@@ -3151,6 +3189,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
@@ -3228,6 +3267,9 @@
     ],
     "rows[2045][1] == 1010,\n            ": [
       "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua"
+    ],
+    "runtime_client": [
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
     ],
     "seed,\n            ": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
@@ -3786,6 +3828,13 @@
         "end": 394
       }
     ],
+    "at_camp_returns_indoors_after_failed_placement_or_combat": [
+      {
+        "file": "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
+        "start": 22,
+        "end": 69
+      }
+    ],
     "at_home_combat": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_alpha_test.lua",
@@ -4276,6 +4325,13 @@
         "end": 1919
       }
     ],
+    "camp_sleep_refuses_outdoor_rain_and_requires_return_indoors_for_anchored_building": [
+      {
+        "file": "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
+        "start": 71,
+        "end": 116
+      }
+    ],
     "camp_work_exclusion": [
       {
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
@@ -4302,6 +4358,13 @@
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
         "start": 2203,
         "end": 2537
+      }
+    ],
+    "canonical_uuid_key_inlinechat_handoff_family_graph_and_ambient_memory": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
+        "start": 134,
+        "end": 256
       }
     ],
     "caravans_blocked_from_passive_scavenge_and_pack_full_cooldown_works": [
@@ -5121,6 +5184,13 @@
         "file": "tests/domains/presence_body/presence_body_bravo_test.lua",
         "start": 360,
         "end": 837
+      }
+    ],
+    "compositional_affection_nlu_and_warm_local_response_with_cadence": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
+        "start": 4,
+        "end": 84
       }
     ],
     "compositional_nlg": [
@@ -6380,7 +6450,7 @@
       {
         "file": "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
         "start": 119,
-        "end": 207
+        "end": 206
       }
     ],
     "follow_stop_native_cancel": [
@@ -7290,7 +7360,7 @@
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
         "start": 701,
-        "end": 990
+        "end": 985
       }
     ],
     "marketsense_gear_budget_cosmetic_free_blacklist_and_unspent_cash": [
@@ -7674,8 +7744,8 @@
     "nameplate_debug": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 992,
-        "end": 2198
+        "start": 987,
+        "end": 2193
       }
     ],
     "nameplate_relationship_feedback": [
@@ -7695,8 +7765,8 @@
     "nameplate_tool_feedback": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 2200,
-        "end": 2348
+        "start": 2195,
+        "end": 2343
       }
     ],
     "native_bump_recovery": [
@@ -7709,8 +7779,8 @@
     "native_goal_circuit_breaker": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 2350,
-        "end": 2399
+        "start": 2345,
+        "end": 2394
       }
     ],
     "native_handoff_audit_sampling": [
@@ -7839,6 +7909,13 @@
         "end": 254
       }
     ],
+    "night_camp_respects_rain_reassigns_builder_and_allows_no_shelter_hold": [
+      {
+        "file": "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
+        "start": 118,
+        "end": 197
+      }
+    ],
     "night_camp_ritual_and_beats": [
       {
         "file": "tests/domains/conversation_director/conversation_director_charlie_test.lua",
@@ -7891,8 +7968,8 @@
     "npc_authoring_body_map": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 2401,
-        "end": 2474
+        "start": 2396,
+        "end": 2469
       }
     ],
     "npc_authoring_body_parts": [
@@ -8315,6 +8392,13 @@
         "end": 110
       }
     ],
+    "one_on_one_conversation_isolates_nearby_ambient_chatter_to_nameplates": [
+      {
+        "file": "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
+        "start": 498,
+        "end": 629
+      }
+    ],
     "online_id_lookup_fallback": [
       {
         "file": "tests/domains/presence_body/presence_body_foxtrot_test.lua",
@@ -8514,8 +8598,8 @@
     "perception_debug": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 2476,
-        "end": 3125
+        "start": 2471,
+        "end": 3120
       }
     ],
     "perception_debug_camp_diagnostics": [
@@ -8885,15 +8969,15 @@
     "profiler_bridge_lazy_activation": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 3127,
-        "end": 3158
+        "start": 3122,
+        "end": 3153
       }
     ],
     "profiler_capture_gates": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 3160,
-        "end": 3187
+        "start": 3155,
+        "end": 3182
       }
     ],
     "profiler_combat_markers": [
@@ -8913,15 +8997,15 @@
     "profiler_integration": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 3189,
-        "end": 3295
+        "start": 3184,
+        "end": 3290
       }
     ],
     "profiler_live_reconfigure": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 3297,
-        "end": 3342
+        "start": 3292,
+        "end": 3337
       }
     ],
     "profiler_moddata": [
@@ -8934,15 +9018,15 @@
     "profiler_off_and_expiry": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 3344,
-        "end": 3542
+        "start": 3339,
+        "end": 3537
       }
     ],
     "profiler_water_markers": [
       {
         "file": "tests/domains/map_ui_debug/map_ui_debug_bravo_test.lua",
-        "start": 3544,
-        "end": 3713
+        "start": 3539,
+        "end": 3708
       }
     ],
     "projectalife_compat_policy": [
@@ -10702,6 +10786,13 @@
         "end": 3735
       }
     ],
+    "social_provider_1st_person_pills_and_bond_gates": [
+      {
+        "file": "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
+        "start": 86,
+        "end": 132
+      }
+    ],
     "social_threat_identity": [
       {
         "file": "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -11645,6 +11736,13 @@
         "file": "tests/domains/tasking_work/tasking_work_delta_test.lua",
         "start": 3212,
         "end": 3525
+      }
+    ],
+    "watchguard_orphan_recovery_debounce_feedback_and_blacklist": [
+      {
+        "file": "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
+        "start": 208,
+        "end": 386
       }
     ],
     "water_container": [

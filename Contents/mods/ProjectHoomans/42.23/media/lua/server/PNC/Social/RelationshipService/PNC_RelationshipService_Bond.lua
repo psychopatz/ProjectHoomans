@@ -307,6 +307,12 @@ function Relationships.SeedReciprocalBond(npcAID, npcBID, kindAtoB, options)
         or ("npc:" .. tostring(recA.id))
     local keyB = EntityRef and EntityRef.ForNPC and EntityRef.ForNPC(recB.id)
         or ("npc:" .. tostring(recB.id))
+    -- Seed durable bonds BEFORE applying high initial baselines so SetInitialBaseline
+    -- does not auto-promote the pair to "friend" and block immutable family bonds.
+    local okAB, resAB, relAB = Relationships.SetDurableBond(recA.id, keyB, specAB, at, source)
+    if not okAB then return false, resAB end
+    local okBA, resBA, relBA = Relationships.SetDurableBond(recB.id, keyA, specBA, at, source)
+    if not okBA then return false, resBA end
     if options.setBaselines ~= false and type(Relationships.SetInitialBaseline) == "function" then
         local standingAB = type(options.standingAB) == "table"
             and options.standingAB or defaultStandingForBond(specAB)
@@ -315,10 +321,6 @@ function Relationships.SeedReciprocalBond(npcAID, npcBID, kindAtoB, options)
         Relationships.SetInitialBaseline(recA.id, keyB, standingAB, at)
         Relationships.SetInitialBaseline(recB.id, keyA, standingBA, at)
     end
-    local okAB, resAB, relAB = Relationships.SetDurableBond(recA.id, keyB, specAB, at, source)
-    if not okAB then return false, resAB end
-    local okBA, resBA, relBA = Relationships.SetDurableBond(recB.id, keyA, specBA, at, source)
-    if not okBA then return false, resBA end
     return true, "reciprocal_bond_seeded", {
         ab = relAB,
         ba = relBA,

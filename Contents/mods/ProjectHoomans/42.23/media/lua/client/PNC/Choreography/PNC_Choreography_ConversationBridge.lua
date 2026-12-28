@@ -9,6 +9,7 @@
 
 require "PsychopatzCore/Conversation/PsychopatzConversationChannel"
 require "PNC/Core/Choreography/PNC_Choreography_TriggerRegistry"
+require "PNC/Definitions/Social/SocialAffectionInteractions"
 
 PNC = PNC or {}
 PNC.Choreography = PNC.Choreography or {}
@@ -216,30 +217,72 @@ resolveLocalPlayer = function(ctx)
     return nil
 end
 
-local function resolveAffinity(actorID, cue, ctx)
+local function resolveCanonicalPlayerKey(player, ctx)
+    if type(ctx) == "table" and type(ctx.playerKey) == "string" and ctx.playerKey ~= "" then
+        return ctx.playerKey
+    end
+    if player and PNC and PNC.PlayerCharacters
+        and type(PNC.PlayerCharacters.GetEntityKey) == "function"
+    then
+        local key = PNC.PlayerCharacters.GetEntityKey(player)
+        if type(key) == "string" and key ~= "" then return key end
+    end
+    if player and PNC and PNC.Relationships
+        and type(PNC.Relationships.ResolvePlayerTargetKey) == "function"
+    then
+        local key = PNC.Relationships.ResolvePlayerTargetKey(player)
+        if type(key) == "string" and key ~= "" then return key end
+    end
+    if player and PNC and PNC.EntityRef
+        and type(PNC.EntityRef.ForPlayerIdentity) == "function"
+    then
+        local account = (player.getUsername and player:getUsername()) or "local"
+        local uuid = (player.getOnlineID and tostring(player:getOnlineID())) or "0"
+        local key = PNC.EntityRef.ForPlayerIdentity(account, uuid)
+        if type(key) == "string" and key ~= "" then return key end
+    end
+    return "player"
+end
+
+local function resolveRelationship(actorID, cue, ctx, player)
+    local out = {}
     local cueCtx = type(cue) == "table" and type(cue.choreographyContext) == "table"
         and cue.choreographyContext or nil
-    if cueCtx and tonumber(cueCtx.affinity) ~= nil then
-        return tonumber(cueCtx.affinity)
+    if cueCtx then
+        if type(cueCtx.relationship) == "table" then
+            out.approval = tonumber(cueCtx.relationship.approval) or tonumber(cueCtx.relationship.affinity)
+            out.state = cueCtx.relationship.state
+            out.bond = cueCtx.relationship.bond
+        end
+        if tonumber(cueCtx.affinity) ~= nil then out.approval = tonumber(cueCtx.affinity) end
+        if type(cueCtx.bond) == "table" then out.bond = cueCtx.bond end
     end
-    if type(ctx) == "table" and tonumber(ctx.affinity) ~= nil then
-        return tonumber(ctx.affinity)
+    if type(ctx) == "table" then
+        if type(ctx.relationship) == "table" then
+            out.approval = out.approval or tonumber(ctx.relationship.approval) or tonumber(ctx.relationship.affinity)
+            out.state = out.state or ctx.relationship.state
+            out.bond = out.bond or ctx.relationship.bond
+        end
+        if tonumber(ctx.affinity) ~= nil and out.approval == nil then out.approval = tonumber(ctx.affinity) end
+        if type(ctx.bond) == "table" and out.bond == nil then out.bond = ctx.bond end
     end
-    -- 2. Active conversation view context (works on both SP and Dedicated MP clients)
+    -- 2. Active conversation view context
     local view = (type(ctx) == "table" and ctx.view)
         or (PsychopatzCore and PsychopatzCore.Conversation and PsychopatzCore.Conversation.instance)
         or nil
     local viewCtx = view and view.spec and view.spec.context or nil
     if type(viewCtx) == "table" then
-        local actorRel = viewCtx.actorConversationContext
-            and viewCtx.actorConversationContext.relationship or nil
+        local actorCtx = viewCtx.actorConversationContext
+        local actorRel = actorCtx and actorCtx.relationship or viewCtx.relationship
         if type(actorRel) == "table" then
-            local v = tonumber(actorRel.approval) or tonumber(actorRel.affinity)
-            if v ~= nil then return v end
+            if out.approval == nil then
+                out.approval = tonumber(actorRel.approval) or tonumber(actorRel.affinity)
+            end
+            out.state = out.state or actorRel.state
+            out.bond = out.bond or actorRel.bond
         end
-        if type(viewCtx.relationship) == "table" then
-            local v = tonumber(viewCtx.relationship.approval) or tonumber(viewCtx.relationship.affinity)
-            if v ~= nil then return v end
+        if actorCtx and type(actorCtx.bond) == "table" and out.bond == nil then
+            out.bond = actorCtx.bond
         end
     end
     -- 3. Client network snapshot cache (Dedicated MP)
@@ -248,23 +291,64 @@ local function resolveAffinity(actorID, cue, ctx)
     local snap = snapshots and snapshots[tostring(actorID)] or nil
     local snapRel = snap and (snap.relationship or (snap.relationships and snap.relationships.player)) or nil
     if type(snapRel) == "table" then
-        local v = tonumber(snapRel.approval) or tonumber(snapRel.affinity)
-        if v ~= nil then return v end
+        if out.approval == nil then
+            out.approval = tonumber(snapRel.approval) or tonumber(snapRel.affinity)
+        end
+        out.state = out.state or snapRel.state
+        out.bond = out.bond or snapRel.bond
     end
-    -- 4. SP / host authoritative Relationships.GetApproval
+    if snap and type(snap.bond) == "table" and out.bond == nil then
+        out.bond = snap.bond
+    end
+    -- 4. SP / host authoritative Relationships using canonical player UUID key
     local rel = PNC and PNC.Relationships or nil
-    if rel and type(rel.GetApproval) == "function" then
-        local playerKey = (type(ctx) == "table" and ctx.playerKey) or "player"
-        local val = rel.GetApproval(actorID, playerKey)
-        if tonumber(val) ~= nil then return tonumber(val) end
+    local playerKey = resolveCanonicalPlayerKey(player, ctx)
+    if rel then
+        if out.approval == nil and type(rel.GetApproval) == "function" then
+            local val = rel.GetApproval(actorID, playerKey)
+            if tonumber(val) == nil and playerKey ~= "player" then
+                val = rel.GetApproval(actorID, "player")
+            end
+            if tonumber(val) ~= nil then out.approval = tonumber(val) end
+        end
+        local getBondFn = (PNC.RelationshipTypes ~= nil and type(rel.GetDurableBond) == "function" and rel.GetDurableBond)
+            or (type(rel.GetBond) == "function" and rel.GetBond) or nil
+        if out.bond == nil and getBondFn then
+            local b = getBondFn(actorID, playerKey)
+            if type(b) ~= "table" and playerKey ~= "player" then
+                b = getBondFn(actorID, "player")
+            end
+            if type(b) == "table" then out.bond = b end
+        end
+        if type(rel.GetRecord) == "function" then
+            local recRel = rel.GetRecord(actorID, playerKey)
+                or (playerKey ~= "player" and rel.GetRecord(actorID, "player") or nil)
+            if type(recRel) == "table" then
+                if out.approval == nil and tonumber(recRel.approval) ~= nil then
+                    out.approval = tonumber(recRel.approval)
+                end
+                out.state = out.state or recRel.state
+                out.bond = out.bond or recRel.bond
+            end
+        end
     end
     local reg = PNC and PNC.Registry or nil
     local rec = reg and type(reg.Get) == "function" and reg.Get(actorID) or nil
-    local scores = rec and rec.relationships and rec.relationships.player or nil
-    if type(scores) == "table" and tonumber(scores.approval) ~= nil then
-        return tonumber(scores.approval)
+    local rels = rec and (rec.relationships or (rec.social and rec.social.relationships)) or nil
+    local scores = type(rels) == "table" and (rels[playerKey] or rels.player) or nil
+    if type(scores) == "table" then
+        if out.approval == nil and tonumber(scores.approval) ~= nil then
+            out.approval = tonumber(scores.approval)
+        end
+        out.state = out.state or scores.state
+        out.bond = out.bond or scores.bond
     end
-    return nil
+    return out, playerKey
+end
+
+local function resolveAffinity(actorID, cue, ctx)
+    local rel = resolveRelationship(actorID, cue, ctx, resolveLocalPlayer(ctx))
+    return rel and rel.approval or nil
 end
 
 local function isWithinDistance(player, body)
@@ -317,16 +401,31 @@ local function isActorSafeForContact(actorID, body, player)
 end
 
 local function hideConversationView(actorID, ctx)
+    local hidden = {}
     local view = (type(ctx) == "table" and ctx.view)
         or (PsychopatzCore and PsychopatzCore.Conversation and PsychopatzCore.Conversation.instance)
         or nil
-    if not view or type(view.setVisible) ~= "function" then
-        return nil
+    if view and type(view.setVisible) == "function" then
+        local visible = type(view.isVisible) ~= "function" or view:isVisible() == true
+        if visible then
+            view:setVisible(false)
+            hidden.view = view
+        end
     end
-    local visible = type(view.isVisible) ~= "function" or view:isVisible() == true
-    if not visible then return nil end
-    view:setVisible(false)
-    return view
+    -- Also hide active InlineChat panel (headless InlineChat hosts do not have view:setVisible).
+    local inline = PNC and PNC.Conversation and PNC.Conversation.InlineChat or nil
+    local inlinePart = inline and inline.State and inline.State.part or nil
+    if inlinePart and type(inlinePart.setVisible) == "function" then
+        local inlineVis = type(inlinePart.isVisible) ~= "function" or inlinePart:isVisible() == true
+        if inlineVis then
+            inlinePart:setVisible(false)
+            inline.State._choreographyHidden = true
+            hidden.inlinePart = inlinePart
+            hidden.inlineState = inline.State
+        end
+    end
+    if not hidden.view and not hidden.inlinePart then return nil end
+    return hidden
 end
 
 local function isDangerGuardActive()
@@ -393,8 +492,20 @@ end
 
 local function closeConversationViewOnDanger(handoff, reason)
     if type(handoff) ~= "table" then return false end
+    local closedAny = false
+    if handoff.inlineState then
+        handoff.inlineState._choreographyHidden = nil
+        local inline = PNC and PNC.Conversation and PNC.Conversation.InlineChat or nil
+        if inline and type(inline.Close) == "function" then
+            inline.Close("danger")
+            closedAny = true
+        elseif handoff.inlinePart and type(handoff.inlinePart.setVisible) == "function" then
+            handoff.inlinePart:setVisible(false)
+            closedAny = true
+        end
+    end
     local view = handoff.view
-    if not view then return false end
+    if not view then return closedAny end
     local opts = {
         suppressResume = true,
         immediate = true,
@@ -420,12 +531,22 @@ local function restoreConversationView(handoff)
         closeConversationViewOnDanger(handoff, "danger_guard_active")
         return false
     end
+    local restored = false
+    if handoff.inlineState then
+        handoff.inlineState._choreographyHidden = nil
+        if handoff.inlinePart and handoff.inlineState.part == handoff.inlinePart
+            and type(handoff.inlinePart.setVisible) == "function"
+        then
+            handoff.inlinePart:setVisible(true)
+            restored = true
+        end
+    end
     local view = handoff.view
     if view and type(view.setVisible) == "function" then
         view:setVisible(true)
-        return true
+        restored = true
     end
-    return false
+    return restored
 end
 
 function Bridge.Perform(actorID, body, cue, ctx)
@@ -490,31 +611,95 @@ function Bridge.Perform(actorID, body, cue, ctx)
         end
     end
 
-    local affinity = resolveAffinity(actorID, cue, ctx)
-    local triggerContext = {
-        hasPlayer = hasPlayer,
-        affinity = affinity,
-        sameFaction = cueCtx.sameFaction,
-        actorKinds = hasPlayer and "local_player+nearby_live_npc" or "nearby_live_npc+nearby_live_npc",
-    }
-    local picked = TriggerRegistry.PickBest(eventName, triggerContext)
-    if not picked or not picked.blueprintId then
-        return false, "no_matching_blueprint"
+    local relObj, playerKey = resolveRelationship(actorID, cue, ctx, player)
+    local affinity = relObj and relObj.approval or nil
+    local interactions = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialInteractionRegistry or nil
+    local cadence = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialCadence or nil
+    local socialDef = interactions and interactions.GetByChoreographyEvent(eventName) or nil
+    local pickedBlueprintId = nil
+    local allowLongVariant = true
+
+    if socialDef then
+        local evalCtx = {
+            channel = resolveChannel(ctx),
+            bondClass = (relObj.bond and relObj.bond.class) or cueCtx.bondClass,
+            bondKind = (relObj.bond and relObj.bond.kind) or cueCtx.bondKind,
+            isEstranged = (relObj.bond and relObj.bond.estranged == true) or (cueCtx.isEstranged == true),
+            distressed = cueCtx.distressed == true,
+            inDanger = cueCtx.inDanger == true,
+            outdoors = cueCtx.outdoors == true,
+            indoors = cueCtx.indoors == true,
+            approval = affinity,
+        }
+        local eval = interactions.Evaluate(socialDef, relObj, evalCtx)
+        if not eval.allowed then
+            if eval.redirectTo then
+                local redirDef = interactions.Get(eval.redirectTo)
+                if redirDef then
+                    local redirEval = interactions.Evaluate(redirDef, relObj, evalCtx)
+                    if redirEval.allowed then
+                        socialDef = redirDef
+                        eventName = redirDef.choreographyEvent or eventName
+                        eval = redirEval
+                    end
+                end
+            end
+        end
+        if not eval.allowed then
+            return false, eval.reason or "social_interaction_rejected"
+        end
+        if cadence and type(cadence.Evaluate) == "function" and hasPlayer then
+            local cad = cadence.Evaluate(playerKey, actorID, socialDef.category or "affection", evalCtx)
+            if cad and cad.allowPhysical == false then
+                return false, "cadence_" .. tostring(cad.stage or "blocked")
+            end
+            if cad and cad.allowLongVariant == false then
+                allowLongVariant = false
+            end
+        end
+        evalCtx.allowLongVariant = allowLongVariant
+        local variant = interactions.PickVariant(socialDef, evalCtx)
+        if type(variant) == "string" and variant ~= "" then
+            local bpCheck = (Opera.GetBlueprint and Opera.GetBlueprint(variant))
+                or (Opera.Blueprints and Opera.Blueprints.Get and Opera.Blueprints.Get(variant))
+                or nil
+            if type(bpCheck) == "table" then
+                pickedBlueprintId = variant
+            end
+        end
     end
 
-    local actorBindings = buildActorBindings(picked.blueprintId, actorID, hasPlayer, cueCtx.partnerID)
-    local hiddenView = hideConversationView(actorID, ctx)
+    if not pickedBlueprintId then
+        local triggerContext = {
+            hasPlayer = hasPlayer,
+            affinity = socialDef and math.max(tonumber(affinity) or 0, 100) or affinity,
+            sameFaction = cueCtx.sameFaction,
+            actorKinds = hasPlayer and "local_player+nearby_live_npc" or "nearby_live_npc+nearby_live_npc",
+        }
+        local picked = TriggerRegistry.PickBest(eventName, triggerContext)
+        if not picked or not picked.blueprintId then
+            return false, "no_matching_blueprint"
+        end
+        pickedBlueprintId = picked.blueprintId
+    end
+
+    local actorBindings = buildActorBindings(pickedBlueprintId, actorID, hasPlayer, cueCtx.partnerID)
+    local hidden = hideConversationView(actorID, ctx)
     Bridge.ActiveHandoff = {
-        view = hiddenView,
+        view = hidden and hidden.view or nil,
+        inlinePart = hidden and hidden.inlinePart or nil,
+        inlineState = hidden and hidden.inlineState or nil,
         actorID = actorID,
         player = player,
         eventName = eventName,
-        blueprintId = picked.blueprintId,
+        blueprintId = pickedBlueprintId,
         startedAt = curNow,
     }
 
     local okCall, accepted, startResult = pcall(
-        startFn, picked.blueprintId, actorID, false, nil, actorBindings, true
+        startFn, pickedBlueprintId, actorID, false, nil, actorBindings, true
     )
     if not okCall then
         print("[PNC][WATCHGUARD] choreography start error actor=" .. actorID
@@ -524,7 +709,7 @@ function Bridge.Perform(actorID, body, cue, ctx)
         Bridge.NotifyFailure("watchguard_error", {
             actorID = actorID,
             player = player,
-            view = hiddenView,
+            view = hidden and hidden.view or nil,
             now = nowMs(),
         })
         return false, "watchguard_error"
@@ -535,12 +720,12 @@ function Bridge.Perform(actorID, body, cue, ctx)
         Bridge.NotifyFailure(startResult or "choreography_start_rejected", {
             actorID = actorID,
             player = player,
-            view = hiddenView,
+            view = hidden and hidden.view or nil,
             now = nowMs(),
         })
         return false, startResult or "choreography_start_rejected"
     end
-    return true, picked.blueprintId
+    return true, pickedBlueprintId
 end
 
 function Bridge.CheckHandoffTimeout(now)
@@ -710,6 +895,11 @@ local function registerStoryChoreographyActions()
         owner = "ProjectHoomans",
         allowInAutonomous = true,
         handler = makeStoryActionHandler("social_kiss"),
+    })
+    Stories.RegisterAction("social_kiss_forehead", {
+        owner = "ProjectHoomans",
+        allowInAutonomous = true,
+        handler = makeStoryActionHandler("social_kiss_forehead"),
     })
 end
 
