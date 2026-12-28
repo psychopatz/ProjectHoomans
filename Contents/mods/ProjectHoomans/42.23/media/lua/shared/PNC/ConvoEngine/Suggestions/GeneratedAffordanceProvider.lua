@@ -84,12 +84,20 @@ function Provider.collect(context)
     -- AGREE / REFUSE rows from crowding out the actual repair/escalation
     -- choices that answer the NPC's current reaction.
     if hostilityContext(context) then
+        local slots = type(ir.slots) == "table" and ir.slots or {}
+        local rawKind = slots.insultKind
+        local insultKind = type(rawKind) == "table" and rawKind.value or rawKind
+        local isHateSpeech = upper(ir.speechAct) == "HATE_SPEECH"
+            or upper(ir.intent) == "HATE_SPEECH"
+            or tostring(insultKind or "") == "hate_speech"
         add(output, seen, candidate(
             "APOLOGIZE", "POSITIVE", context, "hostility_repair"
         ))
-        add(output, seen, candidate(
-            "CLAIM_JOKE", "POSITIVE", context, "hostility_reframe_joke"
-        ))
+        if not isHateSpeech then
+            add(output, seen, candidate(
+                "CLAIM_JOKE", "POSITIVE", context, "hostility_reframe_joke"
+            ))
+        end
         add(output, seen, candidate(
             "DEESCALATE", "POSITIVE", context, "hostility_deescalate"
         ))
