@@ -87,3 +87,20 @@ Deliver a reusable, compiler-driven **Lexicon & Closed-Primitive Knowledge Frame
    - `DynamicTrading`: `python3 tests/run_tests.py --suite all --profile dt_standalone` and `--profile dt_expanded` (0 regressions).
    - `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings across all touched Lua files) and `git diff --check` clean across all 3 repos.
    - Update `PROGRESS.md` to **`READY FOR USER LIVE TEST`**.
+
+---
+
+## Phase `L5` — Post-`L4` Audit Wiring, Regression & Modularity Closure (`psychopatzCore` -> `ProjectHoomans`)
+Close all 6 verified gaps uncovered by post-`L4` live auditing:
+1. **`psychopatzCore` (`L5-Core`):**
+   - Set `subject = "RECIPIENT"` on directed acts (`INSULT`, `HATE_SPEECH`, `HOSTILE_REMARK`, `THREATEN`, `MOCK`) inside `ProfanityPragmatics.lua` so `semantics_convo_engine_india_test.lua:1189` passes.
+   - Pass `options` as the 3rd arg to `Pragmatics.AnnotateResult(text, chosen, options)` in `PsychopatzSemanticParser_Pipeline.lua:109` (and any second call site in the pipeline) so `PragmaticCoherency.ResolveCoreference(roles, options.workingMemory)` receives live working memory.
+   - Split `ProfanityPragmatics.lua` (`613` LOC) and `LexiconRegistry.lua` (`589` LOC) into cohesive `<= 350` LOC modules while keeping public require paths and APIs 100% intact.
+   - Add pure-data `Dialogue` variants for `COMPLAIN` (`{slot.complaint_target}` + `realityMismatch = "no_rain"|"no_snow"|"no_zombies"`), `PROTEST` (`"don't call me an idiot"`), `REPORTED` (`"he called you a crook"`), and `THIRD_PARTY` (`"he's an idiot"`), plus `repairGuarded` apology callbacks.
+2. **`ProjectHoomans` (`L5-Hoomans`):**
+   - Wire `COMPLAIN` (`social.act.complain` + `slot.complaint_target`), `INFORM:THIRD_PARTY`, `PROTEST`, and `REPORTED`/`HYPOTHETICAL` in `LocalResponse_Resolve.lua` (zero `"Understood."` fallthrough) and invoke `PragmaticCoherency.GroundContext` + `EvaluateRepairMomentum` before `catalogResponse`.
+   - Fix `lastMirroredTurn` in `LocalResponse_Resolve.lua:630` to inspect `resp.text or resp.fallback`.
+   - Forward `insultSeverity` from `Input_Actions_Social.lua` -> `Client.RequestSemanticSocialInteraction` -> `PNC_ServerSemanticSocialInteractionCommandHandler_ApplySocialEvent.lua`; apply real severity-scaled `INSULT` deltas (`mild -3`, `moderate -6`, `severe -10`) and `HATE_SPEECH` (`-14` approval + immediate `fed_up`/cutoff) on PH server.
+3. **Mandatory Verification (`L5`):**
+   - Live `convo_sandbox.py --say` proves grounded non-`"Understood."` replies for `"fuck this rain"`, `"he's an idiot"`, `"he called you a crook"`, `"don't call me an idiot"`, and `realityMismatch` (`"fuck this rain"` when sunny).
+   - `ProjectHoomans` `--case semantic_social`, `--case profanity_lexicon_routing`, `--case mp_server_file_guard`, `psychopatzCore` `--domain social_conversation`, `DynamicTrading` `dt_standalone` + `dt_expanded`, `compile_lexicon.py --all --check`, `convo_sandbox.py --audit-lexicon all --eval-nlu --repo all --audit-ui --audit-affordances --strict`, and `pz_verify.py --kahlua --severity WARNING` all PASS.

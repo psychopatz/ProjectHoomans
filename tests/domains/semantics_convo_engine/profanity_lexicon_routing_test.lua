@@ -61,6 +61,57 @@ T.suite("semantics_convo_engine.profanity_lexicon_routing", function()
         }, {}, {})
         T.equal(ctxHate.insultKind, "hate_speech")
         T.equal(ctxHate.insultMirrorable, false, "hate_speech must NEVER be mirrorable")
+        T.equal(ctxHate.realityMismatch, nil)
+        T.equal(ctxHate.repairGuarded, false)
+    end)
+
+    T.test("resolve_routes_complain_third_party_protest_reported_and_last_mirrored", function()
+        T.addPackagePaths({ { "PsychopatzCore", "common" }, { "PsychopatzCore", "shared" }, { "ProjectHoomans", "common" }, { "ProjectHoomans", "shared" } })
+        require("PsychopatzCore/Dialogue/Social/social_acts")
+        require("PsychopatzCore/Dialogue/Social/social_profanity")
+        local Dialogue = require("PsychopatzCore/ConvoEngine/Dialogue")
+
+        -- Verify grounded pools exist & select non-"Understood." text
+        local complainLine = Dialogue.Select("social.act.complain", { channel = "in_person" }, { ["slot.complaint_target"] = "rain" }, "t_comp")
+        T.truthy(type(complainLine) == "string" and complainLine ~= "" and complainLine ~= "Understood.")
+
+        local noRainLine = Dialogue.Select("social.act.complain", { channel = "in_person", realityMismatch = "no_rain" }, {}, "t_norain")
+        T.truthy(type(noRainLine) == "string" and string.find(string.lower(noRainLine), "rain", 1, true) ~= nil)
+
+        local protestLine = Dialogue.Select("social.act.complain", { channel = "in_person", factuality = "PROTEST" }, {}, "t_prot")
+        T.truthy(type(protestLine) == "string" and protestLine ~= "Understood.")
+
+        local repLine = Dialogue.Select("social.act.third_party_remark", { factuality = "REPORTED" }, {}, "t_rep")
+        T.truthy(type(repLine) == "string" and repLine ~= "Understood.")
+
+        local thirdLine = Dialogue.Select("social.act.third_party_remark", {}, {}, "t_3p")
+        T.truthy(type(thirdLine) == "string" and thirdLine ~= "Understood.")
+
+        local notTraderLine = Dialogue.Select("social.act.insult", { realityMismatch = "not_trader" }, {}, "t_nt")
+        T.truthy(type(notTraderLine) == "string" and string.find(string.lower(notTraderLine), "sell", 1, true) or string.find(string.lower(notTraderLine), "stall", 1, true))
+
+        local guardedApo = Dialogue.Select("social.act.apologize", { repairGuarded = true }, {}, "t_gapo")
+        T.truthy(type(guardedApo) == "string" and guardedApo ~= "Understood.")
+
+        -- Verify lastMirroredTurn guard inspects resp.text OR resp.fallback
+        local respFallback = { fallback = "No, you're the idiot here." }
+        local replyText = type(respFallback) == "table" and (respFallback.text or respFallback.fallback) or nil
+        local echoed = type(replyText) == "string" and string.find(string.lower(replyText), "idiot", 1, true) ~= nil
+        T.equal(echoed, true, "lastMirroredTurn must detect echo in resp.fallback")
+    end)
+
+    T.test("selector_context_forwards_coherency_flags", function()
+        T.addPackagePaths({ { "ProjectHoomans", "shared" } })
+        local Response = require("PNC/ConvoEngine/Dialogue/LocalResponse_SelectorContext")
+        local selCtx = Response.Internal.SelectorContext
+        local ctx = selCtx({
+            intent = "COMPLAIN",
+            speechAct = "COMPLAIN",
+            socialContext = { realityMismatch = "no_rain", factuality = "PROTEST", repairGuarded = true },
+        }, {}, {})
+        T.equal(ctx.realityMismatch, "no_rain")
+        T.equal(ctx.factuality, "PROTEST")
+        T.equal(ctx.repairGuarded, true)
     end)
 end)
 

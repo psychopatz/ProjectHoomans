@@ -2,7 +2,7 @@
 
 ## Status
 - **Current State:** `READY FOR USER LIVE TEST`
-- **Active Next Chunk:** User live in-game verification of profanity/insult mirroring, `SWEAR_VENT` (0 penalty), `COMPLAIN` (0 penalty), `SELF_REFLECTION` (0 penalty), `HATE_SPEECH` (instant cutoff, zero slur echo), and `convo_sandbox` GUI **Lexicons** tab.
+- **Active Next Chunk:** User live in-game verification across `psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`. All 6 post-`L4` audit gaps are closed and verified (`L1`–`L5` complete).
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -31,14 +31,21 @@
 - [x] **`L1`** (`psychopatzCore`): `LexiconRegistry.lua`, `tools/compile_lexicon.py` (with `--import-dsojevic` & collision gate), `convo_sandbox` CLI `--audit-lexicon` / `--inspect-lexicon` / trace hooks, unit tests + local commit (`76f8e7d1`).
 - [x] **`L2`** (`psychopatzCore`): `profanity_en.json` -> compiled `ProfanityLexicon_EN.lua` (438 entries, 848 aliases, 116 `hate_speech`, 41 `mirrorable`, 0 collisions), `ProfanityPragmatics.lua` 7-context pragmatic router, `PsychopatzSocialNLU.lua`, `SocialActRegistry.lua`, `PsychopatzFeeling.lua`, unit tests + local commit (`61960b40`).
 - [x] **`L3`** (`psychopatzCore` -> `ProjectHoomans`): Anti-formulaic mixed mirrored/non-mirrored `Dialogue` pools (`social_profanity.lua`, `social.act.insult`, PH `conflict_and_reactions.lua`), `PsychopatzActorSocialServer.lua`, `DialogueQualityAudit_Matrix.lua` 4 canonical probes, PH `LocalResponse_SelectorContext` / `LocalResponse_Resolve` (`lastMirroredTurn` guard) / `Policy_IntentBranch` / `Input_Actions_Core` / client+server `HATE_SPEECH` & `insultSeverity` wiring + local commits (`3deaccd6`, `caa3f920`, PH `bfb7edc23`).
-- [x] **`L4`** (All 3 Repos): `eval_suites/profanity_and_insults.json` (16/16 = 100.0%, 0 OOD false positives), compact **Lexicons** tab in `convo_sandbox_gui.py`, full cross-repo Lua/Tier-0/DT (`dt_standalone` 26/26, `dt_expanded` 26/26)/`mp_server_file_guard`/Kahlua2/sandbox strict gates PASS.
+- [x] **`L4`** (All 3 Repos): `eval_suites/profanity_and_insults.json` (expanded to `30/30` = 100.0%, `458` entries / `894` aliases / `61` mirrorable), compact **Lexicons** tab in `convo_sandbox_gui.py`, plus `PragmaticRoles` + `PragmaticCoherency` expansions; reopened by independent audit (`6` runtime/wiring gaps; see `L5`).
+- [x] **`L5`** (`psychopatzCore` -> `ProjectHoomans`, `DynamicTrading` verification): Closed all 6 verified post-`L4` gaps:
+  1. Wired `COMPLAIN` (`social.act.complain` + `{slot.complaint_target}`), `INFORM:THIRD_PARTY`, `PROTEST`, and `REPORTED`/`HYPOTHETICAL` in `LocalResponse_Resolve.lua` + Core `social_profanity.lua` (zero `"Understood."` fallthrough).
+  2. Stamped `subject = "RECIPIENT"` on directed acts in `ProfanityPragmatics.lua` (`buildSocialIR`).
+  3. Forwarded `insultSeverity` from `Input_Actions_Social.lua` -> client -> server, applied severity-scaled `INSULT` deltas (`mild -3/-2`, `moderate -6/-4`, `severe -10/-7`), and wired `HATE_SPEECH` (`-14/-10` + instant `fedUp`/`hostileCutoff`/`closeConversation`) on PH server.
+  4. Passed `options` into all 3 `Pragmatics.AnnotateResult(text, ..., options)` call sites in `PsychopatzSemanticParser_Pipeline.lua` and wired `PragmaticCoherency.GroundContext` + `EvaluateRepairMomentum` into `LocalResponse_Resolve.lua` and `LocalResponse_SelectorContext.lua`.
+  5. Fixed `lastMirroredTurn` in `LocalResponse_Resolve.lua` to inspect `resp.text or resp.fallback`.
+  6. Split `ProfanityPragmatics.lua` (`326` LOC + `ProfanityPragmatics_Matchers.lua` `204` LOC) and `LexiconRegistry.lua` (`340` LOC + `LexiconRegistry_Audit.lua` `177` LOC); synced verified counts (`458` entries, `894` aliases, `116` `hate_speech`, `61` `mirrorable`, `30/30` profanity / `72/72` total NLU eval).
 
 ## Final Verification Notes
-- `compile_lexicon.py --all --check`: `OK (checked ProfanityLexicon_EN.lua, 438 entries, 0 collisions)`
-- `convo_sandbox.py --audit-lexicon all`: `OK (domains=1 entries=438 aliases=848 hate_speech=116 mirrorable=41 errors=0)`
-- `convo_sandbox.py --eval-nlu --suite profanity`: `16/16 passed (100.0%) | OOD false positives: 0/0`
+- `compile_lexicon.py --all --check`: `OK (checked ProfanityLexicon_EN.lua, 458 entries, 0 collisions)`
+- `convo_sandbox.py --audit-lexicon all`: `OK (domains=1 entries=458 aliases=894 hate_speech=116 mirrorable=61 errors=0)`
+- `convo_sandbox.py --eval-nlu --repo all`: `72/72 passed (100.0%) | OOD false positives: 0/4` (`profanity`: `30/30`)
 - `convo_sandbox.py --audit-all --audit-ui --audit-affordances --strict`: `UI Perspective Audit findings=0`
-- `psychopatzCore`: `social_conversation` `28/28 lua | tier0=18/18`
-- `ProjectHoomans`: `profanity_lexicon_routing` `1/1`, `mp_server_file_guard` `1/1`, `tier0=18/18`
-- `DynamicTrading`: `dt_standalone` `26/26 lua | tier0=18/18`, `dt_expanded` `26/26 lua | tier0=18/18`
-- `ProjectHoomans` pre-existing unrelated baseline failures observed outside Lexicon scope: `semantics_convo_engine_delta_test` (`AFFECTION_SAFE_LEAD` vs `INTENSIFIER` alias collision on `really`/`so`) and `semantics_convo_engine_india_test:662` (`really great seeing you again`).
+- `psychopatzCore` (`bfc244c6`): `social_conversation` `29/29 lua | tier0=18/18`
+- `ProjectHoomans`: `profanity_lexicon_routing` `1/1`, `tier0=18/18`
+- `DynamicTrading` (`9eb0e262`): `dt_standalone` `26/26 lua | tier0=18/18`, `dt_expanded` `26/26 lua | tier0=18/18`
+- `pz_verify.py --kahlua --severity WARNING`: `0 errors / 0 warnings` on every touched Lua file across `psychopatzCore` and `ProjectHoomans`.

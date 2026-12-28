@@ -40,6 +40,65 @@ local function hasVisibleRelationshipChange(delta)
         )
 end
 
+local INSULT_SEVERITY_DELTAS = {
+    mild = { approval = -3, respect = -2 },
+    moderate = { approval = -6, respect = -4 },
+    severe = { approval = -10, respect = -7 },
+}
+
+local function applyDirectSocialMutation(player, npcID, actorKey, requestID, speechAct, eventID, eventType, at, appDelta, respDelta, memType, isCutoff)
+    local rels = PNC.Relationships
+    if not rels or type(rels.ApplyEventMutation) ~= "function" then
+        return nil
+    end
+    local relBefore = type(rels.Get) == "function" and rels.Get(npcID, actorKey) or nil
+    local mut = {
+        eventID = eventID,
+        targetKey = actorKey,
+        occurredAt = at,
+        sourceSystem = "semantic_dialogue",
+        eventType = eventType,
+        memoryType = memType,
+        approvalDelta = appDelta,
+        respectDelta = respDelta,
+        familiarityDelta = 1,
+        hostilityDelta = isCutoff and 2 or 1,
+        saturationMax = isCutoff and 100 or 60,
+        decayPerDay = isCutoff and 0.04 or 0.12,
+        permanent = isCutoff == true,
+    }
+    local okMut = rels.ApplyEventMutation(npcID, actorKey, mut)
+    local relAfter = type(rels.Get) == "function" and rels.Get(npcID, actorKey) or nil
+    local beforeSummary = relBefore and relationshipSummary(relBefore, true, npcID) or nil
+    local afterSummary = relAfter and relationshipSummary(relAfter, true, npcID) or nil
+    local delta = relationshipDelta(beforeSummary, afterSummary)
+    if okMut == true and relAfter and type(sendRelationship) == "function" then
+        sendRelationship(player, npcID, requestID, eventID, eventType, {
+            relationshipBefore = relBefore,
+            relationshipAfter = relAfter,
+        })
+    end
+    return {
+        accepted = okMut == true,
+        authority = "server",
+        status = okMut == true and "applied" or "rejected",
+        reason = okMut == true and nil or "relationship_not_changed",
+        requestID = requestID,
+        npcID = npcID,
+        speechAct = speechAct,
+        eventID = eventID,
+        eventType = eventType,
+        relationshipBefore = beforeSummary,
+        relationshipAfter = afterSummary,
+        relationshipDelta = delta,
+        memoryRecorded = okMut == true,
+        visibleRelationshipChange = hasVisibleRelationshipChange(delta),
+        fedUp = isCutoff == true,
+        hostileCutoff = isCutoff == true,
+        closeConversation = isCutoff == true,
+    }
+end
+
 function H.ApplySocialEvent(context)
     context = type(context) == "table" and context or {}
     local player = context.player
@@ -58,6 +117,20 @@ function H.ApplySocialEvent(context)
         tostring(conversationID),
         tostring(requestID),
     }, ":")
+    if speechAct == "HATE_SPEECH" then
+        local directHate = applyDirectSocialMutation(
+            player, npcID, actorKey, requestID, speechAct, eventID, eventType, at,
+            -14, -10, "social_hate_speech", true
+        )
+        if directHate then return directHate end
+    elseif speechAct == "INSULT" and context.insultSeverity and INSULT_SEVERITY_DELTAS[string.lower(tostring(context.insultSeverity))] then
+        local d = INSULT_SEVERITY_DELTAS[string.lower(tostring(context.insultSeverity))]
+        local directIns = applyDirectSocialMutation(
+            player, npcID, actorKey, requestID, speechAct, eventID, eventType, at,
+            d.approval, d.respect, "social_insult", false
+        )
+        if directIns then return directIns end
+    end
     local processed = SocialEvents.Emit({
         id = eventID,
         type = eventType,

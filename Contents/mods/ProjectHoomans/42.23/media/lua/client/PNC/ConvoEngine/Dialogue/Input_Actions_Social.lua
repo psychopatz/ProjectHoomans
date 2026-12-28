@@ -40,6 +40,8 @@ return function(Input, Internal, Support)
         local viewCtx = view and view.spec and view.spec.context or nil
         local offerEventRef = context.offerEventRef
             or (type(viewCtx) == "table" and viewCtx.offerEventRef or nil)
+        local rawSev = ir and ir.slots and ir.slots.insultSeverity or nil
+        local insultSeverity = type(rawSev) == "table" and rawSev.value or rawSev
         accepted, reason, details = submit({
             npcID = context.npcID,
             requestID = context.requestID,
@@ -47,6 +49,7 @@ return function(Input, Internal, Support)
             conversationToken = context.conversationToken,
             speechAct = speechAct,
             offerEventRef = offerEventRef,
+            insultSeverity = (type(insultSeverity) == "string" and insultSeverity ~= "") and insultSeverity or nil,
         }, context)
         -- Mirror cadence locally ONLY on pure remote MP clients; in SP the server
         -- shares SocialCadence._buckets and already records once in ApplyAffectionSocialEvent.

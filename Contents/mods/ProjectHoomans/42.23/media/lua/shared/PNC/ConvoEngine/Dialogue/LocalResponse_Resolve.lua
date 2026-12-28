@@ -604,6 +604,11 @@ function Response.Resolve(ir, state, context, branch)
             if type(s) == "table" then return s.value end
             return s
         end
+        local Coherency = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.PragmaticCoherency or nil
+        if Coherency and type(Coherency.GroundContext) == "function" then
+            Coherency.GroundContext(ir, context)
+        end
         local insultKind = slotVal(slots.insultKind)
         local insultForm = slotVal(slots.insultForm)
         local insultSeverity = slotVal(slots.insultSeverity)
@@ -611,7 +616,9 @@ function Response.Resolve(ir, state, context, branch)
         local insultTerm = slotVal(slots.insultTerm)
         local prevMirrored = (state and state.lastMirroredTurn == true) or false
         local isHate = (ir.speechAct == "HATE_SPEECH" or insultKind == "hate_speech")
-        local allowMirror = (not isHate) and insultMirrorable and (hostilityCount < 1) and (not prevMirrored)
+        local realityMismatch = ir and ir.socialContext and ir.socialContext.realityMismatch or nil
+        local allowMirror = (not isHate) and (realityMismatch == nil) and insultMirrorable
+            and (hostilityCount < 1) and (not prevMirrored)
             and type(insultTerm) == "string" and insultTerm ~= ""
         local poolID = isHate and "social.act.hate_speech"
             or (ir.speechAct == "INSULT" and "social.act.insult" or "semantic.hostile_remark")
@@ -623,13 +630,20 @@ function Response.Resolve(ir, state, context, branch)
             insultKind = insultKind,
             insultSeverity = insultSeverity,
             insultMirrorable = allowMirror,
+            realityMismatch = realityMismatch,
             ["slot.insult_term"] = allowMirror and insultTerm or nil,
         }
         local resp = catalogResponse(poolID, ir, state, context, extraArgs)
         if state then
-            local echoed = allowMirror and type(resp) == "table" and type(resp.text) == "string"
-                and string.find(string.lower(resp.text), string.lower(insultTerm), 1, true) ~= nil
+            local replyText = type(resp) == "table" and (resp.text or resp.fallback) or nil
+            local echoed = allowMirror and type(replyText) == "string"
+                and string.find(string.lower(replyText), string.lower(insultTerm), 1, true) ~= nil
             state.lastMirroredTurn = echoed == true
+        end
+        if isHate and type(resp) == "table" then
+            resp.fedUp = true
+            resp.hostileCutoff = true
+            resp.closeConversation = true
         end
         return resp
     end
@@ -638,6 +652,49 @@ function Response.Resolve(ir, state, context, branch)
         return catalogResponse("social.act.swear_vent", ir, state, context, {
             speechAct = "SWEAR_VENT",
         })
+    end
+    if ir and (ir.speechAct == "COMPLAIN" or ir.intent == "COMPLAIN") then
+        if state then state.lastMirroredTurn = false end
+        local Coherency = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.PragmaticCoherency or nil
+        if Coherency and type(Coherency.GroundContext) == "function" then
+            Coherency.GroundContext(ir, context)
+        end
+        local slots = ir.slots or {}
+        local rawTarget = slots.complaintTarget
+        local cTarget = type(rawTarget) == "table" and rawTarget.value or rawTarget
+        local sc = ir.socialContext or {}
+        return catalogResponse("social.act.complain", ir, state, context, {
+            speechAct = "COMPLAIN",
+            realityMismatch = sc.realityMismatch,
+            factuality = sc.factuality,
+            ["slot.complaint_target"] = (type(cTarget) == "string" and cTarget ~= "") and cTarget or nil,
+        })
+    end
+    if ir and (ir.speechAct == "INFORM" or ir.intent == "INFORM") then
+        local sc = type(ir.socialContext) == "table" and ir.socialContext or {}
+        if ir.subject == "THIRD_PARTY" or sc.reportedSpeech == true or sc.hypothetical == true then
+            if state then state.lastMirroredTurn = false end
+            return catalogResponse("social.act.third_party_remark", ir, state, context, {
+                speechAct = "INFORM",
+                factuality = sc.factuality,
+            })
+        end
+    end
+    if ir and (ir.speechAct == "APOLOGIZE" or ir.intent == "APOLOGIZE") then
+        if state then state.lastMirroredTurn = false end
+        local Coherency = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.PragmaticCoherency or nil
+        local guarded = false
+        if Coherency and type(Coherency.EvaluateRepairMomentum) == "function" then
+            guarded = Coherency.EvaluateRepairMomentum(ir, state) == true
+        end
+        if guarded then
+            return catalogResponse("social.act.apologize", ir, state, context, {
+                speechAct = "APOLOGIZE",
+                repairGuarded = true,
+            })
+        end
     end
     if branch == "SELF_REFLECTION_RECEIVED" then
         return catalogResponse(

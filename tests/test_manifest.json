@@ -417,6 +417,7 @@
     "Dialogue": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "DialogueFlow": [
@@ -3365,6 +3366,12 @@
     ],
     "shellFallSound, ": [
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
+    ],
+    "social_acts": [
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
+    ],
+    "social_profanity": [
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
     ],
     "stack, 3, ": [
       "tests/domains/companion_orders/companion_orders_charlie_test.lua"
@@ -9486,6 +9493,13 @@
         "end": 1818
       }
     ],
+    "resolve_routes_complain_third_party_protest_reported_and_last_mirrored": [
+      {
+        "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+        "start": 68,
+        "end": 101
+      }
+    ],
     "respects_perception_los_hiding_and_never_demands_zero_dollars": [
       {
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
@@ -9661,11 +9675,18 @@
         "end": 292
       }
     ],
+    "selector_context_forwards_coherency_flags": [
+      {
+        "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+        "start": 103,
+        "end": 115
+      }
+    ],
     "selector_context_forwards_insult_primitives_and_slur_guard": [
       {
         "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
         "start": 30,
-        "end": 64
+        "end": 66
       }
     ],
     "self_registering_presentation_animations_and_scenes": [

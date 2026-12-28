@@ -158,6 +158,9 @@ local function selectorContext(ir, state, context)
         insultSeverity = ir and ir.slots and (type(ir.slots.insultSeverity) == "table" and ir.slots.insultSeverity.value or ir.slots.insultSeverity) or nil,
         insultMirrorable = (ir and ir.slots and (type(ir.slots.insultMirrorable) == "table" and ir.slots.insultMirrorable.value or ir.slots.insultMirrorable) == true
             and ((type(ir.slots.insultKind) == "table" and ir.slots.insultKind.value or ir.slots.insultKind) ~= "hate_speech")) or false,
+        realityMismatch = ir and ir.socialContext and ir.socialContext.realityMismatch or nil,
+        factuality = ir and ir.socialContext and ir.socialContext.factuality or nil,
+        repairGuarded = ir and ir.socialContext and ir.socialContext.repairGuarded == true or false,
         lastMirroredTurn = state and state.lastMirroredTurn == true or false,
         lastSpeechAct = lastSpeechAct,
         socialRole = context.socialRole or social.role,
