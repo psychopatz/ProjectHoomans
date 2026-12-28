@@ -110,6 +110,22 @@ local function activeSafety(session, timestamp)
     if session.playerBody ~= nil then
         local playerReason = invalidPlayer(session.playerBody)
         if playerReason then return false, playerReason end
+        if not isCarrySession(session) and type(session.origin) == "table" then
+            local oz = tonumber(session.origin.z) or 0
+            local ox = tonumber(session.origin.x)
+            local oy = tonumber(session.origin.y)
+            local pz = session.playerBody.getZ and tonumber(session.playerBody:getZ()) or oz
+            if math.abs(pz - oz) >= 1 then
+                return false, "actor_floor_changed:player"
+            end
+            if ox and oy and session.playerBody.getX and session.playerBody.getY then
+                local dx = (tonumber(session.playerBody:getX()) or ox) - ox
+                local dy = (tonumber(session.playerBody:getY()) or oy) - oy
+                if (dx * dx + dy * dy) > 36.0 then
+                    return false, "actor_teleported:player"
+                end
+            end
+        end
     end
     if session.playerBody == nil and hasAbstractCoMoveCoupling(session) then
         local allAbstract = true

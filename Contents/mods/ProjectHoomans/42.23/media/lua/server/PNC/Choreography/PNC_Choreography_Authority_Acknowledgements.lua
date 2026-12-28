@@ -54,10 +54,13 @@ local function handlePlayerAcknowledgement(player, session, args, action)
         end
         local actorID, actor = Internal.localActor(session)
         if not actor then return false, "player_actor_missing" end
+        local baseTol = tonumber(session.plan.arrivalTolerance)
+            or tonumber(session.plan.tolerance) or 0.45
+        local verifyTol = math.max(baseTol, 0.90)
         if not Anchors.IsAt(
             session.playerBody,
             actor.target,
-            session.plan.arrivalTolerance or session.plan.tolerance
+            verifyTol
         ) then
             return false, "player_arrival_not_verified"
         end

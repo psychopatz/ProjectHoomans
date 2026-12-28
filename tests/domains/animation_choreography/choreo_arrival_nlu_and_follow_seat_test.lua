@@ -363,6 +363,25 @@ T.suite("animation_choreography.choreo_arrival_nlu_and_follow_seat", function()
         T.equal(ok0, false, "dwell starts at t=10000")
         local ok1 = Policy.CanFollowStartRelax(rtFollower, 11500)
         T.equal(ok1, true, "seated owner shortens follower dwell to ~1s")
+
+        -- 8. Unified mutual-exclusion: puppet-owned follower cannot start follow-seat
+        rtFollower.runtime.choreographyOverride = { sessionId = "sess_lock" }
+        if PNC.ActorControl and type(PNC.ActorControl.IsPuppetOwned) == "function" then
+            local okLocked, lockReason = Policy.CanFollowStartRelax(rtFollower, 12000)
+            T.equal(okLocked, false)
+            T.equal(lockReason, "puppet_owned")
+        end
+        rtFollower.runtime.choreographyOverride = nil
+
+        -- 9. VisualSync.HasActiveForBody reports tracked spectator bodies
+        local VisualSync = require("PNC/Choreography/PNC_Choreography_Client_VisualSync")
+        local specBody = { id = "spec_body" }
+        VisualSync.Active = { s_spec = { actors = { a1 = { _body = specBody } } } }
+        VisualSync.ActiveCount = 1
+        T.equal(VisualSync.HasActiveForBody(specBody), true, "VisualSync tracks active spectator body")
+        T.equal(VisualSync.HasActiveForBody({}), false, "VisualSync ignores untracked body")
+        VisualSync.Reset()
+
         _G.getSpecificPlayer = origGetPlayer
     end)
 end)

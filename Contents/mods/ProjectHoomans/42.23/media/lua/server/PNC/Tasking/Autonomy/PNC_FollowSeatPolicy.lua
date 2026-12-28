@@ -79,6 +79,10 @@ local function resolveOwner(record)
         local owner = PNC.BehaviorCommon.GetOwner(record)
         if owner then return owner end
     end
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if role and type(role.HasRemoteClients) == "function" and role.HasRemoteClients() == true then
+        return nil
+    end
     if type(getSpecificPlayer) == "function" then
         return getSpecificPlayer(0)
     end
@@ -194,6 +198,11 @@ end
 function Policy.CanFollowStartRelax(record, at)
     if not Policy.IsFollowing(record) then return true, nil end
     at = nowMs(at)
+    if PNC.ActorControl and type(PNC.ActorControl.IsPuppetOwned) == "function"
+        and PNC.ActorControl.IsPuppetOwned(record) == true
+    then
+        return false, "puppet_owned"
+    end
     if isCombatActive(record) then return false, "combat" end
     local owner = resolveOwner(record)
     if not owner then return false, "owner_missing" end

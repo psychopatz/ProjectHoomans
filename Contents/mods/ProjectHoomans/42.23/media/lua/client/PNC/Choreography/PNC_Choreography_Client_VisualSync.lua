@@ -179,6 +179,29 @@ local function cleanupScene(scene)
     end
 end
 
+local VISUAL_SYNC_TTL_MS = 20000
+
+local function visualSyncNowMs()
+    local core = PNC and PNC.Core or nil
+    if core and type(core.Now) == "function" then
+        return tonumber(core.Now()) or 0
+    end
+    if type(getTimeInMillis) == "function" then
+        return tonumber(getTimeInMillis()) or 0
+    end
+    return 0
+end
+
+function VisualSync.HasActiveForBody(body)
+    if not body or VisualSync.ActiveCount <= 0 then return false end
+    for _, scene in pairs(VisualSync.Active) do
+        for _, entry in pairs(scene.actors or {}) do
+            if entry._body == body then return true end
+        end
+    end
+    return false
+end
+
 local function recountActive()
     local count = 0
     for _, _ in pairs(VisualSync.Active) do
@@ -257,6 +280,7 @@ function VisualSync.Receive(payload)
         beatIndex = tonumber(payload.b) or 1,
         tetherActive = payload.t == true,
         disableCollision = payload.c == true,
+        receivedAt = visualSyncNowMs(),
         actors = actors,
     }
     recountActive()
@@ -267,56 +291,89 @@ function VisualSync.Pump()
     if VisualSync.ActiveCount <= 0 then return 0 end
     if not isClientOnlyRuntime() then return 0 end
     local updated = 0
+    local now = visualSyncNowMs()
+    local expiredSessions = nil
     for sessionId, scene in pairs(VisualSync.Active) do
-        local actors = scene.actors or {}
-        -- Pass 1: resolve bodies and sample each untethered leader's movement
-        -- once per tick so tethered followers read the same moving boolean.
-        for _, entry in pairs(actors) do
-            local body = resolveBody(entry)
-            if body and not entry.l then
-                entry._moving = detectBodyMoving(body, entry)
+        local receivedAt = tonumber(scene.receivedAt) or 0
+        if scene.tetherActive ~= true
+            and receivedAt > 0 and now > 0
+            and (now - receivedAt) >= VISUAL_SYNC_TTL_MS
+        then
+            expiredSessions = expiredSessions or {}
+            expiredSessions[#expiredSessions + 1] = sessionId
+        else
+            local actors = scene.actors or {}
+            local anyAliveBody = false
+            -- Pass 1: resolve bodies and sample each untethered leader's movement
+            -- once per tick so tethered followers read the same moving boolean.
+            for _, entry in pairs(actors) do
+                local body = resolveBody(entry)
+                if body and not (body.isDead and body:isDead() == true) then
+                    anyAliveBody = true
+                    if not entry.l then
+                        entry._moving = detectBodyMoving(body, entry)
+                    end
+                end
+            end
+            if not anyAliveBody and receivedAt > 0 and now > 0 and (now - receivedAt) >= 2000 then
+                expiredSessions = expiredSessions or {}
+                expiredSessions[#expiredSessions + 1] = sessionId
+            else
+                -- Pass 2: apply AnimVars and client-side visual tether lockstep.
+                for _, entry in pairs(actors) do
+                    local body = entry._body
+                    if body and not (body.isDead and body:isDead() == true)
+                        and not isLocallyOwnedPlayer(body, sessionId)
+                    then
+                        local leaderEntry = entry.l and actors[entry.l] or nil
+                        local refBody = leaderEntry and leaderEntry._body or body
+                        local moving
+                        if leaderEntry then
+                            moving = leaderEntry._moving == true
+                        else
+                            moving = entry._moving == true
+                        end
+                        if not entry._applied then
+                            AnimDriver.ApplyAnimVars(body, {
+                                style = entry.st,
+                                role = entry.r,
+                                phase = entry.ph,
+                            }, {
+                                phase = entry.ph,
+                                moving = moving,
+                                progress = 0,
+                            })
+                            entry._applied = true
+                        else
+                            AnimDriver.UpdateAnimVars(body, nil, moving)
+                        end
+                        if scene.disableCollision and body.setCollidable
+                            and not entry._collisionDisabled
+                        then
+                            body:setCollidable(false)
+                            entry._collisionDisabled = true
+                        end
+                        if scene.tetherActive and entry.coupling and refBody
+                            and refBody ~= body
+                        then
+                            Tether.ApplyBody(body, refBody, entry.coupling)
+                        end
+                        updated = updated + 1
+                    end
+                end
             end
         end
-        -- Pass 2: apply AnimVars and client-side visual tether lockstep.
-        for _, entry in pairs(actors) do
-            local body = entry._body
-            if body and not isLocallyOwnedPlayer(body, sessionId) then
-                local leaderEntry = entry.l and actors[entry.l] or nil
-                local refBody = leaderEntry and leaderEntry._body or body
-                local moving
-                if leaderEntry then
-                    moving = leaderEntry._moving == true
-                else
-                    moving = entry._moving == true
-                end
-                if not entry._applied then
-                    AnimDriver.ApplyAnimVars(body, {
-                        style = entry.st,
-                        role = entry.r,
-                        phase = entry.ph,
-                    }, {
-                        phase = entry.ph,
-                        moving = moving,
-                        progress = 0,
-                    })
-                    entry._applied = true
-                else
-                    AnimDriver.UpdateAnimVars(body, nil, moving)
-                end
-                if scene.disableCollision and body.setCollidable
-                    and not entry._collisionDisabled
-                then
-                    body:setCollidable(false)
-                    entry._collisionDisabled = true
-                end
-                if scene.tetherActive and entry.coupling and refBody
-                    and refBody ~= body
-                then
-                    Tether.ApplyBody(body, refBody, entry.coupling)
-                end
-                updated = updated + 1
+    end
+    if expiredSessions then
+        for i = 1, #expiredSessions do
+            local sid = expiredSessions[i]
+            local sc = VisualSync.Active[sid]
+            if sc then
+                cleanupScene(sc)
+                VisualSync.Active[sid] = nil
             end
         end
+        recountActive()
     end
     return updated
 end

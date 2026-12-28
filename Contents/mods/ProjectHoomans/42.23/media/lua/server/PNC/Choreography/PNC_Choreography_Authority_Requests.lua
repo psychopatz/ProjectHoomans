@@ -181,18 +181,42 @@ local function isGameplaySocialStartPermitted(player, args, action)
     return permitted
 end
 
+local REQUEST_COOLDOWNS_MS = {
+    start = 500,
+    preflight = 300,
+}
+Authority._lastRequestAt = Authority._lastRequestAt or {}
+
+local function isRateLimited(ownerID, action)
+    local cooldown = REQUEST_COOLDOWNS_MS[action]
+    if not cooldown then return false end
+    local now = Internal.now and tonumber(Internal.now()) or 0
+    if now <= 0 then return false end
+    local key = tostring(ownerID) .. ":" .. tostring(action)
+    local lastAt = tonumber(Authority._lastRequestAt[key]) or 0
+    if lastAt > 0 and (now - lastAt) < cooldown then
+        return true
+    end
+    Authority._lastRequestAt[key] = now
+    return false
+end
+
 function Authority.HandleRequest(player, args)
     args = type(args) == "table" and args or {}
     local id = Internal.ownerID(player)
     local session = Authority.ByOwner[id]
     local action = tostring(args.action or "")
+    local debugPermitted = Internal.debugAllowed(player)
+    if not debugPermitted and isRateLimited(id, action) then
+        return false, "choreography_rate_limited"
+    end
     local gameplayStart = isGameplaySocialStartPermitted(player, args, action)
     local gameplayPermitted = gameplayStart
         or (session ~= nil
             and session.gameplayOwned == true
             and session.ownerPlayer == player
             and (Internal.isPlayerAcknowledgement(action) or action == "stop"))
-    if not Internal.debugAllowed(player) and not gameplayPermitted then
+    if not debugPermitted and not gameplayPermitted then
         Internal.sendError(player, "debug_not_authorized", session)
         return false, "debug_not_authorized"
     end
