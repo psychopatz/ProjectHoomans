@@ -2688,10 +2688,10 @@ T.suite("tasking_work.tasking_work_alpha", function()
         T.truthy(draft, "builder did not load the default draft")
         T.falsy(Model.GetSelectedActorID(),
             "builder should open without an implicitly selected actor")
-        T.equal(draft.actors.actor_1.kind, "local_player",
-            "default player/NPC scene should use an explicit player actor slot")
-        T.equal(draft.actors.actor_2.kind, "nearby_live_npc",
-            "default player/NPC scene should use an explicit NPC actor slot")
+        T.equal(draft.actors.actor_1.kind, nil,
+            "default actor-agnostic scene should keep actor 1 kind=nil")
+        T.equal(draft.actors.actor_2.kind, nil,
+            "default actor-agnostic scene should keep actor 2 kind=nil")
 
         Model.SetPlayerSource("player")
         Model.SetPlayerQuery("RemoveBush")
@@ -2759,9 +2759,11 @@ T.suite("tasking_work.tasking_work_alpha", function()
         local schemaOK, runtimeReason, normalized = Model.GetValidation()
         T.truthy(schemaOK, "builder draft failed schema validation: " .. tostring(runtimeReason))
         T.falsy(runtimeReason, "default builder choices lost runtime approval")
-        T.equal(normalized.beats[1].tracks.actor_1.action,
+        local normTrack1 = PNC.Choreography.Blueprints.GetTrack(normalized.beats[1], "actor_1", "local_player")
+        local normTrack2 = PNC.Choreography.Blueprints.GetTrack(normalized.beats[1], "actor_2", "nearby_live_npc")
+        T.equal(normTrack1 and normTrack1.action,
             "RemoveBush", "normalized player route changed")
-        T.equal(normalized.beats[1].tracks.actor_2.bump,
+        T.equal(normTrack2 and normTrack2.bump,
             "PNC_WaveHi", "normalized NPC route changed")
         local sceneRows = Model.GetActorRows()
         local boundSceneRow

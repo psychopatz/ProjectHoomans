@@ -304,11 +304,11 @@ T.suite("carry.carry_incapacitated", function()
 
         local Auth = PNC.Choreography.Authority
         local ok1, s1 = Auth.StartAutonomousSession({
-            blueprintId = "carry_npc.shoulder",
+            blueprintId = "carry.shoulder",
             actors = { actor_1 = "npc_c1", actor_2 = "npc_p1" },
         })
         local ok2, s2 = Auth.StartAutonomousSession({
-            blueprintId = "carry_npc.princess",
+            blueprintId = "carry.princess",
             actors = { actor_1 = "npc_c2", actor_2 = "npc_p2" },
         })
         T.truthy(ok1 and type(s1) == "table", "first autonomous session started")

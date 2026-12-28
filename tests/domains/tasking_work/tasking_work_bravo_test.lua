@@ -166,18 +166,14 @@ T.suite("tasking_work.tasking_work_bravo", function()
                 spec.id .. " preserves groundedCheck=" .. tostring(spec.grounded))
             local track = Blueprints.GetTrack(bp.beats[2], "actor_1", "local_player")
             T.equal(track.style, spec.style, spec.id .. " uses native PNC_AnimStyle")
+            T.equal(bp.actors.actor_1.kind, nil, spec.id .. " carrier is actor-agnostic (kind=nil)")
+            T.equal(bp.actors.actor_2.kind, nil, spec.id .. " partner uses allowedKinds (kind=nil)")
             T.equal(bp.actors.actor_2.stationary, true, spec.id .. " holds target NPC stationary")
             T.equal(bp.anchorFrame.originActor, "actor_2", spec.id .. " anchors on target actor_2")
+            T.equal(bp.anchorFrame.orientation, "lead_facing", spec.id .. " uses lead_facing orientation")
 
-            local npcID = string.gsub(spec.id, "^carry%.", "carry_npc.")
-            local npcBp = Blueprints.Get(npcID)
-            T.truthy(npcBp, npcID .. " NPC-to-NPC blueprint is registered")
-            local npcValid, npcReason = Blueprints.ValidateRuntime(npcBp)
-            T.equal(npcValid, true, npcID .. " passes ValidateRuntime: " .. tostring(npcReason))
-            T.equal(npcBp.actors.actor_1.kind, "nearby_live_npc", npcID .. " carrier is nearby_live_npc")
-            T.equal(npcBp.actors.actor_2.kind, "nearby_live_npc", npcID .. " partner is nearby_live_npc")
-            T.equal(npcBp.actors.actor_2.stationary, true, npcID .. " holds target NPC stationary")
-            T.equal(npcBp.anchorFrame.originActor, "actor_2", npcID .. " anchors on target actor_2")
+            local legacyNpcID = string.gsub(spec.id, "^carry%.", "carry_npc.")
+            T.equal(Blueprints.Get(legacyNpcID), nil, legacyNpcID .. " duplicate blueprint is removed")
         end
 
         -- Verify AnimationDriver drives canonical PNC_Anim* variables cleanly.
@@ -387,7 +383,7 @@ T.suite("tasking_work.tasking_work_bravo", function()
             "PNC/Core/Choreography/PNC_Choreography_Anchors.lua")
 
         local kissBlueprint = {
-            id = "social.kiss_player_npc",
+            id = "social.kiss",
             actors = {
                 actor_1 = { anchor = "a1" },
                 actor_2 = { anchor = "a2" },
@@ -771,31 +767,29 @@ T.suite("tasking_work.tasking_work_bravo", function()
         )
 
         local Opera = PNC.Choreography
-        local playerNPCKiss = Opera.GetBlueprint("social.kiss_player_npc")
-        T.truthy(playerNPCKiss, "dedicated player/NPC kiss blueprint missing")
-        T.equal(playerNPCKiss.actors.actor_1.kind, "local_player",
-            "player/NPC scene did not fix actor 1 to the player route")
-        T.equal(playerNPCKiss.actors.actor_2.kind, "nearby_live_npc",
-            "player/NPC scene did not fix actor 2 to the NPC route")
-        T.equal(playerNPCKiss.beats[1].tracks.actor_1.route, "anim_vars",
+        local socialKiss = Opera.GetBlueprint("social.kiss")
+        T.truthy(socialKiss, "actor-agnostic social.kiss blueprint missing")
+        T.equal(socialKiss.actors.actor_1.kind, nil,
+            "social.kiss actor 1 should be actor-agnostic (kind=nil)")
+        T.equal(socialKiss.actors.actor_2.kind, nil,
+            "social.kiss actor 2 should be actor-agnostic (kind=nil)")
+        local kissTrack1 = Opera.Blueprints.GetTrack(socialKiss.beats[1], "actor_1", "local_player")
+        local kissTrack2 = Opera.Blueprints.GetTrack(socialKiss.beats[1], "actor_2", "nearby_live_npc")
+        T.equal(kissTrack1 and kissTrack1.route, "anim_vars",
             "social player beat did not use the native anim_vars route")
-        T.equal(playerNPCKiss.beats[1].tracks.actor_1.style, "social_kiss",
+        T.equal(kissTrack1 and kissTrack1.style, "social_kiss",
             "social player beat did not use the social_kiss style")
-        T.equal(playerNPCKiss.beats[1].tracks.actor_2.route, "anim_vars",
+        T.equal(kissTrack2 and kissTrack2.route, "anim_vars",
             "social NPC beat did not use the native anim_vars route")
-        T.equal(playerNPCKiss.beats[1].tracks.actor_2.style, "social_kiss",
+        T.equal(kissTrack2 and kissTrack2.style, "social_kiss",
             "social NPC beat did not use the social_kiss style")
-        T.truthy(Opera.Blueprints.ValidateRuntime(playerNPCKiss),
-            "dedicated player/NPC kiss blueprint failed runtime policy")
-        local npcNPCKiss = Opera.GetBlueprint("social.kiss_npc_npc")
-        T.truthy(npcNPCKiss, "dedicated NPC/NPC kiss blueprint missing")
-        T.equal(npcNPCKiss.actors.actor_1.kind, "nearby_live_npc",
-            "NPC/NPC scene did not fix actor 1 to NPC")
-        T.equal(npcNPCKiss.actors.actor_2.kind, "nearby_live_npc",
-            "NPC/NPC scene did not fix actor 2 to NPC")
-        T.truthy(Opera.Blueprints.ValidateRuntime(npcNPCKiss),
-            "dedicated NPC/NPC kiss blueprint failed runtime policy")
-        local closePlan = Opera.Anchors.BuildPlan(npcNPCKiss, player)
+        T.truthy(Opera.Blueprints.ValidateRuntime(socialKiss),
+            "actor-agnostic social.kiss blueprint failed runtime policy")
+        T.equal(Opera.GetBlueprint("social.kiss_player_npc"), nil,
+            "legacy social.kiss_player_npc duplicate must not exist")
+        T.equal(Opera.GetBlueprint("social.kiss_npc_npc"), nil,
+            "legacy social.kiss_npc_npc duplicate must not exist")
+        local closePlan = Opera.Anchors.BuildPlan(socialKiss, player)
         T.truthy(closePlan, "dedicated kiss anchor plan failed")
         local firstClose = closePlan.actors.actor_1
         local secondClose = closePlan.actors.actor_2
@@ -1247,11 +1241,11 @@ T.suite("tasking_work.tasking_work_bravo", function()
         T.falsy(PNC.ChoreographyDebugModel, "storage loaded editor state")
         T.falsy(PNC.Choreography.Client, "storage loaded playback client")
         local Blueprints = PNC.Choreography.Blueprints
-        local definition = Blueprints.Get("social.kiss_player_npc")
+        local definition = Blueprints.Get("social.kiss")
         T.truthy(definition, "built-in schema fixture missing")
         local ok, name, normalized = Storage.Save(definition)
         T.truthy(ok, name)
-        T.equal(name, "social.kiss_player_npc.txt")
+        T.equal(name, "social.kiss.txt")
         T.equal(entries[name].definitionType, "opera")
         T.equal(entries[name].definitionId, definition.id)
         local Json = require "PsychopatzCore/Serialization/PsychopatzJson"

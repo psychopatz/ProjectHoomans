@@ -14,7 +14,7 @@ Model.Internal = Internal
 local State = Model.State or {}
 Model.State = State
 
-State.blueprintID = State.blueprintID or "social.kiss_player_npc"
+State.blueprintID = State.blueprintID or "social.kiss"
 State.drafts = State.drafts or {}
 State.bases = State.bases or {}
 State.dirtyByID = State.dirtyByID or {}
@@ -87,7 +87,7 @@ end
 
 local function currentDraft()
     loadPersistentBlueprints()
-    local id = tostring(State.blueprintID or "social.kiss_player_npc")
+    local id = tostring(State.blueprintID or "social.kiss")
     local blueprints = Internal.Blueprints
     if not State.drafts[id] then
         local blueprint = blueprints and blueprints.Get(id) or nil

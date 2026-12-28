@@ -23,32 +23,24 @@ local function operaCarryTrack(style, role, phase, clip)
     }
 end
 
-local function registerCarryVariant(spec, isNPCCarrier)
+local function registerCarryBlueprint(spec)
     local style = spec.style
-    local idPrefix = isNPCCarrier and "carry_npc." or "carry."
-    local labelPrefix = isNPCCarrier and "NPC Carry: " or "Carry: "
-    local carrierKind = isNPCCarrier and "nearby_live_npc" or "local_player"
-    local carrierAllowed = isNPCCarrier
-        and { "nearby_live_npc" }
-        or { "local_player" }
-    Registry.Register(idPrefix .. style, {
-        id = idPrefix .. style,
+    Registry.Register("carry." .. style, {
+        id = "carry." .. style,
         version = 3,
         definitionType = "opera",
         sceneType = "pnc_carry_" .. style,
-        label = labelPrefix .. spec.label,
+        label = "Carry: " .. spec.label,
         description = spec.description,
         actors = {
             actor_1 = {
-                kind = carrierKind,
-                allowedKinds = carrierAllowed,
+                allowedKinds = { "local_player", "nearby_live_npc" },
                 required = true,
                 anchor = "carrier",
-                label = isNPCCarrier and "Carrier NPC" or "Carrier",
+                label = "Carrier",
                 allowedInitialStates = { "standing" },
             },
             actor_2 = {
-                kind = "nearby_live_npc",
                 allowedKinds = { "nearby_live_npc" },
                 required = true,
                 anchor = "passenger",
@@ -73,7 +65,7 @@ local function registerCarryVariant(spec, isNPCCarrier)
         anchorFrame = {
             origin = "target_actor",
             originActor = "actor_2",
-            orientation = "player_facing",
+            orientation = "lead_facing",
             tolerance = 0.85,
             allowOverlap = true,
             searchRadius = 3,
@@ -147,11 +139,6 @@ local function registerCarryVariant(spec, isNPCCarrier)
             gapMs = 0,
         },
     })
-end
-
-local function registerCarryBlueprint(spec)
-    registerCarryVariant(spec, false)
-    registerCarryVariant(spec, true)
 end
 
 registerCarryBlueprint({

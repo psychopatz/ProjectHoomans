@@ -252,6 +252,45 @@ function Composer.BuildContext(
         return state.conversationHistory[npcID][tostring(subjectID or "")]
     end
     context.actorConversationContext = ActorConversationContext.Build(context)
+    local acc = type(context.actorConversationContext) == "table" and context.actorConversationContext or nil
+    local rawFeeling = acc and acc.feeling or nil
+    local flatFeeling = type(rawFeeling) == "table"
+        and (rawFeeling.current or rawFeeling.primary or rawFeeling.feeling)
+        or (type(rawFeeling) == "string" and rawFeeling or nil)
+    local flatIntensity = (acc and acc.feelingIntensity)
+        or (type(rawFeeling) == "table" and (rawFeeling.intensity or rawFeeling.feelingIntensity))
+        or nil
+    local flatFamily = (acc and acc.feelingFamily)
+        or (type(rawFeeling) == "table" and (rawFeeling.family or rawFeeling.feelingFamily))
+        or nil
+    if not flatFeeling then
+        local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
+        if Feeling and type(Feeling.Resolve) == "function" then
+            local okF, resolved = pcall(Feeling.Resolve, record, {
+                actorID = npcID,
+                relationship = relationship,
+                approval = relationship and relationship.approval,
+                respect = relationship and relationship.respect,
+                familiarity = relationship and relationship.familiarity,
+                relationshipState = relationshipID or (relationship and relationship.state),
+                worldAgeHours = at,
+            })
+            if okF and type(resolved) == "table" then
+                flatFeeling = resolved.feeling or resolved.current or resolved.primary
+                flatIntensity = resolved.feelingIntensity or resolved.intensity
+                flatFamily = resolved.feelingFamily or resolved.family
+            end
+        end
+    end
+    if flatFeeling and not flatFamily then
+        local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
+        if Feeling and type(Feeling.FamilyOf) == "function" then
+            flatFamily = Feeling.FamilyOf(flatFeeling)
+        end
+    end
+    context.feeling = flatFeeling or "calm"
+    context.feelingIntensity = flatIntensity or "mild"
+    context.feelingFamily = flatFamily or "baseline"
     return context
 end
 

@@ -161,7 +161,7 @@ local acquireAndStartSession
 local function startSession(player, args, previewOnly)
     args = type(args) == "table" and args or {}
     previewOnly = previewOnly == true
-    local blueprintID = tostring(args.blueprintId or "social.kiss_player_npc")
+    local blueprintID = tostring(args.blueprintId or "social.kiss")
     local blueprint, blueprintReason = resolveBlueprint(args)
     local current = Authority.ByOwner[ownerID(player)]
     local reason
@@ -265,6 +265,11 @@ local function startSession(player, args, previewOnly)
     local planOptions = nil
     local originActorID = blueprint.anchorFrame
         and blueprint.anchorFrame.originActor or nil
+    if not originActorID and blueprint.anchorFrame
+        and blueprint.anchorFrame.origin == "lead_actor"
+    then
+        originActorID = "actor_1"
+    end
     if originActorID and resolvedActors[originActorID]
         and resolvedActors[originActorID].body
     then

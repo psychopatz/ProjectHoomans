@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>PNC_Emo_SadV1</m_Name>
+	<m_AnimName>PC_SadSigh</m_AnimName>
+	<m_Priority>100</m_Priority>
+	<m_ConditionPriority>1000</m_ConditionPriority>
+	<m_Looped>false</m_Looped>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_SpeedScale>1.00</m_SpeedScale>
+	<m_BlendTime>0.15</m_BlendTime>
+	<m_maxTorsoTwist>0.0</m_maxTorsoTwist>
+	<m_useDeferredMovement>false</m_useDeferredMovement>
+	<m_Conditions>
+		<m_Name>PNC_AnimActive</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>true</m_BoolValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>PNC_AnimStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>emo_sad</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>PNC_AnimRole</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>Solo</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>PNC_AnimPhase</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>v1</m_StringValue>
+	</m_Conditions>
+</animNode>

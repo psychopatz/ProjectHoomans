@@ -130,12 +130,14 @@ local function normalizeActorTrack(rawTrack, actorDefinition, beatID, durationMs
         )
     else
         local rawVariants = rawTrack.byKind or rawTrack.variants
-        if type(rawVariants) ~= "table" then
+        local isDirectAnimVars = (type(rawVariants) ~= "table")
+            and (rawTrack.route == "anim_vars" or rawTrack.mode == "anim_vars")
+        if type(rawVariants) ~= "table" and not isDirectAnimVars then
             return nil, "actor_track_variants_required:" .. tostring(beatID)
         end
         local variants = {}
         for _, actorKind in ipairs(actorDefinition.allowedKinds or {}) do
-            local variant = rawVariants[actorKind]
+            local variant = isDirectAnimVars and rawTrack or rawVariants[actorKind]
             if not variant then
                 return nil, "actor_track_variant_missing:" .. tostring(beatID)
                     .. ":" .. tostring(actorDefinition.id)

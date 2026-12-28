@@ -84,7 +84,6 @@ end
 local function isCarryBlueprintId(bpId)
     bpId = tostring(bpId or "")
     return string.sub(bpId, 1, 6) == "carry."
-        or string.sub(bpId, 1, 10) == "carry_npc."
 end
 
 local function activePlayerCarryInfo()

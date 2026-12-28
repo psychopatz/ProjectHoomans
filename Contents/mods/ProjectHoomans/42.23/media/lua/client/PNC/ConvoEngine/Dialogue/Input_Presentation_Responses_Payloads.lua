@@ -145,6 +145,11 @@ local function payloadForPlanTurn(response, rendered, fallbackRendered)
         utterancePlanFallbackReason =
             response.utterancePlanFallbackReason,
         renderTemplateID = response.renderTemplateID,
+        performance = response.performance,
+        portraitAnimation = response.portraitAnimation,
+        feeling = response.feeling,
+        feelingIntensity = response.feelingIntensity,
+        feelingFamily = response.feelingFamily,
     }
 end
 
@@ -233,6 +238,11 @@ local function payloadsForResponse(response)
             utterancePlanFallbackReason =
                 response.utterancePlanFallbackReason,
             renderTemplateID = renderTemplateID,
+            performance = response.performance,
+            portraitAnimation = response.portraitAnimation,
+            feeling = response.feeling,
+            feelingIntensity = response.feelingIntensity,
+            feelingFamily = response.feelingFamily,
         },
     }
 end

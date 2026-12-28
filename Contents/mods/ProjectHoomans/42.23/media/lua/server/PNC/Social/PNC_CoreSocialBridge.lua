@@ -119,6 +119,40 @@ local function findExactPlayerItem(player, itemID, itemType)
     return fallbackItem, fallbackCont
 end
 
+local function syncOpenConversationMood(actorID, resolvedFeeling)
+    if type(resolvedFeeling) ~= "table" then return end
+    local conv = PsychopatzCore and PsychopatzCore.Conversation or nil
+    local view = conv and conv.instance or nil
+    if not view or not view.spec or tostring(view.spec.npcID or "") ~= tostring(actorID or "") then
+        return
+    end
+    local vCtx = type(view.spec.context) == "table" and view.spec.context or nil
+    local feeling = resolvedFeeling.feeling or resolvedFeeling.current or resolvedFeeling.primary
+    local intensity = resolvedFeeling.feelingIntensity or resolvedFeeling.intensity
+    local family = resolvedFeeling.feelingFamily or resolvedFeeling.family
+    if not family and feeling and Feeling and type(Feeling.FamilyOf) == "function" then
+        family = Feeling.FamilyOf(feeling)
+    end
+    if vCtx then
+        if feeling then vCtx.feeling = feeling end
+        if intensity then vCtx.feelingIntensity = intensity end
+        if family then vCtx.feelingFamily = family end
+        if type(vCtx.actorConversationContext) == "table" then
+            if feeling then vCtx.actorConversationContext.feeling = feeling end
+            if intensity then vCtx.actorConversationContext.feelingIntensity = intensity end
+            if family then vCtx.actorConversationContext.feelingFamily = family end
+        end
+    end
+    local overridePart = (view.host and view.host.activePortraitPart) or view.activePortraitPart or nil
+    local activePart = (overridePart and overridePart.portrait) and overridePart
+        or (view.portraitPart and view.portraitPart.portrait) and view.portraitPart or nil
+    if family and activePart and activePart.portrait
+        and type(activePart.portrait.setRestingMood) == "function"
+    then
+        pcall(activePart.portrait.setRestingMood, activePart.portrait, family)
+    end
+end
+
 local function executePHGift(actorID, player, args, ctx)
     local record = resolveRecord(actorID)
     if not record then return nil end
@@ -155,6 +189,11 @@ local function executePHGift(actorID, player, args, ctx)
         end
         local relAfter = PNC.Relationships and PNC.Relationships.Get
             and PNC.Relationships.Get(record.id, targetKey) or relBefore
+        syncOpenConversationMood(record.id, {
+            feeling = "disgust",
+            feelingIntensity = "strong",
+            feelingFamily = "aversive",
+        })
         return false, {
             accepted = false,
             status = "backfire",
@@ -221,6 +260,7 @@ local function executePHGift(actorID, player, args, ctx)
         relationshipState = afterState,
         worldAgeHours = worldAgeHours(),
     })
+    syncOpenConversationMood(record.id, resolvedFeeling)
 
     local disp = details.giftEffect and details.giftEffect.disposition or "neutral"
     local reply = reconciled
@@ -304,6 +344,16 @@ function Bridge.OnCoreSocialActApplied(event)
         or (PNC.Relationships.Get and PNC.Relationships.Get(record.id, targetKey))
         or nil
     local afterState = type(relAfter) == "table" and tostring(relAfter.state or "neutral") or "neutral"
+    local resolvedAfter = Feeling.Resolve(record, {
+        actorID = record.id,
+        targetKey = targetKey,
+        approval = relAfter and relAfter.approval or 0,
+        respect = relAfter and relAfter.respect or 0,
+        familiarity = relAfter and relAfter.familiarity or 0,
+        relationshipState = afterState,
+        worldAgeHours = nowHours,
+    })
+    syncOpenConversationMood(record.id, resolvedAfter)
 
     if afterState == "enemy" and beforeState ~= "enemy" then
         return {

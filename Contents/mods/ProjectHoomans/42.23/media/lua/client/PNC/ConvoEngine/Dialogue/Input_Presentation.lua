@@ -181,7 +181,9 @@ function Internal.AppendPlayerInput(view, value, result)
     topic = type(topic) == "table" and (topic.id or topic.key) or topic
     local channel = provenance.parser == "semantic_navigation_frame"
         and "navigation" or "input"
+    local act = ir.speechAct or ir.intent
     return session:append("player", value, {
+        performance = result.playerPerformance,
         source = {
             kind = "semantic",
             channel = channel,
@@ -194,6 +196,8 @@ function Internal.AppendPlayerInput(view, value, result)
             pattern = provenance.pattern,
             confidence = ir.confidence,
             topic = topic,
+            act = act,
+            speechAct = act,
         },
         participants = group and group.participantIDs or nil,
         groupID = group and group.id or nil,
@@ -385,37 +389,53 @@ function Internal.QueueDeterministicResponse(
             or (payload.key ~= nil and string.match(tostring(payload.key), "%S") ~= nil)
         )
         if hasText then
-            session:queueMessage("npc", payload, {
-            speakerID = speakerID,
-            speakerName = speakerName,
-            npcID = speakerID or view.spec and view.spec.npcID,
-            participants = options.participants
-                or group and group.participantIDs or nil,
-            source = {
-                kind = "semantic",
-                channel = "response",
-                branch = decision.branch,
-                action = decision.action,
-                topic = topic,
-                actionResult = actionResult,
-                input = tostring(value or ""),
-                planTurn = payload.planTurn or responseIndex,
-                planContinuation = payload.planContinuation,
-                groupID = options.groupID or group and group.id,
-                groupTurnID = options.groupTurnID or group
-                    and group.activeTurn and group.activeTurn.id,
-            },
-            provenance = {
-                provider = "lua",
-                parser = "semantic_dialogue_policy",
-                branch = decision.branch,
-                planTurn = payload.planTurn or responseIndex,
-                planContinuation = payload.planContinuation,
-                groupID = options.groupID or group and group.id,
-                groupTurnID = options.groupTurnID or group
-                    and group.activeTurn and group.activeTurn.id,
-            },
-        })
+            local pipe = PsychopatzCore and PsychopatzCore.Performance
+                and PsychopatzCore.Performance.Pipeline or nil
+            local baseExtra = {
+                speakerID = speakerID,
+                speakerName = speakerName,
+                npcID = speakerID or view.spec and view.spec.npcID,
+                participants = options.participants
+                    or group and group.participantIDs or nil,
+                source = {
+                    kind = "semantic",
+                    channel = "response",
+                    branch = decision.branch,
+                    action = decision.action,
+                    topic = topic,
+                    actionResult = actionResult,
+                    input = tostring(value or ""),
+                    planTurn = payload.planTurn or responseIndex,
+                    planContinuation = payload.planContinuation,
+                    groupID = options.groupID or group and group.id,
+                    groupTurnID = options.groupTurnID or group
+                        and group.activeTurn and group.activeTurn.id,
+                },
+                provenance = {
+                    provider = "lua",
+                    parser = "semantic_dialogue_policy",
+                    branch = decision.branch,
+                    act = ir.speechAct or ir.intent,
+                    speechAct = ir.speechAct or ir.intent,
+                    planTurn = payload.planTurn or responseIndex,
+                    planContinuation = payload.planContinuation,
+                    groupID = options.groupID or group and group.id,
+                    groupTurnID = options.groupTurnID or group
+                        and group.activeTurn and group.activeTurn.id,
+                },
+            }
+            local msgMeta = (pipe and type(pipe.BuildMessageMeta) == "function")
+                and pipe.BuildMessageMeta({
+                    performance = payload.performance or decision.performance,
+                    portraitAnimation = payload.portraitAnimation or decision.portraitAnimation,
+                    feeling = payload.feeling,
+                    feelingIntensity = payload.feelingIntensity,
+                    feelingFamily = payload.feelingFamily,
+                    branch = decision.branch,
+                    speechAct = ir.speechAct or ir.intent,
+                }, view and view.spec and view.spec.context or presentationContext, baseExtra)
+                or baseExtra
+            session:queueMessage("npc", payload, msgMeta)
         if payload.text ~= nil and tostring(payload.text) ~= "" then
             responseTexts[#responseTexts + 1] = tostring(payload.text)
         end

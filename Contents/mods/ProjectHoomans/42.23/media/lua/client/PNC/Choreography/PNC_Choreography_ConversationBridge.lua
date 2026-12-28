@@ -34,7 +34,18 @@ local function nowMs()
     return 0
 end
 
-local function buildActorBindings(blueprintID, actorID, hasPlayer)
+local function slotAllowsKind(def, kind)
+    if type(def) ~= "table" then return false end
+    if def.kind ~= nil then return def.kind == kind end
+    if type(def.allowedKinds) == "table" then
+        for i = 1, #def.allowedKinds do
+            if def.allowedKinds[i] == kind then return true end
+        end
+    end
+    return false
+end
+
+local function buildActorBindings(blueprintID, actorID, hasPlayer, partnerID)
     local bp = Opera.GetBlueprint and Opera.GetBlueprint(blueprintID)
         or (Opera.Blueprints and Opera.Blueprints.Get and Opera.Blueprints.Get(blueprintID))
         or nil
@@ -42,19 +53,38 @@ local function buildActorBindings(blueprintID, actorID, hasPlayer)
         if hasPlayer then
             return { actor_1 = "__local_player__", actor_2 = tostring(actorID) }
         end
-        return { actor_1 = tostring(actorID) }
+        return {
+            actor_1 = tostring(actorID),
+            actor_2 = partnerID and tostring(partnerID) or nil,
+        }
     end
     local bindings = {}
-    local assignedNPC = false
-    for slotID, def in pairs(bp.actors) do
-        if type(def) == "table" then
-            if def.kind == "local_player" and hasPlayer then
+    if hasPlayer then
+        if bp.actors.actor_1 and slotAllowsKind(bp.actors.actor_1, "local_player") then
+            bindings.actor_1 = "__local_player__"
+            if bp.actors.actor_2 and slotAllowsKind(bp.actors.actor_2, "nearby_live_npc") then
+                bindings.actor_2 = tostring(actorID)
+            end
+            return bindings
+        end
+        local assignedPlayer = false
+        local assignedNPC = false
+        for slotID, def in pairs(bp.actors) do
+            if not assignedPlayer and slotAllowsKind(def, "local_player") then
                 bindings[slotID] = "__local_player__"
-            elseif def.kind == "nearby_live_npc" and not assignedNPC then
+                assignedPlayer = true
+            elseif not assignedNPC and slotAllowsKind(def, "nearby_live_npc") then
                 bindings[slotID] = tostring(actorID)
                 assignedNPC = true
             end
         end
+        return bindings
+    end
+    if bp.actors.actor_1 and slotAllowsKind(bp.actors.actor_1, "nearby_live_npc") then
+        bindings.actor_1 = tostring(actorID)
+    end
+    if partnerID and bp.actors.actor_2 and slotAllowsKind(bp.actors.actor_2, "nearby_live_npc") then
+        bindings.actor_2 = tostring(partnerID)
     end
     return bindings
 end
@@ -359,7 +389,7 @@ function Bridge.Perform(actorID, body, cue, ctx)
         return false, "no_matching_blueprint"
     end
 
-    local actorBindings = buildActorBindings(picked.blueprintId, actorID, hasPlayer)
+    local actorBindings = buildActorBindings(picked.blueprintId, actorID, hasPlayer, cueCtx.partnerID)
     local hiddenView = hideConversationView(actorID, ctx)
     Bridge.ActiveHandoff = {
         view = hiddenView,
@@ -424,5 +454,65 @@ end
 if Events and Events.OnResetLua then
     Events.OnResetLua.Add(Bridge.Reset)
 end
+
+-- Register declarative DialogueStories actions ("social_hug" and "social_kiss")
+-- gated on physicalContact and routed directly through Bridge.Perform.
+local function registerStoryChoreographyActions()
+    local Stories = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.DialogueStories or nil
+    if not Stories or type(Stories.RegisterAction) ~= "function" then
+        local okS, modS = pcall(require, "PsychopatzCore/ConvoEngine/DialogueStories")
+        if okS and type(modS) == "table" then Stories = modS end
+    end
+    if not Stories or type(Stories.RegisterAction) ~= "function" then return end
+
+    local function makeStoryActionHandler(eventName)
+        return function(actorID, _targetKey, ctx, opts)
+            local performCtx = {}
+            if type(ctx) == "table" then
+                for k, v in pairs(ctx) do performCtx[k] = v end
+            end
+            if type(opts) == "table" then
+                if opts.session and opts.session.view and not performCtx.view then
+                    performCtx.view = opts.session.view
+                end
+                if opts.autonomous == true then
+                    performCtx.hasPlayer = false
+                end
+            end
+            if not hasPhysicalContact(performCtx) then
+                return false, "no_physical_contact"
+            end
+            local body = performCtx.body
+            if not body then
+                local reg = PNC and PNC.Registry or nil
+                if reg and type(reg.GetLiveZombie) == "function" then
+                    body = reg.GetLiveZombie(actorID)
+                end
+            end
+            return Bridge.Perform(actorID, body, {
+                choreographyEvent = eventName,
+                choreographyContext = {
+                    hasPlayer = performCtx.hasPlayer ~= false,
+                    partnerID = performCtx.partnerID,
+                    affinity = performCtx.affinity,
+                },
+            }, performCtx)
+        end
+    end
+
+    Stories.RegisterAction("social_hug", {
+        owner = "ProjectHoomans",
+        allowInAutonomous = true,
+        handler = makeStoryActionHandler("social_hug"),
+    })
+    Stories.RegisterAction("social_kiss", {
+        owner = "ProjectHoomans",
+        allowInAutonomous = true,
+        handler = makeStoryActionHandler("social_kiss"),
+    })
+end
+
+registerStoryChoreographyActions()
 
 return Bridge

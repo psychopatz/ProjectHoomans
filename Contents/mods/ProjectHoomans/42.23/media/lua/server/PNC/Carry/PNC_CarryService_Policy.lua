@@ -68,11 +68,8 @@ function Policy.ResolveBlueprintId(carrierKind, style)
     if not Policy.IsAllowedStyle(style) then
         return nil, "carry_style_invalid"
     end
-    if carrierKind == "player" then
+    if carrierKind == "player" or carrierKind == "npc" then
         return "carry." .. style
-    end
-    if carrierKind == "npc" then
-        return "carry_npc." .. style
     end
     return nil, "carry_carrier_kind_invalid"
 end

@@ -57,7 +57,7 @@ end
 
 local function resolveBlueprint(args)
     args = type(args) == "table" and args or {}
-    local blueprintID = tostring(args.blueprintId or "social.kiss_player_npc")
+    local blueprintID = tostring(args.blueprintId or "social.kiss")
     local blueprint = Blueprints.Get(blueprintID)
     if type(args.definition) ~= "table" then
         if not blueprint then return nil, "blueprint_not_found" end
@@ -163,7 +163,7 @@ local function countNearbyNPCActors(blueprint)
     end
     local count = 0
     for _, def in pairs(blueprint.actors) do
-        if type(def) == "table" and def.kind == "nearby_live_npc" then
+        if type(def) == "table" and actorAllowsKind(def, "nearby_live_npc") then
             count = count + 1
         end
     end
@@ -181,10 +181,23 @@ local function requestedBinding(args, actorID, definition, blueprint)
             and countNearbyNPCActors(blueprint) == 1
         then
             binding = args.npcID
+        elseif definition and definition.kind == nil
+            and tostring(actorID) == "actor_2"
+            and actorAllowsKind(definition, "nearby_live_npc")
+        then
+            binding = args.npcID
         end
     end
-    if not binding and definition and definition.kind == "local_player" then
-        binding = "__local_player__"
+    if not binding and definition then
+        if definition.kind == "local_player" then
+            binding = "__local_player__"
+        elseif definition.kind == nil
+            and tostring(actorID) == "actor_1"
+            and actorAllowsKind(definition, "local_player")
+            and type(args) == "table" and args.npcID ~= nil
+        then
+            binding = "__local_player__"
+        end
     end
     if binding == nil or tostring(binding) == "" then return nil end
     return tostring(binding)

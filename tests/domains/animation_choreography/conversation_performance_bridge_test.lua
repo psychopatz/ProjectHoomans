@@ -45,23 +45,23 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
 
         local shortPick = TriggerRegistry.PickBest("social_kiss", { hasPlayer = true, affinity = 46 })
         T.truthy(shortPick, "affinity 46 matches short kiss")
-        T.equal(shortPick.blueprintId, "social.kiss_short_player_npc", "46 -> short player kiss")
+        T.equal(shortPick.blueprintId, "social.kiss_short", "46 -> short kiss")
 
         local normPick = TriggerRegistry.PickBest("social_kiss", { hasPlayer = true, affinity = 55 })
         T.truthy(normPick, "affinity 55 matches normal kiss")
-        T.equal(normPick.blueprintId, "social.kiss_player_npc", "55 -> normal player kiss")
+        T.equal(normPick.blueprintId, "social.kiss", "55 -> normal kiss")
 
         local longPick = TriggerRegistry.PickBest("social_kiss", { hasPlayer = true, affinity = 75 })
         T.truthy(longPick, "affinity 75 matches long kiss")
-        T.equal(longPick.blueprintId, "social.kiss_long_player_npc", "75 -> long player kiss")
+        T.equal(longPick.blueprintId, "social.kiss_long", "75 -> long kiss")
 
         local npcPick = TriggerRegistry.PickBest("social_kiss", { hasPlayer = false, affinity = 55 })
-        T.truthy(npcPick, "hasPlayer=false matches npc-npc kiss")
-        T.equal(npcPick.blueprintId, "social.kiss_npc_npc", "hasPlayer=false -> npc-npc kiss")
+        T.truthy(npcPick, "hasPlayer=false matches same actor-agnostic kiss")
+        T.equal(npcPick.blueprintId, "social.kiss", "hasPlayer=false -> social.kiss")
 
         local hugPick = TriggerRegistry.PickBest("social_hug", { hasPlayer = true, affinity = 40 })
-        T.truthy(hugPick, "affinity 40 matches player hug")
-        T.equal(hugPick.blueprintId, "social.hug_player_npc", "40 -> player hug")
+        T.truthy(hugPick, "affinity 40 matches hug")
+        T.equal(hugPick.blueprintId, "social.hug", "40 -> social.hug")
     end)
 
     T.test("self_registering_presentation_animations_and_scenes", function()
@@ -236,13 +236,13 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         T.equal(radioReason, "no_physical_contact", "radio reason is no_physical_contact")
         T.equal(visible, true, "radio rejection keeps view visible")
 
-        -- In-person resolves approval=72 from view.spec.context -> social.kiss_long_player_npc
+        -- In-person resolves approval=72 from view.spec.context -> social.kiss_long
         -- and passes through REAL Authority.HandleRequest("start", ...) with explicit actorBindings!
         local okStart, bpId = Bridge.Perform("npc-e2e-1", fakeBody, {
             choreographyEvent = "social_kiss",
         }, { channelMedium = "in_person", player = fakePlayer, view = fakeView })
         T.equal(okStart, true, "real Authority admitted conversation-triggered Puppet Opera: " .. tostring(bpId))
-        T.equal(bpId, "social.kiss_long_player_npc", "view.spec.context approval=72 selected long kiss")
+        T.equal(bpId, "social.kiss_long", "view.spec.context approval=72 selected long kiss")
         T.equal(visible, false, "conversation view hidden during active 2-actor kiss")
         T.truthy(Client.GetSnapshot() and Client.GetSnapshot().sessionId, "real Authority created active session")
 
@@ -687,7 +687,7 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
 
         local okStart, session = Authority.HandleRequest(fakePlayer, {
             action = "start",
-            blueprintId = "social.kiss_player_npc",
+            blueprintId = "social.kiss",
             npcID = "npc-safe-1",
             gameplayOwned = true,
         })
@@ -806,21 +806,21 @@ T.suite("animation_choreography.conversation_performance_bridge", function()
         T.equal(okCarry, false, "non-debug client cannot launch NPC-only carry blueprint")
         T.equal(carryReason, "debug_not_authorized", "rejected with debug_not_authorized")
 
-        -- 2. Reject social.kiss_long_player_npc when server approval (40) < minAffinity (65)
+        -- 2. Reject social.kiss_long when server approval (40) < minAffinity (65)
         local okLow, lowReason = Authority.HandleRequest(fakePlayer, {
             action = "start",
-            blueprintId = "social.kiss_long_player_npc",
+            blueprintId = "social.kiss_long",
             npcID = "npc-gate-1",
             gameplayOwned = true,
         })
-        T.equal(okLow, false, "approval 40 rejected for social.kiss_long_player_npc (minAffinity=65)")
+        T.equal(okLow, false, "approval 40 rejected for social.kiss_long (minAffinity=65)")
         T.equal(lowReason, "debug_not_authorized", "low approval rejected server-side")
 
         -- 3. Admit when server approval (70) >= 65 AND verify single-NPC npcID fallback without args.actors!
         npcRecord.social.relationships["player:non_debug_client:3"].approval = 70
         local okHigh, session = Authority.HandleRequest(fakePlayer, {
             action = "start",
-            blueprintId = "social.kiss_long_player_npc",
+            blueprintId = "social.kiss_long",
             npcID = "npc-gate-1",
             gameplayOwned = true,
         })

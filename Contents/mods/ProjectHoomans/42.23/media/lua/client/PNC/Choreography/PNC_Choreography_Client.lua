@@ -111,7 +111,7 @@ function Client.Start(blueprintID, npcID, loopEnabled, definition,
     -- player controller's preview lease from blocking the first beat.
     Client.StopPreview()
     return request("start", {
-        blueprintId = tostring(blueprintID or "social.kiss_player_npc"),
+        blueprintId = tostring(blueprintID or "social.kiss"),
         npcID = npcID and tostring(npcID) or nil,
         actors = type(actorBindings) == "table" and actorBindings or nil,
         loop = loopEnabled == true,
@@ -131,7 +131,7 @@ function Client.Replay(blueprintID, npcID, loopEnabled, definition,
     end
     Client.StopPreview()
     return request("replay", {
-        blueprintId = tostring(blueprintID or "social.kiss_player_npc"),
+        blueprintId = tostring(blueprintID or "social.kiss"),
         npcID = npcID and tostring(npcID) or nil,
         actors = type(actorBindings) == "table" and actorBindings or nil,
         loop = loopEnabled == true,
@@ -160,7 +160,7 @@ function Client.Preflight(blueprintID, definition, actorBindings, requestKey,
         State.error = nil
     end
     return request("preflight", {
-        blueprintId = tostring(blueprintID or "social.kiss_player_npc"),
+        blueprintId = tostring(blueprintID or "social.kiss"),
         actors = type(actorBindings) == "table" and actorBindings or {},
         definition = type(definition) == "table" and definition or nil,
     })
@@ -191,7 +191,7 @@ function Client.StartPlacementPreview(blueprintID, definition, actorBindings,
     State.error = nil
     State.status = "preview_requesting"
     return request("preview_start", {
-        blueprintId = tostring(blueprintID or "social.kiss_player_npc"),
+        blueprintId = tostring(blueprintID or "social.kiss"),
         actors = type(actorBindings) == "table" and actorBindings or {},
         definition = type(definition) == "table" and definition or nil,
     })
@@ -417,7 +417,7 @@ end
 function Client.GetGridPreview()
     local snapshot = State.snapshot
     local blueprint = snapshot
-        and Blueprints.Get(snapshot.blueprintId) or Blueprints.Get("social.kiss_player_npc")
+        and Blueprints.Get(snapshot.blueprintId) or Blueprints.Get("social.kiss")
     return Anchors.GetGridPreview(blueprint)
 end
 

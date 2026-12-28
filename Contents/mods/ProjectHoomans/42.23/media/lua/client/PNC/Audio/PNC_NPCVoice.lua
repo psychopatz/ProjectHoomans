@@ -194,9 +194,29 @@ if Pipeline and type(Pipeline.RegisterBodySink) == "function" then
             local reg = PNC and PNC.Registry or nil
             local record = reg and type(reg.Get) == "function" and reg.Get(actorID) or nil
             if not record then return false end
+            -- Overhead world banter only animates idle, standing, non-combat, non-moving NPCs.
+            if type(ctx) == "table" and ctx.overheadOnly == true then
+                if body.isDead and body:isDead() == true then return false end
+                if body.isMoving and body:isMoving() == true then return false end
+                local lbc = PNC and PNC.LiveBodyControl or nil
+                if lbc then
+                    if type(lbc.IsPresentationCombatActive) == "function"
+                        and lbc.IsPresentationCombatActive(record)
+                    then
+                        return false
+                    end
+                    if type(lbc.IsSeated) == "function" and lbc.IsSeated(record) then return false end
+                    if type(lbc.IsSleeping) == "function" and lbc.IsSleeping(record) then return false end
+                end
+                local runtime = type(record.runtime) == "table" and record.runtime or nil
+                if runtime and runtime.moveIntent and runtime.moveIntent.kind == "move" then
+                    return false
+                end
+            end
             local ok, res = pcall(Pres.Request, record, body, def.id, {
                 eventID = eventID ~= "" and eventID or nil,
-                reason = "conversation_delivery",
+                reason = (type(ctx) == "table" and ctx.overheadOnly == true)
+                    and "overhead_world_banter" or "conversation_delivery",
                 durationMs = cue.durationMs or def.durationMs or 2200,
             })
             return ok and res == true
