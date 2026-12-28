@@ -26,6 +26,7 @@ Support.DIRECTED_HOSTILITY_BRANCHES = {
 Support.DIRECTED_HOSTILITY_ACTS = {
     INSULT = true,
     HOSTILE_REMARK = true,
+    HATE_SPEECH = true,
     THREATEN = true,
     EXPRESS_LOVE = true,
     MISS_YOU = true,

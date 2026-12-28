@@ -599,14 +599,45 @@ function Response.Resolve(ir, state, context, branch)
     end
     if branch == "HOSTILE_REMARK_RECEIVED" then
         local hostilityCount = socialCounts(state)
-        return catalogResponse(
-            "semantic.hostile_remark", ir, state, context, {
-                speechAct = ir.speechAct,
-                intensity = ir.emotionalState
-                    and ir.emotionalState.intensity,
-                hostilityCount = hostilityCount,
-            }
-        )
+        local slots = ir and ir.slots or {}
+        local function slotVal(s)
+            if type(s) == "table" then return s.value end
+            return s
+        end
+        local insultKind = slotVal(slots.insultKind)
+        local insultForm = slotVal(slots.insultForm)
+        local insultSeverity = slotVal(slots.insultSeverity)
+        local insultMirrorable = (slotVal(slots.insultMirrorable) == true) and (insultKind ~= "hate_speech")
+        local insultTerm = slotVal(slots.insultTerm)
+        local prevMirrored = (state and state.lastMirroredTurn == true) or false
+        local isHate = (ir.speechAct == "HATE_SPEECH" or insultKind == "hate_speech")
+        local allowMirror = (not isHate) and insultMirrorable and (hostilityCount < 1) and (not prevMirrored)
+            and type(insultTerm) == "string" and insultTerm ~= ""
+        local poolID = isHate and "social.act.hate_speech"
+            or (ir.speechAct == "INSULT" and "social.act.insult" or "semantic.hostile_remark")
+        local extraArgs = {
+            speechAct = ir.speechAct,
+            intensity = ir.emotionalState and ir.emotionalState.intensity,
+            hostilityCount = hostilityCount,
+            insultForm = insultForm,
+            insultKind = insultKind,
+            insultSeverity = insultSeverity,
+            insultMirrorable = allowMirror,
+            ["slot.insult_term"] = allowMirror and insultTerm or nil,
+        }
+        local resp = catalogResponse(poolID, ir, state, context, extraArgs)
+        if state then
+            local echoed = allowMirror and type(resp) == "table" and type(resp.text) == "string"
+                and string.find(string.lower(resp.text), string.lower(insultTerm), 1, true) ~= nil
+            state.lastMirroredTurn = echoed == true
+        end
+        return resp
+    end
+    if ir and (ir.speechAct == "SWEAR_VENT" or ir.intent == "SWEAR_VENT") then
+        if state then state.lastMirroredTurn = false end
+        return catalogResponse("social.act.swear_vent", ir, state, context, {
+            speechAct = "SWEAR_VENT",
+        })
     end
     if branch == "SELF_REFLECTION_RECEIVED" then
         return catalogResponse(

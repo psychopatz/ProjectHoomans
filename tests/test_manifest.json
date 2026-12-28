@@ -134,6 +134,7 @@
     ],
     "semantics_convo_engine": [
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
@@ -506,6 +507,9 @@
     "Input": [
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
     ],
+    "Input_Actions_Core": [
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
+    ],
     "Input_ContextProjection": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua"
     ],
@@ -558,6 +562,9 @@
     ],
     "LocalResponse_RepeatAsk": [
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "LocalResponse_SelectorContext": [
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
     ],
     "LooterBand": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -772,7 +779,8 @@
       "tests/domains/tasking_work/tasking_work_bravo_test.lua"
     ],
     "PNC_Choreography_Anchors": [
-      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
     ],
     "PNC_Choreography_Authority": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
@@ -798,7 +806,8 @@
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
     "PNC_Choreography_PlayerMovementAdapter": [
-      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
+      "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
     ],
     "PNC_Choreography_SocialAutonomous": [
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
@@ -2054,6 +2063,9 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
+    "Policy_IntentBranch": [
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
+    ],
     "Project(": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
@@ -3135,6 +3147,7 @@
       "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
@@ -6883,6 +6896,13 @@
         "end": 234
       }
     ],
+    "input_actions_core_hostility_gate_excludes_swear_vent": [
+      {
+        "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+        "start": 22,
+        "end": 28
+      }
+    ],
     "input_presentation_parity": [
       {
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
@@ -8392,7 +8412,7 @@
       {
         "file": "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
         "start": 229,
-        "end": 417
+        "end": 420
       }
     ],
     "npc_trait_debug_model": [
@@ -8890,6 +8910,13 @@
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
         "start": 292,
         "end": 340
+      }
+    ],
+    "policy_intent_branch_routes_hate_speech_and_swear_vent": [
+      {
+        "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+        "start": 5,
+        "end": 20
       }
     ],
     "population_director": [
@@ -9560,8 +9587,8 @@
     "sa6_real_sp_submit_chain_rain_check_group_pacing_and_inline_chat": [
       {
         "file": "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
-        "start": 419,
-        "end": 799
+        "start": 422,
+        "end": 832
       }
     ],
     "sandbox_options_translation": [
@@ -9632,6 +9659,13 @@
         "file": "tests/domains/carry/carry_incapacitated_test.lua",
         "start": 276,
         "end": 292
+      }
+    ],
+    "selector_context_forwards_insult_primitives_and_slur_guard": [
+      {
+        "file": "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+        "start": 30,
+        "end": 64
       }
     ],
     "self_registering_presentation_animations_and_scenes": [

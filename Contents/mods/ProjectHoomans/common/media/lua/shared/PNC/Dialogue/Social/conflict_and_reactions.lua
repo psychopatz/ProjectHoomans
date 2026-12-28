@@ -6,6 +6,15 @@
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
 
+if Dialogue and type(Dialogue.RegisterKnownWhenKeys) == "function" then
+    Dialogue.RegisterKnownWhenKeys({
+        "insultForm",
+        "insultKind",
+        "insultSeverity",
+        "insultMirrorable",
+    })
+end
+
 Dialogue.Define({
     owner = "ProjectHoomans",
     poolMeta = {
@@ -58,6 +67,56 @@ Dialogue.Define({
                 "Easy. Watch the attitude.",
                 "Back off.",
                 "Don't start something you can't finish.",
+            } },
+        },
+        ["social.act.insult"] = {
+            { id = "ph_ins_bandit_noun", when = { role = { "bandit", "looter" }, insultForm = "noun" }, lines = {
+                "Big talk calling me {slot.insult_term|a}. Want to test that?",
+                "Call me {slot.insult_term|a} again and see how fast you lose your teeth.",
+                "Run your mouth like that again.",
+                "You got nerve, standing in range saying that.",
+                "Keep pushing me. Go on.",
+            } },
+            { id = "ph_ins_close_bond_noun", when = { relBond = { "lover", "spouse", "family" }, insultForm = "noun" }, lines = {
+                "Seriously? Calling me {slot.insult_term|a} after everything we survived?",
+                "You really think I'm {slot.insult_term|a}? That's low.",
+                "Whoa - where the hell did that come from?",
+                "Don't talk to me like I'm some stranger off the road.",
+                "You're stressed, I get it, but knock it off.",
+            } },
+            { id = "ph_ins_close_bond_adj", when = { relBond = { "lover", "spouse", "family" }, insultForm = "adj" }, lines = {
+                "You really think I'm {slot.insult_term}? After everything?",
+                "Don't call me {slot.insult_term} when I've been watching your back.",
+                "That stung more than you think.",
+                "Take a breath and stop taking it out on me.",
+                "I'm on your side, remember?",
+            } },
+            { id = "ph_ins_guard_noun", when = { role = "guard", insultForm = "noun" }, lines = {
+                "Watch who you're calling {slot.insult_term|a}. Keep moving.",
+                "Keep a civil tongue or find another gate.",
+                "Back off before I make you.",
+                "You're trying my patience.",
+            } },
+        },
+        ["social.act.hate_speech"] = {
+            { id = "ph_hate_bandit", when = { role = { "bandit", "looter" } }, lines = {
+                "Even out here, we don't talk like that. Beat it.",
+                "Watch your damn mouth. Walk away before I change my mind.",
+            } },
+            { id = "ph_hate_close_bond", when = { relBond = { "lover", "spouse", "family" } }, lines = {
+                "Don't ever say that around me again. Give me space.",
+                "I don't know who you think you're turning into, but knock it off.",
+            } },
+        },
+        ["social.act.swear_vent"] = {
+            { id = "ph_vent_companion_warm", when = { isCompanion = true, stance = "positive" }, lines = {
+                "Hang in there. We've pulled through worse than today.",
+                "Yeah, it's a mess out here. You alright?",
+                "Take five if you need it - I'll watch the door.",
+            } },
+            { id = "ph_vent_guard", when = { role = "guard" }, lines = {
+                "Keep it down on the perimeter. Dead hear a lot farther than folks think.",
+                "Rough shift, huh? Stay sharp.",
             } },
         },
         ["semantic.combat.assault.react"] = {

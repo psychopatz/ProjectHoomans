@@ -22,6 +22,7 @@ local RelationshipPresentation = PNC.RelationshipPresentation
 local EVENT_TYPE_BY_SPEECH_ACT = {
     INSULT = "player_dialogue_insult",
     HOSTILE_REMARK = "player_dialogue_hostile_remark",
+    HATE_SPEECH = "player_dialogue_hostile_remark",
     THREATEN = "player_dialogue_threat",
     EXPRESS_LOVE = "affection_love",
     MISS_YOU = "affection_reunion",

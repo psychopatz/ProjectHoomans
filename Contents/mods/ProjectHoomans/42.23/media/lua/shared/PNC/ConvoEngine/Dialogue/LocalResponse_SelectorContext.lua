@@ -153,6 +153,12 @@ local function selectorContext(ir, state, context)
             and ir.socialContext.playerPolite == true or false,
         hostilityCount = hostilityCount,
         insultCount = insultCount,
+        insultForm = ir and ir.slots and (type(ir.slots.insultForm) == "table" and ir.slots.insultForm.value or ir.slots.insultForm) or nil,
+        insultKind = ir and ir.slots and (type(ir.slots.insultKind) == "table" and ir.slots.insultKind.value or ir.slots.insultKind) or nil,
+        insultSeverity = ir and ir.slots and (type(ir.slots.insultSeverity) == "table" and ir.slots.insultSeverity.value or ir.slots.insultSeverity) or nil,
+        insultMirrorable = (ir and ir.slots and (type(ir.slots.insultMirrorable) == "table" and ir.slots.insultMirrorable.value or ir.slots.insultMirrorable) == true
+            and ((type(ir.slots.insultKind) == "table" and ir.slots.insultKind.value or ir.slots.insultKind) ~= "hate_speech")) or false,
+        lastMirroredTurn = state and state.lastMirroredTurn == true or false,
         lastSpeechAct = lastSpeechAct,
         socialRole = context.socialRole or social.role,
         farewellSpeaker = context.farewellSpeaker,

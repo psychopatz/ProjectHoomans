@@ -173,11 +173,19 @@ return function(dependencies)
             reason = "recognized_self_reflection"
         elseif ir.intent == "INSULT"
             or ir.intent == "HOSTILE_REMARK"
+            or ir.intent == "HATE_SPEECH"
             or ir.speechAct == "INSULT"
             or ir.speechAct == "HOSTILE_REMARK"
+            or ir.speechAct == "HATE_SPEECH"
         then
             branch = "HOSTILE_REMARK_RECEIVED"
-            reason = "recognized_hostile_social_act"
+            reason = (ir.speechAct == "HATE_SPEECH" or ir.intent == "HATE_SPEECH")
+                and "recognized_hate_speech" or "recognized_hostile_social_act"
+        elseif ir.intent == "SWEAR_VENT"
+            or ir.speechAct == "SWEAR_VENT"
+        then
+            branch = "SOCIAL_ACKNOWLEDGED"
+            reason = "recognized_swear_vent"
         elseif ir.intent == "THREATEN" or ir.speechAct == "THREATEN" then
             branch = "THREAT_RECEIVED"
             reason = "recognized_threat"

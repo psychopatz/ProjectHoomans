@@ -68,6 +68,7 @@ function H.ApplySocialEvent(context)
         context = {
             conversationID = conversationID,
             speechAct = speechAct,
+            insultSeverity = context.insultSeverity,
         },
     })
     if type(processed) ~= "table" or processed.ok ~= true then

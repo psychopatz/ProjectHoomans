@@ -187,6 +187,7 @@ function Authority.Handle(player, args)
         targetKey = targetKey,
         eventType = eventType,
         occurredAt = at,
+        insultSeverity = text(args.insultSeverity, 16),
     })
 end
 
