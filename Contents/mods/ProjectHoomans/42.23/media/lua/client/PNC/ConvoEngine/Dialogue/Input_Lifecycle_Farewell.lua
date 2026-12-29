@@ -5,7 +5,8 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local FarewellRole = require "PNC/ConvoEngine/Dialogue/FarewellRole"
 
-local Helper = {}
+local Helper = PNC.ConvoEngine.InputFarewellHelper or {}
+PNC.ConvoEngine.InputFarewellHelper = Helper
 
 function Helper.MarkFarewellEvaluated(view)
     local ls = view and (view.lifecycleState
@@ -87,6 +88,7 @@ function Helper.SyncCommittedSocialTurn(view, result, context, rawText)
         ir = ir,
         branch = dec.branch,
         rawText = rawText,
+        channelMedium = (type(context) == "table" and (context.channel or context.channelMedium)) or "in_person",
         worldAgeHours = wh,
         turnKey = turnKey,
         applyStatMutation = false,
@@ -97,9 +99,18 @@ function Helper.SyncCommittedSocialTurn(view, result, context, rawText)
             context.feelingFamily = res.feeling.feelingFamily
             context.feelingIntensity = res.feeling.feelingIntensity
             context.pad = res.pad
+            context.padV = res.pad and res.pad.v or context.padV
+            context.padA = res.pad and res.pad.a or context.padA
+            context.padD = res.pad and res.pad.d or context.padD
             context.legacyMood = res.legacyMood
+            local perfPipe = PsychopatzCore and PsychopatzCore.Performance
+                and PsychopatzCore.Performance.Pipeline or nil
+            if perfPipe and type(perfPipe.SyncRestingMood) == "function" then
+                perfPipe.SyncRestingMood(view, npcID, res.feeling)
+            end
         end
         if type(res.gist) == "table" then context.gist = res.gist end
+        if res.escalationAction then context.escalationAction = res.escalationAction end
     end
     return res
 end

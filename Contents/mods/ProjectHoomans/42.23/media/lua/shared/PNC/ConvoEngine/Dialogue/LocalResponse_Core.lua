@@ -124,6 +124,12 @@ local function catalogResponse(poolID, ir, state, context, args)
     end
     local salt = tostring(state and state.sequence or 0) .. ":"
         .. tostring(ir and ir.rawText or "")
+    if poolID == "social.act.insult" and selCtx.insultKind == "vile_harassment" then
+        local coreDlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+        if coreDlg and type(coreDlg.HasPool) == "function" and coreDlg.HasPool("social.act.vile_harassment") then
+            poolID = "social.act.vile_harassment"
+        end
+    end
     local selected = Catalog.Select(poolID, selCtx, salt)
     if type(selected) ~= "table" then return nil end
     local rawFallback = selected.fallback

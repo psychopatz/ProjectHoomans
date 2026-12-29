@@ -11,6 +11,71 @@ local ActorConversationContext = Internal.ActorConversationContext
 local HubPresentation = require
     "PNC/ConvoEngine/Dialogue/Suggestions_HubPresentation"
 
+local function applyGrievanceRepairFiltering(candidates, context)
+    local tr = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.TopicRegistry or nil
+    if not tr then
+        local okT, modT = pcall(require, "PsychopatzCore/ConvoEngine/TopicRegistry")
+        if okT and type(modT) == "table" then tr = modT end
+    end
+    if not (tr and type(tr.HasUnresolvedGrievance) == "function"
+        and tr.HasUnresolvedGrievance(context))
+    then
+        return candidates
+    end
+    local filtered = {}
+    local seenIDs = {}
+    local repairRows = type(tr.BuildGrievanceRepairChoices) == "function"
+        and tr.BuildGrievanceRepairChoices(context) or {}
+    for i = 1, #repairRows do
+        local r = repairRows[i]
+        if type(r) == "table" then
+            local rid = tostring(r.id or ("repair_" .. i))
+            seenIDs[rid] = true
+            filtered[#filtered + 1] = {
+                id = rid,
+                candidateID = rid,
+                kind = "repair",
+                band = "urgent",
+                salience = tonumber(r.salience) or 98,
+                priority = 100 - i,
+                enabled = true,
+                display = {
+                    label = r.label,
+                    labelFallback = r.label,
+                    utterance = r.utterance or r.label,
+                    utteranceFallback = r.utterance or r.label,
+                    kind = "repair",
+                },
+                variant = r.variant or "warning",
+                semanticKey = r.semanticKey,
+                source = "Core.GrievanceRepair",
+            }
+        end
+    end
+    for i = 1, #(candidates or {}) do
+        local c = candidates[i]
+        if type(c) == "table" then
+            local cid = tostring(c.id or c.candidateID or "")
+            local disp = type(c.display) == "table" and c.display or {}
+            local probe = {
+                id = cid,
+                label = disp.label or disp.labelFallback or c.label or c.text,
+                text = disp.utterance or disp.utteranceFallback or c.text,
+                band = c.band,
+                isFarewell = c.isFarewell == true,
+                semanticKey = c.semanticKey,
+            }
+            local isCheerful = type(tr.IsCheerfulChitchatRow) == "function"
+                and tr.IsCheerfulChitchatRow(probe)
+            if not isCheerful and not seenIDs[cid] then
+                filtered[#filtered + 1] = c
+            end
+        end
+    end
+    return filtered
+end
+
 function Internal.FinalizeSuggestionBuild(state)
     -- Filter only the currently visible What's Up avenue rows. This happens
     -- before ranking and grouping so counts, ordering, and native/harness
@@ -21,6 +86,7 @@ function Internal.FinalizeSuggestionBuild(state)
             state.context,
             state.activeHubID
         )
+    visibleCandidates = applyGrievanceRepairFiltering(visibleCandidates, state.context)
     state.candidates = visibleCandidates
 
     local ranking, orderedCandidates = ChoiceRanking.Apply(

@@ -14,6 +14,9 @@ local traceTurn = Internal.traceTurn
 local SemanticTelemetryPrompt = require
     "PNC/ConvoEngine/PNC_SemanticTelemetryPrompt"
 local CommitHelper = require "PNC/ConvoEngine/Dialogue/Input_Lifecycle_Farewell"
+if type(CommitHelper) ~= "table" then
+    CommitHelper = PNC.ConvoEngine and PNC.ConvoEngine.InputFarewellHelper or nil
+end
 local Patience = require "PNC/ConvoEngine/PatienceTracker"
 if type(Patience) ~= "table" then
     Patience = PNC.ConvoEngine and PNC.ConvoEngine.PatienceTracker or nil
@@ -273,7 +276,9 @@ function Internal.CommitSingleSubmission(view, prepared, interpretation)
     then
         service:ObserveResult(result)
     end
-    if submitted == true then
+    if submitted == true and type(CommitHelper) == "table"
+        and type(CommitHelper.SyncCommittedSocialTurn) == "function"
+    then
         CommitHelper.SyncCommittedSocialTurn(view, result, context, value)
     end
     if submitted == true and semanticFrame then
@@ -289,8 +294,10 @@ function Internal.CommitSingleSubmission(view, prepared, interpretation)
         }
     end
     if submitted == true and closeOnFarewell then
-        CommitHelper.MarkFarewellEvaluated(view)
-        CommitHelper.DeliverClosingFarewellReply(Internal, view, result, context)
+        if type(CommitHelper) == "table" and type(CommitHelper.MarkFarewellEvaluated) == "function" then
+            CommitHelper.MarkFarewellEvaluated(view)
+            CommitHelper.DeliverClosingFarewellReply(Internal, view, result, context)
+        end
         if view.headless ~= true and type(view.close) == "function" then
             view:close("semantic_farewell")
         end
@@ -313,7 +320,9 @@ function Internal.CommitSingleSubmission(view, prepared, interpretation)
         compoundCount = compoundCount,
     })
 
-    if type(identityRequest) == "table" then
+    if type(identityRequest) == "table" and type(CommitHelper) == "table"
+        and type(CommitHelper.DispatchIdentity) == "function"
+    then
         CommitHelper.DispatchIdentity(Internal, view, value, result, identityRequest, audit)
     end
     return submitted, submitReason

@@ -136,6 +136,7 @@
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
@@ -417,6 +418,7 @@
     ],
     "ConvoSessionMemory": [
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
@@ -436,6 +438,7 @@
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
@@ -543,6 +546,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
     "Input_Lifecycle_Farewell": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
     "Input_Presentation_Responses_Payloads": [
@@ -578,6 +582,7 @@
       "tests/domains/presence_body/presence_body_golf_test.lua"
     ],
     "LoadBuiltins": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
     ],
@@ -2110,12 +2115,14 @@
     "Policy": [
       "tests/domains/health_medical/health_medical_charlie_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "Policy_IntentBranch": [
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
     ],
     "ProfanityPragmatics": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
     ],
     "Project(": [
@@ -2364,6 +2371,7 @@
     ],
     "PsychopatzFeeling": [
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
     "PsychopatzGossip": [
@@ -2430,6 +2438,9 @@
     ],
     "PsychopatzPerformancePipeline": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua"
+    ],
+    "PsychopatzPerformancePipeline_MoodSync": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua"
     ],
     "PsychopatzPlayerAnimationController": [
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua"
@@ -2520,6 +2531,7 @@
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
     "PsychopatzSemanticPredicate": [
@@ -2832,7 +2844,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
     "Suggestions": [
-      "tests/domains/health_medical/health_medical_charlie_test.lua"
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua"
     ],
     "SurvivorGossip": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua"
@@ -2871,6 +2884,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "TurnPipeline": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
@@ -3441,12 +3455,17 @@
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
     ],
     "social_acts": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
+    ],
+    "social_grievance": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua"
     ],
     "social_patience": [
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
     ],
     "social_profanity": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
     ],
     "stack, 3, ": [
@@ -3474,6 +3493,9 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "test_assert": [
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua"
     ],
     "title = value end,\n        }\n        local refreshWindow = setmetatable({\n            npcId = ": [
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
@@ -7410,7 +7432,7 @@
       {
         "file": "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
         "start": 6,
-        "end": 59
+        "end": 54
       }
     ],
     "lumber_behavior": [

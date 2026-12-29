@@ -156,6 +156,43 @@ local function applyLocalResponse(result, ir, state, context)
         )
         if ok and type(response) == "table" then result.response = response end
     end
+    local mp = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.MicroPlanner or nil
+    if mp and type(context) == "table" then
+        local rawTxt = type(ir) == "table" and tostring(ir.rawText or "") or ""
+        local gate = (result.action == nil) and type(mp.EvaluateGrievanceGate) == "function"
+            and mp.EvaluateGrievanceGate(ir, context, context.tokens, rawTxt) or nil
+        if gate and gate.intercepted and type(gate.reply) == "string" and gate.reply ~= "" then
+            result.branch = gate.branch or "GRIEVANCE_INTERRUPTION"
+            result.response = {
+                kind = "semantic_template",
+                templateID = gate.variantID or "grievance_interrupt",
+                fallback = gate.reply,
+                text = gate.reply,
+                sourcePoolID = gate.poolID,
+                selectionID = gate.variantID,
+                selectionSource = "MicroPlanner.GrievanceGate",
+            }
+        elseif type(result.response) == "table" then
+            local curText = result.response.fallback or result.response.text
+            if type(curText) == "string" and curText ~= "" then
+                if result.action == nil and type(mp.ApplyPositiveGistCallback) == "function" then
+                    local pos = mp.ApplyPositiveGistCallback(curText, ir, context, context.tokens, rawTxt)
+                    if pos and pos.applied and type(pos.reply) == "string" and pos.reply ~= "" then
+                        curText = pos.reply
+                        result.response.sourcePoolID = pos.poolID or result.response.sourcePoolID
+                        result.response.selectionID = pos.variantID or result.response.selectionID
+                    end
+                end
+                if type(mp.StripWarmTails) == "function" then
+                    local stripped, didStrip = mp.StripWarmTails(curText, context)
+                    if didStrip then curText = stripped end
+                end
+                result.response.fallback = curText
+                if result.response.text ~= nil then result.response.text = curText end
+            end
+        end
+    end
     if ResponsePlan and type(ResponsePlan.Attach) == "function"
         and type(result.response) == "table"
     then
