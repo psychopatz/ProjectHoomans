@@ -180,6 +180,8 @@ local function selectorContext(ir, state, context)
         relBond = context.relBond or context.bondKind,
         bondClass = context.bondClass,
         bondKind = context.bondKind or context.relBond,
+        speakerKinRole = context.speakerKinRole,
+        bondProfile = context.bondProfile,
         isEstranged = context.isEstranged,
         cadenceStage = context.cadenceStage,
         affectionContext = context.affectionContext,

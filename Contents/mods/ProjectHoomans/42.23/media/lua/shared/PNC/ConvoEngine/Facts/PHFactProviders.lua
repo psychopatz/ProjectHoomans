@@ -88,6 +88,8 @@ function Bridge.ResolveSpokenAction(ir, ctx)
     local emotive = EMOTIVE_CUES[subject] or nil
     local dispatchMap = {
         RECRUIT = "recruit",
+        SHARE = "share_favor",
+        FAVOR = "share_favor",
         RADIO_FREQ_REQUEST = "radio_contact_exchange",
         BOARD_VEHICLE = "board_vehicle",
         EXIT_VEHICLE = "exit_vehicle",
@@ -96,11 +98,22 @@ function Bridge.ResolveSpokenAction(ir, ctx)
     }
     local dispatch = dispatchMap[action]
     if dispatch then
+        local flow = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueFlow or nil
+        local utilityOutcome, utilityDiag = nil, nil
+        if action == "RECRUIT" and flow and type(flow.ResolveRecruitOutcome) == "function" then
+            local picked, diag = flow.ResolveRecruitOutcome(ctx, ctx.seed)
+            utilityOutcome, utilityDiag = type(picked) == "table" and picked.id or nil, diag
+        elseif (action == "SHARE" or action == "FAVOR") and flow and type(flow.ResolveShareFavorOutcome) == "function" then
+            local picked, diag = flow.ResolveShareFavorOutcome(ctx, ctx.seed)
+            utilityOutcome, utilityDiag = type(picked) == "table" and picked.id or nil, diag
+        end
         return {
             allowed = true,
             deflected = false,
             action = action,
             dispatch = dispatch,
+            utilityOutcome = utilityOutcome,
+            utilityDiag = utilityDiag,
             emotiveCue = emotive,
         }
     end

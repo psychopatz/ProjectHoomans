@@ -45,6 +45,7 @@ Dialogue.Define({
             { id = "qa_gate_fac", when = { topic = "faction" }, lines = { "We haven't known each other long enough for me to get into who I'm with." } },
             { id = "qa_gate_sur_g", when = { topic = "surname", socialStyle = { "withdrawn", "guarded", "hostile" } }, lines = { "First name's enough for now. We're not that close." } },
             { id = "qa_gate_sur", when = { topic = "surname" }, lines = { "Let's stick to first names until we know each other a bit better." } },
+            { id = "qa_gate_nick", when = { topic = "nickname" }, lines = { "Don't know you well enough for nicknames yet." } },
             { id = "qa_gate_pers_g", when = { socialStyle = { "withdrawn", "guarded", "hostile" } }, lines = { "That's personal. We're not there yet." } },
             { id = "qa_gate_pers", tier = "fallback", lines = { "I'm not ready to get into that yet - maybe once we know each other better." } },
         },

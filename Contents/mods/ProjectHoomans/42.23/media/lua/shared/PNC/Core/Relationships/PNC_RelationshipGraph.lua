@@ -110,6 +110,18 @@ if Graph.SetPersonalityResolver then
 end
 Graph.ResolveNPCPersonality = resolvePHPersonality
 
+local _flowMod = nil
+local function getDialogueFlow()
+    if _flowMod ~= nil then return _flowMod or nil end
+    local mod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueFlow or nil
+    if not mod then
+        local ok, loaded = pcall(require, "PsychopatzCore/ConvoEngine/DialogueFlow")
+        mod = (ok and type(loaded) == "table") and loaded or false
+    end
+    _flowMod = mod
+    return mod or nil
+end
+
 function Graph.EvaluateRecruitment(approval, respect, personality, context)
     personality = type(personality) == "table" and personality or {}
     local policy = personalityPolicy(personality, {
@@ -127,6 +139,17 @@ function Graph.EvaluateRecruitment(approval, respect, personality, context)
         and evaluation.respect >= Graph.RECRUIT_FEAR_RESPECT_MINIMUM
         and fearScore >= Graph.RECRUIT_FEAR_SCORE_THRESHOLD
         and policy.bravery < Graph.RECRUIT_FEAR_BRAVERY_MAXIMUM
+    local utilityOutcome, utilityDiag = nil, nil
+    local flow = getDialogueFlow()
+    if flow and type(flow.ResolveRecruitOutcome) == "function" then
+        local uCtx = type(context) == "table" and copy(context) or {}
+        uCtx.approval = evaluation.approval
+        uCtx.respect = evaluation.respect
+        uCtx.personality = uCtx.personality or personality
+        local picked, diag = flow.ResolveRecruitOutcome(uCtx, type(context) == "table" and context.seed or nil)
+        utilityOutcome = type(picked) == "table" and picked.id or nil
+        utilityDiag = diag
+    end
     return {
         approval = evaluation.approval,
         respect = evaluation.respect,
@@ -147,6 +170,8 @@ function Graph.EvaluateRecruitment(approval, respect, personality, context)
         personalityBreakdown = policy,
         admireScore = evaluation.finalScore,
         fearScore = fearScore,
+        utilityOutcome = utilityOutcome,
+        utilityDiag = utilityDiag,
         graph = evaluation,
     }
 end

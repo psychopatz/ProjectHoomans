@@ -111,19 +111,41 @@ Phases `E5`–`E7` close every remaining cross-repo split system and variable sc
 - **100% Shortcut Parity (`--stress-shortcuts`):** Clicked `TopicRegistry` chips pass structured `semanticFrame = { intent, speechAct, action, topic }` alongside raw utterance (AND raw utterance parses cleanly if typed manually). All offense `.label` strings in `PsychopatzSocialApology_Offenses.lua` are strictly 1st-person (`0` `"them"`/`"him"`/`"her"` leaks).
 - **Universal Aversive/Vulnerable Fallback Re-Voicing (`MicroPlanner.lua`):** Re-voices flat neutral fallbacks (`"Understood."`, `"Okay."`, `"Hard to say right now."`, `"I'll see what I can do."`) via `SurfaceLexicon` whenever `feelingFamily == "aversive"` or `"vulnerable"`.
 
-### 5.5 Organic Kin, Bond & Member-Type Nuance (`E6`)
-- Zero-byte directional tokens in `EpistemicReference.HydrateTurnTokens` + `PsychopatzSocialBonds_DialogueContext`:
-  - **`{speaker.kin_role}`** (via `SocialBonds.ResolveReciprocal`): `"mother"`, `"father"`, `"wife"`, `"husband"`, `"partner"`, `"sister"`, `"brother"`, `"grandmother"`, `"grandfather"`, `"son"`, `"daughter"`.
+### 5.5 Organic Kin, Bond & Member-Type Nuance, Emergent Outcomes & Hot-Path Infrastructure (`E6`)
+- **Surgical Polish (`E6-0`):**
+  - Check familiarity/disclosure gate (`DisclosureTraits.EffectiveFamiliarity`) BEFORE emitting repeat-ask lines on surname/faction in `LocalResponse_Questions_Observations.lua` (fresh first-time answer on first ask; `"Already told you"` strictly on real repeat asks).
+  - Distinguish gate-blocked nickname refusals from no-nickname replies (*"No nickname - just Angelita."*, *"Never really picked one up."*).
+  - Route `AboutYouHub` through `PsychopatzFeeling.ProjectCoherentState` (zero `stance=positive` flicker at `approval=0`), auto-size the Sandbox GUI `LIVE LANDING & CHOICES` wrapped pill container, and add a compact **`Bond`** dropdown (`none`, `mother`, `father`, `spouse`, `lover`, `sibling`, `friend`, `estranged`, `member`) to the Quick panel.
+  - Guard `out == "apology_spam"` inside `PsychopatzFeeling_Stimuli.lua` so spamming `"sorry"` stays `annoyed (moderate)` (never flipping `mood=calm`).
+  - Tighten `HOW_TO_FIX` so `"how do i make money"` never triggers `QUESTION:GRIEVANCE_REMEDY` (`--stress-ood <= 0.8%`), and ensure `EpistemicReference.HydrateTurnTokens` never leaks a stranger's username as `{listener.vocative}` when `knowsName == false`.
+- **Hot-Path Performance & CI Infrastructure (`E6`):**
+  - Add one shared O(1) **`PsychopatzCore/Collections/PC_RingCache.lua`** (`<= 120 LOC`) replacing repeated `table.remove(..., 1)` shifts across hot caches (`Dialogue`, `Dialogue_Select`, `ConvoSessionMemory`, `TurnPipeline_Social`, `ConversationFloor`, `AmbientBanter`), memoize hot-path `pcall(require, ...)` module lookups into file-local upvalues (with negative-caching `false`), and cache `capabilitiesSig` once per session in `PsychopatzSemanticParser_Cache.lua`.
+  - Add **`convo_sandbox.py --ci-full`** reusing a single persistent `sandbox_worker.lua` process with `RESET` between suites (~15-20s full cross-repo verification) and pinning a live `bootRAM <= 1.60 MB` assertion inside `--stress-soak`.
+- **Zero-Byte Directional Kin & Role Tokens (`EpistemicReference.HydrateTurnTokens`, `PsychopatzSocialBonds_DialogueContext`, `VoiceProfileRegistry`):**
+  - **`{speaker.kin_role}`** (via `SocialBonds.ResolveReciprocal` + speaker gender, strictly speaker-relative so a mother speaking to her son resolves `"mother"` while `{listener.vocative}` resolves `"Patz"`/`"son"`, never `"Mom"`): `"mother"`, `"father"`, `"wife"`, `"husband"`, `"partner"`, `"sister"`, `"brother"`, `"grandmother"`, `"grandfather"`, `"son"`, `"daughter"`.
   - **`{bond.shared_history}`** (from `gist`/`memoryBank`/`worldDay`): `"everything we've been through"`, `"everything I've done to keep you alive"`, `"watching your back since day one"`, `"stitching you back together"`.
-  - **`{speaker.role_leverage}`** (from `VoiceProfileRegistry`): `"the one stitching you up"`, `"the one standing watch while you sleep"`, `"the one keeping this camp fed"`, `"the one keeping your pack stocked"`.
-- Bond-specific `PAD` curves & cutoff thresholds (Parent->Child hurt & authority without Strike-1 shotgun cutoff; Child->Parent disbelief; Spouse/Lover deep sting; Sibling/Friend sharp pushback + faster cooling; Estranged/Ex bitter confirmation; Companion/Role team morale; Trader caravan blacklist; Stranger rapid cutoff).
-- Bond-personalized repair chips (`"I'm sorry, Mom - I shouldn't have talked to you like that."`) and `ConversationFloor` 1-hop kin/squad bystander defense interjections (*"Hey! Don't talk to Mom like that!"*).
+  - **`{speaker.role_leverage}`** (from `VoiceProfileRegistry`): `"the one stitching you up"`, `"the one standing watch while you sleep"`, `"the one keeping this camp fed"`, `"the one keeping your pack stocked"`, `"the one keeping this camp together"`.
+- **Bond-Modulated `PAD` Curves, Repair Chips & Group Bystander Dynamics:**
+  - Bond-specific `PAD` curves & cutoff thresholds (Parent->Child hurt & authority without Strike-1 shotgun cutoff; Child->Parent disbelief; Spouse/Lover deep sting; Sibling/Friend sharp pushback + faster cooling; Estranged/Ex bitter confirmation; Companion/Role team morale; Trader caravan blacklist; Stranger rapid cutoff).
+  - Bond-personalized 1st-person repair chips (*"I'm sorry, Mom - I shouldn't have talked to you like that."*) and `ConversationFloor` 1-hop kin/squad bystander defense (*"Hey! Don't talk to Mom like that!"*) + tactical/rumor disagreement chimes when two nearby NPCs hold opposite `bravery`/`aggression`.
+- **Emergent Gameplay Outcomes (`DialogueFlow.ResolveUtilityOutcome`):**
+  - Wire `RECRUIT` (`JOIN_NOW`, `ASK_FOR_SUPPLIES_OR_FAVOR`, `HESITATE_NEED_TRUST`, `FLAT_REFUSE`), `HAGGLE` (`ACCEPT_DISCOUNT`, `COUNTER_OFFER`, `HOLD_FIRM`, `GET_ANNOYED`), `TACTICAL_ASSESS` (`PUSH_ATTACK`, `HOLD_CHOKE`, `FALL_BACK`, `PANIC_BOLT`), `SHARE`/`FAVOR` (`SHARE_FREELY`, `ASK_FOR_SWAP` greedy barter pivot, `HESITATE_LOW_STOCK`, `REFUSE_SELFISH`), and `DISCLOSURE` (`TELL_TRUTH`, `PARTIAL_HINT`, `EVADE_DEFLECT`) — incorporating live urgency (`injured`/`hungry`/`busy`/`patience`).
 
-### 5.6 Six New Curated 1993 Knox Country EN Knowledge Packs (`E7`)
-- Pure-data JSON compiled cleanly into Core/PH/DT (EN-only, `0` collisions, `< 1.5%` CLINC150 OOD FP):
-  1. `conflict_and_deescalation_en` (`psychopatzCore`)
-  2. `base_and_chores_en` (`ProjectHoomans`)
-  3. `knox_1993_lore_en` (`psychopatzCore`)
-  4. `social_banter_and_bonds_en` incl. `DISCOURSE_BACKCHANNEL` (`psychopatzCore`)
-  5. `negotiation_and_settlements_en` (`DynamicTrading`)
-  6. `spatial_and_navigation_en` (`psychopatzCore` + `ProjectHoomans`)
+### 5.6 Unified TV/Radio Broadcast NLP Digest, Gossip/Hooks/Promises/Initiative & 6 EN Knowledge Packs (`E7`)
+- **Unified Broadcast & World-Event NLP Pipeline (`PsychopatzCore/WorldKnowledge/PsychopatzBroadcastDigest.lua`):**
+  - Promote broadcast classification + real vanilla `OnDeviceText` string parsing into Core (shared by `DT_STANDALONE`, `DT_EXPANDED`, and `ProjectHoomans`; `PNC_SemanticBeats_Television.lua` stays focused on PH media XP & 3D companion beats).
+  - Buffer 3-6 non-static lines per channel (`MAX_CHANNELS = 16` RAM ring, 0 save bytes, 0 `OnTick`), strip vanilla radio tags (`<bzzt>`, `[img=...]`), extract places/claims/topics/affect via existing Core `Lexicons` + `AffectLexicon_EN`, and extract a concise real vanilla `{slot.broadcast.excerpt}` (`<= 72` chars).
+  - Publish **1 flyweight shared Fact** into `PsychopatzCore.WorldKnowledge` (`MAX_BROADCAST_FACTS = 24`, `ttlHours = 24..48`); individual NPCs store only a 1-string `factID` reference in `ActorWorldKnowledge` (zero per-NPC string duplication across 1,000 NPCs; add zero-alloc `Ledger.Peek` / `PackRegistry.Peek*`).
+  - Push personality-scaled `PAD` impulses onto nearby listening NPCs (`PNC.SpatialIndex.QueryNPCs` on callback), wire `ConvoFactsRegistry` (`core.world_events_intel`) directly to live `WorldKnowledge` / `ActorWorldKnowledge`, upgrade `PsychopatzAmbientBanter.lua` to use `Dialogue` + `WorldKnowledge` + provenance (`witnessed`/`radio`/`rumor`), and add `--broadcast` testing in `convo_sandbox.py`.
+- **Activate Existing Core Emergent Narrative Primitives:**
+  - Migrate static `PsychopatzConvoHooks.lua` callbacks into personality-voiced `Dialogue` pools (`social.hook.*`) retired via `RepeatHistory` after acknowledgment.
+  - Upgrade `MixedInitiative.lua` from 4 static lines to world-, need-, and broadcast-aware NPC follow-ups (noticing player wounds/rain, asking for ammo/food when low, asking about just-aired TV/radio alerts).
+  - Wire `PsychopatzSocialPromises.lua` live for quirk/need micro-favors (48h TTL, max 1 per pair) and cross-NPC alias contradiction detection (`lie_caught` grievance when contradicting names across <= 4 direct peers).
+- **Six New Curated 1993 Knox Country EN Knowledge Packs (Auto-Sharded `<= 600` Entries/File):**
+  - Pure-data JSON compiled cleanly into Core/PH/DT (EN-only, `0` collisions, `< 1.5%` CLINC150 OOD FP, `bootRAM <= 1.60 MB`):
+    1. `conflict_and_deescalation_en` (`psychopatzCore`)
+    2. `base_and_chores_en` (`ProjectHoomans`)
+    3. `knox_1993_lore_en` (`psychopatzCore`)
+    4. `social_banter_and_bonds_en` incl. context-aware `DISCOURSE_BACKCHANNEL` (`psychopatzCore`)
+    5. `negotiation_and_settlements_en` (`DynamicTrading`)
+    6. `spatial_and_navigation_en` (`psychopatzCore` + `ProjectHoomans`)

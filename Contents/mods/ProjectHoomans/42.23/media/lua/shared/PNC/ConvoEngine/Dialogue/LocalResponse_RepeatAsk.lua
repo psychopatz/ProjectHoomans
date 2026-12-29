@@ -123,6 +123,12 @@ function RepeatAsk.ResolveRelationshipGate(facetKey, minFamiliarity, context)
     }
 end
 
+function RepeatAsk.GetCount(facetKey, context, state)
+    local store = counterStore(context, state)
+    if not store then return 0 end
+    return tonumber(store[tostring(facetKey or "identity")]) or 0
+end
+
 function RepeatAsk.BumpCount(facetKey, context, state)
     local store = counterStore(context, state)
     local key = tostring(facetKey or "identity")

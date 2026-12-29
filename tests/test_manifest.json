@@ -133,6 +133,7 @@
       "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua"
     ],
     "semantics_convo_engine": [
+      "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
@@ -593,6 +594,7 @@
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "LocalResponse_Core": [
@@ -731,6 +733,7 @@
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
     ],
     "PHFactProviders": [
+      "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua"
     ],
     "PNC_AbstractGroupManager_State": [
@@ -1545,7 +1548,8 @@
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua"
     ],
     "PNC_RelationshipGraph": [
-      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+      "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
+      "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua"
     ],
     "PNC_RelationshipGraphPanel": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
@@ -3227,6 +3231,7 @@
       "tests/domains/presence_body/presence_body_runtime_scale_b_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua",
+      "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
@@ -3672,6 +3677,13 @@
         "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
         "start": 216,
         "end": 408
+      }
+    ],
+    "about_you_familiarity_gate_fresh_first_time_repeat_and_no_nickname": [
+      {
+        "file": "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
+        "start": 6,
+        "end": 66
       }
     ],
     "about_you_knowledge_hub": [
@@ -8957,6 +8969,13 @@
         "file": "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
         "start": 14,
         "end": 59
+      }
+    ],
+    "ph_recruitment_and_spoken_action_utility_outcomes": [
+      {
+        "file": "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
+        "start": 68,
+        "end": 91
       }
     ],
     "phase0_hotfixes": [

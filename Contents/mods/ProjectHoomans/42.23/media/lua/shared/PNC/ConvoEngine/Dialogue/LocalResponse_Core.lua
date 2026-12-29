@@ -103,6 +103,18 @@ local function renderFallback(fallback, args, translationArgs)
 end
 
 local selectorContext = Response.Internal.SelectorContext
+local _epiRefMod = nil
+local function getEpistemicRef()
+    if _epiRefMod ~= nil then return _epiRefMod or nil end
+    local mod = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.EpistemicReference or nil
+    if not mod then
+        local okER, modER = pcall(require, "PsychopatzCore/ConvoEngine/EpistemicReference")
+        mod = (okER and type(modER) == "table") and modER or false
+    end
+    _epiRefMod = mod
+    return mod or nil
+end
 
 local function catalogResponse(poolID, ir, state, context, args)
     if not Catalog or type(Catalog.Select) ~= "function" then return nil end
@@ -113,12 +125,7 @@ local function catalogResponse(poolID, ir, state, context, args)
             if selCtx.tokens[k] == nil then selCtx.tokens[k] = v end
         end
     end
-    local epiRef = PsychopatzCore and PsychopatzCore.ConvoEngine
-        and PsychopatzCore.ConvoEngine.EpistemicReference or nil
-    if not epiRef then
-        local okER, modER = pcall(require, "PsychopatzCore/ConvoEngine/EpistemicReference")
-        if okER and type(modER) == "table" then epiRef = modER end
-    end
+    local epiRef = getEpistemicRef()
     if epiRef and type(epiRef.HydrateTurnTokens) == "function" then
         epiRef.HydrateTurnTokens(selCtx, selCtx.tokens)
     end

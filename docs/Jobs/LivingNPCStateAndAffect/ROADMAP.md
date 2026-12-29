@@ -167,30 +167,66 @@ Verified post-`E4` baseline: `psychopatzCore@ff5efcb0`, `ProjectHoomans@33852cce
 
 ---
 
-## Phase `E6` — Organic Kin, Bond & Member-Type Nuance + Emergent Gameplay Outcomes (Pass 2A — All 3 Repos)
+## Phase `E6` — Surgical Polish (`E6-0`), Hot-Path Optimization, Organic Kin/Bond/Role Nuance & Emergent Gameplay Outcomes (Pass 2A — All 3 Repos)
 
-1. **Zero-Byte Directional Kin & Role Tokens (`EpistemicReference.HydrateTurnTokens`, `PsychopatzSocialBonds_DialogueContext`, `VoiceProfileRegistry`):**
-   - Expose `{speaker.kin_role}` (via `SocialBonds.ResolveReciprocal`: `"mother"`, `"father"`, `"wife"`, `"husband"`, `"partner"`, `"sister"`, `"brother"`, `"grandmother"`, `"grandfather"`, `"son"`, `"daughter"`), `{bond.shared_history}` (grounded in `gist`/`memoryBank`/`worldDay`), and `{speaker.role_leverage}` (`"the one stitching you up"`, `"the one standing watch while you sleep"`, `"the one keeping your pack stocked"`, `"the one keeping this camp fed"`).
-2. **Bond-Modulated `PAD` Physics, Kin Grievance/Apology Pools & Bond-Personalized Repair Chips:**
-   - Distinct emotional curves & cutoff rules for Parent->Child (hurt + parental authority, *"Is that really how you talk to your own {speaker.kin_role}, {listener.vocative}? After {bond.shared_history}?"*, no Strike-1 shotgun cutoff), Child->Parent, Spouse/Lover, Sibling/Close Friend, Estranged/Ex, Companion/Squadmate/Role, Trader, and Stranger.
-   - Bond-personalized repair chips (*"I'm sorry, Mom - I shouldn't have talked to you like that."*) and `ConversationFloor` 1-hop kin/squad bystander defense interjections (*"Hey! Don't talk to Mom like that!"*).
-3. **Wire `DialogueFlow.ResolveUtilityOutcome` Into High-Impact Emergent Gameplay Choices:**
-   - Connect `RECRUIT`, `HAGGLE`, `TACTICAL_ASSESS`, `SHARE`/`FAVOR`, and `DISCLOSURE` onto `DialogueFlow.ResolveUtilityOutcome` (using 7-axis personality + `PAD` + bond + live urgency + `VoiceProfileRegistry.choiceBias`).
-4. **Acceptance Gate `E6`:**
-   - Expand `--eval-emotion` with Mother<->Son, Spouse, Companion Medic, Trader, and Group Kin Defense scenarios + probabilistic divergence checks; all 7 Stress Lab modes + 3-repo suites + Kahlua2 lint PASS; commit locally (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`).
+Verified post-`E5` baseline: `psychopatzCore@1b217230`, `ProjectHoomans@f1e94690e`, `DynamicTrading@9bca8095` (all clean on `main`).
+
+### `E6-0` — Surgical Polish & Hot-Path Performance Infrastructure
+1. **Fix `AboutYouHub` Disclosure & Repeat-Ask Bugs (`ProjectHoomans/.../LocalResponse_Questions_Observations.lua`, `sandbox_worker.lua`, `convo_sandbox_gui.py`):**
+   - Check familiarity gate (`DisclosureTraits.EffectiveFamiliarity` vs `minFam`) BEFORE returning known surname/faction answers; emit fresh first-time answer on first ask (*"Scroggins."*, *"Name's Angelita Scroggins."*) and emit `"Already told you..."` strictly on genuine repeat asks.
+   - Distinguish gate-blocked nickname refusals from no-nickname replies (*"No nickname - just Angelita."*, *"Never really picked one up."*).
+   - Route `AboutYouHub` through `PsychopatzFeeling.ProjectCoherentState` (eliminating `stance=positive` flicker at `approval=0`), auto-size the Sandbox GUI `LIVE LANDING & CHOICES` wrapped pill container so row 2 never clips, and add a compact **`Bond`** dropdown (`none`, `mother`, `father`, `spouse`, `lover`, `sibling`, `friend`, `estranged`, `member`) under `Style` in the Quick panel.
+2. **Fix `apology_spam` Mood Flip, CLINC150 OOD Leak & Stranger Epistemic Name Guard (`psychopatzCore`):**
+   - Add `if out == "apology_spam" then return "annoyed", "moderate", "suspicious", "stimulus:apology_spam" end` in `PsychopatzFeeling_Stimuli.lua`.
+   - Tighten `HOW_TO_FIX` in `social_intents.json` / `DialogueStateReranker` so `"how do i make money"` never hits `QUESTION:GRIEVANCE_REMEDY` (`--stress-ood <= 0.8%`).
+   - Verify `EpistemicReference.HydrateTurnTokens` only sets `nameKnown = true` when the NPC actually knows the player's name (bonded family/lover, companion, or completed identity exchange) — never leaking a stranger's username as `{listener.vocative}` on turn 1.
+3. **Hot-Path Performance & Single-Worker CI (`psychopatzCore`):**
+   - Add O(1) **`PsychopatzCore/Collections/PC_RingCache.lua`** (`<= 120 LOC`) and migrate hot-path `table.remove(..., 1)` ring evictions (`Dialogue`, `Dialogue_Select`, `ConvoSessionMemory`, `TurnPipeline_Social`, `ConversationFloor`, `AmbientBanter`), memoize repeated `pcall(require, ...)` helpers into file-local upvalues (with negative-caching `false`), and cache `capabilitiesSig` once per session in `PsychopatzSemanticParser_Cache.lua`.
+   - Add **`convo_sandbox.py --ci-full`** reusing one persistent `sandbox_worker.lua` process with `RESET` between suites and pin `bootRAM <= 1.60 MB` inside `--stress-soak`.
+
+### `E6-1` — Organic Kin, Bond & Role Nuance + Group Bystander Dynamics
+4. **Zero-Byte Directional Kin & Role Tokens (`EpistemicReference.HydrateTurnTokens`, `PsychopatzSocialBonds_DialogueContext`, `VoiceProfileRegistry`):**
+   - Expose `{speaker.kin_role}` (strictly speaker-relative via `SocialBonds.ResolveReciprocal` + speaker gender: `"mother"`, `"father"`, `"wife"`, `"husband"`, `"partner"`, `"sister"`, `"brother"`, `"grandmother"`, `"grandfather"`, `"son"`, `"daughter"` — mother speaking to son gets `{speaker.kin_role}="mother"` and `{listener.vocative}="Patz"`/`"son"`, never `"Mom"`!), `{bond.shared_history}` (grounded in `gist`/`memoryBank`/`worldDay`), and `{speaker.role_leverage}` (`"the one stitching you up"`, `"the one standing watch while you sleep"`, `"the one keeping your pack stocked"`, `"the one keeping this camp fed"`, `"the one keeping this camp together"`).
+5. **Bond-Modulated `PAD` Physics, Kin Grievance/Apology Pools & Bond-Personalized Repair Chips:**
+   - Distinct `PAD` multipliers & escalation cutoff rules for Parent->Child (hurt + parental authority, *"Is that really how you talk to your own {speaker.kin_role}, {listener.vocative}? After {bond.shared_history}?"*, never triggers `weapon_warning` on Strike 1; estranges only on sustained severe abuse), Child->Parent, Spouse/Lover, Sibling/Close Friend (faster pushback + faster cooling), Estranged/Ex, Companion/Squadmate/Role, Trader (caravan blacklist warning), and Stranger.
+   - Bond-personalized 1st-person repair chips (*"I'm sorry, Mom - I shouldn't have talked to you like that."*, *"Give me a minute to cool off, Mom."*) verified 100% by `--stress-shortcuts`.
+6. **Group Kin/Squad Defense & Disagreement Chimes (`ConversationFloor_Interjections.lua`):**
+   - Extend the existing 1-hop `back_up` interjection so insulting/threatening a bonded family member or loyal squadmate triggers a kin-aware defense chime (*"Hey! Don't talk to Mom like that!"*, *"Watch your mouth - that's your sister!"*, *"Easy, {listener.name} - we're on the same side here."*).
+   - Add 1-hop tactical/rumor disagreement chime when a nearby squadmate holds opposite `bravery`/`aggression` on a tactical assessment or rumor call.
+
+### `E6-2` — Wire `DialogueFlow.ResolveUtilityOutcome` Into 5 Core Emergent Gameplay Acts
+7. **Emergent Utility Outcome Wiring (Core + PH + DT):**
+   - **`RECRUIT`:** `JOIN_NOW` vs. `ASK_FOR_SUPPLIES_OR_FAVOR` (high `materialism`) vs. `HESITATE_NEED_TRUST` vs. `FLAT_REFUSE` (low `bravery` + active threat boosts joining for safety).
+   - **`HAGGLE`:** `ACCEPT_DISCOUNT` vs. `COUNTER_OFFER` vs. `HOLD_FIRM` vs. `GET_ANNOYED` (greedy trader `materialism=88` holds firm ~88% of the time with an emergent warm/friendly chance to cave).
+   - **`TACTICAL_ASSESS`:** `PUSH_ATTACK` vs. `HOLD_CHOKE` vs. `FALL_BACK` vs. `PANIC_BOLT` (blends live `core.perception_threat` count + `bravery` + `aggression` + `injured` + `PAD.d`).
+   - **`SHARE` / `FAVOR`:** `SHARE_FREELY` vs. `ASK_FOR_SWAP` (high `materialism` turns a favor request into an emergent barter counter-offer!) vs. `HESITATE_LOW_STOCK` vs. `REFUSE_SELFISH`.
+   - **`DISCLOSURE`:** `TELL_TRUTH` vs. `PARTIAL_HINT` vs. `EVADE_DEFLECT` (driven by `DisclosureTraits.EffectiveFamiliarity`, `sociability`, `loyalty`, and `PAD.v`).
+8. **Acceptance Gate `E6` (Mandatory Pass 2A Closure Before `E7`):**
+   - Expand `--eval-emotion` with Mother<->Son, Spouse, Companion Medic, Trader, Group Kin Defense, and probabilistic outcome divergence scenarios (`RECRUIT`/`HAGGLE`/`TACTICAL_ASSESS`/`SHARE`/`DISCLOSURE`).
+   - Run `convo_sandbox.py --ci-full` (all static audits `0` findings, `--eval-nlu` `100%`, `--eval-roleplay` `6/6`, `--eval-emotion` `100%`, all 7 Stress Lab modes PASS incl. `--stress-shortcuts` `100%` & `--stress-ood <= 0.8%` & `--stress-soak` `p95 < 1.5 ms` / `<= 20 KB` drift / `bootRAM <= 1.60 MB`), full 3-repo Lua + Tier-0 suites (`dt_standalone` + `dt_expanded`), `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), `0` touched runtime Lua files `> 350` LOC (apply Boy-Scout extraction if touching any legacy monolith), `git diff --check` clean; update `PROGRESS.md` and commit locally (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`).
 
 ---
 
-## Phase `E7` — Six New 1993 Knox Country EN Knowledge Packs & Final Closure (Pass 2B — All 3 Repos)
+## Phase `E7` — Unified Broadcast/Gossip/WorldEvent NLP Digest, Living Narrative Primitives & 6 New EN Knowledge Packs (Pass 2B — All 3 Repos)
 
-1. **Author & Compile 6 Curated EN Knowledge Packs (Pure-Data JSON, 1993 Knox Country Voice, `0` Collisions):**
-   - `conflict_and_deescalation_en` (`psychopatzCore`)
-   - `base_and_chores_en` (`ProjectHoomans` — barricading, generator refuel/check, farming/watering, cooking/boiling water, sorting loot, vehicle upkeep, watch shifts)
-   - `knox_1993_lore_en` (`psychopatzCore` — Spiffo's, GigaMart, Rosewood Prison, March Ridge, Valley Station, Crossroads Mall, military checkpoint, Life and Living TV, AEBS, power/water shutoff, helicopter day, airborne/bite rumors)
-   - `social_banter_and_bonds_en` (`psychopatzCore` — `DISCOURSE_BACKCHANNEL` like `"fair enough"`/`"makes sense"`/`"gotcha"`/`"no way"`, personal rapport, campfire/night-watch banter, dark humor)
-   - `negotiation_and_settlements_en` (`DynamicTrading` — category browsing, bulk-deal haggling, settlement/faction intel, road rumors)
-   - `spatial_and_navigation_en` (`psychopatzCore` + `ProjectHoomans` — upstairs/downstairs/back door/roof/parking lot/check next room/stay by the truck)
-2. **Final All-3-Repo Closure Gate (`E7`):**
-   - Expand `--eval-nlu --repo all --strict` to **`400+` cases (`100.0%`, `0` OOD FP)**.
-   - Re-verify all compilers, all 4 static audits (`0` findings), `--eval-roleplay` (`6/6`), `--eval-emotion`, all **7 Stress Lab modes** (`--stress-shortcuts` `100%`, `--stress-ood` `< 1.5%` / `0` dangerous, `--stress-fuzz` `>= 94%`, `--stress-soak` `<= 20 KB` drift & `p95 < 2.0 ms/turn`, `--stress-surface`, `--stress-bot`, `--stress-autocomplete` `100%`), boot RAM `<= 1.6 MB`, 1,000-NPC sparse RAM `<= 25 KB`, full Core/PH/DT (`dt_standalone` + `dt_expanded`) Lua & Tier-0 suites, `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), and `git diff --check` clean across all 3 repos.
+1. **Unified TV/Radio `OnDeviceText` NLP Digest & World-Event/Gossip Bridge (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`):**
+   - Build **`PsychopatzCore/WorldKnowledge/PsychopatzBroadcastDigest.lua`** (`<= 350 LOC`): promote broadcast classification from PH into Core (keeping `PNC_SemanticBeats_Television.lua` strictly on PH media XP + 3D beats), buffer 3-6 non-static lines per active channel (`MAX_CHANNELS = 16` RAM ring, 0 save bytes, 0 `OnTick`), strip vanilla markup (`<bzzt>`, `[img=...]`), run existing Core `Lexicons` + `AffectLexicon_EN` to extract `{ channel, show, theme, place, claim, excerpt <= 72 chars, valence, emotion }`, and publish **1 flyweight Fact** into `PsychopatzCore.WorldKnowledge` (`MAX_BROADCAST_FACTS = 24`, `ttlHours = 24..48`; NPCs store only a 1-string `factID` reference in `ActorWorldKnowledge`).
+   - Add zero-allocation `Ledger.Peek` (`PsychopatzWorldFactLedger.lua`) and `PackRegistry.Peek*` (`PsychopatzSemanticPackRegistry.lua`) for read-only hot paths.
+   - Push personality-scaled `PAD` impulses onto nearby listening NPCs (`PNC.SpatialIndex.QueryNPCs` on callback), wire `ConvoFactsRegistry` (`core.world_events_intel`) directly to live `WorldKnowledge` / `ActorWorldKnowledge`, upgrade `PsychopatzAmbientBanter.lua` to use `Dialogue` + `WorldKnowledge` + provenance (`witnessed`/`radio`/`rumor`) + `DialogueFlow.ResolveUtilityOutcome` belief/skepticism appraisal, and add `--broadcast <channel> <line>` testing to `convo_sandbox.py`.
+2. **Activate Core Living Narrative Primitives (`ConvoHooks`, `MixedInitiative`, `SocialPromises`):**
+   - Move static `PsychopatzConvoHooks.lua` lines into personality-voiced `Dialogue` pools (`social.hook.*`) hydrated by `EpistemicReference` + `SurfaceLexicon` and retired via `RepeatHistory` after acknowledgment.
+   - Upgrade `MixedInitiative.lua` from 4 static prompts to world-, need-, and broadcast-aware NPC follow-ups (noticing player wounds/rain, asking for ammo/food when low, commenting on just-aired TV/radio alerts).
+   - Wire `PsychopatzSocialPromises.lua` live for quirk/need micro-favors (48h TTL, max 1 per pair) and cross-NPC alias contradiction detection (`lie_caught` grievance across <= 4 direct peers).
+3. **Auto-Sharded Intent Compiler & 6 Curated 1993 Knox Country EN Knowledge Packs (Pure-Data JSON, `0` Collisions):**
+   - Add `<= 600`-entry auto-sharding to `compile_intent_dataset.py` (mirroring `compile_affect_lexicon.py`).
+   - Author & compile (running `--stress-ood` + `--stress-fuzz` after each batch so OOD FP stays `< 1.5%` and `0` dangerous hits):
+     - `conflict_and_deescalation_en` (`psychopatzCore`)
+     - `base_and_chores_en` (`ProjectHoomans` — barricading, generator refuel/check, farming/watering, cooking/boiling water, sorting loot, vehicle upkeep, watch shifts)
+     - `knox_1993_lore_en` (`psychopatzCore` — Spiffo's, GigaMart, Rosewood Prison, March Ridge, Valley Station, Crossroads Mall, military checkpoint, Life and Living TV, AEBS, power/water shutoff, helicopter day, airborne/bite rumors)
+     - `social_banter_and_bonds_en` (`psychopatzCore` — context-aware `DISCOURSE_BACKCHANNEL` like `"fair enough"`/`"makes sense"`/`"gotcha"`/`"no way"`, personal rapport, campfire/night-watch banter, dark humor)
+     - `negotiation_and_settlements_en` (`DynamicTrading` — category browsing, bulk-deal haggling, settlement/faction intel, road rumors)
+     - `spatial_and_navigation_en` (`psychopatzCore` + `ProjectHoomans` — upstairs/downstairs/back door/roof/parking lot/check next room/stay by the truck)
+4. **Final All-3-Repo Closure Gate (`E7`):**
+   - Expand `--eval-nlu --repo all --strict` to **`400+` cases (`100.0%`, `0` OOD FP)** and add live TV/radio `--broadcast` & `SocialPromises` scenarios to `--eval-emotion`.
+   - Re-verify `convo_sandbox.py --ci-full` + all compilers, all 4 static audits (`0` findings), `--eval-roleplay` (`6/6`), `--eval-emotion`, all **7 Stress Lab modes** (`--stress-shortcuts` `100%`, `--stress-ood` `< 1.5%` / `0` dangerous, `--stress-fuzz` `>= 94%`, `--stress-soak` `<= 20 KB` drift & `p95 < 2.0 ms/turn`, `--stress-surface`, `--stress-bot`, `--stress-autocomplete` `100%`), `bootRAM <= 1.60 MB`, 1,000-NPC sparse RAM `<= 25 KB`, full Core/PH/DT (`dt_standalone` + `dt_expanded`) Lua & Tier-0 suites, `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), and `git diff --check` clean across all 3 repos.
    - Update `PROGRESS.md` to **`READY FOR USER LIVE TEST`**, commit locally in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), and deliver final SHAs & playtest checklist.
