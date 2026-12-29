@@ -47,6 +47,7 @@ local COMMAND_ACTIONS = {
     EXIT_VEHICLE = true,
     RETREAT = true,
     FLANK = true,
+    COVER_ME = true,
     STEALTH = true,
     CARRY_ALLY = true,
     HAGGLE = true,

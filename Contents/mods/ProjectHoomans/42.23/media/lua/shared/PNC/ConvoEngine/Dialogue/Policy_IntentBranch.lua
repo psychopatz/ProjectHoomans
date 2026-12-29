@@ -125,6 +125,9 @@ return function(dependencies)
         elseif ir.action == "RECRUIT" then
             branch = "CONVERSATION_RECRUITMENT_REQUESTED"
             reason = "recognized_conversation_recruitment"
+        elseif ir.action == "TRADE_OPEN" then
+            branch = "TRADE_REQUESTED"
+            reason = "recognized_trade_request"
         elseif isNegatedAffection(ir) then
             branch = "SOCIAL_ACKNOWLEDGED"
             reason = "negated_affection_request"

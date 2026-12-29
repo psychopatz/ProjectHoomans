@@ -2857,6 +2857,9 @@
       "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
+    "TurnPipeline": [
+      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua"
+    ],
     "UtterancePlan": [
       "tests/domains/conversation_director/conversation_director_delta_test.lua"
     ],
@@ -7062,7 +7065,7 @@
       {
         "file": "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
         "start": 5,
-        "end": 33
+        "end": 51
       }
     ],
     "inventory_replication": [

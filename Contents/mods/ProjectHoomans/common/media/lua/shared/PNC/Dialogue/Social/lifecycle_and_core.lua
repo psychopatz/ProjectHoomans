@@ -157,10 +157,10 @@ Dialogue.Define({
             { id = "ph_ack_default", tier = "fallback", lines = { "Got it.", "Understood.", "Heard you." } },
         },
         ["semantic.refuse"] = {
-            { id = "ph_ref_afraid", when = { feeling = "afraid" }, lines = { "Can't risk it right now - sorry." } },
-            { id = "ph_ref_pos", when = { feelingFamily = "positive" }, lines = { "Wish I could help with that, just can't right now." } },
-            { id = "ph_ref_neg", when = { feelingFamily = "aversive" }, lines = { "Not happening. Drop it." } },
-            { id = "ph_ref_default", tier = "fallback", lines = { "No thanks.", "Can't do that right now." } },
+            { id = "ph_ref_afraid", when = { feeling = "afraid" }, lines = { "Can't risk it right now - sorry.", "Too exposed out here, I can't do that.", "Not with walkers this close - hold off." } },
+            { id = "ph_ref_pos", when = { feelingFamily = "positive" }, lines = { "Wish I could help with that, just can't right now.", "Sorry - my hands are tied on that one.", "Would if I could, just not in the cards right now." } },
+            { id = "ph_ref_neg", when = { feelingFamily = "aversive" }, lines = { "Not happening. Drop it.", "Save your breath - I'm not doing that.", "Find someone else. Not my problem." } },
+            { id = "ph_ref_default", tier = "fallback", lines = { "No thanks.", "Can't do that right now.", "Not able to swing that right now." } },
         },
         ["semantic.gossip"] = {
             { id = "ph_gos_afraid", when = { feeling = "afraid" }, lines = { "Heard rough news down the road - stay alert." } },
