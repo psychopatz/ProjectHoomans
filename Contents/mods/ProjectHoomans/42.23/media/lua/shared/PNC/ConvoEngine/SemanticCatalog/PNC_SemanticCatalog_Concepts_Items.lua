@@ -5,14 +5,27 @@ local Internal = PNC.ConvoEngine.Catalog and PNC.ConvoEngine.Catalog.Internal
 if type(Internal) ~= "table" then error("semantic catalog item concepts require Catalog.Internal") end
 local registerConcept = Internal.RegisterConcept
 if type(registerConcept) ~= "function" then error("semantic catalog item concepts require RegisterConcept") end
-local function hydrateConcept(registerConcept, domain, canonical, id, fallbackAliases, priority)
-    local lexReg = PsychopatzCore and PsychopatzCore.ConvoEngine
-        and PsychopatzCore.ConvoEngine.Social and PsychopatzCore.ConvoEngine.Social.LexiconRegistry or nil
-    if not lexReg then
-        local okL, modL = pcall(require, "PsychopatzCore/ConvoEngine/Social/LexiconRegistry")
-        if okL and type(modL) == "table" then lexReg = modL end
+local cachedLexReg = nil
+local builtinsLoaded = false
+
+local function resolveLexiconRegistry()
+    if not cachedLexReg then
+        cachedLexReg = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.LexiconRegistry or nil
+        if not cachedLexReg then
+            local okL, modL = pcall(require, "PsychopatzCore/ConvoEngine/Social/LexiconRegistry")
+            if okL and type(modL) == "table" then cachedLexReg = modL end
+        end
+    end
+    if not builtinsLoaded then
+        builtinsLoaded = true
         pcall(require, "PsychopatzCore/Definitions/Lexicons/LoadBuiltins")
     end
+    return cachedLexReg
+end
+
+local function hydrateConcept(registerConcept, domain, canonical, id, fallbackAliases, priority)
+    local lexReg = resolveLexiconRegistry()
     local aliases = fallbackAliases
     if lexReg and type(lexReg.ListEntries) == "function" then
         local entries = lexReg.ListEntries(domain, "EN")

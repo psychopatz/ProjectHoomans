@@ -777,6 +777,7 @@ function Response.Resolve(ir, state, context, branch)
             local hit = coreRouter.ResolveClarify("disambiguate", dCtx, { tokens = dCtx.tokens })
             if type(hit) == "table" and hit.text then
                 return {
+                    templateID = "semantic.ask_clarification",
                     text = hit.text,
                     fallback = hit.text,
                     poolID = hit.poolID,
@@ -789,6 +790,7 @@ function Response.Resolve(ir, state, context, branch)
         end
         if type(rec) == "table" and rec.text and rec.branch == "CLARIFY_DISAMBIGUATE" then
             return {
+                templateID = "semantic.ask_clarification",
                 text = rec.text,
                 fallback = rec.text,
                 poolID = "social.clarify.disambiguate",
@@ -801,6 +803,7 @@ function Response.Resolve(ir, state, context, branch)
             local oodHit = coreRouter.ResolveClarify("ood", context)
             if type(oodHit) == "table" and oodHit.text then
                 return {
+                    templateID = "semantic.ask_clarification",
                     text = oodHit.text,
                     fallback = oodHit.text,
                     poolID = oodHit.poolID,
