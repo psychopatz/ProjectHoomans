@@ -33,11 +33,7 @@ end
 
 local function hasVisibleRelationshipChange(delta)
     return type(delta) == "table"
-        and (
-            (tonumber(delta.approval) or 0) ~= 0
-            or (tonumber(delta.respect) or 0) ~= 0
-            or (tonumber(delta.familiarity) or 0) ~= 0
-        )
+        and ((tonumber(delta.approval) or 0) ~= 0 or (tonumber(delta.respect) or 0) ~= 0 or (tonumber(delta.familiarity) or 0) ~= 0)
 end
 
 local INSULT_SEVERITY_DELTAS = {
@@ -45,6 +41,18 @@ local INSULT_SEVERITY_DELTAS = {
     moderate = { approval = -6, respect = -4 },
     severe = { approval = -10, respect = -7 },
 }
+
+local function syncCoreSocialTurn(npcID, actorKey, speechAct, at, relAfter, requestID, insultSeverity, fedUp)
+    local tp = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.TurnPipeline or nil
+    if not tp or type(tp.ApplyInteractiveSocialTurn) ~= "function" then return nil end
+    local rec = H.Registry and type(H.Registry.Get) == "function" and H.Registry.Get(npcID) or nil
+    return tp.ApplyInteractiveSocialTurn({
+        actor = rec or { id = npcID }, actorID = npcID, targetKey = actorKey,
+        socialState = type(rec) == "table" and rec.social or nil, relationship = relAfter,
+        actID = speechAct, insultSeverity = insultSeverity, worldAgeHours = at,
+        fedUp = fedUp == true, turnKey = requestID, applyStatMutation = false,
+    })
+end
 
 local function applyDirectSocialMutation(player, npcID, actorKey, requestID, speechAct, eventID, eventType, at, appDelta, respDelta, memType, isCutoff)
     local rels = PNC.Relationships
@@ -72,6 +80,9 @@ local function applyDirectSocialMutation(player, npcID, actorKey, requestID, spe
     local beforeSummary = relBefore and relationshipSummary(relBefore, true, npcID) or nil
     local afterSummary = relAfter and relationshipSummary(relAfter, true, npcID) or nil
     local delta = relationshipDelta(beforeSummary, afterSummary)
+    if okMut == true then
+        syncCoreSocialTurn(npcID, actorKey, speechAct, at, relAfter, requestID, isCutoff and "severe" or nil, isCutoff)
+    end
     if okMut == true and relAfter and type(sendRelationship) == "function" then
         sendRelationship(player, npcID, requestID, eventID, eventType, {
             relationshipBefore = relBefore,
@@ -182,6 +193,9 @@ function H.ApplySocialEvent(context)
         or false
     local visibleChange = hasVisibleRelationshipChange(delta)
     local accepted = (tonumber(processed.relationshipsChanged) or 0) > 0
+    if accepted then
+        syncCoreSocialTurn(npcID, actorKey, speechAct, at, detail and detail.relationshipAfter or nil, requestID, context.insultSeverity, false)
+    end
     return {
         accepted = accepted,
         authority = "server",

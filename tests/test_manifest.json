@@ -151,6 +151,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "settlement_facilities": [
@@ -414,7 +415,8 @@
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
     ],
     "ConvoSessionMemory": [
-      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
+      "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
     "ConvoSessionNLP": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
@@ -536,6 +538,9 @@
     ],
     "Input_InventoryResponses": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+    ],
+    "Input_Lifecycle_Farewell": [
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
     "Input_Presentation_Responses_Payloads": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
@@ -2090,6 +2095,7 @@
     ],
     "PatienceTracker": [
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua"
     ],
     "PlaySFX(": [
@@ -2351,7 +2357,8 @@
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
     ],
     "PsychopatzFeeling": [
-      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua"
+      "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
     "PsychopatzGossip": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua"
@@ -2858,7 +2865,8 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "TurnPipeline": [
-      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua"
+      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
     "UtterancePlan": [
       "tests/domains/conversation_director/conversation_director_delta_test.lua"
@@ -3217,6 +3225,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
       "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
@@ -8706,6 +8715,13 @@
         "end": 1235
       }
     ],
+    "patience_resolve_mood_delegates_to_core_feeling_pad": [
+      {
+        "file": "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
+        "start": 7,
+        "end": 31
+      }
+    ],
     "pbrainz_ambient": [
       {
         "file": "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
@@ -8886,6 +8902,13 @@
         "file": "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua",
         "start": 8,
         "end": 46
+      }
+    ],
+    "ph_commit_helper_syncs_core_pad_and_gist_once_per_turn": [
+      {
+        "file": "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
+        "start": 33,
+        "end": 74
       }
     ],
     "ph_group_floor_delegates_to_core_conversation_floor": [

@@ -211,12 +211,43 @@ function Tracker.ResolveMood(speaker, patience)
     local isUnhappy = unhappiness >= 0.50
     local isBored = boredom >= 0.50
     local isHungry = hunger >= 0.65 or thirst >= 0.65
-    local isAnnoyed = patience.annoyed == true
-    local isFedUp = patience.fedUp == true
 
+    -- Delegate affect & legacy mood projection thinly to PsychopatzCore.Feeling + ConvoAtmosphere.
+    local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
+    if not Feeling then
+        local okF, modF = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
+        if okF and type(modF) == "table" then Feeling = modF end
+    end
+    local Atmo = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.ConvoAtmosphere or nil
+    local fCtx = {
+        actorID = speaker.actorID or speaker.id,
+        panicked = isPanicked,
+        injured = isInPain,
+        tired = isTired,
+        hungry = isHungry,
+        stress = stress,
+        pain = pain,
+        unhappiness = unhappiness,
+        boredom = boredom,
+        annoyed = patience.annoyed == true,
+        fedUp = patience.fedUp == true,
+        patienceLevel = patience.fedUp and "exhausted" or (patience.annoyed and "low" or "high"),
+    }
+    if Atmo and type(Atmo.ResolvePhysicalStrain) == "function" then
+        local strain = Atmo.ResolvePhysicalStrain(speaker, fCtx)
+        if strain and strain.strain == "exhausted" then isTired = true end
+        if strain and strain.strain == "starving" then isHungry = true end
+    end
+    local resolved = (Feeling and type(Feeling.Resolve) == "function")
+        and Feeling.Resolve(speaker, fCtx) or nil
+    local coreLegacy = resolved and resolved.legacyMood or "calm"
+    local activeCoreMood = resolved and resolved.source ~= "baseline"
+
+    local isFedUp = patience.fedUp == true or (activeCoreMood and coreLegacy == "fed_up")
+    local isAnnoyed = patience.annoyed == true or isFedUp or (activeCoreMood and coreLegacy == "annoyed")
     local style = string.lower(tostring(speaker.socialStyle or speaker.style or ""))
     local happySignal = readMoodNum(m, "happy") >= 0.5 or readMoodNum(m, "cheerful") >= 0.5
-        or style == "friendly" or style == "supportive"
+        or style == "friendly" or style == "supportive" or coreLegacy == "cheerful"
     local isCheerful = (not isPanicked) and (not isInPain) and (not isStressed)
         and (not isTired) and (not isUnhappy) and (not isAnnoyed) and (not isHungry)
         and unhappiness <= 0.15 and stress <= 0.20 and happySignal
@@ -248,6 +279,11 @@ function Tracker.ResolveMood(speaker, patience)
         annoyanceLevel = patience.level or "calm",
         annoyanceScore = tonumber(patience.score) or 0,
         repeatCount = tonumber(patience.repeatCount) or 0,
+        feeling = resolved and resolved.feeling or "calm",
+        feelingFamily = resolved and resolved.feelingFamily or "baseline",
+        feelingIntensity = resolved and resolved.feelingIntensity or "mild",
+        pad = resolved and resolved.pad or nil,
+        legacyMood = coreLegacy,
     }
 end
 
