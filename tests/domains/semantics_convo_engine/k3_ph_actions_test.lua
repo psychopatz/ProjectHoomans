@@ -30,6 +30,16 @@ T.suite("semantics_convo_engine.k3_ph_actions", function()
 
         local emo = Bridge.ResolveSpokenAction({ subject = "PRAISE_COMBAT" }, {})
         T.truthy(emo and emo.emotiveCue and emo.emotiveCue.cue == "proud", "emotive cue attached")
+
+        local Pipeline = require "PsychopatzCore/ConvoEngine/TurnPipeline"
+        local unarmed = Facts.Query("ph.inventory_readiness", {
+            rec = { inventory = { ammoCount = 0, primaryWeapon = "none" } },
+        })
+        T.truthy(unarmed and unarmed.available == true and unarmed.unarmed == true, "unarmed readiness flagged")
+        local unarmedReply = Pipeline.ResolveGroundedFactReply({ action = "AMMO_CHECK" }, {
+            rec = { inventory = { ammoCount = 0, primaryWeapon = "none" } },
+        })
+        T.truthy(type(unarmedReply) == "string" and unarmedReply ~= "Hard to say right now." and string.find(unarmedReply, "firearm", 1, true) ~= nil, "unarmed ammo reply grounded")
     end)
 end)
 

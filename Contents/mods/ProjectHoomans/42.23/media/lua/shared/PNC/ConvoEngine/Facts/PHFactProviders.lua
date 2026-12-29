@@ -26,10 +26,15 @@ Facts.RegisterProvider("ph.inventory_readiness", {
         local hunger = tonumber(needs.hunger) or 0
         local thirst = tonumber(needs.thirst) or 0
         local fatigue = tonumber(needs.fatigue) or 0
+        local hasWeaponData = (inv.primaryWeapon ~= nil or ctx.primaryWeapon ~= nil)
+        local hasAmmoData = (inv.ammoCount ~= nil or ctx.ammoCount ~= nil)
         return {
-            available = (inv.ammoCount ~= nil or inv.primaryWeapon ~= nil or needs.hunger ~= nil),
+            available = (hasAmmoData or hasWeaponData or needs.hunger ~= nil),
             ammoCount = ammo,
             primaryWeapon = weapon,
+            unarmed = (weapon == "none" or weapon == ""),
+            hasWeaponData = hasWeaponData,
+            hasAmmoData = hasAmmoData,
             hunger = hunger,
             thirst = thirst,
             fatigue = fatigue,

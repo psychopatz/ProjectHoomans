@@ -618,6 +618,9 @@ local dataset = {
                 "are we outnumbered",
                 "what are our odds here",
                 "is it safe out here",
+                "what is the situation out there",
+                "whats the situation",
+                "how does it look out there",
             },
         },
         {
