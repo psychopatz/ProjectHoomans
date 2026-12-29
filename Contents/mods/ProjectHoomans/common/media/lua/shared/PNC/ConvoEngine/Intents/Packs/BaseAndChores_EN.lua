@@ -1,0 +1,104 @@
+-- Intent phrase dataset for ConvoEngine / PsychopatzCore.ConvoEngine.NLU.IntentClassifier.
+-- Synced from companion_intents.json via compile_intent_dataset.py (no pre-exploded weight bloat).
+
+local dataset = {
+    packID = "pnc.base_and_chores.en",
+    intents = {
+        {
+            id = "e7b_chore_barricade",
+            intent = "REQUEST",
+            speechAct = "REQUEST",
+            action = "GUARD",
+            topic = "base_chores",
+            subject = "BASE_CHORE",
+            examples = {
+                "board up the windows",
+                "barricade the front door",
+                "nail planks over that window",
+                "fortify this safehouse",
+                "reinforce the barricades",
+                "check if the door planks are holding",
+            },
+        },
+        {
+            id = "e7b_chore_generator_fuel",
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            topic = "base_chores",
+            subject = "BASE_CHORE",
+            examples = {
+                "check the generator fuel",
+                "refuel the generator outside",
+                "how much gas is left in the generator",
+                "is the generator running low",
+                "top off the generator before dark",
+                "got spare gas cans for the generator",
+            },
+        },
+        {
+            id = "e7b_chore_farming_water",
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            topic = "base_chores",
+            subject = "BASE_CHORE",
+            examples = {
+                "water the crops out back",
+                "check the rain collector barrels",
+                "how are the garden crops doing",
+                "boil some clean drinking water",
+                "fill up the water jugs at the barrel",
+                "need to cook up a pot of stew",
+            },
+        },
+        {
+            id = "e7b_chore_sort_loot",
+            intent = "REQUEST",
+            speechAct = "REQUEST",
+            action = "DEPOSIT_STORAGE",
+            topic = "storage",
+            subject = "STORAGE",
+            examples = {
+                "sort the scavenged loot into crates",
+                "stash the extra canned food in the pantry",
+                "organize the ammo crates",
+                "put the spare tools on the shelves",
+                "unload the backpack into camp storage",
+            },
+        },
+        {
+            id = "e7b_chore_vehicle_upkeep",
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            topic = "base_chores",
+            subject = "BASE_CHORE",
+            examples = {
+                "check the truck engine and tires",
+                "how much gas is in the pickup",
+                "check the car battery before we roll",
+                "siphon fuel from those wrecked cars",
+                "does the van need mechanic work",
+            },
+        },
+        {
+            id = "e7b_chore_watch_shifts",
+            intent = "REQUEST",
+            speechAct = "REQUEST",
+            action = "GUARD",
+            topic = "base_chores",
+            subject = "BASE_CHORE",
+            examples = {
+                "take first watch at the gate",
+                "cover the night watch shift",
+                "keep watch on the porch while i sleep",
+                "rotate watch shifts before dawn",
+                "watch the safehouse perimeter tonight",
+            },
+        },
+    },
+}
+
+if PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IntentClassifier then
+    PsychopatzCore.ConvoEngine.NLU.IntentClassifier.RegisterDataset("pnc.base_and_chores.en", dataset)
+end
+
+return dataset

@@ -139,6 +139,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
+      "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
@@ -591,12 +592,16 @@
     "LoadFile(": [
       "tests/domains/presence_body/presence_body_kilo_test.lua"
     ],
+    "LoadPacks_EN": [
+      "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua"
+    ],
     "LocalResponse": [
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
       "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
-      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua"
     ],
     "LocalResponse_Core": [
       "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua"
@@ -2141,6 +2146,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "Policy_IntentBranch": [
+      "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua"
     ],
     "ProfanityPragmatics": [
@@ -2546,11 +2552,13 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
     ],
     "PsychopatzSemanticIntentClassifier": [
+      "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
     ],
     "PsychopatzSemanticNormalizer": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
-      "tests/domains/presence_body/presence_body_charlie_test.lua"
+      "tests/domains/presence_body/presence_body_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua"
     ],
     "PsychopatzSemanticPackRegistry": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -3262,6 +3270,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
+      "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
@@ -4208,6 +4217,13 @@
         "file": "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
         "start": 440,
         "end": 506
+      }
+    ],
+    "base_chores_pack_typed_about_you_and_backchannel_branch": [
+      {
+        "file": "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua",
+        "start": 7,
+        "end": 48
       }
     ],
     "base_combat_and_home_race": [

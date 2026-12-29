@@ -9,6 +9,7 @@ local Pack = {}
 PNC.ConvoEngine.CoreSemanticPack = Pack
 
 pcall(require, "PNC/ConvoEngine/Intents/IntentDataset_EN")
+pcall(require, "PNC/ConvoEngine/Intents/Packs/LoadPacks_EN")
 
 Pack.PACK_ID = "pack.projecthoomans.social_core"
 Pack.VERSION = 1

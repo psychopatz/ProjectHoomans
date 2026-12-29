@@ -103,9 +103,8 @@ return function(ir, state, context)
     then
         return Internal.ResolveWhatsUp(ir, state, context)
     end
-    if ir.subject == "CONVERSATION_TOPIC"
-        and ir.extensions
-        and ir.extensions.topic == "about_you"
+    if (ir.subject == "CONVERSATION_TOPIC" or ir.subject == "ABOUT_YOU")
+        and (ir.topic == "about_you" or (ir.extensions and ir.extensions.topic == "about_you"))
     then
         return RepeatAsk.ResolveAboutYou(ir, state, context)
     end

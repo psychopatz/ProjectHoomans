@@ -238,6 +238,11 @@ return function(dependencies)
         then
             branch = "SOCIAL_ACKNOWLEDGED"
             reason = "recognized_emotional_social_act"
+        elseif ir.intent == "DISCOURSE_BACKCHANNEL"
+            or ir.speechAct == "DISCOURSE_BACKCHANNEL"
+        then
+            branch = "SOCIAL_BACKCHANNEL"
+            reason = "recognized_discourse_backchannel"
         elseif ir.intent == "THANK"
             or ir.intent == "ACCEPT"
             or ir.intent == "REFUSE"
