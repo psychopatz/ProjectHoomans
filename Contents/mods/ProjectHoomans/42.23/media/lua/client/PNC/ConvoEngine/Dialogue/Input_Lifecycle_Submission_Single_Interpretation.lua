@@ -109,6 +109,18 @@ function Internal.InterpretSingleSubmission(view, prepared)
             WMMod.DecayQUD(wm)
         end
     end
+    local sit = type(context) == "table" and type(context.dialogueSituation) == "table"
+        and context.dialogueSituation or {}
+    local sitNpc = type(sit.npc) == "table" and sit.npc or {}
+    local dialogueState = {
+        inCombat = (sit.inCombat == true) or (type(context) == "table" and context.inCombat == true)
+            or (wm and (wm.lastBeatEventType == "spatial_contact" or wm.lastBeatEventType == "door_breach" or wm.lastBeatEventType == "horde"))
+            or false,
+        recentBeatType = wm and wm.lastBeatEventType or nil,
+        actorRole = (sitNpc.role or (type(context) == "table" and context.role) or nil),
+        npcInjured = (sitNpc.injured == true or sitNpc.isInjured == true or (type(context) == "table" and context.isInjured == true)),
+        channelMedium = type(context) == "table" and context.channelMedium or "face_to_face",
+    }
     local options = {
         timestamp = Internal.Now(),
         groupParticipants = type(context) == "table"
@@ -117,6 +129,7 @@ function Internal.InterpretSingleSubmission(view, prepared)
             and context.groupParticipants or nil,
         workingMemory = wm,
         groupFloor = type(context) == "table" and context.groupFloor or nil,
+        dialogueState = dialogueState,
     }
     local preview
     if semanticFrame then
@@ -187,6 +200,36 @@ function Internal.InterpretSingleSubmission(view, prepared)
             WMMod.PushQUD(wm, { kind = "HEALTH_CHECK", ttlTurns = 2 })
         elseif dBranch == "PROPOSAL_OFFERED" then
             WMMod.PushQUD(wm, { kind = "PROPOSAL", topic = preview.ir and preview.ir.topic or nil, ttlTurns = 2 })
+        end
+    end
+
+    -- Track clarifyStreak (0..3) and grievance-aware compound apologies.
+    if wm and WMMod and type(preview.decision) == "table" then
+        local dBranch = tostring(preview.decision.branch or "")
+        if dBranch == "ASK_CLARIFICATION" or dBranch == "OOD_DEFLECT" then
+            if type(WMMod.IncrementClarifyStreak) == "function" then
+                WMMod.IncrementClarifyStreak(wm)
+            end
+        elseif type(WMMod.ResetClarifyStreak) == "function" then
+            WMMod.ResetClarifyStreak(wm)
+        end
+    end
+    local SocialApology = PsychopatzCore and PsychopatzCore.SocialApology or nil
+    if SocialApology and type(SocialApology.Evaluate) == "function"
+        and type(preview.ir) == "table"
+        and type(preview.ir.socialLead) == "table"
+        and preview.ir.socialLead.act == "APOLOGIZE"
+    then
+        local actor = type(context) == "table" and context.actor or nil
+        local rel = type(context) == "table" and context.relationship or nil
+        local apEval = SocialApology.Evaluate(actor, rel, nil, { rawText = value })
+        if type(apEval) == "table" and apEval.outcome ~= "no_grievance" then
+            preview.ir.extensions = type(preview.ir.extensions) == "table" and preview.ir.extensions or {}
+            preview.ir.extensions.apologyEvaluation = apEval
+            if apEval.resetsHostility and type(rel) == "table" then
+                rel.hostilityCount = 0
+                if rel.feeling == "annoyed" then rel.feeling = "calm" end
+            end
         end
     end
 

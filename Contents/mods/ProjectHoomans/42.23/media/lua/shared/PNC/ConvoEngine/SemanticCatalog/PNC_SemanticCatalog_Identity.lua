@@ -22,7 +22,12 @@ local IDENTITY_TAIL_WORDS = {
 local IDENTITY_CAPTURE_STOP_WORDS = {
     "fine", "okay", "ok", "alright", "all", "right", "good", "well",
     "thanks", "thank", "sorry", "apologies", "hungry", "starving", "famished", "thirsty", "parched",
-    "tired", "exhausted", "sleepy", "worn", "out", "really", "very", "so",
+    "tired", "exhausted", "sleepy", "worn", "out", "really", "very", "so", "just",
+    "scared", "afraid", "frightened", "worried", "stressed", "anxious", "nervous", "panicked",
+    "angry", "mad", "upset", "frustrated", "irritated", "pissed", "sad", "lonely", "down",
+    "friendly", "hurt", "injured", "bleeding", "bitten", "sick", "cold", "hot", "wet",
+    "spooked", "terrified", "freaked", "freaking", "paranoid", "numb", "relieved", "hopeful",
+    "burnt", "burned", "back", "here", "ready", "done", "lost", "stuck", "leaving",
     "fucking", "damn", "now", "your", "turn", "btw",
     "nice", "to", "meet", "you", "please", "an",
 }
