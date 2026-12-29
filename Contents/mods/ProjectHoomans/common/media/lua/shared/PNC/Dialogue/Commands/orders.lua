@@ -89,6 +89,13 @@ Dialogue.Define({
             { id = "co_ack_cmp_g", when = { combatReactionRole = "ack_camp", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "About time. Heading back to base." } },
             { id = "co_ack_cmp", when = { combatReactionRole = "ack_camp" }, lines = { "Heading back to camp now." } },
 
+            -- K2 Vehicle, tactical & storage rich acknowledgements
+            { id = "co_ack_board_veh", when = { combatReactionRole = "ack_board_vehicle" }, lines = { "{lex.combat.board_vehicle}" } },
+            { id = "co_ack_exit_veh", when = { combatReactionRole = "ack_exit_vehicle" }, lines = { "{lex.combat.exit_vehicle}" } },
+            { id = "co_ack_retreat", when = { combatReactionRole = "ack_retreat" }, lines = { "{lex.combat.retreat}" } },
+            { id = "co_ack_deposit", when = { combatReactionRole = "ack_deposit_storage" }, lines = { "{lex.survival.deposit_ack}" } },
+            { id = "co_ack_med_aid", when = { combatReactionRole = "ack_medical_aid" }, lines = { "{lex.combat.medical_ack}" } },
+
             -- Colonist activities
             { id = "co_ack_eat_w", when = { combatReactionRole = "ack_eat", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Thanks. I'll grab something to eat." } },
             { id = "co_ack_eat_g", when = { combatReactionRole = "ack_eat", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "Good. Needed food anyway." } },

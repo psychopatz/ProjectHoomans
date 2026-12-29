@@ -572,6 +572,269 @@
         "tell me your last name",
         "what is your family name"
       ]
+    },
+    {
+      "id": "board_vehicle",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "BOARD_VEHICLE",
+      "subject": "VEHICLE",
+      "topic": "vehicle",
+      "examples": [
+        "get in the car",
+        "get in the truck",
+        "hop in the ride",
+        "climb in the van",
+        "get in",
+        "ride shotgun"
+      ]
+    },
+    {
+      "id": "exit_vehicle",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "EXIT_VEHICLE",
+      "subject": "VEHICLE",
+      "topic": "vehicle",
+      "examples": [
+        "bail out",
+        "get out of the car",
+        "hop out",
+        "step out of the truck",
+        "dismount",
+        "out of the vehicle"
+      ]
+    },
+    {
+      "id": "tactical_assess",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "action": "TACTICAL_ASSESS",
+      "subject": "TACTICS",
+      "topic": "tactics",
+      "examples": [
+        "can we take them or should we run",
+        "can we take them",
+        "should we fight or run",
+        "are we outnumbered",
+        "what are our odds here",
+        "is it safe out here"
+      ]
+    },
+    {
+      "id": "retreat_flee",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "RETREAT",
+      "subject": "TACTICS",
+      "topic": "tactics",
+      "examples": [
+        "fall back",
+        "pull back",
+        "run",
+        "lets get out of here",
+        "bug out now",
+        "disengage"
+      ]
+    },
+    {
+      "id": "carry_ally",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "CARRY_ALLY",
+      "subject": "RESCUE",
+      "topic": "medical",
+      "examples": [
+        "carry him",
+        "carry her",
+        "pick him up",
+        "pick her up",
+        "help me carry dennis",
+        "haul them to safety"
+      ]
+    },
+    {
+      "id": "offer_medical_aid",
+      "intent": "OFFER",
+      "speechAct": "OFFER",
+      "action": "OFFER_MEDICAL_AID",
+      "subject": "MEDICAL",
+      "topic": "medical",
+      "examples": [
+        "hold still let me patch you up",
+        "let me patch you up",
+        "let me bandage that",
+        "sit still i got bandages",
+        "let me check your wound",
+        "let me stitch that up"
+      ]
+    },
+    {
+      "id": "ammo_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "action": "AMMO_CHECK",
+      "subject": "AMMO",
+      "topic": "inventory",
+      "examples": [
+        "how much ammo do you have left",
+        "how much ammo you got",
+        "any rounds left",
+        "running low on ammo",
+        "ammo check",
+        "how many shells left"
+      ]
+    },
+    {
+      "id": "weapon_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "action": "WEAPON_CHECK",
+      "subject": "WEAPON",
+      "topic": "inventory",
+      "examples": [
+        "what weapon are you using",
+        "what weapon you using",
+        "what gun do you have",
+        "show me your weapon",
+        "you armed"
+      ]
+    },
+    {
+      "id": "direct_needs_check",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "action": "DIRECT_NEEDS_CHECK",
+      "subject": "NEEDS",
+      "topic": "needs",
+      "examples": [
+        "are you hungry or tired",
+        "are you hungry",
+        "are you thirsty",
+        "are you tired",
+        "need food or water"
+      ]
+    },
+    {
+      "id": "recruit_invite",
+      "intent": "REQUEST",
+      "speechAct": "REQUEST",
+      "action": "RECRUIT",
+      "subject": "RECRUITMENT",
+      "topic": "recruitment",
+      "examples": [
+        "want to team up",
+        "wanna team up",
+        "join my group",
+        "travel with me",
+        "want to roll together",
+        "come with me"
+      ]
+    },
+    {
+      "id": "ceasefire_friendly",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "HOLD_FIRE",
+      "subject": "CEASEFIRE",
+      "topic": "safety",
+      "examples": [
+        "dont shoot im friendly",
+        "don't shoot i'm friendly",
+        "dont shoot",
+        "do not fire",
+        "hold your fire",
+        "lower your weapon",
+        "stand down"
+      ]
+    },
+    {
+      "id": "radio_freq_request",
+      "intent": "QUESTION",
+      "speechAct": "QUESTION",
+      "action": "RADIO_FREQ_REQUEST",
+      "subject": "RADIO",
+      "topic": "radio",
+      "examples": [
+        "can i get your radio frequency",
+        "what is your radio frequency",
+        "whats your frequency",
+        "give me your radio channel",
+        "how do i reach you on radio"
+      ]
+    },
+    {
+      "id": "cover_me_cmd",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "COVER_ME",
+      "subject": "TACTICS",
+      "topic": "tactics",
+      "examples": [
+        "cover me",
+        "watch my back",
+        "watch my six",
+        "keep eyes on the door",
+        "hold overwatch"
+      ]
+    },
+    {
+      "id": "stealth_quiet_cmd",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "STEALTH",
+      "subject": "TACTICS",
+      "topic": "tactics",
+      "examples": [
+        "stay quiet",
+        "keep low",
+        "sneak past them",
+        "no loud noises",
+        "crouch down"
+      ]
+    },
+    {
+      "id": "deposit_storage_cmd",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "DEPOSIT_STORAGE",
+      "subject": "STORAGE",
+      "topic": "storage",
+      "examples": [
+        "drop off your loot",
+        "stash your gear in storage",
+        "put everything in the crate",
+        "unload your bag",
+        "deposit your haul"
+      ]
+    },
+    {
+      "id": "flank_maneuver_cmd",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "FLANK",
+      "subject": "TACTICS",
+      "topic": "tactics",
+      "examples": [
+        "flank them",
+        "go around the side",
+        "circle behind them",
+        "cut them off"
+      ]
+    },
+    {
+      "id": "scavenge_prompt_cmd",
+      "intent": "REQUEST",
+      "speechAct": "COMMAND",
+      "action": "SCAVENGE",
+      "subject": "SCAVENGE",
+      "topic": "scavenge",
+      "examples": [
+        "go scavenge",
+        "search for supplies",
+        "look for loot",
+        "run a supply sweep"
+      ]
     }
   ]
 }

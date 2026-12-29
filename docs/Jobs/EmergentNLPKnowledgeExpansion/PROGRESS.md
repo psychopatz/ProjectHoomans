@@ -1,8 +1,8 @@
 # Progress: Emergent NLP Knowledge Expansion & Conversational Coherence
 
 ## Status
-- **Current State:** `K1 COMPLETE - STARTING K2`
-- **Active Next Chunk:** **Phase `K2`** — Expand `trader_intents.json` (`5 -> 14+`), `companion_intents.json` (`28 -> 45+`), and `social_intents.json` (`28 -> 45+`); add `tactics_and_vehicles_en.json`, `medical_and_wounds_en.json`, `trade_and_economy_en.json`; add `surface_combat_en.json`, `surface_trade_en.json`, `surface_survival_en.json` + grounded pure-data `Dialogue` pools eliminating dry `"Okay."` acks.
+- **Current State:** `K2 COMPLETE - STARTING K3`
+- **Active Next Chunk:** **Phase `K3`** — Multi-turn Slot-Filling Forms with digression recovery, Top-1/Top-2 Margin Disambiguation + QUD chips, Mixed-Initiative Follow-Ups, Fuzzy Proper-Noun Entity Linker (`<= 2` edits), 4 live world-truth fact providers (`core.perception_threat`, `core.world_events_intel`, `ph.inventory_readiness`, `dt.market_and_route`), spoken action dispatchers + radio capability deflections + emotive `Performance.Pipeline` hooks.
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -17,6 +17,6 @@
 
 ## Phase Tracker
 - [x] **`K1`** (`psychopatzCore` -> `ProjectHoomans`, `DynamicTrading` verify): Fix all 6 precedence hijacks, add `negatedSpan`/`modality`/`hedge`, `DialogueStateReranker`, typed multi-entity anaphora (`lastPerson`/`lastItem`/`lastPlace`/`lastThreat`) + elliptical substitution, `clarifyStreak` anti-loop ladder, `SocialDefaultRouter.RegisterRoute`, and grievance-aware `SocialApology` on compound apology turns + local commits.
-- [ ] **`K2`** (All 3 Repos): Expand `trader_intents.json` (`5 -> 14+`), `companion_intents.json` (`28 -> 45+`), `social_intents.json` (`28 -> 45+`); add `tactics_and_vehicles_en.json`, `medical_and_wounds_en.json`, `trade_and_economy_en.json`; expand `surface/*.json` (`surface_combat_en`, `surface_trade_en`, `surface_survival_en`) + grounded pure-data `Dialogue` pools + local commits.
+- [x] **`K2`** (All 3 Repos): Expand `trader_intents.json` (`5 -> 15`), `companion_intents.json` (`28 -> 45`), `social_intents.json` (`28 -> 43`); add `tactics_and_vehicles_en.json`, `medical_and_wounds_en.json`, `trade_and_economy_en.json` (`13` input domains, `593` entries, `1721` aliases); expand `surface/*.json` (`surface_combat_en`, `surface_trade_en`, `surface_survival_en`) + grounded pure-data `Dialogue` pools + local commits.
 - [ ] **`K3`** (All 3 Repos): Multi-turn Slot-Filling Forms with digression recovery, Top-1/Top-2 Margin Disambiguation + QUD chips, Mixed-Initiative Follow-Ups, Fuzzy Proper-Noun Entity Linker (`<= 2` edits), 4 live world-truth fact providers (`core.perception_threat`, `core.world_events_intel`, `ph.inventory_readiness`, `dt.market_and_route`), spoken action dispatchers + radio capability deflections + emotive `Performance.Pipeline` hooks + local commits.
 - [ ] **`K4`** (All 3 Repos): Add `convo_sandbox.py --eval-roleplay` (6 multi-turn scenarios asserting realized quality), opt-in missed-utterance collector + `--cluster-misses`, expand `--eval-nlu --repo all` to `300+` cases (`100%`, `0` OOD FP), full 3-repo strict gates & final closure (`READY FOR USER LIVE TEST`).
