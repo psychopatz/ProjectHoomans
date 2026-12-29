@@ -1,8 +1,8 @@
 # Progress: ConvoEngine Consolidation, Input-Catalog Collapse & Core SurfaceLexicon
 
 ## Status
-- **Current State:** `S1 COMPLETE - READY FOR S2`
-- **Active Next Chunk:** **Phase `S2`** — Collapse handwritten `SemanticCatalog/` (`91` files -> `<= 45` minimal structural slot-capture files) into compiled self-registering JSON input lexicons & intent datasets.
+- **Current State:** `S2 COMPLETE - READY FOR S3`
+- **Active Next Chunk:** **Phase `S3`** — Promote `PNC/ConvoEngine/Lexicon.lua` into Core `SurfaceLexicon.lua` (`{lex.*}` tone-locked expansion, `<= 3` slots/line, `"a -> an"` article polish), extend `compile_lexicon.py` for `surface/*.json`, add `--preview-surface`, and migrate high-repetition output `Dialogue` pools across Core, PH, and DT.
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -17,6 +17,6 @@
 
 ## Phase Tracker
 - [x] **`S1`** (`psychopatzCore` -> `ProjectHoomans`, `DynamicTrading` verify): Fixed all 7 post-`C3` audit blockers (`Beats_Pump`, `211/211 = 100%` NLU eval / `0/14` OOD FP, `convo_working_memory_and_perf_test`, `mp_server_file_guard` 1096, `PH_ShortcutProviders` require, `TopicRegistry_Shortcuts` split `<= 350` LOC) + Core `SocialDefaultRouter` + wired `MicroPlanner`/`QUD` into live PH + local commits.
-- [ ] **`S2`** (`psychopatzCore` -> `ProjectHoomans`): Collapse handwritten `SemanticCatalog/` (`91` files -> `<= 45` minimal structural slot-capture files) into compiled self-registering JSON input lexicons & intent datasets with `100%` NLU parity (`0` OOD FP) + local commits.
+- [x] **`S2`** (`ProjectHoomans`): Collapsed handwritten `SemanticCatalog/` from **`91 -> 25` files (-72.5%, 66 shard files deleted)** with zero stale requires, **`211/211 (100.0%)` NLU eval**, **`0/14` OOD FP**, and `0/25` Kahlua2 flagged files + local commit.
 - [ ] **`S3`** (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`): Promote `PNC/ConvoEngine/Lexicon.lua` -> Core `SurfaceLexicon.lua` (`{lex.*}` tone-locked expansion, `<= 3` slots/line, article polish), extend `compile_lexicon.py` for `surface/*.json`, add `--preview-surface`, migrate high-repetition output `Dialogue` pools (keeping signature dramatic/humor/story beats hand-authored) + local commits.
 - [ ] **`S4`** (All 3 Repos): Combinatorial `{lex.*}` grammar audit in `DialogueQualityAudit`, `lua5.1` RAM & turn-latency gate (`< 2 ms/turn`), full 3-repo strict verification + final closure (`READY FOR USER LIVE TEST`).
