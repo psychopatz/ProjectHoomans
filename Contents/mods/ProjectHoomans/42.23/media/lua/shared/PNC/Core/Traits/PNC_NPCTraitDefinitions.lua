@@ -21,4 +21,5 @@ Internal.Register = register
 Internal.PlaceholderIcon = PLACEHOLDER_ICON
 
 require "PNC/Core/Traits/PNC_NPCTraitDefinitions_Core"
+require "PNC/Core/Traits/PNC_NPCTraitDefinitions_Combat"
 require "PNC/Core/Traits/PNC_NPCTraitDefinitions_Additional"

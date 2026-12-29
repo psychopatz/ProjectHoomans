@@ -1,4 +1,4 @@
-# Architecture: Living NPC Affect, Conversation Gist, Pronouns & Personality Voice (`E1`–`E4`)
+# Architecture: Living NPC Affect, Conversation Gist, Pronouns & Personality Voice (`E1`–`E7`)
 
 ## 1. Parent Objective
 Unify emotional state, conversational memory, pronoun/name hydration, and personality-driven voice conditioning across `psychopatzCore`, `ProjectHoomans`, `DynamicTrading`, and `convo_sandbox` — strictly **inside existing Core owners** (zero new split systems, zero new ModStorage schemas, `0` extra save bytes for affect/personality, flat O(1) memory scaling to 1,000+ NPCs, and `< 2.0 ms/turn` Kahlua2 performance).
@@ -72,3 +72,58 @@ gist = {
 - **Zero Breaking Schema Bumps:** Keep `PsychopatzSemanticIR v1`, `Dialogue v1`, `TopicRegistry v1`, `0` new ModStorage schemas, pure-data Lua only (`0` `.convo` files), pure ASCII (`-`), 1993 Knox Country voice.
 - **Kahlua2 & SP/MP Parity:** `PC_Util.sort` / `PNC.Core.Sort` with static comparators, zero `OnTick` polling, scratch-table reuse (zero hot-path closures), `PC_RuntimeRole` & `PC_Players`, `<= 350 LOC` cohesive modules, `DT_STANDALONE` (`PNC == nil`) + `DT_EXPANDED` parity.
 - **Hard Runtime Budgets:** `1,000`-NPC sparse RAM `<= 25 KB` for `PAD + Gist`, `<= 20 KB` 100-turn soak drift, `p95 < 2.0 ms/turn`, `0` unexpanded `{...}` tokens, `0` strict `convo_sandbox` audit findings, `0` Kahlua2 warnings (`pz_verify.py --kahlua --severity WARNING`).
+
+---
+
+## 5. Single-Pipeline Unification, Emergent Outcome Selection & Kin/Bond Nuance (`E5`–`E7`)
+
+Phases `E5`–`E7` close every remaining cross-repo split system and variable scale mismatch discovered after `E4`, unify trait-to-personality math, unlock emergent personality/PAD-weighted outcome selection, add kin/member-type nuance, and expand EN survival coverage with 6 new 1993 Knox Country knowledge packs — strictly inside existing Core owners (`0` new split systems, `0` new ModStorage schemas, EN-only).
+
+### 5.1 Unified Upstream Trait -> Numeric Personality Pipeline (`E5`)
+- **Single Trait Authority (`PsychopatzCore.ActorTraits`):**
+  - `PNC_NPCTraitRegistry.lua` eagerly `require`s `PsychopatzCore/Actors/PsychopatzActorTraits` and forwards both `RegisterGenerationGroup` and `Register` cleanly (mirroring `DTCommon_TradeTraits.lua`).
+  - Add zero-allocation **`ActorTraits.PeekDefinition(id)`** (read-only internal lookup, `0` recursive clones on hot paths), **`ActorTraits.Fingerprint(traitIDs)`**, and bounded LRU caching (`MAX = 128`) inside **`ActorTraits.AggregateModifiers(traitIDs, channel)`** keyed by `Revision .. ":" .. channel .. ":" .. fingerprint`.
+  - Auto-normalize `effects.personality` on registration: fractional `|delta| <= 1.0` scales cleanly by `x100` into `0..100` integer deltas (e.g., `+0.12 -> +12`, `greedy -> +35..40 materialism`), alias `greed -> materialism` and `caution -> -bravery`, and hoist top-level `def.speechStyle` into `def.effects.speechStyle`.
+- **Single Numeric Personality Authority (`PsychopatzActorPersonality` — 7 Axes `0..100`, `0` Save Bytes):**
+  - Scale-safe reader normalizing legacy `0..1` PH profiles (`PNC_SocialProfileGenerator`) and `0..100` Core profiles identically.
+  - Include `traitFingerprint` in `ActorPersonality.Resolve`'s `cacheKey` (zero stale cache on live or Sandbox trait edits).
+  - Fold aggregated `effects.speechStyle` (`warmth`, `verbosity`, `hostility`, `openness`, `directness`) into `ActorPersonality.DeriveVoice`.
+  - Retire duplicate trait delta tables & hardcoded ID sets (`DispositionProjection.lua` 33-row `FALLBACK_TRAIT_DELTAS`, `PsychopatzDisclosureTraits.lua` hardcoded `FORTHCOMING_IDS`/`GUARDED_IDS`, `PNC_SemanticBeats_StrangerEncounters_Scoring.lua` hardcoded `hasTrait("withdrawn"/"friendly"/"frayed_nerves")` -> read from `ActorPersonality` + `ActorTraits.AggregateModifiers`; add `0..100 -> 0..1` & `materialism`/`greed` adapter in `PsychopatzSocialRetention.ApplyPersonalityModulation` and `PsychopatzSocialProjections_Features.lua`).
+  - Keep base 7-axis personality stable during normal conversation (temporary shifts live strictly in `PAD`; long-term shifts reserved only for rare `ANCHOR` life milestones).
+  - Expose deterministic soft-tendency helper **`ActorPersonality.ScoreTendency(axes, axis, opts)`** so high axis scores strongly bias outcomes without making NPCs mechanical vending machines.
+
+### 5.2 Single Coherent State Projector (`PsychopatzFeeling.ProjectCoherentState`, `E5`)
+- One canonical Core function deriving `{ feeling, feelingFamily, feelingIntensity, legacyMood, stance, route, isCutoff, canSmallTalk }` from `(pad, gist, rel, bond, actor)`.
+- **Hard Coherence Invariants (Enforced by `--stress-shortcuts`, `--stress-bot`, and `--eval-emotion`):**
+  1. Whenever `gist.unresolvedOffense ~= nil`, `PAD.v <= -20`, `isCutoff == true`, or `route == "hostile_inline"`, **`stance` MUST be `"negative"`** (never `"neutral"`).
+  2. `legacyMood` is strictly a pure projection of `feeling` + `feelingIntensity` (`angry`/`disgust` `strong` -> `"fed_up"`, `annoyed`/`suspicious`/`angry` mild-moderate -> `"annoyed"`, `happy`/`grateful` -> `"cheerful"`, `tired` -> `"tired"`, else `"calm"`).
+  3. `Dialogue.ResolveStance`, `BeatComposer.ResolveStance`, `PsychopatzSocialBonds_DialogueContext`, and `sandbox_worker.lua:computeStance` ALL delegate to this single Core projector.
+
+### 5.3 Utility-Weighted Emergent Outcome Selector (`DialogueFlow.ResolveUtilityOutcome`, `E5`–`E6`)
+- Extend existing `PsychopatzCore/ConvoEngine/DialogueFlow.lua` with **`DialogueFlow.ResolveUtilityOutcome(outcomes, ctx, seed)`** (`<= 120` LOC):
+  - Scores eligible outcomes via `BaseWeight + sum(Axis_0_100 * w) + PAD(V, A, D) + Standing/Bond + VoiceProfileRegistry.GetChoiceBias(role, strategy) + Gist + LiveUrgency(injured/hungry/busy/patience)` and performs deterministic seeded weighted selection.
+  - Hard safety invariants remain strictly non-probabilistic (`kin_harm` always unforgivable, `hate_speech` always cuts off, `IsTradeLockedOut` always blocks trade).
+  - **Wired in `E5`:** Conflict & Repair outcomes (`APOLOGIZE` forgiveness curve, `THREATEN` compliance vs. defiance, `DEESCALATE` cooling) + listener-side pragmatic appraisal in `DialogueStateReranker` (playful friend vs. tense suspicious guard on borderline teasing).
+  - **Wired in `E6`:** `RECRUIT`, `HAGGLE`, `TACTICAL_ASSESS`, `SHARE`/`FAVOR`, and `DISCLOSURE` outcomes.
+
+### 5.4 Closed Conflict-Repair Loop, `semanticFrame` Passthrough & Fallback Re-Voicing (`E5`)
+- **Closed 5-Act Loop:** `WHY_MAD` / `WHAT_DID_I_DO`, `HOW_TO_FIX`, `APOLOGIZE` (continuous forgiveness/bond curve + anti-apology-spam `lastApologyTurn` guard), `PEACE_OFFERING` (`GIFT_SELECTION_REQUIRED` in-person / radio deflection), and `DEESCALATE` (`"Alright, I'll back off"` -> `dA = -25`, `tension - 15`, stamps `gaveSpace = true`, in-character dismissal, closes chat cleanly).
+- **100% Shortcut Parity (`--stress-shortcuts`):** Clicked `TopicRegistry` chips pass structured `semanticFrame = { intent, speechAct, action, topic }` alongside raw utterance (AND raw utterance parses cleanly if typed manually). All offense `.label` strings in `PsychopatzSocialApology_Offenses.lua` are strictly 1st-person (`0` `"them"`/`"him"`/`"her"` leaks).
+- **Universal Aversive/Vulnerable Fallback Re-Voicing (`MicroPlanner.lua`):** Re-voices flat neutral fallbacks (`"Understood."`, `"Okay."`, `"Hard to say right now."`, `"I'll see what I can do."`) via `SurfaceLexicon` whenever `feelingFamily == "aversive"` or `"vulnerable"`.
+
+### 5.5 Organic Kin, Bond & Member-Type Nuance (`E6`)
+- Zero-byte directional tokens in `EpistemicReference.HydrateTurnTokens` + `PsychopatzSocialBonds_DialogueContext`:
+  - **`{speaker.kin_role}`** (via `SocialBonds.ResolveReciprocal`): `"mother"`, `"father"`, `"wife"`, `"husband"`, `"partner"`, `"sister"`, `"brother"`, `"grandmother"`, `"grandfather"`, `"son"`, `"daughter"`.
+  - **`{bond.shared_history}`** (from `gist`/`memoryBank`/`worldDay`): `"everything we've been through"`, `"everything I've done to keep you alive"`, `"watching your back since day one"`, `"stitching you back together"`.
+  - **`{speaker.role_leverage}`** (from `VoiceProfileRegistry`): `"the one stitching you up"`, `"the one standing watch while you sleep"`, `"the one keeping this camp fed"`, `"the one keeping your pack stocked"`.
+- Bond-specific `PAD` curves & cutoff thresholds (Parent->Child hurt & authority without Strike-1 shotgun cutoff; Child->Parent disbelief; Spouse/Lover deep sting; Sibling/Friend sharp pushback + faster cooling; Estranged/Ex bitter confirmation; Companion/Role team morale; Trader caravan blacklist; Stranger rapid cutoff).
+- Bond-personalized repair chips (`"I'm sorry, Mom - I shouldn't have talked to you like that."`) and `ConversationFloor` 1-hop kin/squad bystander defense interjections (*"Hey! Don't talk to Mom like that!"*).
+
+### 5.6 Six New Curated 1993 Knox Country EN Knowledge Packs (`E7`)
+- Pure-data JSON compiled cleanly into Core/PH/DT (EN-only, `0` collisions, `< 1.5%` CLINC150 OOD FP):
+  1. `conflict_and_deescalation_en` (`psychopatzCore`)
+  2. `base_and_chores_en` (`ProjectHoomans`)
+  3. `knox_1993_lore_en` (`psychopatzCore`)
+  4. `social_banter_and_bonds_en` incl. `DISCOURSE_BACKCHANNEL` (`psychopatzCore`)
+  5. `negotiation_and_settlements_en` (`DynamicTrading`)
+  6. `spatial_and_navigation_en` (`psychopatzCore` + `ProjectHoomans`)

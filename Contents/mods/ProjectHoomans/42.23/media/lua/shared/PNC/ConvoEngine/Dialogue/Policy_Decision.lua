@@ -121,20 +121,22 @@ local function actionIntent(ir)
 end
 
 local function decision(ir, route, branch, reason, options)
+    local isRadioPeace = (branch == "PEACE_OFFERING_RADIO")
     local result = {
         schemaVersion = Policy.VERSION,
         kind = "semantic_dialogue_decision",
         route = route,
         branch = branch,
-        closeConversation = branch == "FAREWELL_ACKNOWLEDGED" and true or nil,
-        topic = branch == "FAREWELL_ACKNOWLEDGED" and "farewell" or nil,
+        closeConversation = (branch == "FAREWELL_ACKNOWLEDGED" or branch == "DEESCALATE_REQUESTED") and true or nil,
+        topic = (branch == "FAREWELL_ACKNOWLEDGED" and "farewell")
+            or (branch == "DEESCALATE_REQUESTED" and "deescalate") or nil,
         confidence = tonumber(ir and ir.confidence) or 0,
         intent = ir and ir.intent,
         speechAct = ir and ir.speechAct,
-        action = ir and ir.action,
-        actionIntent = actionIntent(ir),
+        action = (not isRadioPeace) and (ir and ir.action) or nil,
+        actionIntent = (not isRadioPeace) and actionIntent(ir) or nil,
         inventoryQuery = copyValue(ir and ir.inventoryQuery),
-        giftOffer = copyValue(classifyGiftOffer(ir)),
+        giftOffer = (not isRadioPeace) and copyValue(classifyGiftOffer(ir)) or nil,
         response = responseFor(branch, ir),
         diagnostics = {
             reason = reason,
@@ -188,6 +190,10 @@ local function applyLocalResponse(result, ir, state, context)
                     local stripped, didStrip = mp.StripWarmTails(curText, context)
                     if didStrip then curText = stripped end
                 end
+                if type(mp.RevoiceNeutralFallback) == "function" then
+                    local revoiced, didRv = mp.RevoiceNeutralFallback(curText, context, rawTxt)
+                    if didRv and type(revoiced) == "string" and revoiced ~= "" then curText = revoiced end
+                end
                 result.response.fallback = curText
                 if result.response.text ~= nil then result.response.text = curText end
             end
@@ -206,12 +212,23 @@ local function applyLocalResponse(result, ir, state, context)
         then
             dialogueAct = interactionPlan.dialogueAct
             local sourcePool = result.response and result.response.sourcePoolID
+            local sourcePoolStr = tostring(sourcePool or "")
             local preserveSpecificResponse =
                 sourcePool == "semantic.question.relationship_status.acknowledged"
                 or sourcePool == "semantic.conversation.acknowledged"
+                or sourcePool == "semantic.apology"
                 or sourcePool == "semantic.threat"
                 or sourcePool == "semantic.refuse"
                 or sourcePool == "semantic.accept"
+                or string.sub(sourcePoolStr, 1, 7) == "social."
+                or string.sub(sourcePoolStr, 1, 12) == "core.social."
+                or result.branch == "DEESCALATE_REQUESTED"
+                or result.branch == "GRIEVANCE_WHY_MAD"
+                or result.branch == "GRIEVANCE_HOW_TO_FIX"
+                or result.branch == "PEACE_OFFERING_RADIO"
+                or result.branch == "GRIEVANCE_INTERRUPTION"
+                or (interactionPlan.contentTemplateID == "interaction.context.clarify"
+                    and result.branch ~= "ASK_CLARIFICATION")
                 or (ir and (ir.intent == "ACKNOWLEDGE" or ir.intent == "ACCEPT")
                     and result.response.templateID == "semantic.social.acknowledged")
             if type(interactionPlan.contentTemplateID) == "string"

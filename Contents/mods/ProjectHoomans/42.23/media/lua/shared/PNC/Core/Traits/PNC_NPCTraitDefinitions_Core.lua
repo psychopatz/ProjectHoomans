@@ -33,15 +33,36 @@ register({
     source = "behavior",
     priority = 10,
     aliases = { "withdrawn" },
-    excludes = { "pnc_friendly" },
+    excludes = { "pnc_friendly", "pnc_forthcoming" },
     speechStyle = {
         warmth = -0.07, verbosity = -0.16, openness = -0.20,
         directness = 0.06,
     },
     effects = {
         personality = { sociability = -0.12, forgiveness = -0.03 },
+        disclosure = { familiarityBonus = -10, gossipOpenness = -15 },
         categoryBiases = { socialStyle = { withdrawn = 1.0 } },
         behavior = { socialInteraction = -0.20 },
+    },
+})
+
+register({
+    id = "pnc_forthcoming",
+    cost = 1,
+    labelKey = "UI_PNC_Trait_Forthcoming",
+    descriptionKey = "UI_PNC_Trait_Forthcoming_Description",
+    iconPath = PLACEHOLDER_ICON,
+    source = "behavior",
+    priority = 10,
+    aliases = { "forthcoming" },
+    excludes = { "pnc_withdrawn" },
+    speechStyle = {
+        warmth = 0.08, verbosity = 0.08, openness = 0.18,
+    },
+    effects = {
+        personality = { sociability = 0.10, forgiveness = 0.05 },
+        disclosure = { familiarityBonus = 20, gossipOpenness = 10 },
+        behavior = { socialInteraction = 0.14 },
     },
 })
 

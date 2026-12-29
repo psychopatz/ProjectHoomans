@@ -1,4 +1,4 @@
-# Roadmap: Living NPC Affect, Conversation Gist, Pronouns & Personality Voice (`E1`–`E4`)
+# Roadmap: Living NPC Affect, Conversation Gist, Pronouns & Personality Voice (`E1`–`E7`)
 
 ## Parent Objective
 Upgrade the existing Core emotional, memory, token, and voice authorities across `psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading` (+ `convo_sandbox`) so NPCs retain conversational gist across cleared chat logs, mutate feelings continuously via personality-modulated `PAD` affect, use real pronouns/names (~35% natural `{listener.vocative}` cadence), push back with realistic personality-gated 1993 profanity and earned apology recovery, and scale cleanly to 1,000+ NPCs with zero split systems and `< 2.0 ms/turn` latency.
@@ -104,3 +104,93 @@ Upgrade the existing Core emotional, memory, token, and voice authorities across
    - Full Lua & Tier-0 suites across `psychopatzCore`, `ProjectHoomans` (`semantics_convo_engine_echo`, targeted convo suites, `animation_choreography`, `mp_server_file_guard`, `--tier 0`), and `DynamicTrading` (`dt_standalone` + `dt_expanded`).
    - `pz_verify.py --file <each touched Lua file> --kahlua --severity WARNING` (`0` errors, `0` warnings), `0` touched runtime Lua files `> 350` LOC, and `git diff --check` clean across all 3 repos.
    - Update `PROGRESS.md` to **`READY FOR USER LIVE TEST`**, commit locally in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), verify all 3 worktrees clean on `main`, and report exact SHAs, `--eval-emotion` & Stress Lab metrics, 1,000-NPC RAM proof, and a concise SP/MP + Sandbox GUI playtest checklist.
+
+---
+
+## Phase `E5` — Unified Trait/Personality/Stance Pipeline, Utility Outcome Selector, Closed Conflict-Repair Loop & `--stress-shortcuts` (Pass 1 — All 3 Repos)
+
+Verified post-`E4` baseline: `psychopatzCore@ff5efcb0`, `ProjectHoomans@33852cce8`, `DynamicTrading@8bebdebd` (all clean on `main`).
+
+### 1. Unify Upstream Trait -> 7-Axis Numeric Personality Pipeline (Zero Split Registries, Zero Scale/Name Bugs)
+- **`PsychopatzCore/Actors/PsychopatzActorTraits.lua`:**
+  - Add zero-allocation **`ActorTraits.PeekDefinition(id)`** (returns read-only table for internal hot paths; keep `GetDefinition` cloning for external callers).
+  - Add **`ActorTraits.Fingerprint(traitIDs)`** + bounded LRU cache (`MAX = 128`) inside **`ActorTraits.AggregateModifiers(traitIDs, channel)`** keyed by `Revision .. ":" .. channel .. ":" .. fingerprint`.
+  - Inside `ActorTraits.Register`: auto-normalize fractional `effects.personality` (`|delta| <= 1.0` -> `delta * 100` integer deltas so e.g. `0.12 -> +12` and greedy traits cleanly shift `materialism`), alias `greed -> materialism` and `caution -> -bravery`, and hoist top-level `def.speechStyle` into `def.effects.speechStyle`.
+- **`ProjectHoomans/.../Core/Traits/PNC_NPCTraitRegistry.lua` & `PNC_NPCTraitEffects.lua`:**
+  - Eagerly `require "PsychopatzCore/Actors/PsychopatzActorTraits"` inside `PNC_NPCTraitRegistry.lua` and forward BOTH `RegisterGenerationGroup` and `Register` to Core (keeping `PNC.NPCTraits` as a thin compatibility facade).
+  - Reuse Core's cached `AggregateModifiers` / `PeekDefinition` in `PNC_NPCTraitEffects.lua` to eliminate per-call `eachDefinition` closure scans over all 38 traits.
+- **`PsychopatzCore/Actors/PsychopatzActorPersonality.lua`:**
+  - Make explicit personality reading scale-safe (`0..1` legacy PH floats auto-scale `x100` to `0..100` ints identically to Core profiles).
+  - Include `ActorTraits.Fingerprint(traits)` in `ActorPersonality.Resolve`'s `cacheKey` (zero stale cache when traits are edited live or in Sandbox GUI).
+  - Read trait personality modifiers via `ActorTraits.PeekDefinition` / cached `AggregateModifiers("personality")` and fold `effects.speechStyle` (`warmth`, `verbosity`, `hostility`, `openness`, `directness`) into `ActorPersonality.DeriveVoice`.
+  - Expose deterministic soft-tendency helper **`ActorPersonality.ScoreTendency(axes, axis, opts)`** (combines `0..100` axis + `PAD` + bond pressure for probabilistic emergent decisions).
+- **Retire Duplicate Trait Tables & Fix Retention Scale Bugs:**
+  - Replace hardcoded `FORTHCOMING_IDS`/`GUARDED_IDS` in `PsychopatzDisclosureTraits.lua` with `def.effects.disclosure` lookups via `PeekDefinition` (keeping minimal legacy fallback only for unknown stub IDs); add `effects.disclosure` to PH `pnc_forthcoming` / `pnc_withdrawn` definitions.
+  - Fix `PsychopatzSocialRetention.ApplyPersonalityModulation` and `PsychopatzSocialProjections_Features.lua` to read `materialism` (aliasing `greed`) and normalize `0..100 -> 0..1` cleanly instead of clamping `72 -> 1.0`.
+  - Replace `DispositionProjection.lua`'s 33-row `FALLBACK_TRAIT_DELTAS` and `PNC_SemanticBeats_StrangerEncounters_Scoring.lua`'s hardcoded `hasTrait("withdrawn"/"friendly"/"frayed_nerves"/"iron_nerves")` with direct reads from `ActorPersonality.Resolve`.
+
+### 2. Single Coherent State Projector (`PsychopatzFeeling.ProjectCoherentState`)
+- Add **`PsychopatzFeeling.ProjectCoherentState(pad, gist, rel, bond, actor, opts)`** deriving `{ feeling, feelingFamily, feelingIntensity, legacyMood, stance, route, isCutoff, canSmallTalk }` from one canonical formula:
+  - Whenever `gist.unresolvedOffense ~= nil`, `PAD.v <= -20`, `isCutoff == true`, or `route == "hostile_inline"`, `stance` is **strictly `"negative"`** (never `"neutral"`).
+  - `legacyMood` is strictly derived from `feeling` + `feelingIntensity` (`angry`/`disgust` `strong` -> `"fed_up"`, `annoyed`/`suspicious`/`angry` mild-moderate -> `"annoyed"`, `happy`/`grateful` -> `"cheerful"`, `tired` -> `"tired"`, else `"calm"`).
+  - Delegate `Dialogue.ResolveStance`, `BeatComposer.ResolveStance`, `PsychopatzSocialBonds_DialogueContext`, `TurnPipeline_Social`, and `sandbox_worker.lua:computeStance` to this single projector (retiring all 4 diverging stance copies and fixing fresh `approval=0` NPCs opening `mood=annoyed`).
+
+### 3. Emergent Utility Outcome Selector (`DialogueFlow.ResolveUtilityOutcome`)
+- Extend `PsychopatzCore/ConvoEngine/DialogueFlow.lua` with **`DialogueFlow.ResolveUtilityOutcome(outcomes, ctx, seed)`** scoring eligible outcomes from `BaseWeight + sum(Axis_0_100 * w) + PAD(V, A, D) + Standing/Bond + VoiceProfileRegistry.GetChoiceBias(role, strategy) + Gist + LiveUrgency(injured/hungry/busy/patience)` with deterministic seeded weighted selection (hard safety gates `kin_harm`, `hate_speech`, `IsTradeLockedOut` stay strictly non-probabilistic).
+- Wire into:
+  - **Conflict & Repair outcomes** (`APOLOGIZE` continuous forgiveness/bond curve — `High Forgiveness` >= 68 or non-estranged close family/lover can forgive verbal threats/insults on 1–2 specific apologies without demanding a physical gift, while `Low Forgiveness` <= 35 still demands a peace offering/deed; `THREATEN` compliance vs. defiance vs. `weapon_warning`; `DEESCALATE` cooling).
+  - **Listener-side pragmatic appraisal** in `DialogueStateReranker.lua` (warm friend interprets borderline teasing like `"you're crazy"` as `JOKE`/`COMPLIMENT`; tense suspicious guard interprets it as `HOSTILE_REMARK`).
+
+### 4. Closed 5-Act Conflict-Repair Loop, `semanticFrame` Passthrough, Fallback Re-Voicing & GUI Wrap
+- **Closed Conflict-Repair Intents & Acts (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`):**
+  - **`DEESCALATE` (`"Alright, I'll back off and give you space."`, `"easy, I'm leaving"`, `"cool it, I'm walking away"`):** Drops Arousal (`dA = -25`) and `tension` (`-15`), stamps `gaveSpace = true` on `ConversationGist` (granting a cooling bonus on return after time passes, zero instant amnesty if player immediately gets back in their face), replies in-character (`social.act.deescalate`), and cleanly closes the chat.
+  - **`WHY_MAD` / `WHAT_DID_I_DO` (`"why are you mad?"`, `"what did I do?"`, `"what's your problem?"`):** Explains exact `gist.unresolvedOffense` + `offenseCount` (*"Because you threatened me twice, stranger."*) or answers *"We're fine - what are you talking about?"* when no grievance exists.
+  - **`HOW_TO_FIX` (`"how do I make it up to you?"`, `"how do I fix this?"`):** Tells the player the exact remedy (`specific apology` vs. `peace offering` vs. `give space`).
+  - **`PEACE_OFFERING` (`"Let me make it up to you - I've got something you can use."`, `"take this as a truce"`):** Routes to `GIFT_SELECTION_REQUIRED` in-person and deflects cleanly on radio.
+  - **Anti-Apology-Spam Guard:** Track `lastApologyTurn` inside existing `ConvoSessionMemory_Gist` (packed/zero extra save bytes) so spamming `"sorry"` back-to-back triggers realistic pushback instead of farming `+3` approval per turn; fix `semantic.apology` leaking `var=interaction.context.clarify`.
+- **100% Shortcut Integrity & 1st-Person Labels:**
+  - Rewrite all 3rd-person `.label` strings in `PsychopatzSocialApology_Offenses.lua` (`assault`, `threat`, `betrayal`, `profanity`, `time_waster`, `ripoff`) to strictly 1st-person player speech (`0` `"them"`/`"him"`/`"her"` leaks).
+  - Pass structured `semanticFrame = { intent, speechAct, action, topic }` from `TopicRegistry` shortcut rows through `sandbox_worker.lua:clickChoice` AND live PH/DT click routers (while also ensuring all shortcut utterances parse cleanly if typed manually!).
+  - Add **`convo_sandbox.py --stress-shortcuts`**: enumerates every dynamic shortcut button across `(calm, injured, hostile, grievance, kin, trader, radio)` states, asserts **100% 1st-person labels**, clicks every single one, asserts **`0` `ASK_CLARIFICATION`/`OOD` bounces**, and runs the **Coherence Invariant Checker** (`HOSTILE`/`PAD.v <= -20`/`unresolvedOffense` => `stance == "negative"`, `suspicious` != `fed_up`).
+- **Universal Aversive/Vulnerable Fallback Re-Voicing (`MicroPlanner.lua`):**
+  - Re-voice flat neutral fallbacks (`"Understood."`, `"Okay."`, `"Hard to say right now."`, `"I'll see what I can do."`) via `SurfaceLexicon` (`ack.aversive` / `ack.vulnerable`) whenever `feelingFamily == "aversive"` or `"vulnerable"` so an angry NPC at `A=100` never says `"Understood."`.
+- **Sandbox GUI Header Fix (`convo_sandbox_gui.py`):**
+  - Move `Clear Chat (Keep Gist)`, `+2h`, and `+24h` onto a dedicated second compact action row in the chat header so buttons never clip to `.` on narrower viewports.
+
+### 5. Acceptance Gate `E5` (Mandatory Pass 1 Closure Before Starting `E6`–`E7`)
+- `compile_lexicon.py --all --check` & `compile_affect_lexicon.py --check` PASS.
+- `--audit-lexicon all`, `--audit-shortcuts` (`0/0`), `--audit-all --repo all --strict` (`0` findings), `--audit-ui --audit-affordances --strict` (`0` findings, `10/10`).
+- `--eval-nlu --repo all --strict` (`100.0%`, `0` OOD FP), `--eval-roleplay` (`6/6`), `--eval-emotion` (`4/4` + Coherence Invariant checks).
+- **All 7 Stress Lab modes PASS:** `--stress-shortcuts` (**`100%`**, `0` 3rd-person labels, `0` OOD bounces, `0` state contradictions) + `--stress-fuzz --seed 42`, `--stress-ood` (`< 1.5%`, `0` dangerous), `--stress-soak` (`<= 20 KB` drift, `p95 < 2.0 ms/turn`), `--stress-surface`, `--stress-bot`, `--stress-autocomplete` (`100%`).
+- Dedicated non-mocked Lua tests proving: (1) Trait -> 0..100 Personality scaling + `greed -> materialism` + live trait edit cache invalidation + `ScoreTendency` probabilistic spread; (2) `ProjectCoherentState` zero contradictions (`HOSTILE` => `stance=negative`, `suspicious` != `fed_up`); (3) `DialogueFlow.ResolveUtilityOutcome` forgiveness curve (`High Forgiveness` Angelita forgives on specific apology without demanding gift; `Low Forgiveness` demands gift/deed); (4) `DEESCALATE` drops arousal/tension & closes chat, `WHY_MAD`/`HOW_TO_FIX`/`PEACE_OFFERING` work both clicked and typed, anti-apology-spam blocks spam, and angry NPCs never emit `"Understood."`.
+- Full Core/PH/DT (`dt_standalone` + `dt_expanded`) Lua & Tier-0 suites, `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), `0` touched runtime Lua files `> 350` LOC, `git diff --check` clean; update `PROGRESS.md` and commit locally in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`).
+
+---
+
+## Phase `E6` — Organic Kin, Bond & Member-Type Nuance + Emergent Gameplay Outcomes (Pass 2A — All 3 Repos)
+
+1. **Zero-Byte Directional Kin & Role Tokens (`EpistemicReference.HydrateTurnTokens`, `PsychopatzSocialBonds_DialogueContext`, `VoiceProfileRegistry`):**
+   - Expose `{speaker.kin_role}` (via `SocialBonds.ResolveReciprocal`: `"mother"`, `"father"`, `"wife"`, `"husband"`, `"partner"`, `"sister"`, `"brother"`, `"grandmother"`, `"grandfather"`, `"son"`, `"daughter"`), `{bond.shared_history}` (grounded in `gist`/`memoryBank`/`worldDay`), and `{speaker.role_leverage}` (`"the one stitching you up"`, `"the one standing watch while you sleep"`, `"the one keeping your pack stocked"`, `"the one keeping this camp fed"`).
+2. **Bond-Modulated `PAD` Physics, Kin Grievance/Apology Pools & Bond-Personalized Repair Chips:**
+   - Distinct emotional curves & cutoff rules for Parent->Child (hurt + parental authority, *"Is that really how you talk to your own {speaker.kin_role}, {listener.vocative}? After {bond.shared_history}?"*, no Strike-1 shotgun cutoff), Child->Parent, Spouse/Lover, Sibling/Close Friend, Estranged/Ex, Companion/Squadmate/Role, Trader, and Stranger.
+   - Bond-personalized repair chips (*"I'm sorry, Mom - I shouldn't have talked to you like that."*) and `ConversationFloor` 1-hop kin/squad bystander defense interjections (*"Hey! Don't talk to Mom like that!"*).
+3. **Wire `DialogueFlow.ResolveUtilityOutcome` Into High-Impact Emergent Gameplay Choices:**
+   - Connect `RECRUIT`, `HAGGLE`, `TACTICAL_ASSESS`, `SHARE`/`FAVOR`, and `DISCLOSURE` onto `DialogueFlow.ResolveUtilityOutcome` (using 7-axis personality + `PAD` + bond + live urgency + `VoiceProfileRegistry.choiceBias`).
+4. **Acceptance Gate `E6`:**
+   - Expand `--eval-emotion` with Mother<->Son, Spouse, Companion Medic, Trader, and Group Kin Defense scenarios + probabilistic divergence checks; all 7 Stress Lab modes + 3-repo suites + Kahlua2 lint PASS; commit locally (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`).
+
+---
+
+## Phase `E7` — Six New 1993 Knox Country EN Knowledge Packs & Final Closure (Pass 2B — All 3 Repos)
+
+1. **Author & Compile 6 Curated EN Knowledge Packs (Pure-Data JSON, 1993 Knox Country Voice, `0` Collisions):**
+   - `conflict_and_deescalation_en` (`psychopatzCore`)
+   - `base_and_chores_en` (`ProjectHoomans` — barricading, generator refuel/check, farming/watering, cooking/boiling water, sorting loot, vehicle upkeep, watch shifts)
+   - `knox_1993_lore_en` (`psychopatzCore` — Spiffo's, GigaMart, Rosewood Prison, March Ridge, Valley Station, Crossroads Mall, military checkpoint, Life and Living TV, AEBS, power/water shutoff, helicopter day, airborne/bite rumors)
+   - `social_banter_and_bonds_en` (`psychopatzCore` — `DISCOURSE_BACKCHANNEL` like `"fair enough"`/`"makes sense"`/`"gotcha"`/`"no way"`, personal rapport, campfire/night-watch banter, dark humor)
+   - `negotiation_and_settlements_en` (`DynamicTrading` — category browsing, bulk-deal haggling, settlement/faction intel, road rumors)
+   - `spatial_and_navigation_en` (`psychopatzCore` + `ProjectHoomans` — upstairs/downstairs/back door/roof/parking lot/check next room/stay by the truck)
+2. **Final All-3-Repo Closure Gate (`E7`):**
+   - Expand `--eval-nlu --repo all --strict` to **`400+` cases (`100.0%`, `0` OOD FP)**.
+   - Re-verify all compilers, all 4 static audits (`0` findings), `--eval-roleplay` (`6/6`), `--eval-emotion`, all **7 Stress Lab modes** (`--stress-shortcuts` `100%`, `--stress-ood` `< 1.5%` / `0` dangerous, `--stress-fuzz` `>= 94%`, `--stress-soak` `<= 20 KB` drift & `p95 < 2.0 ms/turn`, `--stress-surface`, `--stress-bot`, `--stress-autocomplete` `100%`), boot RAM `<= 1.6 MB`, 1,000-NPC sparse RAM `<= 25 KB`, full Core/PH/DT (`dt_standalone` + `dt_expanded`) Lua & Tier-0 suites, `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), and `git diff --check` clean across all 3 repos.
+   - Update `PROGRESS.md` to **`READY FOR USER LIVE TEST`**, commit locally in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), and deliver final SHAs & playtest checklist.

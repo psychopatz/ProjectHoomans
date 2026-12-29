@@ -86,12 +86,30 @@ local function hasTrait(rec, traitId)
 end
 Scoring.hasTrait = hasTrait
 
+local function resolvePersonality(rec)
+    local pers = PsychopatzCore and PsychopatzCore.ActorPersonality or nil
+    if not pers then
+        local okP, modP = pcall(require, "PsychopatzCore/Actors/PsychopatzActorPersonality")
+        if okP and type(modP) == "table" then pers = modP end
+    end
+    if pers and type(pers.Resolve) == "function" then
+        return pers.Resolve(rec)
+    end
+    return nil
+end
+
 local function socialStyleOf(rec)
     if type(rec) ~= "table" then return "neutral" end
     local s = string.lower(tostring(rec.socialStyle or (rec.personality and rec.personality.socialStyle) or ""))
     if s ~= "" then return s end
-    if hasTrait(rec, "withdrawn") or hasTrait(rec, "reserved") then return "guarded" end
-    if hasTrait(rec, "friendly") or hasTrait(rec, "protective") then return "warm" end
+    local prof = resolvePersonality(rec)
+    if type(prof) == "table" then
+        if prof.socialStyle == "guarded" or prof.socialStyle == "terse" then return "guarded" end
+        if prof.socialStyle == "warm" or prof.warmth == "warm" then return "warm" end
+        local soc = tonumber(prof.axes and prof.axes.sociability) or 50
+        if soc <= 38 then return "guarded" end
+        if soc >= 64 then return "warm" end
+    end
     return "neutral"
 end
 Scoring.socialStyleOf = socialStyleOf
@@ -207,19 +225,33 @@ function Scoring.ComputeEncounterWariness(actorA, actorB, ctx)
         score = score - 0.18
     end
 
-    if hasTrait(actorA, "frayed_nerves") or hasTrait(actorA, "cowardly") then
-        score = score + 0.15
-    elseif hasTrait(actorA, "iron_nerves") or hasTrait(actorA, "brave") then
-        score = score - 0.08
-    end
-
-    local pA = type(actorA) == "table" and type(actorA.personality) == "table" and actorA.personality or nil
-    if pA then
-        local trust = tonumber(pA.trust or pA.altruism) or 0.5
-        if trust < 0.40 then
+    local profA = resolvePersonality(actorA)
+    local axesA = type(profA) == "table" and type(profA.axes) == "table" and profA.axes or nil
+    if axesA then
+        local bravery = tonumber(axesA.bravery) or 50
+        if bravery <= 42 then
+            score = score + 0.15
+        elseif bravery >= 62 then
+            score = score - 0.08
+        end
+        local forgiveness = tonumber(axesA.forgiveness) or 50
+        local compassion = tonumber(axesA.compassion) or 50
+        local trustEst = (forgiveness + compassion) / 200.0
+        if trustEst < 0.40 then
             score = score + 0.10
-        elseif trust >= 0.65 then
+        elseif trustEst >= 0.65 then
             score = score - 0.10
+        end
+    else
+        local pA = type(actorA) == "table" and type(actorA.personality) == "table" and actorA.personality or nil
+        if pA then
+            local trust = tonumber(pA.trust or pA.altruism) or 0.5
+            if trust > 1 then trust = trust / 100.0 end
+            if trust < 0.40 then
+                score = score + 0.10
+            elseif trust >= 0.65 then
+                score = score - 0.10
+            end
         end
     end
 

@@ -241,7 +241,9 @@ function Tracker.ResolveMood(speaker, patience)
     local resolved = (Feeling and type(Feeling.Resolve) == "function")
         and Feeling.Resolve(speaker, fCtx) or nil
     local coreLegacy = resolved and resolved.legacyMood or "calm"
-    local activeCoreMood = resolved and resolved.source ~= "baseline"
+    local activeCoreMood = resolved
+        and (resolved.source == "stimulus" or resolved.source == "pad"
+            or resolved.source == "relationship" or resolved.source == "override")
 
     local isFedUp = patience.fedUp == true or (activeCoreMood and coreLegacy == "fed_up")
     local isAnnoyed = patience.annoyed == true or isFedUp or (activeCoreMood and coreLegacy == "annoyed")

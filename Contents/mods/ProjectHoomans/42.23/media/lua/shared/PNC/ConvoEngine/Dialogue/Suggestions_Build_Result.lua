@@ -11,7 +11,7 @@ local ActorConversationContext = Internal.ActorConversationContext
 local HubPresentation = require
     "PNC/ConvoEngine/Dialogue/Suggestions_HubPresentation"
 
-local function applyGrievanceRepairFiltering(candidates, context)
+local function applyGrievanceRepairFiltering(candidates, context, state)
     local tr = PsychopatzCore and PsychopatzCore.ConvoEngine
         and PsychopatzCore.ConvoEngine.TopicRegistry or nil
     if not tr then
@@ -27,10 +27,33 @@ local function applyGrievanceRepairFiltering(candidates, context)
     local seenIDs = {}
     local repairRows = type(tr.BuildGrievanceRepairChoices) == "function"
         and tr.BuildGrievanceRepairChoices(context) or {}
+    local rev = type(state) == "table" and (tonumber(state.revision) or 0) or 0
     for i = 1, #repairRows do
         local r = repairRows[i]
         if type(r) == "table" then
             local rid = tostring(r.id or ("repair_" .. i))
+            local sf = type(r.semanticFrame) == "table" and r.semanticFrame or {
+                intent = r.intent or "APOLOGIZE",
+                speechAct = r.speechAct or r.intent or "APOLOGIZE",
+                action = type(r.action) == "string" and r.action or nil,
+                topic = r.topic,
+                subject = r.subject or "CONFLICT_REPAIR",
+            }
+            local utt = r.utterance or r.label
+            local frame = type(Suggestions.BuildShortcutFrame) == "function" and Suggestions.BuildShortcutFrame({
+                candidateID = rid,
+                intent = sf.intent or "APOLOGIZE",
+                speechAct = sf.speechAct or sf.intent or "APOLOGIZE",
+                topic = sf.topic,
+                subject = sf.subject or "CONFLICT_REPAIR",
+                utterance = utt,
+                labelFallback = r.label,
+                extensions = {
+                    topic = sf.topic,
+                    action = sf.action,
+                    semanticFrame = sf,
+                },
+            }, rev) or nil
             seenIDs[rid] = true
             filtered[#filtered + 1] = {
                 id = rid,
@@ -40,11 +63,13 @@ local function applyGrievanceRepairFiltering(candidates, context)
                 salience = tonumber(r.salience) or 98,
                 priority = 100 - i,
                 enabled = true,
+                frame = frame,
+                semanticFrame = sf,
                 display = {
                     label = r.label,
                     labelFallback = r.label,
-                    utterance = r.utterance or r.label,
-                    utteranceFallback = r.utterance or r.label,
+                    utterance = utt,
+                    utteranceFallback = utt,
                     kind = "repair",
                 },
                 variant = r.variant or "warning",
@@ -86,7 +111,7 @@ function Internal.FinalizeSuggestionBuild(state)
             state.context,
             state.activeHubID
         )
-    visibleCandidates = applyGrievanceRepairFiltering(visibleCandidates, state.context)
+    visibleCandidates = applyGrievanceRepairFiltering(visibleCandidates, state.context, state)
     state.candidates = visibleCandidates
 
     local ranking, orderedCandidates = ChoiceRanking.Apply(

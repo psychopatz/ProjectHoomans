@@ -615,6 +615,8 @@
   "UI_PNC_Trait_CapableCrew_Description": "Grants +3 extra Build Points to every starting companion.",
   "UI_PNC_Trait_SeasonedCrew": "Seasoned Crew",
   "UI_PNC_Trait_SeasonedCrew_Description": "Grants +6 extra Build Points to every starting companion.",
+  "UI_PNC_Trait_Forthcoming": "Forthcoming",
+  "UI_PNC_Trait_Forthcoming_Description": "Open with newcomers; starts with higher disclosure comfort and shares personal details more readily.",
   "UI_PNC_Trait_GreenCrew": "Green Crew",
   "UI_PNC_Trait_GreenCrew_Description": "Reduces every starting companion's Build Points by 3 in exchange for extra character creation points."
 }

@@ -111,6 +111,28 @@ return function(dependencies)
         then
             branch = "COMPLIMENT_RECEIVED"
             reason = "recognized_compliment"
+        elseif ir.intent == "DEESCALATE" or ir.speechAct == "DEESCALATE" then
+            branch = "DEESCALATE_REQUESTED"
+            reason = "recognized_deescalate"
+        elseif ir.intent == "WHY_MAD"
+            or (ir.intent == "QUESTION" and (ir.topic == "why_mad" or ir.subject == "WHY_MAD" or ir.subject == "GRIEVANCE_REASON"))
+        then
+            branch = "GRIEVANCE_WHY_MAD"
+            reason = "recognized_why_mad"
+        elseif ir.intent == "HOW_TO_FIX"
+            or (ir.intent == "QUESTION" and (ir.topic == "how_to_fix" or ir.subject == "HOW_TO_FIX" or ir.subject == "GRIEVANCE_REMEDY"))
+        then
+            branch = "GRIEVANCE_HOW_TO_FIX"
+            reason = "recognized_how_to_fix"
+        elseif ir.intent == "PEACE_OFFERING" or ir.topic == "peace_offering" or ir.subject == "PEACE_OFFERING" then
+            local ch = type(context) == "table" and string.lower(tostring(context.channel or context.channelMedium or "in_person")) or "in_person"
+            if ch == "radio" then
+                branch = "PEACE_OFFERING_RADIO"
+                reason = "peace_offering_on_radio"
+            else
+                branch = "GIFT_SELECTION_REQUIRED"
+                reason = "recognized_peace_offering"
+            end
         elseif giftOffer then
             if giftOffer.mode == "selection" then
                 branch = "GIFT_SELECTION_REQUIRED"
