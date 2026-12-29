@@ -1,0 +1,36 @@
+-- K3 ProjectHoomans live readiness fact provider & spoken action/radio bridge tests.
+local T = require("tools.test_kernel.lua.kernel").forMod("ProjectHoomans")
+
+T.suite("semantics_convo_engine.k3_ph_actions", function()
+    T.test("inventory_readiness_provider_and_radio_deflections", function()
+        T.addPackagePaths({
+            { "PsychopatzCore", "common" },
+            { "PsychopatzCore", "shared" },
+            { "ProjectHoomans", "common" },
+            { "ProjectHoomans", "shared" },
+        })
+        local Facts = require "PsychopatzCore/ConvoEngine/Facts/ConvoFactsRegistry"
+        local Bridge = require "PNC/ConvoEngine/Facts/PHFactProviders"
+
+        local readiness = Facts.Query("ph.inventory_readiness", {
+            rec = {
+                inventory = { ammoCount = 24, primaryWeapon = "Shotgun" },
+                needs = { hunger = 0.2, thirst = 0.4, fatigue = 0.5 },
+            },
+        })
+        T.equal(readiness.ammoCount, 24, "live ammo count")
+        T.equal(readiness.primaryWeapon, "Shotgun", "live primary weapon")
+        T.equal(readiness.provenance, "witnessed", "readiness is witnessed")
+
+        local radioBlock = Bridge.ResolveSpokenAction({ action = "BOARD_VEHICLE" }, { channelMedium = "radio" })
+        T.truthy(radioBlock and radioBlock.deflected == true, "radio deflects physical BOARD_VEHICLE")
+
+        local faceOK = Bridge.ResolveSpokenAction({ action = "RECRUIT" }, { channelMedium = "face_to_face" })
+        T.truthy(faceOK and faceOK.allowed == true and faceOK.dispatch == "recruit", "RECRUIT dispatches")
+
+        local emo = Bridge.ResolveSpokenAction({ subject = "PRAISE_COMBAT" }, {})
+        T.truthy(emo and emo.emotiveCue and emo.emotiveCue.cue == "proud", "emotive cue attached")
+    end)
+end)
+
+T.finish()

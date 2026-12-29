@@ -136,6 +136,7 @@
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
@@ -405,6 +406,9 @@
     ],
     "ConversationSwitchAndFarewell": [
       "tests/domains/presence_body/presence_body_hotel_test.lua"
+    ],
+    "ConvoFactsRegistry": [
+      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua"
     ],
     "ConvoLifecycle": [
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
@@ -709,6 +713,9 @@
     ],
     "PERSISTENCE_VERSION, 16,\n            ": [
       "tests/domains/social_relationships/social_relationships_charlie_test.lua"
+    ],
+    "PHFactProviders": [
+      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua"
     ],
     "PNC_AbstractGroupManager_State": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
@@ -3192,6 +3199,7 @@
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
@@ -7048,6 +7056,13 @@
         "file": "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
         "start": 1901,
         "end": 2060
+      }
+    ],
+    "inventory_readiness_provider_and_radio_deflections": [
+      {
+        "file": "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
+        "start": 5,
+        "end": 33
       }
     ],
     "inventory_replication": [
