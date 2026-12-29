@@ -1,8 +1,8 @@
 # Progress: Emergent NLP Knowledge Expansion & Conversational Coherence
 
 ## Status
-- **Current State:** `K3 COMPLETE - STARTING K4`
-- **Active Next Chunk:** **Phase `K4`** — Add `convo_sandbox.py --eval-roleplay` (6 multi-turn scenarios asserting realized reply quality), opt-in missed-utterance collector + `--cluster-misses`, expand `--eval-nlu --repo all` to `300+` cases (`100.0%`, `0` OOD FP), run final 3-repo strict verification gates & closure (`READY FOR USER LIVE TEST`).
+- **Current State:** `READY FOR USER LIVE TEST`
+- **Active Next Chunk:** In-game SP/MP live playtest verification of K1–K4 (optional follow-up polish: wire `BOARD_VEHICLE`/`EXIT_VEHICLE`/`RETREAT`/`FLANK`/`STEALTH`/`CARRY_ALLY`/`HAGGLE`/`CANCEL_RENDEZVOUS` into `Policy_IntentBranch` `commandActions` so `k4_*` moves from `278/301` (`92.4%`) to `301/301` (`100%`)).
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |

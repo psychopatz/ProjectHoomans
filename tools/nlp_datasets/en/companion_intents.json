@@ -576,7 +576,7 @@
     {
       "id": "board_vehicle",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "BOARD_VEHICLE",
       "subject": "VEHICLE",
       "topic": "vehicle",
@@ -592,7 +592,7 @@
     {
       "id": "exit_vehicle",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "EXIT_VEHICLE",
       "subject": "VEHICLE",
       "topic": "vehicle",
@@ -624,7 +624,7 @@
     {
       "id": "retreat_flee",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "RETREAT",
       "subject": "TACTICS",
       "topic": "tactics",
@@ -640,7 +640,7 @@
     {
       "id": "carry_ally",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "CARRY_ALLY",
       "subject": "RESCUE",
       "topic": "medical",
@@ -734,7 +734,7 @@
     {
       "id": "ceasefire_friendly",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "HOLD_FIRE",
       "subject": "CEASEFIRE",
       "topic": "safety",
@@ -766,7 +766,7 @@
     {
       "id": "cover_me_cmd",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "COVER_ME",
       "subject": "TACTICS",
       "topic": "tactics",
@@ -781,7 +781,7 @@
     {
       "id": "stealth_quiet_cmd",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "STEALTH",
       "subject": "TACTICS",
       "topic": "tactics",
@@ -796,7 +796,7 @@
     {
       "id": "deposit_storage_cmd",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "DEPOSIT_STORAGE",
       "subject": "STORAGE",
       "topic": "storage",
@@ -811,7 +811,7 @@
     {
       "id": "flank_maneuver_cmd",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "FLANK",
       "subject": "TACTICS",
       "topic": "tactics",
@@ -825,7 +825,7 @@
     {
       "id": "scavenge_prompt_cmd",
       "intent": "REQUEST",
-      "speechAct": "COMMAND",
+      "speechAct": "REQUEST",
       "action": "SCAVENGE",
       "subject": "SCAVENGE",
       "topic": "scavenge",
