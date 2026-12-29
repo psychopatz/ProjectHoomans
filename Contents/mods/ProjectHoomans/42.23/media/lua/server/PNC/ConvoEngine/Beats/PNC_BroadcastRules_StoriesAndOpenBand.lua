@@ -1,8 +1,8 @@
--- Modular broadcast classifier rules & theme registrations for:
--- 1) Project Hoomans / PsychopatzCore Open World Band (69.0 MHz) procedural broadcasts
---    (looter traps, trader caravans, refugee maydays, settlement enclaves, on-air drama)
--- 2) Vanilla Build 42 hidden radio story arcs
---    (Classified M1A1 numbers station, Civilian Radio cannibals, NNR Radio pastor)
+-- Project Hoomans modular broadcast classifier rules & theme registrations for
+-- scannable survivor open-band procedural radio chatter (looter traps, trader
+-- caravans, refugee maydays, settlement enclaves, on-air arguments).
+-- Vanilla Build 42 hidden radio story arcs (M1A1 numbers station, Civilian Radio
+-- cannibals, NNR pastor) are owned by PsychopatzCore.BroadcastDigest (E7A).
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
@@ -43,18 +43,6 @@ local CONFLICT_PATTERNS = {
     "filling the channel", "leaving the supplies behind", "check the east road",
 }
 
-local NUMBERS_PATTERNS = {
-    "zero", "niner", "alpha", "bravo", "charlie", "delta", "echo",
-    "foxtrot", "golf", "hotel", "kilo", "lima", "oscar", "papa",
-    "quebec", "romeo", "sierra", "tango", "uniform", "victor", "whiskey", "zulu",
-}
-local CANNIBAL_PATTERNS = {
-    "fresh meat", "hungry", "dinner", "feast", "taste", "butcher", "cannibal", "eat them",
-}
-local PASTOR_PATTERNS = {
-    "the lord", "pray", "repent", "judgment", "shepherd", "flock", "amen", "sinners", "salvation",
-}
-
 local function registerTheme(theme, act, storyTopic, recallScore)
     if type(Beats.RegisterBroadcastTheme) == "function" then
         Beats.RegisterBroadcastTheme(theme, {
@@ -70,16 +58,16 @@ local function registerTheme(theme, act, storyTopic, recallScore)
     end
 end
 
-registerTheme("open_band_looter_trap", "WARN",  "post_looter_trap",      89)
-registerTheme("open_band_trader",      "CHAT",  "post_trader_radio",     86)
-registerTheme("open_band_refugee",     "REACT", "post_refugee_radio",    87)
-registerTheme("open_band_settlement",  "INFORM","post_settlement_radio", 86)
-registerTheme("open_band_conflict",    "REACT", "post_radio_drama",      83)
-registerTheme("numbers_station",       "REACT", "post_numbers_station",  85)
-registerTheme("cannibal_radio",        "WARN",  "post_cannibal_radio",   88)
-registerTheme("pastor_radio",          "CHAT",  "post_pastor_radio",     82)
+registerTheme("open_band_looter_trap", "WARN",   "post_looter_trap",      89)
+registerTheme("open_band_trader",      "CHAT",   "post_trader_radio",     86)
+registerTheme("open_band_refugee",     "REACT",  "post_refugee_radio",    87)
+registerTheme("open_band_settlement",  "INFORM", "post_settlement_radio", 86)
+registerTheme("open_band_conflict",    "REACT",  "post_radio_drama",      83)
+registerTheme("numbers_station",       "REACT",  "post_numbers_station",  85)
+registerTheme("cannibal_radio",        "WARN",   "post_cannibal_radio",   88)
+registerTheme("pastor_radio",          "CHAT",   "post_pastor_radio",     82)
 
--- 1) Project Hoomans / PsychopatzCore scannable survivor radio chatter
+-- Project Hoomans ephemeral survivor radio chatter (delegated to Core BroadcastDigest).
 Classifier.RegisterRule("pnc_open_world_band", function(ctx)
     local freq = tonumber(ctx.frequency)
     local lower = string.lower(tostring(ctx.line or ""))
@@ -137,61 +125,4 @@ Classifier.RegisterRule("pnc_open_world_band", function(ctx)
         }
     end
     return nil
-end)
-
--- 2) Vanilla Build 42 Hidden Story Arcs (Numbers Station, Cannibals, Pastor)
-Classifier.RegisterRule("pz_vanilla_special_arcs", function(ctx)
-    local freq = tonumber(ctx.frequency)
-    local lower = string.lower(tostring(ctx.line or ""))
-    local lowerCh = string.lower(tostring(ctx.channelName or ""))
-
-    -- Classified M1A1 Numbers Station
-    if (freq == 95000 or string.find(lowerCh, "m1a1", 1, true))
-        and (string.find(lower, "%d+%s+%d+%s+%d+") or hasAny(lower, NUMBERS_PATTERNS))
-    then
-        return {
-            theme = "numbers_station", mediaKind = "radio",
-            channelName = ctx.channelName or "Classified M1A1",
-            showName = "Classified M1A1",
-            episode = "that numbers station broadcast",
-            topicLabel = "that eerie numbers station",
-            storyTopic = "post_numbers_station",
-            directorPolicy = "broadcast_news",
-            urgency = 50, tier = 2, frequency = freq, isTV = false,
-        }
-    end
-
-    -- Civilian Radio Cannibals ("kanibals" script)
-    if (freq == 91200 or string.find(lowerCh, "civilian radio", 1, true))
-        and hasAny(lower, CANNIBAL_PATTERNS)
-    then
-        return {
-            theme = "cannibal_radio", mediaKind = "radio",
-            channelName = ctx.channelName or "Civilian Radio",
-            showName = "Civilian Radio",
-            episode = "those cannibals on Civilian Radio",
-            topicLabel = "those sickos talking about hunting people",
-            storyTopic = "post_cannibal_radio",
-            directorPolicy = "broadcast_news",
-            urgency = 58, tier = 2, frequency = freq, isTV = false,
-        }
-    end
-
-    -- NNR Radio Doomsday Pastor ("pastor" script)
-    if (freq == 98000 or string.find(lowerCh, "nnr", 1, true))
-        and hasAny(lower, PASTOR_PATTERNS)
-    then
-        return {
-            theme = "pastor_radio", mediaKind = "radio",
-            channelName = ctx.channelName or "NNR Radio",
-            showName = "NNR Radio",
-            episode = "that preacher on NNR Radio",
-            topicLabel = "that pastor preaching on the radio",
-            storyTopic = "post_pastor_radio",
-            directorPolicy = "broadcast_news",
-            urgency = 42, tier = 1, frequency = freq, isTV = false,
-        }
-    end
-
-    return nil
-end)
+end, 30)

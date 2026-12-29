@@ -4,6 +4,7 @@
 -- Kahlua2-safe Lua 5.1; pure tables, zero bare table.sort, zero closures.
 
 local Facts = require "PsychopatzCore/ConvoEngine/Facts/ConvoFactsRegistry"
+local TurnPipeline = require "PsychopatzCore/ConvoEngine/TurnPipeline"
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -66,6 +67,17 @@ local EMOTIVE_CUES = {
     EMOTION_STATE = { cue = "empathetic", anim = "soft_nod" },
 }
 
+local SPOKEN_DISPATCH_MAP = {
+    RECRUIT = "recruit",
+    SHARE = "share_favor",
+    FAVOR = "share_favor",
+    RADIO_FREQ_REQUEST = "radio_contact_exchange",
+    BOARD_VEHICLE = "board_vehicle",
+    EXIT_VEHICLE = "exit_vehicle",
+    CARRY_ALLY = "carry_ally",
+    OFFER_MEDICAL_AID = "offer_medical_aid",
+}
+
 -- Resolve spoken gameplay action with radio capability guard & emotive cue metadata.
 function Bridge.ResolveSpokenAction(ir, ctx)
     if type(ir) ~= "table" then return nil end
@@ -86,17 +98,7 @@ function Bridge.ResolveSpokenAction(ir, ctx)
     end
 
     local emotive = EMOTIVE_CUES[subject] or nil
-    local dispatchMap = {
-        RECRUIT = "recruit",
-        SHARE = "share_favor",
-        FAVOR = "share_favor",
-        RADIO_FREQ_REQUEST = "radio_contact_exchange",
-        BOARD_VEHICLE = "board_vehicle",
-        EXIT_VEHICLE = "exit_vehicle",
-        CARRY_ALLY = "carry_ally",
-        OFFER_MEDICAL_AID = "offer_medical_aid",
-    }
-    local dispatch = dispatchMap[action]
+    local dispatch = SPOKEN_DISPATCH_MAP[action]
     if dispatch then
         local flow = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.DialogueFlow or nil
         local utilityOutcome, utilityDiag = nil, nil
@@ -127,6 +129,10 @@ function Bridge.ResolveSpokenAction(ir, ctx)
         }
     end
     return nil
+end
+
+if TurnPipeline and type(TurnPipeline.RegisterSpokenActionBridge) == "function" then
+    TurnPipeline.RegisterSpokenActionBridge("ph.spoken_actions", Bridge.ResolveSpokenAction, 50)
 end
 
 return Bridge

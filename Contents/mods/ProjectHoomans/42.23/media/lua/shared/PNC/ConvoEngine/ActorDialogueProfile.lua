@@ -1,74 +1,23 @@
--- Project Hoomans thin adapter over PsychopatzCore.ConvoEngine.VoiceProfileRegistry.
--- Single source of truth for resolving an NPC's role, 5-register voiceRegister
--- (rough | mercantile | tactical | warm | guarded), socialStyle, and directed
--- bond/kinship terms (Mom, Dad, bro, sis, lover, friend) across all dialogue lanes.
--- Kahlua2-safe Lua 5.1.
+-- Project Hoomans thin adapter over PsychopatzCore VoiceProfileRegistry & SocialBonds.
+-- Single source of truth for role, 5-register voiceRegister, socialStyle, and
+-- directed bond/kinship terms (delegated to Core SocialBonds / EpistemicReference_KinRoles;
+-- duplicate KINSHIP_TERMS retired in E7A). Kahlua2-safe Lua 5.1; <= 180 LOC.
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local CoreVPR = PsychopatzCore and PsychopatzCore.ConvoEngine
-    and PsychopatzCore.ConvoEngine.VoiceProfileRegistry or nil
-if not CoreVPR and type(require) == "function" then
-    local ok, mod = pcall(require, "PsychopatzCore/ConvoEngine/VoiceProfileRegistry")
-    if ok and type(mod) == "table" then
-        CoreVPR = mod
-    end
-end
-if not CoreVPR then
-    local FALLBACK_REGISTERS = {
-        looter = "rough", bandit = "rough", raider = "rough",
-        trader = "mercantile", merchant = "mercantile",
-        guard = "tactical", scout = "tactical", soldier = "tactical",
-        companion = "warm", colonist = "warm", medic = "warm",
-    }
-    CoreVPR = {
-        ResolveRole = function(r)
-            local s = string.lower(tostring(r or "neutral"))
-            return s ~= "" and s or "neutral"
-        end,
-        GetVoiceRegister = function(r)
-            return FALLBACK_REGISTERS[string.lower(tostring(r or ""))] or "guarded"
-        end,
-        GetChoiceBias = function() return 0 end,
-        GetTopicSeeds = function() return {} end,
-    }
-end
+    and PsychopatzCore.ConvoEngine.VoiceProfileRegistry
+    or require "PsychopatzCore/ConvoEngine/VoiceProfileRegistry"
+local SocialBonds = PsychopatzCore and PsychopatzCore.Actors
+    and PsychopatzCore.Actors.SocialBonds
+    or require "PsychopatzCore/Actors/PsychopatzSocialBonds"
+local KinRoles = require "PsychopatzCore/ConvoEngine/EpistemicReference_KinRoles"
 
 local Profile = PNC.ConvoEngine.ActorDialogueProfile or {}
 PNC.ConvoEngine.ActorDialogueProfile = Profile
 
-Profile.VERSION = 1
+Profile.VERSION = 2
 Profile.Registry = CoreVPR
-
-local KINSHIP_TERMS = {
-    mother        = { vocative = "Mom",     noun = "my mom" },
-    mom           = { vocative = "Mom",     noun = "my mom" },
-    father        = { vocative = "Dad",     noun = "my dad" },
-    dad           = { vocative = "Dad",     noun = "my dad" },
-    sister        = { vocative = "sis",     noun = "my sister" },
-    brother       = { vocative = "bro",     noun = "my brother" },
-    son           = { vocative = "son",     noun = "my son" },
-    daughter      = { vocative = nil,       noun = "my daughter" },
-    husband       = { vocative = nil,       noun = "my husband" },
-    wife          = { vocative = nil,       noun = "my wife" },
-    spouse        = { vocative = nil,       noun = "my spouse" },
-    partner       = { vocative = nil,       noun = "my partner" },
-    lover         = { vocative = nil,       noun = "my love" },
-    grandmother   = { vocative = "Grandma", noun = "my grandma" },
-    grandma       = { vocative = "Grandma", noun = "my grandma" },
-    grandfather   = { vocative = "Grandpa", noun = "my grandpa" },
-    grandpa       = { vocative = "Grandpa", noun = "my grandpa" },
-    grandson      = { vocative = nil,       noun = "my grandson" },
-    granddaughter = { vocative = nil,       noun = "my granddaughter" },
-    uncle         = { vocative = nil,       noun = "my uncle" },
-    aunt          = { vocative = nil,       noun = "my aunt" },
-    cousin        = { vocative = "cuz",     noun = "my cousin" },
-    niece         = { vocative = nil,       noun = "my niece" },
-    nephew        = { vocative = nil,       noun = "my nephew" },
-    sibling       = { vocative = nil,       noun = "my sibling" },
-    parent        = { vocative = nil,       noun = "my parent" },
-    child         = { vocative = nil,       noun = "my kid" },
-}
 
 local function firstNameOf(rec)
     local full = tostring(rec and (rec.name or rec.displayName) or "hey")
@@ -78,39 +27,22 @@ end
 
 function Profile.ResolveRole(record)
     if type(record) ~= "table" then return "neutral" end
-    if record.role and tostring(record.role) ~= "" then
-        return CoreVPR.ResolveRole(record.role)
-    end
-    if record.trader == true or type(record.traderProfile) == "table" then
-        return "trader"
-    end
-    if record.archetypeID and tostring(record.archetypeID) ~= "" then
-        return CoreVPR.ResolveRole(record.archetypeID)
-    end
+    if record.role and tostring(record.role) ~= "" then return CoreVPR.ResolveRole(record.role) end
+    if record.trader == true or type(record.traderProfile) == "table" then return "trader" end
+    if record.archetypeID and tostring(record.archetypeID) ~= "" then return CoreVPR.ResolveRole(record.archetypeID) end
     local tc = string.lower(tostring(record.tacticalClass or ""))
-    if tc == "hostile" or tc == "raider" or tc == "bandit" or tc == "looter" then
-        return "looter"
-    end
-    local hostMode = string.lower(tostring(record.hostility and record.hostility.mode or ""))
-    if hostMode == "hostile" then
-        return "looter"
-    end
+    if tc == "hostile" or tc == "raider" or tc == "bandit" or tc == "looter" then return "looter" end
+    if string.lower(tostring(record.hostility and record.hostility.mode or "")) == "hostile" then return "looter" end
     if record.ownerOnlineID ~= nil or record.ownerUsername ~= nil
         or (record.orderSpec and string.lower(tostring(record.orderSpec.kind or "")) == "follow")
-    then
-        return "companion"
-    end
+    then return "companion" end
     local sk = type(record.skills) == "table" and record.skills or nil
-    if sk and ((tonumber(sk.FirstAid) or 0) >= 4 or (tonumber(sk.Doctor) or 0) >= 4) then
-        return "medic"
-    end
+    if sk and ((tonumber(sk.FirstAid) or 0) >= 4 or (tonumber(sk.Doctor) or 0) >= 4) then return "medic" end
     if record.colonyID ~= nil or (record.orderSpec and string.lower(tostring(record.orderSpec.kind or "")) == "colony_home") then
         return "colonist"
     end
     local job = string.lower(tostring(record.job or record.activeJob or ""))
-    if job == "roamarea" or job == "roam" or job == "scavenge" then
-        return "scavenger"
-    end
+    if job == "roamarea" or job == "roam" or job == "scavenge" then return "scavenger" end
     return "neutral"
 end
 
@@ -126,15 +58,9 @@ function Profile.ResolveBond(speaker, addressee)
     local fallbackName = firstNameOf(addressee)
     if type(speaker) ~= "table" or type(addressee) ~= "table" or not speaker.id or not addressee.id then
         return {
-            bondClass = "none",
-            bondKind = "",
-            bondTier = "default",
-            bondScore = 15,
-            bondVocative = fallbackName,
-            bondNoun = fallbackName,
-            approval = 0,
-            trust = 0,
-            relState = "",
+            bondClass = "none", bondKind = "", bondTier = "default", bondScore = 15,
+            bondVocative = fallbackName, bondNoun = fallbackName,
+            approval = 0, trust = 0, relState = "",
         }
     end
     local rels = PNC.Relationships
@@ -153,7 +79,6 @@ function Profile.ResolveBond(speaker, addressee)
         row = speaker.social.relationships[key] or speaker.social.relationships[tostring(addressee.id)]
     end
 
-    local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
     local bond = type(row) == "table" and type(row.bond) == "table" and row.bond or nil
     local desc = (SocialBonds and type(SocialBonds.Describe) == "function")
         and SocialBonds.Describe(bond, addressee, row) or nil
@@ -164,58 +89,35 @@ function Profile.ResolveBond(speaker, addressee)
     local trust = type(row) == "table" and (tonumber(row.trust) or 0) or 0
 
     if bondClass == "" or bondClass == "none" then
-        if relState == "family" or relState == "lover" or relState == "friend" then
-            bondClass = relState
-        end
+        if relState == "family" or relState == "lover" or relState == "friend" then bondClass = relState end
     end
 
     local tier, score = "default", 15
-    if bondClass == "family" then
-        tier, score = "family", 100
-    elseif bondClass == "lover" then
-        tier, score = "lover", 95
-    elseif bondClass == "enmity" then
-        tier, score = "enmity", 85
-    elseif bondClass == "friend" or approval >= 35 then
-        tier, score = "friend", 75
+    if bondClass == "family" then tier, score = "family", 100
+    elseif bondClass == "lover" then tier, score = "lover", 95
+    elseif bondClass == "enmity" then tier, score = "enmity", 85
+    elseif bondClass == "friend" or approval >= 35 then tier, score = "friend", 75
     else
         local fS = speaker.affiliation and speaker.affiliation.factionID or speaker.factionID
         local fA = addressee.affiliation and addressee.affiliation.factionID or addressee.factionID
         if (fS and fA and tostring(fS) == tostring(fA))
             or (speaker.ownerOnlineID ~= nil and speaker.ownerOnlineID == addressee.ownerOnlineID)
-        then
-            tier, score = "squad", 45
-        end
+        then tier, score = "squad", 45 end
     end
 
-    local vocative = (desc and desc.vocative) or fallbackName
-    local noun = (desc and desc.kinNoun) or fallbackName
-    if not desc then
-        local kin = KINSHIP_TERMS[bondKind]
-        if kin then
-            vocative = kin.vocative or fallbackName
-            noun = kin.noun or fallbackName
-        elseif bondClass == "lover" then
-            vocative = fallbackName
-            noun = "the one I love"
-        elseif bondClass == "friend" then
-            vocative = fallbackName
-            noun = "my friend"
-        end
-    end
+    local vocative = (desc and desc.vocative and desc.vocative ~= "" and desc.vocative) or fallbackName
+    local noun = (desc and desc.kinNoun and desc.kinNoun ~= "" and desc.kinNoun) or fallbackName
+    local speakerKinRole = (KinRoles and type(KinRoles.ResolveSpeakerKinRole) == "function")
+        and KinRoles.ResolveSpeakerKinRole(bond, speaker, { bondKind = bondKind, bondClass = bondClass }) or nil
 
     return {
-        bondClass = bondClass,
-        bondKind = bondKind,
+        bondClass = bondClass, bondKind = bondKind,
         relBond = desc and desc.relBond or nil,
         isEstranged = desc and desc.isEstranged == true or false,
-        bondTier = tier,
-        bondScore = score,
-        bondVocative = vocative,
-        bondNoun = noun,
-        approval = approval,
-        trust = trust,
-        relState = relState,
+        bondTier = tier, bondScore = score,
+        bondVocative = vocative, bondNoun = noun,
+        speakerKinRole = speakerKinRole,
+        approval = approval, trust = trust, relState = relState,
     }
 end
 
@@ -225,15 +127,11 @@ function Profile.Build(speaker, addressee)
     local bond = Profile.ResolveBond(speaker, addressee)
     local voiceRegister = CoreVPR.ResolveVoiceRegister(role, socialStyle, bond.bondClass)
     return {
-        role = role,
-        voiceRegister = voiceRegister,
-        socialStyle = socialStyle,
-        bondClass = bond.bondClass,
-        bondKind = bond.bondKind,
-        bondTier = bond.bondTier,
-        bondScore = bond.bondScore,
-        bondVocative = bond.bondVocative,
-        bondNoun = bond.bondNoun,
+        role = role, voiceRegister = voiceRegister, socialStyle = socialStyle,
+        bondClass = bond.bondClass, bondKind = bond.bondKind,
+        bondTier = bond.bondTier, bondScore = bond.bondScore,
+        bondVocative = bond.bondVocative, bondNoun = bond.bondNoun,
+        speakerKinRole = bond.speakerKinRole,
     }
 end
 

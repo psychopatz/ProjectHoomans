@@ -207,26 +207,64 @@ Verified post-`E5` baseline: `psychopatzCore@1b217230`, `ProjectHoomans@f1e94690
 
 ---
 
-## Phase `E7` — Unified Broadcast/Gossip/WorldEvent NLP Digest, Living Narrative Primitives & 6 New EN Knowledge Packs (Pass 2B — All 3 Repos)
+## Phase `E7A` — Unified Broadcast/Gossip/WorldEvent NLP Digest, Remnant Closure, Kahlua2 Perf & Living Narrative Primitives (Pass 2B-1 — All 3 Repos)
 
-1. **Unified TV/Radio `OnDeviceText` NLP Digest & World-Event/Gossip Bridge (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`):**
-   - Build **`PsychopatzCore/WorldKnowledge/PsychopatzBroadcastDigest.lua`** (`<= 350 LOC`): promote broadcast classification from PH into Core (keeping `PNC_SemanticBeats_Television.lua` strictly on PH media XP + 3D beats), buffer 3-6 non-static lines per active channel (`MAX_CHANNELS = 16` RAM ring, 0 save bytes, 0 `OnTick`), strip vanilla markup (`<bzzt>`, `[img=...]`), run existing Core `Lexicons` + `AffectLexicon_EN` to extract `{ channel, show, theme, place, claim, excerpt <= 72 chars, valence, emotion }`, and publish **1 flyweight Fact** into `PsychopatzCore.WorldKnowledge` (`MAX_BROADCAST_FACTS = 24`, `ttlHours = 24..48`; NPCs store only a 1-string `factID` reference in `ActorWorldKnowledge`).
-   - Add zero-allocation `Ledger.Peek` (`PsychopatzWorldFactLedger.lua`) and `PackRegistry.Peek*` (`PsychopatzSemanticPackRegistry.lua`) for read-only hot paths.
-   - Push personality-scaled `PAD` impulses onto nearby listening NPCs (`PNC.SpatialIndex.QueryNPCs` on callback), wire `ConvoFactsRegistry` (`core.world_events_intel`) directly to live `WorldKnowledge` / `ActorWorldKnowledge`, upgrade `PsychopatzAmbientBanter.lua` to use `Dialogue` + `WorldKnowledge` + provenance (`witnessed`/`radio`/`rumor`) + `DialogueFlow.ResolveUtilityOutcome` belief/skepticism appraisal, and add `--broadcast <channel> <line>` testing to `convo_sandbox.py`.
-2. **Activate Core Living Narrative Primitives (`ConvoHooks`, `MixedInitiative`, `SocialPromises`):**
-   - Move static `PsychopatzConvoHooks.lua` lines into personality-voiced `Dialogue` pools (`social.hook.*`) hydrated by `EpistemicReference` + `SurfaceLexicon` and retired via `RepeatHistory` after acknowledgment.
-   - Upgrade `MixedInitiative.lua` from 4 static prompts to world-, need-, and broadcast-aware NPC follow-ups (noticing player wounds/rain, asking for ammo/food when low, commenting on just-aired TV/radio alerts).
-   - Wire `PsychopatzSocialPromises.lua` live for quirk/need micro-favors (48h TTL, max 1 per pair) and cross-NPC alias contradiction detection (`lie_caught` grievance across <= 4 direct peers).
-3. **Auto-Sharded Intent Compiler & 6 Curated 1993 Knox Country EN Knowledge Packs (Pure-Data JSON, `0` Collisions):**
-   - Add `<= 600`-entry auto-sharding to `compile_intent_dataset.py` (mirroring `compile_affect_lexicon.py`).
-   - Author & compile (running `--stress-ood` + `--stress-fuzz` after each batch so OOD FP stays `< 1.5%` and `0` dangerous hits):
-     - `conflict_and_deescalation_en` (`psychopatzCore`)
+Verified clean `E6` baseline: `psychopatzCore@2a800163`, `ProjectHoomans@f49a8b3ee`, `DynamicTrading@c0eec35c` (all clean on `main`).
+
+### `E7A-1` — Single `OnDeviceText` & Flyweight Broadcast/Event NLP Pipeline (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`)
+1. **Broadcast-Safe Affect Scorer & Zero-Copy `Peek*` (`psychopatzCore`):**
+   - Add **`AffectiveFallbackScorer.ScoreBroadcast(text)`** (impersonal 3rd-person TV/radio news scoring directly against `AffectLexicon_EN` with `skipOODGuard = true`, `allowImpersonal = true`, reusing a module-level scratch token array, leaving strict `IsGuardedOOD` + `PERSONAL_ANCHORS` untouched on player chat).
+   - Add zero-allocation **`Ledger.Peek(state, factID)`** / **`Ledger.PeekRecent(state, limit, filters)`** (`PsychopatzWorldFactLedger.lua`), **`PackRegistry.Peek*`** (`PsychopatzSemanticPackRegistry.lua`), and O(1) **`WorldKnowledge.lastBroadcastFactID`** pointer.
+2. **Core `PsychopatzBroadcastDigest.lua` (`<= 350 LOC`) & Pluggable Event Reaction Registry:**
+   - Promote channel/show/theme classification and the 3 vanilla Build 42 hidden radio story arcs (M1A1 numbers station, Civilian Radio cannibals, NNR pastor) into Core (making `PNC_BroadcastClassifier.lua` a thin delegate and keeping `PNC_BroadcastRules_StoriesAndOpenBand.lua` strictly for PH ephemeral radio chatter with stale 69.0 MHz comments cleaned up).
+   - Add **`BroadcastDigest.RegisterClassifier(id, fn)`** and **`WorldKnowledge.RegisterEventProfile(id, spec)`** (with automatic tag/valence fallback via `ScoreBroadcast` so future base-game updates or expansion events work automatically on day one).
+   - Zero-allocation `OnDeviceText` fast-path: reject static/empty lines before markup stripping, buffer 3-6 non-static lines per channel (`MAX_CHANNELS = 16` via `PC_RingCache`, `0` save bytes, `0` `OnTick`), strip `<bzzt>`/`<fzzt>`/`[img=...]`, extract `{ channel, show, theme, place, claim, excerpt <= 72 chars, valence, emotion }`, and publish **1 flyweight shared Fact** into `PsychopatzCore.WorldKnowledge` (`MAX_BROADCAST_FACTS = 24`, deduped by `channel + theme + math.floor(worldAgeHours / 4)`, `ttlHours = 24..48`, recency curve `< 2h` fresh shock vs. `2h-24h` settled news; NPCs store only a 1-string `factID` reference).
+   - **Retire Duplicate `OnDeviceText` Listener & Publish:** Make `PC_EngineSignals` -> `WorldEventAdapter` -> `BroadcastDigest` the **sole** `OnDeviceText` listener & `WorldKnowledge` broadcast publisher; remove the duplicate `Events.OnDeviceText.Add` (`PNC_SemanticBeats_WorldObjects.lua:419`) and duplicate `wkg.Publish` (`PNC_SemanticBeats_Television.lua:378`), subscribing PH media XP & 3D TV beats to Core's broadcast callback.
+   - Push personality-scaled `PAD` impulses onto nearby listening NPCs (`PNC.SpatialIndex.QueryNPCs` using caller-owned `outBuffer`; direct hook in Core/DT), wire **`ConvoFactsRegistry` (`core.world_events_intel`)** directly onto live `WorldKnowledge` / `ActorWorldKnowledge` (`Ledger.Peek`) with strict epistemic honesty, support player-told event propagation (`provenance = "told"` weighted by trust/respect), upgrade `PsychopatzAmbientBanter.lua` to `Dialogue` + `WorldKnowledge` + provenance (`witnessed`/`radio`/`rumor`) + `DialogueFlow.ResolveUtilityOutcome` belief/skepticism appraisal, and add **`--broadcast <channel> <line>`** CLI + `INJECT_BROADCAST` RPC + GUI Events preset.
+
+### `E7A-2` — Zero-Split Unification, Save-Unmount Reset & Kahlua2 Perf Sweep (All 3 Repos)
+3. **Unified Save-Switch Unmount Reset (`psychopatzCore`):**
+   - Register one **`StoreManager.registerUnmountCallback("core.convo_runtime_reset", ...)`** clearing `Feeling` (`_padStore`), `ConvoSessionMemory.ResetAll()`, `ConversationFloor`, `AmbientBanter.ResetCooldowns()`, `ActorPersonality.ClearCache()`, and `BroadcastDigest` on save unmount (eliminating Save A -> Save B RAM bleed).
+4. **Close Remaining Verified Remnants:**
+   - Register PH's 18 `GossipTemplates/**` into `PsychopatzCore.Gossip` and make `PNC_ConversationMemory_Gossip.lua` a thin Core delegate.
+   - Delete `ActorDialogueProfile.lua`'s duplicate 27-row `KINSHIP_TERMS` table (delegate to Core `SocialBonds` / `EpistemicReference_KinRoles`).
+   - Add **`TurnPipeline.RegisterSpokenActionBridge(id, fn, priority)`** removing hardcoded `PNC.*`/`DTCommon.*` globals from `TurnPipeline.lua`.
+   - Push `PAD` + `Gist` updates when `DialogueStories_Runtime.lua` mutates relationship standing.
+   - Move `ConversationSwitchAndFarewell.lua:380` off raw `Events.OnTick.Add` onto `PsychopatzCore.TickBus` / active conversation lifecycle, and delegate `Dialogue_Match.lua:260-268` fallback `ctx.mood` cascade to `ProjectCoherentState`.
+5. **Kahlua2 Hot-Path Performance Sweep:**
+   - Fix `PC_RingCache.NewMap:Delete()` slot-tracking guard (`self.slot[key]`).
+   - Migrate remaining hot `table.remove(..., 1)` caches (`ActorPersonality._cacheOrder`, `ActorTraits._aggOrder`, `WorldKnowledge.Trace`, `Gossip._recent`/`_recentTemplateIDs`, `ScopedWorldEvents._history`, `VanillaEventObserver.recordBoundedLRU`, `DTCommon_WorldKnowledge.Trace`, `PNC_ConversationDirector` `lruPut`) onto `PC_RingCache`.
+   - Memoize repeated `pcall(require, ...)` helpers into file-local upvalues (negative-caching `false`) across the top 5 hot-path files (`MicroPlanner`, `SocialDefaultRouter`, `TopicRegistry_Dispatch`, `PsychopatzSocialConsequences`, `TopicRegistry_Shortcuts`).
+
+### `E7A-3` — Activate Core Living Narrative Primitives (`ConvoHooks`, `MixedInitiative`, `SocialPromises`)
+6. **Voice-Conditioned `PsychopatzConvoHooks` (`social.hook.*`):** Migrate static `MEMORY_TEMPLATES` prose into pure-data `Dialogue` pools (`social_hooks.lua`, `<= 350 LOC`) hydrated by `EpistemicReference` + `SurfaceLexicon` and retired via `RepeatHistory` after acknowledgment.
+7. **World-, Need- & Broadcast-Aware `MixedInitiative`:** Upgrade beyond 4 static prompts to surface contextual, cooldown-gated (`>= 3` turns, suppressed during combat/urgency/low-patience/unresolved grievance) follow-ups for visible player wounds/rain, NPC low ammo/food/water (`ph.inventory_readiness`), and fresh (`< 2h`) TV/radio broadcasts.
+8. **Live `PsychopatzSocialPromises` Wiring:** Wire quirk/need micro-favors (`48h` TTL, max 1 per pair, gratitude `PAD` + standing bonus on delivery) and cross-NPC alias contradiction detection (`lie_caught` grievance across `<= 4` direct peers) into live identity/gift turns.
+
+### `E7A` Acceptance Gate (Mandatory Checkpoint Before `E7B`)
+- Expand `--eval-emotion` with:
+  - `emo_8_live_tv_broadcast_reaction` (real vanilla `Triple-N` line -> extracted place/claim/excerpt, divergent `PAD` on timid civilian vs. brave guard vs. unexposed NPC, player-told rumor propagation, interactive TV Q&A, plus unknown-channel fallback).
+  - `emo_9_promises_hooks_and_unmount` (micro-favor offer/fulfillment, cross-NPC alias contradiction `lie_caught`, voice-conditioned `ConvoHooks`, `DialogueStories` `PAD` sync, and save-unmount clean reset proof).
+- Run `compile_lexicon.py --all --check`, `compile_affect_lexicon.py --check`, **`convo_sandbox.py --ci-full`** (`15/15` gates PASS, `--eval-emotion` `9/9`, `--stress-ood <= 0.8%`, `bootRAM <= 1.60 MB`, `p95 < 1.5 ms`, `1,000`-NPC sparse RAM `<= 25 KB`), full 3-repo Lua + Tier-0 suites (`dt_standalone` + `dt_expanded`), `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), `0` touched runtime Lua files `> 350` LOC, `git diff --check` clean; update `PROGRESS.md` (`E7A COMPLETE - READY FOR USER SANDBOX AUDIT BEFORE E7B`) and commit locally (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`).
+
+---
+
+## Phase `E7B` — Auto-Sharded Modular Intent Compiler & 6 New Curated 1993 Knox Country EN Knowledge Packs (Pass 2B-2 — Final Closure)
+
+1. **Upgrade `psychopatzCore/tools/compile_intent_dataset.py`:**
+   - Add `--all --check` multi-pack discovery (auto-discovering `tools/nlp_datasets/en/packs/*.json` + core/PH/DT intent datasets) and automatic `<= 600`-entry sharding (`*_Part1.lua`, `*_Part2.lua` + thin loader) so no compiled dataset hits Kahlua2 constant-pool limits.
+2. **Author & Compile 6 Pure-Data EN Knowledge Packs in 2 Gated Batches of 3 (Each Pack Isolated Under `packs/<name>.json`):**
+   - **Batch A (`--stress-ood < 1.5%`, `0` dangerous, `--stress-fuzz >= 94%` gated before Batch B):**
+     - `conflict_and_deescalation_en` (`psychopatzCore` — surrender/pleading, standoff de-escalation, truce/peace-offering phrasings)
+     - `knox_1993_lore_en` (`psychopatzCore` — Spiffo's, GigaMart, Rosewood Prison, March Ridge, Valley Station, Crossroads Mall, military checkpoint, Life and Living TV, AEBS, power/water shutoff, helicopter day, airborne/bite rumors, TV/radio news Q&A)
+     - `social_banter_and_bonds_en` (`psychopatzCore` — context-aware `DISCOURSE_BACKCHANNEL` like `"fair enough"`/`"makes sense"`/`"gotcha"`/`"no way"` reacting tensely when `PAD.v <= -20` vs. warm continuation when calm, typed `"Tell me about yourself."` routing cleanly to `AboutYou`, pre-outbreak rapport, campfire/night-watch banter, dark humor)
+   - **Batch B (`--stress-ood < 1.5%`, `0` dangerous, `--stress-fuzz >= 94%`, `bootRAM <= 1.60 MB`):**
      - `base_and_chores_en` (`ProjectHoomans` — barricading, generator refuel/check, farming/watering, cooking/boiling water, sorting loot, vehicle upkeep, watch shifts)
-     - `knox_1993_lore_en` (`psychopatzCore` — Spiffo's, GigaMart, Rosewood Prison, March Ridge, Valley Station, Crossroads Mall, military checkpoint, Life and Living TV, AEBS, power/water shutoff, helicopter day, airborne/bite rumors)
-     - `social_banter_and_bonds_en` (`psychopatzCore` — context-aware `DISCOURSE_BACKCHANNEL` like `"fair enough"`/`"makes sense"`/`"gotcha"`/`"no way"`, personal rapport, campfire/night-watch banter, dark humor)
      - `negotiation_and_settlements_en` (`DynamicTrading` — category browsing, bulk-deal haggling, settlement/faction intel, road rumors)
      - `spatial_and_navigation_en` (`psychopatzCore` + `ProjectHoomans` — upstairs/downstairs/back door/roof/parking lot/check next room/stay by the truck)
-4. **Final All-3-Repo Closure Gate (`E7`):**
-   - Expand `--eval-nlu --repo all --strict` to **`400+` cases (`100.0%`, `0` OOD FP)** and add live TV/radio `--broadcast` & `SocialPromises` scenarios to `--eval-emotion`.
-   - Re-verify `convo_sandbox.py --ci-full` + all compilers, all 4 static audits (`0` findings), `--eval-roleplay` (`6/6`), `--eval-emotion`, all **7 Stress Lab modes** (`--stress-shortcuts` `100%`, `--stress-ood` `< 1.5%` / `0` dangerous, `--stress-fuzz` `>= 94%`, `--stress-soak` `<= 20 KB` drift & `p95 < 2.0 ms/turn`, `--stress-surface`, `--stress-bot`, `--stress-autocomplete` `100%`), `bootRAM <= 1.60 MB`, 1,000-NPC sparse RAM `<= 25 KB`, full Core/PH/DT (`dt_standalone` + `dt_expanded`) Lua & Tier-0 suites, `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), and `git diff --check` clean across all 3 repos.
+3. **Final All-3-Repo Closure Gate (`E7B`):**
+   - Expand `--eval-nlu --repo all --strict` to **`400+` cases (`100.0%`, `0` OOD FP)** covering all 6 new packs (incl. typed `"Tell me about yourself."`, `DISCOURSE_BACKCHANNEL`, TV/radio Q&A, base chores, spatial orders, and DT category/settlement queries).
+   - Re-verify ALL compilers (`compile_lexicon.py --all --check`, `compile_affect_lexicon.py --check`, `compile_intent_dataset.py --all --check`), **`convo_sandbox.py --ci-full`** (`15/15` gates PASS: all 4 static audits `0` findings, `--eval-nlu` `400+` `100.0%` / `0` OOD FP, `--eval-roleplay` `6/6`, `--eval-emotion` `9/9`, all 7 Stress Lab modes PASS incl. `--stress-shortcuts` `100%`, `--stress-ood < 1.5%` / `0` dangerous, `--stress-fuzz >= 94%`, `--stress-soak` `bootRAM <= 1.60 MB` / `maxDrift <= 20 KB` / `p95 < 2.0 ms`, `1,000`-NPC sparse RAM `<= 25 KB`), full Core/PH/DT (`dt_standalone` + `dt_expanded`) Lua & Tier-0 suites, `pz_verify.py --kahlua --severity WARNING` (`0` errors/warnings), `0` touched runtime Lua files `> 350` LOC, and `git diff --check` clean across all 3 repos.
    - Update `PROGRESS.md` to **`READY FOR USER LIVE TEST`**, commit locally in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), and deliver final SHAs & playtest checklist.
+
+*(Deferred Optional Follow-Up `E8` — strictly outside `E7A`/`E7B`: collapsing `PNC_ConversationDirector` into Core `ConversationDirector`, retiring `SpeechStyleContext`/`TokenFormatter`, merging `CombatTargetCallouts_AllyReplies` into `DialogueBeats`, decomposing `DTCommon_TraderConvo{Choices,StockQA,Topics,Policy}`, and purging legacy `Conversation/` + `DIRECTOR_INDEX` trees.)*
