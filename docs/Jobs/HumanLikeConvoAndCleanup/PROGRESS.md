@@ -1,8 +1,8 @@
 # Progress: Human-Like Conversational Coherency, Self-Registering Shortcuts & Surgical Legacy Cleanup
 
 ## Status
-- **Current State:** `C1 COMPLETE - IN C2`
-- **Active Next Chunk:** **Phase `C2`** — 2-slot QUD expectation stack (`WorkingMemory` + `core.qud_answers` clickable chips), 2-clause Social+Action splitting, slot-aware human clarification & in-character OOD (`social_clarify.lua`), 2-part tone-locked `MicroPlanner` + contradiction guard.
+- **Current State:** `READY FOR USER LIVE TEST`
+- **Active Next Chunk:** None — `C1`, `C2`, and `C3` are implemented, audited, tested, and committed locally on `main`. Ready for live SP/MP playtesting.
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -19,5 +19,5 @@
 
 ## Phase Tracker
 - [x] **`C1`** (`psychopatzCore@b0d4592d` -> `ProjectHoomans`, `DynamicTrading` verify 26/26 dual-profile): Self-registering `TopicRegistry` shortcut + nested-hub schema (`RegisterShortcutProvider`, `ProjectShortcuts`, `semanticKey` dedup, unified click-commit), Core `ConvoLifecycle`, `--audit-shortcuts` (`errors=0 warnings=0`), synthetic Mission-NPC provider test, 4-way QoL convergence, surgical dead-code purge (`01_PNC_ConversationDefinitionHelpers`, `10_PNC_ConversationCategories`, `Blocks_Graph`, `HubPresentationState`, `PNC_DialogueMicroBeatDirector*`), `street_interactions.lua` pure-data pool, `Beats_Pump` -> `EventBeatRegistry` + local commits.
-- [ ] **`C2`** (`psychopatzCore` -> `ProjectHoomans`): 2-slot QUD expectation stack (`WorkingMemory` + `core.qud_answers` clickable chips), 2-clause Social+Action splitting, slot-aware human clarification & in-character OOD (`social_clarify.lua`), 2-part tone-locked `MicroPlanner` + contradiction guard, E2E tests + local commits.
-- [ ] **`C3`** (All 3 Repos): 4 new self-registering word lexicons (`roles_and_relations`, `emotions_and_states`, `compliment_features`, `knox_world`), Core `social_intents.json` (~25-30 everyday human intents), 200+ adversarial multi-turn eval suite (`adversarial_human_chat.json`), full cross-repo gates + final closure (`READY FOR USER LIVE TEST`).
+- [x] **`C2`** (`psychopatzCore` committed): 2-slot QUD expectation stack (`WorkingMemory` + `core.qud_answers` clickable chips), 2-clause Social+Action splitting (`Parser_Pipeline`), slot-aware human clarification & in-character OOD (`social_clarify.lua`), 2-part tone-locked `MicroPlanner` + contradiction guard, `convo_engine_semantics` **8/8 PASS**.
+- [x] **`C3`** (`psychopatzCore@3fcaacb2` -> `ProjectHoomans`, `DynamicTrading` verify 26/26 dual-profile): 4 new self-registering word lexicons (`roles_and_relations` 14, `emotions_and_states` 12, `compliment_features` 10, `knox_world` 14 — **6 domains / 443 entries / 1021 aliases / 0 collisions**), Core `social_intents.json` (**28 intents / 136 phrases** -> `SocialIntents_EN.lua`), `HumanLexiconAnnotator.lua` (self-registered, zero Core parser edits), `social_everyday.lua`, `adversarial_human_chat.json` (total `--eval-nlu --repo all`: **202/211 = 95.7%, OOD false positives: 0/14**), `--audit-lexicon all` OK, `--audit-shortcuts --strict` 0/0, `--audit-all --repo all --strict` 985 pools 0 findings, `--audit-ui --audit-affordances --strict` 0 findings.
