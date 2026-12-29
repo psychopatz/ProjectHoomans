@@ -3230,6 +3230,7 @@
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
@@ -3493,9 +3494,6 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
-    ],
-    "test_assert": [
-      "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua"
     ],
     "title = value end,\n        }\n        local refreshWindow = setmetatable({\n            npcId = ": [
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
@@ -4080,6 +4078,13 @@
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
         "start": 1059,
         "end": 1207
+      }
+    ],
+    "aversive_qa_wellbeing_grievance_gate_repair_chips_and_mood_sync": [
+      {
+        "file": "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
+        "start": 6,
+        "end": 92
       }
     ],
     "b42_getThumpTarget_and_dynamic_room_poi_metadata": [
