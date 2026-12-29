@@ -48,7 +48,7 @@ Dialogue.Define({
             { id = "co_ack_fol_kin", when = { combatReactionRole = "ack_follow", bondClass = { "family", "lover" }, isEstranged = false }, lines = { "Right beside you, {listener.vocative}. Lead the way.", "I've got your back - moving when you move." } },
             { id = "co_ack_fol_desp", when = { combatReactionRole = "ack_follow", relationQuadrant = "despise" }, lines = { "Fine. Keep walking and stop ordering me around." } },
             { id = "co_ack_fol_fear", when = { combatReactionRole = "ack_follow", relationQuadrant = "fear" }, lines = { "Okay, okay - right behind you." } },
-            { id = "co_ack_fol_w", when = { combatReactionRole = "ack_follow", socialStyle = { "warm", "friendly", "protective" } }, lines = { "{lex.ack.follow}. Lead the way." } },
+            { id = "co_ack_fol_w", when = { combatReactionRole = "ack_follow", socialStyle = { "warm", "friendly", "protective" } }, lines = { "{lex.ack.follow}. Got your back." } },
             { id = "co_ack_fol_g", when = { combatReactionRole = "ack_follow", socialStyle = { "hostile", "guarded", "withdrawn" } }, lines = { "{lex.ack.short} Just keep moving." } },
             { id = "co_ack_fol", when = { combatReactionRole = "ack_follow" }, lines = { "{lex.ack.follow}." } },
 

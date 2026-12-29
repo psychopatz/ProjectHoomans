@@ -105,3 +105,38 @@ Converge `psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading` onto one lean,
    - Full Lua & Tier-0 gates across `psychopatzCore`, `ProjectHoomans` (`semantics_convo_engine` targeted + `animation_choreography` + `mp_server_file_guard` + `--tier 0`), and `DynamicTrading` (`dt_standalone` + `dt_expanded`).
    - `pz_verify.py --kahlua --severity WARNING` (`0` errors, `0` warnings) + `git diff --check` clean across all 3 repos.
    - Update `PROGRESS.md` to **`READY FOR USER LIVE TEST`**, commit locally in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), and report exact commit SHAs, file-count & LOC reductions (`SemanticCatalog` + `Dialogue`), RAM delta, and a concise SP/MP playtest checklist.
+
+---
+
+## Phase `S5` — Post-`S4` Audit Closure: Fix `{lex.*}` Rendering Bug, Complete Live PH Coherency Wiring & Finish Real `S2`/`S3` Lexicon Migrations (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`)
+
+Close all 5 verified post-`S4` audit findings across `psychopatzCore` (`49d7298a`) -> `ProjectHoomans` (`399804623`) -> `DynamicTrading` (`1c21e816`):
+
+1. **CRITICAL — Fix `{lex.*}` Stripping Bug in `Dialogue_Select.lua` & Real `Dialogue.Select` Audit (`psychopatzCore`):**
+   - In `Dialogue_Select.lua:37-43` (`lineTokensPresent`) and `Dialogue_Select.lua:134-146` (`selectFromPool`):
+     - Treat `{lex.*}` tokens as **SurfaceLexicon-resolved** (do NOT reject a line in `lineTokensPresent` just because `tokens["lex.ack.follow"]` is nil!).
+     - Expand `{lex.*}` via `SurfaceLexicon.Expand(text, ctx, tokens, { salt = salt })` **BEFORE** `Dialogue.RenderTokens(...)` (or exempt `{lex.*}` from `RenderTokens` stripping) AND ensure `SurfaceLexicons/LoadBuiltins.lua` is loaded on demand if `SurfaceLexicon` has 0 registered packs.
+     - Prove directly under `lua5.1` that `Dialogue.Select("semantic.command.ack", { combatReactionRole = "ack_follow", socialStyle = "warm" | "hostile" | "neutral" })` NEVER returns `"."` or `". Lead the way."`!
+   - Wire `DialogueQualityAudit.AuditSurfaceTemplates()` directly into **`convo_sandbox.py --audit-all --strict`** (`sandbox_worker.lua` `auditAllPools`) AND test real `Dialogue.Select(poolID, ctx)` output (not only raw `SurfaceLexicon.Expand`) so any empty/stripped `{lex.*}` line immediately fails `--audit-all --strict`.
+   - Fix `--preview-surface dt.trader.farewell` (`trader_farewell.lua` defines `actor.farewell.npc`, not `dt.trader.farewell` — verify `--preview-surface actor.farewell.npc` + `semantic.command.ack` + `social.clarify.ood` all produce rich varied lines).
+
+2. **Wire Remaining Half-Wired Live `ProjectHoomans` Paths (`S1`/`C2` Closure):**
+   - **QUD Active Consumption & Push (`Input_Lifecycle_Submission_Single_Interpretation.lua` & `Single_Commit.lua`):** Consume `qudResolution` (lines `103-111` — currently a dead local!) so resolved QUD fragments (`"just a scratch"`, `"yeah, let's go"`, `"nah, too risky"`, bare name `"Patz"`) actually override/guide `preview.ir`, AND call `WM.PushQUD(wm, ...)` when an NPC emits an identity prompt, health check, or tactical proposal.
+   - **Reachable `CLARIFY_DISAMBIGUATE` & `OOD_DEFLECT` (`Policy_IntentBranch.lua` / `LocalResponse_Resolve.lua`):** Route ambiguous partial-entity prompts (`"what about Dennis?"`, `"what about Elena?"`) to `CLARIFY_DISAMBIGUATE` (`social.clarify.disambiguate`) and pure gibberish OOD (`"purple elephant saxophone"`) to `OOD_DEFLECT` (`social.clarify.ood`) while preserving `convo_sandbox.py --audit-affordances --strict` (`10/10` pass) and `211/211` NLU eval (`0/14` OOD FP).
+   - **Wire `ConvoLifecycle.ResolveOpening` / `ResolveFarewell`:** Connect Core `ConvoLifecycle` into PH conversation opening & close paths (`PNC_ConversationFarewell.lua` / `ConversationSwitchAndFarewell.lua`), guaranteeing `RepeatHistory.RecordVisit` and `WM.ClearQUD` on close.
+
+3. **Complete Real `S2` Input Vocabulary -> Compiled JSON Lexicons & Fix 5 `> 350 LOC` `SemanticCatalog` Files (`psychopatzCore` -> `ProjectHoomans`):**
+   - Extract the remaining handwritten vocabulary/synonym tables out of `PNC_SemanticCatalog_Concepts.lua` (`381` LOC) and `PNC_SemanticCatalog_Concepts_Items.lua` (`314` LOC) into clean self-registering compiled JSON input lexicons under `psychopatzCore/tools/nlp_datasets/lexicons/` (`items_and_gear_en.json`, `consumables_and_food_en.json`, `needs_and_actions_en.json`, `places_and_rooms_en.json`), compiled via `compile_lexicon.py --all --check` and hydrated directly into `SemanticRegistry` concept aliases (zero duplicated Lua synonym lists!).
+   - Split all 5 `SemanticCatalog` files that crossed `350 LOC` in `S2` back down to `<= 350 LOC` cohesive modules (`ConversationPatterns_Social.lua` 546, `ContextReference.lua` 453, `Environment.lua` 424, `CommandPatterns_Basic.lua` 382, `Concepts.lua` 381).
+
+4. **Complete Real `S3` High-Repetition Output `Dialogue` Pool Migration (All 3 Repos, Anti-Mad-Libs Guarded):**
+   - Expand `psychopatzCore/tools/nlp_datasets/lexicons/surface/surface_en.json` (plus domain packs if cleaner, e.g. `surface_combat_en.json`, `surface_trade_en.json`) with tone-locked fragments for combat callouts, weather/rooms, survival needs, refusals, greetings/openings, farewells, and trader haggle/ops.
+   - Migrate repetitive variants across the planned `S3` pools while keeping `<= 3` `{lex.*}` slots/line and keeping signature jokes, grief callbacks, romance confessions, bandit holdups, and multi-beat `DialogueStories` hand-authored:
+     - **Core:** `opening.lua`, `farewell.lua`, `social_patience.lua`, `social_beats.lua`, `social_clarify.lua`, routine `social_acts.lua` acks.
+     - **ProjectHoomans:** `Commands/orders.lua`, `Combat/callouts_and_horde.lua`, `World/weather_and_rooms.lua`, `Needs/survival_needs.lua`.
+     - **DynamicTrading:** `trader_trade_ops.lua`, `trader_trade_exchange.lua`, `trader_haggle.lua`, `trader_operations.lua`, `trader_farewell.lua`.
+
+5. **Repo Hygiene, Non-Mocked E2E Tests & Full 3-Repo Closure Gate (`S5`):**
+   - Stage and commit the pending `ProjectHoomans/docs/Jobs/HumanLikeConvoAndCleanup/PROGRESS.md` update cleanly.
+   - Add non-mocked Lua tests proving: (a) `Dialogue.Select` expands `{lex.*}` cleanly across all styles/tones (never `"."`), (b) `DialogueQualityAudit.AuditSurfaceTemplates()` catches unexpanded `{lex.*}` and passes with `0` issues across all real pools, (c) live PH QUD push/resolve, `CLARIFY_DISAMBIGUATE`, `OOD_DEFLECT`, and `ConvoLifecycle` open/close + `RecordVisit`.
+   - Every gate must be 100% green: `compile_lexicon.py --all --check`, `--audit-lexicon all`, `--audit-shortcuts`, `--audit-all --repo all --strict` (including `AuditSurfaceTemplates` = `0` findings), `--audit-ui --audit-affordances --strict` (`0` findings), `--eval-nlu --repo all` (`211+` cases, `100.0%`, `0/14` OOD FP), `--preview-surface semantic.command.ack` & `actor.farewell.npc`, Core `social_conversation` + `convo_engine_semantics` + `--tier 0`, PH targeted + `animation_choreography` + `mp_server_file_guard` + `--tier 0`, DT `dt_standalone` + `dt_expanded`, `pz_verify.py --kahlua --severity WARNING` = `0`, zero `> 350 LOC` files in touched modules, and clean worktrees on `main` across all 3 repos.

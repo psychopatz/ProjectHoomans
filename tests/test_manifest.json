@@ -138,6 +138,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
@@ -405,6 +406,9 @@
     "ConversationSwitchAndFarewell": [
       "tests/domains/presence_body/presence_body_hotel_test.lua"
     ],
+    "ConvoLifecycle": [
+      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
+    ],
     "ConvoSessionMemory": [
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
@@ -562,7 +566,8 @@
       "tests/domains/presence_body/presence_body_golf_test.lua"
     ],
     "LoadBuiltins": [
-      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
+      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
     ],
     "LoadFile(": [
       "tests/domains/presence_body/presence_body_kilo_test.lua"
@@ -2285,7 +2290,8 @@
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PsychopatzConvoWorkingMemory": [
-      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua"
+      "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
+      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
     ],
     "PsychopatzCore": [
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
@@ -2773,6 +2779,9 @@
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
+    "SocialDefaultRouter": [
+      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
+    ],
     "SocialProvider": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
@@ -3185,6 +3194,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
@@ -9322,6 +9332,13 @@
         "end": 2471
       }
     ],
+    "qud_push_resolve_and_lifecycle_farewell_clear": [
+      {
+        "file": "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
+        "start": 8,
+        "end": 27
+      }
+    ],
     "quest_service": [
       {
         "file": "tests/domains/presence_body/presence_body_hotel_test.lua",
@@ -10986,6 +11003,13 @@
         "file": "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
         "start": 1435,
         "end": 1834
+      }
+    ],
+    "social_default_router_disambiguate_and_ood_resolve": [
+      {
+        "file": "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
+        "start": 29,
+        "end": 50
       }
     ],
     "social_events": [

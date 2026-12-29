@@ -315,6 +315,17 @@ function Farewell.Schedule(spec, state, reason)
         })
     end
     removePending(npcID)
+    -- Record visit + clear QUD via Core ConvoLifecycle on conversation close.
+    local coreLC = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.ConvoLifecycle or nil
+    if coreLC and type(coreLC.ResolveFarewell) == "function" then
+        coreLC.ResolveFarewell({ id = npcID, npcID = npcID }, npcFarewellCtx)
+    else
+        local wmMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+        local wm = type(npcFarewellCtx) == "table" and npcFarewellCtx.workingMemory or nil
+        if wmMod and wm and type(wmMod.ClearQUD) == "function" then wmMod.ClearQUD(wm) end
+    end
     pending[#pending + 1] = {
         npcID = npcID,
         playerID = playerID,

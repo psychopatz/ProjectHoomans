@@ -2,7 +2,7 @@
 
 ## Status
 - **Current State:** `READY FOR USER LIVE TEST`
-- **Active Next Chunk:** All 4 phases (`S1`–`S4`) complete and committed cleanly on `main` across all 3 repos. Ready for SP/MP in-game playtest!
+- **Active Next Chunk:** All phases (`S1`–`S5`) complete and committed cleanly on `main` across all 3 repos. Ready for SP/MP in-game playtest!
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -19,4 +19,5 @@
 - [x] **`S1`** (`psychopatzCore` -> `ProjectHoomans`, `DynamicTrading` verify): Fixed all 7 post-`C3` audit blockers (`Beats_Pump`, `211/211 = 100%` NLU eval / `0/14` OOD FP, `convo_working_memory_and_perf_test`, `mp_server_file_guard` 1096, `PH_ShortcutProviders` require, `TopicRegistry_Shortcuts` split `<= 350` LOC) + Core `SocialDefaultRouter` + wired `MicroPlanner`/`QUD` into live PH + local commits.
 - [x] **`S2`** (`ProjectHoomans`): Collapsed handwritten `SemanticCatalog/` from **`91 -> 25` files (-72.5%, 66 shard files deleted)** with zero stale requires, **`211/211 (100.0%)` NLU eval**, **`0/14` OOD FP**, and `0/25` Kahlua2 flagged files + local commit.
 - [x] **`S3`** (`psychopatzCore` `0d805a40` -> `ProjectHoomans` `abed4e43e` -> `DynamicTrading` `1c21e816`): Promoted `PNC/ConvoEngine/Lexicon.lua` (305 -> 7 LOC delegator) into Core `SurfaceLexicon.lua`, compiled `surface_en.json` (12 keys / 98 words), added `--preview-surface`, migrated representative output pools (`social_clarify`, `orders`, `trader_farewell`), verified `0` strict audit findings & `0` Kahlua2 warnings + local commits.
-- [x] **`S4`** (All 3 Repos): Added combinatorial `AuditSurfaceTemplates()` to `DialogueQualityAudit.lua` (`0` issues), verified lean RAM (`857.0 KB` boot delta, `0` ModData save bytes) & turn latency (`0.0152 ms/turn`), passed every strict gate across Core, PH, and DT (`211/211 = 100.0%` NLU eval, `0/14` OOD FP, `0` strict audit findings, `0` UI audit findings, `0` Kahlua2 warnings) + local commits.
+- [x] **`S4`** (All 3 Repos): Initial `AuditSurfaceTemplates()` helper added, but post-`S4` live audit caught 5 concrete defects (CRITICAL `Dialogue_Select.lua` stripping `{lex.*}` to `""`, unwired `qudResolution`/`CLARIFY_DISAMBIGUATE`/`OOD_DEFLECT`/`ConvoLifecycle`/`AuditSurfaceTemplates`, `S2` pasting Lua shards instead of JSON lexicons + 5 `> 350 LOC` files, minimal `S3` pool migration, dirty doc file); reopened under **`S5`**.
+- [x] **`S5`** (`psychopatzCore` -> `ProjectHoomans`): Closed all 5 post-`S4` audit defects with non-mocked E2E tests (`Dialogue_Select.lua` `{lex.*}` stripping fixed + real `Dialogue.Select` check in `AuditSurfaceTemplates()` wired into `--audit-all --strict`, live PH `qudResolution`/`WM.PushQUD`/`CLARIFY_DISAMBIGUATE`/`OOD_DEFLECT`/`ConvoLifecycle.ResolveFarewell`, 4 new compiled JSON input lexicons totaling `10` domains / `559` entries / `1,537` aliases / `0` errors + `Concepts_Items.lua` hydrated `337 -> 84` LOC + all 5 `> 350` LOC `SemanticCatalog` files split `<= 350` LOC, expanded `SurfaceEn.lua` to `17` keys / `118` words + `social_patience`/`orders`, dirty doc files committed).

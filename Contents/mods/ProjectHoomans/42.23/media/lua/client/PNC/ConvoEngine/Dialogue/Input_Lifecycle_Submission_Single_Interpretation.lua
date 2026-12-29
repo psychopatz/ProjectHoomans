@@ -161,6 +161,35 @@ function Internal.InterpretSingleSubmission(view, prepared)
         return rejected(view, value, preview.reason)
     end
 
+    -- Consume QUD resolution for bare elliptical replies ("just a scratch", "yeah, let's go", "Patz").
+    if type(qudResolution) == "table" and type(preview.ir) == "table" then
+        preview.ir.intent = qudResolution.intent or preview.ir.intent
+        preview.ir.speechAct = qudResolution.speechAct or preview.ir.speechAct
+        preview.ir.subject = qudResolution.subject or preview.ir.subject
+        if qudResolution.topic then preview.ir.topic = qudResolution.topic end
+        if qudResolution.action then preview.ir.action = qudResolution.action end
+        preview.ir.extensions = type(preview.ir.extensions) == "table" and preview.ir.extensions or {}
+        preview.ir.extensions.qudKind = qudResolution.kind
+        preview.ir.extensions.qudPolarity = qudResolution.polarity
+        if qudResolution.value ~= nil then
+            preview.ir.slots = type(preview.ir.slots) == "table" and preview.ir.slots or {}
+            preview.ir.slots.identityClaim = { name = tostring(qudResolution.value) }
+        end
+        preview.decision = router:Decide(preview.ir, context, options)
+    end
+
+    -- Push QUD expectation when the turn opens an identity prompt, health check, or proposal.
+    if wm and WMMod and type(WMMod.PushQUD) == "function" and type(preview.decision) == "table" then
+        local dBranch = tostring(preview.decision.branch or "")
+        if dBranch == "IDENTITY_CLAIM_RECEIVED" then
+            WMMod.PushQUD(wm, { kind = "IDENTITY_CLAIM", ttlTurns = 2 })
+        elseif dBranch == "WELLBEING_CHECK" or (type(preview.ir) == "table" and preview.ir.subject == "WELLBEING") then
+            WMMod.PushQUD(wm, { kind = "HEALTH_CHECK", ttlTurns = 2 })
+        elseif dBranch == "PROPOSAL_OFFERED" then
+            WMMod.PushQUD(wm, { kind = "PROPOSAL", topic = preview.ir and preview.ir.topic or nil, ttlTurns = 2 })
+        end
+    end
+
     -- Track mentioned actor/topic in RAM-only WorkingMemory for 3rd-person coreference.
     if wm and type(preview.ir) == "table" then
         local targetName = (type(preview.ir.target) == "table" and (preview.ir.target.name or preview.ir.target.displayName))

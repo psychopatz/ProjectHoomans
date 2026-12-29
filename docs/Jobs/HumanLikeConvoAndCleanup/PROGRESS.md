@@ -1,8 +1,8 @@
 # Progress: Human-Like Conversational Coherency, Self-Registering Shortcuts & Surgical Legacy Cleanup
 
 ## Status
-- **Current State:** `READY FOR USER LIVE TEST`
-- **Active Next Chunk:** None — `C1`, `C2`, and `C3` are implemented, audited, tested, and committed locally on `main`. Ready for live SP/MP playtesting.
+- **Current State:** `SUPERSEDED BY ConvoEngineConsolidationAndSurfaceLexicon (S1-S4)`
+- **Active Next Chunk:** Post-`C3` audit caught 7 defects (`Beats_Pump.lua` array-vs-hash bug, `C2` unwired in PH, `9` NLU eval failures, `convo_working_memory_and_perf_test`, `mp_server_file_guard`, `PH_ShortcutProviders` require, `TopicRegistry_Shortcuts.lua` 531 LOC); all 7 are folded directly into `ProjectHoomans/docs/Jobs/ConvoEngineConsolidationAndSurfaceLexicon/` **Phase `S1`** alongside the `SemanticCatalog` collapse (`S2`) and Core `SurfaceLexicon` migration (`S3`–`S4`).
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |

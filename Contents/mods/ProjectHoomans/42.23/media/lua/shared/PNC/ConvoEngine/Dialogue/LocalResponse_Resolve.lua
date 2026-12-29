@@ -751,7 +751,66 @@ function Response.Resolve(ir, state, context, branch)
             topic = state and state.currentTopic,
         })
     end
-    if branch == "ASK_CLARIFICATION" or branch == "UNKNOWN" then
+    if branch == "ASK_CLARIFICATION" or branch == "UNKNOWN" or branch == "CLARIFY_DISAMBIGUATE" or branch == "OOD_DEFLECT" then
+        local wmMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+        local coreRouter = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.SocialDefaultRouter or nil
+        if not coreRouter then
+            local okR, loaded = pcall(require, "PsychopatzCore/ConvoEngine/SocialDefaultRouter")
+            if okR and type(loaded) == "table" then coreRouter = loaded end
+        end
+        local rec = nil
+        if branch ~= "OOD_DEFLECT" and wmMod and type(wmMod.RecoverPartial) == "function" and type(ir) == "table" and ir.rawText then
+            rec = wmMod.RecoverPartial(type(context) == "table" and context.workingMemory or nil, ir.rawText, context)
+        end
+        if type(rec) == "table" and rec.branch == "CLARIFY_DISAMBIGUATE" and coreRouter and type(coreRouter.ResolveClarify) == "function" then
+            local dCtx = copyArgs(context)
+            dCtx.tokens = copyArgs(type(context) == "table" and context.tokens or nil)
+            if rec.entityName then
+                dCtx.tokens["slot.entity_name"] = tostring(rec.entityName)
+                if type(rec.peer) == "table" then
+                    dCtx.tokens["target.he_she"] = (rec.peer.isFemale == true or rec.peer.gender == "female") and "she" or "he"
+                    dCtx.tokens["target.him_her"] = (rec.peer.isFemale == true or rec.peer.gender == "female") and "her" or "him"
+                end
+            end
+            local hit = coreRouter.ResolveClarify("disambiguate", dCtx, { tokens = dCtx.tokens })
+            if type(hit) == "table" and hit.text then
+                return {
+                    text = hit.text,
+                    fallback = hit.text,
+                    poolID = hit.poolID,
+                    sourcePoolID = hit.poolID,
+                    variantID = hit.variantID,
+                    branch = hit.branch,
+                    selectionSource = hit.source,
+                }
+            end
+        end
+        if type(rec) == "table" and rec.text and rec.branch == "CLARIFY_DISAMBIGUATE" then
+            return {
+                text = rec.text,
+                fallback = rec.text,
+                poolID = "social.clarify.disambiguate",
+                sourcePoolID = "social.clarify.disambiguate",
+                branch = "CLARIFY_DISAMBIGUATE",
+                selectionSource = "WorkingMemory.RecoverPartial",
+            }
+        end
+        if coreRouter and type(coreRouter.ResolveClarify) == "function" then
+            local oodHit = coreRouter.ResolveClarify("ood", context)
+            if type(oodHit) == "table" and oodHit.text then
+                return {
+                    text = oodHit.text,
+                    fallback = oodHit.text,
+                    poolID = oodHit.poolID,
+                    sourcePoolID = oodHit.poolID,
+                    variantID = oodHit.variantID,
+                    branch = oodHit.branch,
+                    selectionSource = oodHit.source,
+                }
+            end
+        end
         return catalogResponse("semantic.ask_clarification", ir, state, context, {
             topic = state and state.currentTopic,
         })
