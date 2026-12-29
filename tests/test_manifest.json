@@ -134,6 +134,7 @@
     ],
     "semantics_convo_engine": [
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
+      "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
@@ -448,6 +449,9 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_echo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "EventBeatRegistry": [
+      "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua"
     ],
     "FRIEND], ": [
       "tests/domains/companion_orders/companion_orders_charlie_test.lua"
@@ -1594,6 +1598,9 @@
     "PNC_SemanticAddressResolver": [
       "tests/domains/conversation_director/conversation_director_alpha_test.lua"
     ],
+    "PNC_SemanticAudienceContext": [
+      "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua"
+    ],
     "PNC_SemanticBeatContext": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
@@ -1711,6 +1718,9 @@
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua",
       "tests/domains/conversation_director/event_driven_signals_and_local_bubble_beats_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
+    ],
+    "PNC_SemanticDialogueBeats_Pump": [
+      "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua"
     ],
     "PNC_SemanticDiscourseResolver": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_delta_test.lua"
@@ -3171,6 +3181,7 @@
       "tests/domains/presence_body/presence_body_runtime_scale_c_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_d_test.lua",
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
+      "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
@@ -3315,9 +3326,6 @@
       "tests/domains/tasking_work/tasking_work_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_delta_test.lua",
       "tests/domains/tasking_work/tasking_work_echo_test.lua"
-    ],
-    "medical_rescue": [
-      "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua"
     ],
     "morale <= 1, ": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
@@ -3992,6 +4000,13 @@
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
         "start": 882,
         "end": 1057
+      }
+    ],
+    "audience_resolve_exposes_live_player_for_dedicated_mp_bearing": [
+      {
+        "file": "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
+        "start": 49,
+        "end": 72
       }
     ],
     "audio_debug_model": [
@@ -6029,6 +6044,13 @@
         "file": "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
         "start": 67,
         "end": 150
+      }
+    ],
+    "emits_array_event_types_from_core_event_beat_registry": [
+      {
+        "file": "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
+        "start": 6,
+        "end": 67
       }
     ],
     "enemy_proximity_and_danger_guard_teardown": [

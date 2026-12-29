@@ -99,6 +99,16 @@ function Internal.InterpretSingleSubmission(view, prepared)
             view.session._workingMemory = wm
         end
     end
+    local WMMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+    local qudResolution = nil
+    if wm and WMMod then
+        if type(WMMod.ResolveQUD) == "function" and value and value ~= "" then
+            qudResolution = WMMod.ResolveQUD(wm, value)
+        end
+        if not qudResolution and type(WMMod.DecayQUD) == "function" then
+            WMMod.DecayQUD(wm)
+        end
+    end
     local options = {
         timestamp = Internal.Now(),
         groupParticipants = type(context) == "table"

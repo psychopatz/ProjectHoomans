@@ -176,5 +176,25 @@ return function(ir, state, context)
         end
         return Internal.ResolveConversationContinuation(ir, state, context)
     end
+    local coreRouter = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialDefaultRouter or nil
+    if not coreRouter then
+        local okR, loaded = pcall(require, "PsychopatzCore/ConvoEngine/SocialDefaultRouter")
+        if okR and type(loaded) == "table" then coreRouter = loaded end
+    end
+    if coreRouter and type(coreRouter.Resolve) == "function" then
+        local coreHit = coreRouter.Resolve(ir, context)
+        if type(coreHit) == "table" and coreHit.text then
+            return {
+                text = coreHit.text,
+                fallback = coreHit.text,
+                poolID = coreHit.poolID,
+                sourcePoolID = coreHit.poolID,
+                variantID = coreHit.variantID,
+                branch = coreHit.branch,
+                selectionSource = coreHit.source,
+            }
+        end
+    end
     return nil
 end

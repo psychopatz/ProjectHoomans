@@ -41,6 +41,7 @@ function RootChoices.Register(options)
     end
 
     pcall(require, "PsychopatzCore/Dialogue/Stories/social_core_stories")
+    pcall(require, "PNC/ConvoEngine/Topics/PH_ShortcutProviders")
 
     local specs = {
         -- 1. Hostile ceasefire & de-escalation

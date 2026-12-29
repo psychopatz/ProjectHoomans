@@ -465,6 +465,26 @@ function Response.Resolve(ir, state, context, branch)
                 topic = "orders",
             })
             if type(resp) == "table" and (resp.text or resp.fallback) then
+                local mp = PsychopatzCore and PsychopatzCore.ConvoEngine
+                    and PsychopatzCore.ConvoEngine.MicroPlanner or nil
+                if not mp then
+                    local okM, loadedM = pcall(require, "PsychopatzCore/ConvoEngine/MicroPlanner")
+                    if okM and type(loadedM) == "table" then mp = loadedM end
+                end
+                if mp and type(mp.Compose) == "function" then
+                    local baseText = resp.text or resp.fallback
+                    local composed = mp.Compose(baseText, {
+                        socialLead = ir.socialLead,
+                        feelingFamily = type(context) == "table" and context.feelingFamily or nil,
+                    })
+                    if type(mp.GuardConsistency) == "function" then
+                        composed = mp.GuardConsistency(composed, context, { outcome = "accepted" })
+                    end
+                    if type(composed) == "string" and composed ~= "" then
+                        resp.text = composed
+                        resp.fallback = composed
+                    end
+                end
                 return resp
             end
         end
@@ -882,6 +902,33 @@ function Response.Resolve(ir, state, context, branch)
                     and state.pendingRequest.action,
                 topic = state and state.currentTopic,
             })
+        end
+    end
+    -- Single Core declarative fallback for everyday/human-lexicon social intents,
+    -- clarification disambiguation, and in-character OOD deflection.
+    local coreRouter = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SocialDefaultRouter or nil
+    if not coreRouter then
+        local okR, loaded = pcall(require, "PsychopatzCore/ConvoEngine/SocialDefaultRouter")
+        if okR and type(loaded) == "table" then coreRouter = loaded end
+    end
+    if coreRouter and type(coreRouter.Resolve) == "function" then
+        local hit = coreRouter.Resolve(ir, context)
+        if not hit and (branch == "CLARIFY_DISAMBIGUATE" or branch == "OOD_DEFLECT")
+            and type(coreRouter.ResolveClarify) == "function"
+        then
+            hit = coreRouter.ResolveClarify(branch == "CLARIFY_DISAMBIGUATE" and "disambiguate" or "ood", context)
+        end
+        if type(hit) == "table" and hit.text then
+            return {
+                text = hit.text,
+                fallback = hit.text,
+                poolID = hit.poolID,
+                sourcePoolID = hit.poolID,
+                variantID = hit.variantID,
+                branch = hit.branch,
+                selectionSource = hit.source,
+            }
         end
     end
     return nil

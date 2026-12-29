@@ -225,6 +225,22 @@ return function(dependencies)
             reason = "recognized_social_act"
         end
 
+        if branch == "ASK_CLARIFICATION" then
+            local coreRouter = PsychopatzCore and PsychopatzCore.ConvoEngine
+                and PsychopatzCore.ConvoEngine.SocialDefaultRouter or nil
+            if not coreRouter then
+                local okR, loaded = pcall(require, "PsychopatzCore/ConvoEngine/SocialDefaultRouter")
+                if okR and type(loaded) == "table" then coreRouter = loaded end
+            end
+            if coreRouter and type(coreRouter.Lookup) == "function" then
+                local route = coreRouter.Lookup(ir)
+                if type(route) == "table" and route.branch then
+                    branch = route.branch
+                    reason = "core_social_default_router"
+                end
+            end
+        end
+
         return branch, reason
     end
 end

@@ -40,9 +40,17 @@ function Pump.attach(Beats, deps)
         local silenced = false
         local coreBeatReg = PsychopatzCore and PsychopatzCore.ConvoEngine
             and PsychopatzCore.ConvoEngine.EventBeatRegistry or nil
+        local function hookMatchesEvent(eventTypes, target)
+            if eventTypes[target] or eventTypes["*"] then return true end
+            for ei = 1, #eventTypes do
+                local ev = eventTypes[ei]
+                if ev == target or ev == "*" then return true end
+            end
+            return false
+        end
         local function considerHook(h)
             if type(h) ~= "table" or type(h.eventTypes) ~= "table" then return end
-            if h.eventTypes[eventName] or h.eventTypes["*"] then
+            if hookMatchesEvent(h.eventTypes, eventName) then
                 if ambientOff and (tonumber(h.priority) or 50) < Beats.URGENT_PRIORITY and payload.forceProbe ~= true then
                     silenced = true
                 else
