@@ -120,3 +120,60 @@ Turn the consolidated 4-stage `ConvoEngine` across `psychopatzCore` -> `ProjectH
    - Full Lua & Tier-0 gates across `psychopatzCore` (`social_conversation`, `convo_engine_semantics`, `--tier 0`), `ProjectHoomans` (`semantics_convo_engine` targeted + `echo` + `animation_choreography` + `mp_server_file_guard` + `--tier 0`), and `DynamicTrading` (`dt_standalone` + `dt_expanded`).
    - `pz_verify.py --kahlua --severity WARNING` (`0` errors, `0` warnings), `0` touched files `> 350` LOC, `lua5.1` RAM & `< 2 ms/turn` latency check, and `git diff --check` clean across all 3 repos.
    - Update `PROGRESS.md` to **`READY FOR USER LIVE TEST`**, commit locally in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), verify all 3 worktrees clean on `main`, and report exact commit SHAs, dataset/lexicon counts, RAM delta, `--eval-roleplay` results, and a concise SP/MP playtest checklist.
+
+---
+
+## Phase `K5` — Post-`K4` Deep Audit Closure: Fix Vacuous Harness, Eliminate Fuzzy Profanity & VerbFrame Hijacks, Wire All 7 Modules Live via `TurnPipeline.lua` (All 3 Repos)
+
+Verified post-`K4` baseline: `psychopatzCore@25598d6d`, `ProjectHoomans@a842ca7e7`, `DynamicTrading@207661f5` (all clean on `main`; `--eval-nlu` currently `278/301 = 92.4%`; unscripted 31-line roleplay currently `20/31 = 65%`; `--eval-roleplay` vacuous `6/6`).
+
+### 1. Fix Vacuous `--eval-roleplay` Harness (`psychopatzCore/tools/convo_sandbox/convo_sandbox.py:593-648`)
+- Read the actual `sandbox_worker.lua` `SAY` response shape (`res.get("reply")`, `tr = res.get("trace") or {}`, `tr.get("branch")`, `tr.get("chosenPool")`, `(tr.get("parse") or {}).get("intent")`), NOT `res.get("text")`/`branch`/`poolID`/`parse`.
+- Send `"beat": sc["beat"]` (not `"eventType"`) to `INJECT_BEAT` (`sandbox_worker.lua:3505`).
+- Apply per-scenario `sets` (`role`, `isCompanion`, `injured`, `channelMedium`, etc.) in `roleplay_scenarios.json` via `SET` (plus `RESET` between scenarios so state does not leak).
+- Enforce `turn.get("expectNotOOD")` (fail on `ASK_CLARIFICATION` / `OOD_DEFLECT` / `social.clarify.*` / `0%` parse), empty reply, `"Not happening"` on friendly/trader thanks, `forbiddenReplies` (`"Okay."`, `"Let me think about that."`), unexpanded `{lex.*}`, and consecutive duplicate OOD replies.
+
+### 2. Fix `LexiconRegistry` Fuzzy Profanity Hijacks (`psychopatzCore`)
+- Verified live root cause: `LexiconRegistry.MatchTokens` (`LexiconRegistry.lua:284-289`) calls `LexiconRegistry.LookupFuzzy` unconditionally, causing normal English words to match insults (`"lower"` -> `"loser"` `kind=competence`, `"pick"` -> `"prick"` `kind=vulgar`), and `ProfanityLexicon_EN.lua:297` tags `"ripoff"` (`kind=trade`) as a directed insult inside `ProfanityPragmatics.lua`.
+- Tighten `LookupFuzzy` / `MatchTokens` so innocent dictionary words (or tokens inside a matched trade/action intent, or `len <= 5` non-exact common English words) do not trigger fuzzy profanity matches (`"can you lower the price"`, `"pick her up"`). Keep targeted leet/obfuscation folding (`NormalizeToken`) + exact/phrase matching + known typo variants intact.
+- Route `kind == "trade"` (`"ripoff"`, `"rip-off"`, `"rip off"`) away from `lexicon.directed_insult` when in a price/trader context so `"thats a ripoff"` hits `HAGGLE` (or trade complaint) cleanly instead of `HOSTILE_REMARK_RECEIVED`.
+
+### 3. Fix `VerbFrameParser` Precedence Hijacks, Negation Override & Missing `COMMAND_ACTIONS` (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`)
+- **Missing `COMMAND_ACTIONS` (`ProjectHoomans/.../Dialogue/Policy_Core.lua`):** Register `BOARD_VEHICLE`, `EXIT_VEHICLE`, `RETREAT`, `FLANK`, `STEALTH`, `CARRY_ALLY`, `HAGGLE`, `CANCEL_RENDEZVOUS`, `DELAY_RENDEZVOUS` (plus wire non-companion gate / handler / `{lex.*}` ack pool entries; verify `DT_STANDALONE` keeps `PNC == nil` parity).
+- **Stop `VerbFrameParser` From Hijacking `IntentClassifier` & Negated Phrases (`PsychopatzSemanticParser_Pipeline.lua`, `PsychopatzSemanticVerbFrameParser_Frames.lua`, `DialogueStateReranker.lua`):**
+  - Check `Reranker.IsNegatedFirePhrase` BEFORE `VerbFrame` returns `ATTACK` so `"hey there, don't shoot, i'm friendly"` resolves to `HOLD_FIRE`/`CEASEFIRE` instead of `core.verb_frame.attack.transitive`.
+  - Allow strong exact `IntentClassifier` matches (`0.88`, e.g. `tactical_assess`, `radio_freq_request`, `promise_help`, `board_vehicle`, `carry_ally`, `haggle`, `cancel_rendezvous`, `sell_barter_offer`) to compete cleanly instead of being short-circuited by weak `VerbFrame` hits (`take` -> `FETCH`, `fight` -> `ATTACK`, `get` -> `FETCH`, `watch` -> `GUARD`, `leave` -> `DROP`).
+  - Handle `"thanks for the trade, watch the roads"` cleanly via `splitSocialLead` / farewell precedence so `"watch"` does not steal a trader thanks/goodbye line.
+  - Handle `"want to buy my spare ammo"` as `OFFER` (sell/barter offer) rather than `GUARD_REFERRAL` (`QUESTION`).
+- **Fix 2 Misaligned Eval Labels in `k4_expanded_cases.json`:** Review `k4_trade_20` (`"where are you right now"` -> `QUESTION`, currently labeled `INFORM`) and `k4_lore_5` (`"i've got your back"` -> `COMFORT` or `INFORM`, align consistently with `social_intents.json` and `Policy_IntentBranch`) without distorting genuine NLU semantics.
+- Keep `PsychopatzSemanticParser_Pipeline.lua` (`530` LOC) cleanly refactored or <= 350 LOC if modified substantially.
+
+### 4. Wire All 7 Unwired `K3`/`K4` Modules Into One Shared Orchestrator (`Core/ConvoEngine/TurnPipeline.lua`, `<= 250 LOC`)
+Wire **one** Core turn orchestrator used by BOTH live gameplay (`Input_Lifecycle_Submission_Single_Interpretation.lua` / `LocalResponse_*`) AND `sandbox_worker.lua` (so nothing sits unwired on disk):
+1. **`FuzzyEntityLinker.lua`:** Run bounded `<= 2`-edit canonicalization for unknown proper nouns (`"Deniss"`, `"Muldrah"`) before parsing/lookup.
+2. **`ConvoForms.lua` + `WorkingMemory`:** Handle active slot-filling forms (`"go scavenge"` -> `"Food, meds, ammo, or tools?"` -> digression -> `"meds"` -> `SCAVENGE(medical)`), typed anaphora, and `QUD`.
+3. **`DialogueStateReranker.lua`:** Apply combat/trader/injured/radio priors + close-margin `DISAMBIGUATE_CHOICE`.
+4. **`PHFactProviders.lua` & `DTFactProviders.lua`:** Require both cleanly on mod boot and in `sandbox_worker.lua`; call `SpokenActionBridge.ResolveSpokenAction` (including radio physical-only deflections + emotive cues + `IsTradeLockedOut` cutoff gate).
+5. **`ConvoFactsRegistry.lua`:** Query live facts in `LocalResponse_Questions.lua` / `LocalResponse_Resolve.lua` / `SocialDefaultRouter.lua` BEFORE falling back to generic lines:
+   - `AMMO_CHECK` / `WEAPON_CHECK` / `DIRECT_NEEDS_CHECK` -> `ph.inventory_readiness` (exact ammo/weapon/need state, never `"Let me think about that."`).
+   - `TACTICAL_ASSESS` -> `core.perception_threat` + NPC `bravery`/`injured`/ammo (never `0%` or `GUARD_REFERRAL`).
+   - `THREAT` / `ROAD_DANGER` / `WORLD_EVENT` -> `core.world_events_intel` preserving `witnessed` / `rumor` / `unknown` provenance.
+   - `HAGGLE` / `STOCK_QUERY` / `MARKET_PRICES` / `DESTINATION` -> `dt.market_and_route`.
+6. **`MixedInitiative.lua` + `MicroPlanner.lua` + `SocialApology`:** Append <= 1 calm grounded follow-up per 3 turns pushing `activeQUD`, route compound/emotion apology turns (`"sorry I snapped at you earlier, follow me"`, `"my bad, i'm just stressed out"`) through `PsychopatzSocialApology.Evaluate` so active `annoyed` mood clears on sincere apology, and upgrade `semantic.command.accepted` (including `DEPOSIT_STORAGE`) with `{lex.*}` surface pools so NPCs never reply a flat `"Okay."`.
+7. **`MissedUtteranceCollector.lua`:** Record `ASK_CLARIFICATION` / `OOD_DEFLECT` turns when `Collector.Enabled == true` (`0` overhead when OFF, `0` ModData save bytes).
+
+### 5. Acceptance Gate `K5` (Every Single Gate Must Pass Live — No Vacuous Checks)
+- `python3 psychopatzCore/tools/compile_lexicon.py --all --check`
+- `python3 psychopatzCore/tools/convo_sandbox/convo_sandbox.py --audit-lexicon all` (`13` domains, `0` errors)
+- `python3 psychopatzCore/tools/convo_sandbox/convo_sandbox.py --audit-shortcuts` (`0` errors, `0` warnings)
+- `python3 psychopatzCore/tools/convo_sandbox/convo_sandbox.py --audit-all --repo all --strict` (`0` findings, incl. real `Dialogue.Select` `AuditSurfaceTemplates`)
+- `python3 psychopatzCore/tools/convo_sandbox/convo_sandbox.py --audit-ui --audit-affordances --strict` (`0` findings, `10/10` affordances)
+- `python3 psychopatzCore/tools/convo_sandbox/convo_sandbox.py --eval-nlu --repo all --strict` (**`301/301` = `100.0%`**, `0/24` OOD FP)
+- `python3 psychopatzCore/tools/convo_sandbox/convo_sandbox.py --eval-roleplay` (**`6/6` real non-vacuous scenarios PASS** — also verified by intentionally confirming it catches a known bad line during implementation tests!)
+- Re-run the exact 31-line unscripted 4-scenario stress test (`Stranger`, `Injured Companion`, `Trader`, `Combat+Conflict+Repair`) and print actual realized replies (target >= `29/31` natural/grounded, `0` hijacks, `0` `"Okay."`, `0` `"Let me think about that."`).
+- Full Lua & Tier-0 gates:
+  - `psychopatzCore`: `python3 tests/run_tests.py --rebuild-manifest && python3 tests/run_tests.py --domain social_conversation --domain convo_engine_semantics && python3 tests/run_tests.py --tier 0`
+  - `ProjectHoomans`: `python3 tests/run_tests.py --rebuild-manifest && python3 tests/run_tests.py semantics_convo_engine_echo profanity_lexicon_routing multi_actor_floor_and_patience beat_bridge_and_bearing beats_pump_core_registry s5_coherency_and_surface k3_ph_actions && python3 tests/run_tests.py --domain animation_choreography && python3 tests/run_tests.py --case mp_server_file_guard && python3 tests/run_tests.py --tier 0`
+  - `DynamicTrading`: `python3 tests/run_tests.py --suite all --profile dt_standalone && python3 tests/run_tests.py --suite all --profile dt_expanded`
+- `pz_verify.py --file <each touched Lua file> --kahlua --severity WARNING` (`0` errors, `0` warnings) + `git diff --check` clean across all 3 repos.
+- Mark `K4` & `K5` `[x]` and `PROGRESS.md` `READY FOR USER LIVE TEST`, commit locally on `main` in strict dependency order (`psychopatzCore` -> `ProjectHoomans` -> `DynamicTrading`), verify all 3 worktrees clean, and report exact SHAs + live stress-test transcript proof.

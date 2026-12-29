@@ -2,7 +2,7 @@
 
 ## Status
 - **Current State:** `READY FOR USER LIVE TEST`
-- **Active Next Chunk:** In-game SP/MP live playtest verification of K1–K4 (optional follow-up polish: wire `BOARD_VEHICLE`/`EXIT_VEHICLE`/`RETREAT`/`FLANK`/`STEALTH`/`CARRY_ALLY`/`HAGGLE`/`CANCEL_RENDEZVOUS` into `Policy_IntentBranch` `commandActions` so `k4_*` moves from `278/301` (`92.4%`) to `301/301` (`100%`)).
+- **Active Next Chunk:** In-game SP/MP live playtest verification of `K1`–`K5` (`301/301` `--eval-nlu --repo all --strict`, `0/24` OOD FP, non-vacuous `6/6` `--eval-roleplay`, all 8 modules wired live via `TurnPipeline.lua`).
 
 ## Verified Live Baseline (Captured Before Execution)
 | Repository | Branch | HEAD | Worktree Note |
@@ -19,4 +19,5 @@
 - [x] **`K1`** (`psychopatzCore` -> `ProjectHoomans`, `DynamicTrading` verify): Fix all 6 precedence hijacks, add `negatedSpan`/`modality`/`hedge`, `DialogueStateReranker`, typed multi-entity anaphora (`lastPerson`/`lastItem`/`lastPlace`/`lastThreat`) + elliptical substitution, `clarifyStreak` anti-loop ladder, `SocialDefaultRouter.RegisterRoute`, and grievance-aware `SocialApology` on compound apology turns + local commits.
 - [x] **`K2`** (All 3 Repos): Expand `trader_intents.json` (`5 -> 15`), `companion_intents.json` (`28 -> 45`), `social_intents.json` (`28 -> 43`); add `tactics_and_vehicles_en.json`, `medical_and_wounds_en.json`, `trade_and_economy_en.json` (`13` input domains, `593` entries, `1721` aliases); expand `surface/*.json` (`surface_combat_en`, `surface_trade_en`, `surface_survival_en`) + grounded pure-data `Dialogue` pools + local commits.
 - [x] **`K3`** (All 3 Repos): Multi-turn Slot-Filling Forms with digression recovery, Top-1/Top-2 Margin Disambiguation + QUD chips, Mixed-Initiative Follow-Ups, Fuzzy Proper-Noun Entity Linker (`<= 2` edits), 4 live world-truth fact providers (`core.perception_threat`, `core.world_events_intel`, `ph.inventory_readiness`, `dt.market_and_route`), spoken action dispatchers + radio capability deflections + emotive `Performance.Pipeline` hooks + local commits.
-- [ ] **`K4`** (All 3 Repos): Add `convo_sandbox.py --eval-roleplay` (6 multi-turn scenarios asserting realized quality), opt-in missed-utterance collector + `--cluster-misses`, expand `--eval-nlu --repo all` to `300+` cases (`100%`, `0` OOD FP), full 3-repo strict gates & final closure (`READY FOR USER LIVE TEST`).
+- [x] **`K4`** (All 3 Repos): `k4_expanded_cases.json` (`301` cases), `roleplay_scenarios.json`, `MissedUtteranceCollector.lua`, and `--cluster-misses` delivered and hardened under `K5`.
+- [x] **`K5`** (All 3 Repos): Fixed vacuous `--eval-roleplay` (now reads `reply`/`trace.branch`/`trace.chosenPool`/`trace.parse`), eliminated fuzzy profanity hijacks (`"lower"`, `"pick"`, `"ripoff"`), wired all 8 modules live through `TurnPipeline.lua` (Core + PH + DT + `sandbox_worker.lua`), registered all 9 missing `COMMAND_ACTIONS`, fixed `VerbFrameParser` vs `IntentClassifier`/negation precedence, upgraded dry `"Okay."` acks with `{lex.*}`, passed `301/301` (`100.0%`) `--eval-nlu --repo all --strict` (`0/24` OOD FP) + non-vacuous `6/6` `--eval-roleplay` + full 3-repo suites.

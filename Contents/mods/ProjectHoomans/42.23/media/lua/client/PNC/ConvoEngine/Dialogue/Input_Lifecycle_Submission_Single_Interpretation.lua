@@ -93,12 +93,30 @@ function Internal.InterpretSingleSubmission(view, prepared)
         or (view.session and view.session._workingMemory)
         or nil
     if wm == nil and view.session then
-        local WMMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
+        local TurnPipeline = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.TurnPipeline or nil
+    if not TurnPipeline then
+        local okTP, loadedTP = pcall(require, "PsychopatzCore/ConvoEngine/TurnPipeline")
+        if okTP and type(loadedTP) == "table" then TurnPipeline = loadedTP end
+    end
+    pcall(require, "PNC/ConvoEngine/Facts/PHFactProviders")
+    local prePipe = (TurnPipeline and type(TurnPipeline.PreParse) == "function")
+        and TurnPipeline.PreParse(value, wm, context)
+        or nil
+    local WMMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
         if WMMod and type(WMMod.New) == "function" then
             wm = WMMod.New()
             view.session._workingMemory = wm
         end
     end
+    local TurnPipeline = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.TurnPipeline or nil
+    if not TurnPipeline then
+        local okTP, loadedTP = pcall(require, "PsychopatzCore/ConvoEngine/TurnPipeline")
+        if okTP and type(loadedTP) == "table" then TurnPipeline = loadedTP end
+    end
+    pcall(require, "PNC/ConvoEngine/Facts/PHFactProviders")
+    local prePipe = (TurnPipeline and type(TurnPipeline.PreParse) == "function")
+        and TurnPipeline.PreParse(value, wm, context)
+        or nil
     local WMMod = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.WorkingMemory or nil
     local qudResolution = nil
     if wm and WMMod then
@@ -231,6 +249,27 @@ function Internal.InterpretSingleSubmission(view, prepared)
                 if rel.feeling == "annoyed" then rel.feeling = "calm" end
             end
         end
+    end
+
+    if TurnPipeline and type(TurnPipeline.PostDecision) == "function" then
+        local post = TurnPipeline.PostDecision(value, preview.ir, preview.decision, wm, context, preview.decision and preview.decision.responseText or nil)
+        if post and type(preview.decision) == "table" then
+            if post.actionResult then
+                preview.ir.extensions = type(preview.ir.extensions) == "table" and preview.ir.extensions or {}
+                preview.ir.extensions.spokenAction = post.actionResult
+            end
+            if post.apologyEvaluation then
+                preview.ir.extensions = type(preview.ir.extensions) == "table" and preview.ir.extensions or {}
+                preview.ir.extensions.apologyEvaluation = post.apologyEvaluation
+            end
+            if type(post.reply) == "string" and post.reply ~= "" then
+                preview.decision.responseText = post.reply
+            end
+        end
+    end
+    if prePipe and prePipe.formResult and type(preview.ir) == "table" then
+        preview.ir.extensions = type(preview.ir.extensions) == "table" and preview.ir.extensions or {}
+        preview.ir.extensions.formResult = prePipe.formResult
     end
 
     -- Track mentioned actor/topic in RAM-only WorkingMemory for 3rd-person coreference.

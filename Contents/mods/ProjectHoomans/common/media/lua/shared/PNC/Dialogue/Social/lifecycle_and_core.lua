@@ -5,6 +5,9 @@
 -- Pure ASCII, standalone sentences, stance-locked, auto-priority.
 
 local Dialogue = require "PsychopatzCore/ConvoEngine/Dialogue"
+if type(Dialogue.RegisterKnownWhenKeys) == "function" then
+    Dialogue.RegisterKnownWhenKeys({ "action" })
+end
 
 Dialogue.Define({
     owner = "ProjectHoomans",
@@ -66,6 +69,7 @@ Dialogue.Define({
             { id = "ph_off_hungry", when = { needType = "hunger" }, meta = { acceptsGift = true }, lines = { "I'd really like that. Could I have it?" } },
             { id = "ph_off_trusted", when = { feelingFamily = "positive" }, lines = { "Thanks. Know I can count on you." } },
             { id = "ph_off_withdrawn", when = { traits = { "Withdrawn" } }, lines = { "No thanks. I'd rather handle it myself." } },
+            { id = "ph_off_medical", when = { action = "OFFER_MEDICAL_AID" }, tier = "override", lines = { "{lex.combat.medical_ack}" } },
             { id = "ph_off_default", tier = "fallback", lines = { "No thanks, I'm alright for now." } },
         },
 

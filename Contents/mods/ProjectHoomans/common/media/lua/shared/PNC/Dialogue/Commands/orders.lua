@@ -95,6 +95,9 @@ Dialogue.Define({
             { id = "co_ack_retreat", when = { combatReactionRole = "ack_retreat" }, lines = { "{lex.combat.retreat}" } },
             { id = "co_ack_deposit", when = { combatReactionRole = "ack_deposit_storage" }, lines = { "{lex.survival.deposit_ack}" } },
             { id = "co_ack_med_aid", when = { combatReactionRole = "ack_medical_aid" }, lines = { "{lex.combat.medical_ack}" } },
+            { id = "co_ack_haggle", when = { combatReactionRole = "ack_haggle" }, lines = { "{lex.trade.price_defense}" } },
+            { id = "co_ack_cancel_rdv", when = { combatReactionRole = "ack_cancel_rendezvous" }, lines = { "{lex.trade.cancel_meet}" } },
+            { id = "co_ack_delay_rdv", when = { combatReactionRole = "ack_delay_rendezvous" }, lines = { "Copy that - I can hold a bit longer before moving on." } },
 
             -- Colonist activities
             { id = "co_ack_eat_w", when = { combatReactionRole = "ack_eat", socialStyle = { "warm", "friendly", "protective" } }, lines = { "Thanks. I'll grab something to eat." } },

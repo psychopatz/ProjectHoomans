@@ -43,6 +43,15 @@ local COMMAND_ACTIONS = {
     OPEN_INVENTORY = true,
     DEPOSIT_STORAGE = true,
     DEPOSIT_STORAGE_RETURN = true,
+    BOARD_VEHICLE = true,
+    EXIT_VEHICLE = true,
+    RETREAT = true,
+    FLANK = true,
+    STEALTH = true,
+    CARRY_ALLY = true,
+    HAGGLE = true,
+    CANCEL_RENDEZVOUS = true,
+    DELAY_RENDEZVOUS = true,
     HELP = true,
     FETCH = true,
     GIVE = true,
@@ -98,7 +107,7 @@ local ITEM_REQUEST_ACTIONS = {
 local RESPONSE_TEMPLATES = {
     COMMAND_ACCEPTED = {
         templateID = "semantic.command.accepted",
-        fallback = "Okay.",
+        fallback = "Got it.",
     },
     REQUEST_ACKNOWLEDGED = {
         templateID = "semantic.request.acknowledged",
@@ -106,7 +115,7 @@ local RESPONSE_TEMPLATES = {
     },
     QUESTION_RECEIVED = {
         templateID = "semantic.question.received",
-        fallback = "Let me think about that.",
+        fallback = "Hard to say right now.",
     },
     INVENTORY_QUERY_RECEIVED = {
         templateID = "semantic.inventory.query.pending",
