@@ -637,6 +637,8 @@ local dataset = {
                 "lets get out of here",
                 "bug out now",
                 "disengage",
+                "withdraw now",
+                "back off",
             },
         },
         {
