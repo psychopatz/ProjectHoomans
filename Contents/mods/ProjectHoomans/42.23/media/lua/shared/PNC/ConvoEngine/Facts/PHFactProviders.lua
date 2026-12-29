@@ -131,6 +131,150 @@ function Bridge.ResolveSpokenAction(ir, ctx)
     return nil
 end
 
+-- Register live read-only active-plan introspection provider: ph.active_plan_state
+Facts.RegisterProvider("ph.active_plan_state", {
+    owner = "ProjectHoomans",
+    priority = 62,
+    query = function(ctx)
+        local snap = type(ctx.activePlanState) == "table" and ctx.activePlanState or nil
+        if not snap then
+            local rec = type(ctx.rec) == "table" and ctx.rec or (type(ctx.actor) == "table" and ctx.actor or nil)
+            local rt = rec and type(rec.runtime) == "table" and rec.runtime or nil
+            local plan = rt and (rt.activeActionPlan or rt.lastActionPlan) or nil
+            if type(plan) == "table" then
+                local idx = tonumber(plan.currentStepIndex) or 1
+                local steps = type(plan.steps) == "table" and plan.steps or {}
+                local cur = steps[idx]
+                snap = {
+                    available = true,
+                    status = tostring(plan.status or "active"),
+                    summary = plan.summary,
+                    stepIndex = idx,
+                    stepCount = #steps,
+                    currentPrimitive = cur and tostring(cur.primitive or cur.kind or "") or nil,
+                    currentTarget = cur and type(cur.target) == "table" and cur.target.text or (cur and cur.target) or nil,
+                    stopReason = plan.stopReason or plan.pauseReason or plan.lastFailureReason,
+                    pausedForCombat = plan.pausedForCombat == true,
+                }
+            end
+        end
+        if type(snap) ~= "table" then
+            return { available = false, status = "idle", provenance = "witnessed" }
+        end
+        return {
+            available = snap.available ~= false,
+            status = tostring(snap.status or "active"),
+            summary = snap.summary,
+            stepIndex = tonumber(snap.stepIndex) or 1,
+            stepCount = tonumber(snap.stepCount) or 0,
+            currentPrimitive = snap.currentPrimitive,
+            currentTarget = snap.currentTarget,
+            stopReason = snap.stopReason,
+            pausedForCombat = snap.pausedForCombat == true,
+            provenance = "witnessed",
+        }
+    end,
+})
+
+if TurnPipeline and type(TurnPipeline.RegisterFactResponder) == "function" then
+    TurnPipeline.RegisterFactResponder("ph.active_plan_state", {
+        owner = "ProjectHoomans", priority = 72,
+        matches = function(ir, _ctx, _wm, rawText)
+            local a = string.upper(tostring(ir.action or ""))
+            local s = string.upper(tostring(ir.subject or ""))
+            local t = string.lower(tostring(ir.topic or ""))
+            if a == "PLAN_STATUS" or s == "ACTIVE_PLAN" or t == "active_plan" then return true end
+            local low = string.lower(tostring(rawText or ir.rawText or ""))
+            return string.find(low, "what are you doing", 1, true) ~= nil
+                or string.find(low, "whatcha doing", 1, true) ~= nil
+                or string.find(low, "why did you stop", 1, true) ~= nil
+                or string.find(low, "why'd you stop", 1, true) ~= nil
+                or string.find(low, "whyd you stop", 1, true) ~= nil
+                or string.find(low, "status on that", 1, true) ~= nil
+        end,
+        respond = function(ir, ctx, _wm, rawText)
+            local ps = Facts.Query("ph.active_plan_state", ctx, ir)
+            local low = string.lower(tostring(rawText or ir.rawText or ""))
+            local askingWhyStopped = string.find(low, "stop", 1, true) ~= nil
+            if ps and ps.available then
+                if ps.pausedForCombat == true then
+                    return "Paused for hostiles nearby - I'll get back to it once we're clear."
+                end
+                if ps.stopReason and tostring(ps.stopReason) ~= "" then
+                    return "Had to stop because of " .. tostring(ps.stopReason):gsub("_", " ") .. "."
+                end
+                if ps.status == "active" or ps.status == "running" then
+                    local cur = ps.currentPrimitive and tostring(ps.currentPrimitive) or "working"
+                    local tgt = ps.currentTarget and (" (" .. tostring(ps.currentTarget) .. ")") or ""
+                    return "Working on step " .. tostring(ps.stepIndex) .. " of " .. tostring(math.max(1, ps.stepCount))
+                        .. " - " .. cur .. tgt .. "."
+                end
+                if ps.status == "completed" then
+                    return askingWhyStopped and "Already finished up what you asked." or "Just wrapped up what you asked - ready for the next order."
+                end
+            end
+            return askingWhyStopped and "Not stuck on anything right now - waiting on your word." or "Holding steady here - just waiting on your next order."
+        end,
+    })
+
+    TurnPipeline.RegisterFactResponder("ph.ammo_check", {
+        owner = "ProjectHoomans", priority = 70,
+        matches = function(ir)
+            return string.upper(tostring(ir.action or "")) == "AMMO_CHECK"
+                or string.upper(tostring(ir.subject or "")) == "AMMO"
+        end,
+        respond = function(ir, ctx)
+            local rd = Facts.Query("ph.inventory_readiness", ctx, ir)
+            if rd and rd.available then
+                local ammo = tonumber(rd.ammoCount) or 0
+                local weapon = tostring(rd.primaryWeapon or "none")
+                if weapon == "none" or weapon == "" then
+                    return ammo > 0
+                        and ("Got " .. tostring(ammo) .. " spare rounds on me, though I don't have a firearm readied.")
+                        or "Not carrying a firearm right now - no ammo on me."
+                end
+                return ammo <= 0
+                    and ("Running dry on ammo for my " .. weapon .. " - nothing left in reserve.")
+                    or ("Got " .. tostring(ammo) .. " rounds left for my " .. weapon .. ".")
+            end
+            return "Haven't counted my spare rounds - assume I'm running light and save your shots."
+        end,
+    })
+
+    TurnPipeline.RegisterFactResponder("ph.weapon_check", {
+        owner = "ProjectHoomans", priority = 68,
+        matches = function(ir)
+            return string.upper(tostring(ir.action or "")) == "WEAPON_CHECK"
+                or string.upper(tostring(ir.subject or "")) == "WEAPON"
+        end,
+        respond = function(ir, ctx)
+            local rd = Facts.Query("ph.inventory_readiness", ctx, ir)
+            if rd and rd.available then
+                local weapon = tostring(rd.primaryWeapon or "none")
+                return (weapon ~= "none" and weapon ~= "")
+                    and ("Running with my " .. weapon .. " right now.")
+                    or "Nothing drawn right now - traveling light."
+            end
+            return "Just whatever I can swing if trouble gets close."
+        end,
+    })
+
+    TurnPipeline.RegisterFactResponder("ph.needs_check", {
+        owner = "ProjectHoomans", priority = 66,
+        matches = function(ir) return string.upper(tostring(ir.action or "")) == "DIRECT_NEEDS_CHECK" end,
+        respond = function(ir, ctx)
+            local rd = Facts.Query("ph.inventory_readiness", ctx, ir)
+            if rd and rd.available then
+                if rd.hunger >= 0.6 then return "Getting pretty hungry - could use some food soon." end
+                if rd.thirst >= 0.6 then return "Parched out here - need water when we get a chance." end
+                if rd.fatigue >= 0.7 then return "Running on fumes - could really use some sleep." end
+                return "Doing alright on food, water, and rest for now."
+            end
+            return nil
+        end,
+    })
+end
+
 if TurnPipeline and type(TurnPipeline.RegisterSpokenActionBridge) == "function" then
     TurnPipeline.RegisterSpokenActionBridge("ph.spoken_actions", Bridge.ResolveSpokenAction, 50)
 end

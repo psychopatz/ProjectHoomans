@@ -24,12 +24,15 @@ Service.ActiveIndex = Service.ActiveIndex or {}
 Service.Commands = Service.Commands or {}
 Service.Queries = Service.Queries or {}
 Service.Internal = Service.Internal or {}
-Service.MAX_ACTIVE_PLANS_PER_PUMP = 16
+Service.MAX_PLAN_STEPS_PER_TICK = 4
+Service.MAX_ACTIVE_PLANS_PER_PUMP = Service.MAX_PLAN_STEPS_PER_TICK
 Service.PUMP_INTERVAL_MS = 250
 Service.RECONCILE_INTERVAL_MS = 5000
 Service.NextPumpAt = Service.NextPumpAt or 0
 Service.NextReconcileAt = Service.NextReconcileAt or 0
 Service.ActiveCursor = Service.ActiveCursor or 0
+Service.PausedByCombat = Service.PausedByCombat or {}
+Service.PausedByCombatOrder = Service.PausedByCombatOrder or {}
 
 local function key(value)
     return tostring(value or "")
@@ -204,6 +207,66 @@ end
 
 function Service.GetProvider(actionID)
     return Service.Providers[action(actionID)]
+end
+
+function Service.HasActivePlan(npcID)
+    local id = key(npcID)
+    if id == "" then return false end
+    local plan = Service.ByNPC[id]
+    if plan and not terminal(plan) then return true end
+    local rec = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(id) or nil
+    if rec then
+        local rt = type(rec.runtime) == "table" and rec.runtime or nil
+        if rt and type(rt.activeActionPlan) == "table"
+            and (rt.activeActionPlan.status == "active" or rt.activeActionPlan.status == "paused")
+        then
+            return true
+        end
+        local runner = PNC.ConvoEngine and PNC.ConvoEngine.BehaviorScriptRunner or nil
+        if runner and type(runner.IsActive) == "function" and runner.IsActive(rec) == true then
+            return true
+        end
+    end
+    return false
+end
+
+function Service.GetActivePlanSnapshot(npcID)
+    local id = key(npcID)
+    if id == "" then return nil end
+    local rec = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(id) or nil
+    local rt = rec and type(rec.runtime) == "table" and rec.runtime or nil
+    if rt and (type(rt.activeActionPlan) == "table" or type(rt.lastActionPlan) == "table") then
+        return rt.activeActionPlan or rt.lastActionPlan
+    end
+    local plan = Service.ByNPC[id]
+    if not plan then return nil end
+    return {
+        available = true,
+        planID = plan.planID,
+        status = string.lower(tostring(plan.state or "active")),
+        stepIndex = tonumber(plan.currentStep) or 1,
+        stepCount = type(plan.steps) == "table" and #plan.steps or 0,
+    }
+end
+
+function Service.ResetRuntime()
+    for k in pairs(Service.ByNPC) do Service.ByNPC[k] = nil end
+    for k in pairs(Service.ByID) do Service.ByID[k] = nil end
+    for k in pairs(Service.RuntimeByID) do Service.RuntimeByID[k] = nil end
+    for i = #Service.Active, 1, -1 do Service.Active[i] = nil end
+    for k in pairs(Service.ActiveIndex) do Service.ActiveIndex[k] = nil end
+    for k in pairs(Service.PausedByCombat) do Service.PausedByCombat[k] = nil end
+    for i = #Service.PausedByCombatOrder, 1, -1 do Service.PausedByCombatOrder[i] = nil end
+    Service.ActiveCursor = 0
+    Service.NextPumpAt = 0
+    Service.NextReconcileAt = 0
+end
+
+do
+    local okR, resetMod = pcall(require, "PsychopatzCore/ConvoEngine/ConvoRuntimeReset")
+    if okR and type(resetMod) == "table" and type(resetMod.Register) == "function" then
+        resetMod.Register("ph.action_plan_service", Service.ResetRuntime)
+    end
 end
 
 Service.Internal.Plan = Plan

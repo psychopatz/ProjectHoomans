@@ -9,6 +9,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "FOLLOW",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "come lets go",
                 "lets go",
@@ -48,6 +50,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "STAY",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "stay here",
                 "stay put",
@@ -76,6 +80,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "GUARD",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "guard here",
                 "watch my back",
@@ -99,6 +105,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "CAMP",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "go home",
                 "head home",
@@ -123,6 +131,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "DEPOSIT_STORAGE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "deposit your loot at the base",
                 "deposit your loot at base",
@@ -155,6 +165,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "DEPOSIT_STORAGE_RETURN",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "drop your loot at base and come back",
                 "deposit your loot at base and come back",
@@ -173,6 +185,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "SIT",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "sit down",
                 "take a seat",
@@ -191,6 +205,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "STAND",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "stand up",
                 "get up",
@@ -206,6 +222,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "HOLD_FIRE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "hold fire",
                 "cease fire",
@@ -225,6 +243,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "ATTACK",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "attack them",
                 "open fire",
@@ -243,6 +263,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "HEAL",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "heal me",
                 "patch me up",
@@ -262,6 +284,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "EAT",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "go eat",
                 "grab a bite",
@@ -278,6 +302,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "DRINK",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "go drink",
                 "drink some water",
@@ -293,6 +319,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "SLEEP",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "go to sleep",
                 "get some sleep",
@@ -311,6 +339,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "SCAVENGE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "loot the area",
                 "search for supplies",
@@ -327,6 +357,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "HAUL_CORPSES",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "clear the bodies",
                 "grab the corpses",
@@ -343,6 +375,8 @@ local dataset = {
             intent = "REQUEST",
             speechAct = "REQUEST",
             action = "OPEN_INVENTORY",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "show me your inventory",
                 "let me see your bag",
@@ -579,6 +613,8 @@ local dataset = {
             action = "BOARD_VEHICLE",
             topic = "vehicle",
             subject = "VEHICLE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "get in the car",
                 "get in the truck",
@@ -595,6 +631,8 @@ local dataset = {
             action = "EXIT_VEHICLE",
             topic = "vehicle",
             subject = "VEHICLE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "bail out",
                 "get out of the car",
@@ -631,6 +669,8 @@ local dataset = {
             action = "RETREAT",
             topic = "tactics",
             subject = "TACTICS",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "fall back",
                 "pull back",
@@ -649,6 +689,8 @@ local dataset = {
             action = "CARRY_ALLY",
             topic = "medical",
             subject = "RESCUE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "carry him",
                 "carry her",
@@ -665,6 +707,8 @@ local dataset = {
             action = "OFFER_MEDICAL_AID",
             topic = "medical",
             subject = "MEDICAL",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "hold still let me patch you up",
                 "let me patch you up",
@@ -743,6 +787,8 @@ local dataset = {
             action = "HOLD_FIRE",
             topic = "safety",
             subject = "CEASEFIRE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "dont shoot im friendly",
                 "dont shoot",
@@ -774,6 +820,8 @@ local dataset = {
             action = "COVER_ME",
             topic = "tactics",
             subject = "TACTICS",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "cover me",
                 "watch my back",
@@ -789,6 +837,8 @@ local dataset = {
             action = "STEALTH",
             topic = "tactics",
             subject = "TACTICS",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "stay quiet",
                 "keep low",
@@ -804,6 +854,8 @@ local dataset = {
             action = "DEPOSIT_STORAGE",
             topic = "storage",
             subject = "STORAGE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "drop off your loot",
                 "stash your gear in storage",
@@ -819,6 +871,8 @@ local dataset = {
             action = "FLANK",
             topic = "tactics",
             subject = "TACTICS",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "flank them",
                 "go around the side",
@@ -833,6 +887,8 @@ local dataset = {
             action = "SCAVENGE",
             topic = "scavenge",
             subject = "SCAVENGE",
+            capabilitiesRequired = { "hoomans.companion_orders" },
+            modes = { "in_person" },
             examples = {
                 "go scavenge",
                 "search for supplies",

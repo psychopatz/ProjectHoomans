@@ -134,7 +134,7 @@ local function itemCategoryName(item)
 end
 Items.itemCategoryName = itemCategoryName
 
-function Items.takeFromContainer(Provider, record, body, container, filter, remaining, pickedNames, pickedDetails, policy)
+function Items.takeFromContainer(Provider, record, body, container, filter, remaining, pickedNames, pickedDetails, policy, excludeFilter)
     local items = call(container, "getItems")
     if not items then return 0, false end
     local taken = 0
@@ -142,7 +142,7 @@ function Items.takeFromContainer(Provider, record, body, container, filter, rema
         if taken >= remaining then break end
         if not canCarryMore(record, body) then return taken, true end
         local item = listItem(items, idx)
-        if item and Provider.ItemMatchesFilter(item, filter, policy) then
+        if item and Provider.ItemMatchesFilter(item, filter, policy, excludeFilter) then
             local name = itemDisplayName(item)
             local cat = itemCategoryName(item)
             local added, addErr = addItemToNPC(record, body, item)
@@ -188,12 +188,12 @@ function Items.containerMatchesTarget(obj, container, targetText)
     return string.find(combined, wanted, 1, true) ~= nil
 end
 
-function Items.containerFindMatchingItem(Provider, container, filter, policy)
+function Items.containerFindMatchingItem(Provider, container, filter, policy, excludeFilter)
     local items = call(container, "getItems")
     if not items then return nil end
     for idx = 0, listSize(items) - 1 do
         local item = listItem(items, idx)
-        if item and Provider.ItemMatchesFilter(item, filter, policy) then
+        if item and Provider.ItemMatchesFilter(item, filter, policy, excludeFilter) then
             return item
         end
     end

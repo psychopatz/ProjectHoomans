@@ -46,6 +46,23 @@ local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
 local Input = PNC.ConvoEngine.DialogueInput or {}
 PNC.ConvoEngine.DialogueInput = Input
 
+local okAc, Autocomplete = pcall(require, "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticAutocomplete")
+if okAc and type(Autocomplete) == "table" and type(Autocomplete.RegisterParticipantProvider) == "function" then
+    Autocomplete.RegisterParticipantProvider("projecthoomans.client_state", function(owner)
+        local npcID = type(owner) == "table" and owner.spec and owner.spec.npcID or nil
+        local presMap = PNC and PNC.Network and PNC.Network.ClientState and PNC.Network.ClientState.npcPresentations or nil
+        if not npcID or type(presMap) ~= "table" then return nil end
+        local pres = presMap[tostring(npcID)]
+        if type(pres) == "table"
+            and (pres.state == "known" or pres.canAskName == false)
+            and type(pres.displayName) == "string" and pres.displayName ~= ""
+        then
+            return { { id = npcID, fullName = pres.displayName, name = pres.displayName } }
+        end
+        return nil
+    end)
+end
+
 local InteractionLifecycle = PNC.ConvoEngine.InteractionLifecycle
 if type(InteractionLifecycle) ~= "table" then
     local loaded = require

@@ -1,5 +1,5 @@
--- Natural-language verification summary formatting for BehaviorScriptCompiler plans.
--- Kahlua2-safe Lua 5.1.
+-- Natural-language verification summary formatting for 12-primitive BehaviorScriptCompiler plans.
+-- Kahlua2-safe Lua 5.1; <= 160 LOC.
 
 local GrammarJoin = (PNC and PNC.ConvoEngine and PNC.ConvoEngine.GrammarJoin)
     or require "PNC/ConvoEngine/GrammarJoin"
@@ -8,14 +8,21 @@ local Describe = {}
 
 local function describeStep(st)
     if type(st) ~= "table" then return nil end
-    local k = tostring(st.kind or "")
-    if k == "PICKUP" then
+    local k = tostring(st.kind or st.primitive or "")
+    if k == "MOVE_TO" or k == "MOVE" then
+        if st.targetKind == "home" or (type(st.target) == "table" and st.target.kind == "home") then
+            return "head home"
+        end
+        local t = st.target and st.target.text and GrammarJoin.FormatTargetWithArticle(st.target.text) or "over there"
+        return "head to " .. t
+    elseif k == "PICKUP" then
         local what = (st.filter and st.filter ~= "all") and st.filter or "supplies"
+        local ex = st.excludeFilter and (" except " .. tostring(st.excludeFilter)) or ""
         if st.target and st.target.text then
-            return "grab " .. what .. " from " .. GrammarJoin.FormatTargetWithArticle(st.target.text)
+            return "grab " .. what .. ex .. " from " .. GrammarJoin.FormatTargetWithArticle(st.target.text)
         end
         if st.areaScope and st.areaScope.kind == "building" then
-            return "search this place for " .. what
+            return "search this place for " .. what .. ex
         end
         if st.areaScope and st.areaScope.room then
             local r = tostring(st.areaScope.room)
@@ -23,14 +30,14 @@ local function describeStep(st)
                 or (r == "place" and "this place")
                 or (r == "area" and "this area")
                 or ("the " .. r)
-            return "search " .. rLabel .. " for " .. what
+            return "search " .. rLabel .. " for " .. what .. ex
         end
-        return "pick up " .. what .. " around here"
+        return "pick up " .. what .. ex .. " around here"
     elseif k == "STORE" then
         local what = (st.filter and st.filter ~= "all") and st.filter or "the gear"
         local dest = st.target and st.target.text and GrammarJoin.FormatTargetWithArticle(st.target.text) or "storage"
         return "store " .. what .. " in " .. dest
-    elseif k == "INTERACT" then
+    elseif k == "INTERACT" or k == "WORLD_OP" then
         local opLabel = string.gsub(tostring(st.op or "check"), "_", " ")
         local tLabel = st.target and st.target.text and GrammarJoin.FormatTargetWithArticle(st.target.text) or "that"
         if st.areaScope and st.areaScope.room then
@@ -54,18 +61,24 @@ local function describeStep(st)
     elseif k == "GUARD" then
         local t = st.target and st.target.text and GrammarJoin.FormatTargetWithArticle(st.target.text) or "this spot"
         return "guard " .. t
-    elseif k == "ENGAGE" then
-        return st.mode == "hold_fire" and "hold fire" or "engage hostiles"
+    elseif k == "ENGAGE" or k == "COMBAT_STANCE" then
+        if st.mode == "hold_fire" then return "hold fire" end
+        if st.mode == "retreat" then return "fall back" end
+        return "engage hostiles"
     elseif k == "FOLLOW" then
         return "follow you"
     elseif k == "WAIT" then
         return "hold position"
+    elseif k == "VEHICLE" then
+        return st.op == "exit" and "get out of the vehicle" or "hop in the vehicle"
     elseif k == "EMOTE" then
-        return tostring(st.emote or "dance")
+        return tostring(st.emote or st.emoteID or "dance")
     elseif k == "DROP" then
         return "drop " .. tostring(st.filter or "the items")
     elseif k == "GIVE" then
         return "hand over " .. tostring(st.filter or "the items")
+    elseif k == "CONTROL" then
+        return tostring(st.op or "cancel") .. " the plan"
     end
     return nil
 end
@@ -91,19 +104,17 @@ function Describe.DescribePlan(plan)
             and thirdSt and thirdSt.kind == "WAIT"
         then
             local seatType = (nextSt.seat and nextSt.seat.seatType)
-                or (st.target and st.target.text)
-                or "chair"
-            local prep = seatPreposition(seatType)
-            phrases[#phrases + 1] = "just sit " .. prep .. " "
+                or (st.target and st.target.text) or "chair"
+            phrases[#phrases + 1] = "just sit " .. seatPreposition(seatType) .. " "
                 .. GrammarJoin.FormatTargetWithArticle(seatType) .. " and wait here"
             i = i + 3
         elseif st.kind == "MOVE_TO" and nextSt and nextSt.kind == "WAIT" then
             local t = st.target and st.target.text and GrammarJoin.FormatTargetWithArticle(st.target.text) or "there"
             phrases[#phrases + 1] = "wait by " .. t
             i = i + 2
-        elseif st.kind == "MOVE_TO" and nextSt ~= nil then
+        elseif st.kind == "MOVE_TO" and nextSt ~= nil and st.targetKind ~= "home" then
             i = i + 1
-        elseif st.kind == "WAIT" and type(st.anchor) == "table" then
+        elseif st.kind == "WAIT" and type(st.anchor) == "table" and not st.anchor.text then
             phrases[#phrases + 1] = "wait right here"
             i = i + 1
         else

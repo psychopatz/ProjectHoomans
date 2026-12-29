@@ -8,6 +8,7 @@ PNC = PNC or {}
 PNC.UnifiedAIDebugService = PNC.UnifiedAIDebugService or {}
 
 local Service = PNC.UnifiedAIDebugService
+Service.Internal = Service.Internal or {}
 Service.MAX_LISTED_NPCS = 48
 
 local function nowMs()
@@ -32,12 +33,14 @@ local function compareByDistSqAsc(a, b)
     return a.id < b.id
 end
 
+local function compareStringAsc(a, b)
+    return tostring(a or "") < tostring(b or "")
+end
+
 local function collectLiveNPCs(player)
     local out = {}
     local registry = PNC.Registry
-    if not registry or type(registry.Data) ~= "table" then
-        return out
-    end
+    if not registry or type(registry.Data) ~= "table" then return out end
     local px = player and player.getX and tonumber(player:getX()) or nil
     local py = player and player.getY and tonumber(player:getY()) or nil
     for id, rec in pairs(registry.Data) do
@@ -63,36 +66,29 @@ local function collectLiveNPCs(player)
 end
 
 local function findNearbyNPCs(targetRecord, radius)
-    local out = {}
     if type(targetRecord) ~= "table" or targetRecord.x == nil or targetRecord.y == nil then
-        return out
+        return {}
     end
     if PNC.SpatialIndex and type(PNC.SpatialIndex.QueryNPCs) == "function" then
         local near = PNC.SpatialIndex.QueryNPCs(tonumber(targetRecord.x), tonumber(targetRecord.y), radius or 16)
-        if type(near) == "table" then
-            return near
-        end
+        if type(near) == "table" then return near end
     end
-    return out
+    return {}
 end
 
 local function buildSelectedDetail(record, now)
-    if type(record) ~= "table" or record.id == nil then
-        return nil
-    end
+    if type(record) ~= "table" or record.id == nil then return nil end
     local npcId = tostring(record.id)
     local runtime = type(record.runtime) == "table" and record.runtime or {}
     local brain = PNC.Tasking and PNC.Tasking.Queries
         and type(PNC.Tasking.Queries.BuildBrain) == "function"
-        and PNC.Tasking.Queries.BuildBrain(npcId, { includeAutonomyDetails = true })
-        or {}
+        and PNC.Tasking.Queries.BuildBrain(npcId, { includeAutonomyDetails = true }) or {}
 
     local pSvc = PNC.PerceptionService
     local profile = pSvc and type(pSvc.GetProfile) == "function" and pSvc.GetProfile(record) or nil
     local halfDeg = profile and pSvc and type(pSvc.GetHalfFovDegrees) == "function"
         and pSvc.GetHalfFovDegrees(profile) or nil
-    local clues = pSvc and type(pSvc.GetClues) == "function"
-        and pSvc.GetClues(record, now) or {}
+    local clues = pSvc and type(pSvc.GetClues) == "function" and pSvc.GetClues(record, now) or {}
     local recentClue = clues[#clues]
     local frame = type(runtime.perceptionFrame) == "table" and runtime.perceptionFrame or nil
 
@@ -101,12 +97,8 @@ local function buildSelectedDetail(record, now)
     local sc = type(runtime.secondaryChannel) == "table" and runtime.secondaryChannel or nil
     local joint = PNC.JointSceneLease and type(PNC.JointSceneLease.GetForNPC) == "function"
         and PNC.JointSceneLease.GetForNPC(npcId) or nil
-    local dialogue = PNC.DialogueMicroBeatDirector
-        and type(PNC.DialogueMicroBeatDirector.GetActorTelemetry) == "function"
-        and PNC.DialogueMicroBeatDirector.GetActorTelemetry(npcId) or nil
     local scorer = PNC.AutonomyScorer
-    local rejections = scorer and type(scorer.LastRejections) == "table"
-        and scorer.LastRejections[npcId] or nil
+    local rejections = scorer and type(scorer.LastRejections) == "table" and scorer.LastRejections[npcId] or nil
     local topRejection = type(rejections) == "table" and rejections[1] or nil
     local memBank = type(record.social) == "table" and type(record.social.memoryBank) == "table"
         and record.social.memoryBank or nil
@@ -114,10 +106,10 @@ local function buildSelectedDetail(record, now)
     local cStyle = type(runtime.combatStyle) == "table" and runtime.combatStyle or nil
     local cTactical = type(runtime.combatTactical) == "table" and runtime.combatTactical or nil
     local cProg = type(runtime.combatProgress) == "table" and runtime.combatProgress or nil
-    local cConstraint = type(runtime.activeCombatConstraint) == "table"
-        and runtime.activeCombatConstraint or nil
+    local cConstraint = type(runtime.activeCombatConstraint) == "table" and runtime.activeCombatConstraint or nil
     local vDebug = PNC.Health and type(PNC.Health.BuildVitalityDebugSnapshot) == "function"
         and PNC.Health.BuildVitalityDebugSnapshot(record, now) or nil
+    local planSnap = type(runtime.activeActionPlan) == "table" and runtime.activeActionPlan or nil
 
     return {
         id = npcId,
@@ -148,10 +140,8 @@ local function buildSelectedDetail(record, now)
         autonomyAdId = brain.autonomyAdId,
         autonomyTopRejection = topRejection and (tostring(topRejection.adId) .. ":" .. tostring(topRejection.reason)) or nil,
         jointSceneId = joint and joint.sceneId or nil,
-        dialogueSceneId = dialogue and dialogue.sceneId or nil,
-        dialogueStage = dialogue and dialogue.stage or nil,
-        dialogueBeatId = dialogue and dialogue.beatId or nil,
-        dialogueTension = dialogue and dialogue.tension or nil,
+        activeActionPlanId = planSnap and planSnap.planID or nil,
+        activeActionPlanStatus = planSnap and planSnap.status or nil,
         allyWarnedBy = alert and alert.callerId or nil,
         allyWarnedKind = alert and alert.kind or nil,
         allyWarnExpiresInMs = (alert and alert.expiresAt and tonumber(alert.expiresAt) > now)
@@ -174,22 +164,14 @@ local function buildSelectedDetail(record, now)
     }
 end
 
-local PCUtil = require "PsychopatzCore/Collections/PC_Util"
-
-local function compareStringAsc(a, b)
-    return tostring(a or "") < tostring(b or "")
-end
-
 local function listWorkReconcilers()
     local work = PNC.WorkService
-    if not work or type(work.ReconcileHandlers) ~= "table" then
-        return "none"
-    end
+    if not work or type(work.ReconcileHandlers) ~= "table" then return "none" end
     local names = {}
     for op in pairs(work.ReconcileHandlers) do
         names[#names + 1] = tostring(op)
     end
-    PCUtil.sort(names, compareStringAsc)
+    PC_Util.sort(names, compareStringAsc)
     return #names > 0 and table.concat(names, ", ") or "none"
 end
 
@@ -229,7 +211,8 @@ function Service.BuildSnapshot(selectedNpcId, player, statusMessage)
     local cStats = PNC.Tasking and PNC.Tasking.Claims
         and type(PNC.Tasking.Claims.GetDiagnostics) == "function"
         and PNC.Tasking.Claims.GetDiagnostics() or {}
-    local dStats = PNC.DialogueMicroBeatDirector and PNC.DialogueMicroBeatDirector.Stats or {}
+    local dStats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats
+        and PNC.ConvoEngine.DialogueBeats.Stats or {}
     local lStats = PNC.JointSceneLease and PNC.JointSceneLease.Stats or {}
 
     return {
@@ -256,232 +239,10 @@ function Service.BuildSnapshot(selectedNpcId, player, statusMessage)
     }
 end
 
-local function emitDebugShock(target, player, eventType, radius, severity, now)
-    local bus = resolveShockBus()
-    if not bus or type(bus.Emit) ~= "function" then
-        return false, "shock_bus_unavailable"
-    end
-    local ox = (target and tonumber(target.x))
-        or (player and player.getX and tonumber(player:getX())) or 0
-    local oy = (target and tonumber(target.y))
-        or (player and player.getY and tonumber(player:getY())) or 0
-    local oz = (target and tonumber(target.z))
-        or (player and player.getZ and tonumber(player:getZ())) or 0
-    local _, status = bus.Emit({
-        eventType = eventType,
-        x = ox + 3,
-        y = oy,
-        z = oz,
-        radius = radius,
-        severity = severity,
-        sourceId = player and player.getUsername and tostring(player:getUsername()) or "debug_lab",
-        targetId = target and tostring(target.id) or nil,
-        dedupKey = "debug:" .. eventType .. ":" .. tostring(now),
-        at = now,
-    })
-    if target and target.id and PNC.Tasking and PNC.Tasking.Commands
-        and type(PNC.Tasking.Commands.Reevaluate) == "function"
-    then
-        PNC.Tasking.Commands.Reevaluate(target.id, "debug_shock:" .. eventType)
-    end
-    return true, "emitted:" .. tostring(status)
-end
+Service.Internal.NowMs = nowMs
+Service.Internal.ResolveShockBus = resolveShockBus
+Service.Internal.FindNearbyNPCs = findNearbyNPCs
 
-function Service.PerformAction(player, args)
-    args = type(args) == "table" and args or {}
-    local action = tostring(args.debugAction or args.unifiedAIAction or "")
-    local npcId = args.npcId ~= nil and tostring(args.npcId) or nil
-    local target = npcId and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcId) or nil
-    local now = nowMs()
-    local statusMsg = "ok"
-
-    if action == "emit_gunfire" then
-        local _, msg = emitDebugShock(target, player, "shock.gunfire", 26, 90, now)
-        statusMsg = "gunfire:" .. tostring(msg)
-    elseif action == "emit_explosion" then
-        local _, msg = emitDebugShock(target, player, "shock.explosion", 30, 98, now)
-        statusMsg = "explosion:" .. tostring(msg)
-    elseif action == "emit_weapon_aimed" then
-        local _, msg = emitDebugShock(target, player, "shock.weapon_aimed", 16, 82, now)
-        statusMsg = "weapon_aimed:" .. tostring(msg)
-    elseif action == "emit_suspicious_sound" then
-        if target and PNC.PerceptionService and type(PNC.PerceptionService.OnWorldSound) == "function" then
-            local n = PNC.PerceptionService.OnWorldSound(
-                (tonumber(target.x) or 0) + 4,
-                tonumber(target.y) or 0,
-                tonumber(target.z) or 0,
-                22,
-                35,
-                "debug_sound"
-            )
-            statusMsg = "world_sound:listeners=" .. tostring(n)
-        else
-            local _, msg = emitDebugShock(target, player, "shock.suspicious_sound", 20, 55, now)
-            statusMsg = "suspicious_sound:" .. tostring(msg)
-        end
-    elseif action == "street_greet" or action == "street_antagonize" or action == "street_defuse" then
-        if not target then
-            statusMsg = "no_npc_selected"
-        elseif not PNC.StreetInteraction or type(PNC.StreetInteraction.HandleStreetAct) ~= "function" then
-            statusMsg = "street_interaction_unavailable"
-        else
-            local actMap = {
-                street_greet = "GREET",
-                street_antagonize = "ANTAGONIZE",
-                street_defuse = "DEFUSE",
-            }
-            local src = player or {
-                id = "debug_player",
-                isPlayer = true,
-                x = target.x and (tonumber(target.x) + 1) or 0,
-                y = tonumber(target.y) or 0,
-                z = tonumber(target.z) or 0,
-            }
-            local ok, res = PNC.StreetInteraction.HandleStreetAct(src, target, actMap[action], {
-                at = now,
-                ignoreRange = true,
-                witnessCandidates = findNearbyNPCs(target, 16),
-            })
-            statusMsg = tostring(actMap[action]) .. ":"
-                .. (ok and tostring(res and res.beatId or "ok") or tostring(res))
-        end
-    elseif action == "trigger_copresence" then
-        if not target then
-            statusMsg = "no_npc_selected"
-        else
-            local nearby = findNearbyNPCs(target, 12)
-            if PNC.DialogueMicroBeatDirector
-                and type(PNC.DialogueMicroBeatDirector.StartScene) == "function"
-                and #nearby >= 2
-            then
-                local responder = nil
-                for i = 1, #nearby do
-                    if tostring(nearby[i].id) ~= tostring(target.id) then
-                        responder = nearby[i]
-                        break
-                    end
-                end
-                if responder then
-                    local ok, scene = PNC.DialogueMicroBeatDirector.StartScene({
-                        act = "GREET",
-                        speakerId = target.id,
-                        responderId = responder.id,
-                        participants = nearby,
-                        firstContact = false,
-                        maxTurns = 4,
-                    }, now)
-                    statusMsg = ok and ("scene:" .. tostring(scene and scene.sceneId)) or ("scene_err:" .. tostring(scene))
-                else
-                    statusMsg = "copresence_needs_nearby_npc"
-                end
-            elseif PNC.CoPresenceService and type(PNC.CoPresenceService.TryTriggerForNPC) == "function" then
-                local ok, reason = PNC.CoPresenceService.TryTriggerForNPC(target, now, { situationId = "situation.camp_chat" })
-                statusMsg = "copresence:" .. tostring(ok) .. ":" .. tostring(reason)
-            else
-                statusMsg = "copresence_unavailable"
-            end
-        end
-    elseif action == "inject_mixin" then
-        local tel = target and PNC.DialogueMicroBeatDirector
-            and type(PNC.DialogueMicroBeatDirector.GetActorTelemetry) == "function"
-            and PNC.DialogueMicroBeatDirector.GetActorTelemetry(target.id) or nil
-        if tel and tel.sceneId and not tel.closed then
-            local ok, res = PNC.DialogueMicroBeatDirector.InjectGlobalMixin(tel.sceneId, {
-                mixinType = "bystander_bark",
-                severity = "low",
-                tensionDelta = 15,
-                barkId = "bark.whisper_check",
-            }, now)
-            statusMsg = ok and ("mixin:" .. tostring(res and res.action)) or ("mixin_err:" .. tostring(res))
-        else
-            statusMsg = "no_active_scene_for_npc"
-        end
-    elseif action == "reevaluate_ai" then
-        if target and PNC.Tasking and PNC.Tasking.Commands
-            and type(PNC.Tasking.Commands.Reevaluate) == "function"
-        then
-            local ok, lease = PNC.Tasking.Commands.Reevaluate(target.id, "unified_ai_debug_lab")
-            statusMsg = "reevaluate:" .. tostring(ok)
-                .. ":" .. tostring(type(lease) == "table" and lease.kind or lease)
-        else
-            statusMsg = "no_npc_selected"
-        end
-    elseif action == "clear_npc_ai" then
-        if target then
-            local tid = tostring(target.id)
-            local director = PNC.DialogueMicroBeatDirector
-            if director then
-                local activeSceneId = type(director.SceneByNPC) == "table" and director.SceneByNPC[tid] or nil
-                if activeSceneId and type(director.CloseScene) == "function" then
-                    director.CloseScene(activeSceneId, "debug_clear", now)
-                end
-                if type(director.RecentByNPC) == "table" then
-                    director.RecentByNPC[tid] = nil
-                end
-            end
-            if PNC.AgitationService and PNC.AgitationService.Clear then
-                PNC.AgitationService.Clear(target.id)
-            end
-            if PNC.PerceptionService and PNC.PerceptionService.ClearClues then
-                PNC.PerceptionService.ClearClues(target)
-            end
-            if PNC.JointSceneLease and PNC.JointSceneLease.OnParticipantUnavailable then
-                PNC.JointSceneLease.OnParticipantUnavailable(target.id, "debug_clear", now)
-            end
-            if PNC.SecondaryChannel and PNC.SecondaryChannel.ClearForRecord then
-                PNC.SecondaryChannel.ClearForRecord(target, PNC.Registry and PNC.Registry.GetLiveZombie and PNC.Registry.GetLiveZombie(target.id) or nil)
-            end
-            if PNC.AutonomyScorer and type(PNC.AutonomyScorer.Cooldowns) == "table" then
-                PNC.AutonomyScorer.Cooldowns[tid] = nil
-            end
-            statusMsg = "cleared:" .. tid
-        else
-            statusMsg = "no_npc_selected"
-        end
-    elseif action == "test_warn_allies" then
-        if not target then
-            statusMsg = "no_npc_selected"
-        else
-            local runtime = type(target.runtime) == "table" and target.runtime or {}
-            local threat = type(runtime.target) == "table" and runtime.target or nil
-            if not threat then
-                local fx = tonumber(runtime.facingDirX) or 1
-                local fy = tonumber(runtime.facingDirY) or 0
-                threat = {
-                    kind = "zombie",
-                    zombieId = "debug_threat_" .. tostring(now),
-                    id = "debug_threat_" .. tostring(now),
-                    x = (tonumber(target.x) or 0) + fx * 5,
-                    y = (tonumber(target.y) or 0) + fy * 5,
-                    z = tonumber(target.z) or 0,
-                }
-            end
-            local callouts = PNC.ConvoEngine and PNC.ConvoEngine.CombatTargetCallouts or nil
-            if callouts and type(callouts.OnTargetChanged) == "function" then
-                local ok, res = callouts.OnTargetChanged({
-                    target = threat,
-                    at = now,
-                    source = "unified_ai_debug_lab",
-                    ignoreWarningCooldown = true,
-                }, target)
-                local warn = type(res) == "table" and res.warning or nil
-                local count = warn and type(warn.notified) == "table" and #warn.notified or 0
-                local reason = warn and warn.reason or (type(res) == "string" and res or tostring(ok))
-                statusMsg = "warn_allies:" .. tostring(count) .. ":" .. tostring(reason)
-            elseif PNC.Perception and type(PNC.Perception.PublishAllyThreatWarning) == "function" then
-                local res = PNC.Perception.PublishAllyThreatWarning(target, threat, {
-                    at = now, ignoreCooldown = true,
-                })
-                local count = res and type(res.notified) == "table" and #res.notified or 0
-                statusMsg = "warn_allies:" .. tostring(count) .. ":" .. tostring(res and res.reason)
-            else
-                statusMsg = "ally_warning_unavailable"
-            end
-        end
-    end
-
-    Service._lastActionStatus = statusMsg
-    return Service.BuildSnapshot(target and target.id or npcId, player, statusMsg), statusMsg
-end
+require "PNC/Tasking/PNC_UnifiedAIDebugService_Actions"
 
 return Service

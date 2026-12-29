@@ -37,7 +37,7 @@ function Internal.PrepareSingleSubmission(view, value, part)
     value = string.sub(value, 1, Input.MAX_INPUT_LENGTH)
 
     local compoundPart = type(part) == "table"
-        and part.compoundPart == true
+        and (part.compoundPart == true or part.atomicBehaviorScript == true)
     if not semanticFrame
         and not compoundPart
         and type(Internal.ParseTurn) == "function"

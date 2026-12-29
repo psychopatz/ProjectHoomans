@@ -3,6 +3,9 @@
 
 local dataset = {
     packID = "pnc.base_and_chores.en",
+    owner = "ProjectHoomans",
+    capabilitiesRequired = { "hoomans.companion_orders" },
+    modes = { "in_person" },
     intents = {
         {
             id = "e7b_chore_barricade",

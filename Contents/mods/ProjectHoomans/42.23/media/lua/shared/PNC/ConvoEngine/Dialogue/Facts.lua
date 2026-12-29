@@ -5,6 +5,8 @@
 -- It gives deterministic dialogue a stable seam for roster, knowledge,
 -- perception, and future NPC-cognition providers.
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local okCoreFacts, CoreFactsRegistry = pcall(require, "PsychopatzCore/ConvoEngine/Facts/ConvoFactsRegistry")
+if not okCoreFacts or type(CoreFactsRegistry) ~= "table" then CoreFactsRegistry = nil end
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -178,6 +180,18 @@ function Facts.RegisterProvider(id, provider, priority)
     end
     Facts.PROVIDERS[#Facts.PROVIDERS + 1] = entry
     sortProviders()
+    if CoreFactsRegistry and type(CoreFactsRegistry.RegisterProvider) == "function" then
+        CoreFactsRegistry.RegisterProvider("ph.dialogue_fact." .. id, {
+            owner = "ProjectHoomans",
+            priority = tonumber(entry.priority) or 50,
+            query = function(ctx, req)
+                local ir = type(req) == "table" and req or {}
+                local res = provider.Resolve(ir, ctx and ctx.state or nil, ctx, nil)
+                if type(res) ~= "table" then return nil end
+                return normalizeFact(res, tostring(ir.subject or ""), id)
+            end,
+        })
+    end
     return true, entry
 end
 
@@ -294,5 +308,17 @@ Facts.RegisterProvider("context_projection", {
         return type(value) == "table" and value or nil
     end,
 })
+
+if CoreFactsRegistry and type(CoreFactsRegistry.RegisterProvider) == "function" then
+    CoreFactsRegistry.RegisterProvider("ph.dialogue_facts", {
+        owner = "ProjectHoomans",
+        priority = 55,
+        query = function(ctx, req)
+            local ir = type(req) == "table" and req or {}
+            if not ir.subject or tostring(ir.subject) == "" then return nil end
+            return Facts.Resolve(ir, ctx and ctx.state or nil, ctx, nil)
+        end,
+    })
+end
 
 return Facts

@@ -42,6 +42,12 @@
         "keep up with me",
         "walk with me",
         "lead on behind me"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -70,6 +76,12 @@
         "stay where you are",
         "sit tight",
         "hold the line here"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -93,6 +105,12 @@
         "watch the area",
         "protect this place",
         "defend this spot"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -117,6 +135,12 @@
         "dismissed",
         "take a break at base",
         "return to settlement"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -149,6 +173,12 @@
         "go store your loot at base",
         "head home and deposit your loot",
         "go back to base and drop off your loot"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -167,6 +197,12 @@
         "empty your bags at base and return",
         "take your haul to storage and come back",
         "go drop this off at base and rejoin me"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -185,6 +221,12 @@
         "sit for a bit",
         "relax for a minute",
         "rest up here"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -200,6 +242,12 @@
         "get off the ground",
         "rise and shine",
         "time to stand up"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -219,6 +267,12 @@
         "dont attack",
         "leave them alone",
         "save your ammo"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -237,6 +291,12 @@
         "fight them",
         "light them up",
         "shoot them"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -256,6 +316,12 @@
         "tend to the wounded",
         "check my wounds",
         "give me first aid"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -272,6 +338,12 @@
         "time to eat",
         "feed yourself",
         "eat your rations"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -287,6 +359,12 @@
         "take a sip",
         "get some water",
         "hydrate yourself"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -305,6 +383,12 @@
         "get some shut eye",
         "turn in for the night",
         "take a nap"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -321,6 +405,12 @@
         "grab any supplies",
         "sweep the building for loot",
         "find us some supplies"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -337,6 +427,12 @@
         "dump the bodies",
         "get rid of these corpses",
         "pile up the bodies"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -353,6 +449,12 @@
         "show me your gear",
         "let me check your stuff",
         "trade gear with me"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -587,6 +689,12 @@
         "climb in the van",
         "get in",
         "ride shotgun"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -603,6 +711,12 @@
         "step out of the truck",
         "dismount",
         "out of the vehicle"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -641,6 +755,12 @@
         "disengage",
         "withdraw now",
         "back off"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -657,6 +777,12 @@
         "pick her up",
         "help me carry dennis",
         "haul them to safety"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -673,6 +799,12 @@
         "sit still i got bandages",
         "let me check your wound",
         "let me stitch that up"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -752,6 +884,12 @@
         "hold your fire",
         "lower your weapon",
         "stand down"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -782,6 +920,12 @@
         "watch my six",
         "keep eyes on the door",
         "hold overwatch"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -797,6 +941,12 @@
         "sneak past them",
         "no loud noises",
         "crouch down"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -812,6 +962,12 @@
         "put everything in the crate",
         "unload your bag",
         "deposit your haul"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -826,6 +982,12 @@
         "go around the side",
         "circle behind them",
         "cut them off"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     },
     {
@@ -840,6 +1002,12 @@
         "search for supplies",
         "look for loot",
         "run a supply sweep"
+      ],
+      "capabilitiesRequired": [
+        "hoomans.companion_orders"
+      ],
+      "modes": [
+        "in_person"
       ]
     }
   ]

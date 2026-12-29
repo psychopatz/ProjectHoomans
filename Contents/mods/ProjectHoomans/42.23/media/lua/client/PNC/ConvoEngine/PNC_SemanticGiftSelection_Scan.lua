@@ -1,8 +1,6 @@
--- Client-side inventory traversal for semantic gifts.
--- Delegates recursive bag scanning and B42 FluidContainer indexing to
--- PsychopatzCore.Inventory.ItemMatcher while retaining PH transfer guards
--- and MarketSenseAdapter facts enrichment.
-local ItemMatcher = require "PsychopatzCore/Inventory/PsychopatzInventoryItemMatcher"
+-- Client-side ProjectHoomans transfer-guard & MarketSense enrichment hooks for
+-- Core PsychopatzInventoryItemMatcher (zero duplicate player inventory scanning).
+-- Kahlua2-safe Lua 5.1; <= 90 LOC.
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -11,23 +9,19 @@ local Selection = PNC.ConvoEngine.GiftSelection or {}
 PNC.ConvoEngine.GiftSelection = Selection
 local Internal = Selection.Internal or {}
 Selection.Internal = Internal
-Selection.MAX_ITEMS = Selection.MAX_ITEMS or 256
-Selection.MAX_DEPTH = Selection.MAX_DEPTH or 4
 
 local function safeCall(object, method, fallback, ...)
-    if not object or type(object[method]) ~= "function" then
-        return fallback
-    end
+    if not object or type(object[method]) ~= "function" then return fallback end
     local ok, value = pcall(object[method], object, ...)
     if not ok or value == nil then return fallback end
     return value
 end
 
-local function addField(fields, value, kind, priority)
-    value = tostring(value or "")
-    if value == "" then return end
-    fields[#fields + 1] = { value = value, kind = kind,
-        priority = tonumber(priority) or 0 }
+local function normalize(value)
+    value = string.lower(tostring(value or ""))
+    value = string.gsub(value, "[%p]+", " ")
+    value = string.gsub(value, "%s+", " ")
+    return (value:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
 local function factsFor(fullType, item)
@@ -38,85 +32,43 @@ local function factsFor(fullType, item)
     return ok and type(facts) == "table" and facts or nil
 end
 
-local function fieldsFor(item, fullType, facts, fluidName)
-    local fields = {}
-    if type(fluidName) == "string" and fluidName ~= "" then
-        addField(fields, fluidName, "fluid_name", 6)
-    end
-    addField(fields, safeCall(item, "getDisplayName", nil), "display_name", 3)
-    addField(fields, safeCall(item, "getName", nil), "custom_name", 4)
-    addField(fields, fullType, "full_type", 1)
-    if type(facts) == "table" then
-        addField(fields, facts.leaf, "leaf", 8)
-        addField(fields, facts.subcategory, "subcategory", 7)
-        addField(fields, facts.category, "category", 5)
-        addField(fields, facts.primary, "primary", 4)
-        for index = 1, #(facts.preferenceCandidates or {}) do
-            local entry = facts.preferenceCandidates[index]
-            addField(fields, entry and entry.value, entry and entry.type,
-                entry and entry.priority or 0)
-        end
-        for index = 1, #(facts.marketSenseTags or {}) do
-            addField(fields, facts.marketSenseTags[index], "tag", 3)
-        end
-    end
-    return fields
+local function pushField(list, val, weight)
+    local n = normalize(val)
+    if n ~= "" then list[#list + 1] = { text = n, weight = weight } end
 end
 
-local function blocked(item, player)
+function Internal.IsTransferAllowed(player, item, entry)
     local model = PNC.InventoryUIModel
     if model and type(model.GetPlayerItemTransferBlockReason) == "function" then
-        local ok, reason = pcall(
-            model.GetPlayerItemTransferBlockReason,
-            item,
-            player
-        )
-        if ok and reason ~= nil then return true end
+        local ok, reason = pcall(model.GetPlayerItemTransferBlockReason, item, player)
+        if ok and reason ~= nil then return false end
     end
-    return safeCall(item, "isFavorite", false) == true
-        or safeCall(item, "isEquipped", false) == true
+    if safeCall(item, "isFavorite", false) == true or safeCall(item, "isEquipped", false) == true then
+        return false
+    end
+    local gifts = PNC.Gifts
+    if gifts and type(gifts.IsValidItemType) == "function" then
+        return gifts.IsValidItemType(entry.fullType, item) == true
+    end
+    return true
 end
 
-function Internal.ScanPlayer(player)
-    if not player then return {} end
-    local gifts = PNC.Gifts
-    local groups = ItemMatcher.ListEligible(player, {
-        bypassCache = true,
-        filter = function(item, entry)
-            if blocked(item, player) then return false end
-            if gifts and type(gifts.IsValidItemType) == "function" then
-                return gifts.IsValidItemType(entry.fullType, item) == true
-            end
-            return true
-        end,
-    })
-
-    local output = {}
-    local seen = {}
-    for gIdx = 1, #groups do
-        local g = groups[gIdx]
-        local items = type(g.items) == "table" and g.items or {}
-        for i = 1, #items do
-            if #output >= Selection.MAX_ITEMS then break end
-            local item = items[i]
-            local id = tostring(safeCall(item, "getID", ""))
-            if id ~= "" and not seen[id] then
-                seen[id] = true
-                local facts = factsFor(g.fullType, item)
-                output[#output + 1] = {
-                    item = item,
-                    itemID = id,
-                    fullType = g.fullType,
-                    displayName = g.displayName,
-                    fluidName = g.fluidName,
-                    facts = facts,
-                    fields = fieldsFor(item, g.fullType, facts, g.fluidName),
-                    path = "core_matcher/" .. tostring(gIdx) .. "/" .. tostring(i),
-                }
-            end
-        end
+function Internal.EnrichGroupWithFacts(group, item)
+    local facts = factsFor(group.fullType, item)
+    if type(facts) ~= "table" then return end
+    group.facts = facts
+    group.extraNormFields = group.extraNormFields or {}
+    pushField(group.extraNormFields, facts.leaf, 0.90)
+    pushField(group.extraNormFields, facts.subcategory, 0.88)
+    pushField(group.extraNormFields, facts.category, 0.82)
+    pushField(group.extraNormFields, facts.primary, 0.78)
+    for i = 1, #(facts.preferenceCandidates or {}) do
+        local c = facts.preferenceCandidates[i]
+        if type(c) == "table" then pushField(group.extraNormFields, c.value, 0.84) end
     end
-    return output
+    for i = 1, #(facts.marketSenseTags or {}) do
+        pushField(group.extraNormFields, facts.marketSenseTags[i], 0.80)
+    end
 end
 
 return Selection

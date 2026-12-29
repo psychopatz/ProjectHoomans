@@ -25,7 +25,7 @@ local function objectCapture()
         capture = "object",
         minTokens = 1,
         maxTokens = 4,
-        stopWords = { "for", "please", "now" },
+        stopWords = { "from", "out", "as", "for", "please", "now" },
     }
 end
 
@@ -180,6 +180,26 @@ function Internal.RegisterDirectGiftHereOffers()
         true,
         0.95,
         146
+    )
+    Internal.RegisterDirectGiftPattern(
+        "pnc.social.gift_take_this",
+        {
+            { kind = "literal", value = "take" },
+            { kind = "literal", value = "this" },
+        },
+        true,
+        0.91,
+        115
+    )
+    Internal.RegisterDirectGiftPattern(
+        "pnc.social.gift_take_these",
+        {
+            { kind = "literal", value = "take" },
+            { kind = "literal", value = "these" },
+        },
+        true,
+        0.91,
+        115
     )
 end
 end

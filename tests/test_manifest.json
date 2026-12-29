@@ -157,7 +157,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_kilo_test.lua",
       "tests/domains/semantics_convo_engine/single_device_text_and_core_gossip_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
-      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "settlement_facilities": [
       "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
@@ -309,6 +310,7 @@
     ],
     "00_PNC_Init": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
       "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
@@ -360,6 +362,9 @@
     "BASELINE_DELTA": [
       "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua"
     ],
+    "BaseAndChores_EN": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
+    ],
     "Begin(expired, ": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_foxtrot_test.lua"
     ],
@@ -367,7 +372,8 @@
       "tests/domains/companion_orders/companion_orders_bravo_test.lua"
     ],
     "BehaviorScriptCompiler": [
-      "tests/domains/presence_body/presence_body_alpha_test.lua"
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "BroadcastRecord(nearbyRecord, ": [
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
@@ -418,6 +424,9 @@
     ],
     "ConvoLifecycle": [
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
+    ],
+    "ConvoRuntimeReset": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "ConvoSessionMemory": [
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
@@ -557,7 +566,8 @@
     ],
     "IntentDataset_EN": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
-      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua"
+      "tests/domains/semantics_convo_engine/semantics_convo_engine_golf_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "Internal, ": [
       "tests/domains/combat_zombies/combat_zombies_charlie_test.lua",
@@ -587,7 +597,8 @@
     "LoadBuiltins": [
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
-      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
+      "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "LoadFile(": [
       "tests/domains/presence_body/presence_body_kilo_test.lua"
@@ -741,7 +752,8 @@
     ],
     "PHFactProviders": [
       "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
-      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua"
+      "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "PNC_AbstractGroupManager_State": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
@@ -1638,7 +1650,14 @@
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PNC_SemanticActionPlanPickupProvider": [
-      "tests/domains/presence_body/presence_body_alpha_test.lua"
+      "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
+    ],
+    "PNC_SemanticActionPlanService": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
+    ],
+    "PNC_SemanticActionPlanService_Watchdog": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "PNC_SemanticActionPlanWorldInteractProvider": [
       "tests/domains/presence_body/presence_body_alpha_test.lua"
@@ -1846,6 +1865,9 @@
     ],
     "PNC_SemanticTelemetryStorage": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PNC_SemanticWorldTargetCatalog": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "PNC_ServerAuthorityDiagnosticCommandHandler": [
       "tests/domains/presence_body/presence_body_india_test.lua"
@@ -2059,6 +2081,9 @@
     ],
     "PNC_Treatment_Snapshot": [
       "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "PNC_UnifiedAIDebugService": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "PNC_UniqueNPCDefinitionStore": [
       "tests/domains/presence_body/presence_body_delta_test.lua",
@@ -2851,6 +2876,9 @@
     "SocialDefaultRouter": [
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua"
     ],
+    "SocialIntents_EN": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
+    ],
     "SocialProvider": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
       "tests/domains/animation_choreography/social_affection_director_and_feedback_test.lua",
@@ -2859,6 +2887,9 @@
     "SocialReactions": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
     ],
+    "SpatialAndNavigation_EN": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
+    ],
     "Spawn({\n            id = ": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
     ],
@@ -2866,6 +2897,9 @@
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua"
+    ],
+    "SpeechStyleContext": [
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "StartReload(record, {}, { kind = ": [
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
@@ -2923,7 +2957,8 @@
     "TurnPipeline": [
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
-      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
+      "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "UtterancePlan": [
       "tests/domains/conversation_director/conversation_director_delta_test.lua"
@@ -3289,6 +3324,7 @@
       "tests/domains/semantics_convo_engine/single_device_text_and_core_gossip_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
       "tests/domains/settlement_facilities/camp_indoor_return_and_night_camp_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
@@ -3825,6 +3861,13 @@
         "file": "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua",
         "start": 135,
         "end": 172
+      }
+    ],
+    "action_plan_budget_watchdog_combat_resume_and_soft_failure": [
+      {
+        "file": "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
+        "start": 62,
+        "end": 144
       }
     ],
     "action_props": [
@@ -7311,6 +7354,13 @@
         "file": "tests/domains/map_ui_debug/map_ui_debug_alpha_test.lua",
         "start": 1723,
         "end": 2275
+      }
+    ],
+    "l1_l2_l3_legacy_cleanup_and_core_delegation": [
+      {
+        "file": "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
+        "start": 146,
+        "end": 163
       }
     ],
     "last_man_standing_surrender_on_damage_and_ally_downed": [
@@ -12526,6 +12576,13 @@
         "file": "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
         "start": 1025,
         "end": 1121
+      }
+    ],
+    "world_target_catalog_12_primitives_and_compliance_gate": [
+      {
+        "file": "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
+        "start": 7,
+        "end": 60
       }
     ],
     "world_unification_perf": [

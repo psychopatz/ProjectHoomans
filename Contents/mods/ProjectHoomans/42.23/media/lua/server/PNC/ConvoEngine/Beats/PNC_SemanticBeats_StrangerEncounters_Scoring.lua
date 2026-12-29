@@ -69,29 +69,20 @@ function Scoring.firstNameOf(rec)
     return string.match(s, "^([^%s]+)") or "stranger"
 end
 
-local function hasTrait(rec, traitId)
-    local target = string.lower(tostring(traitId or ""))
-    if target == "" or type(rec) ~= "table" then return false end
-    if PNC and PNC.NPCTraitContext and type(PNC.NPCTraitContext.HasTrait) == "function" then
-        local ok, res = pcall(PNC.NPCTraitContext.HasTrait, rec, traitId)
-        if ok and res == true then return true end
-    end
-    local traits = rec.traits
-    if type(traits) ~= "table" then return false end
-    if traits[traitId] == true or traits[target] == true then return true end
-    for i = 1, #traits do
-        if string.lower(tostring(traits[i] or "")) == target then return true end
-    end
-    return false
-end
-Scoring.hasTrait = hasTrait
-
-local function resolvePersonality(rec)
+local _cachedActorPersonality = nil
+local function getActorPersonality()
+    if _cachedActorPersonality ~= nil then return _cachedActorPersonality or nil end
     local pers = PsychopatzCore and PsychopatzCore.ActorPersonality or nil
     if not pers then
         local okP, modP = pcall(require, "PsychopatzCore/Actors/PsychopatzActorPersonality")
         if okP and type(modP) == "table" then pers = modP end
     end
+    _cachedActorPersonality = pers or false
+    return pers
+end
+
+local function resolvePersonality(rec)
+    local pers = getActorPersonality()
     if pers and type(pers.Resolve) == "function" then
         return pers.Resolve(rec)
     end

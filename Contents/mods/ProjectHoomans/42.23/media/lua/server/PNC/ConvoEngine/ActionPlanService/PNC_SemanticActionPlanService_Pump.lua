@@ -1,5 +1,6 @@
--- Bounded orchestration pump for semantic action plans.
--- A provider owns the actual task, path, inventory, or dialogue effect.
+-- Bounded orchestration pump for semantic action plans (global MAX_PLAN_STEPS_PER_TICK = 4).
+-- Integrates Watchdog (displacement stall, combat pause/resume, activeActionPlan projection)
+-- and soft step-failure continuation. Kahlua2-safe Lua 5.1; <= 295 LOC.
 
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
@@ -8,139 +9,24 @@ local Service = PNC.ConvoEngine.ActionPlanService
 local Plan = PNC.ConvoEngine.ActionPlan
 local Internal = Service.Internal
 local PlanInternal = Plan.Internal
-require "PNC/ConvoEngine/PNC_SemanticDiagnostics"
-local Trace = PsychopatzCore and PsychopatzCore.DebugTrace
-local Diagnostics = PNC.ConvoEngine.SemanticDiagnostics
+local Watchdog = PNC.ConvoEngine.ActionPlanWatchdog
+    or require "PNC/ConvoEngine/ActionPlanService/PNC_SemanticActionPlanService_Watchdog"
+local Telemetry = require "PNC/ConvoEngine/ActionPlanService/PNC_SemanticActionPlanService_Telemetry"
 local ActorControl = PNC.ActorControl
 
-local function bounded(value, maximum)
-    if value == nil then return nil end
-    value = tostring(value)
-    maximum = tonumber(maximum) or 128
-    return string.sub(value, 1, maximum)
-end
-
-local function auditResultDelivery(plan, status, accepted, reason, sent)
-    if not Diagnostics
-        or type(Diagnostics.IsEnabled) ~= "function"
-        or Diagnostics.IsEnabled() ~= true
-    then
-        return false
-    end
-    local metadata = plan and plan.metadata or {}
-    return Diagnostics.Record("semantic.task.result_dispatch", {
-        npcID = plan and plan.npcID,
-        requestID = plan and plan.requestID,
-        planID = plan and plan.planID,
-        action = metadata.taskAction,
-        status = status,
-        accepted = accepted == true,
-        reason = reason,
-        sent = sent == true,
-    }, { requestID = plan and plan.requestID })
-end
-
 local function notifyTaskResult(plan, status, accepted, reason)
-    local runtime = Service.GetRuntimeContext(plan and plan.planID)
-    local player = runtime and runtime.player
-    local command = PNC.Const
-        and PNC.Const.CMD_SEMANTIC_TASK_RESULT or nil
-    if not player or not command then
-        auditResultDelivery(plan, status, accepted, reason, false)
-        return false
-    end
-    local metadata = plan and plan.metadata or {}
-    local payload = {
-        requestID = bounded(plan and plan.requestID, 128),
-        npcID = bounded(plan and plan.npcID, 128),
-        action = bounded(metadata.taskAction, 32),
-        planID = bounded(plan and plan.planID, 160),
-        accepted = accepted == true,
-        status = bounded(status, 32),
-        reason = bounded(reason, 128),
-        siteLabel = bounded(metadata.siteLabel, 64),
-        siteScope = bounded(metadata.siteScope, 16),
-        siteID = bounded(metadata.siteID, 128),
-        siteRoomType = bounded(metadata.siteRoomType, 48),
-        siteRisk = bounded(metadata.siteRisk, 32),
-    }
-    local sent = false
-    local net = PNC.Network
-    local sendFn = net and (net.SendToPlayer or (net.Internal and net.Internal.SendToPlayer))
-    if type(sendFn) == "function" then
-        sent = sendFn(player, command, payload) == true
-    else
-        local transport = PsychopatzCore and PsychopatzCore.Transport or nil
-        if not transport then
-            local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
-            if ok and type(mod) == "table" then transport = mod end
-        end
-        if transport and type(transport.SendToClient) == "function" then
-            sent = transport.SendToClient(player, PNC.Const.MODULE, command, payload, {
-                immediate = not transport.HasTickLoop(),
-            }) == true
-        end
-    end
-    auditResultDelivery(plan, status, accepted, reason, sent)
-    return sent
+    return Telemetry.NotifyTaskResult(Service, plan, status, accepted, reason)
 end
 
 local function traceProgress(plan, event, cause)
-    local semanticAudit = Diagnostics
-        and type(Diagnostics.IsEnabled) == "function"
-        and Diagnostics.IsEnabled() == true
-    local coreTrace = Trace
-        and type(Trace.IsEnabled) == "function"
-        and Trace.IsEnabled() == true
-        and type(Trace.Record) == "function"
-    if not semanticAudit and not coreTrace
-    then
-        return false
-    end
-    local step = Plan.Current(plan)
-    local diagnostics = step and step.diagnostics or nil
-    local assignment = step and step.assignment or nil
-    local definition = {
-        source = "ProjectHoomans.Semantics",
-        event = event or "semantic.action_plan.progress",
-        requestID = plan and plan.requestID,
-        data = {
-            planID = plan and plan.planID,
-            npcID = plan and plan.npcID,
-            planState = plan and plan.state,
-            currentStep = plan and plan.currentStep,
-            stepID = step and step.id,
-            action = step and step.action,
-            stepState = step and step.state,
-            cause = cause,
-            reason = diagnostics and diagnostics.reason,
-            assignmentX = assignment and assignment.x,
-            assignmentY = assignment and assignment.y,
-            assignmentZ = assignment and assignment.z,
-            targetID = assignment and assignment.targetID,
-        },
-    }
-    if semanticAudit then
-        Diagnostics.Record(
-            definition.event,
-            definition.data,
-            {
-                requestID = definition.requestID,
-                dedupeKey = tostring(definition.data.planID or "") .. "|"
-                    .. tostring(definition.data.stepID or "") .. "|"
-                    .. tostring(definition.data.stepState or "") .. "|"
-                    .. tostring(definition.data.reason or ""),
-                consoleIntervalMs = 250,
-            }
-        )
-    else
-        Trace.Record(definition)
-    end
-    return true
+    return Telemetry.TraceProgress(Plan, plan, event, cause)
 end
 
 local function providerFor(step)
-    return step and Service.GetProvider(step.action) or nil
+    if not step then return nil end
+    return Service.GetProvider(step.action)
+        or (step.parameters and step.parameters.primitive and Service.GetProvider(step.parameters.primitive))
+        or nil
 end
 
 local function outcomeTable(outcome)
@@ -148,44 +34,53 @@ local function outcomeTable(outcome)
     return type(outcome) == "table" and outcome or nil
 end
 
+local function recordSoftFailureAndAdvance(plan, step, reason, at)
+    plan.metadata = type(plan.metadata) == "table" and plan.metadata or {}
+    plan.metadata.softFailures = type(plan.metadata.softFailures) == "table" and plan.metadata.softFailures or {}
+    local r = tostring(reason or "step_soft_failed")
+    plan.metadata.softFailures[#plan.metadata.softFailures + 1] = { stepIndex = plan.currentStep, action = step.action, reason = r }
+    plan.metadata.lastFailureReason = r
+    local changed = Plan.SetStepState(plan, "COMPLETED", { softFailed = true, reason = r }, at)
+    if not changed then
+        step.state = "COMPLETED"
+        step.diagnostics = { softFailed = true, reason = r }
+    end
+    return Plan.Advance(plan, { softFailed = true, reason = r }, at)
+end
+
 local function applyOutcome(plan, step, outcome, at)
     local normalized = outcomeTable(outcome)
-    local nextState
-    local details
-    local changed
-    local reason
-    local leaseID
-    local normalizedLeaseID
     if not normalized then return false, "provider_outcome_missing" end
+    local details = normalized.details or normalized.diagnostics
+    local canSoftContinue = (step.onFailure == "CONTINUE" or normalized.softFail == true)
+        and (tonumber(plan.currentStep) or 1) < #(plan.steps or {})
 
-    details = normalized.details or normalized.diagnostics
-    if normalized.failed == true then
-        return Plan.Fail(plan, normalized.reason or "provider_failed", at)
+    if normalized.failed == true or normalized.softFail == true then
+        local reason = normalized.reason or "provider_failed"
+        if canSoftContinue then return recordSoftFailureAndAdvance(plan, step, reason, at) end
+        plan.failureReason = tostring(reason)
+        return Plan.Fail(plan, reason, at)
     end
     if normalized.blocked == true then
-        return Plan.SetStepState(plan, "BLOCKED", {
-            reason = tostring(normalized.reason or "provider_blocked"),
-            details = details,
-        }, at)
+        if canSoftContinue and normalized.reason == "no_matching_items" then
+            return recordSoftFailureAndAdvance(plan, step, normalized.reason, at)
+        end
+        return Plan.SetStepState(plan, "BLOCKED", { reason = tostring(normalized.reason or "provider_blocked"), details = details }, at)
     end
 
-    leaseID = normalized.leaseID or normalized.leaseId
+    local leaseID = normalized.leaseID or normalized.leaseId
     if leaseID ~= nil then
-        normalizedLeaseID = PlanInternal.NormalizeID(leaseID, nil)
+        local normalizedLeaseID = PlanInternal.NormalizeID(leaseID, nil)
         if not normalizedLeaseID then return false, "provider_lease_id_invalid" end
         step.leaseID = normalizedLeaseID
     end
 
-    nextState = normalized.state or normalized.phase
-    if normalized.complete == true then nextState = "COMPLETED" end
-    if not nextState then
-        return false, "provider_state_missing"
-    end
-    nextState = PlanInternal.NormalizeState(
-        nextState, Plan.STEP_STATES, nil)
+    local nextState = normalized.complete == true and "COMPLETED" or (normalized.state or normalized.phase)
+    if not nextState then return false, "provider_state_missing" end
+    nextState = PlanInternal.NormalizeState(nextState, Plan.STEP_STATES, nil)
     if not nextState then return false, "provider_state_invalid" end
 
-    changed, reason = Plan.SetStepState(plan, nextState, details, at)
+    local changed, reason = Plan.SetStepState(plan, nextState, details, at)
     if not changed then return false, reason end
     if nextState == "COMPLETED" then
         changed, reason = Plan.Advance(plan, normalized.result, at)
@@ -195,6 +90,7 @@ local function applyOutcome(plan, step, outcome, at)
 end
 
 local function failProvider(plan, reason, at)
+    plan.failureReason = tostring(reason or "failed")
     local failed, failureReason = Plan.Fail(plan, reason, at)
     if not failed then return false, failureReason end
     return true, plan
@@ -202,102 +98,89 @@ end
 
 local function processPlan(plan, record, at)
     local step = Plan.Current(plan)
-    local provider
-    local callbackOK
-    local value
-    local reason
-    local changed
     if not step then return failProvider(plan, "current_step_missing", at) end
-    if plan.state ~= "RUNNING" or step.state == "PAUSED"
-        or step.state == "BLOCKED"
-    then
+    if plan.state ~= "RUNNING" or step.state == "PAUSED" or step.state == "BLOCKED" then
         return false, "plan_not_ready"
     end
-    if step.state == "PENDING" then
-        return Plan.SetStepState(plan, "RESOLVING", nil, at)
-    end
+    if step.state == "PENDING" then return Plan.SetStepState(plan, "RESOLVING", nil, at) end
 
-    provider = providerFor(step)
+    local provider = providerFor(step)
     if not provider then
-        changed, reason = Plan.SetStepState(plan, "BLOCKED", {
-            reason = "action_provider_missing",
-            action = step.action,
-        }, at)
-        return changed, reason
+        return Plan.SetStepState(plan, "BLOCKED", { reason = "action_provider_missing", action = step.action }, at)
     end
 
     if step.state == "RESOLVING" then
-        callbackOK, value, reason = Internal.SafeCall(
-            provider.Resolve, plan, step, record)
-        if not callbackOK then
-            return failProvider(plan, "provider_resolve_failed", at)
-        end
+        local callbackOK, value, reason = Internal.SafeCall(provider.Resolve, plan, step, record)
+        if not callbackOK then return failProvider(plan, "provider_resolve_failed", at) end
         if value == nil or value == false then
-            return Plan.SetStepState(plan, "BLOCKED", {
-                reason = tostring(reason or "target_unresolved"),
-                action = step.action,
-            }, at)
+            if step.onFailure == "CONTINUE" and plan.currentStep < #plan.steps then
+                return recordSoftFailureAndAdvance(plan, step, reason or "target_unresolved", at)
+            end
+            return Plan.SetStepState(plan, "BLOCKED", { reason = tostring(reason or "target_unresolved"), action = step.action }, at)
         end
-        changed, reason = Plan.SetStepAssignment(plan, value, at)
-        if not changed then return false, reason end
-        return Plan.SetStepState(plan, "ASSIGNED", {
-            resolved = true,
-            action = step.action,
-        }, at)
+        local changed, setErr = Plan.SetStepAssignment(plan, value, at)
+        if not changed then return false, setErr end
+        return Plan.SetStepState(plan, "ASSIGNED", { resolved = true, action = step.action }, at)
     end
 
+    local callbackOK, value, reason
     if step.state == "ASSIGNED" then
-        callbackOK, value, reason = Internal.SafeCall(
-            provider.Start, plan, step, record)
+        callbackOK, value, reason = Internal.SafeCall(provider.Start, plan, step, record)
     else
-        callbackOK, value, reason = Internal.SafeCall(
-            provider.Tick, plan, step, record)
+        callbackOK, value, reason = Internal.SafeCall(provider.Tick, plan, step, record)
     end
-    if not callbackOK then
-        return failProvider(plan, "provider_execution_failed", at)
-    end
+    if not callbackOK then return failProvider(plan, "provider_execution_failed", at) end
     if value == false or value == nil then
-        return Plan.SetStepState(plan, "BLOCKED", {
-            reason = tostring(reason or "provider_waiting"),
-            action = step.action,
-        }, at)
+        return Plan.SetStepState(plan, "BLOCKED", { reason = tostring(reason or "provider_waiting"), action = step.action }, at)
     end
     return applyOutcome(plan, step, value, at)
+end
+
+local function resumeCombatPausedPlans(at)
+    local order = Service.PausedByCombatOrder
+    if type(order) ~= "table" or #order == 0 then return end
+    for i = #order, 1, -1 do
+        local planID = order[i]
+        local npcID = Service.PausedByCombat[planID]
+        local plan = npcID and Service.ByID[planID] or nil
+        local record = npcID and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcID) or nil
+        if not plan or plan.state ~= "PAUSED" or not record or record.alive == false then
+            Service.PausedByCombat[planID] = nil
+            table.remove(order, i)
+        elseif not Watchdog.IsInCombat(record, at) then
+            local resumed = Service.Resume(npcID)
+            Service.PausedByCombat[planID] = nil
+            table.remove(order, i)
+            if resumed then
+                plan.metadata = type(plan.metadata) == "table" and plan.metadata or {}
+                plan.metadata.pausedForCombat, plan.metadata.pauseReason = false, nil
+                Watchdog.ProjectActivePlanState(record, plan, { status = "active", pausedForCombat = false, updatedAt = at })
+            end
+        end
+    end
 end
 
 function Service.Report(planID, stepID, outcome, at)
     local plan = Service.ByID[Internal.Key(planID)]
     local step = plan and Plan.Current(plan) or nil
-    local changed
-    local reason
     if not plan then return false, "plan_not_found" end
-    if not step or tostring(step.id) ~= tostring(stepID or "") then
-        return false, "stale_plan_step"
-    end
+    if not step or tostring(step.id) ~= tostring(stepID or "") then return false, "stale_plan_step" end
     if plan.state ~= "RUNNING" then return false, "plan_not_running" end
-    changed, reason = applyOutcome(plan, step, outcome,
-        tonumber(at) or Internal.Now())
+    local ts = tonumber(at) or Internal.Now()
+    local changed, reason = applyOutcome(plan, step, outcome, ts)
     if not changed then return false, reason end
-    Internal.MarkDirty(plan)
+    local record = Internal.MarkDirty(plan)
+    Watchdog.ProjectActivePlanState(record, plan, { updatedAt = ts })
     Internal.Emit("SEMANTIC_ACTION_PLAN_STEP_CHANGED", plan, "reported")
     if Internal.Terminal(plan) then
-        notifyTaskResult(
-            plan,
-            plan.state == "COMPLETED" and "completed" or "failed",
-            plan.state == "COMPLETED",
-            step.diagnostics and step.diagnostics.reason
-                or plan.failureReason
-        )
-    elseif Plan.Current(plan)
-        and Plan.Current(plan).state == "BLOCKED"
-    then
-        local current = Plan.Current(plan)
-        notifyTaskResult(plan, "blocked", false,
-            current.diagnostics and current.diagnostics.reason)
-    end
-    if Internal.Terminal(plan) then
+        Watchdog.Clear(plan.planID)
+        notifyTaskResult(plan, plan.state == "COMPLETED" and "completed" or "failed",
+            plan.state == "COMPLETED", step.diagnostics and step.diagnostics.reason or plan.failureReason)
         Service.ClearRuntimeContext(plan.planID)
         Internal.RemoveActive(plan.planID)
+    elseif Plan.Current(plan) and Plan.Current(plan).state == "BLOCKED" then
+        local current = Plan.Current(plan)
+        notifyTaskResult(plan, "blocked", false, current.diagnostics and current.diagnostics.reason)
     end
     return true, plan
 end
@@ -312,8 +195,10 @@ function Service.Pump(at, budget)
         Service.ReconcileIndex()
     end
 
-    local maximum = math.max(1, math.floor(tonumber(budget)
-        or Service.MAX_ACTIVE_PLANS_PER_PUMP))
+    resumeCombatPausedPlans(at)
+
+    local defaultBudget = tonumber(Service.MAX_PLAN_STEPS_PER_TICK) or 4
+    local maximum = math.max(1, math.floor(tonumber(budget) or defaultBudget))
     local snapshotCount = math.min(#Service.Active, maximum)
     local processed = 0
     for _ = 1, snapshotCount do
@@ -321,59 +206,76 @@ function Service.Pump(at, budget)
         Service.ActiveCursor = (Service.ActiveCursor % #Service.Active) + 1
         local planID = Service.Active[Service.ActiveCursor]
         local plan = Service.ByID[planID]
-        local record = plan and PNC.Registry and PNC.Registry.Get
-            and PNC.Registry.Get(plan.npcID) or nil
+        local record = plan and PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(plan.npcID) or nil
         if not plan then
             Internal.RemoveActive(planID)
         elseif Internal.Terminal(plan) then
+            Watchdog.Clear(plan.planID)
             Service.ClearRuntimeContext(plan.planID)
             Internal.RemoveActive(plan.planID)
         elseif not record or record.alive == false then
-            local changed = Plan.Fail(plan, "npc_unavailable", at)
-            if changed then
+            if failProvider(plan, "npc_unavailable", at) then
                 Internal.MarkDirty(plan)
-                traceProgress(plan, "semantic.action_plan.progress",
-                    "npc_unavailable")
+                traceProgress(plan, "semantic.action_plan.progress", "npc_unavailable")
                 notifyTaskResult(plan, "failed", false, "npc_unavailable")
             end
+            Watchdog.Clear(plan.planID)
             Service.ClearRuntimeContext(plan.planID)
             Internal.RemoveActive(plan.planID)
-        elseif ActorControl and ActorControl.IsPuppetOwned
-            and ActorControl.IsPuppetOwned(record)
-        then
-            -- Keep the durable plan and its provider context intact while
-            -- Puppet Opera temporarily owns the live actor. Its normal
-            -- executor will resume after the presentation lease is released.
+        elseif ActorControl and ActorControl.IsPuppetOwned and ActorControl.IsPuppetOwned(record) then
+            -- Wait while Puppet Opera owns live presentation.
+        elseif Watchdog.IsInCombat(record, at) and plan.interruptPolicy ~= "IGNORE" then
+            if Service.Pause(plan.npcID, "combat_interrupt") then
+                plan.metadata = type(plan.metadata) == "table" and plan.metadata or {}
+                plan.metadata.pausedForCombat, plan.metadata.pauseReason = true, "combat_interrupt"
+                if not Service.PausedByCombat[plan.planID] then
+                    Service.PausedByCombat[plan.planID] = plan.npcID
+                    Service.PausedByCombatOrder[#Service.PausedByCombatOrder + 1] = plan.planID
+                end
+                Watchdog.CheckStall(plan.planID, nil, record.x, record.y, at, true)
+                Watchdog.ProjectActivePlanState(record, plan, { status = "paused", pausedForCombat = true, pauseReason = "combat_interrupt", updatedAt = at })
+            end
+            processed = processed + 1
         else
-            local changed = processPlan(plan, record, at)
+            local step = Plan.Current(plan)
+            local stalled = false
+            if step and Watchdog.IsStallTrackedAction(step.action)
+                and (step.state == "TRAVEL" or step.state == "EXECUTING" or step.state == "ASSIGNED")
+            then
+                local rtCtx = Service.GetRuntimeContext(plan.planID)
+                local body = rtCtx and rtCtx.body or nil
+                local cx = (body and body.getX and tonumber(body:getX())) or tonumber(record.x) or 0
+                local cy = (body and body.getY and tonumber(body:getY())) or tonumber(record.y) or 0
+                stalled = Watchdog.CheckStall(plan.planID, tostring(step.id or plan.currentStep), cx, cy, at, false)
+            end
+            local changed
+            if stalled then
+                Watchdog.Clear(plan.planID)
+                changed = (step.onFailure == "CONTINUE" and plan.currentStep < #plan.steps)
+                    and recordSoftFailureAndAdvance(plan, step, "movement_stalled", at)
+                    or failProvider(plan, "movement_stalled", at)
+            else
+                changed = processPlan(plan, record, at)
+            end
             if changed then
                 Internal.MarkDirty(plan)
-                Internal.Emit("SEMANTIC_ACTION_PLAN_STEP_CHANGED",
-                    plan, "pump")
-                traceProgress(plan, "semantic.action_plan.progress", "pump")
+                Watchdog.ProjectActivePlanState(record, plan, {
+                    status = stalled and Internal.Terminal(plan) and "stalled" or nil,
+                    stopReason = stalled and "movement_stalled" or nil, updatedAt = at,
+                })
+                Internal.Emit("SEMANTIC_ACTION_PLAN_STEP_CHANGED", plan, stalled and "stall" or "pump")
+                traceProgress(plan, "semantic.action_plan.progress", stalled and "stall" or "pump")
                 local current = Plan.Current(plan)
-                local diagnostics = current and current.diagnostics or nil
                 local blocked = current and current.state == "BLOCKED"
                 if Internal.Terminal(plan) or blocked then
-                    notifyTaskResult(
-                        plan,
-                        Internal.Terminal(plan) and plan.state == "COMPLETED"
-                            and "completed"
-                            or Internal.Terminal(plan) and "failed"
-                            or "blocked",
-                        plan.state == "COMPLETED",
-                        diagnostics and diagnostics.reason
-                    )
+                    notifyTaskResult(plan,
+                        Internal.Terminal(plan) and plan.state == "COMPLETED" and "completed"
+                            or Internal.Terminal(plan) and "failed" or "blocked",
+                        plan.state == "COMPLETED", current and current.diagnostics and current.diagnostics.reason or plan.failureReason)
                 end
             end
-            if Internal.Terminal(plan)
-                or (Plan.Current(plan)
-                    and (Plan.Current(plan).state == "BLOCKED"
-                        or Plan.Current(plan).state == "PAUSED"))
-            then
-                if Internal.Terminal(plan) then
-                    Service.ClearRuntimeContext(plan.planID)
-                end
+            if Internal.Terminal(plan) or (Plan.Current(plan) and (Plan.Current(plan).state == "BLOCKED" or Plan.Current(plan).state == "PAUSED")) then
+                if Internal.Terminal(plan) then Watchdog.Clear(plan.planID); Service.ClearRuntimeContext(plan.planID) end
                 Internal.RemoveActive(plan.planID)
             end
             processed = processed + 1

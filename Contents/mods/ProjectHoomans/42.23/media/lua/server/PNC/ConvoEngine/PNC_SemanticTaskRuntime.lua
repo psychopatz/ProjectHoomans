@@ -50,8 +50,12 @@ require "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanPathProvider_
 
 if Provider.Service and type(Provider.Service.RegisterProvider) == "function" then
     Provider.Service.RegisterProvider("MOVE_TO", Provider)
+    Provider.Service.RegisterProvider("MOVE", Provider)
 end
-require "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanWaitProvider"
+local WaitProvider = require "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanWaitProvider"
+if Provider.Service and type(Provider.Service.RegisterProvider) == "function" and type(WaitProvider) == "table" then
+    Provider.Service.RegisterProvider("HOLD", WaitProvider)
+end
 require "PNC/ConvoEngine/ActionPlanProviders/PNC_SemanticActionPlanCampProvider"
 require "PNC/ConvoEngine/PNC_SemanticTaskRequestService"
 require "PNC/ConvoEngine/PNC_SemanticActionPlanTaskHandler"

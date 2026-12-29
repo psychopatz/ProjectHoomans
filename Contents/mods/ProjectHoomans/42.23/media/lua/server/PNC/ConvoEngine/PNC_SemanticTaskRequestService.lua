@@ -156,6 +156,17 @@ local function yieldConversationHoldForOrder(npcID, reason)
 end
 
 local function tryBehaviorScriptFallback(normalizedRequest, context)
+    local scriptHandler = Service.GetHandler("BEHAVIOR_SCRIPT")
+    if scriptHandler and type(scriptHandler.Submit) == "function" then
+        local ok, res = pcall(scriptHandler.Submit, normalizedRequest, context)
+        if ok and type(res) == "table" and (res.accepted == true or res.status == "refused") then
+            if res.accepted == true then
+                yieldConversationHoldForOrder(requestNPCID(normalizedRequest, context), "behavior_script_started")
+            end
+            res.request = res.request or normalizedRequest
+            return res
+        end
+    end
     local rawText = tostring(normalizedRequest.rawText or normalizedRequest.normalizedText or "")
     if rawText == "" then return nil end
     local engine = PNC.ConvoEngine
@@ -170,33 +181,18 @@ local function tryBehaviorScriptFallback(normalizedRequest, context)
     local record = PNC.Registry and PNC.Registry.Get and PNC.Registry.Get(npcID) or nil
     if not record then return nil end
     local body = PNC.Registry and PNC.Registry.GetLiveZombie and PNC.Registry.GetLiveZombie(npcID) or nil
-
-    local plan = compiler.CompileFromText(rawText, record, context.player, {
-        cell = context.cell,
-    })
+    local plan = compiler.CompileFromText(rawText, record, context.player, { cell = context.cell })
     if not plan then return nil end
-    local started, startReason, info = runner.Start(record, body, plan, context.player, nil, {
-        resolveOnly = true,
-    })
+    local started, startReason, info = runner.Start(record, body, plan, context.player, nil, { resolveOnly = true })
     if not started then return nil end
     yieldConversationHoldForOrder(npcID, "behavior_script_started")
     local spoken = info and info.spokenText or nil
     return {
-        accepted = true,
-        status = "accepted",
-        action = normalizedRequest.action,
-        npcID = npcID,
-        planID = info and info.planId or ("bscript:" .. tostring(npcID)),
-        reason = startReason,
-        summary = info and info.summary or nil,
-        spokenText = spoken,
-        response = spoken and {
-            text = spoken,
-            fallback = spoken,
-            templateID = "semantic.command.ack.ack_script_plan",
-        } or nil,
-        handledByBehaviorScript = true,
-        request = normalizedRequest,
+        accepted = true, status = "accepted", action = normalizedRequest.action,
+        npcID = npcID, planID = info and info.planId or ("bscript:" .. tostring(npcID)),
+        reason = startReason, summary = info and info.summary or nil, spokenText = spoken,
+        response = spoken and { text = spoken, fallback = spoken, templateID = "semantic.command.ack.ack_script_plan" } or nil,
+        handledByBehaviorScript = true, request = normalizedRequest,
     }
 end
 
