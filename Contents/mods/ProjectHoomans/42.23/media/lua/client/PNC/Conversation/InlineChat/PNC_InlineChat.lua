@@ -50,20 +50,6 @@ local function resolveRowLabel(row)
     return tostring(raw or "")
 end
 
-local function isPrebuiltRootRow(row)
-    local frame = type(row) == "table" and (row.frame or (row.source and row.source.semanticFrame)) or nil
-    local kind = tostring(frame and frame.kind or "")
-    local route = tostring(frame and frame.route or "")
-    local id = tostring(row and row.id or "")
-    if id == "view_dossier" or id == "show_debug_text" then return true end
-    if kind == "conversation_category" or route == "conversation_category" then return true end
-    if kind == "semantic_group" or kind == "semantic_back_navigation" then return true end
-    if kind == "conversation_root_choice" and id ~= "goodbye" and id ~= "ask_name" then
-        return true
-    end
-    return false
-end
-
 local function resolveRowTooltip(row)
     if type(row) ~= "table" then return nil end
     local raw = row.tooltip
@@ -80,13 +66,17 @@ end
 
 local function extractSemanticQuickReplies(view)
     if type(view) ~= "table" then return nil end
+    local TopicRegistry = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.TopicRegistry or nil
     local out = {}
     local seen = {}
     local function push(row)
         if #out >= 6 or type(row) ~= "table" then return end
-        if isPrebuiltRootRow(row) then return end
         local frame = row.frame or (row.source and row.source.semanticFrame) or nil
         local id = tostring(row.id or (frame and frame.candidateID) or ("reply_" .. tostring(#out + 1)))
+        if id == "dossier" or id == "view_dossier" or id == "show_debug_text" then return end
+        local kind = tostring(frame and frame.kind or "")
+        if kind == "semantic_group" or kind == "semantic_back_navigation" then return end
         if seen[id] then return end
         local lbl = resolveRowLabel(row)
         if lbl == "" then return end
@@ -106,6 +96,11 @@ local function extractSemanticQuickReplies(view)
     end
     if type(view.semanticSuggestionRows) == "table" and #view.semanticSuggestionRows > 0 then
         for _, row in ipairs(view.semanticSuggestionRows) do push(row) end
+    end
+    if #out == 0 and TopicRegistry and type(TopicRegistry.ProjectShortcuts) == "function" then
+        local ctx = (view.spec and type(view.spec.context) == "table") and view.spec.context or {}
+        local projected = TopicRegistry.ProjectShortcuts(ctx, { surface = "inline", maxChoices = 6 })
+        for i = 1, #projected do push(projected[i]) end
     end
     if #out == 0 and type(view.semanticSuggestions) == "table" then
         local proj = view.semanticSuggestions

@@ -38,7 +38,10 @@ function Pump.attach(Beats, deps)
         local m = {}
         local cdBlocked = audit and {} or nil
         local silenced = false
-        for _, h in pairs(hooks) do
+        local coreBeatReg = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.EventBeatRegistry or nil
+        local function considerHook(h)
+            if type(h) ~= "table" or type(h.eventTypes) ~= "table" then return end
             if h.eventTypes[eventName] or h.eventTypes["*"] then
                 if ambientOff and (tonumber(h.priority) or 50) < Beats.URGENT_PRIORITY and payload.forceProbe ~= true then
                     silenced = true
@@ -50,6 +53,24 @@ function Pump.attach(Beats, deps)
                         cdBlocked[#cdBlocked + 1] = tostring(h.id) .. ":" .. tostring(math.floor(untilAt - now)) .. "ms"
                     end
                 end
+            end
+        end
+        local seenHook = {}
+        if coreBeatReg and type(coreBeatReg.List) == "function" then
+            local coreHooks = coreBeatReg.List()
+            if type(coreHooks) == "table" then
+                for ci = 1, #coreHooks do
+                    local h = coreHooks[ci]
+                    if type(h) == "table" and type(h.eventTypes) == "table" then
+                        if h.id then seenHook[h.id] = true end
+                        considerHook(h)
+                    end
+                end
+            end
+        end
+        for _, h in pairs(hooks) do
+            if not (h and h.id and seenHook[h.id]) then
+                considerHook(h)
             end
         end
         if #m == 0 then

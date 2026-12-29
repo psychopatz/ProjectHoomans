@@ -74,5 +74,5 @@ require "PNC/ConvoEngine/PNC_SemanticDialogueBeats"
 require "PNC/ConvoEngine/PNC_ConvoSessionService"
 require "PNC/Social/PNC_SocialWitnessService"
 require "PNC/ConvoEngine/Social/PNC_JointSceneLeaseService"
-require "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector"
+-- PNC_DialogueMicroBeatDirector retired; street acts use DialogueBeats + Dialogue pools.
 require "PNC/ConvoEngine/Social/PNC_StreetInteractionService"

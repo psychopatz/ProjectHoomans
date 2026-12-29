@@ -321,8 +321,7 @@ function H.FinishTick(now)
             end
         end
     end
-    safeOptional("server_finish.dialogue_timeouts", PNC.DialogueMicroBeatDirector,
-        "SweepTimeouts", nil, now)
+    -- PNC_DialogueMicroBeatDirector retired; DialogueBeats handles paced timeouts.
     safeOptional("server_finish.joint_scene_leases", PNC.JointSceneLease,
         "SweepExpired", nil, now)
     safeOptional(

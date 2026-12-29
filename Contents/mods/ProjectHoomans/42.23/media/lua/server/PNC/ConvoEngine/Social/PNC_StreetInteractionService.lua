@@ -234,48 +234,30 @@ function Service.HandleStreetAct(sourceOrId, targetNpcOrId, rawAct, opts)
         end
     end
 
-    -- 3. Deterministic 5-stage Micro-Beat DialogueDirector
+    -- 3. Resolve spoken reply from unified pure-data Dialogue pool via SpeechTransport / DialogueBeats
     local scene = nil
-    local director = PNC.DialogueMicroBeatDirector
-    if director then
-        local existing = director.GetActorTelemetry and director.GetActorTelemetry(target.id) or nil
-        if existing and not existing.closed and type(director.Advance) == "function" then
-            local advOk, advScene = director.Advance(existing.sceneId, {
-                act = act,
-                intent = spec.intent,
-                speechAct = spec.speechAct,
-                actorId = source.id,
-                targetId = tostring(target.id),
-                sourceIsPlayer = source.isPlayer,
-                surfaceRephraser = opts.surfaceRephraser,
-            }, current)
-            if advOk then scene = advScene end
-        elseif type(director.StartScene) == "function" then
-            local participants = opts.participants or collectListeners(source, target, opts.maxParticipants)
-            local stOk, started = director.StartScene({
-                act = act,
-                intent = spec.intent,
-                speechAct = spec.speechAct,
-                speakerId = source.id,
-                responderId = tostring(target.id),
-                participants = participants,
-                sourceIsPlayer = source.isPlayer,
-                firstContact = opts.firstContact == true,
-                initialTension = agResult and agResult.score or (act == "ANTAGONIZE" and 25 or 10),
-                maxTurns = opts.maxTurns or 4,
-                waitTimeoutMs = opts.waitTimeoutMs,
-                surfaceRephraser = opts.surfaceRephraser,
-            }, current)
-            if stOk then scene = started end
+    local lowerAct = string.lower(act)
+    local dlg = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.Dialogue or nil
+    local utteranceText = nil
+    local poolID = (act == "ANTAGONIZE" and "ph.street.antagonize")
+        or (act == "DEFUSE" and "ph.street.defuse")
+        or "ph.street.greet"
+    if dlg and type(dlg.Select) == "function" then
+        pcall(require, "PNC/Dialogue/Social/street_interactions")
+        local okLine, line = pcall(dlg.Select, poolID, {
+            actorID = tostring(target.id),
+            streetAct = act,
+            feelingFamily = (agResult and agResult.stage == "hostile") and "aversive" or "baseline",
+        })
+        if okLine and type(line) == "string" and line ~= "" then
+            utteranceText = line
         end
     end
 
     -- 3b. Deliver real spoken Dialogue reply through unified SpeechTransport
     local deliveredCount = 0
-    local utteranceText = scene and (scene.lastUtterance or scene.utteranceText) or nil
     local Transport = PNC.ConvoEngine and PNC.ConvoEngine.SpeechTransport or nil
     if Transport and type(Transport.Deliver) == "function" then
-        local lowerAct = string.lower(act)
         if type(utteranceText) ~= "string" or utteranceText == "" or utteranceText == act then
             if type(Transport.ResolveLine) == "function" then
                 utteranceText = Transport.ResolveLine(target, {
@@ -288,7 +270,7 @@ function Service.HandleStreetAct(sourceOrId, targetNpcOrId, rawAct, opts)
                     addressee = source.record,
                     context = {
                         streetAct = act,
-                        tension = scene and scene.tension or nil,
+                        tension = agResult and agResult.score or nil,
                         firstContact = opts.firstContact == true,
                     },
                 })

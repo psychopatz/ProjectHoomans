@@ -57,7 +57,7 @@ function RootChoices.Register(options)
             choice = {
                 id = "ceasefire",
                 kind = "ceasefire",
-                variant = "warn",
+                variant = "warning",
                 label = "[Calm] Hold fire, let's talk.",
                 utterance = "Hold fire, let's talk.",
                 order = 10,
@@ -247,7 +247,7 @@ function RootChoices.Register(options)
             choice = {
                 id = "view_dossier",
                 kind = "ui_utility",
-                label = "View Dossier",
+                label = "Dossier",
                 order = 55,
                 log = false,
                 next = "greeting",
@@ -292,7 +292,7 @@ function RootChoices.Register(options)
             choice = {
                 id = "story_bond_checkin",
                 kind = "story_open",
-                variant = "story",
+                variant = "primary",
                 label = "How are you holding up, really?",
                 utterance = "How are you holding up, really?",
                 order = 60,
@@ -345,7 +345,7 @@ function RootChoices.Register(options)
             choice = {
                 id = "story_road_news",
                 kind = "story_open",
-                variant = "story",
+                variant = "primary",
                 label = "Heard any word from the roads lately?",
                 utterance = "Heard any word from the roads lately?",
                 order = 65,

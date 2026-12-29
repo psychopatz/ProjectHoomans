@@ -332,6 +332,6 @@ end
 
 Internal.ResolveProjectionText = resolveProjectionText
 end
-require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Blocks_Graph"
+-- Graph projection retired (0 external callers).
 
 return Composer

@@ -72,8 +72,6 @@ end
 
 local ContextProjection = require
     "PNC/ConvoEngine/Dialogue/Input_ContextProjection"
-local SemanticHubPresentationState = require
-    "PNC/ConvoEngine/Dialogue/HubPresentationState"
 local SocialFeatures = require "PNC/ConvoEngine/Social/Features"
 local Requests = require "PNC/ConvoEngine/Dialogue/Input_Requests"
 local RouterLifecycle = require
@@ -96,9 +94,8 @@ Internal.LLMEnabled = ContextProjection.LLMEnabled
 Internal.ProviderStatus = function()
     return ContextProjection.ProviderStatus(Internal.LLMEnabled)
 end
-Internal.SemanticHubPresentationState = SemanticHubPresentationState
-Internal.AttachSemanticHubPresentation = function(context, view)
-    return SemanticHubPresentationState.AttachContext(context, view)
+Internal.AttachSemanticHubPresentation = function(context, _view)
+    return context
 end
 Internal.ShallowContext = function(view)
     local output = ContextProjection.Build(view, Internal.ProviderStatus)
