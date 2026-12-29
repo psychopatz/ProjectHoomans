@@ -40,6 +40,14 @@ T.suite("semantics_convo_engine.k3_ph_actions", function()
             rec = { inventory = { ammoCount = 0, primaryWeapon = "none" } },
         })
         T.truthy(type(unarmedReply) == "string" and unarmedReply ~= "Hard to say right now." and string.find(unarmedReply, "firearm", 1, true) ~= nil, "unarmed ammo reply grounded")
+
+        -- Verify TurnPipeline affective & survival-affordance fallback stays grounded in PH context
+        local postBleed = Pipeline.PostDecision("I'm bleeding bad", { confidence = 0 }, { branch = "ASK_CLARIFICATION" }, nil, { stance = "positive" }, "Speak plain.")
+        T.truthy(postBleed and postBleed.fallbackResult and postBleed.fallbackResult.need == "bandage", "PH bleeding symptom triggers bandage affordance")
+        local postGrief = Pipeline.PostDecision("Everything we worked for is gone and I'm sick of burying friends.", { confidence = 0 }, { branch = "ASK_CLARIFICATION" }, nil, { stance = "positive" }, "Speak plain.")
+        T.truthy(postGrief and postGrief.fallbackResult and postGrief.fallbackResult.affectKind == "grief", "PH unseen grief triggers affective fallback")
+        local postOOD = Pipeline.PostDecision("What's my bank balance?", { confidence = 0 }, { branch = "ASK_CLARIFICATION" }, nil, { stance = "positive" }, "Speak plain.")
+        T.equal(postOOD.fallbackResult, nil, "PH bank balance question stays guarded OOD")
     end)
 end)
 
