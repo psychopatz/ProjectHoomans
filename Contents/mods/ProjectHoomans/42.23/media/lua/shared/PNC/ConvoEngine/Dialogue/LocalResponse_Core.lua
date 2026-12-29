@@ -14,17 +14,10 @@ Response.Internal = Response.Internal or {}
 
 require "PNC/ConvoEngine/Dialogue/LocalResponse_SelectorContext"
 
-local Catalog = PNC.ConvoEngine.ResponseCatalog
-if type(Catalog) ~= "table" then
-    local loaded = require
-        "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-    Catalog = type(loaded) == "table" and loaded or nil
-end
-local Lexicon = PNC.ConvoEngine.Lexicon
-if type(Lexicon) ~= "table" then
-    local loaded = require "PNC/ConvoEngine/Lexicon"
-    Lexicon = type(loaded) == "table" and loaded or nil
-end
+local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
+if type(Catalog) ~= "table" then Catalog = PNC.ConvoEngine.ResponseCatalog end
+local Lexicon = require "PNC/ConvoEngine/Lexicon"
+if type(Lexicon) ~= "table" then Lexicon = PNC.ConvoEngine.Lexicon end
 
 local function identityKnown(context)
     context = type(context) == "table" and context or {}
@@ -114,11 +107,20 @@ local selectorContext = Response.Internal.SelectorContext
 local function catalogResponse(poolID, ir, state, context, args)
     if not Catalog or type(Catalog.Select) ~= "function" then return nil end
     local selCtx = selectorContext(ir, state, context)
+    selCtx.tokens = type(selCtx.tokens) == "table" and selCtx.tokens or {}
     if type(args) == "table" then
-        selCtx.tokens = type(selCtx.tokens) == "table" and selCtx.tokens or {}
         for k, v in pairs(args) do
             if selCtx.tokens[k] == nil then selCtx.tokens[k] = v end
         end
+    end
+    local epiRef = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.EpistemicReference or nil
+    if not epiRef then
+        local okER, modER = pcall(require, "PsychopatzCore/ConvoEngine/EpistemicReference")
+        if okER and type(modER) == "table" then epiRef = modER end
+    end
+    if epiRef and type(epiRef.HydrateTurnTokens) == "function" then
+        epiRef.HydrateTurnTokens(selCtx, selCtx.tokens)
     end
     local salt = tostring(state and state.sequence or 0) .. ":"
         .. tostring(ir and ir.rawText or "")
@@ -140,7 +142,7 @@ local function catalogResponse(poolID, ir, state, context, args)
     if type(fallback) == "string" and string.find(fallback, "{", 1, true)
         and Lexicon and type(Lexicon.Expand) == "function"
     then
-        fallback = Lexicon.Expand(fallback, selCtx, args, { salt = salt })
+        fallback = Lexicon.Expand(fallback, selCtx, selCtx.tokens, { salt = salt })
     end
     local plan
     if type(selected.plan) == "table"

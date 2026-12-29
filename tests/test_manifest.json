@@ -139,6 +139,7 @@
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+      "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
@@ -416,6 +417,7 @@
     ],
     "ConvoSessionMemory": [
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
+      "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
     ],
     "ConvoSessionNLP": [
@@ -436,6 +438,7 @@
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+      "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "DialogueFlow": [
@@ -586,6 +589,9 @@
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
       "tests/domains/health_medical/health_medical_charlie_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
+    ],
+    "LocalResponse_Core": [
+      "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua"
     ],
     "LocalResponse_Questions_Observations": [
       "tests/domains/presence_body/presence_body_charlie_test.lua"
@@ -3213,6 +3219,7 @@
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/profanity_lexicon_routing_test.lua",
+      "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
@@ -7397,6 +7404,13 @@
         "file": "tests/domains/presence_body/presence_body_delta_test.lua",
         "start": 2227,
         "end": 2300
+      }
+    ],
+    "local_response_hydrates_pronouns_vocative_and_gist_tokens": [
+      {
+        "file": "tests/domains/semantics_convo_engine/pronouns_vocative_and_cadence_test.lua",
+        "start": 6,
+        "end": 59
       }
     ],
     "lumber_behavior": [
