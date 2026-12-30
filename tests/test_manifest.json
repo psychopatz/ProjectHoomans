@@ -9,7 +9,8 @@
     "abstract_world_travel": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
-      "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua"
+      "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua"
     ],
     "animation_choreography": [
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
@@ -994,7 +995,8 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
     "PNC_CommunitySustainabilityService": [
-      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua"
     ],
     "PNC_CommunityTypes": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
@@ -1175,6 +1177,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_FactionArchetypes": [
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
@@ -1259,6 +1262,9 @@
     ],
     "PNC_InteriorSlotAnalyzer": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+    ],
+    "PNC_Inventory": [
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua"
     ],
     "PNC_InventoryRepository": [
       "tests/domains/presence_body/presence_body_bravo_test.lua"
@@ -1935,6 +1941,9 @@
     "PNC_SettlementGenerator_Commit": [
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
     ],
+    "PNC_SettlementInteractionService": [
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua"
+    ],
     "PNC_SettlementLayoutOverlay": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
@@ -2304,6 +2313,7 @@
     ],
     "PsychopatzActors": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
       "tests/domains/companion_orders/starting_companion_budget_and_traits_test.lua",
       "tests/domains/compatibility_integrations/compatibility_integrations_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_alpha_test.lua",
@@ -2469,6 +2479,7 @@
       "tests/domains/tasking_work/tasking_work_bravo_test.lua"
     ],
     "PsychopatzLoadoutBuiltins": [
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
       "tests/domains/companion_orders/starting_companion_budget_and_traits_test.lua"
     ],
     "PsychopatzLoadoutPools": [
@@ -2661,6 +2672,7 @@
     ],
     "PsychopatzSurvivorWorld": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
@@ -3236,6 +3248,7 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
+      "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
@@ -3714,6 +3727,13 @@
         "end": 321
       }
     ],
+    "EntityWealth organic growth recruits booming AI settlement and contracts distressed one": [
+      {
+        "file": "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
+        "start": 106,
+        "end": 136
+      }
+    ],
     "H1 standing shove vs ground stomp: standing shove deals 0 lethal HP, ground stomp caps at 6..12 HP": [
       {
         "file": "tests/domains/health_medical/shove_wounds_and_vitality_test.lua",
@@ -3775,6 +3795,13 @@
         "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
         "start": 216,
         "end": 408
+      }
+    ],
+    "PNC_Inventory_Templates forwards live community EntityWealth prosperity to ResolvePlan": [
+      {
+        "file": "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
+        "start": 138,
+        "end": 166
       }
     ],
     "about_you_familiarity_gate_fresh_first_time_repeat_and_no_nickname": [
@@ -4132,6 +4159,13 @@
         "file": "tests/domains/combat/combat_smart_kiting_test.lua",
         "start": 304,
         "end": 364
+      }
+    ],
+    "archetype-weighted 6-resource scavenge deposit replaces flat supplies split": [
+      {
+        "file": "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
+        "start": 60,
+        "end": 104
       }
     ],
     "assisted_medical_care_and_dirty_bandage": [
@@ -6280,7 +6314,7 @@
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
         "start": 686,
-        "end": 842
+        "end": 843
       }
     ],
     "equipment_debug": [
@@ -6314,8 +6348,8 @@
     "event_bus": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 844,
-        "end": 872
+        "start": 845,
+        "end": 873
       }
     ],
     "facility_activity_ownership": [
@@ -6531,15 +6565,15 @@
     "fake_locomotion_stall": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 874,
-        "end": 1022
+        "start": 875,
+        "end": 1023
       }
     ],
     "family_appearance": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 1024,
-        "end": 1089
+        "start": 1025,
+        "end": 1090
       }
     ],
     "farewell_strictly_pinned_last_whats_up_hooks_and_empty_hub_auto_exit": [
@@ -6587,8 +6621,8 @@
     "fence_interaction": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 1091,
-        "end": 1339
+        "start": 1092,
+        "end": 1340
       }
     ],
     "final_kill_beat": [
@@ -6706,8 +6740,8 @@
     "flow_preflight": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 1341,
-        "end": 1372
+        "start": 1342,
+        "end": 1373
       }
     ],
     "follow_formation_cache": [
@@ -6832,8 +6866,8 @@
     "gift_foundation": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 1374,
-        "end": 1574
+        "start": 1375,
+        "end": 1575
       }
     ],
     "go_home_reload_and_world_item_race": [
@@ -6846,8 +6880,8 @@
     "grid_region_selector_preview": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 1576,
-        "end": 1673
+        "start": 1577,
+        "end": 1674
       }
     ],
     "grounded_personal_dialogue_b6": [
@@ -6909,8 +6943,8 @@
     "helicopter_epistemic": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 1675,
-        "end": 1834
+        "start": 1676,
+        "end": 1835
       }
     ],
     "hit_event_wound_type": [
@@ -6951,22 +6985,22 @@
     "husk_late_restore": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 1836,
-        "end": 2132
+        "start": 1837,
+        "end": 2133
       }
     ],
     "husk_ledger": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 2134,
-        "end": 2390
+        "start": 2135,
+        "end": 2391
       }
     ],
     "husk_lifecycle_end_to_end": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 2392,
-        "end": 2640
+        "start": 2393,
+        "end": 2641
       }
     ],
     "husk_population_identity": [
@@ -6979,15 +7013,15 @@
     "husk_reaper": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 2642,
-        "end": 3056
+        "start": 2643,
+        "end": 3057
       }
     ],
     "identity_deterministic_name": [
       {
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
-        "start": 3058,
-        "end": 3120
+        "start": 3059,
+        "end": 3121
       }
     ],
     "identity_metadata_only": [
@@ -7526,7 +7560,7 @@
       {
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
         "start": 3547,
-        "end": 3658
+        "end": 3660
       }
     ],
     "llm_closed_ui_delivery": [
@@ -7868,22 +7902,22 @@
     "mobile_ambient": [
       {
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
-        "start": 3660,
-        "end": 4028
+        "start": 3662,
+        "end": 4030
       }
     ],
     "mobile_canonical_member_preset": [
       {
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
-        "start": 4030,
-        "end": 4057
+        "start": 4032,
+        "end": 4059
       }
     ],
     "mobile_debug_model": [
       {
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
-        "start": 4059,
-        "end": 4125
+        "start": 4061,
+        "end": 4127
       }
     ],
     "mobile_departure": [
@@ -11153,6 +11187,13 @@
         "file": "tests/domains/presence_body/presence_body_india_test.lua",
         "start": 1208,
         "end": 1423
+      }
+    ],
+    "single-owner upkeep clock prevents double-drain and respects player-base immunity": [
+      {
+        "file": "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
+        "start": 22,
+        "end": 58
       }
     ],
     "sink_companion_context": [

@@ -27,6 +27,26 @@ local WorldEvents = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldEvents"
 local SettlementOps = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldSettlementOps"
+local RosterPool = require
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzRosterPool"
+local ScopedWorldEvents = require
+    "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
+
+local function accumulateCarriedYield(group, yieldTable)
+    if type(group) ~= "table" or type(yieldTable) ~= "table" then return 0 end
+    group.carriedYield = type(group.carriedYield) == "table" and group.carriedYield or {}
+    local added = 0
+    for i = 1, #RosterPool.RESOURCE_KEYS do
+        local key = RosterPool.RESOURCE_KEYS[i]
+        local amt = math.max(0, tonumber(yieldTable[key]) or 0)
+        if amt > 0 then
+            group.carriedYield[key] = (tonumber(group.carriedYield[key]) or 0) + amt
+            added = added + amt
+        end
+    end
+    group.carriedSupplies = (tonumber(group.carriedSupplies) or 0) + added
+    return added
+end
 
 
 function Traversal.Arrive(groupOrID, at)
@@ -102,11 +122,14 @@ function Traversal.Arrive(groupOrID, at)
     then
         ScavengeLedger.RecordScavenge(target.x, target.y, 0.50, at)
         if group.homeCommunityId or group.groupType == "SCAVENGER" then
-            group.carriedSupplies = (tonumber(group.carriedSupplies) or 0) + 18
+            local agg = ScopedWorldEvents and type(ScopedWorldEvents.AggregateEffects) == "function"
+                and ScopedWorldEvents.AggregateEffects({ factionID = group.factionId }, at) or nil
+            local scavYield = RosterPool.ComputeRunYield(group.memberIds, 18, agg and agg.effects or nil)
+            accumulateCarriedYield(group, scavYield)
         end
     end
     if group.homeCommunityId
-        and (tonumber(group.carriedSupplies) or 0) > 0
+        and (type(group.carriedYield) == "table" or (tonumber(group.carriedSupplies) or 0) > 0)
         and (target.type == "SETTLEMENT" or target.communityId == group.homeCommunityId)
         and PNC.CommunitySustainabilityService
         and type(PNC.CommunitySustainabilityService.DepositScavengerSupplies) == "function"

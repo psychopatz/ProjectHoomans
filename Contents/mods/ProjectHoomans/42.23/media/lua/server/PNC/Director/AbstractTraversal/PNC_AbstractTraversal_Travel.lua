@@ -26,6 +26,28 @@ local WorldEvents = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldEvents"
 local SettlementOps = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldSettlementOps"
+local RosterPool = require
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzRosterPool"
+local ResourceUpkeep = require
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldResourceUpkeep"
+local ScopedWorldEvents = require
+    "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
+
+local function addCarriedYield(group, yieldTable)
+    if type(group) ~= "table" or type(yieldTable) ~= "table" then return 0 end
+    group.carriedYield = type(group.carriedYield) == "table" and group.carriedYield or {}
+    local added = 0
+    for i = 1, #RosterPool.RESOURCE_KEYS do
+        local key = RosterPool.RESOURCE_KEYS[i]
+        local amt = math.max(0, tonumber(yieldTable[key]) or 0)
+        if amt > 0 then
+            group.carriedYield[key] = (tonumber(group.carriedYield[key]) or 0) + amt
+            added = added + amt
+        end
+    end
+    group.carriedSupplies = (tonumber(group.carriedSupplies) or 0) + added
+    return added
+end
 
 function Traversal.CalculateTravelHours(group, target)
     local dx, dy = target.x - group.location.x, target.y - group.location.y
@@ -177,13 +199,14 @@ function Traversal.ProcessEnRoutePitStop(group, at)
     then
         CorridorGraph.RecordTrafficHeat(wp.x, wp.y, 0.50, at)
     end
-    if type(group.resources) == "table" then
-        group.resources.food = math.min(100, (tonumber(group.resources.food) or 0) + 15)
-        group.resources.water = math.min(100, (tonumber(group.resources.water) or 0) + 15)
-        group.resources.supplies = math.min(100, (tonumber(group.resources.supplies) or 0) + 8)
-    end
+    local agg = ScopedWorldEvents and type(ScopedWorldEvents.AggregateEffects) == "function"
+        and ScopedWorldEvents.AggregateEffects({ factionID = group.factionId }, at) or nil
+    local effects = agg and agg.effects or nil
+    local pitYield = RosterPool.ComputeRunYield(group.memberIds, 24, effects)
+    ResourceUpkeep.ApplyYield(group, pitYield, false)
     if group.homeCommunityId or group.groupType == "SCAVENGER" then
-        group.carriedSupplies = (tonumber(group.carriedSupplies) or 0) + 12
+        local scavYield = RosterPool.ComputeRunYield(group.memberIds, 12, effects)
+        addCarriedYield(group, scavYield)
     end
     local gType = string.upper(tostring(group.groupType or ""))
     if (gType == "TRADER" or gType == "CARAVAN")

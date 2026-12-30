@@ -3624,10 +3624,12 @@ T.suite("abstract_world_travel.abstract_world_travel_alpha", function()
             List = function() return { commA } end,
         }
 
-        -- Scavenger returns home and deposits 20 carriedSupplies -> +12 food, +5 water, +3 supplies.
+        -- Scavenger returns home and deposits 20 carriedSupplies via Core RosterPool into 6 canonical buckets.
         local scavGroup = { id = "g_scav_1", homeCommunityId = commA.id, carriedSupplies = 20 }
         local depOk, depInfo = Sustainability.DepositScavengerSupplies(scavGroup, 10)
-        assert(depOk and depInfo.food == 22 and scavGroup.carriedSupplies == 0, "scavenger deposit failed")
+        assert(depOk and depInfo.food > 10 and depInfo.water > 10 and depInfo.deposited >= 19
+            and commA.resources.supplies == nil and scavGroup.carriedSupplies == 0,
+            "scavenger deposit failed")
 
         -- Drain food to 0 and advance 48+ starvation hours -> emergent collapse!
         commA.resources.food = 0

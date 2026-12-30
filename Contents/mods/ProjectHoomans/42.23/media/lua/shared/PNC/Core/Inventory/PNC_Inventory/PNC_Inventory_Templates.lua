@@ -37,6 +37,64 @@ local function coreArchetypes()
     return actors and actors.Archetypes or nil
 end
 
+local function resolveEntityWealth()
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    if sw and sw.EntityWealth then return sw.EntityWealth end
+    local ok, mod = pcall(require, "PsychopatzCore/World/SurvivorWorld/PsychopatzEntityWealth")
+    return ok and type(mod) == "table" and mod or nil
+end
+
+local function resolveLoadoutWorldContext(record, factionType)
+    local factionKitModifiers = nil
+    if factionType and PNC.FactionArchetypes and type(PNC.FactionArchetypes.Get) == "function" then
+        local profile = PNC.FactionArchetypes.Get(factionType)
+        if type(profile) == "table" and type(profile.kitModifiers) == "table" then
+            factionKitModifiers = profile.kitModifiers
+        end
+    end
+
+    if type(record) ~= "table" then
+        return nil, factionKitModifiers
+    end
+    if type(record.worldContext) == "table" then
+        return record.worldContext, factionKitModifiers
+    end
+
+    local aff = type(record.affiliation) == "table" and record.affiliation or nil
+    local commID = record.communityId or record.communityID
+        or (aff and (aff.communityId or aff.communityID))
+    local groupID = record.groupId or record.groupID
+        or (aff and (aff.groupId or aff.groupID))
+    local entity, kind = nil, nil
+    if commID and PNC.Communities and type(PNC.Communities.Get) == "function" then
+        entity = PNC.Communities.Get(commID)
+        kind = "community"
+    end
+    if not entity and groupID and PNC.AbstractGroups and type(PNC.AbstractGroups.Get) == "function" then
+        entity = PNC.AbstractGroups.Get(groupID)
+        kind = "group"
+    end
+    if type(entity) == "table" then
+        local EntityWealth = resolveEntityWealth()
+        if EntityWealth and type(EntityWealth.EvaluateSnapshot) == "function" then
+            local snap = EntityWealth.EvaluateSnapshot(kind, entity, {
+                isCommunity = kind == "community",
+                notify = false,
+            })
+            if type(snap) == "table" then
+                return {
+                    prosperity = snap.prosperity,
+                    prosperityBand = snap.band,
+                    wealthPoints = snap.totalWP,
+                }, factionKitModifiers
+            end
+        end
+    end
+    return nil, factionKitModifiers
+end
+
+Inventory.ResolveLoadoutWorldContext = resolveLoadoutWorldContext
+
 local function collectRecordTraits(record)
     if type(record) ~= "table" then return nil end
     local set = {}
@@ -224,6 +282,7 @@ function Internal.buildTemplateSnapshot(record, options)
 
     local corePlan = nil
     if reg and type(reg.ResolvePlan) == "function" then
+        local worldContext, factionKitModifiers = resolveLoadoutWorldContext(record, factionType)
         corePlan = reg:ResolvePlan(archetypeID, {
             actorId = record and record.id or nil,
             identitySeed = seed,
@@ -232,6 +291,8 @@ function Internal.buildTemplateSnapshot(record, options)
             appearance = appearance or (record and record.appearance),
             factionType = factionType,
             factionRole = factionRole,
+            factionKitModifiers = factionKitModifiers,
+            worldContext = worldContext,
             traits = collectRecordTraits(record),
             equipmentSpawnMode = record and record.equipmentSpawnMode or nil,
             skipArchetypeKit = shouldSkipArchetypeKit(record),

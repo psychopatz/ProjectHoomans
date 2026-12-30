@@ -17,6 +17,8 @@ local CorridorGraph = require
     "PsychopatzCore/World/SurvivorWorld/Traversal/PsychopatzSurvivorWorldCorridorGraph"
 local WorldEvents = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldEvents"
+local ResourceUpkeep = require
+    "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldResourceUpkeep"
 
 local function finite(value, fallback)
     value = tonumber(value)
@@ -69,17 +71,15 @@ local function syncHubDemand(community)
     then
         return
     end
-    local res = type(community.resources) == "table" and community.resources or {}
-    local food = finite(res.food, 0)
-    local water = finite(res.water, 0)
-    local foodRatio = math.max(0, math.min(1, food / 40.0))
-    local waterRatio = math.max(0, math.min(1, water / 40.0))
-    local demandLevel = (foodRatio <= 0.10 or waterRatio <= 0.10) and "critical"
-        or ((foodRatio < 0.30 or waterRatio < 0.30) and "shortage" or "normal")
+    local pressure = ResourceUpkeep.GetResourcePressure(community, true)
     CorridorGraph.UpdateSettlementState(community.id, {
-        foodRatio = foodRatio,
-        waterRatio = waterRatio,
-        demandLevel = demandLevel,
+        foodRatio = pressure.foodRatio,
+        waterRatio = pressure.waterRatio,
+        medicalRatio = pressure.medicalRatio,
+        ammoRatio = pressure.ammoRatio,
+        materialsRatio = pressure.materialsRatio,
+        weaponsRatio = pressure.weaponsRatio,
+        demandLevel = pressure.demandLevel,
     })
 end
 
@@ -155,6 +155,12 @@ function Service.OnGroupArriveAtSettlement(group, target, at)
                     .. " raid outcome: " .. tostring(report.outcome)
                     .. " (" .. tostring(stanceReason) .. ")",
                 tags = { raid_aftermath = true },
+                metadata = {
+                    outcome = report.outcome,
+                    stabilizedCasualties = report.stabilizedCasualties or 0,
+                    medicalSpent = report.medicalSpent or 0,
+                    ammoSpent = report.ammoSpent or 0,
+                },
             }, at)
         end
 
