@@ -42,8 +42,12 @@ function Client.SendScavengeRequest(action, payload)
     local args = Core.DeepCopy(payload or {})
     args.action = tostring(action or "")
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then return false, "network_unavailable" end
-        sendClientCommand(player, Const.MODULE, Const.CMD_SCAVENGE_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_SCAVENGE_REQUEST) then
+            return false, "network_unavailable"
+        end
+        transport.SendToAuthority(Const.MODULE, Const.CMD_SCAVENGE_REQUEST, args, player)
         return true, "request_sent"
     end
     local runtime = PNC.ScavengeRuntime

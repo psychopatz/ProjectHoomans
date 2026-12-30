@@ -369,11 +369,17 @@ function Farewell.Reset()
     return true
 end
 
-if Events and Events.OnTick and Events.OnTick.Add
-    and not Farewell.TickRegistered
-then
-    Events.OnTick.Add(function() Farewell.Pump() end)
-    Farewell.TickRegistered = true
+if not Farewell.TickRegistered then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.conversation_farewell", function() Farewell.Pump() end, { priority = 67 })
+        Farewell.TickRegistered = true
+    end
 end
 
 return Farewell

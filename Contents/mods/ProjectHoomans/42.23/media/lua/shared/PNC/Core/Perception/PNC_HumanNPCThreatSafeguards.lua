@@ -408,10 +408,13 @@ if Events and Events.OnPlayerUpdate then
     Events.OnPlayerUpdate.Add(Safeguards.OnPlayerUpdate)
 end
 local _thTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if not _thTickBus then
+    local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+    _thTickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+        or (ok and type(mod) == "table" and mod.TickBus) or nil
+end
 if _thTickBus and type(_thTickBus.Subscribe) == "function" then
     _thTickBus.Subscribe("pnc.threat_safeguards", Safeguards.OnTick, { priority = 46 })
-elseif Events and Events.OnTick then
-    Events.OnTick.Add(Safeguards.OnTick)
 end
 if Events and Events.OnResetLua then
     Events.OnResetLua.Add(Safeguards.OnResetLua)

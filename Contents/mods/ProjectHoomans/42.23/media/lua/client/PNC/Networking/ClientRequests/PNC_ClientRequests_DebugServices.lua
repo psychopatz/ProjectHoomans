@@ -22,9 +22,11 @@ function Client.RequestKnowledgeDebug(npcID, showTruth, descriptorID, profileReq
     }
     ClientState.lastKnowledgeDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_KNOWLEDGE_DEBUG_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_KNOWLEDGE_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_KNOWLEDGE_DEBUG_REQUEST, args, player)
             return true
         end
         return false, "player_unavailable"
@@ -77,9 +79,11 @@ function Client.RequestWorldKnowledgeDebug(actorID, factID, options)
     }
     ClientState.lastWorldKnowledgeDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_WORLD_KNOWLEDGE_DEBUG_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_WORLD_KNOWLEDGE_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_WORLD_KNOWLEDGE_DEBUG_REQUEST, args, player)
             return true, "sent"
         end
         return false, "player_unavailable"
@@ -110,10 +114,12 @@ function Client.RequestNeedsDebug(groupID, npcID)
     end
     ClientState.lastNeedsDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_NEEDS_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
                 Const.CMD_NEEDS_DEBUG_REQUEST,
-                { groupID = groupID, npcID = npcID })
+                { groupID = groupID, npcID = npcID }, player)
             return true
         end
         return false
@@ -144,9 +150,11 @@ function Client.RequestDirectorDebug(groupID, locationID, populationSectorID)
     end
     ClientState.lastDirectorDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_DIRECTOR_DEBUG_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_DIRECTOR_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_DIRECTOR_DEBUG_REQUEST, args, player)
             return true
         end
         return false
@@ -170,9 +178,11 @@ function Client.RequestSemanticSocialDebug()
     end
     ClientState.lastSemanticSocialDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_SEMANTIC_SOCIAL_DEBUG_REQUEST, {})
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_SEMANTIC_SOCIAL_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_SEMANTIC_SOCIAL_DEBUG_REQUEST, {}, player)
             return true, "sent"
         end
         return false, "player_unavailable"
@@ -201,9 +211,11 @@ function Client.RequestWorldEffectDebug(state, kind, limit)
     end
     ClientState.lastWorldEffectDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_WORLD_EFFECT_DEBUG_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_WORLD_EFFECT_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_WORLD_EFFECT_DEBUG_REQUEST, args, player)
             return true
         end
         return false
@@ -247,9 +259,11 @@ function Client.ForceReconcileLoadedWorldEffects(state, kind, limit)
     end
     ClientState.lastWorldEffectDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_WORLD_EFFECT_DEBUG_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_WORLD_EFFECT_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_WORLD_EFFECT_DEBUG_REQUEST, args, player)
             return true
         end
         return false
@@ -285,9 +299,11 @@ function Client.RequestUnifiedAIDebug(npcId)
     ClientState.lastUnifiedAIDebugRequestAt = Core.Now()
     local args = { npcId = npcId }
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_UNIFIED_AI_DEBUG_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_UNIFIED_AI_DEBUG_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_UNIFIED_AI_DEBUG_REQUEST, args, player)
             return true, "sent"
         end
         return false, "player_unavailable"

@@ -96,9 +96,17 @@ if not Tasking.TickHookRegistered then
             pump = function() Tasking.Commands.Pump() end,
         })
         Tasking.TickHookRegistered = true
-    elseif Events and Events.OnTick then
-        Events.OnTick.Add(function() Tasking.Commands.Pump() end)
-        Tasking.TickHookRegistered = true
+    else
+        local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not tickBus then
+            local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+            tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+                or (ok and type(mod) == "table" and mod.TickBus) or nil
+        end
+        if tickBus and type(tickBus.Subscribe) == "function" then
+            tickBus.Subscribe("pnc.server.tasking", function() Tasking.Commands.Pump() end, { priority = 115 })
+            Tasking.TickHookRegistered = true
+        end
     end
 end
 

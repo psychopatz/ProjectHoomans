@@ -157,6 +157,11 @@ end
 
 if Overlay.eventsInstalled ~= true then
     local _renderBus = PsychopatzCore and PsychopatzCore.RenderBus or nil
+    if not _renderBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        _renderBus = (PsychopatzCore and PsychopatzCore.RenderBus)
+            or (ok and type(mod) == "table" and mod.RenderBus) or nil
+    end
     if _renderBus and type(_renderBus.Subscribe) == "function" then
         _renderBus.Subscribe("pnc.settlement_layout_overlay", Overlay.Render, {
             priority = 55,
@@ -166,34 +171,17 @@ if Overlay.eventsInstalled ~= true then
         Events.OnPreUIDraw.Add(Overlay.Render)
     end
     local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not _tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        _tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
     if _tickBus and type(_tickBus.Subscribe) == "function" then
         _tickBus.Subscribe("pnc.settlement_layout_overlay_sync", Overlay.SyncFromClientState, { priority = 80 })
-    elseif Events and Events.OnTick then
-        Events.OnTick.Add(Overlay.SyncFromClientState)
     end
     if Events and Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(Overlay.Reset) end
     Overlay.eventsInstalled = true
 end
-end
-local Overlay = PNC.SettlementLayoutOverlay
-if Overlay.eventsInstalled ~= true then
-    local _renderBus = PsychopatzCore and PsychopatzCore.RenderBus or nil
-    if _renderBus and type(_renderBus.Subscribe) == "function" then
-        _renderBus.Subscribe("pnc.settlement_layout_overlay", Overlay.Render, {
-            priority = 55,
-            isActive = function() return Overlay.enabled == true end,
-        })
-    elseif Events and Events.OnPreUIDraw then
-        Events.OnPreUIDraw.Add(Overlay.Render)
-    end
-    local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
-    if _tickBus and type(_tickBus.Subscribe) == "function" then
-        _tickBus.Subscribe("pnc.settlement_layout_overlay_sync", Overlay.SyncFromClientState, { priority = 80 })
-    elseif Events and Events.OnTick then
-        Events.OnTick.Add(Overlay.SyncFromClientState)
-    end
-    if Events and Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(Overlay.Reset) end
-    Overlay.eventsInstalled = true
 end
 
-return Overlay
+return PNC.SettlementLayoutOverlay

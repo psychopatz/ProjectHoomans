@@ -288,16 +288,24 @@ if not Hooks.VanillaDamagePollRegistered then
             "result=true",
             "pollIntervalMs=" .. tostring(POLL_INTERVAL_MS),
         })
-    elseif Events and Events.OnTick and Events.OnTick.Add then
-        Events.OnTick.Add(onTick)
-        Hooks.VanillaDamagePollRegistered = true
-        audit({
-            "luaSide=server",
-            "event=VanillaZombieDamage",
-            "phase=registration",
-            "result=true",
-            "pollIntervalMs=" .. tostring(POLL_INTERVAL_MS),
-        })
+    else
+        local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not tickBus then
+            local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+            tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+                or (ok and type(mod) == "table" and mod.TickBus) or nil
+        end
+        if tickBus and type(tickBus.Subscribe) == "function" then
+            tickBus.Subscribe("pnc.server.social_damage_poll", onTick, { priority = 120 })
+            Hooks.VanillaDamagePollRegistered = true
+            audit({
+                "luaSide=server",
+                "event=VanillaZombieDamage",
+                "phase=registration",
+                "result=true",
+                "pollIntervalMs=" .. tostring(POLL_INTERVAL_MS),
+            })
+        end
     end
 end
 if not Hooks.VanillaDamagePollRegistered then

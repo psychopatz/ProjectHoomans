@@ -12,14 +12,16 @@ local ClientState = PNC.Network.ClientState
 local function dispatchSemanticCognition(player, args)
     local service
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_SEMANTIC_COGNITION_REQUEST) then
             return false, "player_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_SEMANTIC_COGNITION_REQUEST,
-            args
+            args,
+            player
         )
         return true, "sent"
     end

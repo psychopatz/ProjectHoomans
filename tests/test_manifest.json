@@ -4957,7 +4957,7 @@
       {
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
         "start": 2631,
-        "end": 2889
+        "end": 2890
       }
     ],
     "client_debug_spawn_initialization": [
@@ -5082,8 +5082,8 @@
     "colony_base_scope": [
       {
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
-        "start": 2891,
-        "end": 2950
+        "start": 2892,
+        "end": 2951
       }
     ],
     "colony_journal_client_order": [
@@ -5110,15 +5110,15 @@
     "colony_management": [
       {
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
-        "start": 3419,
-        "end": 3777
+        "start": 3420,
+        "end": 3778
       }
     ],
     "colony_management_context": [
       {
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
-        "start": 2952,
-        "end": 3075
+        "start": 2953,
+        "end": 3076
       }
     ],
     "colony_management_mp_identity": [
@@ -5131,8 +5131,8 @@
     "colony_management_sections": [
       {
         "file": "tests/domains/settlement_facilities/settlement_facilities_bravo_test.lua",
-        "start": 3077,
-        "end": 3417
+        "start": 3078,
+        "end": 3418
       }
     ],
     "colony_management_sync": [

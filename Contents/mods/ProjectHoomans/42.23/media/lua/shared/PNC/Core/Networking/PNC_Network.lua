@@ -126,6 +126,34 @@ PNC.Network.Internal = PNC.Network.Internal or {}
 local Network = PNC.Network
 local ServerState = Network.ServerState
 
+local function resolveTransport()
+    if PsychopatzCore and PsychopatzCore.Transport then
+        return PsychopatzCore.Transport
+    end
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_Transport")
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end
+
+function Network.CanSendToAuthority(command, moduleId)
+    local transport = resolveTransport()
+    if not transport or type(transport.CanSendToAuthority) ~= "function" then
+        return false
+    end
+    local modId = tostring(moduleId or (PNC.Const and PNC.Const.MODULE) or "ProjectHoomans")
+    return transport.CanSendToAuthority(modId, command) == true
+end
+
+function Network.SendToAuthority(command, payload, player, opts)
+    local transport = resolveTransport()
+    if not transport or type(transport.SendToAuthority) ~= "function" then
+        return false, "client_transport_unavailable"
+    end
+    local modId = tostring((type(opts) == "table" and opts.moduleId)
+        or (PNC.Const and PNC.Const.MODULE) or "ProjectHoomans")
+    return transport.SendToAuthority(modId, command, payload or {}, player, opts)
+end
+
 -- Deprecated compatibility hook. Roster online IDs are hints, never client
 -- body identity. Canonical MultiplayerBodyBinding owns managed admission.
 function Network.RefreshClientBodyIdentityIndex()

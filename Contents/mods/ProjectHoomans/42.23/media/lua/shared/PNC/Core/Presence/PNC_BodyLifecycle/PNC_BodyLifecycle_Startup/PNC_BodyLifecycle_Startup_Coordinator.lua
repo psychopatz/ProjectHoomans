@@ -318,6 +318,11 @@ function Lifecycle.OnEarlyWorldReady()
 end
 
 local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if not _tickBus then
+    local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+    _tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+        or (ok and type(mod) == "table" and mod.TickBus) or nil
+end
 if _tickBus and type(_tickBus.Subscribe) == "function" then
     _tickBus.Subscribe("pnc.startup_reconcile", Lifecycle.OnStartupReconcileTick, {
         priority = 15,
@@ -326,11 +331,6 @@ if _tickBus and type(_tickBus.Subscribe) == "function" then
             return s ~= nil and s.active == true
         end,
     })
-elseif Events and Events.OnTick then
-    if Events.OnTick.Remove then
-        Events.OnTick.Remove(Lifecycle.OnStartupReconcileTick)
-    end
-    Events.OnTick.Add(Lifecycle.OnStartupReconcileTick)
 end
 
 if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then

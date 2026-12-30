@@ -3,10 +3,10 @@
 -- (zero duplicate FALLBACK_TRAIT_DELTAS). Read-only: never mutates actor storage.
 -- Pure Kahlua2-safe Lua 5.1 (zero per-tick loops).
 
-local okPers, ActorPersonality = pcall(require, "PsychopatzCore/Actors/PsychopatzActorPersonality")
-if not okPers or type(ActorPersonality) ~= "table" then
-    ActorPersonality = PsychopatzCore and PsychopatzCore.ActorPersonality or nil
-end
+local ActorPersonality = (PsychopatzCore and PsychopatzCore.ActorPersonality)
+    or require "PsychopatzCore/Actors/PsychopatzActorPersonality"
+local Feeling = (PsychopatzCore and PsychopatzCore.Feeling)
+    or require "PsychopatzCore/Actors/PsychopatzFeeling"
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -66,8 +66,8 @@ local function ensureTraitCatalogLoaded()
     local ct = PsychopatzCore and PsychopatzCore.ActorTraits or nil
     if ct and type(ct.Definitions) == "table" and ct.Definitions["pnc_berserker"] then return end
     if not (PNC and PNC.NPCTraits and PNC.NPCTraits.Definitions and PNC.NPCTraits.Definitions["pnc_berserker"]) then
-        pcall(require, "PNC/Core/Traits/PNC_NPCTraitRegistry")
-        pcall(require, "PNC/Core/Traits/PNC_NPCTraitDefinitions")
+        require "PNC/Core/Traits/PNC_NPCTraitRegistry"
+        require "PNC/Core/Traits/PNC_NPCTraitDefinitions"
     end
 end
 
@@ -177,29 +177,12 @@ function Projection.Resolve(actor, opts)
     local styleProfile = Projection.ResolveStyle(effective, cond, opts)
 
     local resolvedFeeling = nil
-    local Feeling = (PsychopatzCore and PsychopatzCore.Feeling) or nil
-    if not Feeling then
-        local okF, loadedF = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
-        if okF and type(loadedF) == "table" then Feeling = loadedF end
-    end
-    if Feeling and type(Feeling.Resolve) == "function" then
+    local feelingMod = (PsychopatzCore and PsychopatzCore.Feeling) or Feeling
+    if type(feelingMod) == "table" and type(feelingMod.ResolveFromDemeanor) == "function" then
+        resolvedFeeling = feelingMod.ResolveFromDemeanor(actor, temporaryDemeanor, cond, opts)
+    elseif type(feelingMod) == "table" and type(feelingMod.Resolve) == "function" then
         local actorRef = type(actor) == "table" and actor or { actorID = tostring(opts.actorID or "npc") }
-        local fCtx = {
-            actorID = actorRef.coreActorID or actorRef.actorID or actorRef.actorId or actorRef.id,
-            relationshipState = opts.relationshipState,
-            approval = opts.approval, respect = opts.respect, familiarity = opts.familiarity,
-            panicked = (cond.panic >= 0.45) or (vigilanceFear >= 18),
-            grieving = (griefStress >= 15),
-            injured = (cond.injury >= 0.25) or cond.bleeding or (cond.pain >= 0.45),
-            tired = (cond.fatigue >= 0.60),
-            hungry = (scarcityAnxiety >= 18),
-            annoyed = (hostilityIrritability >= 16),
-            hostilityCount = (hostilityIrritability >= 28) and 2 or nil,
-        }
-        if moraleHope >= 18 and (tonumber(fCtx.approval) or 0) >= 0 then
-            fCtx.approval = math.max(tonumber(fCtx.approval) or 0, 30)
-        end
-        resolvedFeeling = Feeling.Resolve(actorRef, fCtx)
+        resolvedFeeling = feelingMod.Resolve(actorRef, opts)
     end
 
     return {
@@ -217,8 +200,8 @@ function Projection.Resolve(actor, opts)
         secondaryFeeling = resolvedFeeling and resolvedFeeling.secondaryFeeling or nil,
         feelingSource = resolvedFeeling and resolvedFeeling.source or "baseline",
         feelingReasons = resolvedFeeling and resolvedFeeling.reasons or nil,
-        feelingTrace = (Feeling and resolvedFeeling and type(Feeling.FormatTrace) == "function")
-            and Feeling.FormatTrace(resolvedFeeling) or nil,
+        feelingTrace = (type(feelingMod) == "table" and resolvedFeeling and type(feelingMod.FormatTrace) == "function")
+            and feelingMod.FormatTrace(resolvedFeeling) or nil,
     }
 end
 

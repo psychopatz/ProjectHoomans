@@ -18,12 +18,16 @@ function Client.SendMapCommand(commandID, npcIds, target, options)
     }
     if args.commandID == "" or #args.npcIds <= 0 then return false end
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then return false end
-        sendClientCommand(
-            player,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_MAP_COMMAND) then
+            return false
+        end
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_MAP_COMMAND,
-            args
+            args,
+            player
         )
         return true
     end

@@ -174,10 +174,13 @@ if Pipeline and type(Pipeline.RegisterBodySink) == "function" then
             -- Dedicated MP client-only: forward to authoritative server command handler.
             local core = PNC and PNC.Core or nil
             if core and type(core.IsClientOnly) == "function" and core.IsClientOnly() then
-                if not sendClientCommand then return false end
                 local const = PNC and PNC.Const or nil
-                if not const then return false end
-                sendClientCommand(
+                local transport = (PsychopatzCore and PsychopatzCore.Transport)
+                    or require "PsychopatzCore/Runtime/PC_Transport"
+                if not const or not transport or not transport.CanSendToAuthority(const.MODULE, const.CMD_NPC_PRESENTATION_ANIMATION) then
+                    return false
+                end
+                transport.SendToAuthority(
                     const.MODULE,
                     const.CMD_NPC_PRESENTATION_ANIMATION,
                     {
@@ -185,7 +188,9 @@ if Pipeline and type(Pipeline.RegisterBodySink) == "function" then
                         animationID = def.id,
                         eventID = eventID,
                         token = type(ctx) == "table" and ctx.conversationToken or nil,
-                    }
+                    },
+                    nil,
+                    { omitPlayer = true }
                 )
                 return true
             end

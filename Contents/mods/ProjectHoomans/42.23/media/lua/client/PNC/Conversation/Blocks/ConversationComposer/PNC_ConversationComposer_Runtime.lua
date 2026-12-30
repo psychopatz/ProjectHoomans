@@ -219,8 +219,12 @@ local function sendRequest(command, payloadValue)
         and role.IsClient() == true
         or (PC_RuntimeRole.IsClient())
     if isNetClient then
-        if not sendClientCommand then return false, "transport_unavailable" end
-        sendClientCommand(PNC.Const.MODULE, command, payloadValue)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(PNC.Const.MODULE, command) then
+            return false, "transport_unavailable"
+        end
+        transport.SendToAuthority(PNC.Const.MODULE, command, payloadValue, nil, { omitPlayer = true })
         return true
     end
     local authority = Conversation.Authority

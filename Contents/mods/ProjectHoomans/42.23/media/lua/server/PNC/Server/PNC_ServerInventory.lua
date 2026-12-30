@@ -86,9 +86,17 @@ if not Replication.TickHookRegistered then
             pump = function() Replication.Flush() end,
         })
         Replication.TickHookRegistered = true
-    elseif Events and Events.OnTick and Events.OnTick.Add then
-        Events.OnTick.Add(function() Replication.Flush() end)
-        Replication.TickHookRegistered = true
+    else
+        local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not tickBus then
+            local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+            tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+                or (ok and type(mod) == "table" and mod.TickBus) or nil
+        end
+        if tickBus and type(tickBus.Subscribe) == "function" then
+            tickBus.Subscribe("pnc.server.inventory_replication", function() Replication.Flush() end, { priority = 125 })
+            Replication.TickHookRegistered = true
+        end
     end
 end
 

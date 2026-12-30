@@ -240,8 +240,11 @@ if Events and Events.OnMainMenuEnter then
     Events.OnMainMenuEnter.Add(onResetLua)
 end
 local _clientTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if not _clientTickBus then
+    local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+    _clientTickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+        or (ok and type(mod) == "table" and mod.TickBus) or nil
+end
 if _clientTickBus and type(_clientTickBus.Subscribe) == "function" then
     _clientTickBus.Subscribe("pnc.client_combat_replicas", Client.PumpCombatReplicas, { priority = 40 })
-elseif Events and Events.OnTick then
-    Events.OnTick.Add(Client.PumpCombatReplicas)
 end

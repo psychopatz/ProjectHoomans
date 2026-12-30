@@ -92,9 +92,17 @@ local function onTick()
     registerBridge()
 end
 
-if Events and Events.OnTick and Events.OnTick.Add and not tickRegistered then
-    Events.OnTick.Add(onTick)
-    tickRegistered = true
+if not tickRegistered then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.pbrainz_bridge", onTick, { priority = 88 })
+        tickRegistered = true
+    end
 end
 
 registerBridge()

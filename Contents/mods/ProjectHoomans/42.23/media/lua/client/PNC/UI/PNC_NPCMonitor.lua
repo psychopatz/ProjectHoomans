@@ -385,11 +385,13 @@ end
 if Events and Events.OnResetLua then Events.OnResetLua.Add(onResetLua) end
 if not Monitor.trackHookRegistered then
     local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not _tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        _tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
     if _tickBus and type(_tickBus.Subscribe) == "function" then
         _tickBus.Subscribe("pnc.npc_monitor_tracking", updateTracking, { priority = 85 })
-        Monitor.trackHookRegistered = true
-    elseif Events and Events.OnTick then
-        Events.OnTick.Add(updateTracking)
         Monitor.trackHookRegistered = true
     end
 end

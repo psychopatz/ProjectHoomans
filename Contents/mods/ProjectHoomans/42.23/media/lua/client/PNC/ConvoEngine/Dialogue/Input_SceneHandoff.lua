@@ -106,14 +106,17 @@ function Internal.SubmitSceneHandoffFrame(view, frame)
     if not semantic.intent or tostring(semantic.intent) == "" then
         return true, false, "scene_player_semantic_act_required"
     end
-    if type(sendClientCommand) ~= "function"
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not transport
         or not PNC.Const
         or not PNC.Const.CMD_SEMANTIC_SCENE_RESPONSE
+        or not transport.CanSendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_SEMANTIC_SCENE_RESPONSE)
     then
         return true, false, "scene_response_transport_unavailable"
     end
 
-    sendClientCommand(
+    transport.SendToAuthority(
         PNC.Const.MODULE,
         PNC.Const.CMD_SEMANTIC_SCENE_RESPONSE,
         {
@@ -123,7 +126,9 @@ function Internal.SubmitSceneHandoffFrame(view, frame)
             responderID = handoff.npcID,
             joinScene = joinScene,
             semantic = semantic,
-        }
+        },
+        nil,
+        { omitPlayer = true }
     )
     handoff.submitted = true
     root.sceneResponsePlan = nil

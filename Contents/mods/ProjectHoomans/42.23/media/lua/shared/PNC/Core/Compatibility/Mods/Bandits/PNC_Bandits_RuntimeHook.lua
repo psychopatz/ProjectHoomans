@@ -187,11 +187,22 @@ local function installMeleeBridge()
     return true
 end
 
+local function resolveTickBus()
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    return tickBus
+end
+
 local function removeRetry()
-    if Bridge.retry and Events and Events.OnTick
-        and Events.OnTick.Remove
-    then
-        Events.OnTick.Remove(Bridge.retry)
+    if Bridge.retry then
+        local tickBus = resolveTickBus()
+        if tickBus and type(tickBus.Unsubscribe) == "function" then
+            tickBus.Unsubscribe("pnc.compat.bandits_runtime_hook.retry")
+        end
     end
 end
 
@@ -220,9 +231,12 @@ local installed = installedHit
     and (not optionalCompatibility or installedCompatibility)
     and (not optionalMelee or installedMelee)
 
-if not installed and Events and Events.OnTick and Events.OnTick.Add then
-    Bridge.retry = retryInstall
-    Events.OnTick.Add(retryInstall)
+if not installed then
+    local tickBus = resolveTickBus()
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        Bridge.retry = retryInstall
+        tickBus.Subscribe("pnc.compat.bandits_runtime_hook.retry", retryInstall, { priority = 92 })
+    end
 end
 
 return Bridge

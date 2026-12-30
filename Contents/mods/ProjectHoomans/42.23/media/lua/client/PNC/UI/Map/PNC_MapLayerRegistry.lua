@@ -2,7 +2,7 @@
 -- Hoomans layers keep their existing registration API while Core owns the
 -- single production ISWorldMap hook.
 
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 local Host = require "PsychopatzCore/UI/Map/PsychopatzMapHost"
 
 PNC = PNC or {}
@@ -10,9 +10,6 @@ PNC.MapLayers = PNC.MapLayers or {}
 
 local Layers = PNC.MapLayers
 local CoreOverlays = Host.Overlays or PsychopatzCore.MapOverlayRegistry
-
-Layers.ByID = Layers.ByID or {}
-Layers.Ordered = Layers.Ordered or {}
 
 local function coreID(id)
     return "ProjectHoomans:" .. tostring(id or "")
@@ -27,14 +24,13 @@ local function _compareSort1(left, right)
     return leftOrder < rightOrder
 end
 
-local function rebuildOrder()
-    local output = {}
-    for _, definition in pairs(Layers.ByID) do
-        output[#output + 1] = definition
-    end
-    PC_Util.sort(output, _compareSort1)
-    Layers.Ordered = output
-end
+local Store = Layers.Store or PC_Registry.New("pnc.map_layers", {
+    onDuplicate = "replace",
+    orderBy = _compareSort1,
+})
+Layers.Store = Store
+Layers.ByID = Store._entries
+Layers.Ordered = Store:List()
 
 function Layers.Register(id, definition)
     id = tostring(id or "")
@@ -46,8 +42,11 @@ function Layers.Register(id, definition)
 
     definition.id = id
     definition.order = tonumber(definition.order) or 100
-    Layers.ByID[id] = definition
-    rebuildOrder()
+    Store:Register(id, definition, {
+        owner = tostring(definition.owner or "ProjectHoomans"),
+        replace = true,
+    })
+    Layers.Ordered = Store:List()
 
     return CoreOverlays.Register(coreID(id), {
         order = definition.order,
@@ -72,9 +71,8 @@ end
 
 function Layers.Unregister(id)
     id = tostring(id or "")
-    if id == "" or not Layers.ByID[id] then return false end
-    Layers.ByID[id] = nil
-    rebuildOrder()
+    if id == "" or not Store:Unregister(id) then return false end
+    Layers.Ordered = Store:List()
     CoreOverlays.Unregister(coreID(id))
     return true
 end

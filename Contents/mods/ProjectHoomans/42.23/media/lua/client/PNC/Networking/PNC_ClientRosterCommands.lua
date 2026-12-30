@@ -274,7 +274,9 @@ function Client.GetRosterPortrait(id)
         end
     end
     local player = Internal.GetPlayer()
-    if not player or not sendClientCommand
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_REQUEST_ROSTER_PORTRAIT)
         or (lastRequestAt and now - lastRequestAt < MIN_REQUEST_SPACING_MS)
     then
         return displayed, displayRevision
@@ -287,11 +289,11 @@ function Client.GetRosterPortrait(id)
     local baseRevision = base and base.incarnation == ref.incarnation
         and type(base.revision) == "number" and base.revision + 1 == ref.revision
         and not entry.expiresAt and base.revision or nil
-    sendClientCommand(player, Const.MODULE, Const.CMD_REQUEST_ROSTER_PORTRAIT, {
+    transport.SendToAuthority(Const.MODULE, Const.CMD_REQUEST_ROSTER_PORTRAIT, {
         id = id, incarnation = ref.incarnation, requestID = entry.requestID,
         baseRevision = baseRevision, targetRevision = ref.revision,
         forceResolved = entry.forceResolved or nil,
-    })
+    }, player)
     return displayed, displayRevision
 end
 

@@ -57,7 +57,9 @@ function Client.RequestCharacterPayload(npcId, forceFull)
             return true
         end
     end
-    if not player or not sendClientCommand then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_REQUEST_CHARACTER) then
         return false
     end
     cached = ClientState.characterPayloads
@@ -65,11 +67,11 @@ function Client.RequestCharacterPayload(npcId, forceFull)
     inventoryRevision = cached and cached.inventory
         and cached.inventory.summary
         and tonumber(cached.inventory.summary.revision) or nil
-    sendClientCommand(player, Const.MODULE, Const.CMD_REQUEST_CHARACTER, {
+    transport.SendToAuthority(Const.MODULE, Const.CMD_REQUEST_CHARACTER, {
         id = npcId,
         inventoryRevision = forceFull == true and nil or inventoryRevision,
         forceFull = forceFull == true,
-    })
+    }, player)
     return true
 end
 
@@ -108,15 +110,17 @@ function Client.RequestCharacterInventoryPayload(npcId)
             return false
         end
     end
-    if not player or not sendClientCommand then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_REQUEST_CHARACTER_INVENTORY) then
         ClientState.pendingCharacterInventoryRequest = nil
         return false
     end
-    sendClientCommand(player, Const.MODULE,
+    transport.SendToAuthority(Const.MODULE,
         Const.CMD_REQUEST_CHARACTER_INVENTORY, {
             id = npcId,
             requestID = requestID,
-        })
+        }, player)
     return true
 end
 

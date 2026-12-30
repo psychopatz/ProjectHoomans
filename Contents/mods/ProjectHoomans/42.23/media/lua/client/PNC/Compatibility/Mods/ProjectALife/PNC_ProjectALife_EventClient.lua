@@ -42,11 +42,22 @@ local function installMetaClientHook()
     return true
 end
 
+local function resolveTickBus()
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    return tickBus
+end
+
 local function removeRetry()
-    if Client.retry and Events and Events.OnTick
-        and Events.OnTick.Remove
-    then
-        Events.OnTick.Remove(Client.retry)
+    if Client.retry then
+        local tickBus = resolveTickBus()
+        if tickBus and type(tickBus.Unsubscribe) == "function" then
+            tickBus.Unsubscribe("pnc.compat.projectalife_event_client.retry")
+        end
     end
     Client.retry = nil
 end
@@ -65,9 +76,10 @@ if transport and type(transport.RegisterServerCommand) == "function" then
     end)
 end
 
-if Events and Events.OnTick and Events.OnTick.Add then
+local _paClientTickBus = resolveTickBus()
+if _paClientTickBus and type(_paClientTickBus.Subscribe) == "function" then
     Client.retry = retryInstall
-    Events.OnTick.Add(retryInstall)
+    _paClientTickBus.Subscribe("pnc.compat.projectalife_event_client.retry", retryInstall, { priority = 92 })
 end
 retryInstall()
 

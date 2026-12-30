@@ -23,8 +23,16 @@ if TickRegistry and type(TickRegistry.Register) == "function" then
         priority = 10,
         pump = Authority.Pump,
     })
-elseif Events and Events.OnTick then
-    Events.OnTick.Add(Authority.Pump)
+else
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.server.choreography_authority", Authority.Pump, { priority = 110 })
+    end
 end
 
 if PNC.ServerCommandRouter and PNC.ServerCommandRouter.Register then

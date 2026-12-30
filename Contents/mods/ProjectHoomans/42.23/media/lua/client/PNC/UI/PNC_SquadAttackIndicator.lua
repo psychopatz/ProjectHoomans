@@ -234,11 +234,13 @@ end
 function Indicator.Install()
     if not Indicator._tickRegistered then
         local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not _tickBus then
+            local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+            _tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+                or (ok and type(mod) == "table" and mod.TickBus) or nil
+        end
         if _tickBus and type(_tickBus.Subscribe) == "function" then
             _tickBus.Subscribe("pnc.squad_attack_indicator", Indicator.OnTick, { priority = 70 })
-            Indicator._tickRegistered = true
-        elseif Events and Events.OnTick then
-            Events.OnTick.Add(Indicator.OnTick)
             Indicator._tickRegistered = true
         end
     end

@@ -51,10 +51,12 @@ local function sendCarryRequest(payload)
         PNC.Network.SendToServer(cmdName, payload)
         return true
     end
-    if type(sendClientCommand) == "function" then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if transport and transport.CanSendToAuthority(moduleName, cmdName) then
         local player = type(getPlayer) == "function" and getPlayer() or nil
         if player then
-            sendClientCommand(player, moduleName, cmdName, payload)
+            transport.SendToAuthority(moduleName, cmdName, payload, player)
             return true
         end
     end

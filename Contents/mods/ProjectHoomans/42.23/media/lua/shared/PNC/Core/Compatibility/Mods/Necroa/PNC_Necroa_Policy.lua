@@ -171,7 +171,11 @@ function Policy.ApplyIncomingDamage(target, context)
 
     -- Multiplayer clients submit a bounded request. The server resolves the
     -- current live body by PNC_UUID and applies the authoritative wound event.
-    if not PC_RuntimeRole.IsClient() or type(sendClientCommand) ~= "function" then
+    local modId = const.MODULE or "PNC"
+    local cmdId = const.CMD_NECROA_INCOMING_DAMAGE or "NecroaIncomingDamage"
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not PC_RuntimeRole.IsClient() or not transport or not transport.CanSendToAuthority(modId, cmdId) then
         return false, "necroa_damage_authority_unavailable"
     end
     data = modDataOf(target)
@@ -180,10 +184,9 @@ function Policy.ApplyIncomingDamage(target, context)
     end
     player = payload.player or (getPlayer and getPlayer() or nil)
     if not player then return false, "necroa_damage_request_player_missing" end
-    sendClientCommand(
-        player,
-        const.MODULE or "PNC",
-        const.CMD_NECROA_INCOMING_DAMAGE or "NecroaIncomingDamage",
+    transport.SendToAuthority(
+        modId,
+        cmdId,
         {
             npcID = tostring(data.PNC_UUID),
             amount = payload.amount,
@@ -198,7 +201,8 @@ function Policy.ApplyIncomingDamage(target, context)
             attackerX = tonumber(payload.attackerX),
             attackerY = tonumber(payload.attackerY),
             attackerZ = tonumber(payload.attackerZ),
-        }
+        },
+        player
     )
     return true, "necroa_damage_request_sent"
 end

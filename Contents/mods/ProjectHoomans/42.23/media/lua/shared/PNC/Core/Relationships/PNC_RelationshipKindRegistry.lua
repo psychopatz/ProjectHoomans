@@ -3,7 +3,7 @@
 -- This registry is deliberately not a persistence owner. Starting Companion
 -- records continue to store their detailed relationshipKind; dialogue derives
 -- a transient bond class and localized term keys from this metadata.
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 
 PNC = PNC or {}
 PNC.RelationshipKinds = PNC.RelationshipKinds or {}
@@ -20,7 +20,12 @@ local VALID_CLASSES = {
     lover = true,
 }
 
-local definitions = Registry._definitions or {}
+local Store = Registry.Store or PC_Registry.New("pnc.relationship_kinds", {
+    onDuplicate = "reject",
+    orderBy = "id_asc",
+})
+Registry.Store = Store
+local definitions = Store._entries
 Registry._definitions = definitions
 
 local function normalized(value)
@@ -63,7 +68,7 @@ function Registry.Register(definition)
     then
         return false, "relationship_kind_terms_required"
     end
-    local existing = definitions[kind]
+    local existing = Store:Get(kind)
     if existing then
         if existing.class == class
             and existing.termKeys.reference == terms.reference
@@ -73,12 +78,10 @@ function Registry.Register(definition)
         end
         return false, "relationship_kind_duplicate"
     end
-    local count = 0
-    for _ in pairs(definitions) do count = count + 1 end
-    if count >= Registry.MAX_DEFINITIONS then
+    if Store:Count() >= Registry.MAX_DEFINITIONS then
         return false, "relationship_kind_limit"
     end
-    definitions[kind] = {
+    Store:Register(kind, {
         kind = kind,
         class = class,
         productionSupported = definition.productionSupported == true,
@@ -86,46 +89,38 @@ function Registry.Register(definition)
             reference = tostring(terms.reference),
             address = tostring(terms.address),
         },
-    }
+    }, { owner = "ProjectHoomans" })
     return true, "registered"
 end
 
 function Registry.GetDefinition(kind)
-    return copyDefinition(definitions[normalized(kind)])
-end
-
-local function _sortCmp1(left, right)
-    return tostring(left.kind) < tostring(right.kind)
+    return copyDefinition(Store:Get(normalized(kind)))
 end
 
 function Registry.GetDefinitions()
     local output = {}
-    for kind, definition in pairs(definitions) do
-        if #output < Registry.MAX_DEFINITIONS then
-            output[#output + 1] = copyDefinition(definition)
-        end
+    local list = Store:List()
+    for i = 1, #list do
+        if #output >= Registry.MAX_DEFINITIONS then break end
+        output[#output + 1] = copyDefinition(list[i])
     end
-    PC_Util.sort(output, _sortCmp1)
     return output
 end
 
 -- Normal production catalogs must describe kinds that a live producer can
 -- actually create. Keep GetDefinitions extensible for diagnostics and addon
 -- registration, but give consumers a truthful normal-mode projection.
-local function _sortCmp2(left, right)
-    return tostring(left.kind) < tostring(right.kind)
-end
-
 function Registry.GetProductionDefinitions()
     local output = {}
-    for kind, definition in pairs(definitions) do
+    local list = Store:List()
+    for i = 1, #list do
+        local definition = list[i]
         if definition.productionSupported == true
             and #output < Registry.MAX_DEFINITIONS
         then
             output[#output + 1] = copyDefinition(definition)
         end
     end
-    PC_Util.sort(output, _sortCmp2)
     return output
 end
 

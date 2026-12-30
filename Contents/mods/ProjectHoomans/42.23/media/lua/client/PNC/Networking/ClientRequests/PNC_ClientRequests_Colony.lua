@@ -33,9 +33,11 @@ function Client.RequestColonyManagement(taskBrainNpcID, snapshotScope, sections,
         options.detailNpcID = tostring(detailNpcID)
     end
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_COLONY_MANAGEMENT_REQUEST, options)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_COLONY_MANAGEMENT_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_COLONY_MANAGEMENT_REQUEST, options, player)
             return true
         end
         return false
@@ -93,9 +95,11 @@ function Client.RequestColonyJournal(after, limit)
     }
     ClientState.lastColonyJournalRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
-                Const.CMD_COLONY_JOURNAL_REQUEST, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_COLONY_JOURNAL_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
+                Const.CMD_COLONY_JOURNAL_REQUEST, args, player)
             return true
         end
         return false

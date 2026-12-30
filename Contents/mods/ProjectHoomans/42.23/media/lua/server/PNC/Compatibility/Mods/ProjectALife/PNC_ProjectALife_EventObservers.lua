@@ -154,11 +154,22 @@ function Server.Install()
     return encounter and reputation
 end
 
+local function resolveTickBus()
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    return tickBus
+end
+
 local function removeRetry()
-    if Server.retry and Events and Events.OnTick
-        and Events.OnTick.Remove
-    then
-        Events.OnTick.Remove(Server.retry)
+    if Server.retry then
+        local tickBus = resolveTickBus()
+        if tickBus and type(tickBus.Unsubscribe) == "function" then
+            tickBus.Unsubscribe("pnc.compat.projectalife_event_observers.retry")
+        end
     end
     Server.retry = nil
 end
@@ -170,9 +181,10 @@ local function retryInstall()
     end
 end
 
-if Events and Events.OnTick and Events.OnTick.Add then
+local _paObsTickBus = resolveTickBus()
+if _paObsTickBus and type(_paObsTickBus.Subscribe) == "function" then
     Server.retry = retryInstall
-    Events.OnTick.Add(retryInstall)
+    _paObsTickBus.Subscribe("pnc.compat.projectalife_event_observers.retry", retryInstall, { priority = 92 })
 end
 retryInstall()
 

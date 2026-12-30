@@ -316,39 +316,11 @@ function Director.ProjectActorDemeanor(record, nowHours, opts)
         local okF, loadedF = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
         if okF and type(loadedF) == "table" then Feeling = loadedF end
     end
-    if Feeling and type(Feeling.RecordStimulus) == "function" then
-        local grief = tonumber(combined.griefStress) or 0
-        local fear = tonumber(combined.vigilanceFear) or 0
-        local host = tonumber(combined.hostilityIrritability) or 0
-        local hope = tonumber(combined.moraleHope) or 0
-        local stimFeeling, stimIntensity, stimReason = nil, "moderate", nil
-        if grief >= 15 and grief >= fear and grief >= host then
-            stimFeeling = "sad"
-            stimIntensity = grief >= 28 and "strong" or "moderate"
-            stimReason = "world_event:grief"
-        elseif fear >= 16 and fear >= host then
-            stimFeeling = "afraid"
-            stimIntensity = fear >= 28 and "strong" or "moderate"
-            stimReason = "world_event:vigilance"
-        elseif host >= 16 then
-            stimFeeling = host >= 28 and "angry" or "annoyed"
-            stimIntensity = host >= 28 and "strong" or "moderate"
-            stimReason = "world_event:hostility"
-        elseif hope >= 18 then
-            stimFeeling = "happy"
-            stimIntensity = hope >= 30 and "strong" or "moderate"
-            stimReason = "world_event:morale_hope"
-        end
-        if stimFeeling then
-            Feeling.RecordStimulus(record, "*", {
-                actorID = record.coreActorID or record.actorID or record.id,
-                feeling = stimFeeling,
-                feelingIntensity = stimIntensity,
-                reason = stimReason,
-                worldAgeHours = nowHours,
-                ttlHours = 6.0,
-            })
-        end
+    if Feeling and type(Feeling.RecordDemeanorAxes) == "function" then
+        Feeling.RecordDemeanorAxes(record, combined, {
+            worldAgeHours = nowHours,
+            ttlHours = 6.0,
+        })
     end
 
     return combined

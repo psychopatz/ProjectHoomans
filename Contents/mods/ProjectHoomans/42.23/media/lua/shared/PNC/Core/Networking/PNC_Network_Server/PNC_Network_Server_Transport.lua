@@ -25,19 +25,11 @@ local function playerKey(player)
     return tostring(player)
 end
 
-local function sendChunkedAdapter(targetPlayer, moduleId, command, payload)
-    if targetPlayer and type(Internal.SendChunked) == "function" and type(sendServerCommand) == "function" then
-        return Internal.SendChunked(targetPlayer, moduleId, command, payload)
+local function resolveChunkedSender(targetPlayer)
+    if targetPlayer and type(Internal.SendChunked) == "function" then
+        return Internal.SendChunked
     end
-    if type(sendServerCommand) == "function" then
-        if targetPlayer ~= nil then
-            sendServerCommand(targetPlayer, moduleId, command, payload)
-        else
-            sendServerCommand(moduleId, command, payload)
-        end
-        return true
-    end
-    return false
+    return nil
 end
 
 local function resolveTransport()
@@ -67,7 +59,8 @@ local function sendToPlayer(player, command, payload, opts)
     if not transport or type(transport.SendToClient) ~= "function" then
         return false
     end
-    local customSender = type(opts) == "table" and opts.customSender or sendChunkedAdapter
+    local customSender = (type(opts) == "table" and opts.customSender)
+        or resolveChunkedSender(player)
     local ok = transport.SendToClient(player, Const.MODULE, command, payload, {
         customSender = customSender,
         immediate = not transport.HasTickLoop(),

@@ -62,7 +62,10 @@ function Client.SendCompanionCommand(commandID, npcId, scope, context)
             and context.encounterEpisodeID or nil,
     }
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        local cmd = Const.CMD_COMPANION_COMMAND or "CompanionCommand"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, cmd) then
             Internal.RecordCampClient("REJECTED", "network_api_unavailable",
                 commandID, npcId, scope, context)
             Internal.TraceCompanionCommand(commandID, npcId, scope, context, {
@@ -71,11 +74,11 @@ function Client.SendCompanionCommand(commandID, npcId, scope, context)
             })
             return false, "network_api_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
-            Const.CMD_COMPANION_COMMAND,
-            args
+            cmd,
+            args,
+            player
         )
         Internal.RecordCampClient("PENDING", "network_queued", commandID, npcId,
             scope, context, campSiteHint)

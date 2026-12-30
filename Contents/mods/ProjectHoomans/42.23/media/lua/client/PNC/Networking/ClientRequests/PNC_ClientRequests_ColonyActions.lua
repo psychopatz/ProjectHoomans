@@ -61,11 +61,13 @@ function Client.RequestColonyAction(action, options)
         args.transactionLogging = true
     end
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_COLONY_MANAGEMENT_ACTION) then
             return false, "player_unavailable"
         end
-        sendClientCommand(
-            player, Const.MODULE, Const.CMD_COLONY_MANAGEMENT_ACTION, args
+        transport.SendToAuthority(
+            Const.MODULE, Const.CMD_COLONY_MANAGEMENT_ACTION, args, player
         )
         return true, "sent", args.requestId
     end

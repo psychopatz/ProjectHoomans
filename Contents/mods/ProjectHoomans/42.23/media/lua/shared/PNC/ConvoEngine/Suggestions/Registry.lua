@@ -3,7 +3,7 @@
 -- Providers contribute declarative candidates.  This module owns only the
 -- reusable registration, normalization, ordering, and dedupe mechanism; it
 -- does not evaluate gameplay authority or execute a choice.
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
@@ -73,7 +73,19 @@ local function isCanonicalCandidate(candidate)
         and Registry.HasValidInitiatingSay(candidate)
 end
 
-local providers = Registry._providers or {}
+local function providerOrder(left, right)
+    local leftOrder = tonumber(left.order) or 0
+    local rightOrder = tonumber(right.order) or 0
+    if leftOrder ~= rightOrder then return leftOrder < rightOrder end
+    return tostring(left.id) < tostring(right.id)
+end
+
+local Store = Registry.Store or PC_Registry.New("pnc.convo_engine.dialogue_choice_providers", {
+    onDuplicate = "replace",
+    orderBy = providerOrder,
+})
+Registry.Store = Store
+local providers = Store._entries
 Registry._providers = providers
 Registry._collectionDiagnostics = Registry._collectionDiagnostics or {}
 
@@ -90,13 +102,6 @@ end
 local function validID(value)
     value = tostring(value or "")
     return value ~= "" and string.find(value, "[^%w_%.%-]") == nil
-end
-
-local function providerOrder(left, right)
-    local leftOrder = tonumber(left.order) or 0
-    local rightOrder = tonumber(right.order) or 0
-    if leftOrder ~= rightOrder then return leftOrder < rightOrder end
-    return tostring(left.id) < tostring(right.id)
 end
 
 local function copyProvider(provider)
@@ -117,19 +122,18 @@ function Registry.RegisterProvider(provider)
     if type(provider.collect) ~= "function" then
         return false, "provider_collect_required"
     end
-    if providers[id] == nil then
-        local count = 0
-        for _ in pairs(providers) do count = count + 1 end
-        if count >= Registry.MAX_PROVIDERS then
-            return false, "provider_limit"
-        end
+    if not Store:Has(id) and Store:Count() >= Registry.MAX_PROVIDERS then
+        return false, "provider_limit"
     end
-    providers[id] = provider
+    Store:Register(id, provider, {
+        owner = tostring(provider.owner or "ProjectHoomans"),
+        replace = true,
+    })
     return true, "registered"
 end
 
 function Registry.GetProvider(id)
-    return providers[tostring(id or "")]
+    return Store:Get(tostring(id or ""))
 end
 
 function Registry.ProviderForSourceKind(sourceKind)
@@ -142,12 +146,13 @@ end
 
 function Registry.ListProviders()
     local output = {}
-    for _, provider in pairs(providers) do
+    local list = Store:List()
+    for i = 1, #list do
+        local provider = list[i]
         if provider.enabled ~= false then
             output[#output + 1] = copyProvider(provider)
         end
     end
-    PC_Util.sort(output, providerOrder)
     return output
 end
 

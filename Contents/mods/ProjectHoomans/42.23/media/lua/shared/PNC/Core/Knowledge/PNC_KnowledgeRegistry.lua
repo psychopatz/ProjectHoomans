@@ -5,7 +5,7 @@
     and primitive values, never definition tables, providers, or engine data.
 ]]
 
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 
 PNC = PNC or {}
 PNC.KnowledgeDescriptors = PNC.KnowledgeDescriptors or {}
@@ -22,11 +22,51 @@ local Sources = PNC.KnowledgeEvidenceSources
 local Categories = PNC.KnowledgeCategories
 local Registry = PNC.KnowledgeRegistry
 
-Descriptors.byID = Descriptors.byID or {}
-Providers.byID = Providers.byID or {}
-Resolvers.byID = Resolvers.byID or {}
-Sources.byID = Sources.byID or {}
-Categories.byID = Categories.byID or {}
+local function _sortCmp1(a, b)
+    if a.sortOrder == b.sortOrder then return a.id < b.id end
+    return a.sortOrder < b.sortOrder
+end
+
+local function _sortCmp2(a, b)
+    local categoryA = Categories.Get(a.category) or {}
+    local categoryB = Categories.Get(b.category) or {}
+    if categoryA.sortOrder == categoryB.sortOrder then return a.id < b.id end
+    return (categoryA.sortOrder or 999) < (categoryB.sortOrder or 999)
+end
+
+local CategoryStore = Categories.Store or PC_Registry.New("pnc.knowledge.categories", {
+    onDuplicate = "reject",
+    orderBy = _sortCmp1,
+})
+local ProviderStore = Providers.Store or PC_Registry.New("pnc.knowledge.providers", {
+    onDuplicate = "reject",
+    orderBy = "id_asc",
+})
+local ResolverStore = Resolvers.Store or PC_Registry.New("pnc.knowledge.resolvers", {
+    onDuplicate = "reject",
+    orderBy = "id_asc",
+})
+local SourceStore = Sources.Store or PC_Registry.New("pnc.knowledge.evidence_sources", {
+    onDuplicate = "reject",
+    orderBy = "id_asc",
+})
+local DescriptorStore = Descriptors.Store or PC_Registry.New("pnc.knowledge.descriptors", {
+    onDuplicate = "replace",
+    orderBy = _sortCmp2,
+    indexes = { category = "category" },
+})
+
+Categories.Store = CategoryStore
+Providers.Store = ProviderStore
+Resolvers.Store = ResolverStore
+Sources.Store = SourceStore
+Descriptors.Store = DescriptorStore
+
+Descriptors.byID = DescriptorStore._entries
+Providers.byID = ProviderStore._entries
+Resolvers.byID = ResolverStore._entries
+Sources.byID = SourceStore._entries
+Categories.byID = CategoryStore._entries
 
 Registry.VALUE_TYPES = Registry.VALUE_TYPES or {
     categorical = true, boolean = true, band = true, scalar = true,
@@ -115,30 +155,25 @@ function Categories.Register(definition)
     if type(definition) ~= "table" or not Registry.IsID(definition.id) then
         return false, "invalid_category"
     end
-    if Categories.byID[definition.id] then return false, "duplicate_category" end
-    Categories.byID[definition.id] = {
+    if CategoryStore:Has(definition.id) then return false, "duplicate_category" end
+    CategoryStore:Register(definition.id, {
         id = definition.id,
         nameKey = definition.nameKey,
         sortOrder = math.floor(finite(definition.sortOrder) or 999),
         defaultExpanded = definition.defaultExpanded == true,
         icon = type(definition.icon) == "string" and definition.icon or nil,
-    }
+    }, { owner = "ProjectHoomans" })
     return true
 end
 
 function Categories.Get(id)
-    return Categories.byID[tostring(id or "")]
-end
-
-local function _sortCmp1(a, b)
-    if a.sortOrder == b.sortOrder then return a.id < b.id end
-    return a.sortOrder < b.sortOrder
+    return CategoryStore:Get(tostring(id or ""))
 end
 
 function Categories.List()
     local output = {}
-    for _, definition in pairs(Categories.byID) do output[#output + 1] = copy(definition) end
-    PC_Util.sort(output, _sortCmp1)
+    local list = CategoryStore:List()
+    for i = 1, #list do output[i] = copy(list[i]) end
     return output
 end
 
@@ -146,13 +181,13 @@ function Providers.Register(id, provider)
     if not Registry.IsID(id) or type(provider) ~= "table"
         or type(provider.GetValue) ~= "function"
     then return false, "invalid_provider" end
-    if Providers.byID[id] then return false, "duplicate_provider" end
-    Providers.byID[id] = provider
+    if ProviderStore:Has(id) then return false, "duplicate_provider" end
+    ProviderStore:Register(id, provider, { owner = "ProjectHoomans" })
     return true
 end
 
 function Providers.Get(id)
-    return Providers.byID[tostring(id or "")]
+    return ProviderStore:Get(tostring(id or ""))
 end
 
 function Providers.GetTruth(npcRecord, descriptor)
@@ -170,32 +205,32 @@ function Sources.Register(id, definition)
     if not Registry.IsID(id) or type(definition) ~= "table" then
         return false, "invalid_evidence_source"
     end
-    if Sources.byID[id] then return false, "duplicate_evidence_source" end
-    Sources.byID[id] = {
+    if SourceStore:Has(id) then return false, "duplicate_evidence_source" end
+    SourceStore:Register(id, {
         id = id,
         reliability = Registry.Clamp(definition.reliability, 0, 1),
         mayConfirm = definition.mayConfirm == true,
         bypassFamiliarity = definition.bypassFamiliarity == true,
         bypassDiscovery = definition.bypassDiscovery == true,
-    }
+    }, { owner = "ProjectHoomans" })
     return true
 end
 
 function Sources.Get(id)
-    return Sources.byID[tostring(id or "")]
+    return SourceStore:Get(tostring(id or ""))
 end
 
 function Resolvers.Register(id, resolver)
     if not Registry.IsID(id) or type(resolver) ~= "table"
         or type(resolver.Resolve) ~= "function"
     then return false, "invalid_resolver" end
-    if Resolvers.byID[id] then return false, "duplicate_resolver" end
-    Resolvers.byID[id] = resolver
+    if ResolverStore:Has(id) then return false, "duplicate_resolver" end
+    ResolverStore:Register(id, resolver, { owner = "ProjectHoomans" })
     return true
 end
 
 function Resolvers.Get(id)
-    return Resolvers.byID[tostring(id or "")]
+    return ResolverStore:Get(tostring(id or ""))
 end
 
 function Descriptors.Register(definition, allowOverride)
@@ -209,12 +244,12 @@ function Descriptors.Register(definition, allowOverride)
         or not Registry.PRIVACY[definition.privacy]
     then return false, "invalid_descriptor" end
     if not Categories.Get(definition.category) then return false, "unknown_category" end
-    if Descriptors.byID[definition.id] and allowOverride ~= true then
+    if DescriptorStore:Has(definition.id) and allowOverride ~= true then
         return false, "duplicate_descriptor"
     end
     discovery = type(definition.discovery) == "table" and definition.discovery or {}
     capabilities = type(definition.capabilities) == "table" and definition.capabilities or {}
-    Descriptors.byID[definition.id] = {
+    DescriptorStore:Register(definition.id, {
         id = definition.id,
         version = math.max(1, math.floor(finite(definition.version) or 1)),
         category = definition.category,
@@ -241,14 +276,17 @@ function Descriptors.Register(definition, allowOverride)
             decayable = capabilities.decayable == true,
         },
         aliases = copy(type(definition.aliases) == "table" and definition.aliases or {}),
-    }
+    }, { owner = "ProjectHoomans", replace = true })
     return true
 end
 
 function Descriptors.Get(id)
     id = tostring(id or "")
-    if Descriptors.byID[id] then return Descriptors.byID[id] end
-    for _, descriptor in pairs(Descriptors.byID) do
+    local direct = DescriptorStore:Get(id)
+    if direct then return direct end
+    local list = DescriptorStore:List()
+    for i = 1, #list do
+        local descriptor = list[i]
         for index = 1, #descriptor.aliases do
             if descriptor.aliases[index] == id then return descriptor end
         end
@@ -256,25 +294,17 @@ function Descriptors.Get(id)
     return nil
 end
 
-local function _sortCmp2(a, b)
-    local categoryA = Categories.Get(a.category) or {}
-    local categoryB = Categories.Get(b.category) or {}
-    if categoryA.sortOrder == categoryB.sortOrder then return a.id < b.id end
-    return (categoryA.sortOrder or 999) < (categoryB.sortOrder or 999)
-end
-
 function Descriptors.List()
     local output = {}
-    for _, descriptor in pairs(Descriptors.byID) do output[#output + 1] = copy(descriptor) end
-    PC_Util.sort(output, _sortCmp2)
+    local list = DescriptorStore:List()
+    for i = 1, #list do output[i] = copy(list[i]) end
     return output
 end
 
 function Descriptors.ListByCategory(category)
     local output = {}
-    for _, descriptor in ipairs(Descriptors.List()) do
-        if descriptor.category == category then output[#output + 1] = descriptor end
-    end
+    local bucket = DescriptorStore:ByIndex("category", category)
+    for i = 1, #bucket do output[i] = copy(bucket[i]) end
     return output
 end
 

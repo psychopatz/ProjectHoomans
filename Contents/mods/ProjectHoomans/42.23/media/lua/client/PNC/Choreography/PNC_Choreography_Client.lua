@@ -442,10 +442,13 @@ function Client.Reset()
 end
 
 local _choreoTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if not _choreoTickBus then
+    local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+    _choreoTickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+        or (ok and type(mod) == "table" and mod.TickBus) or nil
+end
 if _choreoTickBus and type(_choreoTickBus.Subscribe) == "function" then
     _choreoTickBus.Subscribe("pnc.choreography_client", Client.Pump, { priority = 60 })
-elseif Events and Events.OnTick then
-    Events.OnTick.Add(Client.Pump)
 end
 if Events and Events.OnResetLua then
     Events.OnResetLua.Add(Client.Reset)

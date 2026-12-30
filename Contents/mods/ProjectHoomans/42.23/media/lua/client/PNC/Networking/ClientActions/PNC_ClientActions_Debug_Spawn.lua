@@ -10,10 +10,12 @@ return {
         local reason
         if not args.definitionId and not args.id then return false end
         if Core.IsClientOnly and Core.IsClientOnly() then
-            if not sendClientCommand then
+            local transport = (PsychopatzCore and PsychopatzCore.Transport)
+                or require "PsychopatzCore/Runtime/PC_Transport"
+            if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_DEBUG) then
                 return false, "network_unavailable"
             end
-            sendClientCommand(player, Const.MODULE, Const.CMD_DEBUG, args)
+            transport.SendToAuthority(Const.MODULE, Const.CMD_DEBUG, args, player)
             return true, "request_sent"
         end
         if not uniqueAPI or not uniqueAPI.SpawnTest then
@@ -38,10 +40,12 @@ return {
 
     spawn = function(player, args)
         if PC_RuntimeRole.IsClient() then
-            if not player or not sendClientCommand then
+            local transport = (PsychopatzCore and PsychopatzCore.Transport)
+                or require "PsychopatzCore/Runtime/PC_Transport"
+            if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_DEBUG) then
                 return false, "network_unavailable"
             end
-            sendClientCommand(player, Const.MODULE, Const.CMD_DEBUG, args)
+            transport.SendToAuthority(Const.MODULE, Const.CMD_DEBUG, args, player)
             return true, "request_sent"
         end
         local handler = PNC.ServerDebugCommandHandler
@@ -54,10 +58,12 @@ return {
 
     spawn_mobile_group = function(player, args)
         if PC_RuntimeRole.IsClient() then
-            if not player or not sendClientCommand then
+            local transport = (PsychopatzCore and PsychopatzCore.Transport)
+                or require "PsychopatzCore/Runtime/PC_Transport"
+            if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_DEBUG) then
                 return false, "network_unavailable"
             end
-            sendClientCommand(player, Const.MODULE, Const.CMD_DEBUG, args)
+            transport.SendToAuthority(Const.MODULE, Const.CMD_DEBUG, args, player)
             return true, "request_sent"
         end
         local handler = PNC.ServerDebugCommandHandler

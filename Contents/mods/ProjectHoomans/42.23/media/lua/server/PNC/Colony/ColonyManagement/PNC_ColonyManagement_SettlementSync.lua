@@ -121,9 +121,17 @@ if not Management.Internal.SettlementSyncTickInstalled then
             pump = flushPending,
         })
         Management.Internal.SettlementSyncTickInstalled = true
-    elseif Events and Events.OnTick and Events.OnTick.Add then
-        Events.OnTick.Add(flushPending)
-        Management.Internal.SettlementSyncTickInstalled = true
+    else
+        local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not tickBus then
+            local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+            tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+                or (ok and type(mod) == "table" and mod.TickBus) or nil
+        end
+        if tickBus and type(tickBus.Subscribe) == "function" then
+            tickBus.Subscribe("pnc.server.colony_settlement_sync", flushPending, { priority = 120 })
+            Management.Internal.SettlementSyncTickInstalled = true
+        end
     end
 end
 

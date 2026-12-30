@@ -4,22 +4,9 @@
 -- PNC.ColonistUI.RegisterTab(definition).  The window observes Revision so a
 -- tab injected after the window was opened is added on the next layout pass.
 
-local PC_Util = require "PsychopatzCore/Collections/PC_Util"
+local PC_Registry = require "PsychopatzCore/Collections/PC_Registry"
 PNC = PNC or {}
 PNC.ColonistUI = PNC.ColonistUI or {}
-
-local ColonistUI = PNC.ColonistUI
-local Registry = ColonistUI.TabRegistry or {
-    ordered = {},
-    byID = {},
-    nextSequence = 0,
-    Revision = 0,
-}
-ColonistUI.TabRegistry = Registry
-Registry.ordered = Registry.ordered or {}
-Registry.byID = Registry.byID or {}
-Registry.nextSequence = Registry.nextSequence or 0
-Registry.Revision = tonumber(Registry.Revision) or 0
 
 local function _compareSort1(left, right)
     local leftOrder = tonumber(left.order) or 1000
@@ -31,29 +18,44 @@ local function _compareSort1(left, right)
     return leftOrder < rightOrder
 end
 
-local function sortTabs()
-    PC_Util.sort(Registry.ordered, _compareSort1)
-end
+local ColonistUI = PNC.ColonistUI
+local Registry = ColonistUI.TabRegistry or {
+    nextSequence = 0,
+    Revision = 0,
+}
+ColonistUI.TabRegistry = Registry
+local Store = Registry.Store or PC_Registry.New("pnc.colonist_ui.tabs", {
+    onDuplicate = "reject",
+    orderBy = _compareSort1,
+})
+Registry.Store = Store
+Registry.byID = Store._entries
+Registry.ordered = Store:List()
+Registry.nextSequence = Registry.nextSequence or 0
+Registry.Revision = tonumber(Registry.Revision) or 0
 
 function Registry.Register(definition)
     if type(definition) ~= "table" then return false end
     local id = tostring(definition.id or "")
-    if id == "" or Registry.byID[id] then return false end
+    if id == "" or Store:Has(id) then return false end
     Registry.nextSequence = Registry.nextSequence + 1
     definition.id = id
     definition._sequence = Registry.nextSequence
-    Registry.byID[id] = definition
-    Registry.ordered[#Registry.ordered + 1] = definition
-    sortTabs()
+    local ok = Store:Register(id, definition, {
+        owner = tostring(definition.owner or "ProjectHoomans"),
+    })
+    if not ok then return false end
+    Registry.ordered = Store:List()
     Registry.Revision = Registry.Revision + 1
     return true
 end
 
 function Registry.Get(id)
-    return Registry.byID[tostring(id or "")]
+    return Store:Get(tostring(id or ""))
 end
 
 function Registry.All()
+    Registry.ordered = Store:List()
     return Registry.ordered
 end
 

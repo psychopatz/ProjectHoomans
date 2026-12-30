@@ -30,12 +30,14 @@ function Client.RequestRelationshipDebug(
     end
     ClientState.lastRelationshipDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(
-                player,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_RELATIONSHIP_DEBUG_REQUEST) then
+            transport.SendToAuthority(
                 Const.MODULE,
                 Const.CMD_RELATIONSHIP_DEBUG_REQUEST,
-                args
+                args,
+                player
             )
             return true
         end
@@ -61,10 +63,12 @@ function Client.RequestConversationRelationship(npcID)
     local player = Internal.GetPlayer()
     ClientState.lastConversationRelationshipRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_CONVERSATION_RELATIONSHIP_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
                 Const.CMD_CONVERSATION_RELATIONSHIP_REQUEST,
-                { npcID = npcID })
+                { npcID = npcID }, player)
             return true
         end
         return false, "player_unavailable"
@@ -110,12 +114,14 @@ function Client.RequestFactionDebug(
     end
     ClientState.lastFactionDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(
-                player,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_FACTION_DEBUG_REQUEST) then
+            transport.SendToAuthority(
                 Const.MODULE,
                 Const.CMD_FACTION_DEBUG_REQUEST,
-                args
+                args,
+                player
             )
             return true
         end
@@ -145,12 +151,16 @@ function Client.RequestFactionMembers()
     if not player then return false end
     ClientState.lastFactionMembersRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then return false end
-        sendClientCommand(
-            player,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_FACTION_MEMBERS_REQUEST) then
+            return false
+        end
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_FACTION_MEMBERS_REQUEST,
-            {}
+            {},
+            player
         )
         return true
     end
@@ -188,12 +198,14 @@ function Client.RequestCommunityDebug(
     end
     ClientState.lastCommunityDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(
-                player,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_COMMUNITY_DEBUG_REQUEST) then
+            transport.SendToAuthority(
                 Const.MODULE,
                 Const.CMD_COMMUNITY_DEBUG_REQUEST,
-                args
+                args,
+                player
             )
             return true
         end

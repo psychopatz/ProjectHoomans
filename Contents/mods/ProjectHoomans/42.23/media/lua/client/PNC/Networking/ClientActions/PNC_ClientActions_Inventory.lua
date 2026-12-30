@@ -25,8 +25,12 @@ function Client.SendInventoryTransfer(args)
     if not player or type(args) ~= "table" or not args.id then return false end
     args.requestId = args.requestId or nextInventoryRequestID()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then return false end
-        sendClientCommand(player, Const.MODULE, Const.CMD_INVENTORY_TRANSFER, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_INVENTORY_TRANSFER) then
+            return false
+        end
+        transport.SendToAuthority(Const.MODULE, Const.CMD_INVENTORY_TRANSFER, args, player)
         return true
     end
     if PNC.ServerInventory and PNC.ServerInventory.Transfer then
@@ -82,8 +86,12 @@ function Client.SendInventoryAction(args)
     end
     args.requestId = args.requestId or nextInventoryRequestID()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then return false end
-        sendClientCommand(player, Const.MODULE, Const.CMD_INVENTORY_ACTION, args)
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_INVENTORY_ACTION) then
+            return false
+        end
+        transport.SendToAuthority(Const.MODULE, Const.CMD_INVENTORY_ACTION, args, player)
         return true
     end
     if PNC.ServerInventory and PNC.ServerInventory.Action then

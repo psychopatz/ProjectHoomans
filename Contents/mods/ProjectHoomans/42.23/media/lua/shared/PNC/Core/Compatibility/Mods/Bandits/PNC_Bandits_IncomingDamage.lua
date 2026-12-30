@@ -21,16 +21,19 @@ local function requestDamage(shooter, item, victim, amount, metadata)
     local hit = Context.WeaponContext(
         shooter, item, victim, amount, metadata
     )
+    local modId = const.MODULE or "PNC"
+    local cmdId = const.CMD_BANDITS_INCOMING_DAMAGE or "BanditsIncomingDamage"
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
     if not PC_RuntimeRole.IsClient()
-        or type(sendClientCommand) ~= "function"
+        or not transport or not transport.CanSendToAuthority(modId, cmdId)
         or not player or not id or not attacker
     then
         return false, "bandits_damage_authority_unavailable"
     end
-    sendClientCommand(
-        player,
-        const.MODULE or "PNC",
-        const.CMD_BANDITS_INCOMING_DAMAGE or "BanditsIncomingDamage",
+    transport.SendToAuthority(
+        modId,
+        cmdId,
         {
             npcID = id,
             attackerID = attacker,
@@ -45,7 +48,8 @@ local function requestDamage(shooter, item, victim, amount, metadata)
             attackerX = hit.attackerX,
             attackerY = hit.attackerY,
             attackerZ = hit.attackerZ,
-        }
+        },
+        player
     )
     Bridge.metrics.requests = (tonumber(Bridge.metrics.requests) or 0) + 1
     return true, "bandits_damage_request_sent"

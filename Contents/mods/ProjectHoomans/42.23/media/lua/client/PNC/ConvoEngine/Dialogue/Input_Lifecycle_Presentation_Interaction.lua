@@ -225,10 +225,14 @@ local function submitLifecycleEnvelope(view, result, actionResult)
         if not player or not localRouter.Handle(PNC.Const.CMD_SEMANTIC_INTERACTION_LIFECYCLE, player, payload) then
             return false, "lifecycle_local_route_unavailable"
         end
-    elseif sendClientCommand then
-        sendClientCommand(PNC.Const.MODULE, PNC.Const.CMD_SEMANTIC_INTERACTION_LIFECYCLE, payload)
     else
-        return false, "lifecycle_transport_unavailable"
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if transport and transport.CanSendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_SEMANTIC_INTERACTION_LIFECYCLE) then
+            transport.SendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_SEMANTIC_INTERACTION_LIFECYCLE, payload, nil, { omitPlayer = true })
+        else
+            return false, "lifecycle_transport_unavailable"
+        end
     end
     return true, "submitted"
 end

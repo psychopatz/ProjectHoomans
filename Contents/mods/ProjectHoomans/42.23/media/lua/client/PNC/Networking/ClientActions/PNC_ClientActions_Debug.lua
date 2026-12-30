@@ -58,10 +58,12 @@ function Client.SendDebug(action, payload)
     -- client and server capabilities to Lua; relying on IsClientOnly there can
     -- execute a local-only spawn and leave the dedicated/server world unaware.
     if PC_RuntimeRole.IsClient() and player then
-        if not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_DEBUG) then
             return false
         end
-        sendClientCommand(player, Const.MODULE, Const.CMD_DEBUG, args)
+        transport.SendToAuthority(Const.MODULE, Const.CMD_DEBUG, args, player)
         return true
     end
     return dispatchLocal(action, player, args)

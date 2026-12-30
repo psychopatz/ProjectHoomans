@@ -130,11 +130,13 @@ function Lifecycle.Register()
     end
     if not InlineChat._tickHookRegistered then
         local _tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not _tickBus then
+            local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+            _tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+                or (ok and type(mod) == "table" and mod.TickBus) or nil
+        end
         if _tickBus and type(_tickBus.Subscribe) == "function" then
             _tickBus.Subscribe("pnc.inline_chat_update", InlineChat.Update, { priority = 68 })
-            InlineChat._tickHookRegistered = true
-        elseif Events and Events.OnTick then
-            Events.OnTick.Add(InlineChat.Update)
             InlineChat._tickHookRegistered = true
         end
     end

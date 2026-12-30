@@ -372,12 +372,16 @@ function Adapter.SubmitPending(playerIndex, player)
     local envelope = Adapter.PendingEnvelopes[index]
     if not envelope or not isRemoteClient() then return false end
     player = player or (getSpecificPlayer and getSpecificPlayer(index) or nil)
-    if not player or not sendClientCommand then return false end
-    sendClientCommand(
-        player,
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not player or not transport or not transport.CanSendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_STARTING_COMPANION_CUSTOMIZATION) then
+        return false
+    end
+    transport.SendToAuthority(
         PNC.Const.MODULE,
         PNC.Const.CMD_STARTING_COMPANION_CUSTOMIZATION,
-        envelope
+        envelope,
+        player
     )
     Adapter.PendingEnvelopes[index] = nil
     return true

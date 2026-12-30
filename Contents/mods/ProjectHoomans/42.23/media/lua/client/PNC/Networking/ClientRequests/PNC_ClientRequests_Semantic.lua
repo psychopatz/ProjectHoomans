@@ -100,14 +100,16 @@ function Client.RequestSemanticTask(request, context)
     payload.conversationToken = payload.conversationToken
         or context.conversationToken or context.token
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_SEMANTIC_TASK_REQUEST) then
             return false, "player_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_SEMANTIC_TASK_REQUEST,
-            payload
+            payload,
+            player
         )
         if string.upper(tostring(payload.action or "")) == "CAMP" then
             recordSemanticCampClient("PENDING", "network_queued", payload,
@@ -164,14 +166,16 @@ function Client.RequestSemanticQuest(request, context)
     end
     local clientOnly = PNC.Core and PNC.Core.IsClientOnly
     if clientOnly and clientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_SEMANTIC_QUEST_REQUEST) then
             return false, "player_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_SEMANTIC_QUEST_REQUEST,
-            payload
+            payload,
+            player
         )
         return true, "network_queued", {
             accepted = true,
@@ -222,14 +226,16 @@ function Client.RequestSemanticInventoryQuery(request, context)
     payload.conversationToken = payload.conversationToken
         or context.conversationToken or context.token
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_SEMANTIC_INVENTORY_QUERY_REQUEST) then
             return false, "player_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_SEMANTIC_INVENTORY_QUERY_REQUEST,
-            payload
+            payload,
+            player
         )
         return true, "pending", {
             accepted = true,
@@ -300,14 +306,16 @@ function Client.RequestSemanticSocialInteraction(request, context)
     end
     local player = Internal.GetPlayer()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_SEMANTIC_SOCIAL_EVENT_REQUEST) then
             return false, "player_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_SEMANTIC_SOCIAL_EVENT_REQUEST,
-            payload
+            payload,
+            player
         )
         return true, "network_queued", {
             accepted = true,

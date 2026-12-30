@@ -81,7 +81,14 @@ end
 
 local function sendTollDecision(demandID, decision, demand, opts)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
-    if not player or not sendClientCommand or not demandID then return false end
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not player or not transport
+        or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_FACTION_TOLL_RESPONSE)
+        or not demandID
+    then
+        return false
+    end
     local choice = tostring(decision or "leave")
     local Perf = PNC.ConvoEngine and PNC.ConvoEngine.SpeechPerformance or nil
     if Perf and type(Perf.PerformForPlayer) == "function" then
@@ -90,12 +97,12 @@ local function sendTollDecision(demandID, decision, demand, opts)
         Perf.PerformForPlayer(player, { act = act })
     end
     speakPlayerDecisionLine(player, demandID, choice, resolvePlayerDecisionLine(choice, demand, opts))
-    sendClientCommand(player, Const.MODULE, Const.CMD_FACTION_TOLL_RESPONSE, {
+    transport.SendToAuthority(Const.MODULE, Const.CMD_FACTION_TOLL_RESPONSE, {
         kind = demand and demand.kind or "demand",
         demandID = demandID,
         surrendererID = demand and demand.surrendererID or nil,
         response = choice,
-    })
+    }, player)
     TollConvo.ActiveDemand = nil
     return true
 end

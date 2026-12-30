@@ -212,8 +212,16 @@ if TickRegistry and type(TickRegistry.Register) == "function" then
         priority = 90,
         pump = Discovery.UpdateProximity,
     })
-elseif Events and Events.OnTick then
-    Events.OnTick.Add(Discovery.UpdateProximity)
+else
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.server.world_discovery_proximity", Discovery.UpdateProximity, { priority = 127 })
+    end
 end
 
 return Discovery

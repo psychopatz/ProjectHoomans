@@ -92,7 +92,11 @@ local function reportClientHit(attacker, target, weapon, damage, record, overrid
     local effectiveDamage = overrideDamage ~= nil
         and (tonumber(overrideDamage) or 0)
         or (tonumber(damage) or 0)
-    if not sendClientCommand or not modData or not modData.PNC_UUID then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_PLAYER_WEAPON_HIT)
+        or not modData or not modData.PNC_UUID
+    then
         Internal.Audit(record, "client_request", "rejected",
             "request_unavailable",
             attacker and attacker.getOnlineID
@@ -120,8 +124,8 @@ local function reportClientHit(attacker, target, weapon, damage, record, overrid
             Runtime.GetFullType(weapon), effectiveDamage)
         return false, reason
     end
-    sendClientCommand(attacker, Const.MODULE,
-        Const.CMD_PLAYER_WEAPON_HIT, report)
+    transport.SendToAuthority(Const.MODULE,
+        Const.CMD_PLAYER_WEAPON_HIT, report, attacker)
     Internal.Audit(record, "client_request", "sent", "report_sent",
         report.attackerOnlineID, report.weaponFullType, report.damage)
     return true
@@ -153,7 +157,11 @@ local function onWeaponHitCharacter(attacker, target, weapon, damage)
                     )
                 end
                 Runtime.RestoreEngineBuffer(target, record)
-                if sendClientCommand and shouldSendFriendlyPushReport(modData.PNC_UUID, attacker) then
+                local transport = (PsychopatzCore and PsychopatzCore.Transport)
+                    or require "PsychopatzCore/Runtime/PC_Transport"
+                if transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_PLAYER_WEAPON_HIT)
+                    and shouldSendFriendlyPushReport(modData.PNC_UUID, attacker)
+                then
                     reportClientHit(attacker, target, weapon, damage, record, 0, isShove)
                 end
                 Internal.Audit(record, "client_request", "suppressed",

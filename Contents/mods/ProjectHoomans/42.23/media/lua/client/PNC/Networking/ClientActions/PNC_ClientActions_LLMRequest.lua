@@ -27,14 +27,16 @@ function Client.ReserveLLMRequest(npcID, token, requestID)
         return false, "llm_request_identity_missing"
     end
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_LLM_REQUEST_RESERVE) then
             return false, "network_api_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_LLM_REQUEST_RESERVE,
-            args
+            args,
+            player
         )
         Internal.TraceCompanionCommand("llm_request_reserve", npcID, "conversation", {
             requestID = requestID,
@@ -81,14 +83,16 @@ function Client.ReleaseLLMRequest(npcID, token, requestID, reason)
         return false, "llm_request_identity_missing"
     end
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_LLM_REQUEST_RELEASE) then
             return false, "network_api_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_LLM_REQUEST_RELEASE,
-            args
+            args,
+            player
         )
         Internal.TraceCompanionCommand("llm_request_release", npcID, "conversation", {
             requestID = requestID,

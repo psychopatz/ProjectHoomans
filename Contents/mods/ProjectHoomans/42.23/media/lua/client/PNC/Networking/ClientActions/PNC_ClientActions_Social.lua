@@ -37,14 +37,16 @@ function Client.ExecuteLLMSocialReaction(npcID, kind, intensity, context)
         return false, "social_reaction_identity_missing"
     end
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_LLM_SOCIAL_REACTION) then
             return false, "network_api_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_LLM_SOCIAL_REACTION,
-            args
+            args,
+            player
         )
         Internal.TraceCompanionCommand("social_react", npcID, "conversation", context, {
             status = "network_queued",
@@ -88,14 +90,16 @@ function Client.ExecutePlayerEmoteInteraction(emote, context)
         emote = definition.id,
     }
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_PLAYER_EMOTE_INTERACTION) then
             return false, "network_api_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_PLAYER_EMOTE_INTERACTION,
-            args
+            args,
+            player
         )
         Internal.TraceCompanionCommand("vanilla_emote", definition.id, "social", {
             requestID = requestID,

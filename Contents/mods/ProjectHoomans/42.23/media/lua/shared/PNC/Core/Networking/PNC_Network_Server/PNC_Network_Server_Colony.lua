@@ -3,19 +3,11 @@ local Internal = Network.Internal
 local Core = PNC.Core
 local Const = PNC.Const
 
-local function sendGuardedAdapter(targetPlayer, moduleId, command, payload)
+local function resolveGuardedSender(targetPlayer)
     if targetPlayer and type(Internal.SendGuarded) == "function" then
-        return Internal.SendGuarded(targetPlayer, moduleId, command, payload)
+        return Internal.SendGuarded
     end
-    if type(sendServerCommand) == "function" then
-        if targetPlayer ~= nil then
-            sendServerCommand(targetPlayer, moduleId, command, payload)
-        else
-            sendServerCommand(moduleId, command, payload)
-        end
-        return true
-    end
-    return false
+    return nil
 end
 
 local function sendPayload(targetPlayer, command, payload, opts)
@@ -54,7 +46,7 @@ end
 function Network.SendColonyJournal(targetPlayer, delta)
     local payload = { delta = delta, serverTime = Core.Now() }
     return sendPayload(targetPlayer, Const.CMD_COLONY_JOURNAL, payload, {
-        customSender = sendGuardedAdapter,
+        customSender = resolveGuardedSender(targetPlayer),
     })
 end
 

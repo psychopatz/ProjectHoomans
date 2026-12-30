@@ -422,9 +422,17 @@ if not Service.TickHookRegistered then
             pump = retryPending,
         })
         Service.TickHookRegistered = true
-    elseif Events and Events.OnTick then
-        Events.OnTick.Add(retryPending)
-        Service.TickHookRegistered = true
+    else
+        local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+        if not tickBus then
+            local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+            tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+                or (ok and type(mod) == "table" and mod.TickBus) or nil
+        end
+        if tickBus and type(tickBus.Subscribe) == "function" then
+            tickBus.Subscribe("pnc.server.stockpile_visuals", retryPending, { priority = 126 })
+            Service.TickHookRegistered = true
+        end
     end
 end
 

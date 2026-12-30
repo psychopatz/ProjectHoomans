@@ -320,6 +320,11 @@ end
 
 if not Presentation._tickInstalled then
     local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
     if tickBus and type(tickBus.Subscribe) == "function" then
         tickBus.Subscribe("pnc.radio_broadcast_queue", Presentation.Update, {
             priority = 95,
@@ -327,9 +332,6 @@ if not Presentation._tickInstalled then
                 return #(Presentation.pendingBroadcasts or {}) > 0
             end,
         })
-        Presentation._tickInstalled = true
-    elseif Events and Events.OnTick and Events.OnTick.Add then
-        Events.OnTick.Add(Presentation.Update)
         Presentation._tickInstalled = true
     end
 end

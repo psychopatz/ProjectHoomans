@@ -131,10 +131,13 @@ local function updateHover()
 end
 
 local _ctxTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if not _ctxTickBus then
+    local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+    _ctxTickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+        or (ok and type(mod) == "table" and mod.TickBus) or nil
+end
 if _ctxTickBus and type(_ctxTickBus.Subscribe) == "function" then
     _ctxTickBus.Subscribe("pnc.context_hub_hover", updateHover, { priority = 75 })
-elseif Events and Events.OnTick then
-    Events.OnTick.Add(updateHover)
 end
 
 local function appendUnique(list, value)

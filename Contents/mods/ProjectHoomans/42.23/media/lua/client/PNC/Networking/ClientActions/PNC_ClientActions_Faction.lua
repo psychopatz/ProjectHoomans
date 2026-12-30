@@ -20,12 +20,16 @@ function Client.SendFactionMemberAction(
             and tostring(playerKey) or nil,
     }
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not sendClientCommand then return false end
-        sendClientCommand(
-            player,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_FACTION_MEMBER_ACTION) then
+            return false
+        end
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_FACTION_MEMBER_ACTION,
-            args
+            args,
+            player
         )
         return true
     end

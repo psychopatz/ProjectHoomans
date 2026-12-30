@@ -749,12 +749,20 @@ function Surface.ResetRuntime()
     Surface.ConversationProbe = nil
 end
 
-if type(Events) == "table" and Events.OnTick
-    and type(Events.OnTick.Add) == "function"
-    and Surface._tickInstalled ~= true
-then
-    Events.OnTick.Add(function() Surface.OnTick() end)
-    Surface._tickInstalled = true
+if Surface._tickInstalled ~= true then
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.combat_response_surface", function() Surface.OnTick() end, {
+            priority = 64,
+            isActive = function() return Surface.active ~= nil end,
+        })
+        Surface._tickInstalled = true
+    end
 end
 
 return Surface

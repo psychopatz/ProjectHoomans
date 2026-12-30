@@ -317,13 +317,13 @@ elseif Events and Events.OnZombieUpdate then
     Events.OnZombieUpdate.Add(LiveBodyControl.OnZombieUpdate)
 end
 local _lbcTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if not _lbcTickBus then
+    local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+    _lbcTickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+        or (ok and type(mod) == "table" and mod.TickBus) or nil
+end
 if _lbcTickBus and type(_lbcTickBus.Subscribe) == "function" then
     _lbcTickBus.Subscribe("pnc.live_body_control", LiveBodyControl.OnTick, { priority = 25 })
-elseif Events and Events.OnTick then
-    if Events.OnTick.Remove then
-        Events.OnTick.Remove(LiveBodyControl.OnTick)
-    end
-    Events.OnTick.Add(LiveBodyControl.OnTick)
 end
 if Events and Events.OnWeaponHitCharacter then
     if Events.OnWeaponHitCharacter.Remove then

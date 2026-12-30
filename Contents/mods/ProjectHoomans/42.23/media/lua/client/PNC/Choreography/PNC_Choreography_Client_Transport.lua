@@ -32,11 +32,13 @@ local function request(action, payload)
     payload.action = tostring(action or "")
     local player = localPlayer()
     if isClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_CHOREOGRAPHY_REQUEST) then
             setError("choreography_network_unavailable")
             return false, State.error
         end
-        sendClientCommand(player, Const.MODULE, Const.CMD_CHOREOGRAPHY_REQUEST, payload)
+        transport.SendToAuthority(Const.MODULE, Const.CMD_CHOREOGRAPHY_REQUEST, payload, player)
         return true, "sent"
     end
     local authority = Opera.Authority

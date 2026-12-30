@@ -27,10 +27,12 @@ end
 
 function Internal.DispatchIdentity(player, command, args, localHandler)
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, command) then
             return false, "player_unavailable", args.requestId
         end
-        sendClientCommand(player, Const.MODULE, command, args)
+        transport.SendToAuthority(Const.MODULE, command, args, player)
         return true, "sent"
     end
     if not PNC.PlayerKnowledgeCommands

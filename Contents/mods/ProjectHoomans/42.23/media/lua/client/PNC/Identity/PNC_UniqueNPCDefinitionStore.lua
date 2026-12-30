@@ -142,9 +142,13 @@ function Storage.SaveCharacter(draft, fileName)
     if not ok then return false, reason end
     local blueprint = Model.BuildBlueprint(snapshot)
     if PC_RuntimeRole.IsClient() then
-        if not player or not sendClientCommand then return false, "network_unavailable" end
-        sendClientCommand(player, PNC.Const.MODULE, PNC.Const.CMD_DEBUG,
-            { action = "register_unique_definition", fileName = fileName, blueprint = Blueprint.Serialize(blueprint) })
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_DEBUG) then
+            return false, "network_unavailable"
+        end
+        transport.SendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_DEBUG,
+            { action = "register_unique_definition", fileName = fileName, blueprint = Blueprint.Serialize(blueprint) }, player)
     elseif PNC.Core and PNC.Core.IsAuthority and PNC.Core.IsAuthority() then
         return collection.Register(blueprint, fileName)
     end
@@ -177,8 +181,13 @@ function Storage.Delete(fileName)
     local collection = require "PNC/Core/Definitions/PNC_LocalNPCCollection"
     collection.ForgetFile(fileName)
     local player = getSpecificPlayer and getSpecificPlayer(0) or nil
-    if PC_RuntimeRole.IsClient() and collection.CanPublish(player) and sendClientCommand then
-        sendClientCommand(player, PNC.Const.MODULE, PNC.Const.CMD_DEBUG, { action = "delete_unique_definition", fileName = fileName })
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if PC_RuntimeRole.IsClient() and collection.CanPublish(player)
+        and transport and transport.CanSendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_DEBUG)
+    then
+        transport.SendToAuthority(PNC.Const.MODULE, PNC.Const.CMD_DEBUG,
+            { action = "delete_unique_definition", fileName = fileName }, player)
     end
     return true
 end

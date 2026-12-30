@@ -21,7 +21,12 @@ local function isNetworkClient()
 end
 
 local function send(command, state, reason, extra)
-    if not sendClientCommand or not Scene then return false end
+    local modId = PNC.Const and PNC.Const.MODULE or "PNC"
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not transport or not transport.CanSendToAuthority(modId, command) or not Scene then
+        return false
+    end
     local payload = {
         id = state.npcID,
         token = state.token,
@@ -40,11 +45,7 @@ local function send(command, state, reason, extra)
             payload[key] = value
         end
     end
-    sendClientCommand(
-        PNC.Const and PNC.Const.MODULE or "PNC",
-        command,
-        payload
-    )
+    transport.SendToAuthority(modId, command, payload, nil, { omitPlayer = true })
     return true
 end
 

@@ -110,10 +110,13 @@ function Sync.OnReplicaVisualUpdate(zombie)
 end
 
 local _cpsTickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+if not _cpsTickBus then
+    local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+    _cpsTickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+        or (ok and type(mod) == "table" and mod.TickBus) or nil
+end
 if _cpsTickBus and type(_cpsTickBus.Subscribe) == "function" then
     _cpsTickBus.Subscribe("pnc.client_presence_sync", Sync.OnTick, { priority = 30 })
-elseif Events and Events.OnTick then
-    Events.OnTick.Add(Sync.OnTick)
 end
 
 if PNC.ZombieUpdateDispatcher and PNC.ZombieUpdateDispatcher.Subscribe then

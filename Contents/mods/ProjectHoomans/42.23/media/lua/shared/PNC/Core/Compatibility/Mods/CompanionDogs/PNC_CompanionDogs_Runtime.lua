@@ -14,12 +14,25 @@ local function removeCallback(event, callback)
     if event and event.Remove then event.Remove(callback) end
 end
 
+local function resolveTickBus()
+    local tickBus = PsychopatzCore and PsychopatzCore.TickBus or nil
+    if not tickBus then
+        local ok, mod = pcall(require, "PsychopatzCore/Events/PC_TickBus")
+        tickBus = (PsychopatzCore and PsychopatzCore.TickBus)
+            or (ok and type(mod) == "table" and mod.TickBus) or nil
+    end
+    return tickBus
+end
+
 local function unregisterInstall()
     local callback = Bridge._installCallback
     if not registeredInstall or not callback then return end
     removeCallback(Events and Events.OnGameBoot, callback)
     removeCallback(Events and Events.OnGameStart, callback)
-    removeCallback(Events and Events.OnTick, callback)
+    local tickBus = resolveTickBus()
+    if tickBus and type(tickBus.Unsubscribe) == "function" then
+        tickBus.Unsubscribe("pnc.compat.companion_dogs.install")
+    end
     registeredInstall = false
 end
 
@@ -54,17 +67,19 @@ if not Bridge.TryInstall() and Events then
         Events.OnGameStart.Add(attemptInstall)
         registeredInstall = true
     end
-    if Events.OnTick and Events.OnTick.Add then
-        Events.OnTick.Add(attemptInstall)
+    local tickBus = resolveTickBus()
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.compat.companion_dogs.install", attemptInstall, { priority = 92 })
         registeredInstall = true
     end
 end
 
-if Events and Events.OnTick and Events.OnTick.Add
-    and not Bridge._runtimeRegistered
-then
-    Events.OnTick.Add(runtimeTick)
-    Bridge._runtimeRegistered = true
+if not Bridge._runtimeRegistered then
+    local tickBus = resolveTickBus()
+    if tickBus and type(tickBus.Subscribe) == "function" then
+        tickBus.Subscribe("pnc.compat.companion_dogs.runtime", runtimeTick, { priority = 93 })
+        Bridge._runtimeRegistered = true
+    end
 end
 
 return Bridge

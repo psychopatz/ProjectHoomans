@@ -87,15 +87,17 @@ local function requestFullSync()
         return
     end
     ClientState.lastFullSyncRequestAt = Core.Now()
-    if player and sendClientCommand then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_FULL_SYNC_REQUEST) then
         ClientState.latestRosterRequestID = syncID
-        sendClientCommand(player, Const.MODULE, Const.CMD_FULL_SYNC_REQUEST, {
+        transport.SendToAuthority(Const.MODULE, Const.CMD_FULL_SYNC_REQUEST, {
             requestID = syncID,
             domainDeltaProtocol = Const.DOMAIN_DELTA_PROTOCOL,
             portraitProtocol = Const.ROSTER_PORTRAIT_PROTOCOL,
             portraitCodec = PortraitCodec.Fingerprint,
             portraitPatch = PortraitPatch.Protocol,
-        })
+        }, player)
         Client.EnsurePlayerBootstrap(Core.Now(), false)
         if Client.RequestWorldDiscovery then
             Client.RequestWorldDiscovery("snapshot")
@@ -131,7 +133,9 @@ function Client.RequestRecordRepair(id, reason, details)
         return false
     end
     local player = Internal.GetPlayer()
-    if not player or not sendClientCommand then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_REQUEST_RECORD_REPAIR) then
         return false
     end
     local now = Core and Core.Now and Core.Now() or 0
@@ -144,7 +148,7 @@ function Client.RequestRecordRepair(id, reason, details)
     ClientState.lastRepairRequestAt[npcID] = now
     ClientState.repairRequestsSent =
         (tonumber(ClientState.repairRequestsSent) or 0) + 1
-    sendClientCommand(player, Const.MODULE, Const.CMD_REQUEST_RECORD_REPAIR, {
+    transport.SendToAuthority(Const.MODULE, Const.CMD_REQUEST_RECORD_REPAIR, {
         id = npcID,
         reason = tostring(reason or "gap_repair"),
         deltaKind = type(details) == "table" and details.deltaKind or nil,
@@ -152,7 +156,7 @@ function Client.RequestRecordRepair(id, reason, details)
             and details.expectedRevision or nil,
         receivedRevision = type(details) == "table"
             and details.receivedRevision or nil,
-    })
+    }, player)
     return true
 end
 

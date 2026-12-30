@@ -117,10 +117,12 @@ function Client.RequestDebugRoster(forceAudit)
     end
     ClientState.lastDebugRosterRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(player, Const.MODULE,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_DEBUG_ROSTER_REQUEST) then
+            transport.SendToAuthority(Const.MODULE,
                 Const.CMD_DEBUG_ROSTER_REQUEST,
-                { audit = forceAudit == true })
+                { audit = forceAudit == true }, player)
             return true
         end
         return false
@@ -151,12 +153,14 @@ function Client.RequestUniqueNPCDebug()
     end
     ClientState.lastUniqueNPCDebugRequestAt = Core.Now()
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if player and sendClientCommand then
-            sendClientCommand(
-                player,
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if player and transport and transport.CanSendToAuthority(Const.MODULE, Const.CMD_UNIQUE_NPC_DEBUG_REQUEST) then
+            transport.SendToAuthority(
                 Const.MODULE,
                 Const.CMD_UNIQUE_NPC_DEBUG_REQUEST,
-                {}
+                {},
+                player
             )
             return true
         end
@@ -238,14 +242,16 @@ function Client.RenameColony(communityID, name)
     }
     if args.communityID == "" then return false, "invalid_community" end
     if Core.IsClientOnly and Core.IsClientOnly() then
-        if not player or not sendClientCommand then
+        local transport = (PsychopatzCore and PsychopatzCore.Transport)
+            or require "PsychopatzCore/Runtime/PC_Transport"
+        if not player or not transport or not transport.CanSendToAuthority(Const.MODULE, Const.CMD_COLONY_MANAGEMENT_ACTION) then
             return false, "player_unavailable"
         end
-        sendClientCommand(
-            player,
+        transport.SendToAuthority(
             Const.MODULE,
             Const.CMD_COLONY_MANAGEMENT_ACTION,
-            args
+            args,
+            player
         )
         return true
     end

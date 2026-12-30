@@ -228,6 +228,17 @@ local function applyTransientDemeanor(record, delta, nowHours, opts)
         cur[axis] = clamp((tonumber(cur[axis]) or 0) + (tonumber(val) or 0), -50, 50)
     end
     record.runtime.temporaryDemeanor = cur
+    local Feeling = PsychopatzCore and PsychopatzCore.Feeling or nil
+    if not Feeling then
+        local okF, loadedF = pcall(require, "PsychopatzCore/Actors/PsychopatzFeeling")
+        if okF and type(loadedF) == "table" then Feeling = loadedF end
+    end
+    if Feeling and type(Feeling.RecordDemeanorAxes) == "function" then
+        Feeling.RecordDemeanorAxes(record, cur, {
+            worldAgeHours = nowHours,
+            ttlHours = 6.0,
+        })
+    end
     return cur
 end
 

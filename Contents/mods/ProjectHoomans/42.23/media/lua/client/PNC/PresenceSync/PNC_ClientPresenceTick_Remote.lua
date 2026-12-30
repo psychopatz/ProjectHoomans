@@ -224,7 +224,11 @@ local function requestSyncIfStale(now)
     local lastReceiveAt = tonumber(ClientState.lastSyncReceiveAt or 0) or 0
     local hasSnapshots = false
     local id
-    if not player or not sendClientCommand or not Client or not Client.RequestFullSync then
+    local transport = (PsychopatzCore and PsychopatzCore.Transport)
+        or require "PsychopatzCore/Runtime/PC_Transport"
+    if not player or not transport or not transport.CanSendToAuthority(PNC.Const and PNC.Const.MODULE, PNC.Const and PNC.Const.CMD_FULL_SYNC_REQUEST)
+        or not Client or not Client.RequestFullSync
+    then
         return
     end
     for id, _ in pairs(ClientState and ClientState.snapshots or {}) do

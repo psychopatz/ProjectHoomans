@@ -2687,6 +2687,7 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
         PNC = {
             Const = {
                 MODULE = "PNC",
+                CMD_COMPANION_COMMAND = "CompanionCommand",
                 COMPANION_COMMAND_RADIUS = 20,
             },
             Core = {
