@@ -5,7 +5,6 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Conversation = PNC.Conversation
 local Relationship = Conversation.Relationship
 local Composer = Conversation.Composer
-local Registry = PsychopatzCore.Conversation.Registry
 
 local Internal = Conversation.DefinitionLifecycleInternal
     or {}
@@ -65,15 +64,6 @@ local function refreshForNPC(npcID)
         "existingHost",
     }) do
         if spec[inlineKey] ~= nil then updated[inlineKey] = spec[inlineKey] end
-    end
-    local activeBlockID = context.activeConversationBlockID
-    local activeBlock = activeBlockID and Registry.GetBlock(activeBlockID) or nil
-    if activeBlock then
-        Composer.AttachBlock(
-            updated,
-            activeBlock,
-            updatedContext.conversationBlockContext
-        )
     end
     local refreshed = false
     if type(host.refreshSpec) == "function" then

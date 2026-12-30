@@ -1,5 +1,5 @@
 require "PsychopatzCore/UI/PsychopatzUI"
-require "PNC/UI/Inventory/PNC_InventoryUI_List"
+require "PsychopatzCore/UI/Inventory/PsychopatzInventoryList"
 local Settings = require "PsychopatzCore/Settings/PsychopatzSettings"
 
 local Components = require

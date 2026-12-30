@@ -1315,7 +1315,7 @@ T.suite("settlement_facilities.settlement_facilities_alpha", function()
         T.addPackagePaths()
         T.stubClientUI()
 
-        package.preload["PNC/UI/Inventory/PNC_InventoryUI_List"] = function()
+        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryList"] = function()
             return {}
         end
         package.preload["PNC/UI/Inventory/PNC_InventoryUI_Model"] = function()
@@ -1688,11 +1688,11 @@ T.suite("settlement_facilities.settlement_facilities_alpha", function()
             return list
         end
 
-        ISPNCInventoryList = {
+        ISPsychopatzInventoryList = {
             new = function() return newList() end,
         }
-        package.preload["PNC/UI/Inventory/PNC_InventoryUI_List"] = function()
-            return ISPNCInventoryList
+        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryList"] = function()
+            return ISPsychopatzInventoryList
         end
         package.preload["PNC/UI/Inventory/PNC_InventoryUI_Model"] = function()
             return { Probe = function() return {} end }

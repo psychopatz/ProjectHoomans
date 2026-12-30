@@ -1637,7 +1637,7 @@ T.suite("tasking_work.tasking_work_bravo", function()
                 end,
             },
         }
-        package.preload["PNC/UI/Inventory/PNC_InventoryUI_List"] = function()
+        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryList"] = function()
             return {}
         end
         package.preload["PNC/UI/Inventory/PNC_InventoryUI_Model"] = function()

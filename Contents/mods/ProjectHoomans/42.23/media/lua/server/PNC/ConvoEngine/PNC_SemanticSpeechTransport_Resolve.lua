@@ -10,8 +10,9 @@ PNC.ConvoEngine.SpeechTransport = Transport
 
 local TokenFormatter = PNC.ConvoEngine.TokenFormatter
     or require "PNC/ConvoEngine/TokenFormatter"
-local Lexicon = PNC.ConvoEngine.Lexicon
-    or require "PNC/ConvoEngine/Lexicon"
+local Lexicon = (PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SurfaceLexicon)
+    or require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 local GrammarJoin = PNC.ConvoEngine.GrammarJoin
     or require "PNC/ConvoEngine/GrammarJoin"
 local ActorProfile = PNC.ConvoEngine.ActorDialogueProfile

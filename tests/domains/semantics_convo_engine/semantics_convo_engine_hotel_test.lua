@@ -609,13 +609,6 @@ T.suite("semantics_convo_engine.semantics_convo_engine_hotel", function()
             "shared",
             "PNC/ConvoEngine/PNC_SemanticCatalog.lua"
         )
-        -- Gate evaluation is a Conversation-owned provider. Load the authored rule
-        -- implementation explicitly in this semantic-only composition test.
-        T.load(
-            "ProjectHoomans",
-            "shared",
-            "PNC/Conversation/Blocks/PNC_ConversationRules.lua"
-        )
         T.load(
             "ProjectHoomans",
             "shared",

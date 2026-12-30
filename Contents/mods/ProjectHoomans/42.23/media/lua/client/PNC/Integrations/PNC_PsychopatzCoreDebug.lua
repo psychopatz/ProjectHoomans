@@ -45,25 +45,6 @@ PsychopatzCore.DebugHub.RegisterTool({
     end,
 })
 
-if PNC and PNC.ConversationDebugUI and PNC.ConversationDebugUI.Toggle then
-    PsychopatzCore.DebugHub.RegisterTool({
-        id = "pnc.conversations",
-        source = "Project Hoomans",
-        order = 205,
-        title = translateHubText("UI_PNC_DebugHub_ConversationBlocks_Title",
-            "Conversation Graph Inspector"),
-        description = translateHubText(
-            "UI_PNC_DebugHub_ConversationBlocks_Description",
-            "Inspect registered conversation graphs, gates, translations, deterministic rolls, and sandbox effects."),
-        available = function()
-            return PNC.ConversationDebugUI.Toggle
-                and PNC.Client and PNC.Client.CanUseDebug
-                and PNC.Client.CanUseDebug()
-        end,
-        action = function() PNC.ConversationDebugUI.Toggle() end,
-    })
-end
-
 PsychopatzCore.DebugHub.RegisterTool({
     id = "pnc.beatDebug",
     source = "Project Hoomans",

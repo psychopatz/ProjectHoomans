@@ -94,8 +94,10 @@ Internal.RegisterServerCommand(Const.CMD_KNOWLEDGE_DEBUG, function(args)
     if PNC.KnowledgeDebugUI and PNC.KnowledgeDebugUI.ReceiveSnapshot then
         PNC.KnowledgeDebugUI.ReceiveSnapshot(args.snapshot)
     end
-    if PNC.NPCDossierUI and PNC.NPCDossierUI.ReceiveDebugSnapshot then
-        PNC.NPCDossierUI.ReceiveDebugSnapshot(args.snapshot)
+    if args.snapshot and args.snapshot.npcID
+        and PNC.Client and PNC.Client.RequestNPCKnowledge
+    then
+        PNC.Client.RequestNPCKnowledge(args.snapshot.npcID)
     end
 end)
 end

@@ -1123,7 +1123,7 @@ T.suite("social_relationships.social_relationships_bravo", function()
 
         require "PNC/ConvoEngine/PatienceTracker"
         require "PNC/ConvoEngine/TokenFormatter"
-        require "PNC/ConvoEngine/Lexicon"
+        local Lex = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
         require "PNC/ConvoEngine/OfferRealizer"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require("tests.dialogue_test_loader").loadAll()
@@ -1131,7 +1131,6 @@ T.suite("social_relationships.social_relationships_bravo", function()
 
         local Patience = PNC.ConvoEngine.PatienceTracker
         local Catalog = PNC.ConvoEngine.ResponseCatalog
-        local Lex = PNC.ConvoEngine.Lexicon
         local Offers = PNC.ConvoEngine.OfferRealizer
         local BC = PNC.ConvoEngine.BeatContext
 

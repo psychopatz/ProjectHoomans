@@ -572,27 +572,22 @@ T.suite("combat_zombies.combat_zombies_delta", function()
             },
         }
         T.load("ProjectHoomans", "server", "PNC/Server/Server/PNC_Server_SubsystemPumps.lua")
-        local queuePumps, sweepTimeouts, sweepLeases = 0, 0, 0
+        local queuePumps, sweepLeases = 0, 0
         local pendingLos = false
         local realPerceptionSvc = PNC.PerceptionService
         local realHasPending = realPerceptionSvc.HasPendingLOS
         realPerceptionSvc.HasPendingLOS = function() return pendingLos end
         realPerceptionSvc.PumpLOSQueue = function() queuePumps = queuePumps + 1 end
-        PNC.DialogueMicroBeatDirector = {
-            SweepTimeouts = function() sweepTimeouts = sweepTimeouts + 1 end,
-        }
         PNC.JointSceneLease = {
             SweepExpired = function() sweepLeases = sweepLeases + 1 end,
         }
         PNC.Server.Internal.FinishTick(now)
         T.equal(queuePumps, 0, "FinishTick must skip PumpLOSQueue when HasPendingLOS is false")
-        T.equal(sweepTimeouts, 1, "FinishTick must sweep dialogue timeouts")
         T.equal(sweepLeases, 1, "FinishTick must sweep expired joint scene leases")
         pendingLos = true
         PNC.Server.Internal.FinishTick(now + 10)
         T.equal(queuePumps, 1, "FinishTick must pump LOS queue when HasPendingLOS is true")
         realPerceptionSvc.HasPendingLOS = realHasPending
-        PNC.DialogueMicroBeatDirector = nil
         PNC.JointSceneLease = nil
 
         -- 3. Live combat debug cone payload + DebugText overlay lines
@@ -647,7 +642,6 @@ T.suite("combat_zombies.combat_zombies_delta", function()
 
         -- 4. Unified AI Debug Lab server service actions, snapshot, & Singleplayer local dispatch
         T.load("ProjectHoomans", "server", "PNC/ConvoEngine/Social/PNC_JointSceneLeaseService.lua")
-        T.load("ProjectHoomans", "server", "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector.lua")
         T.load("ProjectHoomans", "server", "PNC/Tasking/PNC_UnifiedAIDebugService.lua")
 
         local snap = PNC.UnifiedAIDebugService.BuildSnapshot("npc_1")
@@ -668,19 +662,6 @@ T.suite("combat_zombies.combat_zombies_delta", function()
             npcId = "npc_1",
         })
         T.contains(stSound, "world_sound:")
-
-        local _, stScene = PNC.UnifiedAIDebugService.PerformAction(nil, {
-            debugAction = "trigger_copresence",
-            npcId = "npc_1",
-        })
-        T.contains(stScene, "scene:")
-
-        local snapAfterMixin, stMixin = PNC.UnifiedAIDebugService.PerformAction(nil, {
-            debugAction = "inject_mixin",
-            npcId = "npc_1",
-        })
-        T.contains(stMixin, "mixin:")
-        T.truthy(snapAfterMixin.selected.dialogueSceneId ~= nil, "dialogueSceneId must remain active after low mixin")
 
         -- Verify Singleplayer local dispatch handler in PNC_ClientActions_Debug_State.lua
         local receivedUiSnap = nil

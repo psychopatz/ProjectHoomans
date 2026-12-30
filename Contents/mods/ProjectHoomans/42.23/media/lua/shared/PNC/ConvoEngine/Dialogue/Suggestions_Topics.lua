@@ -218,54 +218,6 @@ local function semanticHubID(ir)
     return hubID
 end
 
--- A recognized authored category is a presentation boundary, not another
--- conversational suggestion.  Keep this conversion beside the suggestion
--- contract so typed input and the existing semantic-click surface share one
--- canonical frame without making the parser execute conversation effects.
-function Suggestions.IsConversationCategoryIR(ir)
-    if type(ir) ~= "table"
-        or normalized(ir.subject) ~= "CONVERSATION_TOPIC"
-    then
-        return false
-    end
-    local extensions = type(ir.extensions) == "table"
-        and ir.extensions or {}
-    return extensions.route == "conversation_category"
-        and string.sub(tostring(extensions.categoryID or ""), 1, 15)
-            == "projecthoomans:"
-        and tostring(extensions.topic or "") ~= ""
-end
-
-function Suggestions.BuildConversationCategoryFrame(ir, revision)
-    if not Suggestions.IsConversationCategoryIR(ir) then return nil end
-    local source = ir.extensions or {}
-    local topic = canonicalTopic(source.topic) or tostring(source.topic)
-    local categoryID = tostring(source.categoryID or "")
-    if topic == "" or categoryID == "" then return nil end
-    return {
-        schemaVersion = Suggestions.VERSION,
-        kind = "semantic_click_frame",
-        candidateID = "conversation.typed:" .. categoryID .. ":"
-            .. tostring(tonumber(revision) or 0),
-        topic = topic,
-        intent = "QUESTION",
-        speechAct = "QUESTION",
-        subject = "CONVERSATION_TOPIC",
-        textKey = CATEGORY_UI_KEYS[topic] or topic,
-        textFallback = resolvedText(
-            CATEGORY_UI_KEYS[topic] or topic,
-            "What's up?"
-        ),
-        labelKey = CATEGORY_UI_KEYS[topic] or topic,
-        requestRevision = tonumber(revision) or 0,
-        extensions = {
-            route = "conversation_category",
-            categoryID = categoryID,
-            topic = topic,
-        },
-    }
-end
-
 local RELATED_TOPICS = {
     wellbeing = { wellbeing = true, needs = true, medical = true },
     needs = { wellbeing = true, needs = true, medical = true },

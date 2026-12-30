@@ -9,7 +9,6 @@ require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_R
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Context"
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Requests"
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Blocks"
-require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Outcomes"
 require "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Recruitment"
 do -- [folded from PNC_ConversationComposer_SettlementAdmission]
 local Conversation = PNC.Conversation

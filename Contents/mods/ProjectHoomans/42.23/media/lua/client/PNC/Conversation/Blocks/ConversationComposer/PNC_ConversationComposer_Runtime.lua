@@ -12,9 +12,6 @@ local Composer = Conversation.Composer or {}
 Conversation.Composer = Composer
 Composer.Internal = Composer.Internal or {}
 local Internal = Composer.Internal
-local Registry = PsychopatzCore.Conversation.Registry
-local Selector = Conversation.Selector
-local Rules = Conversation.Rules
 local Loader = PsychopatzCore.Conversation.TextCatalog
 local Diary = Conversation.Diary
 Composer.requestSerial = tonumber(Composer.requestSerial) or 0
@@ -188,29 +185,6 @@ local function receiveRelationshipAfter(npcID, after, delta, metadata)
     return true
 end
 
-local function ensureBlockText(block)
-    return Loader.EnsureSource(
-        block.textSource,
-        Registry.CollectTextKeys(block)
-    )
-end
-
-local function conversationDebugEnabled()
-    return PNC.Client and PNC.Client.CanUseDebug
-        and PNC.Client.CanUseDebug() == true
-end
-
-local function selectedTextKey(block, nodeID, node, context)
-    if node.textKey then return node.textKey end
-    local values = node.textKeys or {}
-    if #values == 0 then return nil end
-    local seed = Selector.Seed(
-        context,
-        table.concat({ "node_text", block.id, nodeID }, ":")
-    )
-    return values[seed % #values + 1]
-end
-
 local function requestID(prefix)
     Composer.requestSerial = Composer.requestSerial + 1
     return table.concat({ prefix, Composer.requestSerial,
@@ -337,9 +311,6 @@ Internal.PortraitAnimationForReaction = portraitAnimationForReaction
 Internal.ResolvedDialogue = resolvedDialogue
 Internal.AppendDiary = appendDiary
 Internal.ReceiveRelationshipAfter = receiveRelationshipAfter
-Internal.EnsureBlockText = ensureBlockText
-Internal.ConversationDebugEnabled = conversationDebugEnabled
-Internal.SelectedTextKey = selectedTextKey
 Internal.RequestID = requestID
 Internal.LifecycleState = lifecycleState
 Internal.EnsureLease = ensureLease

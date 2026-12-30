@@ -1,4 +1,4 @@
-require "PNC/UI/Inventory/PNC_InventoryUI_List"
+require "PsychopatzCore/UI/Inventory/PsychopatzInventoryList"
 
 local Presentation = {}
 local ViewModel = require "PNC/UI/Communities/PNC_ColonyStorageViewModel"

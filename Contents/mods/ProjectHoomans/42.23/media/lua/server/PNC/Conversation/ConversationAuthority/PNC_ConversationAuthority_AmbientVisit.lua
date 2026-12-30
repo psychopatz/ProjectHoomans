@@ -14,7 +14,6 @@ PNC.Conversation.Authority = PNC.Conversation.Authority or {}
 
 local Authority = PNC.Conversation.Authority
 local Internal = Authority.Internal
-local Registry = PsychopatzCore.Conversation.Registry
 local validateLease = Internal.ValidateLease
 local requestIsCurrent = Internal.RequestIsCurrent
 local send = Internal.Send
@@ -56,9 +55,7 @@ function Authority.HandleAmbientVisit(player, args)
         return reject(player, requestID, npcID, "replayed_request")
     end
     if not requestIsCurrent(args) then
-        return reject(player, requestID, npcID, "registry_mismatch", {
-            registryFingerprint = Registry.GetFingerprint(),
-        })
+        return reject(player, requestID, npcID, "registry_mismatch")
     end
     context, reason = Authority.BuildContext(player, record, args.token)
     if not context then return reject(player, requestID, npcID, reason) end
@@ -90,7 +87,6 @@ function Authority.HandleAmbientVisit(player, args)
         responseKey = "response.ambient_visit.accepted.1",
         npcReaction = "relieved",
         visit = result,
-        registryFingerprint = Registry.GetFingerprint(),
         close = true,
         closeReason = "ambient_visit_started",
     })

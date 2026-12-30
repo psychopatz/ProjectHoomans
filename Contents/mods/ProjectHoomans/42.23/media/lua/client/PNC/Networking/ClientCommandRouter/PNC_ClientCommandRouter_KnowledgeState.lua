@@ -146,8 +146,8 @@ function Internal.ApplyNPCKnowledgeSnapshot(snapshot, reason)
     end
     ClientState.npcKnowledgeReason = reason
     ClientState.lastNPCKnowledgeReceiveAt = Core.Now()
-    if PNC.NPCDossierUI and PNC.NPCDossierUI.ReceiveSnapshot then
-        PNC.NPCDossierUI.ReceiveSnapshot(snapshot)
+    if PNC.CharacterWindow and PNC.CharacterWindow.ReceiveKnowledgeSnapshot then
+        PNC.CharacterWindow.ReceiveKnowledgeSnapshot(snapshot)
     end
     if PNC.Conversation and PNC.Conversation.ReceiveKnowledgeSnapshot then
         PNC.Conversation.ReceiveKnowledgeSnapshot(snapshot)

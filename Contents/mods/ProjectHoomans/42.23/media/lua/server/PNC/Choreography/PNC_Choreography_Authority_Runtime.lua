@@ -65,7 +65,8 @@ local function maintainOverrides(session, timestamp)
 end
 
 local function isDedicatedOwnerDisconnected(session)
-    if type(isServer) ~= "function" or isServer() ~= true then return false end
+    local role = PsychopatzCore and PsychopatzCore.RuntimeRole or nil
+    if not role or type(role.IsServer) ~= "function" or role.IsServer() ~= true then return false end
     local owner = session and session.ownerPlayer or nil
     if not owner then return false end
     if type(getOnlinePlayers) ~= "function" then return false end

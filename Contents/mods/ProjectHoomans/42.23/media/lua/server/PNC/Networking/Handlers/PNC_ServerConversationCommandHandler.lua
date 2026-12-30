@@ -23,20 +23,6 @@ if Scene then
     end)
 end
 
-Router.Register(Const.CMD_CONVERSATION_CATEGORY_REQUEST, function(player, args)
-    local conversation = PNC.Conversation
-    if conversation and conversation.Authority then
-        conversation.Authority.HandleCategory(player, args)
-    end
-end)
-
-Router.Register(Const.CMD_CONVERSATION_CHOICE_REQUEST, function(player, args)
-    local conversation = PNC.Conversation
-    if conversation and conversation.Authority then
-        conversation.Authority.HandleChoice(player, args)
-    end
-end)
-
 Router.Register(Const.CMD_CONVERSATION_RECRUIT_REQUEST, function(player, args)
     local conversation = PNC.Conversation
     if conversation and conversation.Authority then

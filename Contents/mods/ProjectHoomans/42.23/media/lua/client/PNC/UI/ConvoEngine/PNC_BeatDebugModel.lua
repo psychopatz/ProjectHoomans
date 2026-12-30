@@ -24,8 +24,9 @@ local function getCatalog()
 end
 
 local function getLexicon()
-    return (PNC.ConvoEngine and PNC.ConvoEngine.Lexicon)
-        or safeRequire("PNC/ConvoEngine/Lexicon")
+    return (PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.SurfaceLexicon)
+        or safeRequire("PsychopatzCore/ConvoEngine/SurfaceLexicon")
 end
 
 local function getSwitchCtrl()

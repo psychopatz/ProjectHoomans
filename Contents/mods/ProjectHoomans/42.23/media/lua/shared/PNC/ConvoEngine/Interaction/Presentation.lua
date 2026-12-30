@@ -161,7 +161,8 @@ local function expandStoryText(rawText, projection, actorID, options)
         ["scene.location"] = (type(options) == "table" and options.locationLabel) or "nearby",
         ["term.address"] = "friend",
     }
-    local lex = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil
+    local lex = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SurfaceLexicon or nil
     if type(lex) == "table" and type(lex.Expand) == "function" then
         text = lex.Expand(text, { actor = actor }, tokens, {
             salt = tostring(actorID or "") .. ":story_open",

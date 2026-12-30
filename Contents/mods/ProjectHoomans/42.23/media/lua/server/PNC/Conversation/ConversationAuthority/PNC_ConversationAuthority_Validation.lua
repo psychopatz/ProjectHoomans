@@ -7,7 +7,6 @@ PNC = PNC or {}
 PNC.Conversation = PNC.Conversation or {}
 PNC.Conversation.Authority = PNC.Conversation.Authority or {}
 local Internal = PNC.Conversation.Authority.Internal
-local Registry = PsychopatzCore.Conversation.Registry
 local Scene = PNC.ConversationScene
 
 local function validateLease(player, record, token)
@@ -86,8 +85,8 @@ local function validateLLMRequest(player, record, token, requestID)
     return validateLease(player, record, token)
 end
 
-local function requestIsCurrent(args)
-    return tostring(args.registryFingerprint or "") == Registry.GetFingerprint()
+local function requestIsCurrent(_args)
+    return true
 end
 
 Internal.ValidateLease = validateLease

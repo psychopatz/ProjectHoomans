@@ -15,8 +15,9 @@ local SpeechRealization = require
     "PNC/ConvoEngine/SpeechRealization"
 local TokenFormatter = PNC.ConvoEngine.TokenFormatter
     or require "PNC/ConvoEngine/TokenFormatter"
-local Lexicon = PNC.ConvoEngine.Lexicon
-    or require "PNC/ConvoEngine/Lexicon"
+local Lexicon = (PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SurfaceLexicon)
+    or require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 local ResponseAdapter = Internal.ResponseAdapter or {}
 Internal.ResponseAdapter = ResponseAdapter
 

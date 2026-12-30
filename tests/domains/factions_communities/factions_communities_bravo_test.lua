@@ -4094,13 +4094,12 @@ T.suite("factions_communities.factions_communities_bravo", function()
         local Addressing = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticGroupAddressing"
         require "PNC/ConvoEngine/PatienceTracker"
         require "PNC/ConvoEngine/TokenFormatter"
-        require "PNC/ConvoEngine/Lexicon"
+        local Lex = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
         require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require("tests.dialogue_test_loader").loadAll()
         local GroupFloor = require "PNC/ConvoEngine/GroupFloor"
 
         local Catalog = PNC.ConvoEngine.ResponseCatalog
-        local Lex = PNC.ConvoEngine.Lexicon
 
         local participants = {
             { id = "npc_marcus", name = "Marcus Hale", isFemale = false, orderKind = "follow", socialStyle = "aggressive" },

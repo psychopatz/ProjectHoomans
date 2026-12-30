@@ -4380,7 +4380,6 @@ T.suite("tasking_work.tasking_work_charlie", function()
 
         local SocialWitness = T.load("ProjectHoomans", "server", "PNC/Social/PNC_SocialWitnessService.lua")
         local JointLease = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/Social/PNC_JointSceneLeaseService.lua")
-        local DialogueDirector = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector.lua")
         local StreetInteraction = T.load("ProjectHoomans", "server", "PNC/ConvoEngine/Social/PNC_StreetInteractionService.lua")
 
         -- ===========================================================================
@@ -4434,7 +4433,6 @@ T.suite("tasking_work.tasking_work_charlie", function()
             local absRec = records["npc-abs-" .. tostring(i)]
             T.equal(absRec.runtime.secondaryChannel, nil, "abstract NPC holds zero SecondaryChannel state")
             T.equal(JointLease.GetForNPC(absRec.id), nil, "abstract NPC holds zero JointSceneLease state")
-            T.equal(DialogueDirector.GetActorTelemetry(absRec.id), nil, "abstract NPC holds zero DialogueDirector state")
         end
 
         -- 8-band precedence wall: max-score OPTIONAL (0.99) NEVER preempts NORMAL_WORK or HARD_EMERGENCY
@@ -4550,7 +4548,6 @@ T.suite("tasking_work.tasking_work_charlie", function()
 
         -- HARD_EMERGENCY TASK_LEASE_CREATED aborts an active JointSceneLease cleanly
         JointLease.Reset()
-        DialogueDirector.Reset()
         local leaseOk = JointLease.Acquire({
             participants = { liveNPCs[3], liveNPCs[4] },
             speakerId = liveNPCs[3].id,
@@ -4624,34 +4621,13 @@ T.suite("tasking_work.tasking_work_charlie", function()
         T.equal(Claims.IsClaimed("work_station:farm:u6"), false, "AbortOrder releases work Claims cleanly")
 
         -- ===========================================================================
-        -- 5. Co-Presence 5-Stage Micro-Beats, Street Acts & Witness-Only Hearsay
+        -- 5. Street Acts & Witness-Only Hearsay
         -- ===========================================================================
-        DialogueDirector.Reset()
         JointLease.Reset()
         Agitation.Reset()
         local speaker, responder, listener = liveNPCs[1], liveNPCs[3], liveNPCs[4]
         local blockedObs = { id = "npc-blocked-u6", alive = true, presenceState = "live", x = responder.x + 12, y = responder.y, z = 0, runtime = {}, social = Social.NewState() }
         local distantObs = { id = "npc-far-u6", alive = true, presenceState = "live", x = 300, y = 300, z = 0, runtime = {}, social = Social.NewState() }
-
-        local stOk, scene = DialogueDirector.StartScene({
-            act = "GREET",
-            speakerId = speaker.id,
-            responderId = responder.id,
-            participants = { speaker, responder, listener },
-            firstContact = true,
-            maxTurns = 4,
-            waitTimeoutMs = 5000,
-        }, clock + 2000)
-        T.truthy(stOk and scene and scene.llmCalls == 0, "3-NPC micro-beat scene starts deterministically with 0 LLM calls")
-        T.equal(scene.stage, "wait_with_timeout", "scene enters wait_with_timeout stage")
-
-        local mixOk, mixRes = DialogueDirector.InjectGlobalMixin(scene.sceneId, {
-            mixinType = "bystander_bark",
-            severity = "low",
-            tensionDelta = 15,
-            barkId = "bark.whisper_check",
-        }, clock + 2500)
-        T.truthy(mixOk and mixRes and mixRes.action == "interleaved", "global mix-in interrupts deterministically")
 
         local pObj = { id = "player_u6", isPlayer = true, x = responder.x + 1, y = responder.y, z = 0 }
         local antOk, antRes = StreetInteraction.HandleStreetAct(pObj, responder, "ANTAGONIZE", {

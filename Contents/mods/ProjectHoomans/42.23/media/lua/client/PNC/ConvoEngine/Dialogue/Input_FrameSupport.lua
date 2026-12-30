@@ -61,12 +61,6 @@ local function beginDirectFrame(view, frame, options)
     local requiresPresentedChoice = false
     if Suggestions then
         requiresPresentedChoice = (
-            type(Suggestions.IsConversationCategoryFrame) == "function"
-                and Suggestions.IsConversationCategoryFrame(frame)
-        ) or (
-            type(Suggestions.IsConversationChoiceFrame) == "function"
-                and Suggestions.IsConversationChoiceFrame(frame)
-        ) or (
             type(Suggestions.IsConversationRootChoiceFrame) == "function"
                 and Suggestions.IsConversationRootChoiceFrame(frame)
         )

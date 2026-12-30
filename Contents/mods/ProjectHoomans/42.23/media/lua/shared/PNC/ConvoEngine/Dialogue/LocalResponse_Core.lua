@@ -16,8 +16,11 @@ require "PNC/ConvoEngine/Dialogue/LocalResponse_SelectorContext"
 
 local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
 if type(Catalog) ~= "table" then Catalog = PNC.ConvoEngine.ResponseCatalog end
-local Lexicon = require "PNC/ConvoEngine/Lexicon"
-if type(Lexicon) ~= "table" then Lexicon = PNC.ConvoEngine.Lexicon end
+local Lexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
+if type(Lexicon) ~= "table" then
+    Lexicon = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SurfaceLexicon or nil
+end
 
 local function identityKnown(context)
     context = type(context) == "table" and context or {}

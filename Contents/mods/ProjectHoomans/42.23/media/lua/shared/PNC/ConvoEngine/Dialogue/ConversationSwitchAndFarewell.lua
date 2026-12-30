@@ -13,7 +13,9 @@ Controller.VERSION = 2
 Controller.SWITCH_DELAY_MS = 2000
 
 local Catalog = PNC.ConvoEngine.ResponseCatalog or require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-local Lex = PNC.ConvoEngine.Lexicon or require "PNC/ConvoEngine/Lexicon"
+local Lex = (PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SurfaceLexicon)
+    or require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 local Patience = PNC.ConvoEngine.PatienceTracker or require "PNC/ConvoEngine/PatienceTracker"
 local SocialBonds = PsychopatzCore and PsychopatzCore.Actors and PsychopatzCore.Actors.SocialBonds
     or require "PsychopatzCore/Actors/PsychopatzSocialBonds"

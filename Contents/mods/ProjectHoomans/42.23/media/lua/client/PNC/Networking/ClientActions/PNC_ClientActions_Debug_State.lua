@@ -22,10 +22,10 @@ return {
         then
             PNC.KnowledgeDebugUI.ReceiveSnapshot(snapshot)
         end
-        if PNC.NPCDossierUI
-            and PNC.NPCDossierUI.ReceiveDebugSnapshot
+        if snapshot and snapshot.npcID
+            and PNC.Client and PNC.Client.RequestNPCKnowledge
         then
-            PNC.NPCDossierUI.ReceiveDebugSnapshot(snapshot)
+            PNC.Client.RequestNPCKnowledge(snapshot.npcID)
         end
         return snapshot ~= nil, reason
     end,

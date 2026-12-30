@@ -590,13 +590,11 @@ T.suite("presence_body.presence_body_bravo", function()
                 .. "PNC_ConversationSharedComposition.lua"
         )
         local expectedConversationShared = {
-            "PsychopatzCore/Conversation/Registry/PsychopatzConversationRegistry",
-            "PNC/Conversation/Blocks/PNC_ConversationRules",
-            "PNC/Conversation/Blocks/PNC_ConversationSelector",
             "PNC/Conversation/PNC_ConversationScene",
             "PNC/Conversation/PNC_ConversationLLMTools",
             "PNC/Conversation/Memory/PNC_ConversationMemory",
-            "PNC/Conversation/Composition/PNC_ConversationAdopterDefinitions",
+            "PNC/Conversation/Definitions/Memory/00_PNC_ConversationMemoryDefinitions",
+            "PNC/ConvoEngine/Social/PNC_SocialInquiryAdapter",
             "PNC/ConvoEngine/Topics/RootChoices",
         }
         for index = 1, #expectedConversationShared do
@@ -674,7 +672,7 @@ T.suite("presence_body.presence_body_bravo", function()
             "PNC/Presentation/PNC_NPCTypePalette",
             "PNC/Conversation/PNC_ConversationTalkParity",
             "PNC/UI/Factions/PNC_FactionPresentation",
-            "PNC/UI/Relationships/PNC_RelationshipGraphPanel",
+            "PsychopatzCore/UI/Components/PsychopatzRelationshipGraphPanel",
             "PNC/UI/Context/PNC_ContextHub",
             "PNC/Knowledge/PNC_NPCIdentityPresentation",
             "PNC/ConvoEngine/PNC_SemanticGiftLifecycle",
@@ -841,7 +839,7 @@ T.suite("presence_body.presence_body_bravo", function()
         T.addPackagePaths()
 
         local Formatter = require "PNC/ConvoEngine/TokenFormatter"
-        local Lexicon = require "PNC/ConvoEngine/Lexicon"
+        local Lexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
         require("tests.dialogue_test_loader").loadAll()
 

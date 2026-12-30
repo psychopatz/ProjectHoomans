@@ -227,7 +227,8 @@ function Service.StartSession(spec)
         tokens = spec.tokens,
         participants = participants,
         hooks = mergedHooks,
-        lexicon = PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil,
+        lexicon = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.SurfaceLexicon or nil,
         tokenFormatter = PNC.ConvoEngine and PNC.ConvoEngine.TokenFormatter or nil,
         nowHours = worldAgeHours(),
     })

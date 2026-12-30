@@ -1346,23 +1346,12 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         -- Load DT Semantic Pack
         require "DTCommon/DTCommon_SemanticPack"
 
-        -- Load Hoomans Conversation Selector and Pack
+        -- Load Hoomans Semantic Pack
         PNC = PNC or {}
         PNC.Conversation = PNC.Conversation or {}
         PsychopatzCore = PsychopatzCore or {}
         PsychopatzCore.Conversation = PsychopatzCore.Conversation or {}
-        PsychopatzCore.Conversation.Registry = {
-            SCHEMA_VERSION = 1,
-            ListBlocks = function(filter) return {} end,
-            GetCategory = function(id) return nil end,
-        }
-        PNC.Conversation.Rules = {
-            MatchesAudience = function() return true end,
-            CheckRepeat = function() return true end,
-            EvaluateAll = function() return true end,
-        }
 
-        require "PNC/Conversation/Blocks/PNC_ConversationSelector"
         require "PNC/ConvoEngine/PNC_CoreSemanticPack"
 
         local CoreSemantics = PsychopatzCore.ConvoEngine.NLU
@@ -1447,30 +1436,7 @@ T.suite("semantics_convo_engine.semantics_convo_engine_alpha", function()
         T.truthy(hasInspect, "Companion has inventory inspect action")
         T.falsy(hasTradeOnCompanion, "Companion without DT capability does not have trade action")
 
-        -- 4. Dialogue Block Selection through Selector fallback to Core
-        local selectorContext = {
-            relationship = { approval = 40 },
-        }
-        local selectedBlock, meta = PNC.Conversation.Selector.SelectBlock("WELLBEING", selectorContext)
-        T.truthy(selectedBlock, "Dialogue block selected for WELLBEING via Core fallback")
-        T.equal(selectedBlock.id, "hoomans_block_wellbeing_good", "Correct block chosen based on approval >= 20")
-        T.equal(meta.source, "PsychopatzCore.ConvoEngine.NLU", "Source provenance is PsychopatzCore.ConvoEngine.NLU")
-
-        -- Verify gate enforcement: negative approval cannot select wellbeing_good
-        local hostileContext = {
-            relationship = { approval = -50 },
-        }
-        local hostileBlock = PNC.Conversation.Selector.SelectBlock("WELLBEING", hostileContext)
-        T.falsy(hostileBlock, "Approval -50 is rejected by gates (no block eligible)")
-
-        local neutralContext = {
-            relationship = { approval = 0 },
-        }
-        local neutralBlock = PNC.Conversation.Selector.SelectBlock("WELLBEING", neutralContext)
-        T.truthy(neutralBlock, "Approval 0 selects wellbeing_neutral")
-        T.equal(neutralBlock.id, "hoomans_block_wellbeing_neutral")
-
-        -- 5. Concept & Parser verification
+        -- 4. Concept & Parser verification
         T.truthy(CoreSemantics.Registry.GetConcept("hoomans.concept.companion"), "Concept companion registered")
         T.truthy(CoreSemantics.Registry.GetConcept("hoomans.concept.wellbeing"), "Concept wellbeing registered")
 

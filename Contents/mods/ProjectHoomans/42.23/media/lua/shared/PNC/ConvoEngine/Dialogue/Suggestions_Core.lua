@@ -12,7 +12,8 @@ local DialogueRuntime = PNC.ConvoEngine.SemanticDialogueRuntime
 local Suggestions = PNC.ConvoEngine.DialogueSuggestions or {}
 PNC.ConvoEngine.DialogueSuggestions = Suggestions
 local Predicates = require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticPredicate"
-local IR = PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IR
+local IR = PsychopatzCore and PsychopatzCore.ConvoEngine
+    and PsychopatzCore.ConvoEngine.NLU and PsychopatzCore.ConvoEngine.NLU.IR
     or require "PsychopatzCore/ConvoEngine/NLU/PsychopatzSemanticIR"
 local BranchOffers = require "PsychopatzCore/ConvoEngine/Offer"
 local ActorConversationContext = PNC.ConvoEngine.ActorConversationContext
@@ -28,7 +29,6 @@ local CampSite = PNC.ConvoEngine.CampSite
 
 Suggestions.VERSION = 1
 Suggestions.ROOT_GROUP_ID = "conversation_landing"
-Suggestions.CONTEXT_INDEX_GROUP_ID = "conversation_context_index"
 Suggestions.COMPANION_ORDERS_GROUP_ID = "companion.orders"
 Suggestions.COMPANION_CAMP_GROUP_ID = "companion.camp"
 Suggestions.MAX_CAMP_DESTINATIONS = 6

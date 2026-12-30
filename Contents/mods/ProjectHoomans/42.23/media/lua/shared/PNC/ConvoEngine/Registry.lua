@@ -11,8 +11,6 @@ Registry.VERSION = 1
 Registry.PHRASE_FAMILIES = {}
 Registry.PLAYER_CHOICES = {}
 Registry.PATTERNS = {}
-Registry.RESPONSE_POOLS = {}
-Registry.FLOWS = {}
 Registry.BEHAVIORS = {}
 Registry.BEATS = {}
 Registry.DIRECTOR_INDEX = {}
@@ -27,13 +25,6 @@ function Registry.RegisterPatterns(loaded)
     if _seenMod[loaded] then return loaded end
     _seenMod[loaded] = true
     for _, value in ipairs(loaded) do Registry.PATTERNS[#Registry.PATTERNS + 1] = value end
-    return loaded
-end
-function Registry.RegisterFlows(loaded)
-    if type(loaded) ~= "table" then return loaded end
-    if _seenMod[loaded] then return loaded end
-    _seenMod[loaded] = true
-    for _, value in ipairs(loaded) do Registry.FLOWS[#Registry.FLOWS + 1] = value end
     return loaded
 end
 function Registry.RegisterPacks(loaded)

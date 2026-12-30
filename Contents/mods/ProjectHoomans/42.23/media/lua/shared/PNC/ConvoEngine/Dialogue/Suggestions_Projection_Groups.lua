@@ -74,18 +74,6 @@ local function groupPresentation(id, topic)
             allowBack = true,
         }
     end
-    if id == Suggestions.CONTEXT_INDEX_GROUP_ID then
-        return {
-            id = id,
-            label = resolvedText(
-                "UI_PNC_Conversation_Suggestion_TalkAgainAbout_Label",
-                "Talk again about"
-            ),
-            labelKey =
-                "UI_PNC_Conversation_Suggestion_TalkAgainAbout_Label",
-            allowBack = true,
-        }
-    end
     if id == "semantic_hub.whats_up" then
         local label = GROUP_LABELS.whats_up
         return {

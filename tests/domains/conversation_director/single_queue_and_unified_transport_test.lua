@@ -68,7 +68,7 @@ local function setupRealC1Stack(topology)
     require("PNC/Core/Networking/PNC_Network")
     require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
     require("PNC/ConvoEngine/TokenFormatter")
-    require("PNC/ConvoEngine/Lexicon")
+    require("PsychopatzCore/ConvoEngine/SurfaceLexicon")
     require("PNC/ConvoEngine/GrammarJoin")
     require("PNC/ConvoEngine/Social/Reaction")
 

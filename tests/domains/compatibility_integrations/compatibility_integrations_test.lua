@@ -2195,7 +2195,6 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         T.load("ProjectHoomans", "server", "PNC/Social/RelationshipService/PNC_RelationshipService_Context.lua")
         T.load("ProjectHoomans", "server", "PNC/Social/RelationshipService/PNC_RelationshipService_Commit.lua")
         T.load("ProjectHoomans", "server", "PNC/Social/RelationshipService/PNC_RelationshipService_Queries.lua")
-        T.load("ProjectHoomans", "shared", "PNC/Conversation/Blocks/PNC_ConversationSelector.lua")
         T.load("ProjectHoomans", "shared", "PNC/ConvoEngine/PNC_CoreSemanticPack.lua")
 
         -- Helper to simulate disk save/reload serialization of Core Registry
@@ -2662,7 +2661,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         end
 
         T.load(
-            "../DynamicTrading/Contents/mods/DTLive/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/"
+            "../DynamicTrading/Contents/mods/DTCommon/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/"
                 .. "DTLive/DTLive_ResidentExcursion.lua"
         )
 

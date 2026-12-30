@@ -1,4 +1,4 @@
-require "PNC/UI/Inventory/PNC_InventoryUI_List"
+require "PsychopatzCore/UI/Inventory/PsychopatzInventoryList"
 local Settings = require "PsychopatzCore/Settings/PsychopatzSettings"
 
 local Workshop = {}
@@ -32,7 +32,7 @@ local QUEUE_COLUMNS = {
 }
 
 local function makeList(window, role, columns, controlCallback)
-    local list = ISPNCInventoryList:new(0, 0, 100, 100, window, role)
+    local list = ISPsychopatzInventoryList:new(0, 0, 100, 100, window, role)
     list.selectOnly, list.catalogColumns = true, columns
     list.onCatalogControl = controlCallback
     list:initialise(); list:instantiate(); window:addChild(list)

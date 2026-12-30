@@ -1632,22 +1632,6 @@ T.suite("conversation_director.conversation_director_charlie", function()
             "scene end handled")
         T.equal(type(received.scene.args), "table", "scene nil payload normalized")
 
-        local categoryArgs = { categoryID = "projecthoomans:wellbeing" }
-        T.equal(Router.Handle(
-            "ConversationCategoryRequest",
-            player,
-            categoryArgs
-        ), true, "category handled")
-        T.equal(received.category.args, categoryArgs, "category payload")
-
-        local choiceArgs = { choiceID = "detail" }
-        T.equal(Router.Handle(
-            "ConversationChoiceRequest",
-            player,
-            choiceArgs
-        ), true, "choice handled")
-        T.equal(received.choice.args, choiceArgs, "choice payload")
-
         local recruitArgs = { npcID = "npc-1" }
         T.equal(Router.Handle(
             "ConversationRecruitRequest",
@@ -1667,7 +1651,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
 
         PNC.Conversation = nil
         T.equal(Router.Handle(
-            "ConversationCategoryRequest",
+            "ConversationRecruitRequest",
             player,
             {}
         ), true, "missing optional Authority still consumes command")
@@ -2574,15 +2558,10 @@ T.suite("conversation_director.conversation_director_charlie", function()
         -- uses shared kernel T
         T.addPackagePaths()
 
-        local definitions = T.read(
+        local sharedComposition = T.read(
             "ProjectHoomans",
-            "common_lua",
-            "PNC/Conversation/Composition/PNC_ConversationAdopterDefinitions.lua"
-        )
-        local categories = T.read(
-            "ProjectHoomans",
-            "common_lua",
-            "PNC/Conversation/Definitions/10_PNC_ConversationCategories.lua"
+            "shared",
+            "PNC/Conversation/Composition/PNC_ConversationSharedComposition.lua"
         )
         local topics = T.read(
             "ProjectHoomans",
@@ -2591,17 +2570,11 @@ T.suite("conversation_director.conversation_director_charlie", function()
         )
 
         T.falsy(string.find(
-            definitions,
+            sharedComposition,
             "80_PNC_ConversationTrade",
             1,
             true
         ), "Project Hoomans must not register a duplicate trader graph")
-        T.falsy(string.find(
-            categories,
-            "category.trade",
-            1,
-            true
-        ), "Project Hoomans must not own Dynamic Trading trade content")
         T.falsy(string.find(
             topics,
             "projecthoomans:trade",
@@ -3125,7 +3098,6 @@ T.suite("conversation_director.conversation_director_charlie", function()
         -- Load U5b services
         local SocialWitness = require "PNC/Social/PNC_SocialWitnessService"
         local JointLease = require "PNC/ConvoEngine/Social/PNC_JointSceneLeaseService"
-        local DialogueDirector = require "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector"
         local StreetInteraction = require "PNC/ConvoEngine/Social/PNC_StreetInteractionService"
         local CoPresence = require "PNC/Tasking/Autonomy/PNC_CoPresenceService"
         local DebugRows = require "PNC/UI/Colonist/PNC_ColonistDebugRows"
@@ -3184,79 +3156,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
             "Aborted JointSceneLease releases all claims")
         PNC.TaskLeaseService.ByNPC[bob.id] = nil
 
-        -- 3. 5-stage Micro-Beat Director lifecycle + wait timeout + ephemeral tension discard + hearsay on close
-        DialogueDirector.Reset()
-        JointLease.Reset()
-        local startedOk, scene = DialogueDirector.StartScene({
-            act = "GREET",
-            speakerId = alice.id,
-            responderId = bob.id,
-            participants = { alice, bob, carol },
-            firstContact = true,
-            maxTurns = 4,
-            waitTimeoutMs = 5000,
-        }, now)
-        T.truthy(startedOk, "MicroBeatDirector StartScene succeeds with 3 NPCs")
-        T.equal(scene.stage, "wait_with_timeout",
-            "Director reaches wait_with_timeout after transition_in -> body -> local_or_global_mixin")
-        T.equal(scene.llmCalls, 0, "DialogueDirector executes with zero LLM calls")
-        T.equal(scene.stageHistory[1], "transition_in")
-        T.equal(scene.stageHistory[2], "body")
-        T.equal(scene.stageHistory[3], "local_or_global_mixin")
-        T.equal(scene.stageHistory[4], "wait_with_timeout")
-
-        -- 4. Non-fatal global mix-in interleaves and resumes cleanly
-        now = now + 1000
-        local mixOk, mixRes = DialogueDirector.InjectGlobalMixin(scene.sceneId, {
-            mixinType = "bystander_bark",
-            severity = "low",
-            tensionDelta = 15,
-            barkId = "bark.whisper_check",
-        }, now)
-        T.truthy(mixOk and mixRes.action == "interleaved",
-            "Non-fatal global mix-in interleaves without aborting beat")
-        T.equal(scene.stage, "wait_with_timeout",
-            "Scene resumes wait_with_timeout cleanly after non-fatal mix-in")
-
-        -- Wait timeout closes scene cleanly & discards ephemeral tension
-        now = now + 6000
-        local closedCount = DialogueDirector.SweepTimeouts(now)
-        T.equal(closedCount, 1, "SweepTimeouts closes expired waiting micro-beat scene")
-        T.equal(DialogueDirector.GetScene(scene.sceneId), nil,
-            "Closed scene removes ephemeral state from ActiveScenes")
-        local aliceTel = DialogueDirector.GetActorTelemetry(alice.id)
-        T.truthy(aliceTel and aliceTel.closed == true and aliceTel.tension == nil,
-            "Ephemeral local tension is discarded after transition_out")
-
-        -- Fatal HARD_EMERGENCY shocking event via PsychopatzShockingEventBus auto-aborts active JointScene
-        now = now + 1000
-        local ok2, scene2 = DialogueDirector.StartScene({
-            act = "GREET",
-            speakerId = alice.id,
-            responderId = bob.id,
-            participants = { alice, bob },
-            maxTurns = 4,
-        }, now)
-        T.truthy(ok2 and DialogueDirector.GetScene(scene2.sceneId) ~= nil,
-            "Second scene active before shocking event")
-        ShockBus.Emit({
-            eventType = "shock.gunshot",
-            x = alice.x,
-            y = alice.y,
-            z = 0,
-            radius = 20,
-            severity = "high",
-            band = "HARD_EMERGENCY",
-            sourceId = "raider_1",
-            targetId = alice.id,
-        }, now)
-        T.equal(DialogueDirector.GetScene(scene2.sceneId), nil,
-            "ShockingEventBus HARD_EMERGENCY gunshot cleanly aborts active JointScene")
-        T.equal(JointLease.GetForNPC(alice.id), nil,
-            "ShockingEventBus abort releases JointSceneLease")
-
         -- 5. RDR2 Street Interaction: GREET -> ANTAGONIZE -> DEFUSE (zero LLM calls)
-        DialogueDirector.Reset()
         JointLease.Reset()
         PNC.AgitationService.Clear(bob.id)
         local playerObj = { id = "player_main", isPlayer = true, x = 11, y = 10, z = 0 }
@@ -3268,8 +3168,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
             losCheck = function(obs) return obs.id ~= blockedObs.id end,
         })
         T.truthy(greetOk and greetRes.llmCalls == 0, "Street GREET succeeds with zero LLM calls")
-        T.equal(greetRes.beatId, "beat.suspicious_first_contact",
-            "First-contact street GREET selects beat.suspicious_first_contact")
+        T.equal(greetRes.act, "GREET", "First-contact street GREET records act")
 
         now = now + 2000
         local antOk, antRes = StreetInteraction.HandleStreetAct(playerObj, bob, "ANTAGONIZE", {
@@ -3278,8 +3177,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
             losCheck = function(obs) return obs.id ~= blockedObs.id end,
         })
         T.truthy(antOk and antRes.llmCalls == 0, "Street ANTAGONIZE succeeds with zero LLM calls")
-        T.equal(antRes.beatId, "beat.argument_escalation",
-            "Street ANTAGONIZE transitions to beat.argument_escalation")
+        T.equal(antRes.act, "ANTAGONIZE", "Street ANTAGONIZE records act")
         T.truthy(antRes.agitation and antRes.agitation.score >= 20,
             "Street ANTAGONIZE raises AgitationService score")
 
@@ -3290,8 +3188,7 @@ T.suite("conversation_director.conversation_director_charlie", function()
             losCheck = function(obs) return obs.id ~= blockedObs.id end,
         })
         T.truthy(defOk and defRes.llmCalls == 0, "Street DEFUSE succeeds with zero LLM calls")
-        T.equal(defRes.beatId, "beat.reconciliation",
-            "Street DEFUSE selects beat.reconciliation")
+        T.equal(defRes.act, "DEFUSE", "Street DEFUSE records act")
 
         -- 6. Witness-only PsychopatzSocial memory + hearsay spread (unobserved NPCs NEVER leak memories)
         T.truthy(#(bob.social.memoryBank or {}) >= 1,
@@ -3317,20 +3214,6 @@ T.suite("conversation_director.conversation_director_charlie", function()
         T.falsy(hearsayDup.propagated, "Hearsay propagation does not bounce already-recorded baseEventId back")
         T.equal(#(carol.social.memoryBank or {}), dedupCountBefore,
             "Listener memoryBank count unchanged on bounce-back check")
-
-        -- Closing active scene checks Debug GUI telemetry & ColonistDebugRows
-        local brain = PNC.Tasking.Queries.BuildBrain(bob.id)
-        T.truthy(brain and type(brain.dialogueDirector) == "table",
-            "Tasking BuildBrain exposes dialogueDirector telemetry")
-        local rows = DebugRows.Build({ id = bob.id, taskBrain = brain }, { provisionStorage = {} })
-        local foundDialogueRow = false
-        for i = 1, #rows do
-            if rows[i].key == "debug_ai_dialogue_director" then
-                foundDialogueRow = true
-                break
-            end
-        end
-        T.truthy(foundDialogueRow, "ColonistDebugRows renders Dialogue Director debug row")
 
         -- 7. CoPresenceService connects cleanly to SceneAdopters if present
         local submittedSocial = 0

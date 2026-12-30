@@ -1,7 +1,7 @@
 require "PsychopatzCore/UI/PsychopatzUI"
 require "ISUI/ISComboBox"
 require "PNC/UI/Relationships/PNC_RelationshipDebugModel"
-require "PNC/UI/Relationships/PNC_RelationshipGraphPanel"
+require "PsychopatzCore/UI/Components/PsychopatzRelationshipGraphPanel"
 local Controls = require
     "PNC/UI/Relationships/PNC_RelationshipDebugWindow_Controls"
 
@@ -99,7 +99,7 @@ function ISPNCRelationshipDebugWindow:createChildren()
     if self.actionCombo.selectData then
         self.actionCombo:selectData("inspect")
     end
-    self.graph = ISPNCRelationshipGraphPanel:new(
+    self.graph = PsychopatzRelationshipGraphPanel:new(
         0,
         0,
         320,

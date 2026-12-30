@@ -10,7 +10,6 @@ PNC.Conversation.Authority = PNC.Conversation.Authority or {}
 
 local Authority = PNC.Conversation.Authority
 local Internal = Authority.Internal
-local ConversationRegistry = PsychopatzCore.Conversation.Registry
 local NPCRegistry = PNC.Registry
 local validateLease = Internal.ValidateLease
 local requestIsCurrent = Internal.RequestIsCurrent
@@ -101,7 +100,6 @@ function Authority.HandleDeparture(player, args)
         relationshipBefore = penalty and penalty.before or nil,
         relationshipAfter = penalty and penalty.after or nil,
         relationshipDelta = penalty and penalty.delta or nil,
-        registryFingerprint = ConversationRegistry.GetFingerprint(),
         close = true,
         closeReason = "colonist_departed",
     })

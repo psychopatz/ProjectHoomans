@@ -171,9 +171,9 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         package.preload["PNC/UI/Inventory/PNC_InventoryUI_Model"] = function()
             return PNC.InventoryUIModel
         end
-        package.preload["PNC/UI/Inventory/PNC_InventoryUI_List"] = function()
-            ISPNCInventoryList = {}
-            return ISPNCInventoryList
+        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryList"] = function()
+            ISPsychopatzInventoryList = {}
+            return ISPsychopatzInventoryList
         end
         package.preload["PNC/UI/Inventory/PNC_InventoryUI_ContainerList"] = function()
             ISPNCInventoryContainerList = {}
@@ -4601,7 +4601,7 @@ T.suite("inventory_equipment.inventory_equipment_bravo", function()
         local Portable = Inventory.PortableItemState
         local Types = Inventory.ItemTypeRegistry
         local C = require "PsychopatzCore/Inventory/PsychopatzInventoryConstants"
-        local Tester = require "PsychopatzCore/Inventory/Debug/PsychopatzInventoryRoundTripTester"
+        local Tester = require "tools.test_kernel.lua.inventory_round_trip_tester"
 
         Types.load(nil)
         Types.scan({ "Base.WaterBottle" })

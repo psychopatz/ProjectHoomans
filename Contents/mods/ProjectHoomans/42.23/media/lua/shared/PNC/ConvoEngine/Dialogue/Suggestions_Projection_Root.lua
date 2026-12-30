@@ -22,12 +22,10 @@ local function appendConversationRootChoices(
         local choiceID = type(choice) == "table"
             and tostring(choice.id or "") or ""
         if type(semantic) == "table" and choiceID ~= ""
-            and (semantic.route == "conversation_category"
-                or semantic.route == "conversation_root_choice")
+            and semantic.route == "conversation_root_choice"
             and not (
                 choiceID == "show_debug_text"
                 or choiceID == "view_dossier"
-                or semantic.categoryID == "projecthoomans:set_territory"
             )
             and #output < Suggestions.MAX_CANDIDATES
         then
@@ -36,15 +34,7 @@ local function appendConversationRootChoices(
             }, ":")
             if not seen[candidateID] then
                 local topic = tostring(semantic.topic or "")
-                -- Categories are a second-level context index. Direct root
-                -- actions remain on the landing page. The authored choice
-                -- still carries its original route, so the composer remains
-                -- the owner when a category is selected.
-                local directCategory = choiceID == "ceasefire"
-                local groupID = semantic.route == "conversation_category"
-                    and not directCategory
-                    and Suggestions.CONTEXT_INDEX_GROUP_ID
-                    or Suggestions.ROOT_GROUP_ID
+                local groupID = Suggestions.ROOT_GROUP_ID
                 local text = boundedText(choice.text or choiceID, 160)
                 local enabled = choice.enabled == true
                 local reason = enabled and "production_root_choice_eligible"
@@ -69,8 +59,7 @@ local function appendConversationRootChoices(
                     topic = topic ~= "" and topic or nil,
                     intent = "REQUEST",
                     speechAct = "REQUEST",
-                    subject = semantic.route == "conversation_category"
-                        and "CONVERSATION_TOPIC" or "CONVERSATION_ACTION",
+                    subject = "CONVERSATION_ACTION",
                     extensions = extensions,
                     textKey = choice.textKey,
                     textFallback = text,

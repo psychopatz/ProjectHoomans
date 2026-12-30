@@ -1,7 +1,7 @@
 require "ISUI/ISButton"
 require "PsychopatzCore/UI/PsychopatzUI"
 require "PNC/UI/Inventory/PNC_InventoryUI_Model"
-require "PNC/UI/Inventory/PNC_InventoryUI_List"
+require "PsychopatzCore/UI/Inventory/PsychopatzInventoryList"
 require "PNC/UI/Inventory/PNC_InventoryUI_ContainerList"
 require "PNC/UI/Inventory/PNC_InventoryQuantityModal"
 require "PNC/UI/Inventory/PNC_InventoryTransferEndpoint"

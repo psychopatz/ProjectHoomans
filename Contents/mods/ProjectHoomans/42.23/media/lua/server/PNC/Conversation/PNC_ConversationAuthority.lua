@@ -13,12 +13,10 @@ PNC.Conversation.Authority = PNC.Conversation.Authority or {}
 require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Context"
 require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_BuildContext"
 require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Validation"
-require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Category"
 require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Recruit"
 require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_SettlementAdmission"
 require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_AmbientVisit"
 require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Departure"
-require "PNC/Conversation/ConversationAuthority/PNC_ConversationAuthority_Choice"
 
 -- Public integration seam for authoritative effects that are triggered by an
 -- active conversation but target a related record (for example, a guard

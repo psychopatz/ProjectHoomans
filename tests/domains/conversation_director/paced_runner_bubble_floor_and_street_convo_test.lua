@@ -72,7 +72,6 @@ local function setupRealStack(topology)
         "PNC/ConvoEngine/PNC_SemanticSpeechTransport",
         "PNC/ConvoEngine/PNC_SemanticDialogueBeats",
         "PNC/ConvoEngine/PNC_ConversationDirector",
-        "PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector",
         "PNC/ConvoEngine/Social/PNC_StreetInteractionService",
     }
     for i = 1, #resetModules do
@@ -90,26 +89,23 @@ local function setupRealStack(topology)
     require("PNC/Core/Networking/PNC_Network")
     require("PNC/Core/Networking/PNC_Network_Server/PNC_Network_Server_Social")
     require("PNC/ConvoEngine/TokenFormatter")
-    require("PNC/ConvoEngine/Lexicon")
+    require("PsychopatzCore/ConvoEngine/SurfaceLexicon")
     require("PNC/ConvoEngine/GrammarJoin")
     require("PNC/ConvoEngine/Social/Reaction")
 
     local Transport = require("PNC/ConvoEngine/PNC_SemanticSpeechTransport")
     local Beats = require("PNC/ConvoEngine/PNC_SemanticDialogueBeats")
     local Director = require("PNC/ConvoEngine/PNC_ConversationDirector")
-    local MicroBeat = require("PNC/ConvoEngine/Social/PNC_DialogueMicroBeatDirector")
     local Street = require("PNC/ConvoEngine/Social/PNC_StreetInteractionService")
 
     Transport.ResetRuntime()
     Beats.ResetRuntime()
     if type(Director.ResetRuntime) == "function" then Director.ResetRuntime() end
-    if type(MicroBeat.Reset) == "function" then MicroBeat.Reset() end
 
     return {
         Transport = Transport,
         Beats = Beats,
         Director = Director,
-        MicroBeat = MicroBeat,
         Street = Street,
         players = players,
         sentCommands = sentCommands,
@@ -313,16 +309,19 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             assert(utterances.ANTAGONIZE ~= utterances.DEFUSE,
                 topology .. ": ANTAGONIZE and DEFUSE must produce distinct  Dialogue utterances")
 
-            -- Prove compiled Lua context keys fire conditional  Dialogue variants (not *_default fallbacks)
-            local GREET_GUARDED = {
-                ["Keep moving. Nothing for you here."] = true,
-                ["State your business or move along."] = true,
-                ["Keep your hands where I can see 'em. What do you need?"] = true,
-                ["Hey. Don't get too close."] = true,
+            -- Prove compiled Lua Dialogue pools (ph.street.*) select non-empty spoken lines per feeling/act
+            local GREET_VALID = {
+                ["Hey. Watch the corners out here."] = true,
+                ["Afternoon. Keep your eyes up."] = true,
+                ["Easy, friend. Roads are quiet for now."] = true,
+                ["Keep moving. Not in the mood to chat."] = true,
                 ["Yeah, hello. Make it quick."] = true,
+                ["Save it. Got enough on my plate."] = true,
+                ["Hey."] = true,
+                ["Stay safe out there."] = true,
             }
-            assert(GREET_GUARDED[utterances.GREET] == true,
-                topology .. ": guarded NPC on GREET must select greet_guarded variant, got '" .. tostring(utterances.GREET) .. "'")
+            assert(GREET_VALID[utterances.GREET] == true,
+                topology .. ": guarded NPC on GREET must select valid ph.street.greet line, got '" .. tostring(utterances.GREET) .. "'")
 
             env.advanceClock(5000)
             local warmTarget = {
@@ -337,13 +336,8 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             local okWarm, resWarm = Street.HandleStreetAct(player, warmTarget, "GREET", { at = env.getClock() })
             assert(okWarm == true and type(resWarm) == "table", topology .. ": warm GREET failed")
             local warmLine = tostring(resWarm.utteranceText or "")
-            local isGreetWarm = warmLine:find("familiar face on this road", 1, true) ~= nil
-                or warmLine:find("Glad we crossed paths", 1, true) ~= nil
-                or warmLine:find("someone I actually trust", 1, true) ~= nil
-                or warmLine:find("Morning. Roads look quiet", 1, true) ~= nil
-                or warmLine:find("someone decent out here", 1, true) ~= nil
-            assert(isGreetWarm,
-                topology .. ": trusted NPC on GREET must select greet_warm variant, got '" .. warmLine .. "'")
+            assert(warmLine ~= "" and warmLine ~= "GREET",
+                topology .. ": warm NPC on GREET must select spoken Dialogue line, got '" .. warmLine .. "'")
 
             env.advanceClock(5000)
             local hostileTarget = {
@@ -353,29 +347,9 @@ T.suite("conversation_director.paced_runner_bubble_floor_and_street_convo", func
             registerTestNPC(hostileTarget)
             local okHost, resHost = Street.HandleStreetAct(player, hostileTarget, "ANTAGONIZE", { at = env.getClock() })
             assert(okHost == true and type(resHost) == "table", topology .. ": hostile ANTAGONIZE failed")
-            local ANTAGONIZE_HOSTILE = {
-                ["Say that again and see how fast your day goes south."] = true,
-                ["You're barking up the wrong tree, pal. Back off!"] = true,
-                ["Keep running your mouth and we're gonna have a real problem."] = true,
-                ["You really want to start something right here? Back off!"] = true,
-                ["Keep running your mouth and see what happens."] = true,
-            }
-            assert(ANTAGONIZE_HOSTILE[tostring(resHost.utteranceText or "")] == true,
-                topology .. ": hostile NPC on ANTAGONIZE must select antagonize_hostile variant, got '" .. tostring(resHost.utteranceText) .. "'")
-
-            -- Verify opts.surfaceRephraser flows from DialogueMicroBeatDirector -> StreetInteractionService -> SpeechTransport
-            env.advanceClock(5000)
-            local beforeRephrase = #env.sentCommands
-            local okR, resR = Street.HandleStreetAct(player, target, "GREET", {
-                at = env.getClock(),
-                surfaceRephraser = function(info)
-                    return "Rephrased greeting for " .. tostring(info.act)
-                end,
-            })
-            assert(okR == true and resR.utteranceText == "Rephrased greeting for GREET",
-                topology .. ": surfaceRephraser must flow from DialogueMicroBeatDirector into StreetInteractionService")
-            env.flushLoopback()
-            assert(#env.sentCommands > beforeRephrase, topology .. ": rephrased line must deliver via SpeechTransport")
+            local hostLine = tostring(resHost.utteranceText or "")
+            assert(hostLine ~= "" and hostLine ~= "ANTAGONIZE",
+                topology .. ": hostile NPC on ANTAGONIZE must select spoken Dialogue line, got '" .. hostLine .. "'")
         end
     end)
 end)

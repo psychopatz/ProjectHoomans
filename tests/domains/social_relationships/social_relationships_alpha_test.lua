@@ -2624,7 +2624,7 @@ T.suite("social_relationships.social_relationships_alpha", function()
 
         local BC = require "PNC/ConvoEngine/PNC_SemanticBeatContext"
         local Catalog = require "PNC/ConvoEngine/Dialogue/ResponseCatalog"
-        local Lexicon = require "PNC/ConvoEngine/Lexicon"
+        local Lexicon = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
         require("tests.dialogue_test_loader").loadAll()
 
         -- 1. Working farmer NPC in a settlement with food crisis, power out, and rescue memory

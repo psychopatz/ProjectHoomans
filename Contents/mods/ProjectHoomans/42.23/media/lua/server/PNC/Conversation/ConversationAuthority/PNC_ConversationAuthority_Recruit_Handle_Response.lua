@@ -8,7 +8,6 @@ PNC.Conversation = PNC.Conversation or {}
 PNC.Conversation.Authority = PNC.Conversation.Authority or {}
 local Authority = PNC.Conversation.Authority
 local Internal = Authority.Internal
-local Registry = PsychopatzCore.Conversation.Registry
 local RecruitmentResponse = {}
 
 local recruitReplyKey = Internal.RecruitReplyKey
@@ -70,7 +69,6 @@ function RecruitmentResponse.Send(state)
         ),
         relationship = result and result.relationship,
         bondedGroupKin = state.bondedGroupKin or (result and result.bondedGroupKin),
-        registryFingerprint = Registry.GetFingerprint(),
         close = true,
         closeReason = "recruited",
     }

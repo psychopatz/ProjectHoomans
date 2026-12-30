@@ -3,7 +3,9 @@ PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}
 
 local CoreRealizer = require "PsychopatzCore/ConvoEngine/OfferRealizer"
-local Lexicon = PNC.ConvoEngine.Lexicon or require "PNC/ConvoEngine/Lexicon"
+local Lexicon = (PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SurfaceLexicon)
+    or require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
 pcall(require, "PNC/ConvoEngine/Dialogue/ResponseCatalog_PoolOffers")
 
 local Realizer = PNC.ConvoEngine.OfferRealizer or {}

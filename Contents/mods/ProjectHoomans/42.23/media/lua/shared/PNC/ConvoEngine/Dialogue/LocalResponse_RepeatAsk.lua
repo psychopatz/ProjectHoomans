@@ -15,9 +15,10 @@ local function getCatalog()
 end
 
 local function getLexicon()
-    local lex = PNC and PNC.ConvoEngine and PNC.ConvoEngine.Lexicon or nil
+    local lex = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.SurfaceLexicon or nil
     if type(lex) ~= "table" then
-        local loaded = require "PNC/ConvoEngine/Lexicon"
+        local loaded = require "PsychopatzCore/ConvoEngine/SurfaceLexicon"
         lex = type(loaded) == "table" and loaded or nil
     end
     return lex

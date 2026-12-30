@@ -66,33 +66,12 @@ function RootChoices.Register(options)
                 order = 10,
                 noDefaultResponse = true,
                 semantic = {
-                    route = "conversation_category",
-                    categoryID = "projecthoomans:greetings",
-                    topic = "greeting",
-                    groupID = "topic:greeting",
+                    route = "conversation_root_choice",
+                    actionID = "ceasefire",
+                    topic = "deescalate",
+                    groupID = "conversation_social",
                 },
-                resolve = function(ctx, opts)
-                    local gb = type(opts) == "table" and opts.greetingBlock or nil
-                    local opening = gb and gb.nodes and gb.nodes.opening or nil
-                    local ch = opening and opening.choices and opening.choices[1] or nil
-                    if ch then
-                        local comp = composerHandle()
-                        return {
-                            text = dialoguePayload(gb.textSource, ch.textKey, ctx, "[Calm] Hold fire, let's talk."),
-                            semantic = {
-                                route = "conversation_category",
-                                categoryID = "projecthoomans:greetings",
-                                topic = "greeting",
-                                choiceID = ch.id,
-                                groupID = "topic:greeting",
-                            },
-                            action = comp and function()
-                                comp.RequestCategory(ctx.npcID, "projecthoomans:greetings", ch.id)
-                            end or nil,
-                        }
-                    end
-                    -- Live gameplay uses zero legacy greeting blocks: route hostile
-                    -- ceasefire cleanly through the canonical semantic utterance.
+                resolve = function(_ctx, _opts)
                     return {
                         kind = "utterance",
                         text = { fallback = "[Calm] Hold fire, let's talk.", text = "[Calm] Hold fire, let's talk." },
@@ -492,48 +471,6 @@ function RootChoices.Register(options)
     }
 
     -- 7. Debug inspector choice (only when conversation debug mode is enabled)
-    specs[#specs + 1] = {
-        id = "ph.root.show_debug_text",
-        owner = RootChoices.OWNER,
-        intent = "NAVIGATE",
-        speechAct = "NAVIGATE",
-        topic = "debug",
-        band = "utility",
-        modes = { "in_person", "radio" },
-        suggest = false,
-        when = function(_ctx, opts)
-            local comp = composerHandle()
-            local fn = comp and comp.Internal and comp.Internal.MenuConversationDebugEnabled
-            return type(opts) == "table" and opts.liveComposer == true
-                and type(fn) == "function" and fn() == true
-        end,
-        choice = {
-            id = "show_debug_text",
-            kind = "ui_utility",
-            label = "Show Debug Text",
-            order = 1000,
-            log = false,
-            next = "menu",
-            noDefaultResponse = true,
-            semantic = {
-                route = "conversation_root_choice",
-                actionID = "show_debug_text",
-                groupID = "conversation_utilities",
-            },
-            resolve = function(ctx)
-                return {
-                    text = dialoguePayload(nil, "UI_PsychopatzConversation_Choice_ShowDebugText", ctx, "Show Debug Text"),
-                    action = function()
-                        local debugUI = PNC.ConversationDebugUI
-                        if debugUI and type(debugUI.Open) == "function" then
-                            debugUI.Open(ctx)
-                        end
-                    end,
-                }
-            end,
-        },
-    }
-
     local registered = 0
     for i = 1, #specs do
         local ok = registry.Register(specs[i])

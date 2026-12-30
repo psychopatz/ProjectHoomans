@@ -25,7 +25,7 @@ function ISPNCConversationRelationshipPanel:new(x, y, width, height, options)
     options = options or {}
     options.summaryNormalizer = options.summaryNormalizer or normalizeSummary
     options.evaluationBuilder = options.evaluationBuilder or buildEvaluation
-    options.graphClass = options.graphClass or ISPNCRelationshipGraphPanel
+    options.graphClass = options.graphClass or PsychopatzRelationshipGraphPanel
     return CorePanel.new(self, x, y, width, height, options)
 end
 

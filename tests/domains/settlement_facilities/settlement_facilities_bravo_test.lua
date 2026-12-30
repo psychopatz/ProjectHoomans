@@ -158,11 +158,11 @@ T.suite("settlement_facilities.settlement_facilities_bravo", function()
             return list
         end
 
-        ISPNCInventoryList = {
+        ISPsychopatzInventoryList = {
             new = function() return newList() end,
         }
-        package.preload["PNC/UI/Inventory/PNC_InventoryUI_List"] = function()
-            return ISPNCInventoryList
+        package.preload["PsychopatzCore/UI/Inventory/PsychopatzInventoryList"] = function()
+            return ISPsychopatzInventoryList
         end
         package.preload["PNC/UI/Inventory/PNC_InventoryUI_Model"] = function()
             return { Probe = function() return {} end }

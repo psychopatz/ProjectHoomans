@@ -19,7 +19,6 @@ local capabilityRows = Internal.capabilityRows
 local appendCompanionOrderNavigation = Internal.appendCompanionOrderNavigation
 local appendCompanionCampNavigation = Internal.appendCompanionCampNavigation
 local appendBranchOffers = Internal.appendBranchOffers
-local appendConversationChoices = Internal.appendConversationChoices
 local appendConversationRootChoices = Internal.appendConversationRootChoices
 local appendLandingShortcuts = Internal.appendLandingShortcuts
 local appendTrace = Internal.appendTrace
@@ -58,9 +57,6 @@ function Internal.CollectSuggestionBuildSources(state)
     )
     appendLandingShortcuts(
         candidates, seen, revision, predicateTrace
-    )
-    appendConversationChoices(
-        candidates, seen, context, revision, predicateTrace
     )
     appendCompanionOrderNavigation(
         candidates, seen, context, revision, predicateTrace

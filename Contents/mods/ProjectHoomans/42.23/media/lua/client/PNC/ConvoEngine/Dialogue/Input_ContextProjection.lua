@@ -380,12 +380,6 @@ function Projection.Build(view, getProviderStatus)
         end
     end
     local composer = PNC.Conversation and PNC.Conversation.Composer
-    if composer and type(composer.BuildSemanticBlockProjection) == "function" then
-        local blockProjection = composer.BuildSemanticBlockProjection(view)
-        if blockProjection ~= nil then
-            output.conversationBlock = blockProjection
-        end
-    end
     if composer and type(composer.BuildSemanticRootProjection) == "function" then
         local rootProjection = composer.BuildSemanticRootProjection(view)
         if rootProjection ~= nil then

@@ -76,8 +76,6 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "PNC/UI/Base/PNC_BaseQueue.lua")
         local lifecycleSource = T.read("ProjectHoomans", "client",
             "PNC/UI/Base/PNC_BaseWindowLifecycle.lua")
-        local inventoryListSource = T.read("ProjectHoomans", "client",
-            "PNC/UI/Inventory/PNC_InventoryUI_List.lua")
         local inventoryListInputSource = T.read("PsychopatzCore", "client",
             "PsychopatzCore/UI/Inventory/List/_Input.lua")
         local facilityProviderSource = T.read("ProjectHoomans", "client",
@@ -98,12 +96,6 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "PNC/UI/SettlementManagement/PNC_SettlementManagement_Tab.lua")
         local territorySource = T.read("ProjectHoomans", "client",
             "PNC/UI/CommandHub/PNC_CommandHub_BaseTerritoryActions.lua")
-        local outcomesSource = T.read("ProjectHoomans", "client",
-            "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Outcomes.lua")
-            .. "\n" .. T.read("ProjectHoomans", "client",
-                "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Outcomes_Receive.lua")
-            .. "\n" .. T.read("ProjectHoomans", "client",
-                "PNC/Conversation/Blocks/ConversationComposer/PNC_ConversationComposer_Outcomes_Receive_Presentation.lua")
         local colonyRequestsSource = T.read("ProjectHoomans", "client",
             "PNC/Networking/ClientRequests/PNC_ClientRequests_ColonyActions.lua")
 
@@ -187,8 +179,6 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
             "Command Hub does not use the Base widget")
         T.contains(territorySource, "local latest = snapshotFor(window)",
             "Base territory requests still capture stale multiplayer state")
-        T.contains(outcomesSource, "PNC.CommandHub.OpenTerritorySetup",
-            "Conversation territory outcome does not target the Base Zone selector")
         T.contains(colonyRequestsSource, 'return true, "sent", args.requestId',
             "Colony actions do not expose their async request id to Base")
         T.falsy(baseTabSource:find('"claim"', 1, true),
@@ -1525,7 +1515,6 @@ T.suite("map_ui_debug.map_ui_debug_alpha", function()
         T.load(FILE)
 
         local metadata = {
-            { id = "pnc.conversations", name = "ConversationBlocks" },
             { id = "pnc.animationStudio", name = "AnimationStudio" },
             { id = "pnc.npcMonitor", name = "NPCMonitor" },
             { id = "pnc.uniqueNPCs", name = "UniqueNPCRegistry" },

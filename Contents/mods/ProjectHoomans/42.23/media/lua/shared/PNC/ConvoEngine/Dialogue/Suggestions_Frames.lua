@@ -13,44 +13,6 @@ local normalized = Internal.normalized
 local normalizedText = Internal.normalizedText
 local resolvedText = Internal.resolvedText
 
-function Suggestions.IsConversationCategoryFrame(frame)
-    if type(frame) ~= "table" or frame.kind ~= "semantic_click_frame" then
-        return false
-    end
-    local extensions = type(frame.extensions) == "table"
-        and frame.extensions or {}
-    return extensions.route == "conversation_category"
-        and string.sub(tostring(extensions.categoryID or ""), 1, 15)
-            == "projecthoomans:"
-        and tostring(extensions.topic or "") ~= ""
-end
-
-function Suggestions.IsConversationCategoryAvailable(frame, context)
-    if not Suggestions.IsConversationCategoryFrame(frame) then
-        return false, "conversation_category_frame_invalid"
-    end
-    local categoryID = frame.extensions.categoryID
-    local preflight = type(context) == "table"
-        and context.conversationCategoryPreflight or nil
-    if type(preflight) == "table"
-        and tostring(preflight.categoryID or categoryID) == categoryID
-    then
-        return preflight.visible == true,
-            preflight.reason or "category_preflight"
-    end
-    for _, diagnostic in ipairs(
-        type(context) == "table" and context.categoryDiagnostics or {}
-    ) do
-        if type(diagnostic) == "table"
-            and tostring(diagnostic.id or "") == categoryID
-        then
-            return diagnostic.visible == true,
-                diagnostic.reason or "category_diagnostic"
-        end
-    end
-    return false, "category_preflight_unknown"
-end
-
 function Suggestions.BuildGroupFrame(group, revision)
     group = type(group) == "table" and group or {}
     local groupID = tostring(group.id or "")
@@ -227,20 +189,6 @@ function Suggestions.NavigationFrameToIR(frame, view)
     })
 end
 
-function Suggestions.IsConversationChoiceFrame(frame)
-    if type(frame) ~= "table" or frame.kind ~= "semantic_click_frame" then
-        return false
-    end
-    local extensions = type(frame.extensions) == "table"
-        and frame.extensions or {}
-    return extensions.route == "conversation_choice"
-        and string.sub(tostring(extensions.categoryID or ""), 1, 15)
-            == "projecthoomans:"
-        and tostring(extensions.blockID or "") ~= ""
-        and tostring(extensions.nodeID or "") ~= ""
-        and tostring(extensions.choiceID or "") ~= ""
-end
-
 function Suggestions.IsConversationRootChoiceFrame(frame)
     if type(frame) ~= "table" or frame.kind ~= "semantic_click_frame" then
         return false
@@ -248,15 +196,10 @@ function Suggestions.IsConversationRootChoiceFrame(frame)
     local extensions = type(frame.extensions) == "table"
         and frame.extensions or {}
     if extensions.origin ~= "conversation_root"
-        or (extensions.route ~= "conversation_category"
-            and extensions.route ~= "conversation_root_choice")
+        or extensions.route ~= "conversation_root_choice"
         or tostring(extensions.rootNodeID or "") == ""
     then
         return false
-    end
-    if extensions.route == "conversation_category" then
-        return Suggestions.IsConversationCategoryFrame(frame)
-            and tostring(extensions.rootChoiceID or "") ~= ""
     end
     return tostring(extensions.actionID or "") ~= ""
 end

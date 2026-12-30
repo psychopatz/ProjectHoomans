@@ -94,9 +94,7 @@ function Ranking.ClassFor(candidate, actor, currentTopic)
     local candidateID = text(candidate and candidate.id)
     actor = type(actor) == "table" and actor or {}
     currentTopic = text(currentTopic)
-    if kind == "active_flow" or kind == "conversation_registry"
-        or route(candidate) == "conversation_choice"
-    then
+    if kind == "active_flow" then
         return "BRANCH_CONTINUATION"
     end
     if kind == "npc_response_plan"
@@ -128,8 +126,6 @@ function Ranking.ClassFor(candidate, actor, currentTopic)
         return "ACTIVE_TOPIC"
     end
     if kind == "conversation_root" then return "GENERAL_TOPIC" end
-    if kind == "conversation_registry" then return "BRANCH_CONTINUATION" end
-    if kind == "conversation_category" then return "GENERAL_TOPIC" end
     return "UTILITY"
 end
 

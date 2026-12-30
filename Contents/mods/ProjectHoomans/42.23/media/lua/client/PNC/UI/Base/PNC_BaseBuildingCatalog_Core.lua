@@ -1,4 +1,4 @@
-require "PNC/UI/Inventory/PNC_InventoryUI_List"
+require "PsychopatzCore/UI/Inventory/PsychopatzInventoryList"
 
 PNC = PNC or {}
 PNC.BaseBuildingCatalog = PNC.BaseBuildingCatalog or {}
@@ -52,7 +52,7 @@ local MATERIAL_COLUMNS = {
 }
 
 local function makeList(window, role, columns, callback, controlCallback)
-    local list = ISPNCInventoryList:new(0, 0, 100, 100, window, role)
+    local list = ISPsychopatzInventoryList:new(0, 0, 100, 100, window, role)
     list.selectOnly = true
     list.catalogColumns = columns
     list.onCatalogCell = callback
@@ -334,7 +334,7 @@ function Building.Create(window, builder)
         return true
     end
     window.buildRecipeList.onMouseDown = function(list, x, y)
-        ISPNCInventoryList.onMouseDown(list, x, y)
+        ISPsychopatzInventoryList.onMouseDown(list, x, y)
         local row = list:selectedRow()
         if row and row.recipe then
             Building.OnRecipeCell(window, row, "row")
@@ -342,7 +342,7 @@ function Building.Create(window, builder)
         return true
     end
     window.buildQueueList.onMouseDown = function(list, x, y)
-        ISPNCInventoryList.onMouseDown(list, x, y)
+        ISPsychopatzInventoryList.onMouseDown(list, x, y)
         rebuildMaterials(window)
         return true
     end

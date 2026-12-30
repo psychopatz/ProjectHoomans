@@ -1,5 +1,5 @@
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-require "PNC/UI/Inventory/PNC_InventoryUI_List"
+require "PsychopatzCore/UI/Inventory/PsychopatzInventoryList"
 
 local Controller = {}
 local Shared = require
@@ -54,7 +54,7 @@ function Controller.CreateChildren(window)
         height = 26,
         onTextChange = function() window:rebuild() end,
     })
-    window.storageList = ISPNCInventoryList:new(0, 0, 100, 100,
+    window.storageList = ISPsychopatzInventoryList:new(0, 0, 100, 100,
         window, "storage")
     window.storageList:initialise()
     window.storageList:instantiate()

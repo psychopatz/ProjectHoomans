@@ -246,8 +246,8 @@ function Relationship.SetPresentationVisible(visible)
 end
 
 function Relationship.OpenDossier(npcID)
-    if PNC.NPCDossierUI and PNC.NPCDossierUI.Open then
-        return PNC.NPCDossierUI.Open(npcID)
+    if PNC.CharacterWindow and PNC.CharacterWindow.OpenDossier then
+        return PNC.CharacterWindow.OpenDossier(npcID)
     end
     return nil
 end

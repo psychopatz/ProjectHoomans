@@ -3,7 +3,6 @@
 local Conversation = PNC.Conversation
 local Composer = Conversation.Composer
 local CoreConversation = PsychopatzCore and PsychopatzCore.Conversation or nil
-local Registry = CoreConversation and CoreConversation.Registry or nil
 local Loader = CoreConversation and CoreConversation.TextCatalog or nil
 local Internal = Composer.Internal
 local Presentation = {}
