@@ -250,6 +250,32 @@ function Director.ApplyActorImpulse(record, axes, nowHours, opts)
     return Director.ProjectActorDemeanor(record, nowHours, opts)
 end
 
+local function inferDemeanorFromEffects(effects)
+    if type(effects) ~= "table" then return nil end
+    local out, anyVal = {}, false
+    local morale = finite(effects.moralePressure, 0) or 0
+    if morale ~= 0 then
+        out.moraleHope = -math.floor(morale * 24 + 0.5)
+        anyVal = true
+    end
+    local scarcity = math.max(finite(effects.foodAvailabilityPressure, 0) or 0, finite(effects.waterAvailabilityPressure, 0) or 0, finite(effects.ammoDemand, 0) or 0)
+    if scarcity > 0.05 then
+        out.scarcityAnxiety = math.floor(scarcity * 22 + 0.5)
+        anyVal = true
+    end
+    local hostile = math.max(0, (finite(effects.hostileActivityMultiplier, 1) or 1) - 1) + math.max(0, finite(effects.caravanRisk, 0) or 0) * 0.5
+    if hostile > 0.05 then
+        out.vigilanceFear = math.floor(hostile * 24 + 0.5)
+        anyVal = true
+    end
+    local med = finite(effects.medicalDemand, 0) or 0
+    if med > 0.05 then
+        out.griefStress = math.floor(med * 18 + 0.5)
+        anyVal = true
+    end
+    return anyVal and out or nil
+end
+
 function Director.ProjectActorDemeanor(record, nowHours, opts)
     if type(record) ~= "table" then return nil end
     opts = type(opts) == "table" and opts or {}
@@ -269,6 +295,7 @@ function Director.ProjectActorDemeanor(record, nowHours, opts)
         local phExt = def and type(def.extensions) == "table" and def.extensions["ph.director"] or nil
         local template = (type(phExt) == "table" and phExt.demeanor)
             or (ev.metadata and ev.metadata.demeanor)
+            or inferDemeanorFromEffects(ev.effects)
         if type(template) == "table" then
             local severityScale = 0.5 + (tonumber(ev.severity) or 0.5) * 0.75
             for j = 1, #Director.DEMEANOR_AXES do

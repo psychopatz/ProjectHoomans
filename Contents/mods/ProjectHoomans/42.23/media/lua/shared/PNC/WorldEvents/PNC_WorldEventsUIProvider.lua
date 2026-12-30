@@ -35,21 +35,31 @@ end
 
 function Provider.BuildDetailSection(ev, def)
     local phExt = type(def) == "table" and type(def.extensions) == "table" and def.extensions["ph.director"] or nil
-    if type(phExt) ~= "table" then return nil end
+    local meta = type(ev) == "table" and type(ev.metadata) == "table" and ev.metadata or {}
     local lines = {}
-    local moodLine = formatDemeanor(phExt.demeanor)
-    if moodLine then lines[#lines + 1] = "Local Mood: " .. moodLine end
-
-    local raidBonus = tonumber(phExt.raidWeightBonus)
-    if raidBonus and raidBonus ~= 0 then
-        local pct = math.floor(raidBonus * 100 + 0.5)
-        lines[#lines + 1] = string.format("Raid Threat Shift: %s%d%%", pct > 0 and "+" or "", pct)
+    if meta.boundLabel then
+        local mc = tonumber(meta.boundMemberCount)
+        lines[#lines + 1] = "Active World Force: " .. tostring(meta.boundLabel)
+            .. (mc and mc > 0 and (" (" .. tostring(mc) .. " armed)") or "")
     end
-    if type(phExt.scavengeBias) == "string" and phExt.scavengeBias ~= "" then
-        lines[#lines + 1] = "Scavenger Priority: " .. phExt.scavengeBias
+    if type(phExt) == "table" then
+        local moodLine = formatDemeanor(phExt.demeanor)
+        if moodLine then lines[#lines + 1] = "Local Mood: " .. moodLine end
+        local raidBonus = tonumber(phExt.raidWeightBonus)
+        if raidBonus and raidBonus ~= 0 then
+            local pct = math.floor(raidBonus * 100 + 0.5)
+            lines[#lines + 1] = string.format("Raid Threat Shift: %s%d%%", pct > 0 and "+" or "", pct)
+        end
+        if type(phExt.scavengeBias) == "string" and phExt.scavengeBias ~= "" then
+            lines[#lines + 1] = "Scavenger Priority: " .. phExt.scavengeBias
+        end
     end
-    if type(def.spatial) == "table" and def.spatial.materializerKind then
+    if type(def) == "table" and type(def.spatial) == "table" and def.spatial.materializerKind then
         lines[#lines + 1] = "Active Field Scene: " .. tostring(def.spatial.materializerKind)
+    end
+    local rewards = type(def) == "table" and type(def.resolution) == "table" and def.resolution.rewards or nil
+    if type(rewards) == "table" and (tonumber(rewards.standingDelta) or 0) > 0 then
+        lines[#lines + 1] = string.format("Resolution Reward: +%d Settlement Standing", math.floor(rewards.standingDelta + 0.5))
     end
     if #lines == 0 then return nil end
     return { title = "Survivor Impact (Project Hoomans)", lines = lines }

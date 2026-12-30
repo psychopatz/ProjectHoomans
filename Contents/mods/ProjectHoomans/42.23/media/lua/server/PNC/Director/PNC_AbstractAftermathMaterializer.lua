@@ -71,9 +71,69 @@ local function handleColonistSOS(event, square)
     return true, "sos_refuge_materialized"
 end
 
+local ROADBLOCK_PROPS = {
+    "Base.Twigs",
+    "Base.TinCanEmpty",
+    "Base.RippedSheetsDirty",
+}
+
+local ROAD_HAZARD_PROPS = {
+    "Base.ScrapMetal",
+    "Base.RippedSheetsDirty",
+}
+
+local function wakeActorAt(npcId, x, y, z)
+    if not npcId or not PNC.Registry or type(PNC.Registry.Get) ~= "function" then return false end
+    local record = PNC.Registry.Get(npcId)
+    if type(record) ~= "table" or record.alive == false then return false end
+    record.runtime = type(record.runtime) == "table" and record.runtime or {}
+    if tonumber(x) and tonumber(y) then
+        record.world = type(record.world) == "table" and record.world or {}
+        record.world.x = tonumber(x)
+        record.world.y = tonumber(y)
+        record.world.z = tonumber(z) or 0
+    end
+    record.runtime.forcePresenceCheck = true
+    if PNC.SimulationClock and type(PNC.SimulationClock.Wake) == "function" then
+        PNC.SimulationClock.Wake(record, "presence", PNC.Core and PNC.Core.Now and PNC.Core.Now() or 0)
+    end
+    return true
+end
+
+-- Grounded bandit roadblock materializer: wakes the REAL living members of the
+-- bound SurvivorWorld hostile group at the approach corridor (zero fake spawns).
+local function handleBanditRoadblock(event, square)
+    local payload = type(event and event.payload) == "table" and event.payload or {}
+    local memberIDs = type(payload.memberActorIDs) == "table" and payload.memberActorIDs or {}
+    if #memberIDs == 0 and payload.hostileGroupID then
+        local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+        local world = sw and type(sw.GetRuntimeRegistry) == "function" and sw.GetRuntimeRegistry() or nil
+        local snap = world and type(world.snapshot) == "table" and world.snapshot or nil
+        local grp = snap and type(snap.groups) == "table" and snap.groups[payload.hostileGroupID] or nil
+        if type(grp) == "table" then
+            memberIDs = grp.memberActorIDs or grp.memberIds or {}
+        end
+    end
+    local woken = 0
+    for i = 1, #memberIDs do
+        if wakeActorAt(memberIDs[i], event.x, event.y, event.z or 0) then
+            woken = woken + 1
+        end
+    end
+    if square then spawnLootOnSquare(square, ROADBLOCK_PROPS) end
+    return true, { kind = "bandit_roadblock_grounded", wokenMembers = woken, hostileGroupID = payload.hostileGroupID }
+end
+
+local function handleRoadHazard(event, square)
+    if square then spawnLootOnSquare(square, ROAD_HAZARD_PROPS) end
+    return true, { kind = "road_hazard_materialized" }
+end
+
 EventMaterializer.RegisterHandler("COLONIST_DEAD", handleAftermathLoot)
 EventMaterializer.RegisterHandler("HAZARD_OVERWHELMED", handleAftermathLoot)
 EventMaterializer.RegisterHandler("COLONIST_SOS", handleColonistSOS)
+EventMaterializer.RegisterHandler("BANDIT_ROADBLOCK", handleBanditRoadblock)
+EventMaterializer.RegisterHandler("ROAD_HAZARD", handleRoadHazard)
 
 local function activePlayers()
     local players = PsychopatzCore and PsychopatzCore.Players or nil

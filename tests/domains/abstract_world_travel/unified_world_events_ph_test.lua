@@ -7,17 +7,22 @@ local function loadPHModules()
     local CoreLifecycle = require "PsychopatzCore/WorldEvents/PsychopatzEventLifecycleEngine"
     local CoreBridge = require "PsychopatzCore/WorldEvents/PsychopatzEventConsequenceBridge"
     local CoreSync = require "PsychopatzCore/WorldEvents/PsychopatzWorldEventsSync"
+    local SurvivorWorld = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorld"
     local SpatialEvents = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldEvents"
+    local EventMaterializer = require "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldEventMaterializer"
     local Director = require "PNC/Director/PNC_ScopedWorldEventDirector"
     local Sustainability = require "PNC/Director/Population/PNC_CommunitySustainabilityService"
     local Interaction = require "PNC/Director/Population/PNC_SettlementInteractionService"
+    require "PNC/Director/PNC_AbstractAftermathMaterializer"
     return {
         CoreScoped = CoreScoped,
         CoreArchetypes = CoreArchetypes,
         CoreLifecycle = CoreLifecycle,
         CoreBridge = CoreBridge,
         CoreSync = CoreSync,
+        SurvivorWorld = SurvivorWorld,
         SpatialEvents = SpatialEvents,
+        EventMaterializer = EventMaterializer,
         Director = Director,
         Sustainability = Sustainability,
         Interaction = Interaction,
@@ -96,24 +101,66 @@ T.suite("abstract_world_travel.unified_world_events_ph", function()
         M.CoreBridge.ResetAllCaches()
     end)
 
-    T.test("NotifySceneCleared resolves spatial bandit_targeting and cancels SurvivorWorld spatial mirror", function()
+    T.test("grounded bandit_targeting binds real LOOTER group, stages roadblock, clears on NotifySceneCleared, and launches real raid on expiry", function()
         local M = loadPHModules()
         M.CoreScoped.Reset()
         M.CoreBridge.ResetAllCaches()
 
+        local world = M.SurvivorWorld.ActivateRuntime({ worldSeed = 4242 })
+        world:UpsertFaction({ id = "fac_rosewood", name = "Rosewood Settlers", archetypeID = "settler" })
+        world:UpsertFaction({ id = "fac_raiders", name = "Highway Raiders", archetypeID = "looter" })
+        local comm = {
+            id = "comm_ph_spatial", factionID = "fac_rosewood", name = "Rosewood Camp",
+            population = 6, home = { x = 8100, y = 11500, z = 0, radius = 14 },
+            resources = { food = 30, water = 30, medical = 12, ammo = 16, materials = 14, weapons = 8 },
+        }
+        world:UpsertCommunity(comm)
+        world:UpsertGroup({
+            id = "grp_hwy_raiders", factionID = "fac_raiders", groupType = "LOOTER",
+            location = { x = 8400, y = 11500, z = 0 },
+            memberActorIDs = { "hwy_1", "hwy_2", "hwy_3", "hwy_4" },
+        })
+
         local ev = M.CoreLifecycle.Start("bandit_targeting", {
-            scope = "settlement", scopeID = "comm_ph_spatial", scopeLabel = "Rosewood Camp",
-            x = 8100, y = 11500,
-        }, { nowHours = 40, frequencyLevel = 3 })
-        T.truthy(ev ~= nil, "bandit_targeting started")
+            scope = "settlement", scopeID = comm.id, entity = comm, scopeLabel = comm.name,
+        }, { nowHours = 40, frequencyLevel = 3, world = world })
+        T.truthy(ev ~= nil, "bandit_targeting started with grounded LOOTER group")
+        T.equal(ev.metadata.boundEntityID, "grp_hwy_raiders", "bound to real grp_hwy_raiders")
+        T.truthy(world.snapshot.groups["grp_hwy_raiders"].stagingTarget ~= nil, "ph.director staged real group at approach corridor")
         local spID = ev.metadata.spatialEventID
         T.truthy(spID ~= nil and M.SpatialEvents._events[spID] ~= nil, "spatial mirror active")
+        T.truthy(M.EventMaterializer.Handlers["BANDIT_ROADBLOCK"] ~= nil, "BANDIT_ROADBLOCK materializer registered")
 
-        local resolvedEv, outcome = M.Director.NotifySceneCleared(spID, { kind = "player" }, 44)
+        local resolvedEv, outcome = M.Director.NotifySceneCleared(spID, { kind = "player", username = "Rick" }, 44)
         T.truthy(resolvedEv ~= nil, "NotifySceneCleared accepted spatialEventID")
         T.equal(outcome, "resolved_success", "resolved_success outcome")
         T.truthy(M.CoreScoped.Get(ev.eventID) == nil, "scoped event removed")
         T.truthy(M.SpatialEvents._events[spID] == nil, "spatial mirror cleaned up")
+
+        -- Unresolved bandit_targeting expiry dispatches real bound raid -> triggers post_raid_strain!
+        M.CoreScoped.Reset()
+        M.CoreBridge.ResetAllCaches()
+        local ev2 = M.CoreLifecycle.Start("bandit_targeting", {
+            scope = "settlement", scopeID = comm.id, entity = comm, scopeLabel = comm.name,
+        }, { nowHours = 100, frequencyLevel = 3, world = world, ignoreCooldown = true })
+        T.truthy(ev2 ~= nil, "second bandit_targeting started")
+        M.CoreLifecycle.Resolve(ev2.eventID, "expired", { nowHours = 155, entity = comm, world = world })
+        local afterExpire = M.CoreScoped.QueryActive({ settlementID = comm.id, includeGlobal = false }, 155)
+        local sawRaidStrain = false
+        for i = 1, #afterExpire do
+            if afterExpire[i].eventType == "post_raid_strain" then sawRaidStrain = true end
+        end
+        T.truthy(sawRaidStrain, "unresolved bandit_targeting launched real bound raid and triggered post_raid_strain")
+
+        -- Zero-boilerplate template event (ammo_crisis, NO ph.director extension) still modulates NPC demeanor
+        local ammoEv = M.CoreLifecycle.Start("ammo_crisis", {
+            scope = "settlement", scopeID = "comm_ammo_auto", scopeLabel = "Outpost Alpha",
+        }, { nowHours = 200, frequencyLevel = 3 })
+        T.truthy(ammoEv ~= nil, "ammo_crisis started")
+        local npc = { id = "npc_auto_mood", settlementID = "comm_ammo_auto", runtime = {} }
+        local autoMood = M.Director.ProjectActorDemeanor(npc, 202)
+        T.truthy(autoMood.scarcityAnxiety > 0, "auto-inferred demeanor works without explicit ph.director extension")
+
         M.CoreScoped.Reset()
         M.CoreBridge.ResetAllCaches()
     end)

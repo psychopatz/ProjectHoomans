@@ -192,6 +192,20 @@ local function collapseCommunity(community, at)
             metadata = { communityId = community.id, reason = "supply_exhaustion" },
         })
     end
+    local binding = PsychopatzCore and PsychopatzCore.EventWorldBinding or nil
+    if binding and type(binding.ResolveTargetScope) == "function"
+        and EventTriggerIndex and type(EventTriggerIndex.EvaluateSignal) == "function"
+    then
+        local neighbor = binding.ResolveTargetScope("nearest_friendly_settlement", {
+            scope = "settlement", scopeID = community.id, metadata = { x = cx, y = cy },
+        })
+        if neighbor and neighbor.scopeID then
+            EventTriggerIndex.EvaluateSignal("outcome", "settlement_collapsed", {
+                scope = "settlement", scopeID = neighbor.scopeID, entity = neighbor.entity,
+                scopeLabel = neighbor.scopeLabel, x = neighbor.x, y = neighbor.y, nowHours = finite(at, 0),
+            }, { nowHours = finite(at, 0), originKind = "collapse_ripple", rootEventID = "collapse:" .. tostring(community.id) })
+        end
+    end
     if PNC.AbstractAftermathService and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function" then
         pcall(PNC.AbstractAftermathService.BroadcastOutcome, {
             kind = "SETTLEMENT_COLLAPSED", x = cx, y = cy,

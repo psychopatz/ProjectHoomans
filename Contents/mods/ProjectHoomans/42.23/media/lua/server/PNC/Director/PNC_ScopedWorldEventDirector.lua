@@ -155,9 +155,66 @@ local function publishEventFact(ev, def)
     })
 end
 
+local function resolveBoundGroup(groupID)
+    if not groupID or tostring(groupID) == "" then return nil end
+    local sw = PsychopatzCore and PsychopatzCore.SurvivorWorld or nil
+    local world = sw and type(sw.GetRuntimeRegistry) == "function" and sw.GetRuntimeRegistry() or nil
+    local snap = world and type(world.snapshot) == "table" and world.snapshot or nil
+    if snap and type(snap.groups) == "table" and snap.groups[groupID] then
+        return snap.groups[groupID]
+    end
+    if PNC.AbstractGroups and type(PNC.AbstractGroups.Get) == "function" then
+        return PNC.AbstractGroups.Get(groupID)
+    end
+    return nil
+end
+
 ConsequenceBridge.RegisterConsumer("ph.director", {
-    onStart = function(ev, def)
+    onStart = function(ev, def, _, details)
         publishEventFact(ev, def)
+        local bound = type(details) == "table" and details.bound or nil
+        if type(bound) == "table" and bound.kind == "hostile_group" and type(bound.entity) == "table" then
+            bound.entity.stagingTarget = {
+                eventID = ev.eventID,
+                settlementID = ev.scopeID,
+                x = bound.x, y = bound.y, z = bound.z or 0,
+            }
+        end
+    end,
+    onResolve = function(ev, def, _, details)
+        local rewards = type(details) == "table" and type(details.rewards) == "table" and details.rewards or nil
+        local contributors = type(details) == "table" and type(details.contributors) == "table" and details.contributors or {}
+        if rewards and (tonumber(rewards.standingDelta) or 0) ~= 0 and #contributors > 0 then
+            local ent = details.entity
+            local facID = type(ent) == "table" and (ent.factionId or ent.factionID) or nil
+            if facID and PNC.Factions and type(PNC.Factions.AdjustRelation) == "function" then
+                pcall(PNC.Factions.AdjustRelation, facID, "player", tonumber(rewards.standingDelta))
+            end
+            if PNC.AbstractAftermathService and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function" then
+                local meta = type(ev.metadata) == "table" and ev.metadata or {}
+                pcall(PNC.AbstractAftermathService.BroadcastOutcome, {
+                    kind = "WORLD_EVENT_RESOLVED",
+                    x = tonumber(meta.x) or 0, y = tonumber(meta.y) or 0,
+                    text = tostring(meta.scopeLabel or ev.scopeID) .. " stabilized (" .. tostring(def and def.label or ev.eventType) .. " resolved).",
+                }, tonumber(details.nowHours) or 0)
+            end
+        end
+    end,
+    onExpire = function(ev, _, _, details)
+        if type(details) ~= "table" or details.dispatchAction ~= "launch_bound_raid" then return end
+        local grp = resolveBoundGroup(details.boundEntityID)
+        if not grp or grp.status == "COLLAPSED" or grp.status == "DISBANDED" then return end
+        local interaction = PNC.SettlementInteractionService
+        if interaction and type(interaction.OnGroupArriveAtSettlement) == "function" then
+            local meta = type(ev.metadata) == "table" and ev.metadata or {}
+            interaction.OnGroupArriveAtSettlement(grp, {
+                type = "SETTLEMENT",
+                communityId = ev.scopeID,
+                community = details.entity,
+                x = tonumber(meta.x) or 0,
+                y = tonumber(meta.y) or 0,
+            }, tonumber(details.nowHours) or 0)
+        end
     end,
 })
 
