@@ -686,7 +686,8 @@ T.suite("presence_body.presence_body_charlie", function()
     T.test("epistemic_factual_and_compositional_stance", function()
         -- Compositional Stance Exchange + Epistemic Factual Queries (Watch-Aware Time
         -- & Non-Colonist Inventory Skeptic Gate) smoke test.
-        package.path = "./tests/?.lua;./tests/?/init.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/?.lua;./Contents/mods/ProjectHoomans/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/?.lua;" .. package.path
+        T.addPackagePaths({ "PsychopatzCore", "ProjectHoomans" })
+        package.path = "./tests/?.lua;./tests/?/init.lua;" .. package.path
 
         -- uses shared kernel T
 

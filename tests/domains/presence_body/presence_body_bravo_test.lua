@@ -617,9 +617,9 @@ T.suite("presence_body.presence_body_bravo", function()
                 },
             },
         }
-        Events = {
-            OnTick = {
-                Add = function(callback)
+        PsychopatzCore = {
+            TickBus = {
+                Subscribe = function(_, callback)
                     local expected = pumpRegistrations == 0
                         and PNC.Conversation.Composer.PumpLocalRequests
                         or PNC.Conversation.Composer.PumpSettlementVisitExpiry

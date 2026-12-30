@@ -998,11 +998,11 @@ T.suite("presence_body.presence_body_foxtrot", function()
 
         DTLive = {}
         local DTProvider = dofile(dtRepository
-            .. "/Contents/mods/DTCommon/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTLive/"
+            .. "/Contents/mods/DTLive/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTLive/"
             .. "DTLive_CoreProvider.lua")
         DTAbstract = {}
         local AbstractProvider = dofile(dtRepository
-            .. "/Contents/mods/DTCommon/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTAbstract/"
+            .. "/Contents/mods/DTAbstract/" .. T.runtime("ProjectHoomans") .. "/media/lua/shared/DTAbstract/"
             .. "DTAbstract_CoreProvider.lua")
 
         DTCommon = {

@@ -2661,7 +2661,7 @@ T.suite("compatibility_integrations.compatibility_integrations", function()
         end
 
         T.load(
-            "../DynamicTrading/Contents/mods/DTCommon/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/"
+            "../DynamicTrading/Contents/mods/DTLive/" .. T.runtime("ProjectHoomans") .. "/media/lua/server/"
                 .. "DTLive/DTLive_ResidentExcursion.lua"
         )
 
