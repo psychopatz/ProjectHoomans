@@ -26,9 +26,4 @@
 		<m_Type>BOOL</m_Type>
 		<m_BoolValue>true</m_BoolValue>
 	</m_Conditions>
-	<m_Events>
-		<m_EventName>SetVariable</m_EventName>
-		<m_Time>Start</m_Time>
-		<m_ParameterValue>alerted=false</m_ParameterValue>
-	</m_Events>
 </animNode>

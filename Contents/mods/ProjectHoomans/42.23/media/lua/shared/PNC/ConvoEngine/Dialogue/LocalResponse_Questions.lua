@@ -62,6 +62,67 @@ return function(ir, state, context)
     then
         return Internal.ResolveConversationContinuation(ir, state, context)
     end
+    if ir.subject == "CONVO_HOOK_FOLLOWUP"
+        or (type(context) == "table" and type(context.activeConvoHook) == "table")
+    then
+        local hooksMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.ConvoHooks or nil
+        if hooksMod and type(hooksMod.TryDispatch) == "function" then
+            local hookHit = hooksMod.TryDispatch(context, ir)
+            if type(hookHit) == "table" and type(hookHit.text) == "string" and hookHit.text ~= "" then
+                return {
+                    text = hookHit.text,
+                    fallback = hookHit.text,
+                    branch = hookHit.branch or "CONVO_HOOK_ELABORATED",
+                    topic = "whats_up",
+                    dialogueAct = "CONVO_HOOK",
+                    selectionSource = "PsychopatzConvoHooks",
+                }
+            end
+        end
+    end
+    local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+    if coreInq then
+        if (ir.topic == "group_checkin" or (type(ir.extensions) == "table" and ir.extensions.topic == "group_checkin"))
+            and type(coreInq.HandleGroupCheckIn) == "function"
+        then
+            local r = coreInq.HandleGroupCheckIn(context, ir)
+            if type(r) == "table" and type(r.text) == "string" and r.text ~= "" then
+                return {
+                    text = r.text,
+                    fallback = r.text,
+                    branch = r.branch or "SOCIAL_INQUIRY_GROUP_CHECKIN",
+                    topic = "group_checkin",
+                    selectionSource = "CoreSocialInquiry",
+                }
+            end
+        elseif (ir.topic == "companion" or (type(ir.extensions) == "table" and ir.extensions.topic == "companion"))
+            and type(coreInq.HandleRoster) == "function"
+        then
+            local r = coreInq.HandleRoster(context, ir)
+            if type(r) == "table" and type(r.text) == "string" and r.text ~= "" then
+                return {
+                    text = r.text,
+                    fallback = r.text,
+                    branch = r.branch or "SOCIAL_INQUIRY_ROSTER",
+                    topic = "companion",
+                    selectionSource = "CoreSocialInquiry",
+                }
+            end
+        elseif type(coreInq.TryDispatch) == "function" then
+            local r = coreInq.TryDispatch(context, ir)
+            if type(r) == "table" and type(r.text) == "string" and r.text ~= "" then
+                return {
+                    text = r.text,
+                    fallback = r.text,
+                    branch = r.branch or "SOCIAL_INQUIRY_PEER",
+                    topic = "social_inquiry",
+                    selectionSource = "CoreSocialInquiry",
+                }
+            end
+        end
+    end
     if ir.subject == "TIME" then return Internal.ResolveTime(world, context) end
     if ir.subject == "DATE" then return Internal.ResolveDate(world) end
     if ir.subject == "WEATHER" then

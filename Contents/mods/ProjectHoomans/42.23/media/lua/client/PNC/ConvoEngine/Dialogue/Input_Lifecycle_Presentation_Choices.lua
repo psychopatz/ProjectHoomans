@@ -52,10 +52,24 @@ local function buildCoreChoices(view, projection, authoredChoices)
             or (frame.kind == "ui_utility")
             or isBackout
             or (authoredChoice and authoredChoice.kind == "ui_utility")
+        local isFarewell = row.isFarewell == true
+            or row.close == true
+            or row.semanticRole == "farewell"
+            or (authoredChoice and (
+                authoredChoice.isFarewell == true
+                or authoredChoice.close == true
+                or authoredChoice.semanticRole == "farewell"
+                or authoredChoice.id == "goodbye"
+            ))
+            or tostring(row.id or "") == "goodbye"
+            or string.sub(tostring(row.id or ""), -8) == ":goodbye"
         rows[#rows + 1] = {
             id = row.id or row.action or ("semantic:" .. tostring(#rows + 1)),
             kind = isUtility and "ui_utility" or (row.kind or (authoredChoice and authoredChoice.kind) or "spoken"),
             isBackout = isBackout,
+            isFarewell = isFarewell,
+            semanticRole = row.semanticRole or (authoredChoice and authoredChoice.semanticRole) or (isFarewell and "farewell" or nil),
+            variant = row.variant or (authoredChoice and authoredChoice.variant) or (isFarewell and "danger" or nil),
             text = suggestionText(row),
             enabled = rowEnabled,
             tooltip = authoredChoice and authoredChoice.tooltip
@@ -218,6 +232,28 @@ local function buildCoreChoices(view, projection, authoredChoices)
     if not hideBackout then
         for _, row in ipairs(navigation) do
             append(row, true)
+        end
+    end
+    -- Pin all farewell rows strictly at the very end of the presented choice list
+    -- so "Stay safe." / "Catch you later." can never float above "What's up?" or
+    -- "I need you to do something...".
+    if #rows > 1 then
+        local nonFarewell, farewells = {}, {}
+        for i = 1, #rows do
+            local r = rows[i]
+            if r and (r.isFarewell == true or r.close == true or r.semanticRole == "farewell"
+                or r.id == "goodbye" or string.sub(tostring(r.id or ""), -8) == ":goodbye")
+            then
+                farewells[#farewells + 1] = r
+            else
+                nonFarewell[#nonFarewell + 1] = r
+            end
+        end
+        if #farewells > 0 then
+            for i = 1, #farewells do
+                nonFarewell[#nonFarewell + 1] = farewells[i]
+            end
+            rows = nonFarewell
         end
     end
     if view then view.semanticSuggestionRows = rows end

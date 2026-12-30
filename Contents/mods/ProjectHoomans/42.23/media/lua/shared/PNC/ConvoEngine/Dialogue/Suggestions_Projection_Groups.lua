@@ -276,8 +276,14 @@ local function buildGroups(
         and tostring(currentTopic) ~= "greeting"
     local topicGroup = semanticTopicActive and topicGroupID(currentTopic) or nil
     local requestedGroupID = context and context.activeSuggestionGroupID
+    local function hubHasContent(hubGroupID)
+        local g = byID[hubGroupID]
+        return g ~= nil and (#(g.candidates or {}) + #(g.capabilities or {})) > 0
+    end
     local requestedNonRootGroup = requestedGroupID
         and requestedGroupID ~= Suggestions.ROOT_GROUP_ID
+        and not ((requestedGroupID == "semantic_hub.whats_up" or requestedGroupID == "semantic_hub.about_you")
+            and not hubHasContent(requestedGroupID))
     local explicitRootRefresh = requestedGroupID == Suggestions.ROOT_GROUP_ID
         and rootGroupID ~= nil
         and not semanticTopicActive
@@ -288,11 +294,13 @@ local function buildGroups(
         and requestedGroupID
         or explicitRootRefresh and rootGroupID
         or currentTopic == "whats_up"
-        and byID["semantic_hub.whats_up"]
+        and hubHasContent("semantic_hub.whats_up")
         and "semantic_hub.whats_up"
         or currentTopic == "about_you"
-        and byID["semantic_hub.about_you"]
+        and hubHasContent("semantic_hub.about_you")
         and "semantic_hub.about_you"
+        or (currentTopic == "whats_up" or currentTopic == "about_you")
+        and rootGroupID
         or topicGroup and byID[topicGroup] and topicGroup
         -- A conversational turn owns the immediate response surface. The
         -- root landing group is navigation/fallback, so it must not hide a

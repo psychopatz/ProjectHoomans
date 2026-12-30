@@ -80,11 +80,20 @@ local function appendConversationRootChoices(
                 local source = sourceRecord(
                     "conversation_root", revision, reason
                 )
+                local isFarewell = choice.isFarewell == true
+                    or choice.close == true
+                    or choice.semanticRole == "farewell"
+                    or choiceID == "goodbye"
                 local candidate = {
                     id = candidateID,
                     topic = topic ~= "" and topic or nil,
                     groupID = groupID,
                     rank = #output + 1,
+                    kind = choice.kind,
+                    variant = choice.variant,
+                    semanticRole = choice.semanticRole or (isFarewell and "farewell" or nil),
+                    isFarewell = isFarewell,
+                    close = choice.close == true,
                     source = source,
                     sources = { source },
                     frame = frame,

@@ -286,10 +286,36 @@ function AboutYou.IsFacetKnown(context, facet)
     return hasDescriptorFact(knowledge, facet.descriptorID)
 end
 
+local function isRecruitedContext(context)
+    if type(context) ~= "table" then return false end
+    local verifier = PNC and PNC.Identity and PNC.Identity.Verifier or nil
+    if verifier and type(verifier.BuildOwnershipSummary) == "function" and context.entry then
+        local own = verifier.BuildOwnershipSummary(context.entry)
+        if type(own) == "table" and (own.recruited == true or own.colonyOwned == true) then
+            return true
+        end
+    end
+    local rec = type(context.npcRecord) == "table" and context.npcRecord or nil
+    if rec and (rec.recruited == true or rec.colonist == true or rec.isCompanion == true) then
+        return true
+    end
+    local actor = type(context.actorConversationContext) == "table"
+        and context.actorConversationContext or nil
+    local roles = actor and type(actor.roles) == "table" and actor.roles or nil
+    if roles and (roles.owned == true or roles.colonist == true or roles.companion == true) then
+        return true
+    end
+    return context.isCompanion == true or context.isColonist == true or context.recruited == true
+end
+
 -- Show unlocked facets plus the next familiarity tier (+25) so the player can
 -- test boundaries and receive guarded refusal branches before unlocking deeper
 -- personal questions, while hiding everything already known.
 function AboutYou.IsVisibleInMenu(context, facet)
+    if type(facet) ~= "table" then return false end
+    if facet.id == "question.identity_faction" and isRecruitedContext(context) then
+        return false
+    end
     if AboutYou.IsFacetKnown(context, facet) then return false end
     local familiarity = AboutYou.Familiarity(context)
     return (tonumber(facet.minFamiliarity) or 0) <= familiarity + 25

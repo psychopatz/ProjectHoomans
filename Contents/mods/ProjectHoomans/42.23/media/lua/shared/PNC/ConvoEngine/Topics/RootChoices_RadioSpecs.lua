@@ -116,8 +116,8 @@ function RadioSpecs.Build(owner, H)
                 id = "pnc.radio.follow_me",
                 kind = "action",
                 band = "action",
-                label = "Head my way (Follow me)",
-                utterance = "Pack up and head toward my position.",
+                label = "Head toward my position.",
+                utterance = "Move out and head toward my position.",
                 order = 5,
                 noDefaultResponse = true,
                 semantic = {

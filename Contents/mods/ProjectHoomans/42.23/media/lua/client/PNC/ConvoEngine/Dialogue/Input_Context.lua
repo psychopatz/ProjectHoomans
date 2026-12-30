@@ -94,9 +94,6 @@ Internal.LLMEnabled = ContextProjection.LLMEnabled
 Internal.ProviderStatus = function()
     return ContextProjection.ProviderStatus(Internal.LLMEnabled)
 end
-Internal.AttachSemanticHubPresentation = function(context, _view)
-    return context
-end
 Internal.ShallowContext = function(view)
     local output = ContextProjection.Build(view, Internal.ProviderStatus)
     local group = view and view.groupConversation or nil

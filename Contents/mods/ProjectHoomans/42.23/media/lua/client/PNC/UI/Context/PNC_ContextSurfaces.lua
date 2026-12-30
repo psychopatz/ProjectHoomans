@@ -173,13 +173,6 @@ function Selection.CollectNearbyNPCs(player, worldObjects, radius)
     return entries, square
 end
 end
-require "PNC/UI/Context/PNC_ContextHub"
-require "PNC/UI/Context/PNC_StockpileAccessContext"
-require "PNC/UI/Context/PNC_WorldObjectDesignationContext"
-require "PNC/UI/Context/PNC_SinkCompanionContext"
-require "PNC/UI/Context/PNC_BandageMenu"
-require "PNC/UI/Context/PNC_DebugSpawnMenu"
-require "PNC/UI/Knowledge/PNC_KnowledgePresentation"
 do -- [folded from PNC_NPCDossierWindow]
 -- Compatibility bridge for callers that used the former standalone dossier.
 -- The dossier now belongs to the NPC Character Window's Dossier tab.

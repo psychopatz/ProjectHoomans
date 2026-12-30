@@ -216,6 +216,11 @@ function Composer.BuildSemanticRootProjection(view)
                 text = resolveProjectionText(entry.text),
                 enabled = entry.enabled ~= false,
                 tooltip = entry.tooltip,
+                kind = entry.kind,
+                variant = entry.variant,
+                semanticRole = entry.semanticRole,
+                isFarewell = entry.isFarewell == true or entry.close == true or entry.semanticRole == "farewell" or entry.id == "goodbye",
+                close = entry.close == true,
                 semantic = semantic,
             }
         end

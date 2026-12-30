@@ -24,6 +24,8 @@ end
 local function resolveRegistryNPCs()
     local reg = PNC and PNC.Registry or nil
     if type(reg) ~= "table" then return nil end
+    -- Live ProjectHoomans registry stores records under PNC.Registry.Data.
+    if type(reg.Data) == "table" then return reg.Data end
     if type(reg.GetAll) == "function" then
         local ok, all = pcall(reg.GetAll)
         if ok and type(all) == "table" then return all end
@@ -31,6 +33,29 @@ local function resolveRegistryNPCs()
     if type(reg.npcs) == "table" then return reg.npcs end
     if type(reg.records) == "table" then return reg.records end
     return nil
+end
+
+local function resolveLocationLabel(rec)
+    if type(rec) ~= "table" then return nil end
+    local loc = rec.settlementName or rec.baseName or rec.locationLabel or rec.zoneName
+    if type(loc) == "string" and loc ~= "" then return loc end
+    local commID = rec.communityID or rec.settlementID
+    if commID and PNC and PNC.Communities and type(PNC.Communities.Get) == "function" then
+        local ok, comm = pcall(PNC.Communities.Get, commID)
+        if ok and type(comm) == "table" and type(comm.name) == "string" and comm.name ~= "" then
+            return comm.name
+        end
+    end
+    return nil
+end
+
+local function isCompanionLike(rec)
+    if type(rec) ~= "table" then return false end
+    return rec.isCompanion == true
+        or rec.colonist == true
+        or rec.recruited == true
+        or rec.role == "companion"
+        or rec.tacticalClass == "colonist"
 end
 
 function Adapter.ResolveContext(speakerActor)
@@ -46,7 +71,7 @@ function Adapter.ResolveContext(speakerActor)
     local squadID = speakerRec.squadID
     local facID = speakerRec.factionID
         or (type(speakerRec.identity) == "table" and speakerRec.identity.factionID)
-    local isCompanion = speakerRec.isCompanion == true or speakerRec.role == "companion"
+    local isCompanion = isCompanionLike(speakerRec)
 
     local peers = {}
     local locationByActorID = {}
@@ -55,18 +80,19 @@ function Adapter.ResolveContext(speakerActor)
         if type(rec) == "table" then
             local aid = extractID(rec)
             if aid == "" then aid = tostring(id) end
-            if aid ~= "" and aid ~= speakerID and rec.isDead ~= true and rec.dead ~= true then
+            local isAlive = rec.isDead ~= true and rec.dead ~= true and rec.alive ~= false
+            if aid ~= "" and aid ~= speakerID and isAlive then
                 local rComm = rec.communityID or rec.settlementID or rec.groupID
                 local rSquad = rec.squadID
                 local rFac = rec.factionID or (type(rec.identity) == "table" and rec.identity.factionID)
-                local rComp = rec.isCompanion == true or rec.role == "companion"
+                local rComp = isCompanionLike(rec)
                 local matched = (squadID and squadID ~= "" and rSquad == squadID)
                     or (commID and commID ~= "" and rComm == commID)
                     or (isCompanion and rComp)
                     or (facID and facID ~= "" and rFac == facID)
                 if matched then
                     peers[#peers + 1] = rec
-                    local loc = rec.settlementName or rec.locationLabel or rec.zoneName
+                    local loc = resolveLocationLabel(rec)
                     if type(loc) == "string" and loc ~= "" then
                         locationByActorID[aid] = loc
                     end

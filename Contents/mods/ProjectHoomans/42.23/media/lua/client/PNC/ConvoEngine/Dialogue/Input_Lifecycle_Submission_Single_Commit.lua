@@ -4,11 +4,6 @@ PNC.ConvoEngine = PNC.ConvoEngine or {}
 local Input = PNC.ConvoEngine.DialogueInput
 local Internal = Input.Internal
 local Suggestions = Internal.Suggestions
-
-local function semanticHubPresentationState()
-    return Internal.SemanticHubPresentationState
-        or PNC.ConvoEngine and PNC.ConvoEngine.SemanticHubPresentationState
-end
 local audit = Internal.audit
 local traceTurn = Internal.traceTurn
 local SemanticTelemetryPrompt = require

@@ -85,8 +85,12 @@ local function evaluateCategory(context, category)
 end
 
 function Composer.BuildCategoryDiagnostics(context)
+    local categories = Registry.ListCategories()
+    if type(categories) ~= "table" or #categories == 0 then
+        return {}
+    end
     local diagnostics = {}
-    for _, category in ipairs(Registry.ListCategories()) do
+    for _, category in ipairs(categories) do
         local result = evaluateCategory(context, category)
         local candidates = result.selection
             and result.selection.candidates or {}
@@ -109,9 +113,11 @@ end
 
 function Composer.BuildGreeting(context)
     local block = nil
-    local categoryEligible = Selector.IsCategoryEligible(
+    local hasGreetingCategory = type(Registry.GetCategory) == "function"
+        and Registry.GetCategory("projecthoomans:greetings") ~= nil
+    local categoryEligible = hasGreetingCategory and Selector.IsCategoryEligible(
         "projecthoomans:greetings", context, true
-    )
+    ) or false
     if categoryEligible then
         block = Selector.SelectBlock("projecthoomans:greetings", context)
         if block then

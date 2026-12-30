@@ -138,6 +138,7 @@
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua",
@@ -333,6 +334,7 @@
     ],
     "AboutYouCatalog": [
       "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
     "Acknowledge({ ": [
@@ -444,6 +446,9 @@
     ],
     "CoreGestures": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
+    ],
+    "CoreSocialInquiry": [
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
     ],
     "DTCommon_SemanticPack": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
@@ -562,6 +567,9 @@
     "Input_Lifecycle_Farewell": [
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua"
+    ],
+    "Input_Lifecycle_Presentation_Choices": [
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
     ],
     "Input_Presentation_Responses_Payloads": [
       "tests/domains/conversation_director/director_xray_sandbox_and_neighbor_banter_test.lua"
@@ -1070,6 +1078,9 @@
     "PNC_ConversationSelector": [
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
+    "PNC_ConversationSharedComposition": [
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
+    ],
     "PNC_ConvoSessionService": [
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
@@ -1571,6 +1582,7 @@
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PNC_RelationshipConstants": [
@@ -2257,6 +2269,7 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/presence_body/presence_body_kilo_test.lua",
       "tests/domains/presence_body/presence_body_lima_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
@@ -2363,7 +2376,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
     ],
     "PsychopatzConversationRepeatHistory": [
-      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua"
+      "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
     ],
     "PsychopatzConversationSession": [
       "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua"
@@ -2638,6 +2652,9 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_india_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_juliet_test.lua"
     ],
+    "PsychopatzSocialInquiry": [
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
+    ],
     "PsychopatzSocialNLU": [
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua"
     ],
@@ -2840,7 +2857,8 @@
     "RootChoices": [
       "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
-      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
     ],
     "ScavengerCrew": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -2923,7 +2941,11 @@
     ],
     "Suggestions": [
       "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua"
+    ],
+    "Suggestions_HubPresentation": [
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
     ],
     "SurvivorGossip": [
       "tests/domains/conversation_director/acoustic_canhear_and_zero_drop_burn_test.lua"
@@ -2959,7 +2981,8 @@
     "TopicRegistry": [
       "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
       "tests/domains/conversation_director/convo_lander_contract_guard_test.lua",
-      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua"
+      "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
     ],
     "TurnPipeline": [
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
@@ -3315,6 +3338,7 @@
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
       "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/modular_packs_about_you_and_chores_test.lua",
@@ -3441,6 +3465,7 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/presence_body/presence_body_kilo_test.lua",
       "tests/domains/presence_body/presence_body_lima_test.lua",
+      "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_bravo_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_charlie_test.lua",
@@ -4564,8 +4589,8 @@
     "button_hiding_oncePerDay_invalidateKey_maxUses_and_knowledgeFacet": [
       {
         "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
-        "start": 441,
-        "end": 513
+        "start": 442,
+        "end": 514
       }
     ],
     "bystander_ambush_hold_fire_and_intimidate_nerve_check": [
@@ -5028,6 +5053,13 @@
         "file": "tests/domains/presence_body/presence_body_alpha_test.lua",
         "start": 3454,
         "end": 3620
+      }
+    ],
+    "colonist_gating_about_you_and_hostile_ceasefire": [
+      {
+        "file": "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
+        "start": 70,
+        "end": 127
       }
     ],
     "colonist_selector_activity": [
@@ -6549,6 +6581,13 @@
         "end": 1089
       }
     ],
+    "farewell_strictly_pinned_last_whats_up_hooks_and_empty_hub_auto_exit": [
+      {
+        "file": "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
+        "start": 129,
+        "end": 232
+      }
+    ],
     "farming_mechanics": [
       {
         "file": "tests/domains/farming_lumber_fishing/farming_lumber_fishing_alpha_test.lua",
@@ -7161,8 +7200,8 @@
     "inputbox_triggers_banish_branch_confirms_and_cancels_with_zero_bleed": [
       {
         "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
-        "start": 308,
-        "end": 379
+        "start": 309,
+        "end": 380
       }
     ],
     "inventory_backpack_utilization": [
@@ -7644,8 +7683,8 @@
     "mandatory_crossroads_toll_and_surrender_mercy_inputbox_lock_and_failsafe": [
       {
         "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
-        "start": 381,
-        "end": 439
+        "start": 382,
+        "end": 440
       }
     ],
     "manual_activity_commands": [
@@ -7743,7 +7782,7 @@
       {
         "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
         "start": 180,
-        "end": 306
+        "end": 307
       }
     ],
     "media_xp_and_levelup_beats": [
@@ -8120,8 +8159,8 @@
     "named_vs_unnamed_npc_knowledge_unification_across_core_and_hoomans": [
       {
         "file": "tests/domains/conversation_director/convo_archetype_and_inputbox_matrix_test.lua",
-        "start": 515,
-        "end": 601
+        "start": 516,
+        "end": 602
       }
     ],
     "nameplate_debug": [
@@ -11260,6 +11299,13 @@
         "end": 1813
       }
     ],
+    "social_inquiry_adapter_bootstrap_and_live_registry_data": [
+      {
+        "file": "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
+        "start": 11,
+        "end": 68
+      }
+    ],
     "social_inquiry_adapter_root_choice_and_affordance_hygiene": [
       {
         "file": "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
@@ -12616,6 +12662,13 @@
         "file": "tests/domains/presence_body/presence_body_lima_test.lua",
         "start": 537,
         "end": 852
+      }
+    ],
+    "zero_circular_require_and_zero_readonly_alerted_xml_writes": [
+      {
+        "file": "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
+        "start": 234,
+        "end": 263
       }
     ],
     "zero_cooldown_and_floor_burn_on_drop_sp_and_mp": [

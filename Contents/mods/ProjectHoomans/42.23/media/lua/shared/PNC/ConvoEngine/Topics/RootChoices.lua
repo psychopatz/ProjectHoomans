@@ -17,6 +17,7 @@ local RadioSpecs = require "PNC/ConvoEngine/Topics/RootChoices_RadioSpecs"
 
 local isHostileContext = Helpers.isHostileContext
 local isTraderContext = Helpers.isTraderContext
+local isRecruitedContext = Helpers.isRecruitedContext
 local composerHandle = Helpers.composerHandle
 local dialoguePayload = Helpers.dialoguePayload
 local buildStoryOpener = Helpers.buildStoryOpener
@@ -41,6 +42,7 @@ function RootChoices.Register(options)
     end
 
     pcall(require, "PsychopatzCore/Dialogue/Stories/social_core_stories")
+    pcall(require, "PsychopatzCore/ConvoEngine/Topics/CoreSocialInquiry")
     pcall(require, "PNC/ConvoEngine/Topics/PH_ShortcutProviders")
 
     local specs = {
@@ -89,10 +91,19 @@ function RootChoices.Register(options)
                             end or nil,
                         }
                     end
-                    if type(opts) == "table" and opts.liveComposer == true then
-                        return false
-                    end
-                    return {}
+                    -- Live gameplay uses zero legacy greeting blocks: route hostile
+                    -- ceasefire cleanly through the canonical semantic utterance.
+                    return {
+                        kind = "utterance",
+                        text = { fallback = "[Calm] Hold fire, let's talk.", text = "[Calm] Hold fire, let's talk." },
+                        utterance = "Hold fire, let's talk.",
+                        semantic = {
+                            route = "conversation_root_choice",
+                            actionID = "ceasefire",
+                            topic = "deescalate",
+                            groupID = "conversation_social",
+                        },
+                    }
                 end,
             },
         },
@@ -187,12 +198,15 @@ function RootChoices.Register(options)
             intent = "QUESTION",
             speechAct = "QUESTION",
             topic = "companion",
-            excludeRoles = { "hostile", "trader" },
+            excludeRoles = { "hostile", "trader", "colonist", "companion" },
             modes = { "in_person", "radio" },
             suggest = false,
             choiceRepeat = { scope = "pair", maxUses = 1, subjectID = "ph:who_else" },
             when = function(ctx)
-                return not isHostileContext(ctx) and not isTraderContext(ctx)
+                return not isHostileContext(ctx)
+                    and not isTraderContext(ctx)
+                    and not isRecruitedContext(ctx)
+                    and ctx.soloKnown ~= true
             end,
             choice = {
                 id = "who_else",
@@ -219,8 +233,71 @@ function RootChoices.Register(options)
                                     if rh and type(rh.Commit) == "function" then
                                         rh.Commit("ph:who_else", { scope = "pair", maxUses = 1 }, ctx, "asked")
                                     end
-                                    local r = coreInq.HandleRoster(ctx)
-                                    return type(r) == "table" and r.text or r
+                                    local r = coreInq.HandleRoster(ctx, { rawText = "Who else is with you?" })
+                                    if type(r) == "table" then
+                                        if r.async == true or r.suppressReply == true then
+                                            return nil
+                                        end
+                                        if type(r.peers) == "table" and #r.peers == 0 then
+                                            ctx.soloKnown = true
+                                        end
+                                        return (type(r.text) == "string" and r.text ~= "") and r.text or nil
+                                    end
+                                    return (type(r) == "string" and r ~= "") and r or nil
+                                end,
+                            }
+                        end
+                    end
+                    return {}
+                end,
+            },
+        },
+        {
+            id = "ph.root.colonist_group_checkin",
+            owner = RootChoices.OWNER,
+            intent = "QUESTION",
+            speechAct = "QUESTION",
+            topic = "group_checkin",
+            excludeRoles = { "hostile", "trader" },
+            modes = { "in_person", "radio" },
+            suggest = false,
+            choiceRepeat = { scope = "pair", oncePerDay = true, subjectID = "ph:colonist_group_checkin" },
+            when = function(ctx)
+                return not isHostileContext(ctx)
+                    and not isTraderContext(ctx)
+                    and isRecruitedContext(ctx)
+            end,
+            choice = {
+                id = "colonist_group_checkin",
+                kind = "utterance",
+                label = "How are you getting along with the others?",
+                utterance = "How are you getting along with the others?",
+                order = 32,
+                noDefaultResponse = true,
+                semantic = {
+                    route = "conversation_root_choice",
+                    actionID = "colonist_group_checkin",
+                    groupID = "conversation_social",
+                },
+                resolve = function(ctx, opts)
+                    if type(opts) == "table" and opts.liveComposer == true then
+                        local coreInq = PsychopatzCore and PsychopatzCore.ConvoEngine
+                            and PsychopatzCore.ConvoEngine.CoreSocialInquiry or nil
+                        if coreInq and type(coreInq.HandleGroupCheckIn) == "function" then
+                            return {
+                                suppressNextPrompt = true,
+                                response = function()
+                                    local rh = PsychopatzCore and PsychopatzCore.Conversation
+                                        and PsychopatzCore.Conversation.RepeatHistory or nil
+                                    if rh and type(rh.Commit) == "function" then
+                                        rh.Commit("ph:colonist_group_checkin", { scope = "pair", oncePerDay = true }, ctx, "asked")
+                                    end
+                                    local r = coreInq.HandleGroupCheckIn(ctx, { rawText = "How are you getting along with the others?" })
+                                    if type(r) == "table" then
+                                        if r.async == true or r.suppressReply == true then return nil end
+                                        return (type(r.text) == "string" and r.text ~= "") and r.text or nil
+                                    end
+                                    return (type(r) == "string" and r ~= "") and r or nil
                                 end,
                             }
                         end

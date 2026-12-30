@@ -22,7 +22,6 @@ local appendBranchOffers = Internal.appendBranchOffers
 local appendConversationChoices = Internal.appendConversationChoices
 local appendConversationRootChoices = Internal.appendConversationRootChoices
 local appendLandingShortcuts = Internal.appendLandingShortcuts
-local appendTalkAgainAbout = Internal.appendTalkAgainAbout
 local appendTrace = Internal.appendTrace
 local addProviderCandidate = Internal.addProviderCandidate
 local addCandidate = Internal.addCandidate
@@ -60,9 +59,6 @@ function Internal.CollectSuggestionBuildSources(state)
     appendLandingShortcuts(
         candidates, seen, revision, predicateTrace
     )
-    appendTalkAgainAbout(
-        candidates, seen, context, revision, predicateTrace
-    )
     appendConversationChoices(
         candidates, seen, context, revision, predicateTrace
     )
@@ -72,6 +68,60 @@ function Internal.CollectSuggestionBuildSources(state)
     appendCompanionCampNavigation(
         candidates, seen, context, revision, predicateTrace
     )
+
+    -- Surface clickable follow-up chip for an active PsychopatzConvoHooks prompt
+    -- (e.g. spatial threat, milestone, strain, or living memory hook opened by What's up?).
+    local activeHook = type(context) == "table" and context.activeConvoHook or nil
+    if type(activeHook) == "table" then
+        local hooksMod = PsychopatzCore and PsychopatzCore.ConvoEngine
+            and PsychopatzCore.ConvoEngine.ConvoHooks or nil
+        if hooksMod and type(hooksMod.BuildFollowUpChoice) == "function" then
+            local hookChip = hooksMod.BuildFollowUpChoice({ activeHook })
+            if type(hookChip) == "table" and hookChip.id and not seen[hookChip.id] then
+                local hookGroup = (activeHubID == "whats_up") and "semantic_hub.whats_up"
+                    or Suggestions.ROOT_GROUP_ID
+                local hookUtt = tostring(hookChip.utterance or hookChip.label or "")
+                local hookFrame = type(Suggestions.BuildShortcutFrame) == "function"
+                    and Suggestions.BuildShortcutFrame({
+                        candidateID = hookChip.id,
+                        topic = "convo_hook",
+                        intent = "QUESTION",
+                        speechAct = "QUESTION",
+                        subject = "CONVO_HOOK_FOLLOWUP",
+                        labelFallback = tostring(hookChip.label or hookUtt),
+                        utterance = hookUtt,
+                        extensions = {
+                            route = "convo_hook_followup",
+                            hookID = activeHook.id,
+                        },
+                    }, revision) or nil
+                if hookFrame then
+                    local hookCand = {
+                        id = hookChip.id,
+                        topic = "convo_hook",
+                        groupID = hookGroup,
+                        rank = 5,
+                        frame = hookFrame,
+                        enabled = true,
+                        display = {
+                            label = tostring(hookChip.label or hookUtt),
+                            labelFallback = tostring(hookChip.label or hookUtt),
+                            utterance = hookUtt,
+                            utteranceFallback = hookUtt,
+                        },
+                        visibility = "player",
+                        eligibility = {
+                            status = "allowed",
+                            allowed = true,
+                            reason = "active_convo_hook",
+                        },
+                    }
+                    candidates[#candidates + 1] = hookCand
+                    seen[hookChip.id] = hookCand
+                end
+            end
+        end
+    end
 
     local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.BuildPlayerNeedRequestChoices) == "function" and context then
