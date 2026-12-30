@@ -84,7 +84,7 @@ function Locator.FindObject(origin, options)
         cacheKey = tostring(options.cacheKey or "") .. ":objects",
     })
     local timestamp = H.NowMs()
-    local cached = key and Locator.Cache[key] or nil
+    local cached = key and H.CacheGet(key) or nil
     if cached and timestamp - cached.at <= (tonumber(options.cacheMs)
         or Locator.DEFAULT_CACHE_MS) and H.ValidCached(cached, options.accept)
     then
@@ -140,9 +140,9 @@ function Locator.FindObject(origin, options)
         end
     end
     if key then
-        Locator.Cache[key] = {
+        H.CachePut(key, {
             at = timestamp, value = accepted, negative = accepted == nil,
-        }
+        })
     end
     return accepted
 end

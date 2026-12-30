@@ -68,6 +68,11 @@ end
 
 local Actions = require "PNC/ConvoEngine/BehaviorScriptCompiler_Actions"
 local Describe = require "PNC/ConvoEngine/BehaviorScriptCompiler_Describe"
+local Preconditions = require "PNC/ConvoEngine/BehaviorScriptCompiler_Preconditions"
+
+function Compiler.EvaluatePreconditions(record, plan, body, options)
+    return Preconditions.Evaluate(record, plan, body, options)
+end
 
 function Compiler.CanExecuteScript(record, player)
     if type(record) ~= "table" or record.alive == false then return false, "actor_unavailable" end

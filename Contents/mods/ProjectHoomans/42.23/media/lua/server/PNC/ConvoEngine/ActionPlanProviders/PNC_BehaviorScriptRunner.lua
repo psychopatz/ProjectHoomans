@@ -185,6 +185,18 @@ function Runner.Start(record, body, plan, player, at, options)
         end
     end
 
+    if options.skipPreconditionCheck ~= true and type(Compiler.EvaluatePreconditions) == "function"
+        and (body ~= nil or options.inventory ~= nil or options.checkPreconditions == true)
+    then
+        local pre = Compiler.EvaluatePreconditions(record, plan, body, options)
+        if pre and pre.ok == false then
+            return false, pre.reason or "missing_precondition_items", {
+                precondition = pre, missingItems = pre.missingItems,
+                searchRooms = pre.searchRooms, skill = pre.skill, spokenText = pre.reply,
+            }
+        end
+    end
+
     record.runtime = record.runtime or {}
     local existingOrder = type(record.orderSpec) == "table" and record.orderSpec or nil
     local existingBs = type(record.runtime.behaviorScript) == "table" and record.runtime.behaviorScript or nil
@@ -224,7 +236,9 @@ function Runner.Start(record, body, plan, player, at, options)
     end
 
     local _, spokenText = speakScriptLine(record, player, "ack_script_plan", summary, now, nil, nil, options.resolveOnly == true)
-    if not spokenText and summary then spokenText = "Got it - I'll " .. tostring(summary) .. "." end
+    if not spokenText then
+        spokenText = Speech.composeScriptReadback(record, player, "ack_script_plan", summary)
+    end
     return true, "script_started", { planId = planId, summary = summary, spokenText = spokenText }
 end
 

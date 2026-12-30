@@ -24,6 +24,8 @@ Catalog.DEFERRED_RESOLUTION_ACTIONS = {
     CONSUME = true,
     REFILL = true,
     WAIT_AT = true,
+    MOVE_TO = true,
+    RETURN_HOME = true,
     CAMP = true,
 }
 

@@ -137,7 +137,7 @@ function Locator.Find(origin, options)
         or Locator.DEFAULT_RADIUS))
     local key = H.CacheKey(originX, originY, originZ, options)
     local timestamp = H.NowMs()
-    local cached = key and Locator.Cache[key] or nil
+    local cached = key and H.CacheGet(key) or nil
     if cached and timestamp - cached.at <= (tonumber(options.cacheMs)
         or Locator.DEFAULT_CACHE_MS) and H.ValidCached(cached, options.accept)
     then
@@ -196,9 +196,9 @@ function Locator.Find(origin, options)
     end
     local accepted = bestState.entry
     if key then
-        Locator.Cache[key] = {
+        H.CachePut(key, {
             at = timestamp, value = accepted, negative = accepted == nil,
-        }
+        })
     end
     return accepted
 end

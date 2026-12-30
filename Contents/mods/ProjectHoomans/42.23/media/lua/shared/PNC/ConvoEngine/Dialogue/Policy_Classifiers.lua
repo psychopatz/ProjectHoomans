@@ -165,7 +165,7 @@ local function unresolvedWorldTargetRequest(ir)
     local target = ir and ir.target
     return type(ir) == "table"
         and ir.intent == "REQUEST"
-        and (ir.action == "WAIT_AT" or ir.action == "CAMP")
+        and (ir.action == "WAIT_AT" or ir.action == "MOVE_TO" or ir.action == "RETURN_HOME" or ir.action == "CAMP")
         and type(target) == "table"
         and target.unresolved == true
         and tostring(target.text or target.value or "") ~= ""

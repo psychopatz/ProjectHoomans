@@ -136,6 +136,7 @@
       "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
@@ -373,6 +374,7 @@
     ],
     "BehaviorScriptCompiler": [
       "tests/domains/presence_body/presence_body_alpha_test.lua",
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
       "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "BroadcastRecord(nearbyRecord, ": [
@@ -595,6 +597,7 @@
       "tests/domains/presence_body/presence_body_golf_test.lua"
     ],
     "LoadBuiltins": [
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/multi_actor_floor_and_patience_test.lua",
       "tests/domains/semantics_convo_engine/s5_coherency_and_surface_test.lua",
@@ -812,6 +815,9 @@
     ],
     "PNC_BehaviorScriptRunner": [
       "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PNC_BehaviorScriptRunner_Speech": [
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua"
     ],
     "PNC_BehaviorSystem_Tick_Ownership": [
       "tests/domains/health_medical/health_medical_bravo_test.lua"
@@ -2896,7 +2902,8 @@
     "SpeechRealization": [
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/health_medical/health_medical_alpha_test.lua",
-      "tests/domains/health_medical/health_medical_charlie_test.lua"
+      "tests/domains/health_medical/health_medical_charlie_test.lua",
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua"
     ],
     "SpeechStyleContext": [
       "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
@@ -2961,7 +2968,11 @@
       "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
     ],
     "UtterancePlan": [
-      "tests/domains/conversation_director/conversation_director_delta_test.lua"
+      "tests/domains/conversation_director/conversation_director_delta_test.lua",
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua"
+    ],
+    "UtterancePlan_Interaction": [
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua"
     ],
     "VisualNormalization": [
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua"
@@ -3302,6 +3313,7 @@
       "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
       "tests/domains/semantics_convo_engine/beat_bridge_and_bearing_test.lua",
       "tests/domains/semantics_convo_engine/beats_pump_core_registry_test.lua",
+      "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
       "tests/domains/semantics_convo_engine/convo_authority_and_affordances_test.lua",
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
@@ -5499,6 +5511,13 @@
         "file": "tests/domains/presence_body/presence_body_bravo_test.lua",
         "start": 839,
         "end": 929
+      }
+    ],
+    "compositional_script_readbacks_and_causal_precondition_feedback": [
+      {
+        "file": "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
+        "start": 41,
+        "end": 93
       }
     ],
     "concurrent_autonomous_sessions_and_graceful_lower": [
@@ -12114,6 +12133,13 @@
         "file": "tests/domains/inventory_equipment/survivor_barter_and_startup_pacing_test.lua",
         "start": 145,
         "end": 251
+      }
+    ],
+    "utterance_plan_and_speech_realization_delegate_to_core_surface_lexicon": [
+      {
+        "file": "tests/domains/semantics_convo_engine/compositional_realization_and_preconditions_test.lua",
+        "start": 7,
+        "end": 39
       }
     ],
     "vanilla_emote_interactions": [

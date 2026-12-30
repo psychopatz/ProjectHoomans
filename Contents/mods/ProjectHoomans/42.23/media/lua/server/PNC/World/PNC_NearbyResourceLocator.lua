@@ -3,13 +3,17 @@
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
+local RingCache = require "PsychopatzCore/Collections/PC_RingCache"
+
 PNC = PNC or {}
 PNC.NearbyResourceLocator = PNC.NearbyResourceLocator or {}
 PNC.NearbyResourceLocator.Internal =
     PNC.NearbyResourceLocator.Internal or {}
 
 local Locator = PNC.NearbyResourceLocator
-Locator.Cache = Locator.Cache or {}
+Locator.MAX_CACHE_ENTRIES = 128
+Locator.CacheRing = Locator.CacheRing or RingCache.NewMap(Locator.MAX_CACHE_ENTRIES)
+Locator.Cache = Locator.CacheRing.map
 Locator.DEFAULT_RADIUS = 12
 Locator.DEFAULT_CACHE_MS = 500
 
@@ -78,16 +82,47 @@ function H.ValidCached(cached, accept)
     return not accept or accept(cached.value)
 end
 
+function H.CacheGet(key)
+    if not key then return nil end
+    return Locator.CacheRing:Get(key)
+end
+
+function H.CachePut(key, entry)
+    if not key then return end
+    Locator.CacheRing:Put(key, entry)
+end
+
 function Locator.Invalidate(cacheKeyValue)
     local prefix = tostring(cacheKeyValue or "")
-    for key in pairs(Locator.Cache) do
-        if prefix == "" or string.sub(key, 1, #prefix) == prefix then
-            Locator.Cache[key] = nil
+    if prefix == "" then
+        Locator.CacheRing:Clear()
+    else
+        local toDelete = {}
+        for key in pairs(Locator.CacheRing.map) do
+            if string.sub(key, 1, #prefix) == prefix then
+                toDelete[#toDelete + 1] = key
+            end
+        end
+        for i = 1, #toDelete do
+            Locator.CacheRing:Delete(toDelete[i])
         end
     end
     local context = PNC and PNC.WorldItemContext
     if context and context.InvalidateCache then
         context.InvalidateCache()
+    end
+end
+
+do
+    local okR, resetMod = pcall(require, "PsychopatzCore/ConvoEngine/ConvoRuntimeReset")
+    if okR and type(resetMod) == "table" and type(resetMod.Register) == "function" then
+        resetMod.Register("ph.nearby_resource_locator", function()
+            Locator.Invalidate()
+            local wl = PNC and PNC.WorldLoot or nil
+            if wl and type(wl.ResetScannerRuntime) == "function" then
+                wl.ResetScannerRuntime()
+            end
+        end)
     end
 end
 
