@@ -104,6 +104,15 @@ function Speech.composeScriptReadback(record, player, role, summary, extraTokens
     elseif role == "ack_script_plan" then
         body = "I'll {slot.plan.summary}, {listener.vocative}."
         opKey, clKey = "opener.plan", "closer.plan"
+        local scorer = PsychopatzCore and PsychopatzCore.ConvoEngine and PsychopatzCore.ConvoEngine.NLU
+            and PsychopatzCore.ConvoEngine.NLU.AffectiveFallbackScorer or nil
+        if scorer and type(scorer.ComposeFetchWorldWarning) == "function" then
+            local warn = scorer.ComposeFetchWorldWarning(cleanSummary, nil, overrides or ctx)
+            if type(warn) == "string" and warn ~= "" then
+                body = "I'll {slot.plan.summary}, {listener.vocative} - power's been dead for days though, so I'll stick to whatever's still sealed."
+                skipCl = true
+            end
+        end
     else
         body = "On it, {listener.vocative}."
         opKey, skipCl = "opener.plan", true
