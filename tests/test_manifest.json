@@ -10,6 +10,7 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
       "tests/domains/abstract_world_travel/world_economy_integration_test.lua"
     ],
     "animation_choreography": [
@@ -996,6 +997,7 @@
     ],
     "PNC_CommunitySustainabilityService": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
       "tests/domains/abstract_world_travel/world_economy_integration_test.lua"
     ],
     "PNC_CommunityTypes": [
@@ -1641,7 +1643,8 @@
       "tests/domains/health_medical/health_medical_alpha_test.lua"
     ],
     "PNC_ScopedWorldEventDirector": [
-      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua"
+      "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
     ],
     "PNC_SecondaryChannel": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
@@ -1942,6 +1945,7 @@
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
     ],
     "PNC_SettlementInteractionService": [
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
       "tests/domains/abstract_world_travel/world_economy_integration_test.lua"
     ],
     "PNC_SettlementLayoutOverlay": [
@@ -2422,6 +2426,15 @@
     "PsychopatzDebugSettings": [
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
+    "PsychopatzEventArchetypeRegistry": [
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
+    ],
+    "PsychopatzEventConsequenceBridge": [
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
+    ],
+    "PsychopatzEventLifecycleEngine": [
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
+    ],
     "PsychopatzFactionBanners": [
       "tests/domains/companion_orders/companion_orders_charlie_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
@@ -2545,7 +2558,8 @@
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
     ],
     "PsychopatzScopedWorldEvents": [
-      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
+      "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
     ],
     "PsychopatzSemantic": [
       "tests/domains/animation_choreography/social_affection_policy_and_nlu_test.lua",
@@ -2695,6 +2709,7 @@
     ],
     "PsychopatzSurvivorWorldEvents": [
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
       "tests/domains/presence_body/presence_body_echo_test.lua"
     ],
     "PsychopatzSurvivorWorldFactionProfiles": [
@@ -2749,6 +2764,9 @@
     ],
     "PsychopatzWorldCatalog": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "PsychopatzWorldEventsSync": [
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
     ],
     "PsychopatzWorldKnowledge": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -3248,6 +3266,7 @@
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
       "tests/domains/abstract_world_travel/abstract_world_travel_charlie_test.lua",
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
       "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
       "tests/domains/animation_choreography/animation_choreography_alpha_test.lua",
       "tests/domains/animation_choreography/animation_choreography_bravo_test.lua",
@@ -3776,6 +3795,13 @@
         "end": 198
       }
     ],
+    "NotifySceneCleared resolves spatial bandit_targeting and cancels SurvivorWorld spatial mirror": [
+      {
+        "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
+        "start": 99,
+        "end": 119
+      }
+    ],
     "P1 pathing hardening: separate intent/native frame stamps, WalkTowardState owner clear, stable MoveIntent revision, detour grace": [
       {
         "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
@@ -3795,6 +3821,13 @@
         "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
         "start": 216,
         "end": 408
+      }
+    ],
+    "PH extends Core archetypes into single registry and modulates actor demeanor via ph.director": [
+      {
+        "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
+        "start": 28,
+        "end": 64
       }
     ],
     "PNC_Inventory_Templates forwards live community EntityWealth prosperity to ResolvePlan": [
@@ -9992,6 +10025,13 @@
         "end": 1340
       }
     ],
+    "scavenger deposit progresses and resolves active food_crisis into relief_recovery": [
+      {
+        "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
+        "start": 66,
+        "end": 97
+      }
+    ],
     "scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly": [
       {
         "file": "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua",
@@ -11145,6 +11185,13 @@
         "file": "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
         "start": 409,
         "end": 464
+      }
+    ],
+    "settlement raid outcome organically triggers post_raid_strain on NPC settlements while exempting player bases": [
+      {
+        "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
+        "start": 121,
+        "end": 171
       }
     ],
     "settlement_foundation": [

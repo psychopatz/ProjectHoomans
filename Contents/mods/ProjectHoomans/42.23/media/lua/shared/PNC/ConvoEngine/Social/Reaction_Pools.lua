@@ -108,7 +108,7 @@ function Reactions.PoolFor(spec)
         if worldEventType == "food_crisis" then
             return "semantic.world.event.food_crisis"
         end
-        if worldEventType == "bandit_bonanza" or worldEventType == "raider_surge" then
+        if worldEventType == "bandit_bonanza" or worldEventType == "bandit_targeting" or worldEventType == "raider_surge" then
             return "semantic.world.event.raider_surge"
         end
         if worldEventType == "agricultural_surplus" or worldEventType == "surplus" then

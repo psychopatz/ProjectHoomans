@@ -20,6 +20,8 @@ local EntityWealth = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzEntityWealth"
 local ScopedWorldEvents = require
     "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
+local EventTriggerIndex = require
+    "PsychopatzCore/WorldEvents/PsychopatzEventTriggerIndex"
 
 Service.MIN_TICK_DELTA_HOURS = ResourceUpkeep.MIN_DELTA_HOURS or 6.0
 Service.STARVATION_COLLAPSE_HOURS = 48.0
@@ -150,6 +152,17 @@ function Service.DepositScavengerSupplies(group, at, communityOverride)
     community.lastSupplyDepositAt = finite(at, 0)
     group.carriedYield = nil
     group.carriedSupplies = 0
+    if EventTriggerIndex and type(EventTriggerIndex.RecordDelivery) == "function"
+        and type(report.deposited) == "table"
+    then
+        for bucket, amt in pairs(report.deposited) do
+            if (tonumber(amt) or 0) > 0 then
+                EventTriggerIndex.RecordDelivery(community.id, bucket, amt, {
+                    kind = "scavenger", groupID = group.id,
+                }, { nowHours = finite(at, 0), entity = community })
+            end
+        end
+    end
     return true, {
         communityId = community.id,
         deposited = report.totalAdded,

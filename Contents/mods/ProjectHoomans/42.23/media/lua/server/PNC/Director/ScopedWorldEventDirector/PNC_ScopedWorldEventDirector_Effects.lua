@@ -4,6 +4,8 @@ then return end
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
 local ScopedWorldEvents = require "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
+local CoreArchetypes = require "PsychopatzCore/WorldEvents/PsychopatzEventArchetypeRegistry"
+local CoreLifecycle = require "PsychopatzCore/WorldEvents/PsychopatzEventLifecycleEngine"
 local Director = PNC.ScopedWorldEventDirector
 local I = Director.Internal
 local finite, clamp, round2, copyList, copyTable, compareStringAsc =
@@ -262,8 +264,11 @@ function Director.ProjectActorDemeanor(record, nowHours, opts)
     local agg = Director.AggregateEffectsForContext(ctx, nowHours)
     for i = 1, #agg.events do
         local ev = agg.events[i]
-        local def = Director.CATALOG[tostring(ev.eventType or "")]
-        local template = (def and def.demeanor) or (ev.metadata and ev.metadata.demeanor)
+        local archID = (type(ev.metadata) == "table" and ev.metadata.archetypeID) or tostring(ev.eventType or "")
+        local def = CoreArchetypes.Get(archID)
+        local phExt = def and type(def.extensions) == "table" and def.extensions["ph.director"] or nil
+        local template = (type(phExt) == "table" and phExt.demeanor)
+            or (ev.metadata and ev.metadata.demeanor)
         if type(template) == "table" then
             local severityScale = 0.5 + (tonumber(ev.severity) or 0.5) * 0.75
             for j = 1, #Director.DEMEANOR_AXES do
@@ -352,5 +357,19 @@ function Director.GrantActorEventFact(record, eventOrID, provenance, nowHours, o
         acquisitionPath = opts.acquisitionPath or prov,
         confidence = opts.confidence or (prov == "experienced" and 1.0 or prov == "public" and 0.85 or 0.55),
         learnedAt = finite(nowHours, 0) or 0,
+    })
+end
+
+function Director.NotifySceneCleared(eventOrSpatialID, actorInfo, nowHours, opts)
+    opts = type(opts) == "table" and opts or {}
+    local targetID = tostring(eventOrSpatialID or "")
+    if targetID == "" then return nil, "event_id_required" end
+    if string.sub(targetID, 1, 6) == "we_sp:" then
+        targetID = string.sub(targetID, 7)
+    end
+    return CoreLifecycle.RecordProgress(targetID, "clear_scene", 1, actorInfo, {
+        nowHours = finite(nowHours, 0) or 0,
+        registry = opts.registry,
+        entity = opts.entity,
     })
 end

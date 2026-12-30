@@ -1,28 +1,29 @@
--- Deterministic server-authoritative Scoped World Event Director.
--- Kahlua2-safe Lua 5.1: zero pcall, zero next(), zero math.random(), zero OnTick polling.
+-- Project Hoomans World Event Director consumer backed by PsychopatzCore
+-- EventArchetypes, EventBudgetScheduler, EventConsequenceBridge, and EventLifecycle.
+-- Retires legacy duplicate inline catalog while keeping existing PH callers compatible.
+-- Kahlua2-safe Lua 5.1: zero next(), zero math.random(), zero OnTick polling.
 if PsychopatzCore and PsychopatzCore.RuntimeRole
     and not PsychopatzCore.RuntimeRole.AllowsServerCode() then return end
 
 local PC_Util = require "PsychopatzCore/Collections/PC_Util"
-
 local ScopedWorldEvents = require "PsychopatzCore/WorldEvents/PsychopatzScopedWorldEvents"
+local CoreArchetypes = require "PsychopatzCore/WorldEvents/PsychopatzEventArchetypeRegistry"
+local ConsequenceBridge = require "PsychopatzCore/WorldEvents/PsychopatzEventConsequenceBridge"
+require "PNC/Definitions/WorldEvents/PNC_CoreWorldEventExtensions"
+require "PNC/WorldEvents/PNC_WorldEventsUIProvider"
 
 PNC = PNC or {}
 PNC.ScopedWorldEventDirector = PNC.ScopedWorldEventDirector or {}
 
 local Director = PNC.ScopedWorldEventDirector
 
-Director.VERSION = 1
+Director.VERSION = 2
 Director.SOURCE = "hoomans-world-event"
 Director.MAX_ACTIVE_EVENTS = 6
 Director.BUCKET_HOURS = 24
 Director.DEMEANOR_AXES = {
-    "moraleHope",
-    "scarcityAnxiety",
-    "vigilanceFear",
-    "hostilityIrritability",
-    "griefStress",
-    "confidencePressure",
+    "moraleHope", "scarcityAnxiety", "vigilanceFear",
+    "hostilityIrritability", "griefStress", "confidencePressure",
 }
 
 local finite = PC_Util.finite
@@ -49,13 +50,14 @@ local function copyTable(tbl)
     local out = {}
     if type(tbl) ~= "table" then return out end
     for k, v in pairs(tbl) do
-        if type(v) == "table" then
-            out[k] = copyTable(v)
-        else
-            out[k] = v
-        end
+        out[k] = type(v) == "table" and copyTable(v) or v
     end
     return out
+end
+
+local function compareStringAsc(a, b)
+    if type(a) == "number" and type(b) == "number" then return a < b end
+    return tostring(a) < tostring(b)
 end
 
 function Director.Hash(text)
@@ -71,201 +73,93 @@ function Director.Hash(text)
     return value
 end
 
-Director.CATALOG = Director.CATALOG or {}
-Director.CATALOG_ORDER = Director.CATALOG_ORDER or {}
-
-local function compareStringAsc(a, b) if type(a) == "number" and type(b) == "number" then return a < b end return tostring(a) < tostring(b) end
-
-local function registerBuiltIn(def)
-    if type(def) ~= "table" or not def.id then return end
-    local id = tostring(def.id)
-    if not Director.CATALOG[id] then
-        Director.CATALOG_ORDER[#Director.CATALOG_ORDER + 1] = id
-    end
-    Director.CATALOG[id] = def
+local function projectCatalogEntry(def)
+    if type(def) ~= "table" then return nil end
+    local copy = copyTable(def)
+    local phExt = type(def.extensions) == "table" and def.extensions["ph.director"] or nil
+    copy.demeanor = type(phExt) == "table" and type(phExt.demeanor) == "table" and copyTable(phExt.demeanor) or nil
+    copy.factSummary = type(def.presentation) == "table" and def.presentation.factSummary or def.label
+    return copy
 end
 
-registerBuiltIn({
-    id = "food_crisis",
-    label = "Food Crisis",
-    allowedScopes = { "region", "faction", "settlement", "local_area" },
-    weight = 22,
-    durationHours = 72,
-    cooldownHours = 120,
-    severity = 0.72,
-    provenance = "public",
-    mutuallyExclusiveWith = { "agricultural_surplus" },
-    semanticTags = { "scarcity", "food", "crisis" },
-    effects = {
-        foodAvailabilityPressure = 0.65,
-        scavengingYieldMultiplier = 0.60,
-        moralePressure = 0.45,
-        tradeScarcity = 0.55,
-    },
-    demeanor = {
-        scarcityAnxiety = 22,
-        moraleHope = -14,
-        hostilityIrritability = 8,
-        confidencePressure = 6,
-    },
-    factSummary = "Food supplies have tightened sharply across the area.",
+-- Live read-through view onto Core's single EventArchetypes registry (zero split catalog).
+Director.CATALOG = setmetatable({}, {
+    __index = function(_, key)
+        local def = CoreArchetypes.Get(key)
+        return def and projectCatalogEntry(def) or nil
+    end,
 })
-
-registerBuiltIn({
-    id = "agricultural_surplus",
-    label = "Agricultural Surplus",
-    allowedScopes = { "region", "faction", "settlement", "local_area" },
-    weight = 16,
-    durationHours = 72,
-    cooldownHours = 120,
-    severity = 0.40,
-    provenance = "public",
-    mutuallyExclusiveWith = { "food_crisis" },
-    semanticTags = { "surplus", "food", "harvest" },
-    effects = {
-        foodAvailabilityPressure = -0.45,
-        scavengingYieldMultiplier = 1.35,
-        moralePressure = -0.35,
-        tradeScarcity = -0.30,
-    },
-    demeanor = {
-        moraleHope = 18,
-        scarcityAnxiety = -14,
-        confidencePressure = -6,
-    },
-    factSummary = "Surplus harvests have eased food shortages.",
-})
-
-registerBuiltIn({
-    id = "bandit_bonanza",
-    label = "Raider Surge",
-    allowedScopes = { "region", "faction", "settlement", "local_area" },
-    weight = 20,
-    durationHours = 60,
-    cooldownHours = 108,
-    severity = 0.78,
-    provenance = "public",
-    semanticTags = { "raiders", "hostile", "security" },
-    effects = {
-        hostileActivityMultiplier = 1.75,
-        travelRisk = 0.65,
-        caravanRisk = 0.75,
-        moralePressure = 0.35,
-    },
-    demeanor = {
-        vigilanceFear = 24,
-        hostilityIrritability = 10,
-        confidencePressure = 10,
-        moraleHope = -8,
-    },
-    factSummary = "Raider sightings and ambush activity have spiked along travel routes.",
-})
-
-registerBuiltIn({
-    id = "severe_weather",
-    label = "Severe Weather Front",
-    allowedScopes = { "region", "faction", "settlement", "local_area" },
-    weight = 18,
-    durationHours = 36,
-    cooldownHours = 84,
-    severity = 0.60,
-    provenance = "environmental",
-    semanticTags = { "weather", "hazard", "shelter" },
-    effects = {
-        travelRisk = 0.45,
-        scavengingYieldMultiplier = 0.80,
-        moralePressure = 0.25,
-    },
-    demeanor = {
-        vigilanceFear = 12,
-        moraleHope = -10,
-        confidencePressure = 8,
-    },
-    factSummary = "Severe weather is making travel and scavenging hazardous.",
-})
-
-registerBuiltIn({
-    id = "epidemic",
-    label = "Outbreak Wave",
-    allowedScopes = { "region", "faction", "settlement", "local_area" },
-    weight = 12,
-    durationHours = 84,
-    cooldownHours = 168,
-    severity = 0.85,
-    provenance = "public",
-    semanticTags = { "medical", "illness", "crisis" },
-    effects = {
-        medicalDemand = 0.75,
-        moralePressure = 0.55,
-        scavengingYieldMultiplier = 0.85,
-        travelRisk = 0.30,
-    },
-    demeanor = {
-        griefStress = 16,
-        vigilanceFear = 14,
-        moraleHope = -16,
-        confidencePressure = 12,
-    },
-    factSummary = "Illness has been spreading, straining medicine and morale.",
-})
-
-registerBuiltIn({
-    id = "trade_disruption",
-    label = "Trade Disruption",
-    allowedScopes = { "region", "faction", "settlement", "local_area" },
-    weight = 16,
-    durationHours = 60,
-    cooldownHours = 108,
-    severity = 0.62,
-    provenance = "public",
-    semanticTags = { "trade", "logistics", "scarcity" },
-    effects = {
-        tradeScarcity = 0.60,
-        caravanRisk = 0.50,
-        travelRisk = 0.35,
-        moralePressure = 0.20,
-    },
-    demeanor = {
-        scarcityAnxiety = 16,
-        vigilanceFear = 10,
-        moraleHope = -8,
-    },
-    factSummary = "Trade routes have been disrupted, driving up scarcity and risk.",
-})
-
-PC_Util.sort(Director.CATALOG_ORDER, compareStringAsc)
 
 function Director.RegisterEventDefinition(def)
     if type(def) ~= "table" or type(def.id) ~= "string" or def.id == "" then
         return false, "invalid_event_definition"
     end
     local copy = copyTable(def)
+    copy.sourceMod = tostring(copy.sourceMod or "ProjectHoomans")
+    copy.category = tostring(copy.category or "resource")
     copy.weight = math.max(1, tonumber(copy.weight) or 10)
     copy.durationHours = math.max(1, tonumber(copy.durationHours) or 48)
     copy.cooldownHours = math.max(0, tonumber(copy.cooldownHours) or 72)
     copy.severity = clamp(copy.severity or 0.5, 0, 1)
-    copy.provenance = tostring(copy.provenance or "public")
     if copy.allowedScopes == nil and copy.allowGlobal ~= true then
         copy.allowedScopes = { "region", "faction", "settlement", "local_area" }
     end
-    if not Director.CATALOG[copy.id] then
-        Director.CATALOG_ORDER[#Director.CATALOG_ORDER + 1] = copy.id
-        PC_Util.sort(Director.CATALOG_ORDER, compareStringAsc)
+    copy.presentation = type(copy.presentation) == "table" and copy.presentation or {}
+    if copy.factSummary and not copy.presentation.factSummary then
+        copy.presentation.factSummary = copy.factSummary
     end
-    Director.CATALOG[copy.id] = copy
-    return true, copy
+    copy.extensions = type(copy.extensions) == "table" and copy.extensions or {}
+    if type(copy.demeanor) == "table" then
+        copy.extensions["ph.director"] = copy.extensions["ph.director"] or {}
+        copy.extensions["ph.director"].demeanor = copyTable(copy.demeanor)
+    end
+    local ok, err = CoreArchetypes.Register(copy.id, copy)
+    if not ok then return false, err end
+    return true, projectCatalogEntry(CoreArchetypes.Get(copy.id))
 end
 
 function Director.GetCatalog()
+    local all = CoreArchetypes.List()
     local out = {}
-    for i = 1, #Director.CATALOG_ORDER do
-        local id = Director.CATALOG_ORDER[i]
-        if Director.CATALOG[id] then
-            out[#out + 1] = copyTable(Director.CATALOG[id])
-        end
+    for i = 1, #all do
+        out[#out + 1] = projectCatalogEntry(all[i])
     end
     return out
 end
+
+local function publishEventFact(ev, def)
+    local wk = PNC.WorldKnowledge
+    if not wk or type(wk.Publish) ~= "function" then return nil end
+    local pres = CoreArchetypes.ResolvePresentation(def or ev.eventType, {
+        scopeLabel = (type(ev.metadata) == "table" and ev.metadata.scopeLabel) or ev.scopeID or "the area",
+    })
+    return wk.Publish({
+        producer = "hoomans:world_event",
+        kind = "world.event",
+        subject = { id = tostring(ev.eventType), kind = "world_event", name = def and def.label or ev.eventType },
+        location = ev.scope ~= "global" and { id = tostring(ev.scopeID), kind = tostring(ev.scope) } or nil,
+        eventID = ev.eventID,
+        occurredAt = ev.startsAt,
+        observedAt = ev.startsAt,
+        expiresAt = ev.endsAt,
+        severity = ev.severity,
+        retention = "historical",
+        payload = {
+            eventID = ev.eventID,
+            eventType = ev.eventType,
+            scope = ev.scope,
+            scopeID = ev.scopeID,
+            label = def and def.label or ev.eventType,
+            summary = pres.summary,
+        },
+    })
+end
+
+ConsequenceBridge.RegisterConsumer("ph.director", {
+    onStart = function(ev, def)
+        publishEventFact(ev, def)
+    end,
+})
 
 local I = Director.Internal or {}
 Director.Internal = I
@@ -275,12 +169,15 @@ I.round2 = round2
 I.copyList = copyList
 I.copyTable = copyTable
 I.compareStringAsc = compareStringAsc
+I.publishEventFact = publishEventFact
+I.projectCatalogEntry = projectCatalogEntry
 
 require "PNC/Director/ScopedWorldEventDirector/PNC_ScopedWorldEventDirector_Eval"
 require "PNC/Director/ScopedWorldEventDirector/PNC_ScopedWorldEventDirector_Effects"
 
 function Director.ResetRuntime()
     ScopedWorldEvents.Reset()
+    ConsequenceBridge.ResetAllCaches()
 end
 
 return Director

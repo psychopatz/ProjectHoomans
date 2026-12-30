@@ -19,6 +19,8 @@ local WorldEvents = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldEvents"
 local ResourceUpkeep = require
     "PsychopatzCore/World/SurvivorWorld/PsychopatzSurvivorWorldResourceUpkeep"
+local EventTriggerIndex = require
+    "PsychopatzCore/WorldEvents/PsychopatzEventTriggerIndex"
 
 local function finite(value, fallback)
     value = tonumber(value)
@@ -32,6 +34,7 @@ end
 
 local function resolveCommunity(target)
     if type(target) ~= "table" then return nil end
+    if type(target.community) == "table" then return target.community end
     local cid = target.communityId or target.communityID
     if not cid and type(target.sourceSite) == "table" then
         cid = target.sourceSite.occupantCommunityID
@@ -140,6 +143,20 @@ function Service.OnGroupArriveAtSettlement(group, target, at)
 
         syncHubDemand(community)
 
+        if EventTriggerIndex and type(EventTriggerIndex.EvaluateSignal) == "function"
+            and (report.outcome == "DECISIVE_RAID" or report.outcome == "REPELLED")
+        then
+            local outcomeKey = report.outcome == "REPELLED" and "raid_repelled" or "raid_decisive"
+            EventTriggerIndex.EvaluateSignal("outcome", outcomeKey, {
+                scope = "settlement",
+                scopeID = community.id,
+                entity = community,
+                scopeLabel = community.name or community.id,
+                x = cx, y = cy, z = cz,
+                nowHours = at,
+            }, { nowHours = at, originKind = "ph_raid" })
+        end
+
         if WorldEvents and type(WorldEvents.Publish) == "function" then
             WorldEvents.Publish({
                 id = "raid_aftermath:" .. tostring(community.id) .. ":" .. tostring(math.floor(at)),
@@ -195,6 +212,17 @@ function Service.OnGroupArriveAtSettlement(group, target, at)
             return false, reason or "no_trade"
         end
         syncHubDemand(community)
+        if EventTriggerIndex and type(EventTriggerIndex.RecordDelivery) == "function"
+            and type(barter.deliveredToSettlement) == "table"
+        then
+            for bucket, amt in pairs(barter.deliveredToSettlement) do
+                if (tonumber(amt) or 0) > 0 then
+                    EventTriggerIndex.RecordDelivery(community.id, bucket, amt, {
+                        kind = "caravan_barter", groupID = group.id,
+                    }, { nowHours = at, entity = community })
+                end
+            end
+        end
         if barter.savedFromStarvation
             and PNC.AbstractAftermathService
             and type(PNC.AbstractAftermathService.BroadcastOutcome) == "function"
