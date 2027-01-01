@@ -158,6 +158,14 @@ local function getScenePresentation(snapshot, now)
     }
 end
 
+local function syncSceneFacialActivity(zombie, sceneId)
+    local facial = PsychopatzCore and PsychopatzCore.Performance
+        and PsychopatzCore.Performance.Facial or nil
+    if facial and type(facial.SyncBodySceneActivity) == "function" then
+        pcall(facial.SyncBodySceneActivity, zombie, sceneId)
+    end
+end
+
 local function syncAnimationScene(
     zombie,
     recordView,
@@ -186,6 +194,7 @@ local function syncAnimationScene(
         if Animation and Animation.FinishBump then
             Animation.FinishBump(zombie, true)
         end
+        syncSceneFacialActivity(zombie, nil)
         modData.PNC_ClientAnimationSceneKey = nil
         modData.PNC_ClientAnimationSceneId = nil
         modData.PNC_ClientAnimationSceneBump = nil
@@ -228,6 +237,7 @@ local function syncAnimationScene(
             zombie,
             "snapshot"
         )
+        syncSceneFacialActivity(zombie, presentation.id)
         modData.PNC_ClientAnimationSceneKey =
             presentation.key
         modData.PNC_ClientAnimationSceneId = presentation.id

@@ -57,6 +57,15 @@ local REFLEXES = {
     { id = "sleep", label = "Sleep" },
 }
 
+local ACTIVITIES = {
+    { id = "eat", label = "Eat / Chew" },
+    { id = "drink", label = "Drink / Sip" },
+    { id = "smoke", label = "Smoke" },
+    { id = "pills", label = "Take Pills" },
+}
+
+local VISEME_TEST_LINE = "*coughs softly* Oh! We have five boxes of food, Mom!"
+
 local SAMPLE_LINE_BY_FEELING = {
     calm = "Take a breath. We still have canned soup, clean bandages, and half a tank left.",
     happy = "*grins warmly* Hey! Look who actually made it back in one piece!",
@@ -128,10 +137,12 @@ function ISPNCAnimationStudioFacialTab:createChildren()
     self.alsoPlayClip = true
     self.selectedFeeling = "calm"
     self.selectedIntensity = "moderate"
+    self.activeActivityId = nil
     self.manualBlink = nil
-    self.lastStatus = "Ready. Pick a feeling, reflex, or speak a line."
+    self.lastStatus = "Ready. Pick a feeling, reflex, activity, or speak a line."
     self.feelingButtons = {}
     self.reflexButtons = {}
+    self.activityButtons = {}
     self.intensityButtons = {}
 
     local bridge = ensureOwnerBridge(self)
@@ -271,12 +282,37 @@ function ISPNCAnimationStudioFacialTab:createChildren()
         self.reflexButtons[i] = { id = rx.id, button = btn }
     end
 
-    -- Right column Section 3: Emotive Speech Lip-Sync Bar
+    -- Right column Section 2B: 4 Looping Consumable Activities
+    for i = 1, #ACTIVITIES do
+        local act = ACTIVITIES[i]
+        local btn = UI.CreateButton(self, {
+            title = act.label,
+            target = self,
+            onclick = UI.ButtonCallback(function()
+                self:toggleActivity(act.id)
+            end),
+            variant = "quiet",
+        })
+        self.activityButtons[i] = { id = act.id, button = btn }
+    end
+
+    -- Right column Section 3: Emotive Viseme Speech Lip-Sync Bar
     self.speechBox = ISTextEntryBox:new(SAMPLE_LINE_BY_FEELING.calm, 0, 0, 260, 24)
     self.speechBox:initialise()
     self.speechBox:instantiate()
     self:addChild(self.speechBox)
 
+    self.visemeTestBtn = UI.CreateButton(self, {
+        title = "Viseme",
+        target = self,
+        onclick = UI.ButtonCallback(function()
+            if self.speechBox and self.speechBox.setText then
+                self.speechBox:setText(VISEME_TEST_LINE)
+            end
+            self:speakCurrentLine()
+        end),
+        variant = "primary",
+    })
     self.speakBtn = UI.CreateButton(self, {
         title = "Speak",
         target = self,
@@ -549,13 +585,62 @@ function ISPNCAnimationStudioFacialTab:onManualLayerChanged()
         .. " mouth=" .. tostring(mouth or "auto")
 end
 
+function ISPNCAnimationStudioFacialTab:syncActivityButtons()
+    for i = 1, #(self.activityButtons or {}) do
+        local entry = self.activityButtons[i]
+        setBtn(entry.button, entry.button.title,
+            entry.id == self.activeActivityId and "selected" or "quiet")
+    end
+end
+
+function ISPNCAnimationStudioFacialTab:toggleActivity(activityID)
+    local nextId = (self.activeActivityId == activityID) and nil or activityID
+    self.activeActivityId = nextId
+    self:syncActivityButtons()
+    local applied = {}
+    if self:wantPortrait() and self.portrait then
+        if nextId and self.portrait.setFacialActivity then
+            self.portrait:setFacialActivity(nextId)
+            applied[#applied + 1] = "Portrait"
+        elseif not nextId and self.portrait.clearFacialActivity then
+            self.portrait:clearFacialActivity()
+            applied[#applied + 1] = "Portrait(cleared)"
+        end
+    end
+    if self:wantWorld() and Facial then
+        local body = self:resolveTargetBody()
+        if body then
+            if nextId then
+                local ok, reason = Facial.IsEligibleWorldBody(body)
+                if ok then
+                    Facial.SetBodyActivity(body, nextId)
+                    Facial.Tick()
+                    applied[#applied + 1] = "Live3D"
+                else
+                    applied[#applied + 1] = "Live3D blocked(" .. tostring(reason) .. ")"
+                end
+            else
+                Facial.ClearBodyActivity(body)
+                Facial.Tick()
+                applied[#applied + 1] = "Live3D(cleared)"
+            end
+        end
+    end
+    self.lastStatus = nextId
+        and ("Activity [" .. tostring(nextId) .. "] -> " .. table.concat(applied, " + "))
+        or ("Stopped activity -> " .. table.concat(applied, " + "))
+end
+
 function ISPNCAnimationStudioFacialTab:resetFace()
     self.manualBlink = nil
+    self.activeActivityId = nil
     self:syncManualBlinkButtons()
+    self:syncActivityButtons()
     if self.upperBox then self.upperBox.selected = 1 end
     if self.mouthBox then self.mouthBox.selected = 1 end
     if self.portrait then
         if self.portrait.stopFacialSpeech then self.portrait:stopFacialSpeech() end
+        if self.portrait.clearFacialActivity then self.portrait:clearFacialActivity() end
         if self.portrait.clearFacialManualOverride then self.portrait:clearFacialManualOverride() end
         if self.portrait.setRestingMood then self.portrait:setRestingMood("baseline", "calm", "moderate") end
     end
@@ -586,8 +671,11 @@ function ISPNCAnimationStudioFacialTab:prerender()
     if self.reflexButtons[1] and self.reflexButtons[1].button then
         self:drawText("12 Physical & Vocal Reflexes:", rx, self.reflexButtons[1].button.y - 16, 0.96, 0.72, 0.82, 1, UIFont.Small)
     end
+    if self.activityButtons[1] and self.activityButtons[1].button then
+        self:drawText("Consumable Activities (Eat / Drink / Smoke / Pills):", rx, self.activityButtons[1].button.y - 16, 0.96, 0.86, 0.56, 1, UIFont.Small)
+    end
     if self.speechBox then
-        self:drawText("Emotive Speech Lip-Sync (*stage directions* stay silent):", rx, self.speechBox.y - 16, 0.65, 0.92, 0.78, 1, UIFont.Small)
+        self:drawText("7-Viseme Speech Lip-Sync (*stage directions* auto-trigger reflexes):", rx, self.speechBox.y - 16, 0.65, 0.92, 0.78, 1, UIFont.Small)
     end
     if self.upperBox then
         self:drawText("Manual 3-Layer UV Inspector (Portrait):", rx, self.upperBox.y - 16, 0.76, 0.82, 0.92, 1, UIFont.Small)
@@ -602,11 +690,12 @@ function ISPNCAnimationStudioFacialTab:prerender()
     local sum = Facial and Facial.GetSettingsSummary and Facial.GetSettingsSummary() or {}
 
     local line1 = string.format(
-        "Face: upper=%s blink=%s mouth=%s reflex=%s | World3D=%s (%s)",
+        "Face: upper=%s blink=%s mouth=%s reflex=%s act=%s | World3D=%s (%s)",
         tostring(dbg and dbg.upper or "off"),
         tostring(dbg and dbg.blink or "-"),
         tostring(dbg and dbg.mouth or "off"),
         tostring(dbg and dbg.reflex or "-"),
+        tostring(dbg and dbg.activity or "-"),
         elig and "ELIGIBLE" or "BLOCKED",
         tostring(reason or "")
     )
@@ -689,16 +778,27 @@ function ISPNCAnimationStudioFacialTab:onResponsiveLayout()
         local bw = (col == cols - 1) and (rw - col * (fBtnW + 6)) or fBtnW
         Layout.SetBounds(self.reflexButtons[i].button, bx, curY + row * 28, bw, 24)
     end
-    curY = curY + 3 * 28 + 24
+    curY = curY + 3 * 28 + 22
 
-    -- Speech Lip-Sync bar
-    local speakW = 78
-    local stopW = 64
-    local boxW = math.max(100, rw - speakW - stopW - 12)
+    -- 4 Consumable Activities (4 cols x 1 row)
+    for i = 1, #self.activityButtons do
+        local col = (i - 1) % cols
+        local bx = rx + col * (fBtnW + 6)
+        local bw = (col == cols - 1) and (rw - col * (fBtnW + 6)) or fBtnW
+        Layout.SetBounds(self.activityButtons[i].button, bx, curY, bw, 24)
+    end
+    curY = curY + 46
+
+    -- Speech Lip-Sync bar (Box + Viseme + Speak + Stop)
+    local visW = 64
+    local speakW = 68
+    local stopW = 54
+    local boxW = math.max(90, rw - visW - speakW - stopW - 18)
     Layout.SetBounds(self.speechBox, rx, curY, boxW, 26)
-    Layout.SetBounds(self.speakBtn, rx + boxW + 6, curY, speakW, 26)
-    Layout.SetBounds(self.stopSpeakBtn, rx + boxW + speakW + 12, curY, stopW, 26)
-    curY = curY + 50
+    Layout.SetBounds(self.visemeTestBtn, rx + boxW + 6, curY, visW, 26)
+    Layout.SetBounds(self.speakBtn, rx + boxW + visW + 12, curY, speakW, 26)
+    Layout.SetBounds(self.stopSpeakBtn, rx + boxW + visW + speakW + 18, curY, stopW, 26)
+    curY = curY + 48
 
     -- Manual 3-Layer UV Inspector
     local comboW = math.floor((rw - 180) / 2)

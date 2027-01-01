@@ -269,6 +269,11 @@ if CoreFacial then
             return count
         end)
     end
+    if type(CoreFacial.RegisterSceneActivity) == "function" then
+        CoreFacial.RegisterSceneActivity("survival.eat.inventory", "eat")
+        CoreFacial.RegisterSceneActivity("survival.drink.*", "drink")
+        CoreFacial.RegisterSceneActivity("facility.sleep.*", "sleep")
+    end
 end
 
 return Voice
