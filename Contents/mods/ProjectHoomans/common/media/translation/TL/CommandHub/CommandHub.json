@@ -177,5 +177,6 @@
     "UI_PNC_Settings_ShowPathDebug": "Ipakita ang overlay ng landas ng NPC",
     "UI_PNC_Settings_ShowZombieDebug": "Ipakita ang zombie sound at native AI overlay",
     "UI_PNC_Settings_StorageTransactionLogging": "Mag-log ng mga transaksyon sa imbakan ng kolonya",
-    "UI_PNC_Settings_Title": "Project Hoomans"
+    "UI_PNC_Settings_Title": "Project Hoomans",
+    "UI_PNC_AnimationStudio_TabFacial": "Mga Mukha at Emote"
 }

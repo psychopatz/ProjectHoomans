@@ -15,6 +15,7 @@ require "PNC/UI/AnimationStudio/PNC_AnimationStudio_ClipsTab"
 require "PNC/UI/AnimationStudio/PNC_AnimationStudio_ScenesTab"
 require "PNC/UI/AnimationStudio/PNC_AnimationStudio_PropsTab"
 require "PNC/UI/AnimationStudio/PNC_AnimationStudio_PortraitTab"
+require "PNC/UI/AnimationStudio/PNC_AnimationStudio_FacialTab"
 
 PNC = PNC or {}
 PNC.AnimationStudio = PNC.AnimationStudio or {}
@@ -94,6 +95,11 @@ function ISPNCAnimationStudioWindow:createChildren()
     self.portraitTab:instantiate()
     self.tabPanel:addView(tr("UI_PNC_AnimationStudio_TabPortrait", "Portrait"), self.portraitTab)
 
+    self.facialTab = ISPNCAnimationStudioFacialTab:new(0, 0, 1, 1)
+    self.facialTab:initialise()
+    self.facialTab:instantiate()
+    self.tabPanel:addView(tr("UI_PNC_AnimationStudio_TabFacial", "Faces & Emotes"), self.facialTab)
+
     self:onResponsiveLayout()
 end
 
@@ -161,7 +167,7 @@ function ISPNCAnimationStudioWindow:onResponsiveLayout()
     local panelH = math.max(1, self.height - top - resizeH - 8)
     Layout.SetBounds(self.tabPanel, 10, top, panelW, panelH)
     local viewH = math.max(1, panelH - self.tabPanel.tabHeight)
-    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab, self.portraitTab }) do
+    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab, self.portraitTab, self.facialTab }) do
         if view then
             Layout.SetBounds(view, 0, self.tabPanel.tabHeight, panelW, viewH)
             if view.onResponsiveLayout then view:onResponsiveLayout() end
@@ -228,6 +234,8 @@ function ISPNCAnimationStudioWindow:selectTab(tabKey, subMode)
         end
     elseif tabKey == "portrait" then
         self.tabPanel:activateView(tr("UI_PNC_AnimationStudio_TabPortrait", "Portrait"))
+    elseif tabKey == "facial" or tabKey == "faces" then
+        self.tabPanel:activateView(tr("UI_PNC_AnimationStudio_TabFacial", "Faces & Emotes"))
     end
 end
 
@@ -257,7 +265,7 @@ function ISPNCAnimationStudioWindow:setTarget(contextEntry)
     local title = tr("UI_PNC_AnimationStudio_Title", "Animation Studio")
         .. " - " .. self.npcName
     if self.setTitle then self:setTitle(title) else self.title = title end
-    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab, self.portraitTab }) do
+    for _, view in ipairs({ self.clipsTab, self.scenesTab, self.propsTab, self.portraitTab, self.facialTab }) do
         if view and view.setContext then view:setContext(self) end
     end
 end
@@ -282,6 +290,14 @@ function ISPNCAnimationStudioWindow:close()
     end
     if operaClient and operaClient.StopPreview then
         operaClient.StopPreview()
+    end
+    if self.facialTab and type(self.facialTab.cleanup) == "function" then
+        self.facialTab:cleanup()
+    end
+    if self.portraitTab and self.portraitTab.portrait
+        and type(self.portraitTab.portrait.disposeFacial) == "function"
+    then
+        self.portraitTab.portrait:disposeFacial()
     end
     self:setVisible(false)
     self:removeFromUIManager()

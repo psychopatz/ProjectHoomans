@@ -93,6 +93,11 @@ function Voice.Play(body, sound, mode, options)
 end
 
 function Voice.InterruptForDeath(snapshot, body, cause, options)
+    local facial = PsychopatzCore and PsychopatzCore.Performance
+        and PsychopatzCore.Performance.Facial or nil
+    if body and facial and type(facial.ClearBody) == "function" then
+        pcall(facial.ClearBody, body)
+    end
     if not CorePlayback then return 0, nil end
     local handle, profile = CorePlayback.InterruptForDeath(snapshot, body, cause, options)
     return handle, profile
@@ -239,6 +244,31 @@ if Pipeline and type(Pipeline.RegisterBodySink) == "function" then
             return false
         end,
     })
+end
+
+local CoreFacial = PsychopatzCore and PsychopatzCore.Performance
+    and PsychopatzCore.Performance.Facial or nil
+if CoreFacial then
+    if type(CoreFacial.RegisterManagedBodyGuard) == "function" then
+        CoreFacial.RegisterManagedBodyGuard("ProjectHoomans", function(body)
+            return PNC and PNC.Core and type(PNC.Core.IsManagedNPCBody) == "function"
+                and PNC.Core.IsManagedNPCBody(body) == true
+        end)
+    end
+    if type(CoreFacial.RegisterWorldBodyProvider) == "function" then
+        CoreFacial.RegisterWorldBodyProvider("ProjectHoomans", function(outBuffer, count)
+            local sync = PNC and PNC.ClientPresenceSync or nil
+            local bodies = sync and sync.BodyByID or nil
+            if type(bodies) ~= "table" then return count end
+            for _, body in pairs(bodies) do
+                if body and body ~= false then
+                    count = count + 1
+                    outBuffer[count] = body
+                end
+            end
+            return count
+        end)
+    end
 end
 
 return Voice

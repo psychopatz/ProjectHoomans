@@ -177,5 +177,6 @@
     "UI_PNC_Settings_ShowPathDebug": "Show NPC path overlay",
     "UI_PNC_Settings_ShowZombieDebug": "Show zombie sound and native AI overlay",
     "UI_PNC_Settings_StorageTransactionLogging": "Log colony storage transactions",
-    "UI_PNC_Settings_Title": "Project Hoomans"
+    "UI_PNC_Settings_Title": "Project Hoomans",
+    "UI_PNC_AnimationStudio_TabFacial": "Faces & Emotes"
 }
