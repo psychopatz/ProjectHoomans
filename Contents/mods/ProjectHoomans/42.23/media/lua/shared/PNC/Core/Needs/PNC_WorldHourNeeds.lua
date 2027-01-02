@@ -17,6 +17,7 @@ PNC.WorldHourNeeds = PNC.WorldHourNeeds or {}
 
 local WorldNeeds = PNC.WorldHourNeeds
 local Stat = PNC.DeterministicStat or require "PNC/Core/Needs/PNC_DeterministicStat"
+local DailyLifecycle = require "PsychopatzCore/Actors/PsychopatzActorDailyLifecycle"
 
 local NON_COLONIST_MAX_NEED = 0.88
 local OFF_SCREEN_FORAGE_CYCLE_H = 18
@@ -53,55 +54,17 @@ local function nowMs(at)
     return 0
 end
 
-local function deterministicPseudoNeed(record, needType, nowH)
-    local seed = Stat.HashUnit(tostring(record and record.id or "npc") .. ":" .. tostring(needType))
-    local phase = (nowH + seed * OFF_SCREEN_FORAGE_CYCLE_H) % OFF_SCREEN_FORAGE_CYCLE_H
-    if needType == "fatigue" then
-        -- Circadian curve: higher fatigue at night, lower after dawn
-        local hourOfDay = (nowH + seed * 4) % 24
-        if hourOfDay >= 21 or hourOfDay < 5 then
-            return math.min(NON_COLONIST_MAX_NEED, 0.55 + seed * 0.30)
-        end
-        return 0.15 + (hourOfDay / 24) * 0.45
-    end
-    local burn = needType == "thirst" and Stat.THIRST_BURN_HOURS or Stat.HUNGER_BURN_HOURS
-    local val = (phase / burn) * 1.15
-    if val > NON_COLONIST_MAX_NEED then val = NON_COLONIST_MAX_NEED end
-    if val < 0 then val = 0 end
-    return val
-end
-
--- O(1) read for non-colonist pseudo-needs (0 allocations when untouched).
+-- O(1) read for non-colonist pseudo-needs delegated to Core ActorDailyLifecycle.
 function WorldNeeds.GetPseudoNeed(record, needType, at)
     if type(record) ~= "table" then return 0 end
     needType = tostring(needType or "")
+    if needType ~= "hunger" and needType ~= "thirst" and needType ~= "fatigue" then
+        return 0
+    end
     local nowH = nowWorldHours(at)
     local pn = type(record.pseudoNeeds) == "table" and record.pseudoNeeds or nil
-
-    if needType == "hunger" then
-        if pn and tonumber(pn.fedH) ~= nil then
-            local elapsed = nowH - tonumber(pn.fedH)
-            if elapsed > OFF_SCREEN_FORAGE_CYCLE_H then
-                return deterministicPseudoNeed(record, "hunger", nowH)
-            end
-            local need = Stat.HorizonNeed(tonumber(pn.fedH), nowH, Stat.HUNGER_BURN_HOURS, NON_COLONIST_MAX_NEED)
-            return need
-        end
-        return deterministicPseudoNeed(record, "hunger", nowH)
-    elseif needType == "thirst" then
-        if pn and tonumber(pn.drankH) ~= nil then
-            local elapsed = nowH - tonumber(pn.drankH)
-            if elapsed > OFF_SCREEN_FORAGE_CYCLE_H then
-                return deterministicPseudoNeed(record, "thirst", nowH)
-            end
-            local need = Stat.HorizonNeed(tonumber(pn.drankH), nowH, Stat.THIRST_BURN_HOURS, NON_COLONIST_MAX_NEED)
-            return need
-        end
-        return deterministicPseudoNeed(record, "thirst", nowH)
-    elseif needType == "fatigue" then
-        return deterministicPseudoNeed(record, "fatigue", nowH)
-    end
-    return 0
+    local needs = DailyLifecycle.GetPseudoNeeds(tostring(record.id or "npc"), nowH, pn)
+    return tonumber(needs and needs[needType]) or 0
 end
 
 -- Satisfies a non-colonist need by advancing their world-hour horizon.

@@ -1,6 +1,49 @@
 local Scenes = PNC.AnimationScenes
 local Internal = Scenes.Internal
 local Const = PNC.Const
+local CoreIdle = nil
+local CoreClock = nil
+
+local function getCoreIdle()
+    if CoreIdle ~= nil then return CoreIdle or nil end
+    local ok, mod = pcall(require, "PsychopatzCore/Performance/PsychopatzPerformanceIdle")
+    CoreIdle = (ok and type(mod) == "table") and mod or false
+    return CoreIdle or nil
+end
+
+local function getCoreClock()
+    if CoreClock ~= nil then return CoreClock or nil end
+    local ok, mod = pcall(require, "PsychopatzCore/Runtime/PC_WorldClock")
+    CoreClock = (ok and type(mod) == "table") and mod or false
+    return CoreClock or nil
+end
+
+local function sampleIdleEnv(zombie)
+    local env = { isCold = false, isRaining = false, indoors = false, isNight = false }
+    local sq = zombie and zombie.getCurrentSquare and zombie:getCurrentSquare() or nil
+    if sq and sq.getRoom and sq:getRoom() ~= nil then
+        env.indoors = true
+    end
+    local clk = getCoreClock()
+    if clk and type(clk.Snapshot) == "function" then
+        local snap = clk.Snapshot()
+        env.isNight = (snap and snap.available == true and snap.isNight == true) or false
+    end
+    if type(getClimateManager) == "function" then
+        local ok, cm = pcall(getClimateManager)
+        if ok and cm then
+            if type(cm.getPrecipitationIntensity) == "function" then
+                local okP, rain = pcall(cm.getPrecipitationIntensity, cm)
+                if okP and (tonumber(rain) or 0) > 0.15 then env.isRaining = true end
+            end
+            if type(cm.getTemperature) == "function" then
+                local okT, temp = pcall(cm.getTemperature, cm)
+                if okT and (tonumber(temp) or 20) <= 6 then env.isCold = true end
+            end
+        end
+    end
+    return env
+end
 
 local DEFAULT_IDLE_MIN_MS = 8000
 local DEFAULT_IDLE_JITTER_MS = 12000
@@ -122,7 +165,29 @@ function Scenes.TryIdle(record, zombie, now)
         Internal.ScheduleNextIdle(record, now, true)
         return false
     end
-    sceneId = Internal.ChoosePoolScene("idle")
+    local coreIdle = getCoreIdle()
+    if coreIdle and type(coreIdle.PickNext) == "function" then
+        local env = sampleIdleEnv(zombie)
+        local picked = coreIdle.PickNext(tostring(record.id or "npc"), {
+            surface = "live",
+            posture = "standing",
+            indoors = env.indoors,
+            isCold = env.isCold,
+            isRaining = env.isRaining,
+            isNight = env.isNight,
+            requireLive = true,
+            seed = tostring(now or 0),
+        })
+        local weatherOrNight = (env.isCold and not env.indoors)
+            or (env.isRaining and not env.indoors)
+            or env.isNight
+        if weatherOrNight and picked and picked.id and Scenes.Get and Scenes.Get(picked.id) then
+            sceneId = picked.id
+        end
+    end
+    if not sceneId then
+        sceneId = Internal.ChoosePoolScene("idle")
+    end
     Internal.ScheduleNextIdle(record, now, false)
     if not sceneId then return false end
     return Scenes.Request(record, zombie, sceneId, {

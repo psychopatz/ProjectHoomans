@@ -4,14 +4,14 @@ PNC = PNC or {}
 PNC.AnimationScenes = PNC.AnimationScenes or {}
 local Scenes = PNC.AnimationScenes
 local EAT_STEPS = {
-    { id = "eat_1", bump = "Eat", durationMs = 3000 },
-    { id = "eat_2", bump = "Eat", durationMs = 3000 },
-    { id = "eat_3", bump = "Eat", durationMs = 3000 },
+    { id = "eat_1", bump = "Eat", durationMs = 3000, props = { secondaryFrom = "action_item", fallbackSecondary = "Base.TinnedBeans" } },
+    { id = "eat_2", bump = "Eat", durationMs = 3000, props = { secondaryFrom = "action_item", fallbackSecondary = "Base.TinnedBeans" } },
+    { id = "eat_3", bump = "Eat", durationMs = 3000, props = { secondaryFrom = "action_item", fallbackSecondary = "Base.TinnedBeans" } },
     { id = "wipe_brow", bump = "WipeBrow", durationMs = 1800 },
     { id = "wipe_head", bump = "WipeHead", durationMs = 1900 },
 }
 local DRINK_STEPS = {
-    { id = "drink", bump = "Drink", durationMs = 3600 },
+    { id = "drink", bump = "Drink", durationMs = 3600, props = { secondaryFrom = "action_item", fallbackSecondary = "Base.WaterBottle" } },
     { id = "wipe_brow", bump = "WipeBrow", durationMs = 1800 },
     { id = "wipe_head", bump = "WipeHead", durationMs = 1900 },
 }
@@ -66,6 +66,42 @@ Scenes.Register("idle.sneeze", {
         combat = true,
         externalBump = true,
     },
+})
+
+Scenes.Register("idle.stretch", {
+    label = "Tired Stretch",
+    description = "A standing stretch primitive shared with CoreIdles.",
+    bump = "TiredStretch",
+    durationMs = 2600,
+    priority = 10,
+    interrupts = { movement = true, combat = true, externalBump = true },
+})
+
+Scenes.Register("idle.pull_collar", {
+    label = "Pull At Collar",
+    description = "A collar-pull idle primitive shared with CoreIdles.",
+    bump = "PullAtCollar",
+    durationMs = 2400,
+    priority = 10,
+    interrupts = { movement = true, combat = true, externalBump = true },
+})
+
+Scenes.Register("idle.yawn", {
+    label = "Yawn",
+    description = "A standing yawn primitive shared with CoreIdles.",
+    bump = "Yawn",
+    durationMs = 2400,
+    priority = 10,
+    interrupts = { movement = true, combat = true, externalBump = true },
+})
+
+Scenes.Register("idle.shiver", {
+    label = "Shiver",
+    description = "A cold-weather shiver primitive shared with CoreIdles.",
+    bump = "Shiver",
+    durationMs = 2200,
+    priority = 10,
+    interrupts = { movement = true, combat = true, externalBump = true },
 })
 
 Scenes.Register("idle.ambient", {

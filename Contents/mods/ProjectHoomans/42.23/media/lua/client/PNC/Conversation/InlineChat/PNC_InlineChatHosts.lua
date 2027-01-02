@@ -21,17 +21,33 @@ local Hosts = Internal.Hosts or {}
 Internal.Hosts = Hosts
 
 function Hosts.Build(entry, player)
-    if not PNC.Conversation.BuildDefinition or not PsychopatzCore.Conversation.CreateHeadless then
+    if not PsychopatzCore.Conversation.CreateHeadless then
         if print then
             print("[PNC][InlineChat] inline_host_failed reason=dependencies_unavailable")
         end
         return nil
     end
-    local definition = PNC.Conversation.BuildDefinition(entry, player)
+    local definition = nil
+    local openers = PNC.Conversation and PNC.Conversation.Openers or nil
+    if openers and type(openers.BuildHeadlessSpec) == "function" then
+        definition = openers.BuildHeadlessSpec(entry, player, { surface = "inline_world" })
+    end
+    if type(definition) ~= "table" then
+        if not PNC.Conversation.BuildDefinition then
+            if print then
+                print("[PNC][InlineChat] inline_host_failed reason=dependencies_unavailable")
+            end
+            return nil
+        end
+        definition = PNC.Conversation.BuildDefinition(entry, player)
+    end
     definition.context = definition.context or {}
+    definition.context.entry = definition.context.entry or entry
+    definition.context.player = definition.context.player or player
     definition.context.nameplateConversation = true
     definition.context.guardThreats = false
-    definition.mode = "in_person"
+    definition.character = definition.character or (entry and entry.zombie or nil)
+    definition.mode = definition.mode or "in_person"
     definition.surface = "inline_world"
     definition.surfaceProfile = "world"
     local host = PsychopatzCore.Conversation.CreateHeadless(definition, { surface = "inline_world" })

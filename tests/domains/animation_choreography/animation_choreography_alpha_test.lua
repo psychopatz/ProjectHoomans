@@ -289,10 +289,10 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
         T.load(CATALOG_FILE)
 
         local catalog = PNC.AnimationDebugCatalog
-        T.truthy(catalog.generatedCount == 834, "catalog must include every zombie XML node")
-        T.truthy(#catalog.entries == 834, "catalog entry count mismatch")
+        T.truthy(catalog.generatedCount == 800, "catalog must include every valid zombie XML node")
+        T.truthy(#catalog.entries == 800, "catalog entry count mismatch")
         T.truthy(catalog.stateCounts.hitreaction == 41, "nested hitreaction nodes missing")
-        T.truthy(catalog.stateCounts.bumped == 245, "bumped node inventory mismatch")
+        T.truthy(catalog.stateCounts.bumped == 216, "bumped node inventory mismatch")
 
         local attack
         local inheritedStagger
@@ -3331,7 +3331,7 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
             "native player catalog count changed unexpectedly")
         T.equal(catalog.sourceCounts.player_mod, 244,
             "mod player catalog count mismatch")
-        T.equal(catalog.sourceCounts.zombie, 473,
+        T.equal(catalog.sourceCounts.zombie, 436,
             "zombie catalog count mismatch")
         T.truthy(catalog.bridgeCount > 0, "player bridge catalog is empty")
 
@@ -3433,7 +3433,7 @@ T.suite("animation_choreography.animation_choreography_alpha", function()
             "resolved player/zombie duplicate row count changed unexpectedly")
         T.equal(catalog.dedupe.zombieClipsRemoved, 108,
             "resolved player/zombie duplicate clip count changed unexpectedly")
-        T.equal(catalog.bridgeCount, 710,
+        T.equal(catalog.bridgeCount, 673,
             "non-duplicate resolved player/zombie clips should have bridges")
         T.equal(catalog.fullBodyBridgeCount, 29,
             "full-body zombie bridge count changed unexpectedly")

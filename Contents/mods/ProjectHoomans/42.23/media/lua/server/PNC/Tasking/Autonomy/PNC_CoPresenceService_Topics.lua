@@ -143,8 +143,18 @@ local function buildParticipantsAndAudience(record, peerRecords, roleMap, radius
         if p0 then players[1] = p0 end
     end
     local ax, ay, az = tonumber(record.x) or 0, tonumber(record.y) or 0, tonumber(record.z) or 0
-    if okCtx and type(ctxMod) == "table" and type(ctxMod.AudienceFromPlayers) == "function" then
-        audience = ctxMod.AudienceFromPlayers(players, ax, ay, az, tonumber(radius) or Service.AMBIENT_BUBBLE_RADIUS)
+    local maxDist = tonumber(radius) or tonumber(Service.AMBIENT_BUBBLE_RADIUS) or 18
+    local maxDistSq = maxDist * maxDist
+    for i = 1, #players do
+        local pl = players[i]
+        if pl and type(pl.getX) == "function" and type(pl.getY) == "function" then
+            local px, py = tonumber(pl:getX()) or 0, tonumber(pl:getY()) or 0
+            local pz = type(pl.getZ) == "function" and (tonumber(pl:getZ()) or 0) or az
+            local dx, dy = px - ax, py - ay
+            if math.abs(pz - az) <= 1 and (dx * dx + dy * dy) <= maxDistSq then
+                audience[#audience + 1] = pl
+            end
+        end
     end
     return participants, audience
 end
@@ -328,6 +338,38 @@ local function selectAmbientTopicSeed(record, sitId, now, partner, pairCtx)
                 situationId = sitId,
             },
         }
+    end
+
+    local runner = PsychopatzCore and PsychopatzCore.ConvoEngine
+        and PsychopatzCore.ConvoEngine.AmbientCircleRunner or nil
+    if runner and type(runner.SelectStory) == "function" and type(partner) == "table" then
+        local circlePick = runner.SelectStory({ record, partner }, {
+            situationId = sitId,
+            factionID = factionID,
+            actorA = record,
+            actorB = partner,
+            pairContext = pairCtx,
+            surface = "live",
+        })
+        if type(circlePick) == "table" and circlePick.providerID ~= nil
+            and type(circlePick.storyID) == "string" and circlePick.storyID ~= ""
+            and not isStoryOnCooldown(scopeKey, circlePick.storyID, now)
+        then
+            return {
+                motive = "SOCIALIZE",
+                intent = "AMBIENT_BANTER",
+                speechAct = "CHAT",
+                subject = tostring(circlePick.subject or "AMBIENT"),
+                topic = tostring(circlePick.topic or circlePick.storyID),
+                storyID = circlePick.storyID,
+                tokens = circlePick.tokens,
+                modifiers = {
+                    storyID = circlePick.storyID,
+                    situationId = sitId,
+                    providerID = circlePick.providerID,
+                },
+            }
+        end
     end
 
     local ap = ActorProfile or (PNC.ConvoEngine and PNC.ConvoEngine.ActorDialogueProfile)

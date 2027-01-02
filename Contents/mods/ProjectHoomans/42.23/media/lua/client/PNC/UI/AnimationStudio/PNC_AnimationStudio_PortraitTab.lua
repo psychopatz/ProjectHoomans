@@ -24,6 +24,7 @@ PNC.AnimationStudioTabs = PNC.AnimationStudioTabs or {}
 local UI = PsychopatzCore.UI
 local Layout = UI.Layout
 local Animations = PsychopatzCore.Performance and PsychopatzCore.Performance.Animations
+local LifecycleBar = require "PNC/UI/AnimationStudio/PNC_AnimationStudio_LifecycleBar"
 local ACTIVE_PORTRAIT_TAB = nil
 
 if Animations and type(Animations.Subscribe) == "function" then
@@ -305,6 +306,7 @@ function ISPNCAnimationStudioPortraitTab:createChildren()
         variant = "quiet",
     })
 
+    LifecycleBar.Attach(self)
     ACTIVE_PORTRAIT_TAB = self
     self:rebuildList()
     self:onResponsiveLayout()
@@ -482,7 +484,6 @@ function ISPNCAnimationStudioPortraitTab:applyRawState(rawState, durationMs)
     end
     local cur = nowMs()
     self.portrait.portraitAnimationEnabled = true
-    self.portrait.weaponPoseActive = false
     self.portrait.portraitAnimationState = st
     self.portrait.portraitAnimationUntil = cur + math.max(1000, tonumber(durationMs) or 60000)
     self.portrait.animationAppliedState = nil
@@ -598,8 +599,8 @@ function ISPNCAnimationStudioPortraitTab:onResponsiveLayout()
     Layout.SetBounds(self.refreshListBtn, rx + rw - reloadW, pad, reloadW, 24)
 
     local listY = pad + 30
-    local rawBlockH = 98
-    local listH = math.max(120, h - listY - footerH - rawBlockH)
+    local rawBlockH = 128
+    local listH = math.max(100, h - listY - footerH - rawBlockH)
     Layout.SetBounds(self.listBox, rx, listY, rw, listH)
 
     local btnY = listY + listH + 8
@@ -610,7 +611,9 @@ function ISPNCAnimationStudioPortraitTab:onResponsiveLayout()
     Layout.SetBounds(self.nextBtn, rx + (bW + 6) * 3, btnY, bW, 26)
     Layout.SetBounds(self.autoCycleBtn, rx + (bW + 6) * 4, btnY, rw - (bW + 6) * 4, 26)
 
-    local rawY = btnY + 52
+    LifecycleBar.Layout(self, rx, btnY + 32, rw)
+
+    local rawY = btnY + 78
     local rawBtnW = 128
     local kickBtnW = 136
     local rawBoxW = math.max(90, rw - rawBtnW - kickBtnW - 12)

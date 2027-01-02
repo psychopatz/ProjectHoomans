@@ -13,6 +13,8 @@ local ActorControl = PNC.ActorControl
     or require "PNC/Core/ActorControl/PNC_ActorControl"
 local FollowSeatPolicy = PNC.Autonomy and PNC.Autonomy.FollowSeatPolicy
     or require "PNC/Tasking/Autonomy/PNC_FollowSeatPolicy"
+local DailyLifecycle = require "PsychopatzCore/Actors/PsychopatzActorDailyLifecycle"
+local WorldClock = require "PsychopatzCore/Runtime/PC_WorldClock"
 
 local function facilityJobs()
     return PNC.FacilityJobs or Jobs
@@ -160,6 +162,33 @@ local function canAttempt(record, zombie, roaming, at)
     return runtime.animationScene == nil and not hasActivePath(record)
 end
 
+local function shouldGuardStayOnWatch(record)
+    if type(record) ~= "table" then return false end
+    local aff = record.affiliation
+    local factionId = aff and aff.factionID or nil
+    if not factionId or not PNC.Registry or type(PNC.Registry.List) ~= "function" then
+        return false
+    end
+    local members = {}
+    local all = PNC.Registry.List() or {}
+    for i = 1, #all do
+        local m = all[i]
+        if type(m) == "table" and m.alive ~= false
+            and m.affiliation and m.affiliation.factionID == factionId
+        then
+            members[#members + 1] = m
+        end
+    end
+    if #members < 2 then return false end
+    local hours = WorldClock.GetWorldAgeHours()
+    local snap = DailyLifecycle.Resolve(record, {
+        worldAgeHours = hours,
+        travelState = "parked",
+        groupMembers = members,
+    })
+    return snap and (snap.onWatch == true or snap.canSit == false) or false
+end
+
 local function canAttemptGuard(record, zombie, order, at)
     local runtime = record and record.runtime or nil
     local target = runtime and runtime.target or nil
@@ -190,6 +219,9 @@ local function canAttemptGuard(record, zombie, order, at)
     end
     if type(target) == "table" and target.kind ~= nil then return false end
     if runtime.animationScene ~= nil or hasActivePath(record) then
+        return false
+    end
+    if shouldGuardStayOnWatch(record) then
         return false
     end
     local distance = core.Distance(bodyX, bodyY, anchorX, anchorY)

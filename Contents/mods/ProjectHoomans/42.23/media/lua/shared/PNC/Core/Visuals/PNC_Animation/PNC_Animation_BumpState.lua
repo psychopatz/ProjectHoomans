@@ -59,10 +59,6 @@ function Internal.isCombatBumpType(requested, resolved)
             or string.sub(value, 1, 17) == "PNC_Legacy_Attack"
             or string.sub(value, 1, 16) == "PNC_Legacy_Shove"
             or string.sub(value, 1, 16) == "PNC_Legacy_Knife"
-            or value == "PNC_FrontKick"
-            or value == "PNC_HighKick"
-            or value == "PNC_Legacy_FrontKick"
-            or value == "PNC_Legacy_HighKick"
     end
     return Internal.PNC_COMBAT_BUMP_TYPES[requestName] == true
         or Internal.PNC_COMBAT_BUMP_TYPES[resolvedName] == true

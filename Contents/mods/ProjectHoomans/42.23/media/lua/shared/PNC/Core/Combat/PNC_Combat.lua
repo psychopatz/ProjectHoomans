@@ -36,8 +36,6 @@ Internal.UNARMED_BUMP_TYPES = {
     "PNC_AttackBareHands4",
     "PNC_AttackBareHands5",
     "PNC_AttackBareHands6",
-    "PNC_FrontKick",
-    "PNC_HighKick",
 }
 
 Internal.RANGED_BUMP_TYPES = {

@@ -67,7 +67,8 @@
       "tests/domains/conversation_director/inline_and_full_surface_parity_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
-      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua"
+      "tests/domains/conversation_director/single_queue_and_unified_transport_test.lua",
+      "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua"
     ],
     "factions": [
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
@@ -310,6 +311,7 @@
     "00_PNC_Init": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
       "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
       "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
     ],
@@ -671,6 +673,9 @@
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
+    "PC_GridRegionEditor": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+    ],
     "PC_JournalService": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua"
     ],
@@ -733,6 +738,9 @@
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua",
       "tests/domains/persistence_storage/persistence_storage_charlie_test.lua",
       "tests/domains/tasking_work/tasking_work_delta_test.lua"
+    ],
+    "PC_WorldClock": [
+      "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua"
     ],
     "PC_WorldReadiness": [
       "tests/domains/mp_cluster/mp_cluster_authority_sync_test.lua"
@@ -804,8 +812,7 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "PNC_BaseService": [
-      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_BaseValidationService": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
@@ -1002,9 +1009,6 @@
     "PNC_Combat_Stance": [
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
     ],
-    "PNC_Communities": [
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
-    ],
     "PNC_CommunityConstants": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
@@ -1013,6 +1017,9 @@
     ],
     "PNC_CommunityProfiles": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_CommunityService": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_CommunitySustainabilityService": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -1031,9 +1038,6 @@
     ],
     "PNC_ConflictPolicy": [
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua"
-    ],
-    "PNC_Const": [
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_Constants": [
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
@@ -1114,8 +1118,7 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/single_device_text_and_core_gossip_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
-      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_CoreActorUIBridge": [
       "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
@@ -1150,8 +1153,7 @@
     ],
     "PNC_DirectorConfig": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
-      "tests/domains/presence_body/presence_body_juliet_test.lua",
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
     "PNC_DirectorConfig_Population": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
@@ -1211,7 +1213,9 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
     "PNC_FactionConstants": [
-      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_FactionCore": [
       "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_FactionDiplomacyMath": [
@@ -1232,9 +1236,6 @@
     ],
     "PNC_FactionTypes": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
-    ],
-    "PNC_Factions": [
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_Farming": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
@@ -1602,8 +1603,7 @@
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
-      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
     ],
     "PNC_RelationshipConstants": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
@@ -1973,6 +1973,9 @@
     "PNC_Server_Lifecycle": [
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua"
     ],
+    "PNC_Settlement": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+    ],
     "PNC_SettlementDefinitions": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
@@ -1990,8 +1993,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_SettlementRepository": [
-      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
-      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_SharedComposition": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
@@ -2253,6 +2255,7 @@
       "tests/domains/conversation_director/conversation_director_alpha_test.lua",
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
+      "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua",
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
@@ -2466,6 +2469,9 @@
     ],
     "PsychopatzDebugSettings": [
       "tests/domains/social_relationships/social_relationships_alpha_test.lua"
+    ],
+    "PsychopatzDeterministicStat": [
+      "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua"
     ],
     "PsychopatzEventArchetypeRegistry": [
       "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
@@ -3497,6 +3503,7 @@
       "tests/domains/conversation_director/conversation_director_charlie_test.lua",
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
+      "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua",
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua",
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/factions_communities/factions_communities_bravo_test.lua",
@@ -3671,6 +3678,9 @@
     ],
     "supplies = {{ key = ": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
+    ],
+    "test": [
+      "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua"
     ],
     "test(": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
@@ -4143,8 +4153,8 @@
     "ambient_visit_sandbox_duration_extend_hold_and_force_eject": [
       {
         "file": "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
-        "start": 95,
-        "end": 172
+        "start": 82,
+        "end": 156
       }
     ],
     "anchor_only_facility_build_selector": [
@@ -5809,8 +5819,8 @@
     "conversation_shortcuts_hub_routing_packing_promotion_and_turnpipeline": [
       {
         "file": "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
-        "start": 251,
-        "end": 300
+        "start": 240,
+        "end": 289
       }
     ],
     "conversation_talk_start_projection": [
@@ -6350,6 +6360,13 @@
         "file": "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
         "start": 67,
         "end": 150
+      }
+    ],
+    "eat_drink_secondary_props_and_copresence_audience_and_headless_opener": [
+      {
+        "file": "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua",
+        "start": 70,
+        "end": 160
       }
     ],
     "emits_array_event_types_from_core_event_beat_registry": [
@@ -11283,8 +11300,8 @@
     "settlement_visit_dt_alignment_reentry_block_and_colonist_guard": [
       {
         "file": "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
-        "start": 174,
-        "end": 249
+        "start": 158,
+        "end": 238
       }
     ],
     "shared_npc_authoring_editor": [
@@ -12643,6 +12660,13 @@
         "file": "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
         "start": 3345,
         "end": 3413
+      }
+    ],
+    "world_clock_stat_schedule_and_parked_caravan_policy": [
+      {
+        "file": "tests/domains/conversation_director/unified_lifecycle_inline_headless_test.lua",
+        "start": 7,
+        "end": 68
       }
     ],
     "world_discovery": [

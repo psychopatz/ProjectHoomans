@@ -48,6 +48,8 @@ function Openers.Register(spec)
         priority = tonumber(spec.priority) or 50,
         canOpen = spec.canOpen,
         open = spec.open,
+        buildHeadlessSpec = type(spec.buildHeadlessSpec) == "function"
+            and spec.buildHeadlessSpec or nil,
     }
     appendUnique(id)
     sortProviders()
@@ -87,6 +89,30 @@ function Openers.Try(entry, player)
         end
     end
     return false, nil, "no_external_opener"
+end
+
+function Openers.BuildHeadlessSpec(entry, player, opts)
+    for _, id in ipairs(Openers.ProviderOrder) do
+        local provider = Openers.Providers[id]
+        if provider and type(provider.buildHeadlessSpec) == "function" then
+            local eligible = true
+            if type(provider.canOpen) == "function" then
+                local ok, value = pcall(provider.canOpen, entry, player)
+                eligible = ok and value == true
+            end
+            if eligible then
+                local ok, spec, reason = pcall(provider.buildHeadlessSpec, entry, player, opts)
+                if ok and type(spec) == "table" then
+                    return spec, id
+                elseif not ok then
+                    return nil, "external_headless_spec_failed"
+                elseif reason then
+                    return nil, reason
+                end
+            end
+        end
+    end
+    return nil, "no_external_headless_opener"
 end
 
 return Openers

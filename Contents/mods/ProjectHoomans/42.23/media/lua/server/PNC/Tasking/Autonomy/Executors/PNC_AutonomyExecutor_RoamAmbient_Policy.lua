@@ -103,6 +103,39 @@ function Service.ScheduleState(record)
     return runtime.roamAmbientSchedule
 end
 
+-- Returns true when a live mobile caravan/group member is currently parked at a
+-- settlement visit or holding at a rendezvous wait (eligible for scheduled
+-- meals, drinks, and night camp without requiring a dedicated roam order).
+function Service.IsParkedMobileHold(record)
+    if type(record) ~= "table" then return false end
+    local runtime = record.runtime
+    if runtime and runtime.mobileNoShelterHold == true then return true end
+    local aff = record.affiliation
+    local factionId = aff and aff.factionID or nil
+    if not factionId or not PNC.Factions or type(PNC.Factions.Get) ~= "function" then
+        return false
+    end
+    local faction = PNC.Factions.Get(factionId)
+    local mobile = type(faction) == "table" and faction.mobile or nil
+    if type(mobile) ~= "table" then return false end
+    if type(mobile.visit) == "table" and mobile.visit.active == true then
+        return true
+    end
+    if tostring(mobile.destinationKind or "") == "RENDEZVOUS" then
+        local groupId = (aff and aff.groupID) or record.groupId or mobile.groupID
+        local group = groupId and PNC.Groups and type(PNC.Groups.Get) == "function"
+            and PNC.Groups.Get(groupId) or nil
+        if type(group) == "table" and tostring(group.state or "") == "WAITING" then
+            return true
+        end
+        local orderKind = tostring(record.orderSpec and record.orderSpec.kind or "")
+        if orderKind == "" or orderKind == tostring(Const.ORDER_GUARD or "guard") then
+            return true
+        end
+    end
+    return false
+end
+
 function Service.IsRoamOrder(record)
     local order = record and record.orderSpec or nil
     local runtime = record and record.runtime or nil
@@ -116,8 +149,8 @@ function Service.IsRoamOrder(record)
     then
         return true
     end
-    if kind == tostring(Const.ORDER_GUARD or "guard")
-        and runtime and runtime.mobileNoShelterHold == true
+    if (kind == tostring(Const.ORDER_GUARD or "guard") or kind == "")
+        and Service.IsParkedMobileHold(record)
     then
         return true
     end
@@ -213,7 +246,7 @@ function Service.CanAttempt(record, zombie, roaming, at)
     if not Service.LiveEligible(record, zombie) then
         return false
     end
-    local noShelterHold = runtime and runtime.mobileNoShelterHold == true
+    local noShelterHold = Service.IsParkedMobileHold(record)
     if not noShelterHold then
         if not roaming or roaming.phase ~= "idle" then
             return false

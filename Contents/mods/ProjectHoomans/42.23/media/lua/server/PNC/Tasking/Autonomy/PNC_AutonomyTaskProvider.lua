@@ -155,8 +155,9 @@ local function buildContextMap(record, at)
     then
         local orderKind = tostring(record.orderSpec and record.orderSpec.kind or "")
         local roaming = record.runtime and record.runtime.roaming or nil
-        local noShelterHold = record.runtime
-            and record.runtime.mobileNoShelterHold == true
+        local noShelterHold = (record.runtime
+            and record.runtime.mobileNoShelterHold == true)
+            or (roamAmbient.IsParkedMobileHold and roamAmbient.IsParkedMobileHold(record) == true)
         local eligibleAmbient = false
         if (roaming or noShelterHold)
             and roamAmbient.CanAttempt(record, live, roaming, at)

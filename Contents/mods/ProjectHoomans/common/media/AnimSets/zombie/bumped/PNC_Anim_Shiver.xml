@@ -1,13 +1,11 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <animNode>
-	<m_Name>PNC_Anim_Attack2H3Bwd</m_Name>
-	<m_AnimName>Bob_WalkBwd_AttackBat03_Hit</m_AnimName>
+	<m_Name>PNC_Anim_Shiver</m_Name>
+	<m_AnimName>Bob_EmoteShiver</m_AnimName>
+	<m_SpeedScale>0.95</m_SpeedScale>
 	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
-	<m_Looped>false</m_Looped>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
-	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
-	<m_SpeedScale>0.9</m_SpeedScale>
-	<m_BlendTime>0.40</m_BlendTime>
+	<m_BlendTime>0.25</m_BlendTime>
 	<m_Conditions>
 		<m_Name>PNCActor</m_Name>
 		<m_Type>BOOL</m_Type>
@@ -16,7 +14,7 @@
 	<m_Conditions>
 		<m_Name>BumpType</m_Name>
 		<m_Type>STRING</m_Type>
-		<m_StringValue>PNC_Legacy_Attack2H3Bwd</m_StringValue>
+		<m_StringValue>PNC_Shiver</m_StringValue>
 	</m_Conditions>
 	<m_Events>
 		<m_EventName>SetVariable</m_EventName>
